@@ -448,7 +448,7 @@
       "width": 1,
       "height": 1,
       "costWood": 60,
-      "costGold": 40,
+      "costGold": 120,
       "buildTicks": 100,
       "hp": 500,
       "workers": 0,

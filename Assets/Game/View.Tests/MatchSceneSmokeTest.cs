@@ -116,23 +116,90 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.IsTrue(board.Open, "the board opens the first time the town can train units");
 
-            board.Pick(deputy, -1);  // what a click on the tray's deputy stack does
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var stack = root.Q("stack-deputy");
+            var slot0 = root.Q("slot-0");
+            var slot1 = root.Q("slot-1");
+            Assert.IsNotNull(stack); Assert.IsNotNull(slot0); Assert.IsNotNull(slot1);
+
+            // Click the tray's deputy stack (press, capture, release) to pick a token up ...
+            Press(stack, stack.worldBound.center);
+            Assert.IsTrue(stack.HasPointerCapture(PointerId.mousePointerId), "the press captures the pointer");
+            Release(stack, stack.worldBound.center);
+            Assert.IsFalse(stack.HasPointerCapture(PointerId.mousePointerId), "the release lets the pointer go");
             Assert.AreEqual(deputy, board.HeldUnit);
-            board.DropOn(0);         // what the following click on the front-left slot does
+            // ... then click the front-left slot to put it down.
+            Press(slot0, slot0.worldBound.center);
+            Release(slot0, slot0.worldBound.center);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0]);
             Assert.AreEqual(-1, board.HeldUnit);
 
-            board.Pick(deputy, 0);   // move it a slot to the right
-            board.DropOn(1);
+            // Drag it a slot to the right: press on slot 0, move past the drag threshold onto slot 1, release there.
+            Press(slot0, slot0.worldBound.center);
+            Move(slot0, slot1.worldBound.center);
+            Release(slot0, slot1.worldBound.center);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(-1, m.State.Players[0].BoardSlots[0]);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
 
-            board.ClearSlot(1);      // right-click
+            // Right-click clears it.
+            Press(slot1, slot1.worldBound.center, 1);
+            Release(slot1, slot1.worldBound.center, 1);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(-1, m.State.Players[0].BoardSlots[1]);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator MovingATokenOntoTheSameUnitKeepsBoth()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var board = Object.FindAnyObjectByType<BoardPanel>();
+            var m = runner.Match;
+            int sheriff = DefIndex.Building(m.Defs, "sheriff");
+            int deputy = DefIndex.Unit(m.Defs, "deputy");
+            runner.Enqueue(new PlaceBuilding { Player = 0, Def = sheriff, Origin = FindValidSpot(m, 0, sheriff) });
+            for (int i = 0; i < 40 && Board.TokensOwned(m.State, m.Defs, 0, deputy) == 0; i++)
+            {
+                runner.DebugFastForward(50);
+                yield return null;
+            }
+            Assert.GreaterOrEqual(Board.TokensOwned(m.State, m.Defs, 0, deputy), 2);
+
+            board.Pick(deputy, -1); board.DropOn(0);
+            board.Pick(deputy, -1); board.DropOn(1);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0]);
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
+
+            board.Pick(deputy, 0); // drag the deputy in slot 0 onto the deputy in slot 1
+            board.DropOn(1);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0], "no token is lost");
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
+            Assert.AreEqual(2, Board.TokensPlaced(m.State.Players[0], deputy));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Pointer events as the mouse sends them, at a panel position.
+        static void Press(VisualElement target, Vector2 at, int button = 0)
+        {
+            var ev = new Event { type = EventType.MouseDown, mousePosition = at, button = button, clickCount = 1 };
+            using (var e = PointerDownEvent.GetPooled(ev)) target.SendEvent(e);
+        }
+
+        static void Move(VisualElement target, Vector2 at)
+        {
+            var ev = new Event { type = EventType.MouseDrag, mousePosition = at, button = 0 };
+            using (var e = PointerMoveEvent.GetPooled(ev)) target.SendEvent(e);
+        }
+
+        static void Release(VisualElement target, Vector2 at, int button = 0)
+        {
+            var ev = new Event { type = EventType.MouseUp, mousePosition = at, button = button, clickCount = 1 };
+            using (var e = PointerUpEvent.GetPooled(ev)) target.SendEvent(e);
         }
 
         static TilePos FindValidSpot(Match m, int player, int def)

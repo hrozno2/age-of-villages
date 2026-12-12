@@ -340,9 +340,17 @@ namespace AgeOfVillages.View
 
         // ---------------- Open and close ----------------
 
-        /// <summary>Shows or hides the board. Hiding drops a held token.</summary>
+        /// <summary>Shows or hides the board. Hiding drops a held token and abandons a press or drag in progress, so
+        /// releasing the pointer afterwards changes nothing.</summary>
         public void SetOpen(bool open)
         {
+            if (!open && pressed != null)
+            {
+                var target = pressed;
+                int pointer = pressPointer;
+                EndPress();
+                if (target.HasPointerCapture(pointer)) target.ReleasePointer(pointer);
+            }
             Open = open;
             shownTick = -1; // redraw at once, even while the match is paused
             if (panel != null) panel.EnableInClassList("hidden", !open);
@@ -382,9 +390,10 @@ namespace AgeOfVillages.View
             if (from >= 0)
             {
                 int there = m.State.Players[player].BoardSlots[slot];
+                if (there == unit) return; // the same unit is already there: moving it would change nothing
                 runner.Enqueue(new SetBoardSlot { Player = player, Slot = from, UnitDef = -1 });
                 runner.Enqueue(new SetBoardSlot { Player = player, Slot = slot, UnitDef = unit });
-                if (there >= 0 && there != unit) runner.Enqueue(new SetBoardSlot { Player = player, Slot = from, UnitDef = there });
+                if (there >= 0) runner.Enqueue(new SetBoardSlot { Player = player, Slot = from, UnitDef = there });
             }
             else runner.Enqueue(new SetBoardSlot { Player = player, Slot = slot, UnitDef = unit });
         }
@@ -529,8 +538,12 @@ namespace AgeOfVillages.View
 
         void OnCaptureOut(PointerCaptureOutEvent e)
         {
-            // Capture can end without a pointer up (focus lost): abandon the drag rather than leave it hanging.
-            if (pressed != null && dragging) { EndPress(); CancelPick(); }
+            // Capture can end without a pointer up (focus lost, or released by OnUp): abandon any press, and a drag's
+            // held token, rather than leave them hanging.
+            if (pressed == null) return;
+            bool wasDrag = dragging;
+            EndPress();
+            if (wasDrag) CancelPick();
         }
 
         void EndPress()

@@ -337,9 +337,7 @@
     color: var(--text);
     padding: 0;
     margin: 0 16px 0 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .build-button__cost {

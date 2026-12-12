@@ -200,16 +200,31 @@ namespace AgeOfVillages.Sim.Tests
 
         // Spec success criterion: a board synergy wins a fight you can see. Four deputies fielded from a board (four
         // lawmen: the trait's top threshold) meet four deputies with base stats on open ground; the board's side wins.
+        // The control arm runs the same fight with the lawman bonus set to zero: then the board's side does not win.
         [Test] public void TraitBonusWinsAnEvenFight()
         {
-            var m = NewMatchWith(null);
+            int mine, theirs;
+            EvenFight(null, out mine, out theirs, true);
+            Assert.AreEqual(0, theirs, "the side without the bonus is wiped out");
+            Assert.Greater(mine, 0, "the side with the bonus has survivors");
+
+            EvenFight(d => { var t = d.traits[DefIndex.Trait(d, "lawman")]; for (int i = 0; i < t.percents.Count; i++) t.percents[i] = 0; },
+                out mine, out theirs, false);
+            Assert.IsFalse(theirs == 0 && mine > 0, "without the bonus the board's side does not win (" + mine + " vs " + theirs + ")");
+        }
+
+        static void EvenFight(System.Action<GameDefs> tweak, out int mineLeft, out int theirsLeft, bool expectBonus)
+        {
+            var m = NewMatchWith(tweak);
             Military(m, "sheriff");
             Military(m, "sheriff");
             for (int i = 0; i < 4; i++) SetSlot(m, i, "deputy");
             TestWorld.Run(m, Wave);
             var mine = UnitsOf(m, 0);
             Assert.AreEqual(4, mine.Count);
-            Assert.Greater(mine[0].MaxHp, m.Defs.units[UnitDef(m, "deputy")].hp, "the lawman bonus applied");
+            int baseHp = m.Defs.units[UnitDef(m, "deputy")].hp;
+            if (expectBonus) Assert.Greater(mine[0].MaxHp, baseHp, "the lawman bonus applied");
+            else Assert.AreEqual(baseHp, mine[0].MaxHp, "no lawman bonus");
 
             // Empty the board so no later wave reinforces either side (the fielded units stay).
             for (int i = 0; i < 4; i++) SetSlot(m, i, null);
@@ -221,8 +236,8 @@ namespace AgeOfVillages.Sim.Tests
                 theirs.Add(TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(44 + i, 44)));
             }
             for (int t = 0; t < 1200 && Living(mine) > 0 && Living(theirs) > 0; t++) m.Tick();
-            Assert.AreEqual(0, Living(theirs), "the side without the bonus is wiped out");
-            Assert.Greater(Living(mine), 0, "the side with the bonus has survivors");
+            mineLeft = Living(mine);
+            theirsLeft = Living(theirs);
         }
 
         static int Living(List<Unit> units)

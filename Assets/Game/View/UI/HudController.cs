@@ -143,10 +143,10 @@ namespace AgeOfVillages.View
                 button.ClearClassList();
                 button.AddToClassList("build-button");
 
-                // The building's colour runs down the button's left edge. Each button starts wide enough for its name,
-                // then all share the bar's spare width.
+                // The building's colour runs down the button's left edge. Each button starts wide enough for the longest
+                // word of its name (a two-word name wraps onto a second line), then all share the bar's spare width.
                 button.style.borderLeftColor = IconColor(bd.id);
-                button.style.flexBasis = bd.name.Length * 8.3f + 40f;
+                button.style.flexBasis = LongestWord(bd.name) * 8.6f + 40f;
                 button.style.flexGrow = 1f;
 
                 var key = new Label(HotkeyName(buttons.Count));
@@ -166,6 +166,17 @@ namespace AgeOfVillages.View
                 buildBar.Add(button);
                 buttons.Add(button); buttonDefs.Add(i); woodCosts.Add(wood); goldCosts.Add(gold);
             }
+        }
+
+        static int LongestWord(string text)
+        {
+            int longest = 0, run = 0;
+            foreach (char c in text)
+            {
+                run = c == ' ' ? 0 : run + 1;
+                if (run > longest) longest = run;
+            }
+            return longest;
         }
 
         // A coin of the resource's colour and the amount; added to row unless row is null.
