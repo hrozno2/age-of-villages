@@ -22,6 +22,9 @@ namespace AgeOfVillages.View
         const int SampleEveryTicks = 10;
         const int RateWindow = 10;
         const int InfoRefreshTicks = 5;
+        // Build buttons are at least this wide (panel pixels); with 9 px a letter of the longest name word, fourteen
+        // buttons take 1558 of the bar's 1563 at the 1600-wide reference panel (1280 x 720 included).
+        const float MinButtonWidth = 90f;
 
         [Tooltip("The placement controller the build menu starts placements on.")]
         public PlacementController Placement;
@@ -161,9 +164,10 @@ namespace AgeOfVillages.View
                 button.AddToClassList("build-button");
 
                 // The building's colour runs down the button's left edge. Each button starts wide enough for the longest
-                // word of its name (a two-word name wraps onto a second line), then all share the bar's spare width.
+                // word of its name (a two-word name wraps onto a second line), and at least MinButtonWidth so its
+                // description wraps onto no more than two lines; then all share the bar's spare width.
                 button.style.borderLeftColor = IconColor(bd.id);
-                button.style.flexBasis = LongestWord(bd.name) * 8.6f + 40f;
+                button.style.flexBasis = Mathf.Max(MinButtonWidth, LongestWord(bd.name) * 9f + 40f);
                 button.style.flexGrow = 1f;
 
                 var key = new Label(HotkeyName(buttons.Count));

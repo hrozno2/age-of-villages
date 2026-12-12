@@ -207,8 +207,8 @@
 .info-card {
     position: absolute;
     left: var(--space-5);
-    bottom: 112px;
-    width: 280px;
+    bottom: 128px;
+    width: 320px;
     padding: var(--space-3) var(--space-4) var(--space-3) var(--space-4);
 }
 
@@ -309,6 +309,12 @@
     transition-duration: 0.12s;
 }
 
+.workers-button--word {
+    flex-shrink: 0;
+    padding: 0 6px;
+    white-space: nowrap;
+}
+
 .workers-button--step {
     width: 28px;
     padding: 0;
@@ -365,11 +371,12 @@
 
 .trade-button {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    height: 26px;
+    min-height: 26px;
     margin: 0 0 3px 0;
-    padding: 0 8px;
+    padding: 2px 8px;
     background-color: rgba(255, 248, 230, 0.45);
     border-width: 2px;
     border-color: var(--brass-dark);
@@ -400,11 +407,11 @@
 }
 
 .trade-button:disabled > .trade-button__text {
-    opacity: 0.45;
+    color: var(--paper-ink-dim);
 }
 
 .trade-button__short {
-    margin: 0 0 0 6px;
+    margin: 0;
     padding: 0;
     color: #A3321F;
     font-size: var(--size-caption);
@@ -412,10 +419,10 @@
 }
 
 .trade-cooldown {
-    height: 7px;
+    height: 8px;
     margin-top: 2px;
     border-radius: 3px;
-    background-color: rgba(46, 32, 21, 0.25);
+    background-color: rgba(46, 32, 21, 0.55);
     border-width: 1px;
     border-color: var(--brass-dark);
     overflow: hidden;
@@ -424,7 +431,7 @@
 .trade-cooldown__fill {
     height: 100%;
     width: 100%;
-    background-color: #C9A043;
+    background-color: #4E8A2A;
 }
 
 .trade-status {
@@ -524,7 +531,7 @@
 }
 
 .build-button__name {
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
     color: var(--text);
     padding: 0;
@@ -1192,9 +1199,10 @@
 }
 
 .staff-marker .pip {
-    width: 10px;
-    height: 10px;
-    margin: 0 1px;
+    width: 13px;
+    height: 13px;
+    margin: 0 2px;
+    border-radius: 7px;
     border-color: var(--text);
 }
 

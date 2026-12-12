@@ -46,10 +46,14 @@ last-built building first, and when people come back they wait as free workers (
 bar) until you place them. Buildings you never touch fill themselves. Pips over a building mean it is short of
 workers.
 
+![A gold mine set by hand to two of three workers: the worker row and output line on its card, pips over the mine, and "1 free worker" under the top bar](docs/screenshots/workers.jpg)
+
 **Marketplace** (`V`, wood only). With its worker in place it trades 100 wood or 100 food for 25 gold, or 60 gold
 for 100 wood or food, once every 10 seconds; more marketplaces trade faster. Use it to turn surplus wood into gold,
 or to buy food when the farms fall short. Each button shows the exchange and why it is unavailable (not enough of
 what you give, no worker, or cooling down).
+
+![A selected marketplace: its four trades and the cooldown bar](docs/screenshots/marketplace.jpg)
 
 ![The placement preview shows a farm's bonus from the windmill beside it](docs/screenshots/synergy-preview.jpg)
 
