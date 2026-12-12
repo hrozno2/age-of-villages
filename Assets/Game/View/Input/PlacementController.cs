@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
             if (mouse == null || cam == null) return;
 
             Pointer = mouse.position.ReadValue();
-            PointerOverUi = OverUi(Pointer);
+            PointerOverUi = IsOverUi(Pointer);
             bool leftDown = mouse.leftButton.isPressed, rightDown = mouse.rightButton.isPressed;
             leftPressed = leftDown && !leftWasDown;
             bool rightPressed = rightDown && !rightWasDown;
@@ -282,7 +282,9 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        bool OverUi(Vector2 screen)
+        /// <summary>True when the HUD takes a pointer at this screen position (Input System coordinates), so a click
+        /// there never places, selects or reaches the world.</summary>
+        public bool IsOverUi(Vector2 screen)
         {
             if (Ui == null) return false;
             var root = Ui.rootVisualElement;

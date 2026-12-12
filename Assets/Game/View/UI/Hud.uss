@@ -202,6 +202,38 @@
     margin-top: var(--space-2);
 }
 
+/* ---------- Minimap (top left) ---------- */
+
+.minimap {
+    position: absolute;
+    left: var(--space-3);
+    top: var(--space-3);
+    padding: 5px;
+}
+
+.minimap__map {
+    width: 176px;
+    height: 176px;
+    background-color: #3A2718;
+    -unity-background-scale-mode: stretch-to-fill;
+    overflow: hidden;
+}
+
+.minimap__layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.minimap__hall {
+    position: absolute;
+    border-width: 1px;
+    border-color: #FFF1C8;
+    border-radius: 1px;
+}
+
 /* ---------- Info card (selected building) ---------- */
 
 .info-card {

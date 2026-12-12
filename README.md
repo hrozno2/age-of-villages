@@ -36,6 +36,7 @@ Both have the same town zones, so a town plays the same on either. "Play again" 
 | Trade at a marketplace | Select it and click a trade on its card |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
+| Jump the camera | Click or drag on the minimap (top left) |
 | Zoom | Mouse wheel |
 | Pause menu (resume, resign, quit) | `Esc` |
 
@@ -43,6 +44,13 @@ The top bar shows food, wood and gold with their change per minute, then workers
 (people not working anywhere) and "feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
 stock, so a town grows until its farms only just feed it. When "feeds N" turns red your housing allows more
 people than that, food will sit near zero, and the wave timer will say "no food" when a wave cannot be paid.
+
+**Minimap.** The top-left corner shows the whole map: ground, forest, fertile soil, gold veins and the road, both
+build zones outlined, buildings as squares in their owner's colour (town halls larger), units as dots, capture points
+as rings in their owner's colour (grey while nobody holds one), a ring round your current march target, and your view
+as a white outline. Click or drag on it to move the camera there.
+
+![The one-lane map from high up: the road from your town (bottom left) to the enemy's (top right) through the Near, Centre and Far points, with the minimap in the corner](docs/screenshots/one-lane-map.jpg)
 
 **Workers.** A finished building takes as many free people as it needs. Select it to see its staffing as pips
 ("2 / 3") and change it with `−` and `+`: take people off a building you do not need and put them where you do,

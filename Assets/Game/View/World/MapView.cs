@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
             builtLayout = m.State.Map.Layout;
             var map = m.State.Map;
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
-            Roads = BuildRoads(map);
+            Roads = RoadLines(map);
             var art = ViewArt.Require();
             BuildGround(map, art);
             BuildHills(map, art);
@@ -72,7 +72,8 @@ namespace AgeOfVillages.View
             owned.Clear();
         }
 
-        static Vector2[] BuildRoads(MapDef map)
+        /// <summary>The road centre lines drawn for this map, in tile coordinates, as pairs of points.</summary>
+        public static Vector2[] RoadLines(MapDef map)
         {
             // Wagon tracks: on the one-lane map the lane itself, hall to hall through the points; otherwise from each
             // town hall to each capture point. Visual only, they follow no path rules.

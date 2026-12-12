@@ -68,6 +68,9 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Minimap fills this: terrain, buildings, units, points, the march target and the camera's view. -->
+        <ui:VisualElement name="minimap" class="minimap panel-wood" />
+
         <ui:VisualElement name="info-card" class="info-card panel-paper hidden">
             <ui:Label name="info-name" text="Building" class="info-card__name" />
             <ui:Label name="info-status" text="" class="info-card__status" />

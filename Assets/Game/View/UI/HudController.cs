@@ -11,7 +11,8 @@ namespace AgeOfVillages.View
     /// how many people the farms feed, the food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
     /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers). The card's
     /// workers row, the pips over short-staffed buildings and the free-workers readout are <see cref="WorkersPanel"/>,
-    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>; a marketplace's trades are <see cref="MarketPanel"/>.
+    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>; a marketplace's trades are <see cref="MarketPanel"/>;
+    /// the minimap is <see cref="View.Minimap"/>.
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
     /// Strings are rebuilt only when what they show changes; labels are pooled.
     /// </summary>
@@ -65,6 +66,10 @@ namespace AgeOfVillages.View
         ShortStaffMarkers staffMarkers;
         FreeWorkersReadout freeReadout;
         MarketPanel marketPanel;
+        Minimap minimap;
+
+        /// <summary>The minimap in the top-left corner.</summary>
+        public Minimap Minimap { get { return minimap; } }
 
         // World labels.
         readonly List<Label> synergyLabels = new List<Label>();
@@ -97,6 +102,11 @@ namespace AgeOfVillages.View
         void Start()
         {
             if (Root == null) Bind();
+        }
+
+        void OnDestroy()
+        {
+            if (minimap != null) minimap.Dispose();
         }
 
         void OnMatchStarted()
@@ -137,6 +147,8 @@ namespace AgeOfVillages.View
             staffMarkers = new ShortStaffMarkers(worldLabels, buildingViews);
             marketPanel = new MarketPanel(root.Q("info-market"), runner, Placement);
             freeReadout = new FreeWorkersReadout(root.Q<Label>("free-value"), root.Q<Label>("free-note"));
+            if (minimap != null) minimap.Dispose();
+            minimap = new Minimap(root.Q("minimap"), runner);
 
             ResetSamples();
             for (int i = 0; i < 3; i++) { shownValue[i] = int.MinValue; shownRate[i] = int.MinValue; shownRateVisible[i] = true; }
@@ -505,6 +517,7 @@ namespace AgeOfVillages.View
                 UpdateQueueLabels(m);
                 staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
             }
+            minimap.Update(m, cam);
         }
 
         void UpdatePlacementLabels(Match m)
