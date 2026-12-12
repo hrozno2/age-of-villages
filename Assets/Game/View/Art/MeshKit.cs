@@ -1,0 +1,234 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Builds faceted low-poly meshes out of boxes, tapers, roofs, cylinders and blobs. Every face is flat-shaded and
+    /// UV-mapped across one <see cref="Swatch"/> cell of the shared atlas, bottom to top, so parts get the cell's
+    /// gradient and grain. Shapes are placed through a transform stack.
+    /// </summary>
+    public sealed class MeshKit
+    {
+        readonly List<Vector3> verts = new List<Vector3>();
+        readonly List<Vector3> normals = new List<Vector3>();
+        readonly List<Vector2> uvs = new List<Vector2>();
+        readonly List<int> tris = new List<int>();
+        readonly Stack<Matrix4x4> stack = new Stack<Matrix4x4>();
+        readonly Vector3[] corners = new Vector3[8];
+        Matrix4x4 m = Matrix4x4.identity;
+
+        public int VertexCount { get { return verts.Count; } }
+
+        public MeshKit Clear()
+        {
+            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
+            m = Matrix4x4.identity;
+            return this;
+        }
+
+        public void Push(Matrix4x4 local) { stack.Push(m); m = m * local; }
+
+        public void Push(Vector3 position, float yaw = 0f, float scale = 1f)
+        {
+            Push(Matrix4x4.TRS(position, Quaternion.Euler(0f, yaw, 0f), Vector3.one * scale));
+        }
+
+        public void Pop() { m = stack.Count > 0 ? stack.Pop() : Matrix4x4.identity; }
+
+        /// <summary>A quad given bottom-left, top-left, top-right, bottom-right as seen from its front.</summary>
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0 = 0f, float v1 = 1f, bool twoSided = false)
+        {
+            a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c); d = m.MultiplyPoint3x4(d);
+            AddQuad(a, b, c, d, s, v0, v1);
+            if (twoSided) AddQuad(d, c, b, a, s, v0, v1);
+        }
+
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Swatch s, float v0 = 0f, float v1 = 1f)
+        {
+            a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c);
+            var n = Vector3.Cross(b - a, c - a).normalized;
+            var r = PlaceholderTextures.AtlasRect(s);
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(c);
+            normals.Add(n); normals.Add(n); normals.Add(n);
+            uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
+            uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
+        void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
+        {
+            // Diagonals give a sound normal even when two corners meet (a cone's tip).
+            var n = Vector3.Cross(c - a, d - b);
+            if (n.sqrMagnitude < 1e-12f) return;
+            n.Normalize();
+            var r = PlaceholderTextures.AtlasRect(s);
+            float y0 = Mathf.Lerp(r.yMin, r.yMax, v0), y1 = Mathf.Lerp(r.yMin, r.yMax, v1);
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+            normals.Add(n); normals.Add(n); normals.Add(n); normals.Add(n);
+            uvs.Add(new Vector2(r.xMin, y0)); uvs.Add(new Vector2(r.xMin, y1));
+            uvs.Add(new Vector2(r.xMax, y1)); uvs.Add(new Vector2(r.xMax, y0));
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+        }
+
+        /// <summary>Eight corners: bottom then top, each in the order (-x,-z), (+x,-z), (+x,+z), (-x,+z).</summary>
+        public void Hexa(Vector3[] p, Swatch side, Swatch top, bool bottom = false)
+        {
+            Quad(p[0], p[4], p[5], p[1], side);
+            Quad(p[1], p[5], p[6], p[2], side);
+            Quad(p[2], p[6], p[7], p[3], side);
+            Quad(p[3], p[7], p[4], p[0], side);
+            Quad(p[4], p[7], p[6], p[5], top, 0.82f, 1f);
+            if (bottom) Quad(p[0], p[1], p[2], p[3], side, 0f, 0.1f);
+        }
+
+        /// <summary>A box standing on bottomCenter.</summary>
+        public void Block(Vector3 bottomCenter, Vector3 size, Swatch side) { Block(bottomCenter, size, side, side); }
+
+        public void Block(Vector3 bottomCenter, Vector3 size, Swatch side, Swatch top, bool bottom = false)
+        {
+            Taper(bottomCenter, new Vector2(size.x, size.z), new Vector2(size.x, size.z), size.y, side, top, Vector2.zero, bottom);
+        }
+
+        /// <summary>A box whose top face is a different size (and may be shifted): chimneys, legs, false fronts, coats.</summary>
+        public void Taper(Vector3 bottomCenter, Vector2 bottomSize, Vector2 topSize, float height, Swatch side, Swatch top,
+            Vector2 topShift = default, bool bottom = false)
+        {
+            float bx = bottomSize.x * 0.5f, bz = bottomSize.y * 0.5f, tx = topSize.x * 0.5f, tz = topSize.y * 0.5f;
+            var c = bottomCenter;
+            var t = bottomCenter + new Vector3(topShift.x, height, topShift.y);
+            corners[0] = c + new Vector3(-bx, 0, -bz); corners[1] = c + new Vector3(bx, 0, -bz);
+            corners[2] = c + new Vector3(bx, 0, bz); corners[3] = c + new Vector3(-bx, 0, bz);
+            corners[4] = t + new Vector3(-tx, 0, -tz); corners[5] = t + new Vector3(tx, 0, -tz);
+            corners[6] = t + new Vector3(tx, 0, tz); corners[7] = t + new Vector3(-tx, 0, tz);
+            Hexa(corners, side, top, bottom);
+        }
+
+        /// <summary>A square-section beam from a to b: legs, braces, rails, posts.</summary>
+        public void Beam(Vector3 a, Vector3 b, float thickness, Swatch s)
+        {
+            var axis = b - a;
+            float len = axis.magnitude;
+            if (len < 1e-5f) return;
+            var rot = Quaternion.FromToRotation(Vector3.up, axis / len);
+            Push(Matrix4x4.TRS(a, rot, Vector3.one));
+            Block(Vector3.zero, new Vector3(thickness, len, thickness), s, s, true);
+            Pop();
+        }
+
+        /// <summary>
+        /// A gable roof sitting on walls whose top is at eaveCenter: two slopes with an overhang, gable triangles in
+        /// the wall swatch, and the underside so it casts and reads from any angle. Ridge runs along x when alongX.
+        /// </summary>
+        public void Gable(Vector3 eaveCenter, float width, float depth, float rise, float overhang, Swatch roof, Swatch gable,
+            bool alongX = true)
+        {
+            Push(Matrix4x4.TRS(eaveCenter, alongX ? Quaternion.identity : Quaternion.Euler(0, 90, 0), Vector3.one));
+            float w = alongX ? width : depth, d = alongX ? depth : width;
+            float X = w * 0.5f + overhang, Z = d * 0.5f + overhang;
+            float drop = rise * overhang / (d * 0.5f);
+            const float thick = 0.05f;
+            var f0 = new Vector3(-X, -drop, -Z); var f1 = new Vector3(X, -drop, -Z);
+            var r0 = new Vector3(-X, rise, 0); var r1 = new Vector3(X, rise, 0);
+            var b0 = new Vector3(-X, -drop, Z); var b1 = new Vector3(X, -drop, Z);
+            Quad(f0, r0, r1, f1, roof);
+            Quad(b1, r1, r0, b0, roof);
+            var dn = Vector3.down * thick;
+            Quad(f1 + dn, r1 + dn, r0 + dn, f0 + dn, roof, 0f, 0.2f);
+            Quad(b0 + dn, r0 + dn, r1 + dn, b1 + dn, roof, 0f, 0.2f);
+            // Eave edges, so the roof has thickness where it overhangs.
+            Quad(f0 + dn, f0, f1, f1 + dn, roof, 0f, 0.15f);
+            Quad(b1 + dn, b1, b0, b0 + dn, roof, 0f, 0.15f);
+            Quad(new Vector3(-X, -drop, Z) + dn, b0, r0, r0 + dn, roof, 0f, 0.15f);
+            Quad(r0 + dn, r0, f0, f0 + dn, roof, 0f, 0.15f);
+            Quad(f1 + dn, f1, r1, r1 + dn, roof, 0f, 0.15f);
+            Quad(r1 + dn, r1, b1, b1 + dn, roof, 0f, 0.15f);
+            float hw = w * 0.5f, hd = d * 0.5f;
+            Tri(new Vector3(-hw, 0, hd), new Vector3(-hw, rise, 0), new Vector3(-hw, 0, -hd), gable);
+            Tri(new Vector3(hw, 0, -hd), new Vector3(hw, rise, 0), new Vector3(hw, 0, hd), gable);
+            Pop();
+        }
+
+        /// <summary>An n-sided prism or frustum standing on bottomCenter; rTop 0 makes a cone.</summary>
+        public void Cylinder(Vector3 bottomCenter, float rBottom, float rTop, float height, int sides, Swatch side, Swatch cap,
+            bool capTop = true, float yaw = 0f)
+        {
+            float step = Mathf.PI * 2f / sides, start = yaw * Mathf.Deg2Rad;
+            var top = bottomCenter + Vector3.up * height;
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = start + i * step, a1 = a0 + step;
+                var d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+                var d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+                // Wound so the face points outward.
+                Quad(bottomCenter + d0 * rBottom, top + d0 * rTop, top + d1 * rTop, bottomCenter + d1 * rBottom, side);
+                if (capTop && rTop > 0f) Tri(top + d0 * rTop, top, top + d1 * rTop, cap, 0.85f, 1f);
+            }
+        }
+
+        /// <summary>A faceted ellipsoid: canopies, bushes, rocks, heads.</summary>
+        public void Blob(Vector3 center, Vector3 radii, int sides, int rings, Swatch s, float jitter = 0f, int seed = 0)
+        {
+            for (int r = 0; r < rings; r++)
+            {
+                float p0 = Mathf.PI * r / rings - Mathf.PI * 0.5f, p1 = Mathf.PI * (r + 1) / rings - Mathf.PI * 0.5f;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a0 = Mathf.PI * 2f * i / sides, a1 = Mathf.PI * 2f * (i + 1) / sides;
+                    var q00 = BlobPoint(center, radii, a0, p0, jitter, seed, i, r, sides);
+                    var q10 = BlobPoint(center, radii, a1, p0, jitter, seed, i + 1, r, sides);
+                    var q01 = BlobPoint(center, radii, a0, p1, jitter, seed, i, r + 1, sides);
+                    var q11 = BlobPoint(center, radii, a1, p1, jitter, seed, i + 1, r + 1, sides);
+                    float v0 = (float)r / rings, v1 = (float)(r + 1) / rings;
+                    Quad(q00, q01, q11, q10, s, v0, v1);
+                }
+            }
+        }
+
+        static Vector3 BlobPoint(Vector3 c, Vector3 radii, float a, float p, float jitter, int seed, int i, int r, int sides)
+        {
+            float k = 1f;
+            // Poles are shared points, so they never split open.
+            if (jitter > 0f && Mathf.Abs(p) < 1.5f) k += (Noise.Hash(i % sides, r, seed) - 0.5f) * 2f * jitter;
+            return c + new Vector3(Mathf.Cos(a) * Mathf.Cos(p) * radii.x, Mathf.Sin(p) * radii.y, Mathf.Sin(a) * Mathf.Cos(p) * radii.z) * k;
+        }
+
+        /// <summary>A flat ring lying on the ground plane at height y.</summary>
+        public void Ring(Vector3 center, float inner, float outer, int sides, Swatch s)
+        {
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = Mathf.PI * 2f * i / sides, a1 = Mathf.PI * 2f * (i + 1) / sides;
+                var d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+                var d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+                Quad(center + d0 * inner, center + d1 * inner, center + d1 * outer, center + d0 * outer, s, 0.5f, 0.9f);
+            }
+        }
+
+        /// <summary>A flat panel facing -z (signs, flags, targets), lying in the local xy plane.</summary>
+        public void Panel(Vector3 bottomCenter, float width, float height, Swatch s, bool twoSided = true)
+        {
+            float hw = width * 0.5f;
+            Quad(bottomCenter + new Vector3(-hw, 0, 0), bottomCenter + new Vector3(-hw, height, 0),
+                bottomCenter + new Vector3(hw, height, 0), bottomCenter + new Vector3(hw, 0, 0), s, 0f, 1f, twoSided);
+        }
+
+        public Mesh ToMesh(string name)
+        {
+            var mesh = new Mesh { name = name };
+            if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+    }
+}

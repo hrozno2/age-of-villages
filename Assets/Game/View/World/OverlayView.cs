@@ -1,0 +1,217 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Map overlays: the human's build-zone boundary, capture-point flagpoles that take their owner's colour with a
+    /// capture progress ring, health bars over damaged units and buildings, and a generator's power area while a
+    /// generator is selected or being placed.
+    /// </summary>
+    public sealed class OverlayView : MonoBehaviour
+    {
+        /// <summary>The building the player has selected (0 for none). A generator shows its power area.</summary>
+        public int SelectedBuildingId;
+
+        MatchRunner runner;
+        UnitViews units;
+        BuildingViews buildings;
+        QuadBatch zone, overlay;
+        Transform pointRoot;
+        MeshFilter[] pointFlags = new MeshFilter[0];
+        int[] pointShownOwner = new int[0];
+        Camera cam;
+        bool previewPower;
+        TilePos previewOrigin;
+        int previewW, previewH, previewRadius;
+
+        void Awake()
+        {
+            runner = GetComponent<MatchRunner>();
+            units = GetComponent<UnitViews>();
+            buildings = GetComponent<BuildingViews>();
+            var art = ViewArt.Require();
+            zone = new QuadBatch("Build zone", transform, art.Overlay);
+            overlay = new QuadBatch("Overlay", transform, art.Overlay);
+        }
+
+        void OnEnable() { runner.MatchStarted += Rebuild; }
+
+        void OnDisable() { runner.MatchStarted -= Rebuild; }
+
+        void Start() { if (pointRoot == null) Rebuild(); }
+
+        /// <summary>Shows the power area a generator of this footprint and radius would have at origin (while placing).</summary>
+        public void ShowPowerArea(TilePos origin, int width, int height, int radius)
+        {
+            previewPower = true;
+            previewOrigin = origin; previewW = width; previewH = height; previewRadius = radius;
+        }
+
+        public void HidePowerArea() { previewPower = false; }
+
+        void Rebuild()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            SelectedBuildingId = 0;
+            previewPower = false;
+            BuildZone(m, runner.HumanPlayer);
+            BuildPoints(m);
+        }
+
+        void BuildZone(Match m, int player)
+        {
+            // The outline follows the zone's tile edges exactly: a rope line where an inside tile meets an outside one,
+            // with a survey stake at every few corners.
+            var s = m.State;
+            var map = s.Map;
+            var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.42f);
+            zone.Begin();
+            const float y = 0.035f, w = 0.075f;
+            for (int ty = 0; ty < map.Height; ty++)
+                for (int tx = 0; tx < map.Width; tx++)
+                {
+                    if (!Placement.InZone(s, m.Defs, player, new TilePos(tx, ty))) continue;
+                    if (!Inside(m, player, tx - 1, ty)) Dash(new Vector3(tx, y, ty), new Vector3(tx, y, ty + 1), w, rope);
+                    if (!Inside(m, player, tx + 1, ty)) Dash(new Vector3(tx + 1, y, ty), new Vector3(tx + 1, y, ty + 1), w, rope);
+                    if (!Inside(m, player, tx, ty - 1)) Dash(new Vector3(tx, y, ty), new Vector3(tx + 1, y, ty), w, rope);
+                    if (!Inside(m, player, tx, ty + 1)) Dash(new Vector3(tx, y, ty + 1), new Vector3(tx + 1, y, ty + 1), w, rope);
+                }
+            zone.End();
+        }
+
+        // One dash per tile edge, so the boundary reads as a surveyor's dashed line.
+        void Dash(Vector3 a, Vector3 b, float width, Color32 color)
+        {
+            var gap = (b - a) * 0.14f;
+            zone.GroundLine(a + gap, b - gap, width, color);
+        }
+
+        static bool Inside(Match m, int player, int x, int y)
+        {
+            return m.State.Map.InBounds(x, y) && Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
+        }
+
+        void BuildPoints(Match m)
+        {
+            if (pointRoot != null) Destroy(pointRoot.gameObject);
+            pointRoot = new GameObject("Capture points").transform;
+            pointRoot.SetParent(transform, false);
+            var points = m.State.Points;
+            pointFlags = new MeshFilter[points.Length];
+            pointShownOwner = new int[points.Length];
+            float radius = m.Defs.rules.capturePointRadius;
+            for (int i = 0; i < points.Length; i++)
+            {
+                var go = PlaceholderModels.CapturePoint(radius);
+                go.transform.SetParent(pointRoot, false);
+                go.transform.localPosition = WorldSpace.TileCenter(points[i].Pos);
+                var parts = go.GetComponent<ModelParts>();
+                pointFlags[i] = parts.Flags.Length > 0 ? parts.Flags[0].GetComponent<MeshFilter>() : null;
+                pointShownOwner[i] = -1;
+            }
+        }
+
+        void LateUpdate()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            var s = m.State;
+            var d = m.Defs;
+            var right = cam.transform.right;
+            var up = cam.transform.up;
+            overlay.Begin();
+
+            for (int i = 0; i < s.Points.Length && i < pointFlags.Length; i++)
+            {
+                var c = s.Points[i];
+                if (pointFlags[i] != null && pointShownOwner[i] != c.Owner)
+                {
+                    pointFlags[i].sharedMesh = PlaceholderModels.FlagMeshFor(c.Owner);
+                    pointShownOwner[i] = c.Owner;
+                }
+                var center = WorldSpace.TileCenter(c.Pos) + Vector3.up * 0.05f;
+                float r = d.rules.capturePointRadius + 0.6f;
+                Arc(center, r, 1f, 0.12f, WithAlpha(c.Owner >= 0 ? Palette.Team(c.Owner) : Palette.ZoneRope, c.Owner >= 0 ? 0.55f : 0.25f));
+                if (c.Capturer >= 0 && c.Progress > 0)
+                    Arc(center, r + 0.2f, c.Progress / (float)Mathf.Max(1, d.rules.captureTicks), 0.22f, WithAlpha(Palette.Team(c.Capturer), 0.95f));
+            }
+
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp >= u.MaxHp || u.MaxHp <= 0) continue;
+                if (!units.TryGet(u.Id, out var v)) continue;
+                var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.25f);
+                Bar(top, 0.32f, 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up);
+            }
+
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (!b.Complete || b.Hp >= def.hp || b.Hp <= 0) continue;
+                if (!buildings.TryGet(b.Id, out var v)) continue;
+                var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
+                Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)def.hp, b.Owner, right, up);
+            }
+
+            if (SelectedBuildingId != 0)
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Id != SelectedBuildingId) continue;
+                    var def = d.buildings[b.Def];
+                    if (def.powerRadius > 0) PowerArea(b.Origin, def.width, def.height, def.powerRadius);
+                }
+            if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
+
+            overlay.End();
+        }
+
+        void Bar(Vector3 at, float halfWidth, float halfHeight, float fill, int owner, Vector3 right, Vector3 up)
+        {
+            fill = Mathf.Clamp01(fill);
+            var toCam = (cam.transform.position - at).normalized * 0.02f;
+            overlay.Billboard(at, right * (halfWidth + 0.03f), up * (halfHeight + 0.03f), WithAlpha(Palette.BarBack, 0.85f));
+            var left = at - right * halfWidth;
+            overlay.Billboard(left + right * (halfWidth * fill) + toCam, right * (halfWidth * fill), up * halfHeight, Palette.Team(owner));
+        }
+
+        void Arc(Vector3 center, float radius, float fraction, float width, Color color)
+        {
+            const int segments = 48;
+            int n = Mathf.CeilToInt(segments * Mathf.Clamp01(fraction));
+            float step = Mathf.PI * 2f / segments;
+            var col = (Color32)color;
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = Mathf.PI * 0.5f - i * step;
+                float a1 = Mathf.PI * 0.5f - Mathf.Min((i + 1) * step, Mathf.PI * 2f * fraction);
+                var p0 = center + new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * radius;
+                var p1 = center + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * radius;
+                overlay.GroundLine(p0, p1, width, col);
+            }
+        }
+
+        // Power reaches every tile within powerRadius of the footprint along both axes: a square around it.
+        void PowerArea(TilePos origin, int w, int h, int radius)
+        {
+            float x0 = origin.X - radius, z0 = origin.Y - radius, x1 = origin.X + w + radius, z1 = origin.Y + h + radius;
+            const float y = 0.05f;
+            var edge = (Color32)WithAlpha(Palette.Electric, 0.9f);
+            var fill = (Color32)WithAlpha(Palette.Electric, 0.08f);
+            overlay.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
+            overlay.GroundLine(new Vector3(x0, y, z0), new Vector3(x1, y, z0), 0.12f, edge);
+            overlay.GroundLine(new Vector3(x1, y, z0), new Vector3(x1, y, z1), 0.12f, edge);
+            overlay.GroundLine(new Vector3(x1, y, z1), new Vector3(x0, y, z1), 0.12f, edge);
+            overlay.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), 0.12f, edge);
+        }
+
+        static Color WithAlpha(Color c, float a) { c.a = a; return c; }
+    }
+}

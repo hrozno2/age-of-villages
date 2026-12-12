@@ -3,7 +3,9 @@
     "rootNamespace": "AgeOfVillages.Editor",
     "references": [
         "AgeOfVillages.Sim",
-        "AgeOfVillages.View"
+        "AgeOfVillages.View",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

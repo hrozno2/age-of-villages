@@ -1,0 +1,229 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using Terrain = AgeOfVillages.Sim.Terrain;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The art bible, and the one source of every colour the view draws.
+    /// Style: stylised low-poly Wild West frontier town; faceted shapes, gradient-shaded swatches, no outlines.
+    /// Palette: dusty earth, sun-bleached and weathered timber, brass and canvas. The only saturated accents are the
+    /// two team colours and electric blue for anything powered.
+    /// Mood: warm, low late-afternoon sun from the west; dusty blue sky bounce keeps shadow sides alive.
+    /// </summary>
+    public static class Palette
+    {
+        // Ground
+        public static readonly Color DirtDust = Hex(0xB89A72);
+        public static readonly Color DirtDark = Hex(0x8E7352);
+        public static readonly Color GrassDry = Hex(0xA99D5E);
+        public static readonly Color GrassDark = Hex(0x7C7843);
+        public static readonly Color FertileSoil = Hex(0x6A4C34);
+        public static readonly Color FertileFurrow = Hex(0x43301F);
+        public static readonly Color VeinRock = Hex(0x8C7D6C);
+        public static readonly Color VeinRockDark = Hex(0x655749);
+        public static readonly Color GoldFleck = Hex(0xF4C64E);
+        public static readonly Color ForestFloor = Hex(0x666238);
+        public static readonly Color Desert = Hex(0xC3A47C);
+        public static readonly Color Road = Hex(0xC8AB82);
+
+        // Timber, metal, masonry and cloth
+        public static readonly Color Timber = Hex(0x8A5A36);
+        public static readonly Color TimberDark = Hex(0x5A3A24);
+        public static readonly Color Weathered = Hex(0xA8987F);
+        public static readonly Color Plank = Hex(0xC49A6C);
+        public static readonly Color Shingle = Hex(0x6E4C36);
+        public static readonly Color Canvas = Hex(0xE3D3B0);
+        public static readonly Color Brass = Hex(0xC9A043);
+        public static readonly Color Iron = Hex(0x403B36);
+        public static readonly Color Stone = Hex(0x9C8F7E);
+        public static readonly Color Adobe = Hex(0xCB9C70);
+        public static readonly Color Brick = Hex(0x93503A);
+        public static readonly Color Paint = Hex(0xE6DCC6);
+        public static readonly Color Window = Hex(0x2E2A27);
+        public static readonly Color Hay = Hex(0xD7B45E);
+        public static readonly Color Crop = Hex(0x8F9C42);
+        public static readonly Color Copper = Hex(0xB06B3E);
+
+        // Nature
+        public static readonly Color Pine = Hex(0x4D603F);
+        public static readonly Color PineLight = Hex(0x687A4A);
+        public static readonly Color Juniper = Hex(0x7A8650);
+        public static readonly Color Bark = Hex(0x5A4230);
+        public static readonly Color Cactus = Hex(0x6E8A56);
+        public static readonly Color Rock = Hex(0xA48F78);
+        public static readonly Color RockDark = Hex(0x786656);
+        public static readonly Color Mesa = Hex(0xA8714F);
+        public static readonly Color MesaLight = Hex(0xC08D66);
+        public static readonly Color Tuft = Hex(0xB5A35E);
+
+        // People and horses
+        public static readonly Color Skin = Hex(0xD6A07A);
+        public static readonly Color Shirt = Hex(0xD9CCB0);
+        public static readonly Color Denim = Hex(0x4D5B6E);
+        public static readonly Color Leather = Hex(0x7A4E2E);
+        public static readonly Color Felt = Hex(0x4B3B2D);
+        public static readonly Color FeltBlack = Hex(0x2D2824);
+        public static readonly Color Duster = Hex(0x8C7A5E);
+        public static readonly Color Horse = Hex(0x7B4A2D);
+        public static readonly Color HorseDark = Hex(0x3E2A1C);
+        public static readonly Color HardHat = Hex(0xD9A93A);
+
+        // Accents
+        public static readonly Color TeamRed = Hex(0xC0392B);
+        public static readonly Color TeamRedDark = Hex(0x8A2A20);
+        public static readonly Color TeamBlue = Hex(0x2E6FB7);
+        public static readonly Color TeamBlueDark = Hex(0x214E83);
+        public static readonly Color Electric = Hex(0x4FC3F7);
+        /// <summary>Muzzle flashes and tracers: hot canvas white.</summary>
+        public static readonly Color Flash = Hex(0xFFE7B8);
+
+        // Light and atmosphere
+        public static readonly Color Sun = Hex(0xFFD5A2);
+        public static readonly Color AmbientSky = Hex(0x93A8BC);
+        public static readonly Color AmbientEquator = Hex(0xB39A7C);
+        public static readonly Color AmbientGround = Hex(0x5C4836);
+        public static readonly Color Haze = Hex(0xD7BE9A);
+        public static readonly Color Sky = Hex(0xD9C6A6);
+
+        // Overlays
+        public static readonly Color ZoneRope = Hex(0xF0E2C0);
+        public static readonly Color BarBack = Hex(0x2A221B);
+        public static readonly Color ContactShadow = Hex(0x2A1E14);
+        public static readonly Color Smoke = Hex(0xBDB2A3);
+        public static readonly Color Dust = Hex(0xC9B08A);
+
+        public static Color Team(int owner)
+        {
+            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : Canvas;
+        }
+
+        public static Color TeamDark(int owner)
+        {
+            return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : Weathered;
+        }
+
+        /// <summary>The colour a terrain type reads as from a distance (the ground texture adds grain on top).</summary>
+        public static Color Terrain(Sim.Terrain t)
+        {
+            switch (t)
+            {
+                case Sim.Terrain.Dirt: return DirtDust;
+                case Sim.Terrain.Forest: return ForestFloor;
+                case Sim.Terrain.Fertile: return FertileSoil;
+                case Sim.Terrain.GoldVein: return VeinRock;
+                default: return GrassDry;
+            }
+        }
+
+        static Color Hex(int rgb)
+        {
+            return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+        }
+    }
+
+    /// <summary>One cell of the shared model texture. Models pick a swatch per part; the atlas shades each cell.</summary>
+    public enum Swatch : byte
+    {
+        Timber, TimberDark, Weathered, Plank, Shingle, Canvas, Brass, Iron,
+        Stone, Adobe, Brick, Paint, Window, Hay, Crop, Copper,
+        Pine, PineLight, Juniper, Bark, Cactus, Rock, RockDark, Mesa,
+        MesaLight, Tuft, Skin, Shirt, Denim, Leather, Felt, FeltBlack,
+        Duster, Horse, HorseDark, HardHat, TeamRed, TeamRedDark, TeamBlue, TeamBlueDark,
+        Soil, Furrow, GoldFleck, Neutral, Electric,
+    }
+
+    public static class Swatches
+    {
+        public const int Count = (int)Swatch.Electric + 1;
+
+        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : Swatch.Neutral; }
+
+        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : Swatch.Weathered; }
+
+        public static Color ColorOf(Swatch s)
+        {
+            switch (s)
+            {
+                case Swatch.Timber: return Palette.Timber;
+                case Swatch.TimberDark: return Palette.TimberDark;
+                case Swatch.Weathered: return Palette.Weathered;
+                case Swatch.Plank: return Palette.Plank;
+                case Swatch.Shingle: return Palette.Shingle;
+                case Swatch.Canvas: return Palette.Canvas;
+                case Swatch.Brass: return Palette.Brass;
+                case Swatch.Iron: return Palette.Iron;
+                case Swatch.Stone: return Palette.Stone;
+                case Swatch.Adobe: return Palette.Adobe;
+                case Swatch.Brick: return Palette.Brick;
+                case Swatch.Paint: return Palette.Paint;
+                case Swatch.Window: return Palette.Window;
+                case Swatch.Hay: return Palette.Hay;
+                case Swatch.Crop: return Palette.Crop;
+                case Swatch.Copper: return Palette.Copper;
+                case Swatch.Pine: return Palette.Pine;
+                case Swatch.PineLight: return Palette.PineLight;
+                case Swatch.Juniper: return Palette.Juniper;
+                case Swatch.Bark: return Palette.Bark;
+                case Swatch.Cactus: return Palette.Cactus;
+                case Swatch.Rock: return Palette.Rock;
+                case Swatch.RockDark: return Palette.RockDark;
+                case Swatch.Mesa: return Palette.Mesa;
+                case Swatch.MesaLight: return Palette.MesaLight;
+                case Swatch.Tuft: return Palette.Tuft;
+                case Swatch.Skin: return Palette.Skin;
+                case Swatch.Shirt: return Palette.Shirt;
+                case Swatch.Denim: return Palette.Denim;
+                case Swatch.Leather: return Palette.Leather;
+                case Swatch.Felt: return Palette.Felt;
+                case Swatch.FeltBlack: return Palette.FeltBlack;
+                case Swatch.Duster: return Palette.Duster;
+                case Swatch.Horse: return Palette.Horse;
+                case Swatch.HorseDark: return Palette.HorseDark;
+                case Swatch.HardHat: return Palette.HardHat;
+                case Swatch.TeamRed: return Palette.TeamRed;
+                case Swatch.TeamRedDark: return Palette.TeamRedDark;
+                case Swatch.TeamBlue: return Palette.TeamBlue;
+                case Swatch.TeamBlueDark: return Palette.TeamBlueDark;
+                case Swatch.Soil: return Palette.FertileSoil;
+                case Swatch.Furrow: return Palette.FertileFurrow;
+                case Swatch.GoldFleck: return Palette.GoldFleck;
+                case Swatch.Electric: return Palette.Electric;
+                default: return Palette.Canvas;
+            }
+        }
+
+        /// <summary>The cell pattern: plain grain, clapboard seams, shingle rows, brick courses, or stone blotches.</summary>
+        public static SwatchPattern Pattern(Swatch s)
+        {
+            switch (s)
+            {
+                case Swatch.Timber:
+                case Swatch.TimberDark:
+                case Swatch.Weathered:
+                case Swatch.Plank:
+                    return SwatchPattern.Boards;
+                case Swatch.Shingle:
+                case Swatch.TeamRedDark:
+                case Swatch.TeamBlueDark:
+                    return SwatchPattern.Shingles;
+                case Swatch.Brick:
+                    return SwatchPattern.Bricks;
+                case Swatch.Stone:
+                case Swatch.Rock:
+                case Swatch.RockDark:
+                case Swatch.Mesa:
+                case Swatch.MesaLight:
+                case Swatch.Adobe:
+                    return SwatchPattern.Blotchy;
+                case Swatch.Crop:
+                case Swatch.Hay:
+                    return SwatchPattern.Stalks;
+                default:
+                    return SwatchPattern.Grain;
+            }
+        }
+    }
+
+    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks }
+}

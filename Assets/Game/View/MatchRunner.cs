@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Owns the running match: creates it, ticks it at 10 Hz from an accumulator, lets the bot play player 1, and
+    /// forwards the view's commands. Views read <see cref="Match"/>; nothing here writes to its state directly.
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
+    public sealed class MatchRunner : MonoBehaviour
+    {
+        public const float TickSeconds = 0.1f;
+        const int MaxTicksPerFrame = 5;
+        const int BotThinkInterval = 10;
+
+        public int Seed = 1;
+        public int HumanPlayer = 0;
+        public bool Paused;
+
+        [Header("Debug")]
+        [Tooltip("DEBUG: multiplies the tick rate (the per-frame cap scales with it). 1 for normal play.")]
+        [Range(1, 64)] public int DebugSpeed = 1;
+        [Tooltip("DEBUG: a second bot also plays the human's side, to watch a whole match unattended.")]
+        public bool DebugBotPlaysHuman;
+
+        public Match Match { get; private set; }
+
+        /// <summary>0..1: how far real time has advanced from the last tick towards the next.</summary>
+        public float TickAlpha { get; private set; }
+
+        /// <summary>Raised after a new match is created (on start and on every Restart).</summary>
+        public event Action MatchStarted;
+
+        /// <summary>Raised after every single tick, so views can sample state changes that last only one tick.</summary>
+        public event Action Ticked;
+
+        readonly List<Command> botOutput = new List<Command>();
+        BotController bot, humanBot;
+        GameDefs defs;
+        float accumulator;
+
+        void Awake()
+        {
+            defs = DefsLoader.Load();
+            CreateMatch();
+        }
+
+        void Start()
+        {
+            MatchStarted?.Invoke();
+        }
+
+        public void Enqueue(Command c)
+        {
+            if (Match != null) Match.Enqueue(c);
+        }
+
+        /// <summary>Throws the current match away and starts a fresh one with the same seed.</summary>
+        public void Restart()
+        {
+            CreateMatch();
+            MatchStarted?.Invoke();
+        }
+
+        void CreateMatch()
+        {
+            var setup = new MatchSetup { Map = MapGenerator.CreateDuel(Seed), Seed = Seed };
+            Match = new Match(setup, defs);
+            bot = new BotController(1 - HumanPlayer, Seed);
+            humanBot = new BotController(HumanPlayer, Seed + 7919);
+            accumulator = 0f;
+            TickAlpha = 0f;
+            Paused = false;
+        }
+
+        void Update()
+        {
+            if (Match == null) return;
+            if (Paused || Match.State.Winner != Winner.None)
+            {
+                TickAlpha = 1f;
+                return;
+            }
+
+            int speed = Mathf.Max(1, DebugSpeed);
+            accumulator += Time.deltaTime * speed;
+            int ticks = 0, cap = MaxTicksPerFrame * speed;
+            while (accumulator >= TickSeconds && ticks < cap)
+            {
+                accumulator -= TickSeconds;
+                StepOnce();
+                ticks++;
+            }
+            if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
+            TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
+        }
+
+        void StepOnce()
+        {
+            if (Match.State.Tick % BotThinkInterval == 0)
+            {
+                Think(bot);
+                if (DebugBotPlaysHuman) Think(humanBot);
+            }
+            Match.Tick();
+            Ticked?.Invoke();
+        }
+
+        void Think(BotController b)
+        {
+            botOutput.Clear();
+            b.Think(Match, botOutput);
+            for (int i = 0; i < botOutput.Count; i++) Match.Enqueue(botOutput[i]);
+        }
+
+        /// <summary>DEBUG: runs this many ticks at once (views catch up next frame). For screenshots and playtests.</summary>
+        public void DebugFastForward(int tickCount)
+        {
+            for (int i = 0; i < tickCount && Match.State.Winner == Winner.None; i++) StepOnce();
+        }
+    }
+}

@@ -1,0 +1,119 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Angled top-down RTS camera: WASD / arrow keys and screen-edge pan, scroll-wheel zoom between MinHeight and
+    /// MaxHeight, clamped to the map, starting over the human's town hall. Input comes through Input System actions.
+    /// </summary>
+    public sealed class RtsCamera : MonoBehaviour
+    {
+        [Range(30f, 80f)] public float Pitch = 55f;
+        public float MinHeight = 12f;
+        public float MaxHeight = 45f;
+        public float Height = 24f;
+        [Tooltip("Ground units per second at a height of 24; scales with height.")]
+        public float PanSpeed = 24f;
+        public bool EdgePan = true;
+        public float EdgePixels = 10f;
+        [Tooltip("The point on the ground the camera looks at.")]
+        public Vector3 Focus = new Vector3(14f, 0f, 14f);
+
+        MatchRunner runner;
+        InputAction pan, zoom, point;
+        float targetHeight;
+        Vector2 firstPointer;
+        bool pointerSeen, pointerRead;
+        Rect area = new Rect(0f, 0f, 96f, 96f);
+
+        void Awake()
+        {
+            targetHeight = Height;
+            pan = new InputAction("Pan", InputActionType.Value);
+            pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+            pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+            zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");
+            point = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
+        }
+
+        void OnEnable()
+        {
+            pan.Enable(); zoom.Enable(); point.Enable();
+            if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
+            if (runner != null) runner.MatchStarted += FocusOnHome;
+        }
+
+        void OnDisable()
+        {
+            pan.Disable(); zoom.Disable(); point.Disable();
+            if (runner != null) runner.MatchStarted -= FocusOnHome;
+        }
+
+        void OnDestroy()
+        {
+            pan.Dispose(); zoom.Dispose(); point.Dispose();
+        }
+
+        void Start()
+        {
+            FocusOnHome();
+            Apply();
+        }
+
+        /// <summary>Centres the view just in front of the human's town hall, at the default height.</summary>
+        public void FocusOnHome()
+        {
+            if (runner == null || runner.Match == null) return;
+            var map = runner.Match.State.Map;
+            area = new Rect(0f, 0f, map.Width, map.Height);
+            var hall = map.TownHalls[runner.HumanPlayer];
+            var center = new Vector3(hall.X + 1.5f, 0f, hall.Y + 1.5f);
+            var toMiddle = (new Vector3(map.Width * 0.5f, 0f, map.Height * 0.5f) - center).normalized;
+            LookAt(center + toMiddle * 3f, 24f);
+        }
+
+        public void LookAt(Vector3 ground, float height)
+        {
+            Focus = new Vector3(ground.x, 0f, ground.z);
+            Height = targetHeight = Mathf.Clamp(height, MinHeight, MaxHeight);
+            Apply();
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            var move = pan.ReadValue<Vector2>();
+            if (EdgePan && Application.isFocused)
+            {
+                // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.
+                var p = point.ReadValue<Vector2>();
+                if (!pointerRead) { firstPointer = p; pointerRead = true; }
+                else if (p != firstPointer) pointerSeen = true;
+                if (pointerSeen && p.x >= 0f && p.y >= 0f && p.x <= Screen.width && p.y <= Screen.height)
+                {
+                    if (p.x < EdgePixels) move.x -= 1f; else if (p.x > Screen.width - EdgePixels) move.x += 1f;
+                    if (p.y < EdgePixels) move.y -= 1f; else if (p.y > Screen.height - EdgePixels) move.y += 1f;
+                }
+            }
+            if (move.sqrMagnitude > 1f) move.Normalize();
+            float speed = PanSpeed * (Height / 24f);
+            Focus += new Vector3(move.x, 0f, move.y) * (speed * dt);
+
+            float scroll = zoom.ReadValue<float>();
+            if (Mathf.Abs(scroll) > 0.01f) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
+            targetHeight = Mathf.Clamp(targetHeight, MinHeight, MaxHeight);
+            Height = Mathf.Lerp(Height, targetHeight, 1f - Mathf.Exp(-dt * 10f));
+            Apply();
+        }
+
+        void Apply()
+        {
+            Focus.x = Mathf.Clamp(Focus.x, area.xMin, area.xMax);
+            Focus.z = Mathf.Clamp(Focus.z, area.yMin, area.yMax);
+            var rot = Quaternion.Euler(Pitch, 0f, 0f);
+            float dist = Height / Mathf.Sin(Pitch * Mathf.Deg2Rad);
+            transform.SetPositionAndRotation(Focus - rot * Vector3.forward * dist, rot);
+        }
+    }
+}
