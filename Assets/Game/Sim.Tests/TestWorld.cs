@@ -61,6 +61,32 @@ namespace AgeOfVillages.Sim.Tests
             return DefIndex.Building(m.Defs, id);
         }
 
+        /// <summary>
+        /// Test-only: adds a unit at the centre of the tile with the stats WaveSystem gives it when no board trait or
+        /// building bonus applies, linked to no board slot (Slot -1).
+        /// </summary>
+        public static Unit SpawnUnit(Match m, int player, string unitId, TilePos at)
+        {
+            var s = m.State;
+            int defIndex = DefIndex.Unit(m.Defs, unitId);
+            if (defIndex < 0) throw new System.ArgumentException("unknown unit id '" + unitId + "'");
+            var def = m.Defs.units[defIndex];
+            var u = new Unit
+            {
+                Id = s.NextEntityId++,
+                Owner = player,
+                Def = defIndex,
+                Slot = -1,
+                Pos = Geo.TileCenter(at),
+                Hp = def.hp,
+                MaxHp = def.hp,
+                Damage = def.damage,
+                CooldownTicks = def.cooldownTicks > 1 ? def.cooldownTicks : 1,
+            };
+            s.Units.Add(u);
+            return u;
+        }
+
         /// <summary>Test-only: adds a finished building at (x, y), bypassing cost, placement rules and the builder.</summary>
         public static Building CompleteBuilding(Match m, int player, string id, int x, int y)
         {

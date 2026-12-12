@@ -21,6 +21,10 @@ namespace AgeOfVillages.Sim
         public MapDef Map;
         public Occupancy Occupancy;
         public SimRandom Rng;
+
+        // Flow fields for MovementSystem, built from Occupancy, buildings and the static map, and rebuilt when
+        // Occupancy.Version changes. Derived from checksummed state, so it is left out of the checksum.
+        internal FlowFieldCache FlowFields;
     }
 
     public sealed class PlayerState
@@ -65,6 +69,8 @@ namespace AgeOfVillages.Sim
         public Vec2i Pos;
         public int Hp, MaxHp, Damage, CooldownTicks, Cooldown;
         public int TargetEntityId;
+        /// <summary>Id of the enemy building on the tile this unit's path steps to next, which it waits at; else 0.</summary>
+        public int Blocker;
     }
 
     public sealed class CapturePoint

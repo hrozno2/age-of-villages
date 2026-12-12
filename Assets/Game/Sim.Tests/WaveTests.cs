@@ -3,11 +3,13 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Tests that run 450 or 900 ticks with units on the field need nothing to keep them parked: the enemy bot does
-    // not exist yet and MovementSystem does nothing yet, so spawned units stand where they appeared and never fight.
+    // Units walk off in the tick they spawn (MovementSystem runs after WaveSystem), so tests about where they appear
+    // zero every unit's speed. Nothing fights yet: CombatSystem only clears the dead.
     public class WaveTests
     {
         const int Wave = 450; // rules.waveIntervalTicks in the shipped defs
+
+        static void Parked(GameDefs d) { foreach (var u in d.units) u.speed = 0; }
 
         static Match NewMatchWith(System.Action<GameDefs> tweak)
         {
@@ -216,7 +218,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void FrontRowSpawnsNearerTheEnemy()
         {
-            var m = NewMatchWith(null);
+            var m = NewMatchWith(Parked);
             Military(m, "sheriff", 0);
             Military(m, "sheriff", 1);
             for (int player = 0; player < 2; player++)
@@ -238,7 +240,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void UnitsSpawnOnTheirSlotTileAtItsCentre()
         {
-            var m = ThreeDeputies();
+            var m = ThreeDeputies(Parked);
             TestWorld.Run(m, Wave);
             foreach (var u in m.State.Units)
             {
@@ -249,7 +251,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void BlockedSpawnTileFallsBackToAFreeDistinctTile()
         {
-            var m = ThreeDeputies();
+            var m = ThreeDeputies(Parked);
             var blocked = WaveSystem.SpawnTile(m.State, m.Defs, 0, 0);
             TestWorld.CompleteBuilding(m, 0, "watchtower", blocked.X, blocked.Y); // 1x1 on slot 0's tile
             TestWorld.Run(m, Wave);

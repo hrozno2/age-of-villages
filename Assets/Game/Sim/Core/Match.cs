@@ -226,7 +226,7 @@ namespace AgeOfVillages.Sim
                 h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
-                h.Add(u.TargetEntityId);
+                h.Add(u.TargetEntityId); h.Add(u.Blocker);
             }
 
             h.Add(s.Points.Length);
