@@ -12,6 +12,7 @@ namespace AgeOfVillages.View
     /// the building needs are highlighted, and its power or synergy reach is outlined. Left click enqueues
     /// <see cref="PlaceBuilding"/> (Shift keeps placing); right click or Esc cancels. When not placing, left click
     /// selects a building and Esc or right click clears the selection. Clicks on the HUD never reach the world.
+    /// While the match is paused or over, placing stops and the world takes no clicks or keys.
     /// Reads the match only; validation and the synergy preview run when the hovered tile or the building changes,
     /// and twice a second while the town changes under a still pointer.
     /// </summary>
@@ -20,6 +21,8 @@ namespace AgeOfVillages.View
     {
         const int ReevaluateTicks = 5;
         const float GhostAlpha = 0.62f;
+        // The refused ghost is more opaque, so its red is not washed toward orange by the sand behind it.
+        const float GhostBadAlpha = 0.85f;
 
         [Tooltip("The HUD document, so clicks on it are not treated as clicks on the world.")]
         public UIDocument Ui;
@@ -57,6 +60,20 @@ namespace AgeOfVillages.View
         /// <summary>The selected building's entity id, or 0.</summary>
         public int SelectedBuildingId { get; private set; }
 
+        /// <summary>Time.frameCount of the last frame Esc cancelled a placement or cleared a selection, so later
+        /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
+        public int EscapeUsedFrame { get; private set; } = -1;
+
+        /// <summary>True while the match is paused or over: no placing, selecting or world clicks.</summary>
+        public bool InputBlocked
+        {
+            get
+            {
+                var m = runner != null ? runner.Match : null;
+                return m == null || runner.Paused || m.State.Winner != Winner.None;
+            }
+        }
+
         MatchRunner runner;
         OverlayView overlay;
         BuildingViews buildingViews;
@@ -64,7 +81,10 @@ namespace AgeOfVillages.View
         Camera cam;
         Material ghostOk, ghostBad;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
+        readonly Dictionary<int, MeshRenderer[]> ghostRenderers = new Dictionary<int, MeshRenderer[]>();
         GameObject ghost;
+        MeshRenderer[] ghostParts;
+        ModelParts ghostModel;
         List<SynergyPreview> preview = new List<SynergyPreview>();
         int def = -1;
         int reachRadius;
@@ -81,8 +101,8 @@ namespace AgeOfVillages.View
             buildingViews = GetComponent<BuildingViews>();
             var art = ViewArt.Require();
             ground = new QuadBatch("Placement ground", transform, art.Overlay);
-            ghostOk = GhostMaterial(art, Palette.GhostOk);
-            ghostBad = GhostMaterial(art, Palette.GhostBad);
+            ghostOk = GhostMaterial(art, Palette.GhostOk, GhostAlpha);
+            ghostBad = GhostMaterial(art, Palette.GhostBad, GhostBadAlpha);
         }
 
         void OnEnable() { runner.MatchStarted += OnMatchStarted; }
@@ -115,6 +135,8 @@ namespace AgeOfVillages.View
             reachRadius = ReachRadius(m.Defs, bd);
             HighlightNeededGround(m, bd);
             ghost = GhostFor(bd);
+            ghostParts = ghostRenderers[def];
+            ghostModel = ghost.GetComponent<ModelParts>();
             ghost.SetActive(false);
             evaluated = false;
             HasSpot = false;
@@ -128,6 +150,8 @@ namespace AgeOfVillages.View
             def = -1;
             if (ghost != null) ghost.SetActive(false);
             ghost = null;
+            ghostParts = null;
+            ghostModel = null;
             HasSpot = false;
             preview.Clear();
             ground.Begin();
@@ -161,9 +185,18 @@ namespace AgeOfVillages.View
             leftWasDown = leftDown;
             rightWasDown = rightDown;
 
-            bool cancel = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || rightPressed;
-            if (cancel)
+            if (InputBlocked)
             {
+                // A paused or finished match takes no building orders; the menu or end screen covers the world.
+                Cancel();
+                if (m.State.Winner != Winner.None) Select(0);
+                return;
+            }
+
+            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            if (escape || rightPressed)
+            {
+                if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
                 else Select(0);
             }
@@ -194,8 +227,7 @@ namespace AgeOfVillages.View
             {
                 var center = WorldSpace.FootprintCenter(Origin, bd.width, bd.height);
                 ghost.transform.localPosition = center;
-                var parts = ghost.GetComponent<ModelParts>();
-                GhostTop = center + Vector3.up * (parts.Height + 0.6f);
+                GhostTop = center + Vector3.up * (ghostModel.Height + 0.6f);
                 if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
                 if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
             }
@@ -214,16 +246,31 @@ namespace AgeOfVillages.View
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
 
+        // Validates and previews the spot; the HUD is told (Version) and the ghost recoloured only when the answer
+        // differs from the last one, so the timed re-check of a still pointer costs nothing downstream.
         void Evaluate(Match m, TilePos origin)
         {
             var s = m.State;
-            Origin = origin;
-            Result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, origin);
-            preview = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
+            bool moved = !evaluated || origin.X != Origin.X || origin.Y != Origin.Y;
+            var result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, origin);
+            var next = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
             evaluatedTick = s.Tick;
             evaluated = true;
-            SetGhostMaterial(Result == PlacementResult.Ok ? ghostOk : ghostBad);
+            if (!moved && result == Result && SamePreview(next, preview)) return;
+            bool recolour = moved || result != Result;
+            Origin = origin;
+            Result = result;
+            preview = next;
+            if (recolour) SetGhostMaterial(Result == PlacementResult.Ok ? ghostOk : ghostBad);
             Version++;
+        }
+
+        static bool SamePreview(List<SynergyPreview> a, List<SynergyPreview> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (a[i].BuildingId != b[i].BuildingId || a[i].Stat != b[i].Stat || a[i].Percent != b[i].Percent) return false;
+            return true;
         }
 
         bool GroundPoint(Vector2 screen, out Vector3 point)
@@ -337,6 +384,7 @@ namespace AgeOfVillages.View
             parts.Spinning = false;
             parts.SetSmoking(false);
             foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);
+            var tinted = new List<MeshRenderer>();
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
             {
                 // The soft contact shadow would read as a dark stain under a translucent ghost.
@@ -344,21 +392,23 @@ namespace AgeOfVillages.View
                 r.sharedMaterial = ghostOk;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
+                tinted.Add(r);
             }
             ghosts[key] = go;
+            ghostRenderers[key] = tinted.ToArray();
             return go;
         }
 
         void SetGhostMaterial(Material mat)
         {
-            if (ghost == null) return;
-            foreach (var r in ghost.GetComponentsInChildren<MeshRenderer>(true))
-                if (r.enabled && r.sharedMaterial != mat) r.sharedMaterial = mat;
+            if (ghostParts == null) return;
+            for (int i = 0; i < ghostParts.Length; i++)
+                if (ghostParts[i].sharedMaterial != mat) ghostParts[i].sharedMaterial = mat;
         }
 
         // The model atlas through the alpha-blended overlay shader, tinted: the building keeps its look, washed in the
         // ghost colour. Depth write on, so only the ghost's front faces show.
-        static Material GhostMaterial(ViewArt art, Color tint)
+        static Material GhostMaterial(ViewArt art, Color tint, float alpha)
         {
             var mat = new Material(art.Overlay) { name = "Ghost (runtime)" };
             mat.SetTexture("_MainTex", art.ModelMaterial.GetTexture("_BaseMap"));
@@ -367,7 +417,7 @@ namespace AgeOfVillages.View
             mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
             // Squaring the channels saturates the hue, so the atlas's warm colours cannot pull red towards orange.
             var c = new Color(tint.r * tint.r, tint.g * tint.g, tint.b * tint.b) * 2.2f;
-            c.a = GhostAlpha;
+            c.a = alpha;
             mat.SetColor("_Color", c);
             mat.renderQueue = 3010;
             return mat;

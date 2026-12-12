@@ -118,6 +118,10 @@ namespace AgeOfVillages.EditorTools
             docData.ApplyModifiedPropertiesWithoutUndo();
             var hudController = hud.AddComponent<HudController>();
             hudController.Placement = placement;
+            hud.AddComponent<TargetBar>();
+            hud.AddComponent<WaveTimer>();
+            hud.AddComponent<BoardPanel>();
+            hud.AddComponent<EndScreen>();
             placement.Ui = doc;
 
             EditorSceneManager.SaveScene(scene, ScenePath);

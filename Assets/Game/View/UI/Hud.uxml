@@ -53,7 +53,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving hidden" picking-mode="Ignore" />
-            <!-- Task 14 fills these. -->
+            <!-- TargetBar and WaveTimer fill these. -->
             <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
                 <ui:VisualElement name="target-bar" class="target-bar" picking-mode="Ignore" />
                 <ui:VisualElement name="wave-timer" class="wave-timer" picking-mode="Ignore" />
@@ -83,12 +83,13 @@
             <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
         </ui:VisualElement>
 
-        <!-- Task 14 fills this. -->
-        <ui:VisualElement name="board-panel" class="board-panel" picking-mode="Ignore" />
+        <!-- BoardPanel fills this. -->
+        <ui:VisualElement name="board-panel" class="board-panel hidden" />
 
         <ui:VisualElement name="build-bar" class="build-bar panel-wood" />
 
-        <!-- Task 14 fills and shows this. -->
-        <ui:VisualElement name="end-screen" class="end-screen hidden" picking-mode="Ignore" />
+        <!-- EndScreen fills and shows these. Both cover the screen, so the world takes no clicks behind them. -->
+        <ui:VisualElement name="pause-menu" class="end-screen pause-menu hidden" />
+        <ui:VisualElement name="end-screen" class="end-screen hidden" />
     </ui:VisualElement>
 </ui:UXML>

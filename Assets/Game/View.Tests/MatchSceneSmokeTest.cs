@@ -55,6 +55,86 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator ResignShowsEndScreenAndRestartWorks()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.Enqueue(new Resign { Player = 0 }); yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(Winner.Player1, runner.Match.State.Winner);
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("end-screen").resolvedStyle.display);
+            runner.Restart(); yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(Winner.None, runner.Match.State.Winner);
+            Assert.AreEqual(DisplayStyle.None, root.Q("end-screen").resolvedStyle.display);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator TargetBarButtonsSetTheTarget()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return null;
+            var buttons = root.Q("target-bar").Query<Button>().ToList();
+            int points = runner.Match.State.Points.Length;
+            Assert.AreEqual(points + 1, buttons.Count, "one button per capture point and one for the enemy town");
+
+            int before = runner.Match.State.Players[0].TargetId;
+            var other = buttons[before == 1 ? 2 : 1];
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = other;
+                other.SendEvent(submit);
+            }
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(buttons.IndexOf(other), runner.Match.State.Players[0].TargetId);
+            Assert.IsTrue(other.ClassListContains("current"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator BoardPanelPlacesADeputy()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var board = Object.FindAnyObjectByType<BoardPanel>();
+            var m = runner.Match;
+            int sheriff = DefIndex.Building(m.Defs, "sheriff");
+            int deputy = DefIndex.Unit(m.Defs, "deputy");
+
+            // A real Sheriff's Office, through the same command the build menu sends; the debug fast-forward lets the
+            // builder walk there and finish it.
+            runner.Enqueue(new PlaceBuilding { Player = 0, Def = sheriff, Origin = FindValidSpot(m, 0, sheriff) });
+            for (int i = 0; i < 40 && Board.TokensOwned(m.State, m.Defs, 0, deputy) == 0; i++)
+            {
+                runner.DebugFastForward(50);
+                yield return null;
+            }
+            Assert.Greater(Board.TokensOwned(m.State, m.Defs, 0, deputy), 0, "the Sheriff's Office was finished");
+            yield return null;
+            Assert.IsTrue(board.Open, "the board opens the first time the town can train units");
+
+            board.Pick(deputy, -1);  // what a click on the tray's deputy stack does
+            Assert.AreEqual(deputy, board.HeldUnit);
+            board.DropOn(0);         // what the following click on the front-left slot does
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0]);
+            Assert.AreEqual(-1, board.HeldUnit);
+
+            board.Pick(deputy, 0);   // move it a slot to the right
+            board.DropOn(1);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(-1, m.State.Players[0].BoardSlots[0]);
+            Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
+
+            board.ClearSlot(1);      // right-click
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(-1, m.State.Players[0].BoardSlots[1]);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         static TilePos FindValidSpot(Match m, int player, int def)
         {
             var map = m.State.Map;

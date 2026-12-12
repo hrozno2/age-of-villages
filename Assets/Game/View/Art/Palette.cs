@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
         public static readonly Color Dust = Hex(0xC9B08A);
         /// <summary>Placement ghost tints: a spot the building can go, and one it cannot.</summary>
         public static readonly Color GhostOk = Hex(0x6FD35A);
-        public static readonly Color GhostBad = Hex(0xE5533D);
+        public static readonly Color GhostBad = Hex(0xE02A22);
         /// <summary>The reach of a radius-based synergy (a saloon's, a sawmill's forest) while placing.</summary>
         public static readonly Color Reach = Hex(0xE8C66A);
         /// <summary>Tiles a building needs (fertile ground, gold veins) while placing it.</summary>

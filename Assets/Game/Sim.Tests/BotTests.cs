@@ -164,8 +164,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = TestWorld.NewMatch(seed);
                 var bot0 = new BotController(0, seed);
                 var bot1 = new BotController(1, seed + 100);
-                // Known limitation, left for balance work: two bots on the same build order play near-mirrored towns
-                // and can trade armies forever, so this test covers different orders only.
+                // Different orders here; SameOrderBotMatchesFinish covers mirrored towns.
                 Assert.AreNotEqual(bot0.OrderIndex, bot1.OrderIndex, "seed " + seed + ": the bots must follow different orders");
                 Play(m, bot0, bot1, 24000);
                 TestContext.Out.WriteLine("seed " + seed + " (orders " + bot0.OrderIndex + " v " + bot1.OrderIndex + "): ended at tick "
@@ -173,6 +172,49 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreNotEqual(Winner.None, m.State.Winner, "seed " + seed + " did not finish");
                 Assert.Less(m.State.Tick, 24000);
             }
+        }
+
+        // Two bots on the same build order lay out mirrored towns. With nothing to tell them apart their armies can
+        // trade forever; the defs must give the side that pulls ahead (capture-point gold paying for dearer recruits)
+        // a way to close the match out.
+        [Test] public void SameOrderBotMatchesFinish()
+        {
+            foreach (int seed in SeedPerOrder())
+            {
+                var m = TestWorld.NewMatch(1);
+                var bot0 = new BotController(0, seed);
+                var bot1 = new BotController(1, seed);
+                Assert.AreEqual(bot0.OrderIndex, bot1.OrderIndex);
+                Play(m, bot0, bot1, 24000);
+                string which = "order " + bot0.OrderIndex;
+                TestContext.Out.WriteLine(which + " mirror: ended at tick " + m.State.Tick + ", winner " + m.State.Winner);
+                Assert.AreNotEqual(Winner.None, m.State.Winner, which + " did not finish");
+                Assert.AreNotEqual(Winner.Draw, m.State.Winner, which);
+                Assert.Less(m.State.Tick, 24000, which);
+            }
+        }
+
+        // Electricity must show up in a real match: the tesla rush runs a generator, powers a Tesla Workshop and fields
+        // Sparkers well inside a normal-length match.
+        [Test] public void TeslaRushFieldsSparkers()
+        {
+            int order = System.Array.IndexOf(BotBuildOrders.All, BotBuildOrders.TeslaRush);
+            int seed = SeedPerOrder()[order];
+            var m = TestWorld.NewMatch(1);
+            int tesla = TestWorld.Def(m, "teslaworkshop"), sparker = DefIndex.Unit(m.Defs, "sparker");
+            int poweredAt = -1, sparkerAt = -1;
+            Play(m, new BotController(0, seed), new BotController(1, seed), 9000, afterTick: x =>
+            {
+                if (poweredAt < 0)
+                    foreach (var b in x.State.Buildings)
+                        if (b.Owner == 0 && b.Def == tesla && b.Complete && b.Powered) { poweredAt = x.State.Tick; break; }
+                if (sparkerAt < 0)
+                    foreach (var u in x.State.Units)
+                        if (u.Owner == 0 && u.Def == sparker) { sparkerAt = x.State.Tick; break; }
+            });
+            TestContext.Out.WriteLine("powered Tesla Workshop at tick " + poweredAt + ", first Sparker at tick " + sparkerAt);
+            Assert.GreaterOrEqual(poweredAt, 0, "a powered Tesla Workshop by tick 9000");
+            Assert.GreaterOrEqual(sparkerAt, 0, "a Sparker on the field by tick 9000");
         }
     }
 }

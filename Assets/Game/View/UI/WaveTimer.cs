@@ -1,0 +1,144 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>What the human's next wave would field if it left now: read-only, mirroring WaveSystem's rule.</summary>
+    public struct WaveForecast
+    {
+        /// <summary>Filled slots with a recruit (active).</summary>
+        public int Active;
+        /// <summary>Active slots whose unit is dead or absent: the recruits the wave wants.</summary>
+        public int Wanted;
+        /// <summary>The food and gold those recruits cost, in whole units.</summary>
+        public int WantedFood, WantedGold;
+        /// <summary>How many of them the stock pays for, in slot order, as the wave does.</summary>
+        public int Spawning;
+
+        /// <summary>Walks the board in slot order like WaveSystem.SpawnWave, paying from a copy of the stock.</summary>
+        public static WaveForecast For(MatchState s, GameDefs d, int player)
+        {
+            var f = new WaveForecast();
+            var p = s.Players[player];
+            long food = p.Food, gold = p.Gold;
+            for (int slot = 0; slot < p.BoardSlots.Length; slot++)
+            {
+                int u = p.BoardSlots[slot];
+                if (!p.SlotActive[slot] || u < 0 || u >= d.units.Count) continue;
+                f.Active++;
+                if (IsAlive(s, p.SlotUnitId[slot])) continue;
+                var def = d.units[u];
+                f.Wanted++;
+                f.WantedFood += def.costFood;
+                f.WantedGold += def.costGold;
+                if (food < def.costFood * 1000L || gold < def.costGold * 1000L) continue;
+                food -= def.costFood * 1000L;
+                gold -= def.costGold * 1000L;
+                f.Spawning++;
+            }
+            return f;
+        }
+
+        /// <summary>The unit with this entity id, or null.</summary>
+        public static Unit FindUnit(MatchState s, int unitId)
+        {
+            if (unitId == 0) return null;
+            for (int i = 0; i < s.Units.Count; i++)
+                if (s.Units[i].Id == unitId) return s.Units[i];
+            return null;
+        }
+
+        static bool IsAlive(MatchState s, int unitId)
+        {
+            var u = FindUnit(s, unitId);
+            return u != null && u.Hp > 0;
+        }
+    }
+
+    /// <summary>
+    /// The next-wave timer in the HUD's top row: a bar filling toward the human's next wave, the seconds left, and how
+    /// many units the wave will spawn with the food and gold in stock now.
+    /// </summary>
+    [DefaultExecutionOrder(105)]
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class WaveTimer : MonoBehaviour
+    {
+        MatchRunner runner;
+        UIDocument document;
+        VisualElement root, fill;
+        Label seconds, units;
+        int shownSeconds = -1, shownSpawning = -1, shownWanted = -1, forecastTick = -1;
+
+        void Awake()
+        {
+            document = GetComponent<UIDocument>();
+            runner = FindAnyObjectByType<MatchRunner>();
+        }
+
+        void OnEnable() { if (runner != null) runner.MatchStarted += Bind; }
+
+        void OnDisable() { if (runner != null) runner.MatchStarted -= Bind; root = null; }
+
+        void Bind()
+        {
+            var doc = document != null ? document.rootVisualElement : null;
+            if (doc == null || runner == null || runner.Match == null) return;
+            root = doc.Q("wave-timer");
+            root.Clear();
+            root.pickingMode = PickingMode.Position;
+            root.AddToClassList("panel-wood");
+
+            var caption = new Label("NEXT WAVE") { pickingMode = PickingMode.Ignore };
+            caption.AddToClassList("caption");
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("wave-timer__row");
+            seconds = new Label { name = "wave-seconds", pickingMode = PickingMode.Ignore };
+            seconds.AddToClassList("wave-timer__seconds");
+            units = new Label { name = "wave-units", pickingMode = PickingMode.Ignore };
+            units.AddToClassList("wave-timer__units");
+            row.Add(seconds); row.Add(units);
+            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            track.AddToClassList("wave-timer__track");
+            fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.AddToClassList("wave-timer__fill");
+            track.Add(fill);
+            root.Add(caption); root.Add(row); root.Add(track);
+            shownSeconds = shownSpawning = shownWanted = forecastTick = -1;
+        }
+
+        void LateUpdate()
+        {
+            if (root == null) Bind();
+            if (root == null) return;
+            var m = runner.Match;
+            var s = m.State;
+            var p = s.Players[runner.HumanPlayer];
+            int interval = Mathf.Max(1, m.Defs.rules.waveIntervalTicks);
+
+            // The countdown drops by one each tick; between ticks the bar slides on with the runner's tick alpha.
+            float left = Mathf.Max(0f, p.WaveCountdown - runner.TickAlpha);
+            fill.style.width = Length.Percent(100f * Mathf.Clamp01(1f - left / interval));
+
+            int secs = Mathf.CeilToInt(p.WaveCountdown * MatchRunner.TickSeconds);
+            if (secs != shownSeconds)
+            {
+                seconds.text = (secs / 60) + ":" + (secs % 60).ToString("00");
+                shownSeconds = secs;
+            }
+
+            if (s.Tick == forecastTick) return;
+            forecastTick = s.Tick;
+            var f = WaveForecast.For(s, m.Defs, runner.HumanPlayer);
+            int key = f.Active == 0 ? -2 : f.Wanted;
+            if (f.Spawning == shownSpawning && key == shownWanted) return;
+            shownSpawning = f.Spawning; shownWanted = key;
+            if (f.Active == 0) units.text = "board empty";
+            else if (f.Wanted == 0) units.text = "all fielded";
+            else if (f.Spawning == f.Wanted) units.text = f.Spawning + (f.Spawning == 1 ? " unit" : " units");
+            else units.text = f.Spawning + " of " + f.Wanted + " units";
+            units.EnableInClassList("short", f.Spawning < f.Wanted);
+            units.EnableInClassList("idle", f.Active == 0);
+        }
+    }
+}

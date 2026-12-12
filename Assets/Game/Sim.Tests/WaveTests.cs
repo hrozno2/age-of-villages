@@ -90,8 +90,9 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(food0, p.Food, "flows are zeroed");
             Assert.AreEqual(gold0, p.Gold, "flows are zeroed");
             m.Tick();
-            Assert.AreEqual(12_000, food0 - p.Food); // 3 x 4 food
-            Assert.AreEqual(6_000, gold0 - p.Gold);  // 3 x 2 gold
+            var deputy = m.Defs.units[UnitDef(m, "deputy")];
+            Assert.AreEqual(3 * deputy.costFood * 1000, food0 - p.Food); // three deputies
+            Assert.AreEqual(3 * deputy.costGold * 1000, gold0 - p.Gold);
         }
 
         [Test] public void CannotPaySlotStaysEmpty()
@@ -113,9 +114,11 @@ namespace AgeOfVillages.Sim.Tests
             var m = NewMatchWith(null);
             Military(m, "range");
             Military(m, "sheriff");
-            SetSlot(m, 0, "gunslinger"); // 4 gold
-            SetSlot(m, 1, "deputy");     // 2 gold
-            TestWorld.Give(m, 0, 200, 250, 3);
+            SetSlot(m, 0, "gunslinger");
+            SetSlot(m, 1, "deputy");
+            int deputyGold = m.Defs.units[UnitDef(m, "deputy")].costGold;
+            Assert.Less(deputyGold, m.Defs.units[UnitDef(m, "gunslinger")].costGold, "the test needs a dearer gunslinger");
+            TestWorld.Give(m, 0, 200, 250, deputyGold); // enough for the deputy, not the gunslinger
             TestWorld.Run(m, Wave);
             var units = UnitsOf(m, 0);
             Assert.AreEqual(1, units.Count);
@@ -193,6 +196,40 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreEqual(10, u.CooldownTicks, "no AttackSpeed trait");
             }
             Assert.AreEqual(2, m.State.Units.Count);
+        }
+
+        // Spec success criterion: a board synergy wins a fight you can see. Four deputies fielded from a board (four
+        // lawmen: the trait's top threshold) meet four deputies with base stats on open ground; the board's side wins.
+        [Test] public void TraitBonusWinsAnEvenFight()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "sheriff");
+            Military(m, "sheriff");
+            for (int i = 0; i < 4; i++) SetSlot(m, i, "deputy");
+            TestWorld.Run(m, Wave);
+            var mine = UnitsOf(m, 0);
+            Assert.AreEqual(4, mine.Count);
+            Assert.Greater(mine[0].MaxHp, m.Defs.units[UnitDef(m, "deputy")].hp, "the lawman bonus applied");
+
+            // Empty the board so no later wave reinforces either side (the fielded units stay).
+            for (int i = 0; i < 4; i++) SetSlot(m, i, null);
+            // Direct test writes: both lines on open ground in the middle of the map, four tiles apart.
+            var theirs = new List<Unit>();
+            for (int i = 0; i < 4; i++)
+            {
+                mine[i].Pos = Geo.TileCenter(new TilePos(44 + i, 40));
+                theirs.Add(TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(44 + i, 44)));
+            }
+            for (int t = 0; t < 1200 && Living(mine) > 0 && Living(theirs) > 0; t++) m.Tick();
+            Assert.AreEqual(0, Living(theirs), "the side without the bonus is wiped out");
+            Assert.Greater(Living(mine), 0, "the side with the bonus has survivors");
+        }
+
+        static int Living(List<Unit> units)
+        {
+            int n = 0;
+            foreach (var u in units) if (u.Hp > 0) n++;
+            return n;
         }
 
         [Test] public void MaverickShortensCooldown()

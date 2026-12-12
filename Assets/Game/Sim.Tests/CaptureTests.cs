@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Points[0].Owner = 0; // direct test write: player 0 holds point 0
             int before0 = m.State.Players[0].Gold, before1 = m.State.Players[1].Gold;
             TestWorld.Run(m, 600);
-            Assert.AreEqual(30_000, m.State.Players[0].Gold - before0, "pointGoldPerMinute 30: 30 gold a minute");
+            Assert.AreEqual(m.Defs.rules.pointGoldPerMinute * 1000, m.State.Players[0].Gold - before0, "pointGoldPerMinute a minute");
             Assert.AreEqual(before1, m.State.Players[1].Gold, "nothing for the other side");
 
             // 7 gold a minute is 11.67 milli-gold a tick: the remainder carries, so a minute still pays exactly 7.

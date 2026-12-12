@@ -11,7 +11,7 @@
     "starveIntervalTicks": 50,
     "capturePointRadius": 3,
     "captureTicks": 50,
-    "pointGoldPerMinute": 30,
+    "pointGoldPerMinute": 90,
     "boardRows": 3,
     "boardCols": 6,
     "tokensPerMilitaryBuilding": 3,
@@ -488,7 +488,7 @@
       "speed": 120,
       "splashRadius": 0,
       "costFood": 4,
-      "costGold": 2,
+      "costGold": 6,
       "targeting": "Nearest",
       "traits": [
         "lawman"
@@ -504,7 +504,7 @@
       "speed": 120,
       "splashRadius": 0,
       "costFood": 3,
-      "costGold": 4,
+      "costGold": 12,
       "targeting": "Nearest",
       "traits": [
         "lawman",
@@ -521,7 +521,7 @@
       "speed": 220,
       "splashRadius": 0,
       "costFood": 5,
-      "costGold": 4,
+      "costGold": 12,
       "targeting": "BackLine",
       "traits": [
         "maverick"
@@ -537,7 +537,7 @@
       "speed": 110,
       "splashRadius": 1500,
       "costFood": 3,
-      "costGold": 7,
+      "costGold": 21,
       "targeting": "Nearest",
       "traits": [
         "sharpshooter",

@@ -42,13 +42,11 @@ namespace AgeOfVillages.View
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int shownPlacingDef = -2;
 
-        // Resource samples every SampleEveryTicks ticks, for the net change per minute. Each sample is the stock plus
-        // everything spent on buildings so far, so a purchase does not read as a collapse in income.
+        // Resource samples every SampleEveryTicks ticks, for the net change per minute of each stock over the last
+        // RateWindow samples (10 s of play): a purchase shows as a dip for those 10 s and then drops out.
         readonly int[] sampleTick = new int[RateWindow + 1];
         readonly long[,] samples = new long[3, RateWindow + 1];
         int sampleCount, sampleHead, nextSampleTick;
-        long spentWood, spentGold;
-        int newestBuildingSeen;
         readonly int[] shownValue = new int[3], shownRate = new int[3];
         readonly bool[] shownRateVisible = new bool[3];
         int shownWorkers = -1, shownPopulation = -1, shownCap = -1, shownEnlisted = -1;
@@ -148,7 +146,7 @@ namespace AgeOfVillages.View
                 // The building's colour runs down the button's left edge. Each button starts wide enough for its name,
                 // then all share the bar's spare width.
                 button.style.borderLeftColor = IconColor(bd.id);
-                button.style.flexBasis = bd.name.Length * 7.4f + 38f;
+                button.style.flexBasis = bd.name.Length * 8.3f + 40f;
                 button.style.flexGrow = 1f;
 
                 var key = new Label(HotkeyName(buttons.Count));
@@ -187,7 +185,7 @@ namespace AgeOfVillages.View
 
         void OnBuildClicked(int defIndex)
         {
-            if (Placement == null) return;
+            if (Placement == null || Placement.InputBlocked) return;
             if (Placement.Active && Placement.Def == defIndex) Placement.Cancel();
             else Placement.Begin(defIndex);
         }
@@ -217,10 +215,12 @@ namespace AgeOfVillages.View
             }
         }
 
+        // A hotkey does what a click on its button does: starts placing, or cancels when that building is already being
+        // placed. A building the town cannot afford only flashes its button. Nothing while paused or after the match.
         void ReadHotkeys()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null || Placement == null) return;
+            if (keyboard == null || Placement == null || Placement.InputBlocked) return;
             // Typing into a text field is not a hotkey.
             var focused = Root.panel != null ? Root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
@@ -228,8 +228,17 @@ namespace AgeOfVillages.View
             {
                 var k = HotkeyKey(i);
                 if (k == Key.None || !keyboard[k].wasPressedThisFrame) continue;
-                Placement.Begin(buttonDefs[i]);
+                bool placingThis = Placement.Active && Placement.Def == buttonDefs[i];
+                if (!buttons[i].enabledSelf && !placingThis) { Flash(buttons[i]); continue; }
+                OnBuildClicked(buttonDefs[i]);
             }
+        }
+
+        // Briefly marks a button the player tried to use but cannot.
+        static void Flash(VisualElement button)
+        {
+            button.AddToClassList("refused");
+            button.schedule.Execute(() => button.RemoveFromClassList("refused")).ExecuteLater(250);
         }
 
         void UpdateBuildMenu(PlayerState p, GameDefs d)
@@ -260,10 +269,9 @@ namespace AgeOfVillages.View
             if (s.Tick < nextSampleTick - SampleEveryTicks) ResetSamples();
             if (s.Tick >= nextSampleTick)
             {
-                CountPurchases(m);
                 int slot = sampleHead;
                 sampleTick[slot] = s.Tick;
-                samples[0, slot] = p.Food; samples[1, slot] = p.Wood + spentWood; samples[2, slot] = p.Gold + spentGold;
+                samples[0, slot] = p.Food; samples[1, slot] = p.Wood; samples[2, slot] = p.Gold;
                 sampleHead = (sampleHead + 1) % sampleTick.Length;
                 if (sampleCount < sampleTick.Length) sampleCount++;
                 nextSampleTick = s.Tick + SampleEveryTicks;
@@ -296,27 +304,6 @@ namespace AgeOfVillages.View
         void ResetSamples()
         {
             sampleCount = 0; sampleHead = 0; nextSampleTick = 0;
-            spentWood = spentGold = 0;
-            newestBuildingSeen = int.MaxValue;
-        }
-
-        // Adds the price of every building the human placed since the last look. Entity ids only grow, so a building
-        // with a higher id than any seen before is new. The first look after a reset only takes note of what exists.
-        void CountPurchases(Match m)
-        {
-            var s = m.State;
-            int newest = 0;
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var b = s.Buildings[i];
-                if (b.Owner != runner.HumanPlayer) continue;
-                if (b.Id > newest) newest = b.Id;
-                if (b.Id <= newestBuildingSeen) continue;
-                var def = m.Defs.buildings[b.Def];
-                spentWood += def.costWood * 1000L;
-                spentGold += def.costGold * 1000L;
-            }
-            newestBuildingSeen = newestBuildingSeen == int.MaxValue ? newest : Mathf.Max(newestBuildingSeen, newest);
         }
 
         void ShowValue(int r, int milli, Label label)

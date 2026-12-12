@@ -7,8 +7,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Map overlays: the human's build-zone boundary, capture-point flagpoles that take their owner's colour with a
     /// capture progress ring, health bars over damaged units and buildings (finished or not), a generator's power area
-    /// while a generator is selected or being placed, the reach of a radius synergy while placing, and outlines of the
-    /// human builder's queued sites.
+    /// while a generator is selected or being placed, the reach of a radius synergy while placing, outlines of the
+    /// human builder's queued sites, and the human's current target: a pulsing marker with a faint dashed line to it
+    /// from the town hall.
     /// </summary>
     public sealed class OverlayView : MonoBehaviour
     {
@@ -184,6 +185,7 @@ namespace AgeOfVillages.View
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
             if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
             QueuedSites(m, runner.HumanPlayer);
+            Target(m, runner.HumanPlayer);
 
             overlay.End();
         }
@@ -253,6 +255,54 @@ namespace AgeOfVillages.View
                 float x0 = o.Origin.X + 0.06f, z0 = o.Origin.Y + 0.06f, x1 = o.Origin.X + def.width - 0.06f, z1 = o.Origin.Y + def.height - 0.06f;
                 overlay.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
                 Outline(x0, z0, x1, z1, y, 0.08f, edge);
+            }
+        }
+
+        // A faint dashed line from the player's hall to their target, and a pulsing ring with four ticks on it.
+        void Target(Match m, int player)
+        {
+            var s = m.State;
+            if (player < 0 || player >= s.Players.Length) return;
+            int target = s.Players[player].TargetId;
+            var hallDef = m.Defs.buildings[DefIndex.Building(m.Defs, Placement.TownHallId)];
+            var from = WorldSpace.FootprintCenter(s.Map.TownHalls[player], hallDef.width, hallDef.height);
+            Vector3 to;
+            float radius;
+            if (target >= 0 && target < s.Points.Length)
+            {
+                to = WorldSpace.TileCenter(s.Points[target].Pos);
+                radius = m.Defs.rules.capturePointRadius + 1.3f;
+            }
+            else if (target == s.Points.Length && s.Map.TownHalls.Length > 1)
+            {
+                to = WorldSpace.FootprintCenter(s.Map.TownHalls[1 - player], hallDef.width, hallDef.height);
+                radius = hallDef.width * 0.5f + 1.6f;
+            }
+            else return;
+            from.y = to.y = 0.07f;
+
+            var color = Palette.Team(player);
+            var line = (Color32)WithAlpha(color, 0.5f);
+            var dir = to - from;
+            float length = dir.magnitude - radius - hallDef.width * 0.5f;
+            if (length > 1f)
+            {
+                dir.Normalize();
+                var start = from + dir * (hallDef.width * 0.5f + 0.5f);
+                const float dash = 0.9f, gap = 0.7f;
+                for (float d = 0f; d < length; d += dash + gap)
+                    overlay.GroundLine(start + dir * d, start + dir * Mathf.Min(d + dash, length), 0.16f, line);
+            }
+
+            float pulse = Mathf.Repeat(Time.unscaledTime * 0.6f, 1f);
+            Arc(to, radius, 1f, 0.2f, WithAlpha(color, 0.9f));
+            Arc(to, radius + pulse * 1.4f, 1f, 0.12f, WithAlpha(color, 0.7f * (1f - pulse)));
+            var tick = (Color32)WithAlpha(color, 0.9f);
+            for (int k = 0; k < 4; k++)
+            {
+                float a = k * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+                var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                overlay.GroundLine(to + outward * (radius - 0.5f), to + outward * (radius + 0.6f), 0.22f, tick);
             }
         }
 

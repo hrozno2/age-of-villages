@@ -27,6 +27,7 @@ namespace AgeOfVillages.Sim
             "farm", "sawmill", "goldmine", "house", "goldmine", "sawmill", "sheriff", "house", "generator",
             "teslaworkshop", "farm", "house", "teslaworkshop", "smithy", "watchtower", "house", "farm", "range",
             "windmill", "watchtower", "stable", "saloon", "watchtower", "teslaworkshop", "watchtower",
+            "range", "stable", "sheriff", "range", "stable", "teslaworkshop",
         };
 
         /// <summary>Economy-first, early-deputies and tesla-rush, in that order.</summary>
