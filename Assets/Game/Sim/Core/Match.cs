@@ -1,0 +1,254 @@
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>One running match: owns the state, queues commands and advances in fixed ticks.</summary>
+    public sealed class Match
+    {
+        const int PlayerCount = 2;
+        const string TownHallId = "townhall";
+
+        readonly List<Command> pending = new List<Command>();
+
+        public MatchState State { get; }
+        public GameDefs Defs { get; }
+
+        public Match(MatchSetup setup, GameDefs defs)
+        {
+            Defs = defs;
+            State = CreateState(setup, defs);
+        }
+
+        /// <summary>Queues a command; it is applied at the start of the next Tick, in enqueue order.</summary>
+        public void Enqueue(Command c)
+        {
+            if (c == null || State.Winner != Winner.None) return;
+            pending.Add(c);
+        }
+
+        public void Tick()
+        {
+            var s = State;
+            if (s.Winner != Winner.None) return;
+
+            for (int i = 0; i < pending.Count; i++) Apply(pending[i]);
+            pending.Clear();
+
+            BuilderSystem.Step(s, Defs);
+            PowerSystem.Step(s, Defs);
+            EconomySystem.Step(s, Defs);
+            PopulationSystem.Step(s, Defs);
+            WaveSystem.Step(s, Defs);
+            MovementSystem.Step(s, Defs);
+            CombatSystem.Step(s, Defs);
+            CaptureSystem.Step(s, Defs);
+            VictorySystem.Step(s, Defs);
+            s.Tick++;
+        }
+
+        // Validates and applies one command; anything invalid is dropped silently.
+        void Apply(Command c)
+        {
+            var s = State;
+            if (c.Player < 0 || c.Player >= s.Players.Length) return;
+            var p = s.Players[c.Player];
+
+            switch (c)
+            {
+                case SetTarget t:
+                    if (t.TargetId < 0 || t.TargetId > s.Points.Length) return;
+                    p.TargetId = t.TargetId;
+                    break;
+                case SetBoardSlot b:
+                    if (b.Slot < 0 || b.Slot >= p.BoardSlots.Length) return;
+                    if (b.UnitDef < -1 || b.UnitDef >= Defs.units.Count) return;
+                    // Ownership of tokens and the slot change itself arrive in Task 8.
+                    break;
+                case PlaceBuilding pb:
+                    if (pb.Def < 0 || pb.Def >= Defs.buildings.Count) return;
+                    if (!s.Map.InBounds(pb.Origin.X, pb.Origin.Y)) return;
+                    // Placement rules and queueing arrive in Task 4.
+                    break;
+                case Resign _:
+                    p.Resigned = true;
+                    break;
+            }
+        }
+
+        static MatchState CreateState(MatchSetup setup, GameDefs defs)
+        {
+            var r = defs.rules;
+            var map = setup.Map;
+            var s = new MatchState
+            {
+                Players = new PlayerState[PlayerCount],
+                Buildings = new List<Building>(),
+                Units = new List<Unit>(),
+                Points = new CapturePoint[map.Points.Length],
+                Builders = new Builder[PlayerCount],
+                Winner = Winner.None,
+                NextEntityId = 1,
+                Map = map,
+                Occupancy = new Occupancy(map.Width, map.Height),
+                Rng = new SimRandom((uint)setup.Seed),
+            };
+
+            for (int i = 0; i < s.Points.Length; i++)
+                s.Points[i] = new CapturePoint { Id = i, Pos = map.Points[i], Owner = -1, Capturer = -1 };
+
+            int hallDef = DefIndex.Building(defs, TownHallId);
+            var hall = defs.buildings[hallDef];
+            int slots = r.boardRows * r.boardCols;
+
+            for (int p = 0; p < PlayerCount; p++)
+            {
+                var board = new int[slots];
+                for (int i = 0; i < slots; i++) board[i] = -1;
+                s.Players[p] = new PlayerState
+                {
+                    Food = r.startFood * 1000,
+                    Wood = r.startWood * 1000,
+                    Gold = r.startGold * 1000,
+                    Population = r.startPopulation,
+                    PopulationCap = hall.housing,
+                    TargetId = s.Points.Length,
+                    BoardSlots = board,
+                    SlotActive = new bool[slots],
+                    SlotUnitId = new int[slots],
+                    WaveCountdown = r.waveIntervalTicks,
+                };
+
+                var b = new Building
+                {
+                    Id = s.NextEntityId++,
+                    Owner = p,
+                    Def = hallDef,
+                    Origin = map.TownHalls[p],
+                    Hp = hall.hp,
+                    BuildProgress = hall.buildTicks,
+                    Complete = true,
+                };
+                s.Buildings.Add(b);
+                s.Occupancy.Set(b, hall);
+            }
+
+            for (int p = 0; p < PlayerCount; p++)
+                s.Builders[p] = new Builder
+                {
+                    Owner = p,
+                    Pos = Geo.TileCenter(BuilderStart(s, map.TownHalls[p], hall)),
+                    Queue = new List<BuildOrder>(),
+                };
+            return s;
+        }
+
+        // The free tile in the ring around the hall closest to the map centre; first in scan order on ties.
+        static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
+        {
+            var map = s.Map;
+            long cx = map.Width, cy = map.Height; // centre, in half-tiles
+            var best = origin;
+            long bestDist = long.MaxValue;
+            for (int y = origin.Y - 1; y <= origin.Y + hall.height; y++)
+                for (int x = origin.X - 1; x <= origin.X + hall.width; x++)
+                {
+                    var t = new TilePos(x, y);
+                    if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0) continue;
+                    long dx = x * 2 + 1 - cx, dy = y * 2 + 1 - cy;
+                    long dist = dx * dx + dy * dy;
+                    if (dist < bestDist) { bestDist = dist; best = t; }
+                }
+            return best;
+        }
+
+        /// <summary>FNV-1a 64 over every piece of mutable state, in list order. Equal inputs give equal checksums.</summary>
+        public ulong Checksum()
+        {
+            var s = State;
+            var h = Fnv.Start();
+            h.Add(s.Tick);
+            h.Add((int)s.Winner);
+            h.Add(s.NextEntityId);
+            h.Add(s.Occupancy.Version);
+            h.Add((int)s.Rng.State);
+
+            h.Add(s.Players.Length);
+            foreach (var p in s.Players)
+            {
+                h.Add(p.Food); h.Add(p.Wood); h.Add(p.Gold);
+                h.Add(p.Population); h.Add(p.PopulationCap); h.Add(p.Enlisted);
+                h.Add(p.GrowthProgress); h.Add(p.StarveProgress);
+                h.Add(p.TargetId);
+                h.Add(p.BoardSlots.Length);
+                for (int i = 0; i < p.BoardSlots.Length; i++)
+                {
+                    h.Add(p.BoardSlots[i]); h.Add(p.SlotActive[i]); h.Add(p.SlotUnitId[i]);
+                }
+                h.Add(p.WaveCountdown);
+                h.Add(p.Resigned);
+            }
+
+            h.Add(s.Buildings.Count);
+            foreach (var b in s.Buildings)
+            {
+                h.Add(b.Id); h.Add(b.Owner); h.Add(b.Def);
+                h.Add(b.Origin.X); h.Add(b.Origin.Y);
+                h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
+                h.Add(b.Workers); h.Add(b.Powered); h.Add(b.Cooldown);
+            }
+
+            h.Add(s.Units.Count);
+            foreach (var u in s.Units)
+            {
+                h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
+                h.Add(u.Pos.X); h.Add(u.Pos.Y);
+                h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
+                h.Add(u.TargetEntityId);
+            }
+
+            h.Add(s.Points.Length);
+            foreach (var c in s.Points)
+            {
+                h.Add(c.Id); h.Add(c.Pos.X); h.Add(c.Pos.Y);
+                h.Add(c.Owner); h.Add(c.Progress); h.Add(c.Capturer);
+            }
+
+            h.Add(s.Builders.Length);
+            foreach (var b in s.Builders)
+            {
+                h.Add(b.Owner); h.Add(b.Pos.X); h.Add(b.Pos.Y);
+                h.Add(b.Queue.Count);
+                foreach (var o in b.Queue)
+                {
+                    h.Add(o.Def); h.Add(o.Origin.X); h.Add(o.Origin.Y); h.Add(o.BuildingId);
+                }
+            }
+            return h.Value;
+        }
+
+        struct Fnv
+        {
+            const ulong Offset = 14695981039346656037UL;
+            const ulong Prime = 1099511628211UL;
+            ulong value;
+
+            public static Fnv Start() { return new Fnv { value = Offset }; }
+
+            public ulong Value { get { return value; } }
+
+            public void Add(bool b) { Add(b ? 1 : 0); }
+
+            public void Add(int v)
+            {
+                ulong x = value;
+                uint u = (uint)v;
+                for (int i = 0; i < 4; i++)
+                {
+                    x ^= (u >> (i * 8)) & 0xFF;
+                    x *= Prime;
+                }
+                value = x;
+            }
+        }
+    }
+}

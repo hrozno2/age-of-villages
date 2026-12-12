@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    public enum Resource : byte { None, Food, Wood, Gold }
+    public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
+    public enum Winner : byte { None, Player0, Player1, Draw }
+
+    /// <summary>Everything that changes during a match. Plain data; only systems and command handlers write it.</summary>
+    public sealed class MatchState
+    {
+        public int Tick;
+        public PlayerState[] Players;
+        public List<Building> Buildings;
+        public List<Unit> Units;
+        public CapturePoint[] Points;
+        public Builder[] Builders;
+        public Winner Winner;
+        /// <summary>Next id handed to a building or unit. Ids start at 1; 0 means "none".</summary>
+        public int NextEntityId;
+        public MapDef Map;
+        public Occupancy Occupancy;
+        public SimRandom Rng;
+    }
+
+    public sealed class PlayerState
+    {
+        /// <summary>Milli-units (1 food = 1000).</summary>
+        public int Food, Wood, Gold;
+        public int Population, PopulationCap, Enlisted;
+        public int GrowthProgress, StarveProgress;
+        /// <summary>0..Points.Length-1 is a capture point; Points.Length is the enemy town.</summary>
+        public int TargetId;
+        /// <summary>Length rows x cols; unit def index, or -1 when empty.</summary>
+        public int[] BoardSlots;
+        public bool[] SlotActive;
+        /// <summary>Entity id of the living unit fielded from each slot, or 0.</summary>
+        public int[] SlotUnitId;
+        public int WaveCountdown;
+        public bool Resigned;
+    }
+
+    public sealed class Building
+    {
+        public int Id, Owner, Def;
+        public TilePos Origin;
+        public int Hp;
+        /// <summary>Ticks of work done; complete when at least the def's buildTicks.</summary>
+        public int BuildProgress;
+        public bool Complete;
+        public int Workers;
+        public bool Powered;
+        public int Cooldown;
+    }
+
+    public sealed class Unit
+    {
+        public int Id, Owner, Def, Slot;
+        public Vec2i Pos;
+        public int Hp, MaxHp, Damage, CooldownTicks, Cooldown;
+        public int TargetEntityId;
+    }
+
+    public sealed class CapturePoint
+    {
+        public int Id;
+        public TilePos Pos;
+        /// <summary>Owning player, or -1.</summary>
+        public int Owner;
+        public int Progress;
+        /// <summary>Player currently capturing, or -1.</summary>
+        public int Capturer;
+    }
+
+    public sealed class Builder
+    {
+        public int Owner;
+        public Vec2i Pos;
+        public List<BuildOrder> Queue;
+    }
+
+    public struct BuildOrder
+    {
+        public int Def;
+        public TilePos Origin;
+        public int BuildingId;
+    }
+}
