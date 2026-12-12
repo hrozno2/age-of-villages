@@ -26,6 +26,13 @@ namespace AgeOfVillages.Sim
         public int TargetId;
     }
 
+    /// <summary>Puts Count of the player's people on a complete building that takes workers (0..its def's workers).</summary>
+    public sealed class SetWorkers : Command
+    {
+        public int BuildingId;
+        public int Count;
+    }
+
     public sealed class Resign : Command
     {
     }

@@ -248,7 +248,7 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerUpEvent.GetPooled(ev)) target.SendEvent(e);
         }
 
-        static TilePos FindValidSpot(Match m, int player, int def)
+        internal static TilePos FindValidSpot(Match m, int player, int def)
         {
             var map = m.State.Map;
             for (int y = 0; y < map.Height; y++)

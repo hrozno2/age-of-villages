@@ -1,0 +1,121 @@
+using AgeOfVillages.Sim;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The workers row of the info card, for the human's selected building that takes workers: − and + to take one
+    /// person off or put one on, Fill and Empty, the staffing as pips and "2 / 3", and a line saying what limits it.
+    /// Each button sends <see cref="SetWorkers"/>. + and Fill need a free worker; everything is disabled while the
+    /// match is paused or over, and while the building is still a site.
+    /// </summary>
+    public sealed class WorkersPanel
+    {
+        readonly MatchRunner runner;
+        readonly PlacementController placement;
+        readonly VisualElement root, pips;
+        readonly Button minus, plus, fill, empty;
+        readonly Label count, hint;
+        int buildingId, assigned, max, free;
+
+        /// <summary>True while the panel shows a building (the card's plain Workers row is hidden then).</summary>
+        public bool Visible { get; private set; }
+
+        public WorkersPanel(VisualElement container, MatchRunner runner, PlacementController placement)
+        {
+            this.runner = runner;
+            this.placement = placement;
+            root = container;
+            root.Clear();
+
+            var caption = new Label("WORKERS");
+            caption.AddToClassList("caption");
+            caption.AddToClassList("info-card__caption");
+            root.Add(caption);
+
+            var row = new VisualElement();
+            row.AddToClassList("workers-row");
+            root.Add(row);
+            minus = NewButton(row, "workers-minus", "−", () => Send(assigned - 1), "workers-button--step");
+            pips = new VisualElement { pickingMode = PickingMode.Ignore };
+            pips.AddToClassList("workers-pips");
+            row.Add(pips);
+            count = new Label { name = "workers-count", pickingMode = PickingMode.Ignore };
+            count.AddToClassList("workers-count");
+            row.Add(count);
+            plus = NewButton(row, "workers-plus", "+", () => Send(assigned + 1), "workers-button--step");
+            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+            spacer.style.flexGrow = 1f;
+            row.Add(spacer);
+            fill = NewButton(row, "workers-fill", "Fill", () => Send(System.Math.Min(max, assigned + free)), "workers-button--word");
+            empty = NewButton(row, "workers-empty", "Empty", () => Send(0), "workers-button--word");
+
+            hint = new Label();
+            hint.AddToClassList("workers-hint");
+            root.Add(hint);
+            root.AddToClassList("hidden");
+        }
+
+        static Button NewButton(VisualElement row, string name, string text, System.Action click, string kind)
+        {
+            var b = new Button(click) { name = name, text = text, focusable = false };
+            b.ClearClassList();
+            b.AddToClassList("workers-button");
+            b.AddToClassList(kind);
+            row.Add(b);
+            return b;
+        }
+
+        /// <summary>Shows the row for this building, or hides it (null, the enemy's, or one that takes no workers).</summary>
+        public void Show(Match m, Building b)
+        {
+            var def = b != null ? m.Defs.buildings[b.Def] : null;
+            bool visible = b != null && b.Owner == runner.HumanPlayer && def.workers > 0;
+            if (visible != Visible) { root.EnableInClassList("hidden", !visible); Visible = visible; }
+            buildingId = visible ? b.Id : 0;
+            if (!visible) return;
+
+            assigned = b.Assigned;
+            max = def.workers;
+            free = EconomySystem.FreeWorkers(m.State, m.Defs, runner.HumanPlayer);
+            WorkerPips.Show(pips, b.Workers, max);
+            string text = b.Workers + " / " + max;
+            if (count.text != text) count.text = text;
+
+            bool usable = b.Complete && placement != null && !placement.InputBlocked;
+            Enable(minus, usable && assigned > 0);
+            Enable(empty, usable && assigned > 0);
+            Enable(plus, usable && assigned < max && free > 0);
+            Enable(fill, usable && assigned < max && free > 0);
+
+            string h = HintText(def, b);
+            if (hint.text != h) hint.text = h;
+        }
+
+        static void Enable(Button b, bool on)
+        {
+            if (b.enabledSelf != on) b.SetEnabled(on);
+        }
+
+        string HintText(BuildingDef def, Building b)
+        {
+            if (!b.Complete) return "Workers come when it is finished.";
+            if (def.requiresPower && !b.Powered && b.Assigned > 0) return "Its workers wait for power.";
+            if (assigned < max && free == 0) return "No free workers: press − on another building.";
+            if (b.Workers == 0 && NeedsWorkersToWork(def)) return "No workers: it has stopped.";
+            return b.HandSet ? "Set by hand: it keeps this many." : "Fills itself from free workers until you set it.";
+        }
+
+        void Send(int target)
+        {
+            if (buildingId == 0 || runner.Match == null || placement == null || placement.InputBlocked) return;
+            runner.Enqueue(new SetWorkers { Player = runner.HumanPlayer, BuildingId = buildingId, Count = target });
+        }
+
+        /// <summary>True for buildings that do nothing unstaffed: producers and generators.</summary>
+        public static bool NeedsWorkersToWork(BuildingDef def)
+        {
+            return def.outputPerMinute > 0 || def.powerRadius > 0;
+        }
+    }
+}

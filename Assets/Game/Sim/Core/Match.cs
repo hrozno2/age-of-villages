@@ -64,6 +64,9 @@ namespace AgeOfVillages.Sim
                 case PlaceBuilding pb:
                     Place(c.Player, pb.Def, pb.Origin);
                     break;
+                case SetWorkers sw:
+                    AssignByHand(c.Player, sw.BuildingId, sw.Count);
+                    break;
                 case Resign _:
                     p.Resigned = true;
                     break;
@@ -80,6 +83,22 @@ namespace AgeOfVillages.Sim
             if (unitDef < 0 || unitDef >= unitCount || p.BoardSlots[slot] == unitDef) return;
             if (Board.TokensPlaced(p, unitDef) + 1 > Board.TokensOwned(State, Defs, player, unitDef)) return;
             p.BoardSlots[slot] = unitDef;
+        }
+
+        // The player's own complete building that takes workers, 0..its def's workers; raising it needs that many
+        // free people. Marks it hand-set, so it no longer fills itself.
+        void AssignByHand(int player, int buildingId, int count)
+        {
+            var s = State;
+            Building b = null;
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == buildingId) { b = s.Buildings[i]; break; }
+            if (b == null || b.Owner != player || !b.Complete) return;
+            var def = Defs.buildings[b.Def];
+            if (def.workers <= 0 || count < 0 || count > def.workers) return;
+            if (count > b.Assigned && count - b.Assigned > EconomySystem.FreeWorkers(s, Defs, player)) return;
+            b.Assigned = count;
+            b.HandSet = true;
         }
 
         // Pays for the building, adds it unfinished so it holds its tiles at once, and queues it for the builder.
@@ -217,7 +236,7 @@ namespace AgeOfVillages.Sim
                 h.Add(b.Id); h.Add(b.Owner); h.Add(b.Def);
                 h.Add(b.Origin.X); h.Add(b.Origin.Y);
                 h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
-                h.Add(b.Workers); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
+                h.Add(b.Workers); h.Add(b.Assigned); h.Add(b.HandSet); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
             }
 
             h.Add(s.Units.Count);

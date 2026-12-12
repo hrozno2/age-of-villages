@@ -9,7 +9,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Drives the match HUD (Hud.uxml): the resource and population bar with each stock's net change per minute and
     /// how many people the farms feed, the food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
-    /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers).
+    /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers). The card's
+    /// workers row, the pips over short-staffed buildings and the free-workers readout are <see cref="WorkersPanel"/>,
+    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>.
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
     /// Strings are rebuilt only when what they show changes; labels are pooled.
     /// </summary>
@@ -34,7 +36,8 @@ namespace AgeOfVillages.View
 
         Label foodValue, woodValue, goldValue, foodRate, woodRate, goldRate, populationValue, feedsValue, enlistedValue, starving;
         VisualElement infoCard, worldLabels, buildBar;
-        Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers;
+        Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers, infoOutputDetail;
+        VisualElement infoWorkersRow;
 
         // Build menu: one button per building def except the town hall.
         readonly List<Button> buttons = new List<Button>();
@@ -55,6 +58,9 @@ namespace AgeOfVillages.View
 
         // Info card.
         int shownSelection = -1, infoTick;
+        WorkersPanel workersPanel;
+        ShortStaffMarkers staffMarkers;
+        FreeWorkersReadout freeReadout;
 
         // World labels.
         readonly List<Label> synergyLabels = new List<Label>();
@@ -109,6 +115,8 @@ namespace AgeOfVillages.View
             feedsValue = root.Q<Label>("feeds-value");
             enlistedValue = root.Q<Label>("enlisted-value");
             starving = root.Q<Label>("starving");
+            infoOutputDetail = root.Q<Label>("info-output-detail");
+            infoWorkersRow = root.Q("info-workers-row");
             infoCard = root.Q("info-card");
             infoName = root.Q<Label>("info-name"); infoStatus = root.Q<Label>("info-status");
             infoHp = root.Q<Label>("info-hp"); infoWorkers = root.Q<Label>("info-workers");
@@ -121,6 +129,9 @@ namespace AgeOfVillages.View
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
             reasonLabel = NewWorldLabel("reason");
+            workersPanel = new WorkersPanel(root.Q("info-workers-panel"), runner, Placement);
+            staffMarkers = new ShortStaffMarkers(worldLabels, buildingViews);
+            freeReadout = new FreeWorkersReadout(root.Q<Label>("free-value"), root.Q<Label>("free-note"));
 
             ResetSamples();
             for (int i = 0; i < 3; i++) { shownValue[i] = int.MinValue; shownRate[i] = int.MinValue; shownRateVisible[i] = true; }
@@ -314,6 +325,7 @@ namespace AgeOfVillages.View
             {
                 feedsTick = s.Tick;
                 ShowFeeds(m, p);
+                freeReadout.Update(m, runner.HumanPlayer);
             }
 
             bool noFood = p.Food < 1000;
@@ -382,11 +394,13 @@ namespace AgeOfVillages.View
                 shownSelection = id;
                 infoTick = int.MinValue;
             }
-            if (id == 0 || (s.Tick < infoTick + InfoRefreshTicks && s.Tick >= infoTick)) return;
-            infoTick = s.Tick;
             Building b = null;
-            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
-            if (b == null) return;
+            if (id != 0)
+                for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
+            workersPanel.Show(m, b);
+            infoWorkersRow.EnableInClassList("hidden", workersPanel.Visible);
+            if (b == null || (s.Tick < infoTick + InfoRefreshTicks && s.Tick >= infoTick)) return;
+            infoTick = s.Tick;
             FillInfoCard(s, m.Defs, b);
         }
 
@@ -405,11 +419,14 @@ namespace AgeOfVillages.View
             infoHp.text = b.Hp + " / " + def.hp;
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
-            if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0)
+            bool producer = !string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0;
+            infoOutputDetail.EnableInClassList("hidden", !producer);
+            if (producer)
             {
                 infoOutputKey.text = "Output";
                 long perMinute = EconomySystem.BuildingOutputPerMinute(s, d, b) / 1000;
                 infoOutput.text = perMinute + " " + def.produces.ToLowerInvariant() + "/min";
+                infoOutputDetail.text = OutputText.Explain(s, d, b);
             }
             else if (def.powerRadius > 0)
             {
@@ -472,6 +489,7 @@ namespace AgeOfVillages.View
             {
                 UpdatePlacementLabels(m);
                 UpdateQueueLabels(m);
+                staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
             }
         }
 

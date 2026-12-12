@@ -26,15 +26,24 @@ Unity **6000.7.0f1** (Universal Render Pipeline). Desktop, mouse and keyboard.
 | Place a building | Build hotkeys `1`-`9`, `0`, `Z`, `X`, `C` (or click a button in the bottom bar), then left-click on the map |
 | Cancel placing, deselect | Right-click or `Esc` |
 | Building info | Left-click a building |
+| Workers on a building | On its card: `−` / `+` take one person off or put one on, `Fill` / `Empty` |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
 | Zoom | Mouse wheel |
 | Pause menu (resume, resign, quit) | `Esc` |
 
-The top bar shows food, wood and gold with their change per minute, then workers / people / housing and
-"feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
+The top bar shows food, wood and gold with their change per minute, then workers / people / housing, "free N"
+(people not working anywhere) and "feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
 stock, so a town grows until its farms only just feed it. When "feeds N" turns red your housing allows more
 people than that, food will sit near zero, and the wave timer will say "no food" when a wave cannot be paid.
+
+**Workers.** A finished building takes as many free people as it needs. Select it to see its staffing as pips
+("2 / 3") and change it with `−` and `+`: take people off a building you do not need and put them where you do,
+say on a half-staffed gold mine. The card says what a producer makes now, at full staffing, and with each bonus
+it can get. A building you have set by hand keeps that number: if people are lost, workers come off the
+last-built building first, and when people come back they wait as free workers ("N free workers" under the top
+bar) until you place them. Buildings you never touch fill themselves. Pips over a building mean it is short of
+workers.
 
 ![The placement preview shows a farm's bonus from the windmill beside it](docs/screenshots/synergy-preview.jpg)
 

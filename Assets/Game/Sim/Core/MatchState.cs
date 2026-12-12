@@ -57,7 +57,12 @@ namespace AgeOfVillages.Sim
         /// <summary>Ticks of work done; complete when at least the def's buildTicks.</summary>
         public int BuildProgress;
         public bool Complete;
+        /// <summary>People working here this tick: Assigned while it is complete and, if it needs power, powered; else 0.</summary>
         public int Workers;
+        /// <summary>People the town has put on this building, 0..its def's workers. They are not free for others.</summary>
+        public int Assigned;
+        /// <summary>True once the player has set Assigned with <see cref="SetWorkers"/>; it then no longer fills itself.</summary>
+        public bool HandSet;
         public bool Powered;
         public int Cooldown;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>

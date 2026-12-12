@@ -43,6 +43,8 @@
                         <ui:Label text="WORKERS / PEOPLE / HOUSING" class="caption" />
                         <ui:VisualElement class="stat__row">
                             <ui:Label name="population-value" text="0 / 0 / 0" class="stat__value" />
+                            <!-- People neither enlisted nor assigned; warning colour at 0 while a building is short. -->
+                            <ui:Label name="free-value" text="" class="stat__rate free" />
                             <!-- How many people the farms feed as staffed now; red when housing allows more. -->
                             <ui:Label name="feeds-value" text="" class="stat__rate feeds hidden" />
                         </ui:VisualElement>
@@ -57,6 +59,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving hidden" picking-mode="Ignore" />
+            <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
+            <ui:Label name="free-note" text="" class="free-note hidden" picking-mode="Ignore" />
             <!-- TargetBar and WaveTimer fill these. -->
             <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
                 <ui:VisualElement name="target-bar" class="target-bar" picking-mode="Ignore" />
@@ -72,7 +76,7 @@
                 <ui:Label text="Health" class="info-row__key" />
                 <ui:Label name="info-hp" text="" class="info-row__value" />
             </ui:VisualElement>
-            <ui:VisualElement class="info-row">
+            <ui:VisualElement name="info-workers-row" class="info-row">
                 <ui:Label text="Workers" class="info-row__key" />
                 <ui:Label name="info-workers" text="" class="info-row__value" />
             </ui:VisualElement>
@@ -84,7 +88,11 @@
                 <ui:Label text="Power" class="info-row__key" />
                 <ui:Label name="info-power" text="" class="info-row__value" />
             </ui:VisualElement>
+            <!-- What a producer makes now, at full staffing, and with each bonus it can get. -->
+            <ui:Label name="info-output-detail" text="" class="info-card__detail hidden" />
             <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
+            <!-- WorkersPanel fills this. -->
+            <ui:VisualElement name="info-workers-panel" class="info-card__section hidden" />
         </ui:VisualElement>
 
         <!-- BoardPanel fills this. -->

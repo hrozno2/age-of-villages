@@ -10,26 +10,78 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) Produce(s, d, s.Buildings[i]);
         }
 
-        // Rebuilt from scratch every tick: people not enlisted fill complete buildings in list order.
+        // Assigned is kept between ticks and changed by SetWorkers. Each tick: sites and untouched unpowered buildings
+        // hold no one; if the people left (not enlisted) are fewer than those assigned, workers come off the last-built
+        // buildings first; buildings the player never set by hand top themselves up from the free people in list
+        // order. A building is staffed by its assigned people while it is complete and, if it needs power, powered.
         static void AssignWorkers(MatchState s, GameDefs d)
         {
-            var available = new int[s.Players.Length];
-            for (int p = 0; p < available.Length; p++)
-            {
-                int free = s.Players[p].Population - s.Players[p].Enlisted;
-                available[p] = free > 0 ? free : 0;
-            }
+            int players = s.Players.Length;
+            var available = new int[players];
+            var assigned = new int[players];
+            for (int p = 0; p < players; p++) available[p] = Available(s.Players[p]);
+
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                b.Workers = 0;
                 var def = d.buildings[b.Def];
-                if (!b.Complete || b.Owner < 0 || b.Owner >= available.Length) continue;
-                if (def.requiresPower && !b.Powered) continue;
-                int take = def.workers < available[b.Owner] ? def.workers : available[b.Owner];
-                b.Workers = take;
-                available[b.Owner] -= take;
+                if (!b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players) b.Assigned = 0;
+                else if (!b.HandSet && !CanWork(def, b)) b.Assigned = 0;
+                else if (b.Assigned > def.workers) b.Assigned = def.workers;
+                else if (b.Assigned < 0) b.Assigned = 0;
+                if (b.Assigned > 0) assigned[b.Owner] += b.Assigned;
             }
+
+            for (int i = s.Buildings.Count - 1; i >= 0; i--)
+            {
+                var b = s.Buildings[i];
+                if (b.Assigned <= 0) continue;
+                int over = assigned[b.Owner] - available[b.Owner];
+                if (over <= 0) continue;
+                int take = over < b.Assigned ? over : b.Assigned;
+                b.Assigned -= take;
+                assigned[b.Owner] -= take;
+            }
+
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (b.HandSet || !b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players || !CanWork(def, b)) continue;
+                int free = available[b.Owner] - assigned[b.Owner];
+                int want = def.workers - b.Assigned;
+                int add = want < free ? want : free;
+                if (add <= 0) continue;
+                b.Assigned += add;
+                assigned[b.Owner] += add;
+            }
+
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                b.Workers = b.Complete && CanWork(d.buildings[b.Def], b) ? b.Assigned : 0;
+            }
+        }
+
+        static int Available(PlayerState p)
+        {
+            int free = p.Population - p.Enlisted;
+            return free > 0 ? free : 0;
+        }
+
+        static bool CanWork(BuildingDef def, Building b)
+        {
+            return !def.requiresPower || b.Powered;
+        }
+
+        /// <summary>People of this player neither enlisted nor assigned to a building; never below 0. Read-only.</summary>
+        public static int FreeWorkers(MatchState s, GameDefs d, int player)
+        {
+            if (player < 0 || player >= s.Players.Length) return 0;
+            int free = Available(s.Players[player]);
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Owner == player) free -= s.Buildings[i].Assigned;
+            return free > 0 ? free : 0;
         }
 
         /// <summary>
