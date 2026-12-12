@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim
             cost = new int[width * height];
             next = new int[width * height];
             enter = new int[width * height];
+            // Tiles outside a guard field's window are never reached, so they stay like this for good.
+            for (int i = 0; i < cost.Length; i++) { cost[i] = Unreachable; next[i] = -1; }
         }
 
         /// <summary>The tile the field leads to (the first goal, for a field with several).</summary>
@@ -97,7 +99,8 @@ namespace AgeOfVillages.Sim
             windowX0 = 0; windowY0 = 0; windowX1 = width - 1; windowY1 = height - 1;
             if (guardSpot >= 0) Defence.ZoneWindow(s, d, player, out windowX0, out windowY0, out windowX1, out windowY1);
             FillEnterCosts(s, d);
-            for (int i = 0; i < cost.Length; i++) { cost[i] = Unreachable; next[i] = -1; }
+            for (int y = windowY0; y <= windowY1; y++)
+                for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++) { cost[i] = Unreachable; next[i] = -1; }
             heap.Clear();
 
             if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
@@ -146,11 +149,14 @@ namespace AgeOfVillages.Sim
             heap.Push(0, g);
         }
 
-        // Terrain first, then every building's footprint over it: own impassable, enemy at the rule's cost.
+        // Over the window only (the whole map for a target field): terrain first, then every building's footprint
+        // over it: own impassable, enemy at the rule's cost.
         void FillEnterCosts(MatchState s, GameDefs d)
         {
             var map = s.Map;
-            for (int i = 0; i < enter.Length; i++) enter[i] = map.Tiles[i] == Terrain.Forest ? 2 : 1;
+            for (int y = windowY0; y <= windowY1; y++)
+                for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++)
+                    enter[i] = map.Tiles[i] == Terrain.Forest ? 2 : 1;
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
             {
@@ -160,7 +166,7 @@ namespace AgeOfVillages.Sim
                 for (int y = building.Origin.Y; y < building.Origin.Y + def.height; y++)
                     for (int x = building.Origin.X; x < building.Origin.X + def.width; x++)
                     {
-                        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+                        if (x < windowX0 || y < windowY0 || x > windowX1 || y > windowY1) continue;
                         if (s.Occupancy.BuildingAt(new TilePos(x, y)) != building.Id) continue;
                         enter[y * width + x] = value;
                     }

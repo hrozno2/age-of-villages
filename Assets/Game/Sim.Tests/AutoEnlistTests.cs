@@ -112,9 +112,26 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(1, p.HeldBack[dep], "one recruit waiting");
 
             p.Population = 12; // direct test write: the town grew
+            TestWorld.Run(m, 30);
+            Assert.AreEqual(2, Board.TokensPlaced(p, dep), "a held-back recruit waits for the player to place it");
+            Assert.AreEqual(1, p.HeldBack[dep], "still waiting");
+        }
+
+        [Test]
+        public void ALaterGainPlacesItsOwnTokensAndLeavesTheWaitingOne()
+        {
+            var m = NewMatch(8);
+            Complete(m, "sheriff");
             m.Tick();
-            Assert.AreEqual(3, Board.TokensPlaced(p, dep), "it joins once there are workers to spare");
-            Assert.AreEqual(0, p.HeldBack[dep]);
+            int dep = Unit(m, "deputy");
+            var p = m.State.Players[0];
+            Assert.AreEqual(1, p.HeldBack[dep], "precondition: one recruit waiting");
+
+            p.Population = 20; // direct test write
+            Complete(m, "sheriff");
+            m.Tick();
+            Assert.AreEqual(5, Board.TokensPlaced(p, dep), "the three new tokens go on; the waiting one does not");
+            Assert.AreEqual(1, p.HeldBack[dep]);
         }
 
         [Test]

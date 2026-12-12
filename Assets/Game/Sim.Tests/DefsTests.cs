@@ -79,5 +79,20 @@ namespace AgeOfVillages.Sim.Tests
         {
             Assert.AreEqual(-1, DefIndex.Building(TestWorld.LoadDefs(), "nope"));
         }
+
+        [Test]
+        public void TheBuildBarCategoriesAreReadOnly()
+        {
+            var list = (System.Collections.Generic.IList<string>)DefIndex.Categories;
+            string first = list[0];
+            try
+            {
+                Assert.Throws<System.NotSupportedException>(() => list[0] = "Changed");
+            }
+            finally
+            {
+                if (list[0] != first) list[0] = first; // keep the shared list intact for later tests if this one fails
+            }
+        }
     }
 }

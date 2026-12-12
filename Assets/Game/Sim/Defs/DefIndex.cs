@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim
         static readonly string[] Targetings = { "Nearest", "BackLine" };
         static readonly string[] Rows = { "Front", "Middle", "Back" };
         /// <summary>The build bar's tabs, in order; every building's category is one of them.</summary>
-        public static readonly string[] Categories = { "Town", "Economy", "Military", "Defence" };
+        public static readonly IReadOnlyList<string> Categories = Array.AsReadOnly(new[] { "Town", "Economy", "Military", "Defence" });
         static readonly string[] TraitStats = { "Hp", "Damage", "AttackSpeed" };
         static readonly string[] Produced = { "Food", "Wood", "Gold" };
 
@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = buildings[i];
                 if (IsDuplicate(buildings, i, x => x.id)) errors.Add("duplicate building id '" + b.id + "'");
-                if (Array.IndexOf(Categories, b.category) < 0)
+                if (!Contains(Categories, b.category))
                     errors.Add("building '" + b.id + "' has unknown category '" + b.category + "'");
                 if (!string.IsNullOrEmpty(b.unlocksUnit) && Unit(defs, b.unlocksUnit) < 0)
                     errors.Add("building '" + b.id + "' unlocks unknown unit '" + b.unlocksUnit + "'");
@@ -154,6 +154,13 @@ namespace AgeOfVillages.Sim
         static bool IsTerrain(string name)
         {
             return !string.IsNullOrEmpty(name) && Array.IndexOf(Enum.GetNames(typeof(Terrain)), name) >= 0;
+        }
+
+        static bool Contains(IReadOnlyList<string> list, string value)
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] == value) return true;
+            return false;
         }
 
         // True when an earlier entry has the same id, so each duplicate is reported once per extra copy.

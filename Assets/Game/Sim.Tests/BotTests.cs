@@ -191,8 +191,11 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void SameOrderBotMatchesFinish() { SameOrder(MapLayout.ThreeLanes, 1, 2); }
 
         // Order 0 finished at tick 18807 before automatic enlisting (round 2); with recruits joining the board the tick
-        // their building completes instead of at the bot's next think, the mirror never ends (still level at 60000).
-        [Test, Ignore("three-lane order 0 mirror stays level past 60000 ticks since automatic enlisting; reported, not retuned")]
+        // their building completes instead of at the bot's next think, the mirror never ends (still level at 80000).
+        // Attribution check (fix wave, after the held-back fix): the same match with autoEnlistMinWorkers = 1000, so
+        // nothing enlists by itself, ends at tick 18807 again, so automatic enlisting alone makes the difference.
+        // Lane towers and heroes replace this fight next; not retuned (docs/superpowers/STATUS.md).
+        [Test, Ignore("three-lane order 0 mirror stays level past 80000 ticks since automatic enlisting; with autoEnlistMinWorkers = 1000 it ends at 18807 as before; not retuned")]
         public void SameOrderBotMatchesFinishOrder0() { SameOrder(MapLayout.ThreeLanes, 0); }
 
         [Test] public void SameOrderBotMatchesFinishOnOneLane() { SameOrder(MapLayout.OneLane, 0); }

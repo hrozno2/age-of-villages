@@ -42,11 +42,12 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Automatic enlisting. Tokens the town gains since it last looked (TokensSeen) wait in HeldBack; each waiting
-        /// token goes onto the board once, in the first empty slot of the unit's preferred row, then the middle row,
-        /// then the other, left to right, as long as Population - Enlisted - 1 stays at least autoEnlistMinWorkers.
-        /// Tokens lost, or placed by the player meanwhile, stop waiting (HeldBack never exceeds the spare tokens), and
-        /// with no empty slot left nothing waits. So a slot the player clears is never refilled with the same token.
+        /// Automatic enlisting. Tokens the town gains since it last looked (TokensSeen) go onto the board that tick,
+        /// each in the first empty slot of the unit's preferred row, then the middle row, then the other, left to right,
+        /// as long as Population - Enlisted - 1 stays at least autoEnlistMinWorkers. A gained token that the worker
+        /// floor keeps off waits in HeldBack for the player to place by hand: it is never placed automatically later.
+        /// HeldBack only shrinks as the spare tokens do (the player places one, or the town loses it). A gained token
+        /// with no empty slot left does not wait. So a slot the player clears is never refilled with the same token.
         /// </summary>
         public static void AutoEnlist(MatchState s, GameDefs d, int player)
         {
@@ -56,19 +57,21 @@ namespace AgeOfVillages.Sim
             for (int u = 0; u < unitCount; u++)
             {
                 int owned = TokensOwned(s, d, player, u);
-                if (owned > p.TokensSeen[u]) p.HeldBack[u] += owned - p.TokensSeen[u];
+                int gained = owned > p.TokensSeen[u] ? owned - p.TokensSeen[u] : 0;
                 p.TokensSeen[u] = owned;
-                int spare = owned - TokensPlaced(p, u);
-                if (p.HeldBack[u] > spare) p.HeldBack[u] = spare > 0 ? spare : 0;
 
-                while (p.HeldBack[u] > 0 && workers - 1 >= d.rules.autoEnlistMinWorkers)
+                while (gained > 0 && workers - 1 >= d.rules.autoEnlistMinWorkers)
                 {
                     int slot = EmptySlot(d, p, d.units[u].preferredRow);
-                    if (slot < 0) { p.HeldBack[u] = 0; break; }
+                    if (slot < 0) { gained = 0; break; }
                     p.BoardSlots[slot] = u;
-                    p.HeldBack[u]--;
+                    gained--;
                     workers--;
                 }
+                if (gained > 0 && EmptySlot(d, p, d.units[u].preferredRow) >= 0) p.HeldBack[u] += gained;
+
+                int spare = owned - TokensPlaced(p, u);
+                if (p.HeldBack[u] > spare) p.HeldBack[u] = spare > 0 ? spare : 0;
             }
         }
 

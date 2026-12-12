@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
             bar.Add(buttonRow);
 
             var categories = DefIndex.Categories;
-            for (int t = 0; t < categories.Length; t++)
+            for (int t = 0; t < categories.Count; t++)
             {
                 int index = t;
                 var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
@@ -53,11 +53,11 @@ namespace AgeOfVillages.View
                 tabs.Add(b);
             }
 
-            var perTab = new int[categories.Length];
+            var perTab = new int[categories.Count];
             for (int i = 0; i < d.buildings.Count; i++)
             {
                 var bd = d.buildings[i];
-                int t = System.Array.IndexOf(categories, bd.category);
+                int t = IndexOf(categories, bd.category);
                 if (bd.id == Sim.Placement.TownHallId || t < 0) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
@@ -225,6 +225,13 @@ namespace AgeOfVillages.View
                 case "market": return Palette.Hay;
                 default: return Palette.Weathered;
             }
+        }
+
+        static int IndexOf(IReadOnlyList<string> list, string value)
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] == value) return i;
+            return -1;
         }
     }
 }
