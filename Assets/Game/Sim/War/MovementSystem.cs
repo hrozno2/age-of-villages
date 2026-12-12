@@ -6,7 +6,9 @@ namespace AgeOfVillages.Sim
     /// other unit follows its owner's flow field toward the chosen point or the enemy town, stops in front of an enemy
     /// building in its way and holds once inside the radius of a point its owner already holds. A defending unit
     /// (target home) inside its build zone walks to its own guard spot instead and holds there, and does not chase a
-    /// target outside the zone (see <see cref="Defence"/>). Either way Blocker
+    /// target outside the zone (see <see cref="Defence"/>). A hero heads for its own goal instead of its owner's
+    /// target, defends only in Defend mode and, retreating, never stands or closes on a target (see
+    /// <see cref="HeroAi"/>). Either way Blocker
     /// names the enemy building on the field's next tile from where the unit stands, so a unit keeps it while it
     /// fights it. Then units of one owner that stand too close push apart. No unit ever moves into a building tile.
     /// </summary>
@@ -45,11 +47,19 @@ namespace AgeOfVillages.Sim
         {
             u.Blocker = 0;
             if (u.Hp <= 0) return;
-            var def = d.units[u.Def];
+            var def = UnitStats.Of(s, d, u);
 
             int targetId = s.Players[u.Owner].TargetId;
-            bool defending = targetId == Targets.Home(s);
-            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
+            bool defending = targetId == Targets.Home(s), chase = true;
+            if (u.IsHero)
+            {
+                // A hero walks to its own goal and defends only in Defend mode; retreating, it passes its target by.
+                var h = s.Heroes[u.Owner];
+                targetId = h.Goal;
+                defending = h.Mode == HeroMode.Defend;
+                chase = h.Mode != HeroMode.Retreat;
+            }
+            if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos)))
             {
                 long range = def.range;

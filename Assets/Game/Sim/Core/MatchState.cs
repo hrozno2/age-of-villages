@@ -5,6 +5,9 @@ namespace AgeOfVillages.Sim
     public enum Resource : byte { None, Food, Wood, Gold }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
     public enum Winner : byte { None, Player0, Player1, Draw }
+    public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead }
+    public enum HeroStance : byte { Bold, Steady, Careful }
+    public enum HeroFocus : byte { Push, Hunt, Points, Guard }
 
     /// <summary>Everything that changes during a match. Plain data; only systems and command handlers write it.</summary>
     public sealed class MatchState
@@ -15,6 +18,8 @@ namespace AgeOfVillages.Sim
         public List<Unit> Units;
         public CapturePoint[] Points;
         public Builder[] Builders;
+        /// <summary>One per player, never null.</summary>
+        public HeroState[] Heroes;
         public Winner Winner;
         /// <summary>Next id handed to a building or unit. Ids start at 1; 0 means "none".</summary>
         public int NextEntityId;
@@ -34,6 +39,10 @@ namespace AgeOfVillages.Sim
 
         // The generators PowerSystem found running this tick; refilled each tick, so left out of the checksum.
         internal List<Building> Running;
+
+        // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
+        // HeroAi.UnguardedTowers before every use, so left out of the checksum.
+        internal List<int> HeroAvoid;
     }
 
     public sealed class PlayerState
@@ -64,6 +73,33 @@ namespace AgeOfVillages.Sim
         public bool WorkersSetByHand;
         /// <summary>Population - Enlisted (never below 0) at the last economy step, to tell how many are new to work.</summary>
         public int WorkersSeen;
+    }
+
+    /// <summary>A town's hero apart from its unit: level, xp, purse, respawn and what it is doing.</summary>
+    public sealed class HeroState
+    {
+        public int Owner;
+        /// <summary>Index into the defs' heroes.</summary>
+        public int Def;
+        /// <summary>Entity id of the living hero unit, or 0 while dead.</summary>
+        public int UnitId;
+        public int Level = 1, Xp;
+        /// <summary>Milli-gold, kept apart from the town's gold.</summary>
+        public int Purse;
+        /// <summary>Purse earned by the minute but not yet added, so no income is lost to rounding.</summary>
+        public int PurseRemainder;
+        /// <summary>Ticks until the hero respawns; 0 while alive.</summary>
+        public int RespawnTicks;
+        /// <summary>Regeneration carried between ticks, so none is lost to rounding.</summary>
+        public int RegenRemainder;
+        public int SaloonCooldown;
+        /// <summary>Ticks left in which enemy lane towers pick this hero out.</summary>
+        public int AggroTicks;
+        /// <summary>The target id the hero heads for; see <see cref="Targets"/>.</summary>
+        public int Goal;
+        public HeroMode Mode;
+        public HeroStance Stance = HeroStance.Steady;
+        public HeroFocus Focus;
     }
 
     public sealed class Building
@@ -102,6 +138,8 @@ namespace AgeOfVillages.Sim
         public int TargetEntityId;
         /// <summary>Id of the enemy building on the tile this unit's path steps to next, which it waits at; else 0.</summary>
         public int Blocker;
+        /// <summary>True for a town's hero: Def and Slot are -1 and its stats come from <see cref="UnitStats"/>.</summary>
+        public bool IsHero;
     }
 
     public sealed class CapturePoint

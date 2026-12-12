@@ -1,0 +1,81 @@
+namespace AgeOfVillages.Sim
+{
+    /// <summary>
+    /// What a hero earns from deaths near it, and what its own death costs. CombatSystem calls these for each unit
+    /// and building it removes, before removal, so positions are still valid. Rewards are proximity-based: every
+    /// enemy hero that is alive and within heroXpRadius tiles of the dead unit (or of the nearest point of the
+    /// destroyed building) is paid; nobody tracks last hits. A hero never rewards itself, and a hero dying this
+    /// tick is not alive for rewards.
+    /// </summary>
+    public static class HeroRewards
+    {
+        /// <summary>
+        /// A unit has died. A hero starts its respawn wait (it keeps its level, xp and purse); every other unit, or
+        /// a hero, pays the enemy heroes nearby xp and purse by what it was.
+        /// </summary>
+        public static void UnitDied(MatchState s, GameDefs d, Unit dead)
+        {
+            if (dead.Owner < 0 || dead.Owner >= s.Heroes.Length || d.heroes == null || d.heroes.Count == 0) return;
+            var r = d.rules;
+            int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;
+            int purse = dead.IsHero ? r.heroPurseHero : r.heroPurseCreep;
+            for (int p = 0; p < s.Heroes.Length; p++)
+            {
+                if (p == dead.Owner) continue;
+                var hero = HeroSystem.HeroUnit(s, p);
+                if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
+                var h = s.Heroes[p];
+                h.Purse += purse * 1000;
+                AddXp(s, d, h, xp);
+            }
+
+            if (!dead.IsHero) return;
+            var own = s.Heroes[dead.Owner];
+            if (own.UnitId != dead.Id) return;
+            own.Mode = HeroMode.Dead;
+            own.UnitId = 0;
+            own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+        }
+
+        /// <summary>A building has been destroyed: every enemy hero alive within heroXpRadius tiles of it gains heroXpBuilding.</summary>
+        public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
+        {
+            if (d.heroes == null || d.heroes.Count == 0) return;
+            for (int p = 0; p < s.Heroes.Length; p++)
+            {
+                if (p == b.Owner) continue;
+                var hero = HeroSystem.HeroUnit(s, p);
+                if (hero == null) continue;
+                if (!Near(d, hero.Pos, MovementSystem.NearestPoint(d, b, hero.Pos))) continue;
+                AddXp(s, d, s.Heroes[p], d.rules.heroXpBuilding);
+            }
+        }
+
+        /// <summary>
+        /// Adds xp and steps through every level threshold it crosses (never past the last level). Each level sets max
+        /// hp and damage from the hero def's base (+heroHpPerLevelPercent / +heroDamagePerLevelPercent of base per
+        /// level above 1, never compounding) and heals heroLevelHealPercent of the new max hp once.
+        /// </summary>
+        public static void AddXp(MatchState s, GameDefs d, HeroState h, int xp)
+        {
+            if (xp <= 0) return;
+            h.Xp += xp;
+            var table = d.rules.heroLevelXp;
+            int max = table == null ? 1 : table.Count;
+            var unit = HeroSystem.HeroUnit(s, h.Owner);
+            while (h.Level < max && h.Xp >= table[h.Level])
+            {
+                h.Level++;
+                if (unit == null) continue;
+                HeroSystem.ApplyLevel(d, h, unit);
+                unit.Hp = System.Math.Min(unit.MaxHp, unit.Hp + (int)((long)unit.MaxHp * d.rules.heroLevelHealPercent / 100));
+            }
+        }
+
+        static bool Near(GameDefs d, Vec2i a, Vec2i b)
+        {
+            long r = (long)d.rules.heroXpRadius * Geo.Tile;
+            return Geo.DistSq(a, b) <= r * r;
+        }
+    }
+}

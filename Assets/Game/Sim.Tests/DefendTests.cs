@@ -7,7 +7,12 @@ namespace AgeOfVillages.Sim.Tests
     // hall, engaging enemies anywhere in the build zone but never chasing them out of it.
     public class DefendTests
     {
-        static Match NewMatch() { return TestWorld.NewMatch(1, MapLayout.OneLane); }
+        static Match NewMatch()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.OneLane);
+            TestWorld.NoHeroes(m); // a hero marching in from the other town would fight the defenders
+            return m;
+        }
 
         static void Defend(Match m, int player)
         {

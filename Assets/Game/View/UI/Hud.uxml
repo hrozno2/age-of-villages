@@ -60,6 +60,8 @@
             </ui:VisualElement>
             <!-- TownAlert: an enemy in the build zone, or the town hall hit in the last 5 s. -->
             <ui:Label name="town-alert" text="TOWN UNDER ATTACK" class="starving town-alert hidden" picking-mode="Ignore" />
+            <!-- HeroPanel: your hero died / reached a level. Uses the free-note look; hidden again after a few seconds. -->
+            <ui:Label name="hero-toast" text="" class="free-note hero-toast hidden" picking-mode="Ignore" />
             <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving hidden" picking-mode="Ignore" />
             <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
             <ui:Label name="free-note" text="" class="free-note hidden" picking-mode="Ignore" />
@@ -72,6 +74,29 @@
 
         <!-- Minimap fills this: terrain, buildings, units, points, the march target and the camera's view. -->
         <ui:VisualElement name="minimap" class="minimap panel-wood" />
+
+        <!-- HeroPanel fills the buttons; the labels are here. Under the minimap, clear of the build and target bars. -->
+        <ui:VisualElement name="hero-panel" class="hero-panel panel-wood">
+            <ui:VisualElement class="hero-panel__head">
+                <ui:Label name="hero-name" text="The Marshal" class="hero-panel__name" />
+                <ui:Label name="hero-level" text="Level 1" class="hero-panel__level" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hero-panel__bar">
+                <ui:VisualElement name="hero-hp-fill" class="hero-panel__fill" />
+                <ui:Label name="hero-hp" text="900 / 900" class="hero-panel__hp" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hero-panel__row">
+                <ui:Label text="Purse" class="hero-panel__key" />
+                <ui:Label name="hero-purse" text="0" class="hero-panel__value" />
+                <ui:VisualElement class="stat__icon icon-gold hero-panel__coin" />
+            </ui:VisualElement>
+            <ui:Label name="hero-intent" text="" class="hero-panel__intent" />
+            <ui:Label text="STANCE" class="caption hero-panel__caption" />
+            <ui:VisualElement name="hero-stances" class="hero-panel__buttons" />
+            <ui:Label text="FOCUS" class="caption hero-panel__caption" />
+            <ui:VisualElement name="hero-focuses" class="hero-panel__buttons" />
+            <ui:Label text="Space: find hero" class="hero-panel__hint" picking-mode="Ignore" />
+        </ui:VisualElement>
 
         <ui:VisualElement name="info-card" class="info-card panel-paper hidden">
             <ui:Label name="info-name" text="Building" class="info-card__name" />

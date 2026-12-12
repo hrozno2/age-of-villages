@@ -309,12 +309,29 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp <= 0) continue;
+                if (u.Hp <= 0 || u.IsHero) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 Rect(p, at.x - 2.2f, at.y - 2.2f, 4.4f, 4.4f);
                 p.fillColor = Palette.Team(u.Owner);
                 Rect(p, at.x - 1.4f, at.y - 1.4f, 2.8f, 2.8f);
+            }
+
+            // Heroes on top: a larger dot with a ring in the owner's colour.
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp <= 0 || !u.IsHero) continue;
+                var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+                Rect(p, at.x - 3.6f, at.y - 3.6f, 7.2f, 7.2f);
+                p.fillColor = Palette.Team(u.Owner);
+                Rect(p, at.x - 2.6f, at.y - 2.6f, 5.2f, 5.2f);
+                p.strokeColor = Color.Lerp(Palette.Team(u.Owner), Color.white, 0.2f);
+                p.lineWidth = 1.8f;
+                p.BeginPath();
+                p.Arc(at, 6.5f, 0f, 360f);
+                p.Stroke();
             }
 
             DrawTarget(m, p, px);

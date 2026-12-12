@@ -119,6 +119,7 @@ namespace AgeOfVillages.EditorTools
             var hudController = hud.AddComponent<HudController>();
             hudController.Placement = placement;
             hud.AddComponent<TargetBar>();
+            hud.AddComponent<HeroPanel>();
             hud.AddComponent<WaveTimer>();
             hud.AddComponent<BoardPanel>();
             hud.AddComponent<EndScreen>();

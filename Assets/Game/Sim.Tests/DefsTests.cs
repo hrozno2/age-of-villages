@@ -14,6 +14,68 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
         }
 
+        [Test]
+        public void TheMarshalIsDefined()
+        {
+            var d = TestWorld.LoadDefs();
+            Assert.AreEqual(1, d.heroes.Count);
+            var h = d.heroes[0];
+            Assert.AreEqual("marshal", h.id);
+            Assert.AreEqual("The Marshal", h.name);
+            Assert.AreEqual(900, h.unit.hp);
+            Assert.AreEqual(32, h.unit.damage);
+            Assert.AreEqual(4000, h.unit.range);
+            Assert.AreEqual(8, h.unit.cooldownTicks);
+            Assert.AreEqual(240, h.unit.speed);
+            Assert.AreEqual("Nearest", h.unit.targeting);
+            var r = d.rules;
+            Assert.AreEqual(60, r.creepPercent);
+            Assert.AreEqual(100, r.heroRespawnBaseTicks);
+            Assert.AreEqual(40, r.heroRespawnPerLevelTicks);
+            Assert.AreEqual(6, r.heroXpRadius);
+            Assert.AreEqual(20, r.heroXpCreep);
+            Assert.AreEqual(150, r.heroXpHero);
+            Assert.AreEqual(60, r.heroXpBuilding);
+            Assert.AreEqual(12, r.heroHpPerLevelPercent);
+            Assert.AreEqual(10, r.heroDamagePerLevelPercent);
+            Assert.AreEqual(30, r.heroLevelHealPercent);
+            Assert.AreEqual(6, r.heroPurseCreep);
+            Assert.AreEqual(120, r.heroPurseHero);
+            Assert.AreEqual(80, r.heroPurseTower);
+            Assert.AreEqual(10, r.heroPursePerMinute);
+            Assert.AreEqual(6, r.heroRegenFieldPercentPerMinute);
+            Assert.AreEqual(60, r.heroRegenZonePercentPerMinute);
+            Assert.AreEqual(2, r.heroSaloonHealRadius);
+            Assert.AreEqual(600, r.heroSaloonHealCooldownTicks);
+            Assert.AreEqual(90, r.heroReadyPercent);
+            Assert.AreEqual(8000, r.heroHuntReach);
+            Assert.AreEqual(30, r.towerAggroTicks);
+            Assert.AreEqual(10, r.heroLevelXp.Count);
+            Assert.AreEqual(0, r.heroLevelXp[0]);
+            for (int i = 1; i < r.heroLevelXp.Count; i++) Assert.Greater(r.heroLevelXp[i], r.heroLevelXp[i - 1]);
+            CollectionAssert.AreEqual(new[] { 20, 35, 50 }, r.heroRetreatPercent);
+        }
+
+        [Test]
+        public void ValidateReportsHeroFaults()
+        {
+            var d = TestWorld.LoadDefs();
+            d.heroes[0].unit.targeting = "Sideways";
+            Assert.AreEqual(1, DefIndex.Validate(d).Count);
+
+            d = TestWorld.LoadDefs();
+            d.rules.heroLevelXp[3] = d.rules.heroLevelXp[2];
+            Assert.AreEqual(1, DefIndex.Validate(d).Count);
+
+            d = TestWorld.LoadDefs();
+            d.rules.heroRetreatPercent.RemoveAt(2);
+            Assert.AreEqual(1, DefIndex.Validate(d).Count);
+
+            d = TestWorld.LoadDefs();
+            d.rules.creepPercent = 0;
+            Assert.AreEqual(1, DefIndex.Validate(d).Count);
+        }
+
         // The build bar's tabs: each building names its category, and the tabs list them in the design's order.
         [Test]
         public void EachBuildingHasABuildBarCategory()
