@@ -229,3 +229,53 @@ canteens. This gives troughs and the Well-keeper doctrine their purpose.
 After the hero, shop and personalities: walls/gates and the four tower kinds; reinforce and doctrines;
 traps, wire and troughs with grit; stockade, bell tower, carpenter, hired guns; plating, backdoor
 protection and the fighting core; then the bot's base templates.
+
+## 10. Shopkeeping mechanics for the Hero Shop (owner, 2026-12-13)
+
+Borrowed in spirit from the shopkeeping-for-adventurers genre (item-shop sims where you price, haggle,
+craft to order, read customers' reactions and gear up heroes who go out and fight) and adapted to a shop
+with exactly one, very opinionated customer. Mechanics only; no names, art or text are taken.
+
+- **You set the price.** Each item has a base value; the player picks a price on a slider (50%–200%). The
+  hero has a sense of what it is worth, which depends on personality and how badly they need it.
+  - Overpriced: the hero refuses, grumbles in chat, loses a little morale, and may come back later.
+  - Fair: buys.
+  - Cheap: buys at once, morale up, the town earns less.
+  The hero's reaction (an emote over their head and a chat line) is how the player discovers the right
+  price; the panel remembers the last reaction per item.
+- **Haggling on big items.** For big items the hero makes a counter-offer. The player answers with one of
+  three choices — hold firm, meet halfway, give a discount — and the outcome depends on personality (an Ego
+  carry walks out if you hold firm twice; a Chill veteran always meets halfway). One short exchange, not a
+  minigame.
+- **Goodwill.** Discounts build a goodwill meter; surcharges and refusals spend it. High goodwill makes the
+  hero accept higher prices later and follow your preferences more; at zero they shop grudgingly. This sits
+  beside morale: morale is how the match is going, goodwill is how they feel about *you*.
+- **Urgent requests.** The hero sometimes asks for something specific with a timer ("need armour, their
+  Marshal is fed"). Having it on the shelf in time gives morale, goodwill and a tip; missing it gets you
+  flamed.
+- **On the tab.** A hero short on purse can ask for credit. If you agree they take the item now and pay
+  from future bounties, with a little interest; a hero who keeps dying pays slowly.
+- **Quality.** A crafted item rolls common, fine or masterwork from the shop's level, its workers and
+  optional extra materials. Better quality means better stats and a higher price the hero will accept.
+- **Blueprints.** Only basics are known at the start. New recipes are unlocked by crafting enough of their
+  components, by Hero Shop levels, and by **trophies** the hero brings home.
+- **Loot and trophies.** Jungle camps and the boss drop materials (coyote pelt, bandit iron, thunderbird
+  feather). The hero carries them home and sells them to the shop — the player decides what to pay — and
+  rare recipes need them.
+- **Display case.** One featured slot: the hero looks there first and will stretch their budget for it.
+- **Wear and repair.** Dying dents the hero's gear, reducing its stats until the shop repairs it (a quick
+  job that costs a little wood or gold and a worker's time). Before a big fight the hero may ask for a
+  "tune-up": a short timed buff.
+- **Stations and specialists.** The Hero Shop has three stations — gunsmith, tailor, tinkerer — and the
+  workers assigned to each decide which kinds of item craft quickly.
+- **The peddler.** A travelling peddler visits now and then selling a rare component or material to the
+  town for gold, first come first served between the two builders.
+- **The ledger.** A small end-of-match and mid-match summary: income from the hero, items sold, items
+  refused, goodwill, "customer satisfaction".
+
+The bot's builder uses the same rules with simple policies (fair prices, meets halfway, gives credit to a
+hero who is ahead).
+
+Build order within the shop work: recipes, crafting queue and shelf → pricing with reactions and goodwill →
+urgent requests and the tab → quality, blueprints, loot → haggling, wear and repair, stations, peddler,
+ledger.
