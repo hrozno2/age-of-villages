@@ -1,0 +1,19 @@
+{
+    "name": "AgeOfVillages.Editor",
+    "rootNamespace": "AgeOfVillages.Editor",
+    "references": [
+        "AgeOfVillages.Sim",
+        "AgeOfVillages.View"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

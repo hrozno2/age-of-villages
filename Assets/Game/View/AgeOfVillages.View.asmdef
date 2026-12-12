@@ -1,0 +1,17 @@
+{
+    "name": "AgeOfVillages.View",
+    "rootNamespace": "AgeOfVillages.View",
+    "references": [
+        "AgeOfVillages.Sim",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
