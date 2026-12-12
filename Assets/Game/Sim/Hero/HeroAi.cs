@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// The indexes into s.Buildings of the standing, complete enemy towers (watchtowers and lane towers) that have
         /// none of the player's own creeps (heroes do not count) within towerRange of their footprint: the towers a
-        /// Steady or Careful hero neither fights under nor walks into. A list reused by every call, in building order.
+        /// Steady or Careful hero does not fight under. A list reused by every call, in building order.
         /// </summary>
         internal static List<int> UnguardedTowers(MatchState s, GameDefs d, int player)
         {
