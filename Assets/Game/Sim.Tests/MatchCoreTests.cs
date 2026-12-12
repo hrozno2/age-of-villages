@@ -12,6 +12,31 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Winner.None, m.State.Winner);
         }
 
+        [Test] public void OneLaneMatchStartsWithFourLaneTowers()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.OneLane); var s = m.State; var d = m.Defs;
+            Assert.AreEqual(6, s.Buildings.Count);
+            for (int i = 0; i < 4; i++)
+            {
+                var site = s.Map.LaneTowers[i];
+                var b = s.Buildings[2 + i];
+                int def = DefIndex.LaneTower(d, site.Tier);
+                Assert.AreEqual(site.Owner, b.Owner); Assert.AreEqual(def, b.Def); Assert.AreEqual(site.Origin, b.Origin);
+                Assert.IsTrue(b.Complete); Assert.AreEqual(d.buildings[def].hp, b.Hp);
+                for (int dy = 0; dy < 2; dy++)
+                    for (int dx = 0; dx < 2; dx++)
+                        Assert.AreEqual(b.Id, s.Occupancy.BuildingAt(new TilePos(site.Origin.X + dx, site.Origin.Y + dy)));
+            }
+            Assert.AreEqual(2, Targets.Count(s)); Assert.AreEqual(0, Targets.EnemyTown(s)); Assert.AreEqual(1, Targets.Home(s));
+            Assert.AreEqual(0, s.Players[0].TargetId); Assert.AreEqual(0, s.Players[1].TargetId);
+        }
+
+        [Test] public void ChecksumIsStableOnOneLane()
+        {
+            ulong Play() { var m = TestWorld.NewMatch(5, MapLayout.OneLane); TestWorld.Run(m, 300); return m.Checksum(); }
+            Assert.AreEqual(Play(), Play());
+        }
+
         [Test] public void SameCommandsSameChecksum()
         {
             ulong Play() { var m = TestWorld.NewMatch(3); m.Enqueue(new SetTarget { Player = 0, TargetId = 1 }); TestWorld.Run(m, 600); return m.Checksum(); }

@@ -13,6 +13,8 @@ namespace AgeOfVillages.Sim
         public List<BuildingDef> buildings;
         public List<UnitDef> units;
         public List<TraitDef> traits;
+        /// <summary>The heroes a town can field; a hero's stats come from its nested unit def, not from <see cref="units"/>.</summary>
+        public List<HeroDef> heroes;
     }
 
     [Serializable]
@@ -28,6 +30,32 @@ namespace AgeOfVillages.Sim
         /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
         /// still be working afterwards.</summary>
         public int autoEnlistMinWorkers;
+        /// <summary>Percent of damage a shielded lane structure takes (25 = it takes 75% less).</summary>
+        public int shieldedDamagePercent;
+        /// <summary>Gold the town of the attacker receives when an enemy lane tower is destroyed.</summary>
+        public int towerBountyGold;
+
+        /// <summary>The hero's respawn wait is base + perLevel x level ticks; xp is earned from enemies dying within
+        /// heroXpRadius tiles (creep, hero, building); each level adds heroHpPerLevelPercent of base hp and
+        /// heroDamagePerLevelPercent of base damage and heals heroLevelHealPercent.</summary>
+        public int heroRespawnBaseTicks, heroRespawnPerLevelTicks, heroXpRadius, heroXpCreep, heroXpHero, heroXpBuilding,
+            heroHpPerLevelPercent, heroDamagePerLevelPercent, heroLevelHealPercent;
+        /// <summary>The hero's purse, kept apart from the town's gold: per creep, per hero, per lane tower, per minute.</summary>
+        public int heroPurseCreep, heroPurseHero, heroPurseTower, heroPursePerMinute;
+        /// <summary>Regeneration in percent of max hp per minute, in the field and inside the own build zone.</summary>
+        public int heroRegenFieldPercentPerMinute, heroRegenZonePercentPerMinute;
+        /// <summary>A hero within heroSaloonHealRadius tiles of an own Saloon heals fully, then waits the cooldown.</summary>
+        public int heroSaloonHealRadius, heroSaloonHealCooldownTicks;
+        /// <summary>A retreating hero is ready again at this health percent; a hunting hero looks this far (milli-tiles).</summary>
+        public int heroReadyPercent, heroHuntReach;
+        /// <summary>Creep health and damage as a percent of the unit def's.</summary>
+        public int creepPercent;
+        /// <summary>Ticks a hero stays the target of enemy lane towers after hitting their hero.</summary>
+        public int towerAggroTicks;
+        /// <summary>Total xp to be at level i+1 (first entry 0).</summary>
+        public List<int> heroLevelXp;
+        /// <summary>Retreat health percent for the stances Bold, Steady and Careful.</summary>
+        public List<int> heroRetreatPercent;
     }
 
     /// <summary>category: Town, Economy, Military or Defence, the build bar tab it is on.</summary>
@@ -41,6 +69,9 @@ namespace AgeOfVillages.Sim
         public string unlocksUnit;
         public bool isIndustry, requiresPower;
         public int towerRange, towerDamage, towerCooldownTicks;
+        /// <summary>0 for buildings the player places; 1 outer tower, 2 inner tower, 3 town hall. A lane structure is
+        /// shielded while one with a lower tier of its owner stands.</summary>
+        public int laneTier;
         public List<ModifierDef> modifiers;
     }
 
@@ -66,6 +97,14 @@ namespace AgeOfVillages.Sim
         public int hp, damage, range, cooldownTicks, speed, splashRadius, costFood, costGold;
         public string targeting, preferredRow;
         public List<string> traits;
+    }
+
+    /// <summary>A hero: its level 1 stats are the nested unit def (cost, splash, row and traits are unused).</summary>
+    [Serializable]
+    public class HeroDef
+    {
+        public string id, name;
+        public UnitDef unit;
     }
 
     /// <summary>stat: Hp, Damage or AttackSpeed. thresholds and percents are parallel lists.</summary>

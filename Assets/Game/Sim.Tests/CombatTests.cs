@@ -228,6 +228,7 @@ namespace AgeOfVillages.Sim.Tests
                 UnitDefOf(d, "deputy").hp = 100000;
             });
             var s = m.State;
+            TestWorld.NoHeroes(m); // a hero defending its town would hold the deputy off the ring
             var towers = Ring(m, 1, 79, 85);
             var hall = Hall(m, 1);
             var u = TestWorld.SpawnUnit(m, 0, "deputy", HallEdge);
@@ -258,6 +259,7 @@ namespace AgeOfVillages.Sim.Tests
             // A closed ring of shooting towers touching player 1's hall on every side; a sturdy deputy walks at it.
             var m = NewMatchWith(d => UnitDefOf(d, "deputy").hp = 100000);
             var s = m.State;
+            TestWorld.NoHeroes(m); // a hero at home would draw the deputy's fire away from the ring
             var towers = Ring(m, 1, 80, 84);
             var hall = Hall(m, 1);
             int hallHp = hall.Hp, towerHp = BuildingDefOf(m.Defs, "watchtower").hp;
@@ -295,6 +297,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void DestroyedSheriffEmptiesBoardButKeepsLivingUnits()
         {
             var m = NewMatchWith(Parked);
+            TestWorld.NoHeroes(m); // living heroes would be counted as units
             var s = m.State;
             var o = TestWorld.Spot(m, 0, Terrain.Grass);
             var sheriff = TestWorld.CompleteBuilding(m, 0, "sheriff", o.X, o.Y);
@@ -322,6 +325,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void HallAtZeroEndsMatch()
         {
             var m = TestWorld.NewMatch();
+            TestWorld.NoHeroes(m); // the enemy hero would draw the deputy's hit
             var hall = Hall(m, 1);
             hall.Hp = 1; // direct test write: one hit from falling
             var u = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(80, 82)); // dirt just west of the hall

@@ -167,6 +167,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void OpenGateIsPreferredOverBreaking()
         {
             var m = NewMatchWith(HarmlessTowers);
+            TestWorld.NoHeroes(m); // a respawned hero would fight the deputy at the gate
             // A ring one tile clear of player 1's hall, open only on its far (east) side.
             var towers = Ring(m, 1, 79, 85, new TilePos(85, 82));
             var u = TestWorld.SpawnUnit(m, 0, "deputy", HallEdge);

@@ -26,6 +26,15 @@ namespace AgeOfVillages.Sim
             return -1;
         }
 
+        /// <summary>Index of the lane tower (a non-hall building) with this laneTier, or -1.</summary>
+        public static int LaneTower(GameDefs defs, int tier)
+        {
+            if (defs == null || defs.buildings == null || tier < 1) return -1;
+            for (int i = 0; i < defs.buildings.Count; i++)
+                if (defs.buildings[i].laneTier == tier && defs.buildings[i].id != Placement.TownHallId) return i;
+            return -1;
+        }
+
         /// <summary>Index of the unit with this id in defs.units, or -1.</summary>
         public static int Unit(GameDefs defs, string id)
         {
@@ -68,6 +77,10 @@ namespace AgeOfVillages.Sim
                     errors.Add("building '" + b.id + "' requires unknown terrain '" + b.requiresTerrain + "'");
                 if (!string.IsNullOrEmpty(b.produces) && Array.IndexOf(Produced, b.produces) < 0)
                     errors.Add("building '" + b.id + "' produces unknown resource '" + b.produces + "'");
+                if (b.laneTier < 0)
+                    errors.Add("building '" + b.id + "' has laneTier " + b.laneTier + "; it must be at least 0");
+                else if (b.laneTier > 0 && b.id != Placement.TownHallId && LaneTierSharedEarlier(buildings, i))
+                    errors.Add("building '" + b.id + "' shares laneTier " + b.laneTier + " with another lane tower");
                 if (b.modifiers == null) continue;
                 for (int m = 0; m < b.modifiers.Count; m++)
                     ValidateModifier(defs, b, b.modifiers[m], errors);
@@ -85,6 +98,16 @@ namespace AgeOfVillages.Sim
                 for (int t = 0; t < u.traits.Count; t++)
                     if (Trait(defs, u.traits[t]) < 0)
                         errors.Add("unit '" + u.id + "' has unknown trait '" + u.traits[t] + "'");
+            }
+
+            var heroes = defs.heroes ?? new List<HeroDef>();
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                var h = heroes[i];
+                if (IsDuplicate(heroes, i, x => x.id)) errors.Add("duplicate hero id '" + h.id + "'");
+                if (h.unit == null) { errors.Add("hero '" + h.id + "' has no unit"); continue; }
+                if (Array.IndexOf(Targetings, h.unit.targeting) < 0)
+                    errors.Add("hero '" + h.id + "' has unknown targeting '" + h.unit.targeting + "'");
             }
 
             for (int i = 0; i < traits.Count; i++)
@@ -118,8 +141,32 @@ namespace AgeOfVillages.Sim
             AtLeastOne(r.marketSellGold, "marketSellGold", errors);
             AtLeastOne(r.marketBuyGold, "marketBuyGold", errors);
             AtLeastOne(r.marketCooldownTicks, "marketCooldownTicks", errors);
+            if (r.shieldedDamagePercent < 0 || r.shieldedDamagePercent > 100)
+                errors.Add("rule shieldedDamagePercent is " + r.shieldedDamagePercent + "; it must be 0 to 100");
+            if (r.towerBountyGold < 0)
+                errors.Add("rule towerBountyGold is " + r.towerBountyGold + "; it must be at least 0");
+            AtLeastOne(r.creepPercent, "creepPercent", errors);
+            ValidateHeroRules(r, errors);
             if (r.autoEnlistMinWorkers < 0)
                 errors.Add("rule autoEnlistMinWorkers is " + r.autoEnlistMinWorkers + "; it must be at least 0");
+        }
+
+        // The level curve must start at 0 and rise strictly; there is one retreat percent per stance.
+        static void ValidateHeroRules(RulesDef r, List<string> errors)
+        {
+            AtLeastOne(r.heroRespawnBaseTicks, "heroRespawnBaseTicks", errors);
+            var xp = r.heroLevelXp;
+            if (xp == null || xp.Count == 0 || xp[0] != 0)
+                errors.Add("rule heroLevelXp must start with 0");
+            else
+                for (int i = 1; i < xp.Count; i++)
+                    if (xp[i] <= xp[i - 1]) { errors.Add("rule heroLevelXp must rise strictly (entry " + i + ")"); break; }
+            var retreat = r.heroRetreatPercent;
+            if (retreat == null || retreat.Count != 3)
+                errors.Add("rule heroRetreatPercent needs exactly 3 values");
+            else
+                for (int i = 0; i < 3; i++)
+                    if (retreat[i] < 0 || retreat[i] > 100) { errors.Add("rule heroRetreatPercent values must be 0..100"); break; }
         }
 
         static void AtLeastOne(int value, string rule, List<string> errors)
@@ -160,6 +207,14 @@ namespace AgeOfVillages.Sim
         {
             for (int i = 0; i < list.Count; i++)
                 if (list[i] == value) return true;
+            return false;
+        }
+
+        // True when an earlier non-hall building has the same non-zero laneTier, so each extra copy is reported once.
+        static bool LaneTierSharedEarlier(List<BuildingDef> buildings, int index)
+        {
+            for (int i = 0; i < index; i++)
+                if (buildings[i].laneTier == buildings[index].laneTier && buildings[i].id != Placement.TownHallId) return true;
             return false;
         }
 

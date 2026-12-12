@@ -39,6 +39,7 @@ namespace AgeOfVillages.Sim
             MarketSystem.Step(s, Defs);
             PopulationSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
+            HeroSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
@@ -73,6 +74,14 @@ namespace AgeOfVillages.Sim
                     break;
                 case Trade t:
                     MarketSystem.Trade(s, Defs, c.Player, t.MarketId, t.Give, t.Get);
+                    break;
+                case SetHeroStance hs:
+                    if (hs.Stance > HeroStance.Careful) return;
+                    s.Heroes[c.Player].Stance = hs.Stance;
+                    break;
+                case SetHeroFocus hf:
+                    if (hf.Focus > HeroFocus.Guard) return;
+                    s.Heroes[c.Player].Focus = hf.Focus;
                     break;
                 case Resign _:
                     p.Resigned = true;
@@ -156,6 +165,7 @@ namespace AgeOfVillages.Sim
                 Units = new List<Unit>(),
                 Points = new CapturePoint[map.Points.Length],
                 Builders = new Builder[PlayerCount],
+                Heroes = new HeroState[PlayerCount],
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -204,6 +214,25 @@ namespace AgeOfVillages.Sim
                 s.Occupancy.Set(b, hall);
             }
 
+            foreach (var site in map.LaneTowers)
+            {
+                int towerDef = DefIndex.LaneTower(defs, site.Tier);
+                if (towerDef < 0) continue;
+                var td = defs.buildings[towerDef];
+                var tower = new Building
+                {
+                    Id = s.NextEntityId++,
+                    Owner = site.Owner,
+                    Def = towerDef,
+                    Origin = site.Origin,
+                    Hp = td.hp,
+                    BuildProgress = td.buildTicks,
+                    Complete = true,
+                };
+                s.Buildings.Add(tower);
+                s.Occupancy.Set(tower, td);
+            }
+
             for (int p = 0; p < PlayerCount; p++)
                 s.Builders[p] = new Builder
                 {
@@ -211,11 +240,40 @@ namespace AgeOfVillages.Sim
                     Pos = Geo.TileCenter(BuilderStart(s, map.TownHalls[p], hall)),
                     Queue = new List<BuildOrder>(),
                 };
+
+            // Each town's hero stands on the builder's start tile; with no hero def there is none.
+            bool heroes = defs.heroes != null && defs.heroes.Count > 0;
+            for (int p = 0; p < PlayerCount; p++)
+            {
+                s.Heroes[p] = new HeroState
+                {
+                    Owner = p,
+                    Goal = Targets.EnemyTown(s),
+                    Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
+                };
+                if (!heroes) continue;
+                var def = defs.heroes[0].unit;
+                var hero = new Unit
+                {
+                    Id = s.NextEntityId++,
+                    Owner = p,
+                    Def = -1,
+                    Slot = -1,
+                    IsHero = true,
+                    Pos = s.Builders[p].Pos,
+                    Hp = def.hp,
+                    MaxHp = def.hp,
+                    Damage = def.damage,
+                    CooldownTicks = def.cooldownTicks > 1 ? def.cooldownTicks : 1,
+                };
+                s.Units.Add(hero);
+                s.Heroes[p].UnitId = hero.Id;
+            }
             return s;
         }
 
         // The free tile in the ring around the hall closest to the map centre; first in scan order on ties.
-        static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
+        internal static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
         {
             var map = s.Map;
             long cx = map.Width, cy = map.Height; // centre, in half-tiles
@@ -263,6 +321,15 @@ namespace AgeOfVillages.Sim
                 h.Add(p.WorkersSetByHand); h.Add(p.WorkersSeen);
             }
 
+            h.Add(s.Heroes.Length);
+            foreach (var e in s.Heroes)
+            {
+                h.Add(e.Owner); h.Add(e.Def); h.Add(e.UnitId); h.Add(e.Level); h.Add(e.Xp);
+                h.Add(e.Purse); h.Add(e.PurseRemainder); h.Add(e.RespawnTicks); h.Add(e.RegenRemainder);
+                h.Add(e.SaloonCooldown); h.Add(e.AggroTicks); h.Add(e.Goal);
+                h.Add((int)e.Mode); h.Add((int)e.Stance); h.Add((int)e.Focus);
+            }
+
             h.Add(s.Buildings.Count);
             foreach (var b in s.Buildings)
             {
@@ -278,7 +345,7 @@ namespace AgeOfVillages.Sim
                 h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
-                h.Add(u.TargetEntityId); h.Add(u.Blocker);
+                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero);
             }
 
             h.Add(s.Points.Length);

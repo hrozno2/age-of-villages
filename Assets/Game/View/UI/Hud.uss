@@ -1379,3 +1379,143 @@
 .staff-marker.no-power .staff-marker__power {
     display: flex;
 }
+
+/* ---------- Hero panel (left, under the minimap) ---------- */
+
+.hero-panel {
+    position: absolute;
+    left: var(--space-3);
+    top: 214px;
+    width: 190px;
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-2);
+}
+
+.hero-panel__head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.hero-panel__name {
+    font-size: var(--size-body);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-panel__level {
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-panel__bar {
+    height: 16px;
+    margin: 2px 0;
+    background-color: rgba(20, 12, 7, 0.9);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 3px;
+    justify-content: center;
+}
+
+.hero-panel__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: #4E8A2A;
+}
+
+.hero-panel__fill.low { background-color: #C8632A; }
+
+.hero-panel__hp {
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-panel__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.hero-panel__key {
+    font-size: var(--size-small);
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0 6px 0 0;
+}
+
+.hero-panel__value {
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-panel__coin {
+    width: 12px;
+    height: 12px;
+    margin: 0 0 0 4px;
+}
+
+.hero-panel__intent {
+    font-size: var(--size-small);
+    color: var(--brass-light);
+    -unity-font-style: italic;
+    white-space: normal;
+    padding: 0;
+    margin: 2px 0 3px 0;
+}
+
+.hero-panel__caption {
+    margin: 2px 0 1px 1px;
+}
+
+.hero-panel__buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.hero-button {
+    margin: 1px 2px 1px 0;
+    padding: 2px 6px;
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+    color: var(--text);
+    background-color: rgba(30, 19, 11, 0.6);
+    border-width: 2px;
+    border-color: rgba(201, 160, 67, 0.35);
+    border-radius: 4px;
+}
+
+.hero-button:hover {
+    background-color: rgba(90, 58, 34, 0.9);
+    border-color: var(--brass-light);
+}
+
+.hero-button.current {
+    background-color: rgba(138, 42, 32, 0.7);
+    border-color: var(--brass-light);
+    color: #FFF1C8;
+}
+
+.hero-panel__hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 3px 0 0 0;
+}
+
+.hero-toast {
+    font-size: var(--size-label);
+}

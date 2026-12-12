@@ -129,6 +129,23 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(PlacementResult.Unreachable, Check(m, "watchtower", site.X, site.Y + 2));
         }
 
+        [Test] public void LaneTowersCannotBePlaced()
+        {
+            var m = TestWorld.NewMatch();
+            TestWorld.Give(m, 0, 9999, 9999, 9999);
+            var at = TestWorld.Spot(m, 0, Terrain.Grass);
+            foreach (string id in new[] { "outertower", "innertower" })
+            {
+                Assert.AreEqual(PlacementResult.UnknownBuilding, Check(m, id, at), id);
+                int buildings = m.State.Buildings.Count;
+                long gold = m.State.Players[0].Gold;
+                m.Enqueue(new PlaceBuilding { Player = 0, Def = TestWorld.Def(m, id), Origin = at });
+                m.Tick();
+                Assert.AreEqual(buildings, m.State.Buildings.Count, id + " building count");
+                Assert.AreEqual(gold, m.State.Players[0].Gold, id + " gold");
+            }
+        }
+
         [Test] public void QueuedSiteReservesTiles()
         {
             var m = TestWorld.NewMatch();

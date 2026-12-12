@@ -77,9 +77,12 @@ namespace AgeOfVillages.Sim
                 claimed.Add(tile);
 
                 int maxHp = Scale(def.hp, 100 + hpPercent);
+                maxHp = Scale(maxHp, d.rules.creepPercent);
                 if (maxHp < 1) maxHp = 1;
                 int speed = 100 + speedPercent;
                 int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
+                int damage = Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), d.rules.creepPercent);
+                if (damage < 1) damage = 1;
                 var u = new Unit
                 {
                     Id = s.NextEntityId++,
@@ -89,7 +92,7 @@ namespace AgeOfVillages.Sim
                     Pos = Geo.TileCenter(tile),
                     Hp = maxHp,
                     MaxHp = maxHp,
-                    Damage = Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)),
+                    Damage = damage,
                     CooldownTicks = cooldown > 1 ? cooldown : 1,
                 };
                 s.Units.Add(u);

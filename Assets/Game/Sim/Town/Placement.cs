@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim
         {
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
-            if (b.id == TownHallId) return PlacementResult.UnknownBuilding;
+            if (b.id == TownHallId || b.laneTier > 0) return PlacementResult.UnknownBuilding;
 
             var map = s.Map;
             // Compared this way round so a huge origin cannot overflow.

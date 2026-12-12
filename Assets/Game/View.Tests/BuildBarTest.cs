@@ -88,6 +88,8 @@ namespace AgeOfVillages.View.Tests
             hud.BuildBar.SelectTab(3);
             yield return null;
             CollectionAssert.AreEqual(new[] { "build-watchtower" }, Visible(root));
+            Assert.IsNull(root.Q<Button>("build-outertower"), "lane towers are not on the bar");
+            Assert.IsNull(root.Q<Button>("build-innertower"), "lane towers are not on the bar");
             LogAssert.NoUnexpectedReceived();
         }
 

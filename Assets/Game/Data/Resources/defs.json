@@ -23,7 +23,32 @@
     "marketSellGold": 25,
     "marketBuyGold": 60,
     "marketCooldownTicks": 100,
-    "autoEnlistMinWorkers": 6
+    "autoEnlistMinWorkers": 6,
+    "shieldedDamagePercent": 25,
+    "towerBountyGold": 150,
+    "heroRespawnBaseTicks": 100,
+    "heroRespawnPerLevelTicks": 40,
+    "heroXpRadius": 6,
+    "heroXpCreep": 20,
+    "heroXpHero": 150,
+    "heroXpBuilding": 60,
+    "heroHpPerLevelPercent": 12,
+    "heroDamagePerLevelPercent": 10,
+    "heroLevelHealPercent": 30,
+    "heroPurseCreep": 6,
+    "heroPurseHero": 120,
+    "heroPurseTower": 80,
+    "heroPursePerMinute": 10,
+    "heroRegenFieldPercentPerMinute": 6,
+    "heroRegenZonePercentPerMinute": 60,
+    "heroSaloonHealRadius": 2,
+    "heroSaloonHealCooldownTicks": 600,
+    "heroReadyPercent": 90,
+    "heroHuntReach": 8000,
+    "creepPercent": 60,
+    "towerAggroTicks": 30,
+    "heroLevelXp": [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
+    "heroRetreatPercent": [20, 35, 50]
   },
   "buildings": [
     {
@@ -50,6 +75,7 @@
       "towerRange": 0,
       "towerDamage": 0,
       "towerCooldownTicks": 0,
+      "laneTier": 3,
       "modifiers": []
     },
     {
@@ -520,6 +546,60 @@
       "towerDamage": 0,
       "towerCooldownTicks": 0,
       "modifiers": []
+    },
+    {
+      "id": "outertower",
+      "name": "Outer tower",
+      "category": "Defence",
+      "width": 2,
+      "height": 2,
+      "costWood": 0,
+      "costGold": 0,
+      "buildTicks": 1,
+      "hp": 5000,
+      "workers": 0,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": false,
+      "requiresPower": false,
+      "towerRange": 6000,
+      "towerDamage": 40,
+      "towerCooldownTicks": 15,
+      "laneTier": 1,
+      "modifiers": []
+    },
+    {
+      "id": "innertower",
+      "name": "Inner tower",
+      "category": "Defence",
+      "width": 2,
+      "height": 2,
+      "costWood": 0,
+      "costGold": 0,
+      "buildTicks": 1,
+      "hp": 7000,
+      "workers": 0,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": false,
+      "requiresPower": false,
+      "towerRange": 6000,
+      "towerDamage": 40,
+      "towerCooldownTicks": 15,
+      "laneTier": 2,
+      "modifiers": []
     }
   ],
   "units": [
@@ -633,6 +713,27 @@
         15,
         35
       ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "marshal",
+      "name": "The Marshal",
+      "unit": {
+        "id": "marshal",
+        "name": "The Marshal",
+        "hp": 900,
+        "damage": 32,
+        "range": 4000,
+        "cooldownTicks": 8,
+        "speed": 240,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      }
     }
   ]
 }

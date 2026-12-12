@@ -247,6 +247,12 @@ namespace AgeOfVillages.View
                 var p = new Vector2(map.Points[i].X + 0.5f, map.Points[i].Y + 0.5f);
                 if ((c - p).sqrMagnitude < pointR * pointR) return;
             }
+            for (int i = 0; i < map.LaneTowers.Length; i++)
+            {
+                // A 2x2 tower's centre is one tile in from its origin.
+                var p = new Vector2(map.LaneTowers[i].Origin.X + 1f, map.LaneTowers[i].Origin.Y + 1f);
+                if ((c - p).sqrMagnitude < pointR * pointR) return;
+            }
             if (NearRoad(c, 1.1f)) return;
 
             var pos = new Vector3(tx + 0.2f + r1 * 0.6f, 0, tz + 0.2f + r2 * 0.6f);

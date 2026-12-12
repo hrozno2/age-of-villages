@@ -7,7 +7,12 @@ namespace AgeOfVillages.Sim.Tests
     // hall, engaging enemies anywhere in the build zone but never chasing them out of it.
     public class DefendTests
     {
-        static Match NewMatch() { return TestWorld.NewMatch(1, MapLayout.OneLane); }
+        static Match NewMatch()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.OneLane);
+            TestWorld.NoHeroes(m); // a hero marching in from the other town would fight the defenders
+            return m;
+        }
 
         static void Defend(Match m, int player)
         {
@@ -129,7 +134,7 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 200);
 
             // An enemy rider inside the zone that runs home, faster than the deputy.
-            var enemy = TestWorld.SpawnUnit(m, 1, "rider", new TilePos(22, 22));
+            var enemy = TestWorld.SpawnUnit(m, 1, "rider", new TilePos(12, 25)); // away from the inner lane tower, which would stop the rider to attack it
             enemy.Hp = enemy.MaxHp = 100000; // direct test write: it outlives the chase
             m.Enqueue(new SetTarget { Player = 1, TargetId = Targets.Home(m.State) });
             int zone = m.Defs.rules.buildZoneRadius;
@@ -159,14 +164,10 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 300);
             foreach (var u in units) Assert.LessOrEqual(TilesFromHall(m, 0, u.Pos), 6);
 
-            m.Enqueue(new SetTarget { Player = 0, TargetId = 1 }); // the centre point
+            m.Enqueue(new SetTarget { Player = 0, TargetId = Targets.EnemyTown(m.State) }); // the one-lane map has no points
             TestWorld.Run(m, 500);
-            var centre = Geo.TileCenter(m.State.Points[1].Pos);
             foreach (var u in units)
-            {
                 Assert.Greater(TilesFromHall(m, 0, u.Pos), 14, "unit " + u.Id + " left town");
-                Assert.Less(Geo.DistSq(u.Pos, centre), 5000L * 5000, "unit " + u.Id + " is at the centre point");
-            }
         }
 
         [Test]

@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
         /// <summary>Where shots leave from and arrive at.</summary>
         public Vector3 Chest { get { return transform.position + Vector3.up * (Parts.Height * 0.55f); } }
         public int LastCooldown;
+        /// <summary>The level label and health bar; only on a hero.</summary>
+        public HeroBars Bars { get; set; }
         /// <summary>Set by the "working" builder: swings its hammer instead of walking.</summary>
         public bool Working;
 
@@ -54,6 +56,7 @@ namespace AgeOfVillages.View
         public void Die()
         {
             dyingSince = Time.time;
+            if (Bars != null) Bars.gameObject.SetActive(false);
         }
 
         /// <summary>Per frame: interpolate, turn, bob. alpha is the runner's TickAlpha.</summary>

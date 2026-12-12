@@ -246,6 +246,8 @@ namespace AgeOfVillages.View
                 infoStatus.text = owner + "  •  under construction, " + pct + "%";
             }
             else infoStatus.text = owner;
+            if (b.Complete && def.laneTier > 0 && LaneShield.Shielded(s, d, b))
+                infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
 
             infoHp.text = b.Hp + " / " + def.hp;
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
