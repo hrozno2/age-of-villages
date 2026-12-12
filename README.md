@@ -20,10 +20,31 @@ Unity **6000.7.0f1** (Universal Render Pipeline). Desktop, mouse and keyboard.
 3. Press Play. You are the red town; the bot plays blue.
 
 **Map layout.** The `Match` object's **MatchRunner** component has a **Layout** field. `OneLane` (the default) is one
-dirt road straight from your town to the enemy's, with three capture points on it: the Near point a quarter of the way
-out, the Centre point, and the Far point a quarter of the way from the enemy hall (named from your side). The ground
-off the road is wooded and slower to cross. `ThreeLanes` is the original open map with West, Centre and East points.
-Both have the same town zones, so a town plays the same on either. "Play again" keeps the layout.
+dirt road straight from your town to the enemy's. It has no capture points: each side has two lane towers on the
+road (an outer one and an inner one at the edge of the build zone), and the "March on" bar offers just Defend and
+Push (the enemy town). The ground off the road is wooded and slower to cross. `ThreeLanes` is the original open map
+with West, Centre and East points and no lane towers. Both have the same town zones, so a town plays the same on
+either. "Play again" keeps the layout.
+
+**Lane towers.** On the one-lane map the towers fall in order: outer, inner, then the town hall. A structure takes
+75% less damage while the one in front of it stands (the inner tower while the outer stands, the hall while either
+tower stands). Towers shoot creeps first, and a hero who attacks their hero under them for the next three seconds.
+Destroying an enemy tower pays your town 150 gold, and 80 gold into your hero's purse. Lane towers are placed at the
+start and cannot be rebuilt.
+
+**The hero.** Each town has one hero, The Marshal, played by the game: you never order him, you only set how he plays.
+He starts at the town hall, levels from 1 to 10 on the experience from enemy units and buildings that fall near him
+(each level adds 12% hit points and 10% damage and heals a little), and keeps a purse of his own, separate from your
+gold: it fills from kills, towers and a trickle over time (nothing to spend it on yet). When he dies he respawns at
+the town hall after 14 seconds at level 1 (4 more per level), and loses nothing. He heals slowly in the field, fast
+inside your build zone, and fully at a Saloon with a worker in it (once every minute). Creeps are at 60% strength so
+the hero matters.
+
+The hero panel shows his level, health, purse and what he is doing. **Stance** sets when he turns back:
+Bold fights on down to 20% health and chases into enemy tower range, Steady retreats at 35%, Careful at 50% and does
+not chase. **Focus** sets where he goes: Push (the enemy town), Hunt (prefers the enemy hero), Take points (the
+nearest point you do not hold; ThreeLanes only) or Guard (stays home). `Space` jumps the camera to him, and he shows
+on the minimap as a larger dot with a ring in his owner's colour.
 
 ## Controls
 
@@ -36,7 +57,9 @@ Both have the same town zones, so a town plays the same on either. "Play again" 
 | Workers on a building | On its card: `−` / `+` take one person off or put one on, `Fill` / `Empty` |
 | Trade at a marketplace | Select it and click a trade on its card |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
-| Pick the march target | Click a button in the "March on" bar; `H` for Defend |
+| Pick the march target | Click a button in the "March on" bar (Defend and Push on the one-lane map; Defend, three points and the enemy town on ThreeLanes); `H` for Defend |
+| Hero stance and focus | Click a button in the hero panel (Bold / Steady / Careful; Push / Hunt / Take points / Guard) |
+| Jump to the hero | `Space` |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
 | Jump the camera | Click or drag on the minimap (top left) |
 | Zoom | Mouse wheel |
@@ -58,10 +81,10 @@ buildings in order, so `1` means House on Town and Sheriff's Office on Military.
 
 **Minimap.** The top-left corner shows the whole map: ground, forest, fertile soil, gold veins and the road, both
 build zones outlined, buildings as squares in their owner's colour (town halls larger), units as dots, capture points
-as rings in their owner's colour (grey while nobody holds one), a ring round your current march target, and your view
+as rings in their owner's colour (grey while nobody holds one), lane towers as squares, heroes as larger ringed dots, a ring round your current march target, and your view
 as a white outline. Click or drag on it to move the camera there.
 
-![The one-lane map from high up: the road from your town (bottom left) to the enemy's (top right) through the Near, Centre and Far points, with the minimap in the corner](docs/screenshots/one-lane-map.jpg)
+![The one-lane map from high up: the road from your town (bottom left) to the enemy's (top right) with the minimap in the corner; taken before the lane towers, so it still shows the old capture points](docs/screenshots/one-lane-map.jpg)
 
 **Defend town.** The first button in the "March on" bar (or `H`) calls your army home: units walk back and hold a
 loose ring round your town hall, clear of the tiles beside it, and new waves stay there too. They go for any enemy
