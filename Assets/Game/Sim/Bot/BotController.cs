@@ -23,6 +23,8 @@ namespace AgeOfVillages.Sim
     /// the rest from the back row. Target: the nearest point it does not own; the enemy town once it owns two points
     /// or from <see cref="AttackTownTick"/>.
     ///
+    /// Hero: it sets the hero's focus to Guard while an enemy unit is in its zone, else Push, and its stance to Steady.
+    ///
     /// Market: with a staffed marketplace off cooldown, under <see cref="SellWoodBelowGold"/> gold and over
     /// <see cref="SellWoodAboveWood"/> wood, it sells wood.
     /// </summary>
@@ -79,6 +81,7 @@ namespace AgeOfVillages.Sim
             SellWood(s, d, output);
             FillBoard(s, d, output);
             Retarget(s, d, output);
+            SetHero(s, d, output);
         }
 
         // ---- Building ----
@@ -321,6 +324,20 @@ namespace AgeOfVillages.Sim
                 }
             }
             return -1;
+        }
+
+        // ---- Hero ----
+
+        // The hero pushes the lane and fights steady; it guards home while an enemy unit stands in the bot's zone.
+        // A command goes out only when the wanted setting differs from the current one.
+        void SetHero(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (s.Heroes == null || player >= s.Heroes.Length || s.Heroes[player] == null) return;
+            var hero = s.Heroes[player];
+            Vec2i at;
+            var focus = Defence.EnemyInZone(s, d, player, out at) ? HeroFocus.Guard : HeroFocus.Push;
+            if (focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Focus = focus });
+            if (hero.Stance != HeroStance.Steady) output.Add(new SetHeroStance { Player = player, Stance = HeroStance.Steady });
         }
 
         // ---- Target ----

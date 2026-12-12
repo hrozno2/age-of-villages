@@ -231,6 +231,52 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // With a staffed marketplace, under 100 gold and over 400 wood, the bot sells wood; otherwise it does not trade.
+        [Test] public void BotHeroGuardsWhenRaided()
+        {
+            var m = TestWorld.NewMatch(1);
+            var bot = new BotController(0, 1);
+            var hero = m.State.Heroes[0];
+
+            // Counts the hero commands one think returns, and enqueues them as the harness does.
+            int Think(out HeroFocus? focus)
+            {
+                var output = new List<Command>();
+                bot.Think(m, output);
+                int n = 0;
+                focus = null;
+                foreach (var c in output)
+                {
+                    if (c is SetHeroFocus f) { focus = f.Focus; n++; }
+                    else if (c is SetHeroStance) n++;
+                    m.Enqueue(c);
+                }
+                m.Tick();
+                return n;
+            }
+
+            HeroFocus? focus;
+            Assert.AreEqual(0, Think(out focus), "first think: Push and Steady already hold");
+            Assert.AreEqual(HeroFocus.Push, hero.Focus);
+            Assert.AreEqual(HeroStance.Steady, hero.Stance);
+
+            // An enemy unit stands in player 0's zone.
+            var hall = Defence.HallCentre(m.State, m.Defs, 0);
+            var raider = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(hall.X / Geo.Tile + 2, hall.Y / Geo.Tile));
+            Vec2i at;
+            Assert.IsTrue(Defence.EnemyInZone(m.State, m.Defs, 0, out at), "the raider is in the zone");
+            Assert.AreEqual(1, Think(out focus), "raided: one hero command");
+            Assert.AreEqual(HeroFocus.Guard, focus);
+            Assert.AreEqual(HeroFocus.Guard, hero.Focus);
+            Assert.AreEqual(0, Think(out focus), "still raided: nothing to change");
+
+            raider.Hp = 0; // direct test write: the zone is clear
+            Assert.AreEqual(1, Think(out focus), "zone clear: one hero command");
+            Assert.AreEqual(HeroFocus.Push, focus);
+            Assert.AreEqual(HeroFocus.Push, hero.Focus);
+            Assert.AreEqual(HeroStance.Steady, hero.Stance);
+            Assert.AreEqual(0, Think(out focus), "still clear: nothing to change");
+        }
+
         [Test] public void BotSellsWoodWhenShortOfGold()
         {
             var m = TestWorld.NewMatch(1);
