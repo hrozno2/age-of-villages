@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim
         public int UnitDef;
     }
 
-    /// <summary>0..Points.Length-1 targets a capture point; Points.Length targets the enemy town.</summary>
+    /// <summary>0..Points.Length-1 targets a capture point; Points.Length the enemy town; Points.Length+1 home (Defend town). See <see cref="Targets"/>.</summary>
     public sealed class SetTarget : Command
     {
         public int TargetId;

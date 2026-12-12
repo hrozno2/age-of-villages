@@ -4,7 +4,9 @@ namespace AgeOfVillages.Sim
     /// Owns all unit movement; the player never orders units. A unit with a live target entity (chosen by combat the
     /// tick before) stands while it is in range and closes on it otherwise, straight on, stopping at its range. Every
     /// other unit follows its owner's flow field toward the chosen point or the enemy town, stops in front of an enemy
-    /// building in its way and holds once inside the radius of a point its owner already holds. Either way Blocker
+    /// building in its way and holds once inside the radius of a point its owner already holds. A defending unit
+    /// (target home) inside its build zone walks to its own guard spot instead and holds there, and does not chase a
+    /// target outside the zone (see <see cref="Defence"/>). Either way Blocker
     /// names the enemy building on the field's next tile from where the unit stands, so a unit keeps it while it
     /// fights it. Then units of one owner that stand too close push apart. No unit ever moves into a building tile.
     /// </summary>
@@ -21,12 +23,15 @@ namespace AgeOfVillages.Sim
             Separate(s);
         }
 
-        /// <summary>The tile a target leads to: a capture point's tile, or the centre tile of the enemy's town hall.</summary>
+        /// <summary>
+        /// The tile a target leads to: a capture point's tile, the centre tile of the enemy's town hall, or for home the
+        /// centre tile of the player's own (units defending go to guard spots round it, not to this tile).
+        /// </summary>
         public static TilePos TargetTile(MatchState s, int player, int targetId)
         {
             if (targetId >= 0 && targetId < s.Points.Length) return s.Points[targetId].Pos;
-            int enemy = (player + 1) % s.Players.Length;
-            var origin = s.Map.TownHalls[enemy];
+            int hallOf = targetId == Targets.Home(s) ? player : (player + 1) % s.Players.Length;
+            var origin = s.Map.TownHalls[hallOf];
             int hall = s.Occupancy.BuildingAt(origin);
             if (hall == 0) return origin;
             // The hall's extent, read off the occupancy grid from its origin corner.
@@ -43,7 +48,9 @@ namespace AgeOfVillages.Sim
             var def = d.units[u.Def];
 
             int targetId = s.Players[u.Owner].TargetId;
-            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim))
+            bool defending = targetId == Targets.Home(s);
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
+                && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos)))
             {
                 long range = def.range;
                 if (Geo.DistSq(u.Pos, aim) > range * range) Chase(s, u, aim, def.speed, def.range);
@@ -58,6 +65,13 @@ namespace AgeOfVillages.Sim
             }
 
             var field = FlowField.Get(s, d, u.Owner, targetId);
+            if (defending && Defence.InZone(s, d, u.Owner, u.Pos))
+            {
+                // Inside the zone a defender walks to its own guard spot; the home field (to the nearest spot) is
+                // the fallback when the spot cannot be reached from here.
+                var guard = FlowField.GetGuard(s, d, u.Owner, Defence.SpotIndex(d, u));
+                if (guard != null && guard.Cost(TileOf(u.Pos)) != FlowField.Unreachable) field = guard;
+            }
             if (field == null) return;
             int budget = def.speed;
             // Walks from tile centre to tile centre, carrying what is left of the step past each centre it reaches.

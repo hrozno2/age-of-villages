@@ -195,6 +195,11 @@
     border-color: #FFD0B8;
 }
 
+.town-alert {
+    font-size: var(--size-label);
+    letter-spacing: 2px;
+}
+
 .top-row {
     flex-direction: row;
     justify-content: center;
@@ -671,6 +676,43 @@
     color: var(--text);
     padding: 0;
     margin: 0;
+}
+
+.target-button__key {
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    margin: 0 0 0 6px;
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: rgba(201, 160, 67, 0.6);
+    border-radius: 3px;
+}
+
+/* Defend: a shield in the team colour. */
+.target-button--defend .target-button__flag {
+    width: 14px;
+    height: 16px;
+    background-color: var(--team);
+    border-color: #FFF1C8;
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+}
+
+.target-button--defend.alert {
+    border-color: var(--bad);
+}
+
+.target-button--defend.alert-on {
+    background-color: rgba(200, 50, 36, 0.9);
+    border-color: #FFD0B8;
+}
+
+.target-button.current .target-button__key {
+    color: var(--wood-edge);
+    border-color: var(--wood-edge);
 }
 
 .target-button.current {

@@ -35,6 +35,7 @@ Both have the same town zones, so a town plays the same on either. "Play again" 
 | Workers on a building | On its card: `−` / `+` take one person off or put one on, `Fill` / `Empty` |
 | Trade at a marketplace | Select it and click a trade on its card |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
+| Pick the march target | Click a button in the "March on" bar; `H` for Defend |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
 | Jump the camera | Click or drag on the minimap (top left) |
 | Zoom | Mouse wheel |
@@ -51,6 +52,14 @@ as rings in their owner's colour (grey while nobody holds one), a ring round you
 as a white outline. Click or drag on it to move the camera there.
 
 ![The one-lane map from high up: the road from your town (bottom left) to the enemy's (top right) through the Near, Centre and Far points, with the minimap in the corner](docs/screenshots/one-lane-map.jpg)
+
+**Defend town.** The first button in the "March on" bar (or `H`) calls your army home: units walk back and hold a
+loose ring round your town hall, clear of the tiles beside it, and new waves stay there too. They go for any enemy
+inside your build zone but never chase one out of it. When an enemy unit is in your zone, or your hall has been hit
+in the last five seconds, a red TOWN UNDER ATTACK banner shows, the Defend button pulses and the minimap pings where
+the attacker is. Pick a point or the enemy town again to send the army back out.
+
+![An enemy raid in the zone: the TOWN UNDER ATTACK banner, the Defend button chosen and the ring round the town hall](docs/screenshots/defend-alert.jpg)
 
 **Workers.** A finished building takes as many free people as it needs. Select it to see its staffing as pips
 ("2 / 3") and change it with `−` and `+`: take people off a building you do not need and put them where you do,

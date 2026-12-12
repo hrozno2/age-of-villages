@@ -258,7 +258,8 @@ namespace AgeOfVillages.View
             }
         }
 
-        // A faint dashed line from the player's hall to their target, and a pulsing ring with four ticks on it.
+        // A faint dashed line from the player's hall to their target, and a pulsing ring with four ticks on it (just
+        // the ring, round the player's own hall, when they defend).
         void Target(Match m, int player)
         {
             var s = m.State;
@@ -277,6 +278,12 @@ namespace AgeOfVillages.View
             {
                 to = WorldSpace.FootprintCenter(s.Map.TownHalls[1 - player], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 1.6f;
+            }
+            else if (target == Targets.Home(s))
+            {
+                // Defend town: the ring goes round the player's own hall, with no line.
+                to = from;
+                radius = hallDef.width * 0.5f + Defence.GuardRingGap + 1f;
             }
             else return;
             from.y = to.y = 0.07f;

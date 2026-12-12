@@ -1,11 +1,13 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// Cheapest route from every tile to one player's target, by Dijkstra from the goal over 8-connected tiles.
+    /// Cheapest route from every tile to one player's goal tiles, by Dijkstra from the goals over 8-connected tiles.
     /// Entering a tile costs 1 on open ground, 2 in forest and enemyBuildingPathCost on an enemy building (building
-    /// sites included); the player's own buildings are impassable; the goal is always enterable. A straight step
+    /// sites included); the player's own buildings are impassable; a goal is always enterable. A straight step
     /// weighs 10 and a diagonal 14, so Cost is in tenths of a step. A diagonal needs both tiles beside it free of
-    /// buildings, so no route cuts a building's corner.
+    /// buildings, so no route cuts a building's corner. A target field leads to a capture point, the enemy hall's
+    /// centre, or (home) any of the player's guard spots; a guard field leads to one guard spot and covers only the
+    /// player's build zone.
     /// </summary>
     public sealed class FlowField
     {
@@ -16,15 +18,17 @@ namespace AgeOfVillages.Sim
         static readonly int[] StepX = { 1, -1, 0, 0, 1, -1, 1, -1 };
         static readonly int[] StepY = { 0, 0, 1, -1, 1, 1, -1, -1 };
 
-        readonly int player, targetId, width, height;
+        readonly int player, targetId, guardSpot, width, height;
         readonly int[] cost, next, enter;
         int builtVersion;
+        int windowX0, windowY0, windowX1, windowY1;
         TilePos goal;
 
-        FlowField(int player, int targetId, int width, int height)
+        FlowField(int player, int targetId, int guardSpot, int width, int height)
         {
             this.player = player;
             this.targetId = targetId;
+            this.guardSpot = guardSpot;
             this.width = width;
             this.height = height;
             cost = new int[width * height];
@@ -32,24 +36,40 @@ namespace AgeOfVillages.Sim
             enter = new int[width * height];
         }
 
-        /// <summary>The tile the field leads to.</summary>
+        /// <summary>The tile the field leads to (the first goal, for a field with several).</summary>
         public TilePos Goal { get { return goal; } }
 
         /// <summary>
-        /// The player's field to the target (0..Points.Length-1 a point, Points.Length the enemy town), built on first
-        /// use and rebuilt when Occupancy.Version has changed since. Null for an unknown player or target.
+        /// The player's field to the target (see <see cref="Targets"/>), built on first use and rebuilt when
+        /// Occupancy.Version has changed since. Null for an unknown player or target.
         /// </summary>
         public static FlowField Get(MatchState s, GameDefs d, int player, int targetId)
         {
-            if (player < 0 || player >= s.Players.Length || targetId < 0 || targetId > s.Points.Length) return null;
-            if (s.FlowFields == null) s.FlowFields = new FlowFieldCache(s.Players.Length, s.Points.Length + 1, s.Map.Width * s.Map.Height);
-            var cache = s.FlowFields;
+            if (player < 0 || player >= s.Players.Length || targetId < 0 || targetId >= Targets.Count(s)) return null;
+            var cache = FlowFieldCache.Of(s, d);
             int slot = player * cache.TargetsPerPlayer + targetId;
             var f = cache.Fields[slot];
             if (f == null)
             {
-                f = new FlowField(player, targetId, s.Map.Width, s.Map.Height);
+                f = new FlowField(player, targetId, -1, s.Map.Width, s.Map.Height);
                 cache.Fields[slot] = f;
+                f.Build(s, d, cache.Heap);
+            }
+            else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
+            return f;
+        }
+
+        /// <summary>The player's field to one guard spot, over the player's build zone only; null for an unknown one.</summary>
+        internal static FlowField GetGuard(MatchState s, GameDefs d, int player, int spot)
+        {
+            var cache = FlowFieldCache.Of(s, d);
+            if (player < 0 || player >= s.Players.Length || spot < 0 || spot >= cache.GuardsPerPlayer) return null;
+            int slot = player * cache.GuardsPerPlayer + spot;
+            var f = cache.GuardFields[slot];
+            if (f == null)
+            {
+                f = new FlowField(player, -1, spot, s.Map.Width, s.Map.Height);
+                cache.GuardFields[slot] = f;
                 f.Build(s, d, cache.Heap);
             }
             else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
@@ -74,16 +94,21 @@ namespace AgeOfVillages.Sim
         void Build(MatchState s, GameDefs d, MinHeap heap)
         {
             builtVersion = s.Occupancy.Version;
-            goal = MovementSystem.TargetTile(s, player, targetId);
-            int g = goal.Y * width + goal.X;
+            windowX0 = 0; windowY0 = 0; windowX1 = width - 1; windowY1 = height - 1;
+            if (guardSpot >= 0) Defence.ZoneWindow(s, d, player, out windowX0, out windowY0, out windowX1, out windowY1);
             FillEnterCosts(s, d);
-            enter[g] = 1;
-
             for (int i = 0; i < cost.Length; i++) { cost[i] = Unreachable; next[i] = -1; }
             heap.Clear();
-            cost[g] = 0;
-            next[g] = g;
-            heap.Push(0, g);
+
+            if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
+            else if (targetId == Targets.Home(s))
+            {
+                var spots = Defence.GuardSpots(s, d, player);
+                for (int i = 1; i < spots.Length; i++) AddGoal(spots[i], heap);
+                goal = spots[0];
+            }
+            else goal = MovementSystem.TargetTile(s, player, targetId);
+            AddGoal(goal, heap);
 
             // Expands from each tile the units step into, so cost[i] is the cost from i, entering each tile after it.
             while (heap.Count > 0)
@@ -96,7 +121,7 @@ namespace AgeOfVillages.Sim
                 for (int k = 0; k < 8; k++)
                 {
                     int ux = vx + StepX[k], uy = vy + StepY[k];
-                    if (ux < 0 || uy < 0 || ux >= width || uy >= height) continue;
+                    if (ux < windowX0 || uy < windowY0 || ux > windowX1 || uy > windowY1) continue;
                     bool diagonal = k >= 4;
                     if (diagonal && (!Free(s, ux, vy) || !Free(s, vx, uy))) continue;
                     int u = uy * width + ux;
@@ -107,6 +132,18 @@ namespace AgeOfVillages.Sim
                     heap.Push(nd, u);
                 }
             }
+        }
+
+        // A goal tile on the map and in the window, made enterable, at cost 0. Goals already added are skipped.
+        void AddGoal(TilePos t, MinHeap heap)
+        {
+            if (t.X < windowX0 || t.Y < windowY0 || t.X > windowX1 || t.Y > windowY1) return;
+            int g = t.Y * width + t.X;
+            if (cost[g] == 0) return;
+            enter[g] = 1;
+            cost[g] = 0;
+            next[g] = g;
+            heap.Push(0, g);
         }
 
         // Terrain first, then every building's footprint over it: own impassable, enemy at the rule's cost.
@@ -136,19 +173,37 @@ namespace AgeOfVillages.Sim
         }
     }
 
-    /// <summary>The flow fields of one match, one per player and target, and the scratch heap that builds them.</summary>
+    /// <summary>
+    /// The flow fields of one match, one per player and target and one per player and guard spot, the guard spots
+    /// themselves by occupancy version, and the scratch heap that builds them.
+    /// </summary>
     internal sealed class FlowFieldCache
     {
-        public readonly int TargetsPerPlayer;
-        public readonly FlowField[] Fields;
+        public readonly int TargetsPerPlayer, GuardsPerPlayer;
+        public readonly FlowField[] Fields, GuardFields;
+        public readonly TilePos[][] Spots;
+        public readonly int[] SpotsVersion;
         public readonly MinHeap Heap;
 
-        public FlowFieldCache(int players, int targetsPerPlayer, int tiles)
+        FlowFieldCache(int players, int targetsPerPlayer, int guardsPerPlayer, int tiles)
         {
             TargetsPerPlayer = targetsPerPlayer;
+            GuardsPerPlayer = guardsPerPlayer;
             Fields = new FlowField[players * targetsPerPlayer];
-            // Every push is a strict improvement through one of a tile's 8 neighbours, plus the goal.
-            Heap = new MinHeap(tiles * 8 + 1);
+            GuardFields = new FlowField[players * guardsPerPlayer];
+            Spots = new TilePos[players][];
+            SpotsVersion = new int[players];
+            for (int i = 0; i < players; i++) SpotsVersion[i] = -1;
+            // Every push is a strict improvement through one of a tile's 8 neighbours, plus the goals.
+            Heap = new MinHeap(tiles * 9 + 1);
+        }
+
+        /// <summary>The match's cache, made on first use.</summary>
+        public static FlowFieldCache Of(MatchState s, GameDefs d)
+        {
+            if (s.FlowFields == null)
+                s.FlowFields = new FlowFieldCache(s.Players.Length, Targets.Count(s), Defence.SlotCount(d), s.Map.Width * s.Map.Height);
+            return s.FlowFields;
         }
     }
 

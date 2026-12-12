@@ -41,9 +41,9 @@ namespace AgeOfVillages.Sim
             return c;
         }
 
-        // Picks the target and queues an attack. Priority: an enemy unit within range + aggroExtraRange; else the
-        // Blocker in the unit's way; else the nearest enemy watchtower within that distance; else the enemy town hall
-        // within it. A unit, watchtower or hall counts only if it is in range already or a straight chase can reach
+        // Picks the target and queues an attack. Priority: an enemy unit within range + aggroExtraRange (for a
+        // defender: in its build zone, or in range); else the Blocker in the unit's way; else the nearest enemy
+        // watchtower within that distance (a defender: within range); else the enemy town hall within it. A unit, watchtower or hall counts only if it is in range already or a straight chase can reach
         // it, so nothing behind a wall is chosen and the unit breaks through its Blocker instead.
         static void UnitTurn(MatchState s, GameDefs d, int index, int hallDef, CombatScratch scratch)
         {
@@ -52,9 +52,11 @@ namespace AgeOfVillages.Sim
             if (u.Cooldown > 0) u.Cooldown--;
             var def = d.units[u.Def];
             long reach = (long)def.range + d.rules.aggroExtraRange;
+            // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
+            bool defending = s.Players[u.Owner].TargetId == Targets.Home(s);
 
-            int targetUnit = PickUnit(s, d, u, def, reach);
-            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, reach, hallDef);
+            int targetUnit = PickUnit(s, d, u, def, reach, defending);
+            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? def.range : reach, hallDef);
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -69,8 +71,9 @@ namespace AgeOfVillages.Sim
         }
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,
-        // then the closest. Ties go to the lowest id.
-        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach)
+        // then the closest. Ties go to the lowest id. A defender's candidates are the enemies inside its own build zone
+        // at any distance and those already in range, instead of those within reach.
+        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending)
         {
             bool backLine = def.targeting == "BackLine";
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
@@ -81,7 +84,7 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (e.Owner == u.Owner || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
-                if (dist > reachSq) continue;
+                if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
                 int range = backLine ? d.units[e.Def].range : 0;
                 if (best >= 0)
                 {

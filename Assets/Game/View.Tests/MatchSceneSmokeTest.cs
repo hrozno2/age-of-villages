@@ -79,19 +79,23 @@ namespace AgeOfVillages.View.Tests
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             yield return null;
+            var bar = Object.FindAnyObjectByType<TargetBar>();
             var buttons = root.Q("target-bar").Query<Button>().ToList();
             int points = runner.Match.State.Points.Length;
-            Assert.AreEqual(points + 1, buttons.Count, "one button per capture point and one for the enemy town");
+            Assert.AreEqual(points + 2, buttons.Count, "Defend, one button per capture point and one for the enemy town");
+            Assert.AreEqual(Targets.Home(runner.Match.State), bar.ButtonTargets[0], "Defend comes first");
+            Assert.AreEqual(Targets.EnemyTown(runner.Match.State), bar.ButtonTargets[points + 1]);
 
             int before = runner.Match.State.Players[0].TargetId;
-            var other = buttons[before == 1 ? 2 : 1];
+            int pick = before == 1 ? 2 : 1;
+            var other = buttons[1 + pick];
             using (var submit = NavigationSubmitEvent.GetPooled())
             {
                 submit.target = other;
                 other.SendEvent(submit);
             }
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(buttons.IndexOf(other), runner.Match.State.Players[0].TargetId);
+            Assert.AreEqual(pick, runner.Match.State.Players[0].TargetId);
             Assert.IsTrue(other.ClassListContains("current"));
             LogAssert.NoUnexpectedReceived();
         }

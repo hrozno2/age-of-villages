@@ -1,14 +1,16 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The target bar in the HUD's top row: one button per capture point and one for the enemy town, each coloured by
-    /// who owns the point, the human's current target highlighted. A click sends <see cref="SetTarget"/>; the map
-    /// marks the target (<see cref="OverlayView"/>).
+    /// The target bar in the HUD's top row: Defend (hotkey H: hold round the town hall), then one button per capture
+    /// point, coloured by who owns it, and one for the enemy town; the human's current target is highlighted. A click
+    /// sends <see cref="SetTarget"/>; the map marks the target (<see cref="OverlayView"/>). It also runs the
+    /// <see cref="TownAlert"/>, and the Defend button pulses while that is up.
     /// </summary>
     [DefaultExecutionOrder(105)]
     [RequireComponent(typeof(UIDocument))]
@@ -18,18 +20,28 @@ namespace AgeOfVillages.View
         PlacementController placement;
         UIDocument document;
         VisualElement root;
+        HudController hud;
         readonly List<Button> buttons = new List<Button>();
+        readonly List<int> buttonTargets = new List<int>();
         int[] shownOwner = new int[0];
         int shownTarget = -1;
+        TownAlert alert;
 
-        /// <summary>The bar's buttons: capture points in id order, then the enemy town.</summary>
+        /// <summary>The bar's buttons: Defend, the capture points in id order, then the enemy town.</summary>
         public IReadOnlyList<Button> Buttons { get { return buttons; } }
+
+        /// <summary>The target each of <see cref="Buttons"/> sends the waves to.</summary>
+        public IReadOnlyList<int> ButtonTargets { get { return buttonTargets; } }
+
+        /// <summary>The town-under-attack alert.</summary>
+        public TownAlert Alert { get { return alert; } }
 
         void Awake()
         {
             document = GetComponent<UIDocument>();
             runner = FindAnyObjectByType<MatchRunner>();
             placement = FindAnyObjectByType<PlacementController>();
+            hud = GetComponent<HudController>();
         }
 
         void OnEnable() { if (runner != null) runner.MatchStarted += Bind; }
@@ -55,27 +67,39 @@ namespace AgeOfVillages.View
             root.Add(row);
 
             var s = runner.Match.State;
-            for (int i = 0; i <= s.Points.Length; i++)
-            {
-                int target = i;
-                var b = new Button(() => Choose(target)) { focusable = false, name = "target-" + i };
-                b.ClearClassList();
-                b.AddToClassList("target-button");
-                var flag = new VisualElement { pickingMode = PickingMode.Ignore };
-                flag.AddToClassList("target-button__flag");
-                var text = new Label(i < s.Points.Length ? PointName(s, i, runner.HumanPlayer) : "Enemy town") { pickingMode = PickingMode.Ignore };
-                text.AddToClassList("target-button__name");
-                b.Add(flag); b.Add(text);
-                if (i == s.Points.Length) b.AddToClassList("target-button--town");
-                row.Add(b);
-                buttons.Add(b);
-            }
+            buttonTargets.Clear();
+            AddButton(row, Targets.Home(s), "Defend", "target-button--defend", "H");
+            for (int i = 0; i < s.Points.Length; i++) AddButton(row, i, PointName(s, i, runner.HumanPlayer), null, null);
+            AddButton(row, Targets.EnemyTown(s), "Enemy town", "target-button--town", null);
             shownOwner = new int[s.Points.Length];
             for (int i = 0; i < shownOwner.Length; i++) shownOwner[i] = int.MinValue;
             shownTarget = -1;
+            alert = new TownAlert(doc.Q<Label>("town-alert"));
         }
 
-        /// <summary>Sends the human's waves at this target: a capture point id, or Points.Length for the enemy town.</summary>
+        void AddButton(VisualElement row, int target, string name, string modifier, string hotkey)
+        {
+            var b = new Button(() => Choose(target)) { focusable = false, name = "target-" + target };
+            b.ClearClassList();
+            b.AddToClassList("target-button");
+            if (modifier != null) b.AddToClassList(modifier);
+            var flag = new VisualElement { pickingMode = PickingMode.Ignore };
+            flag.AddToClassList("target-button__flag");
+            var text = new Label(name) { pickingMode = PickingMode.Ignore };
+            text.AddToClassList("target-button__name");
+            b.Add(flag); b.Add(text);
+            if (hotkey != null)
+            {
+                var key = new Label(hotkey) { pickingMode = PickingMode.Ignore };
+                key.AddToClassList("target-button__key");
+                b.Add(key);
+            }
+            row.Add(b);
+            buttons.Add(b);
+            buttonTargets.Add(target);
+        }
+
+        /// <summary>Sends the human's waves at this target (see <see cref="Targets"/>).</summary>
         public void Choose(int target)
         {
             if (runner == null || runner.Match == null || (placement != null && placement.InputBlocked)) return;
@@ -125,19 +149,43 @@ namespace AgeOfVillages.View
             if (root == null) Bind();
             if (root == null) return;
             var s = runner.Match.State;
+            ReadHotkey(s);
             for (int i = 0; i < shownOwner.Length && i < s.Points.Length; i++)
             {
                 int owner = s.Points[i].Owner;
                 if (owner == shownOwner[i]) continue;
-                buttons[i].EnableInClassList("owner-you", owner == runner.HumanPlayer);
-                buttons[i].EnableInClassList("owner-enemy", owner >= 0 && owner != runner.HumanPlayer);
-                buttons[i].EnableInClassList("owner-none", owner < 0);
+                var b = ButtonFor(i);
+                b.EnableInClassList("owner-you", owner == runner.HumanPlayer);
+                b.EnableInClassList("owner-enemy", owner >= 0 && owner != runner.HumanPlayer);
+                b.EnableInClassList("owner-none", owner < 0);
                 shownOwner[i] = owner;
             }
+
+            alert.Update(runner.Match, runner.HumanPlayer, hud != null ? hud.Minimap : null);
+            var defend = ButtonFor(Targets.Home(s));
+            defend.EnableInClassList("alert", alert.Active);
+            defend.EnableInClassList("alert-on", alert.Active && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f);
+
             int target = s.Players[runner.HumanPlayer].TargetId;
             if (target == shownTarget) return;
-            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("current", i == target);
+            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("current", buttonTargets[i] == target);
             shownTarget = target;
+        }
+
+        Button ButtonFor(int target)
+        {
+            int i = buttonTargets.IndexOf(target);
+            return i >= 0 ? buttons[i] : null;
+        }
+
+        // H: Defend town. Not while typing into a text field.
+        void ReadHotkey(MatchState s)
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.hKey.wasPressedThisFrame) return;
+            var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
+            if (focused is TextField) return;
+            Choose(Targets.Home(s));
         }
     }
 }

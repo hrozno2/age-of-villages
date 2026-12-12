@@ -58,6 +58,8 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+            <!-- TownAlert: an enemy in the build zone, or the town hall hit in the last 5 s. -->
+            <ui:Label name="town-alert" text="TOWN UNDER ATTACK" class="starving town-alert hidden" picking-mode="Ignore" />
             <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving hidden" picking-mode="Ignore" />
             <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
             <ui:Label name="free-note" text="" class="free-note hidden" picking-mode="Ignore" />

@@ -56,7 +56,7 @@ namespace AgeOfVillages.Sim
             switch (c)
             {
                 case SetTarget t:
-                    if (t.TargetId < 0 || t.TargetId > s.Points.Length) return;
+                    if (t.TargetId < 0 || t.TargetId >= Targets.Count(s)) return;
                     p.TargetId = t.TargetId;
                     break;
                 case SetBoardSlot b:
