@@ -75,6 +75,14 @@ namespace AgeOfVillages.Sim
                 case Trade t:
                     MarketSystem.Trade(s, Defs, c.Player, t.MarketId, t.Give, t.Get);
                     break;
+                case SetHeroStance hs:
+                    if (hs.Stance > HeroStance.Careful) return;
+                    s.Heroes[c.Player].Stance = hs.Stance;
+                    break;
+                case SetHeroFocus hf:
+                    if (hf.Focus > HeroFocus.Guard) return;
+                    s.Heroes[c.Player].Focus = hf.Focus;
+                    break;
                 case Resign _:
                     p.Resigned = true;
                     break;

@@ -2,8 +2,9 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// The heroes' upkeep, once a tick before movement. For each player, in this order: the respawn countdown and
-    /// respawn; the passive purse (also while dead); the Saloon cooldown and heal; regeneration. Rewards and the
-    /// death itself are handled where units die, see <see cref="HeroRewards"/>.
+    /// respawn; the passive purse (also while dead); the Saloon cooldown and heal; regeneration; then the hero's mode
+    /// and goal for this tick (<see cref="HeroAi"/>). Rewards and the death itself are handled where units die, see
+    /// <see cref="HeroRewards"/>.
     /// </summary>
     public static class HeroSystem
     {
@@ -21,6 +22,7 @@ namespace AgeOfVillages.Sim
                 if (hero == null) continue;
                 Saloon(s, d, h, hero);
                 Regenerate(s, d, h, hero);
+                HeroAi.Decide(s, d, h);
             }
         }
 
