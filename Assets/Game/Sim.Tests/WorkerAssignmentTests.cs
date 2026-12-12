@@ -229,6 +229,146 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(2, farm.Workers);
         }
 
+        // Round 1 review: a worker the player frees with − stays free; an untouched short building does not take it.
+        [Test] public void AWorkerFreedByHandStaysFree()
+        {
+            var m = NewMatch();
+            m.State.Players[0].Population = 3;
+            var farm = Build(m, "farm");
+            var mill = Build(m, "sawmill");
+            m.Tick();
+            Assert.AreEqual(2, farm.Assigned);
+            Assert.AreEqual(1, mill.Assigned, "short: only one was left");
+
+            SetWorkers(m, farm, 1);
+            TestWorld.Run(m, 20);
+            Assert.AreEqual(1, farm.Assigned);
+            Assert.AreEqual(1, mill.Assigned, "the untouched mill leaves the freed worker alone");
+            Assert.AreEqual(1, Free(m));
+
+            SetWorkers(m, mill, 2); // the player puts the freed worker where they want it
+            m.Tick();
+            Assert.AreEqual(2, mill.Assigned);
+            Assert.AreEqual(0, Free(m));
+        }
+
+        [Test] public void NewPeopleStillFillUntouchedBuildingsAfterAHandSet()
+        {
+            var m = NewMatch();
+            m.State.Players[0].Population = 3;
+            var farm = Build(m, "farm");
+            var mill = Build(m, "sawmill");
+            m.Tick();
+            SetWorkers(m, farm, 1);
+            m.Tick();
+            Assert.AreEqual(1, mill.Assigned);
+
+            m.State.Players[0].Population = 4; // direct test write: someone is born
+            m.Tick();
+            Assert.AreEqual(2, mill.Assigned, "the newcomer goes to the short untouched mill");
+            Assert.AreEqual(1, Free(m), "the worker freed by hand is still free");
+        }
+
+        [Test] public void PeopleBackFromTheArmyFillUntouchedBuildingsAfterAHandSet()
+        {
+            var m = NewMatch();
+            m.State.Players[0].Population = 4;
+            var farm = Build(m, "farm");
+            var mill = Build(m, "sawmill");
+            m.Tick();
+            SetWorkers(m, farm, 2); // hand-set at the same count
+            m.Tick();
+
+            m.State.Players[0].Enlisted = 2; // direct test writes; the economy step alone, as Enlisted is recomputed later
+            EconomySystemStep(m);
+            Assert.AreEqual(0, mill.Assigned, "the last built gave its two to the army");
+            m.State.Players[0].Enlisted = 0;
+            EconomySystemStep(m);
+            Assert.AreEqual(2, mill.Assigned, "they come back to it");
+            Assert.AreEqual(2, farm.Assigned);
+        }
+
+        [Test] public void ANewBuildingTakesTheFreeWorkersEvenAfterAHandSet()
+        {
+            var m = NewMatch();
+            m.State.Players[0].Population = 3;
+            var farm = Build(m, "farm");
+            m.Tick();
+            SetWorkers(m, farm, 1);
+            m.Tick();
+            Assert.AreEqual(2, Free(m));
+
+            var mill = Build(m, "sawmill");
+            m.Tick();
+            Assert.AreEqual(2, mill.Assigned, "a building takes what is free when it is finished");
+            Assert.AreEqual(0, Free(m));
+        }
+
+        [Test] public void AutoReturnsAHandSetBuildingToFillingItself()
+        {
+            var m = NewMatch();
+            m.State.Players[0].Population = 4;
+            var farm = Build(m, "farm");
+            var mill = Build(m, "sawmill");
+            m.Tick();
+            SetWorkers(m, mill, 0);
+            TestWorld.Run(m, 5);
+            Assert.IsTrue(mill.HandSet);
+            Assert.AreEqual(2, Free(m));
+
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = mill.Id });
+            m.Tick();
+            Assert.IsFalse(mill.HandSet);
+            Assert.AreEqual(2, mill.Assigned, "it fills itself from the free workers again");
+            Assert.AreEqual(2, farm.Assigned);
+            Assert.AreEqual(0, Free(m));
+        }
+
+        [Test] public void InvalidAutoWorkersChangesNothing()
+        {
+            var m = NewMatch();
+            var n = NewMatch();
+            foreach (var x in new[] { m, n }) x.State.Players[0].Population = 2;
+            var farm = Build(m, "farm"); var nFarm = Build(n, "farm");
+            var house = Build(m, "house"); Build(n, "house");
+            var theirs = Build(m, "farm", 1); var nTheirs = Build(n, "farm", 1);
+            var site = Build(m, "sawmill"); var nSite = Build(n, "sawmill");
+            site.Complete = false; nSite.Complete = false;
+            m.Tick(); n.Tick();
+            SetWorkers(m, farm, 1); SetWorkers(n, nFarm, 1);
+            SetWorkers(m, theirs, 0, 1); SetWorkers(n, nTheirs, 0, 1);
+            m.Tick(); n.Tick();
+
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = theirs.Id });   // not the player's
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = house.Id });    // takes no workers
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = site.Id });     // not finished
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = 9999 });        // unknown id
+            m.Enqueue(new AutoWorkers { Player = 0, BuildingId = 0 });           // "none"
+            m.Enqueue(new AutoWorkers { Player = 5, BuildingId = farm.Id });     // no such player
+            Assert.DoesNotThrow(() => m.Tick());
+            n.Tick();
+            Assert.IsTrue(farm.HandSet);
+            Assert.IsTrue(theirs.HandSet);
+            Assert.AreEqual(n.Checksum(), m.Checksum());
+        }
+
+        [Test] public void ChecksumCoversTheAutomaticFillState()
+        {
+            var a = NewMatch();
+            var b = NewMatch();
+            var fa = Build(a, "farm");
+            Build(b, "farm");
+            Assert.AreEqual(a.Checksum(), b.Checksum());
+            a.State.Players[0].WorkersSetByHand = true; // direct test writes
+            Assert.AreNotEqual(a.Checksum(), b.Checksum(), "WorkersSetByHand");
+            a.State.Players[0].WorkersSetByHand = false;
+            a.State.Players[0].WorkersSeen = 7;
+            Assert.AreNotEqual(a.Checksum(), b.Checksum(), "WorkersSeen");
+            a.State.Players[0].WorkersSeen = b.State.Players[0].WorkersSeen;
+            fa.Opened = !fa.Opened;
+            Assert.AreNotEqual(a.Checksum(), b.Checksum(), "Opened");
+        }
+
         [Test] public void ChecksumCoversAssignedAndHandSet()
         {
             var a = NewMatch();

@@ -119,7 +119,7 @@ namespace AgeOfVillages.Sim.Tests
             var market = Market(m); Market(n);
             var theirs = Market(m, 1); Market(n, 1);
             var farm = TestWorld.CompleteBuilding(m, 0, "farm", TestWorld.Spot(m, 0, Terrain.Grass).X, TestWorld.Spot(m, 0, Terrain.Grass).Y);
-            var nfarm = TestWorld.CompleteBuilding(n, 0, "farm", TestWorld.Spot(n, 0, Terrain.Grass).X, TestWorld.Spot(n, 0, Terrain.Grass).Y);
+            TestWorld.CompleteBuilding(n, 0, "farm", TestWorld.Spot(n, 0, Terrain.Grass).X, TestWorld.Spot(n, 0, Terrain.Grass).Y);
             foreach (var x in new[] { m, n }) TestWorld.Give(x, 0, 99, 99, 59);
 
             Trade(m, market, Resource.Wood, Resource.Gold);      // 99 wood: cannot pay 100
@@ -137,7 +137,6 @@ namespace AgeOfVillages.Sim.Tests
             n.Tick();
             Assert.AreEqual(0, market.Cooldown);
             Assert.AreEqual(n.Checksum(), m.Checksum());
-            Assert.IsNotNull(nfarm);
         }
 
         [Test] public void AnUnfinishedMarketCannotTrade()
@@ -194,6 +193,20 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(a.Checksum(), b.Checksum());
             ma.Cooldown = 40; // direct test write
             Assert.AreNotEqual(a.Checksum(), b.Checksum());
+        }
+
+        // Round 1 review: the staffing check sees a worker taken off earlier in the same tick.
+        [Test] public void AMarketEmptiedThisTickCannotTrade()
+        {
+            var m = NewMatch();
+            var market = Market(m);
+            TestWorld.Give(m, 0, 0, 500, 0);
+            m.Enqueue(new SetWorkers { Player = 0, BuildingId = market.Id, Count = 0 });
+            Trade(m, market, Resource.Wood, Resource.Gold);
+            m.Tick();
+            Assert.AreEqual(0, P(m).Gold);
+            Assert.AreEqual(500_000, P(m).Wood);
+            Assert.AreEqual(0, market.Cooldown);
         }
     }
 }

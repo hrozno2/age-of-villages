@@ -1,5 +1,18 @@
 namespace AgeOfVillages.Sim
 {
+    /// <summary>Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.</summary>
+    internal sealed class EconomyScratch
+    {
+        public readonly int[] Available, Assigned, Arrivals;
+
+        public EconomyScratch(int players)
+        {
+            Available = new int[players];
+            Assigned = new int[players];
+            Arrivals = new int[players];
+        }
+    }
+
     public static class EconomySystem
     {
         const int TicksPerMinute = 600;
@@ -12,14 +25,27 @@ namespace AgeOfVillages.Sim
 
         // Assigned is kept between ticks and changed by SetWorkers. Each tick: sites and untouched unpowered buildings
         // hold no one; if the people left (not enlisted) are fewer than those assigned, workers come off the last-built
-        // buildings first; buildings the player never set by hand top themselves up from the free people in list
-        // order. A building is staffed by its assigned people while it is complete and, if it needs power, powered.
+        // buildings first; then buildings the player never set by hand top themselves up from the free people in list
+        // order. Until the player first sets a building by hand they take anyone free, every tick. After that a worker
+        // the player freed stays free: an untouched building takes what is free only once, when it opens (finished and,
+        // if it needs power, powered), and otherwise only people new to work this tick (Population - Enlisted above
+        // what it was last tick). A building is staffed by its assigned people while it is complete and, if it needs
+        // power, powered.
         static void AssignWorkers(MatchState s, GameDefs d)
         {
             int players = s.Players.Length;
-            var available = new int[players];
-            var assigned = new int[players];
-            for (int p = 0; p < players; p++) available[p] = Available(s.Players[p]);
+            var scratch = s.Economy ?? (s.Economy = new EconomyScratch(players));
+            var available = scratch.Available;
+            var assigned = scratch.Assigned;
+            var arrivals = scratch.Arrivals;
+            for (int p = 0; p < players; p++)
+            {
+                var player = s.Players[p];
+                available[p] = Available(player);
+                assigned[p] = 0;
+                arrivals[p] = available[p] > player.WorkersSeen ? available[p] - player.WorkersSeen : 0;
+                player.WorkersSeen = available[p];
+            }
 
             for (int i = 0; i < s.Buildings.Count; i++)
             {
@@ -48,12 +74,18 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (b.HandSet || !b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players || !CanWork(def, b)) continue;
+                bool opening = !b.Opened;
+                b.Opened = true;
                 int free = available[b.Owner] - assigned[b.Owner];
+                bool limited = s.Players[b.Owner].WorkersSetByHand && !opening;
+                if (limited && arrivals[b.Owner] < free) free = arrivals[b.Owner];
                 int want = def.workers - b.Assigned;
                 int add = want < free ? want : free;
                 if (add <= 0) continue;
                 b.Assigned += add;
                 assigned[b.Owner] += add;
+                // Count anyone taken against the newcomers first, so later buildings never reach past them.
+                arrivals[b.Owner] = arrivals[b.Owner] > add ? arrivals[b.Owner] - add : 0;
             }
 
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -113,7 +145,7 @@ namespace AgeOfVillages.Sim
             switch (resource)
             {
                 case "Food":
-                    return OutputPerMinute(s, d, player, resource) - (long)p.Population * d.rules.foodPerPersonPerMinute * 1000;
+                    return OutputPerMinute(s, d, player, resource) - PopulationSystem.FoodEatenPerMinute(p, d);
                 case "Gold":
                 {
                     long gold = OutputPerMinute(s, d, player, resource);
@@ -124,13 +156,10 @@ namespace AgeOfVillages.Sim
                 case "Wood":
                 {
                     long wood = OutputPerMinute(s, d, player, resource);
-                    if (p.Wood <= 0) return wood;
                     for (int i = 0; i < s.Buildings.Count; i++)
                     {
                         var b = s.Buildings[i];
-                        var def = d.buildings[b.Def];
-                        if (b.Owner == player && def.powerRadius > 0 && b.Complete && b.Workers > 0)
-                            wood -= (long)def.woodBurnPerMinute * 1000;
+                        if (b.Owner == player && PowerSystem.IsRunning(s, d, b)) wood -= PowerSystem.BurnPerMinute(d.buildings[b.Def]);
                     }
                     return wood;
                 }

@@ -180,5 +180,55 @@ namespace AgeOfVillages.Sim.Tests
             gb.BurnRemainder = 7;
             Assert.AreNotEqual(a.Checksum(), b.Checksum());
         }
+
+        // Round 1 review: a building set by hand keeps its people while it has no power; they work again when it returns.
+        [Test] public void AHandSetBuildingKeepsItsPeopleWhenItLosesPower()
+        {
+            var defs = TestWorld.LoadDefs();
+            defs.rules.foodPerPersonPerMinute = 0;
+            defs.rules.growthThreshold = 1_000_000_000;
+            defs.buildings[DefIndex.Building(defs, "farm")].requiresPower = true;
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            var gen = Generator(m);
+            var farm = FarmAtGap(m, 0, gen, 1);
+            WarmUp(m);
+            m.Tick();
+            Assert.AreEqual(2, farm.Workers, "precondition: powered and staffed");
+            m.Enqueue(new SetWorkers { Player = 0, BuildingId = farm.Id, Count = 2 });
+            m.Tick();
+            Assert.IsTrue(farm.HandSet);
+
+            m.State.Players[0].Wood = 0; // direct test write: the generator runs dry
+            TestWorld.Run(m, 5);
+            Assert.IsFalse(farm.Powered);
+            Assert.AreEqual(2, farm.Assigned, "its people stay, waiting for power");
+            Assert.AreEqual(0, farm.Workers);
+            Assert.AreEqual(0, EconomySystem.FreeWorkers(m.State, m.Defs, 0));
+
+            m.State.Players[0].Wood = 100_000; // direct test write
+            TestWorld.Run(m, 2);
+            Assert.IsTrue(farm.Powered);
+            Assert.AreEqual(2, farm.Workers, "they work again");
+        }
+
+        // Round 2 review: the generator's "is running" test and burn, shared by this system and the rate query.
+        [Test] public void IsRunningMeansCompleteStaffedAndTheTownHasWood()
+        {
+            var m = NewMatchWithoutConsumption();
+            var gen = Generator(m);
+            var farm = FarmAtGap(m, 0, gen, 1);
+            var s = m.State; var d = m.Defs;
+            Assert.IsFalse(PowerSystem.IsRunning(s, d, gen), "not staffed yet");
+            m.Tick();
+            Assert.IsTrue(PowerSystem.IsRunning(s, d, gen));
+            Assert.IsFalse(PowerSystem.IsRunning(s, d, farm), "a farm is no generator");
+            s.Players[0].Wood = 0; // direct test writes
+            Assert.IsFalse(PowerSystem.IsRunning(s, d, gen), "no wood");
+            s.Players[0].Wood = 1000;
+            gen.Complete = false;
+            Assert.IsFalse(PowerSystem.IsRunning(s, d, gen), "a site");
+            Assert.AreEqual(d.buildings[gen.Def].woodBurnPerMinute * 1000L, PowerSystem.BurnPerMinute(d.buildings[gen.Def]));
+            Assert.AreEqual(0, PowerSystem.BurnPerMinute(d.buildings[farm.Def]));
+        }
     }
 }

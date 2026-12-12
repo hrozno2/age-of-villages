@@ -34,6 +34,15 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
+    /// Returns one of the player's complete buildings that take workers to filling itself: clears hand-set, and it
+    /// takes the free workers it needs at once, as when it was finished.
+    /// </summary>
+    public sealed class AutoWorkers : Command
+    {
+        public int BuildingId;
+    }
+
+    /// <summary>
     /// Trades at one of the player's marketplaces: Give is Gold and Get is Wood or Food (buying), or Give is Wood or
     /// Food and Get is Gold (selling). Amounts come from the rules.
     /// </summary>

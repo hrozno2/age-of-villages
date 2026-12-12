@@ -12,18 +12,14 @@ namespace AgeOfVillages.Sim
 
         public static void Step(MatchState s, GameDefs d)
         {
-            var running = new List<Building>();
+            var running = s.Running ?? (s.Running = new List<Building>());
+            running.Clear();
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 b.Powered = false;
-                var def = d.buildings[b.Def];
-                if (def.powerRadius <= 0 || !b.Complete || b.Workers <= 0) continue;
-                if (b.Owner < 0 || b.Owner >= s.Players.Length) continue;
-
-                var owner = s.Players[b.Owner];
-                if (owner.Wood <= 0) continue;
-                Burn(owner, def, b);
+                if (!IsRunning(s, d, b)) continue;
+                Burn(s.Players[b.Owner], d.buildings[b.Def], b);
                 running.Add(b);
             }
             if (running.Count == 0) return;
@@ -46,12 +42,30 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // woodBurnPerMinute * 1000 / 600 milli-wood per tick, carrying the remainder; wood never goes below 0.
+        /// <summary>
+        /// Whether this building is a generator that runs (burns wood and gives power) at the town's present state:
+        /// complete, staffed and its owner has wood. Read-only; this system and the rate query both use it.
+        /// </summary>
+        public static bool IsRunning(MatchState s, GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
+            if (def.powerRadius <= 0 || !b.Complete || b.Workers <= 0) return false;
+            if (b.Owner < 0 || b.Owner >= s.Players.Length) return false;
+            return s.Players[b.Owner].Wood > 0;
+        }
+
+        /// <summary>Milli-wood a running generator of this def burns a minute; 0 for anything that is no generator.</summary>
+        public static long BurnPerMinute(BuildingDef def)
+        {
+            return def.powerRadius > 0 ? def.woodBurnPerMinute * 1000L : 0;
+        }
+
+        // BurnPerMinute / 600 milli-wood per tick, carrying the remainder; wood never goes below 0.
         static void Burn(PlayerState owner, BuildingDef def, Building b)
         {
-            int numerator = def.woodBurnPerMinute * 1000 + b.BurnRemainder;
-            int whole = numerator / TicksPerMinute;
-            b.BurnRemainder = numerator % TicksPerMinute;
+            long numerator = BurnPerMinute(def) + b.BurnRemainder;
+            int whole = (int)(numerator / TicksPerMinute);
+            b.BurnRemainder = (int)(numerator % TicksPerMinute);
             owner.Wood = owner.Wood > whole ? owner.Wood - whole : 0;
         }
     }

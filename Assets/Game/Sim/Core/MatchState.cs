@@ -28,6 +28,12 @@ namespace AgeOfVillages.Sim
 
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
         internal CombatSystem.CombatScratch Combat;
+
+        // Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.
+        internal EconomyScratch Economy;
+
+        // The generators PowerSystem found running this tick; refilled each tick, so left out of the checksum.
+        internal List<Building> Running;
     }
 
     public sealed class PlayerState
@@ -51,6 +57,13 @@ namespace AgeOfVillages.Sim
         public int[] TokensSeen;
         /// <summary>Per unit def: newly gained tokens still waiting to join the board (too few workers to spare).</summary>
         public int[] HeldBack;
+        /// <summary>
+        /// True once the player has set any building's workers by hand. From then on a worker freed by hand stays free:
+        /// untouched buildings fill only when they open and from people new to work. See <see cref="EconomySystem"/>.
+        /// </summary>
+        public bool WorkersSetByHand;
+        /// <summary>Population - Enlisted (never below 0) at the last economy step, to tell how many are new to work.</summary>
+        public int WorkersSeen;
     }
 
     public sealed class Building
@@ -65,8 +78,13 @@ namespace AgeOfVillages.Sim
         public int Workers;
         /// <summary>People the town has put on this building, 0..its def's workers. They are not free for others.</summary>
         public int Assigned;
-        /// <summary>True once the player has set Assigned with <see cref="SetWorkers"/>; it then no longer fills itself.</summary>
+        /// <summary>
+        /// True once the player has set Assigned with <see cref="SetWorkers"/>; it then no longer fills itself, until
+        /// <see cref="AutoWorkers"/> clears it.
+        /// </summary>
         public bool HandSet;
+        /// <summary>True once an untouched building has taken its first workers (when finished and able to work).</summary>
+        public bool Opened;
         public bool Powered;
         /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;

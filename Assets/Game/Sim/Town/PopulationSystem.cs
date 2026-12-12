@@ -31,10 +31,16 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // People eat Population * foodPerPersonPerMinute / 600 food per tick; the fraction is carried in FoodRemainder.
+        /// <summary>Milli-food the player's people eat a minute: Population * foodPerPersonPerMinute. Read-only.</summary>
+        public static long FoodEatenPerMinute(PlayerState p, GameDefs d)
+        {
+            return (long)p.Population * d.rules.foodPerPersonPerMinute * 1000;
+        }
+
+        // People eat FoodEatenPerMinute / 600 milli-food per tick; the fraction is carried in FoodRemainder.
         static void Eat(PlayerState p, GameDefs d)
         {
-            long numerator = (long)p.Population * d.rules.foodPerPersonPerMinute * 1000 + p.FoodRemainder;
+            long numerator = FoodEatenPerMinute(p, d) + p.FoodRemainder;
             long meal = numerator / TicksPerMinute;
             if (meal >= p.Food)
             {

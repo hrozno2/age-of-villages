@@ -15,10 +15,12 @@ namespace AgeOfVillages.Sim
         /// <summary>Counts every market's cooldown down by one tick.</summary>
         public static void Step(MatchState s, GameDefs d)
         {
+            int market = DefIndex.Building(d, MarketId);
+            if (market < 0) return;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Cooldown > 0 && d.buildings[b.Def].id == MarketId) b.Cooldown--;
+                if (b.Cooldown > 0 && b.Def == market) b.Cooldown--;
             }
         }
 
@@ -32,7 +34,7 @@ namespace AgeOfVillages.Sim
             if (b == null || d.buildings[b.Def].id != MarketId) return TradeResult.NotMarket;
             if (player < 0 || player >= s.Players.Length || b.Owner != player) return TradeResult.NotOwned;
             if (!b.Complete) return TradeResult.Unfinished;
-            if (b.Workers < d.buildings[b.Def].workers) return TradeResult.Unstaffed;
+            if (!Staffed(d.buildings[b.Def], b)) return TradeResult.Unstaffed;
             if (b.Cooldown > 0) return TradeResult.CoolingDown;
             var r = d.rules;
             int price = selling ? r.marketLot * 1000 : r.marketBuyGold * 1000;
@@ -50,6 +52,13 @@ namespace AgeOfVillages.Sim
             Add(p, give, -(selling ? r.marketLot : r.marketBuyGold) * 1000);
             Add(p, get, (selling ? r.marketSellGold : r.marketLot) * 1000);
             Find(s, marketId).Cooldown = r.marketCooldownTicks;
+        }
+
+        // Fully staffed now: its workers were at work last tick and are still assigned (a SetWorkers earlier in this
+        // tick may have taken them off), and it has power if it needs it.
+        static bool Staffed(BuildingDef def, Building b)
+        {
+            return b.Workers >= def.workers && b.Assigned >= def.workers && (!def.requiresPower || b.Powered);
         }
 
         static Building Find(MatchState s, int id)

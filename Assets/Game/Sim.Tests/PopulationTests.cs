@@ -194,5 +194,16 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(10, m.State.Players[0].Population);
             Assert.AreEqual(2000, m.State.Players[0].GrowthProgress);
         }
+
+        // Round 2 review: what people eat, shared by this system and the rate query.
+        [Test] public void FoodEatenPerMinuteIsPopulationTimesTheRule()
+        {
+            var m = TestWorld.NewMatch();
+            var p = m.State.Players[0];
+            p.Population = 7; // direct test write
+            Assert.AreEqual(7L * m.Defs.rules.foodPerPersonPerMinute * 1000, PopulationSystem.FoodEatenPerMinute(p, m.Defs));
+            p.Population = 0;
+            Assert.AreEqual(0, PopulationSystem.FoodEatenPerMinute(p, m.Defs));
+        }
     }
 }

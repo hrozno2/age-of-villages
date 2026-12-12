@@ -68,6 +68,9 @@ namespace AgeOfVillages.Sim
                 case SetWorkers sw:
                     AssignByHand(c.Player, sw.BuildingId, sw.Count);
                     break;
+                case AutoWorkers aw:
+                    AssignAutomatically(c.Player, aw.BuildingId);
+                    break;
                 case Trade t:
                     MarketSystem.Trade(s, Defs, c.Player, t.MarketId, t.Give, t.Get);
                     break;
@@ -90,19 +93,40 @@ namespace AgeOfVillages.Sim
         }
 
         // The player's own complete building that takes workers, 0..its def's workers; raising it needs that many
-        // free people. Marks it hand-set, so it no longer fills itself.
+        // free people. Marks it hand-set, so it no longer fills itself, and marks the player as setting workers by hand.
         void AssignByHand(int player, int buildingId, int count)
         {
+            var b = OwnWorkplace(player, buildingId);
+            if (b == null) return;
             var s = State;
-            Building b = null;
-            for (int i = 0; i < s.Buildings.Count; i++)
-                if (s.Buildings[i].Id == buildingId) { b = s.Buildings[i]; break; }
-            if (b == null || b.Owner != player || !b.Complete) return;
-            var def = Defs.buildings[b.Def];
-            if (def.workers <= 0 || count < 0 || count > def.workers) return;
+            if (count < 0 || count > Defs.buildings[b.Def].workers) return;
             if (count > b.Assigned && count - b.Assigned > EconomySystem.FreeWorkers(s, Defs, player)) return;
             b.Assigned = count;
             b.HandSet = true;
+            s.Players[player].WorkersSetByHand = true;
+        }
+
+        // The player's own complete building that takes workers goes back to filling itself, from the free workers at
+        // once (it opens again) and then as untouched buildings do.
+        void AssignAutomatically(int player, int buildingId)
+        {
+            var b = OwnWorkplace(player, buildingId);
+            if (b == null) return;
+            b.HandSet = false;
+            b.Opened = false;
+        }
+
+        // The building with this id if it is the player's, complete and takes workers; else null.
+        Building OwnWorkplace(int player, int buildingId)
+        {
+            var s = State;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Id != buildingId) continue;
+                return b.Owner == player && b.Complete && Defs.buildings[b.Def].workers > 0 ? b : null;
+            }
+            return null;
         }
 
         // Pays for the building, adds it unfinished so it holds its tiles at once, and queues it for the builder.
@@ -236,6 +260,7 @@ namespace AgeOfVillages.Sim
                 h.Add(p.Resigned);
                 h.Add(p.TokensSeen.Length);
                 for (int i = 0; i < p.TokensSeen.Length; i++) { h.Add(p.TokensSeen[i]); h.Add(p.HeldBack[i]); }
+                h.Add(p.WorkersSetByHand); h.Add(p.WorkersSeen);
             }
 
             h.Add(s.Buildings.Count);
@@ -244,7 +269,7 @@ namespace AgeOfVillages.Sim
                 h.Add(b.Id); h.Add(b.Owner); h.Add(b.Def);
                 h.Add(b.Origin.X); h.Add(b.Origin.Y);
                 h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
-                h.Add(b.Workers); h.Add(b.Assigned); h.Add(b.HandSet); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
+                h.Add(b.Workers); h.Add(b.Assigned); h.Add(b.HandSet); h.Add(b.Opened); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
             }
 
             h.Add(s.Units.Count);
