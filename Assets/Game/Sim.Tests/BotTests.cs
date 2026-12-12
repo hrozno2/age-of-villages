@@ -158,16 +158,19 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        [Test] public void BotVersusBotFinishes() { BotVersusBot(MapLayout.ThreeLanes); }
+        [Test] public void BotVersusBotFinishes() { BotVersusBot(MapLayout.ThreeLanes, 1, 2, 3); }
 
-        // Measured without a cap (round 2): seeds 1-3 end at ticks 24239, 39126 and 27229. Both 18-unit armies meet
-        // head-on at the centre point and trade until one town runs out of food. Not retuned; see the round 2 report.
-        [Test, Ignore("one-lane bot matches run past the 24000-tick bound (24239, 39126, 27229); reported, not retuned")]
-        public void BotVersusBotFinishesOnOneLane() { BotVersusBot(MapLayout.OneLane); }
+        [Test] public void BotVersusBotFinishesOnOneLane() { BotVersusBot(MapLayout.OneLane, 1); }
 
-        static void BotVersusBot(MapLayout layout)
+        // Measured without a cap (end of round 2): seeds 2 and 3 end at ticks 26034 and 26980 (seed 1 at 18548).
+        // Both armies meet head-on at the centre point and trade until one town runs out of food. Not retuned; see
+        // the round 2 report.
+        [Test, Ignore("one-lane bot matches, seeds 2 and 3, run past the 24000-tick bound (26034, 26980); reported, not retuned")]
+        public void BotVersusBotFinishesOnOneLaneSlowSeeds() { BotVersusBot(MapLayout.OneLane, 2, 3); }
+
+        static void BotVersusBot(MapLayout layout, params int[] seeds)
         {
-            for (int seed = 1; seed <= 3; seed++)
+            foreach (int seed in seeds)
             {
                 var m = TestWorld.NewMatch(seed, layout);
                 var bot0 = new BotController(0, seed);
@@ -192,10 +195,12 @@ namespace AgeOfVillages.Sim.Tests
         [Test, Ignore("three-lane order 0 mirror stays level past 60000 ticks since automatic enlisting; reported, not retuned")]
         public void SameOrderBotMatchesFinishOrder0() { SameOrder(MapLayout.ThreeLanes, 0); }
 
-        // Measured without a cap (round 2): order 0 ends at tick 24635, order 1 at 25767, order 2 never (still level at
-        // 60000). Not retuned; see the round 2 report.
-        [Test, Ignore("one-lane mirror matches run past the 24000-tick bound (24635, 25767, order 2 never); reported, not retuned")]
-        public void SameOrderBotMatchesFinishOnOneLane() { SameOrder(MapLayout.OneLane, 0, 1, 2); }
+        [Test] public void SameOrderBotMatchesFinishOnOneLane() { SameOrder(MapLayout.OneLane, 0); }
+
+        // Measured without a cap (end of round 2): order 1 ends at tick 25815, order 2 at 27853 (order 0 at 18873).
+        // Not retuned; see the round 2 report.
+        [Test, Ignore("one-lane mirror matches, orders 1 and 2, run past the 24000-tick bound (25815, 27853); reported, not retuned")]
+        public void SameOrderBotMatchesFinishOnOneLaneSlowOrders() { SameOrder(MapLayout.OneLane, 1, 2); }
 
         static void SameOrder(MapLayout layout, params int[] orders)
         {
