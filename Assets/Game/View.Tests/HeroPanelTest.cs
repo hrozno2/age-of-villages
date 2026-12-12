@@ -81,6 +81,8 @@ namespace AgeOfVillages.View.Tests
         {
             yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
+            // The one-lane map has lane towers and no points since the lane-tower merge: play the three-lane map.
+            runner.Layout = MapLayout.ThreeLanes; runner.Restart(); yield return SimWait.Ticks(runner);
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var points = root.Q<Button>("hero-focus-points");
             var s = runner.Match.State;
