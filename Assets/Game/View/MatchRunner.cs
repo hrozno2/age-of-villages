@@ -58,9 +58,13 @@ namespace AgeOfVillages.View
             if (Match != null) Match.Enqueue(c);
         }
 
-        /// <summary>Throws the current match away and starts a fresh one with the same seed.</summary>
+        /// <summary>
+        /// Throws the current match away and starts a fresh one on the next seed, so "Play again" meets a new map
+        /// decoration and bot build order (the same sequence every session).
+        /// </summary>
         public void Restart()
         {
+            Seed++;
             CreateMatch();
             MatchStarted?.Invoke();
         }

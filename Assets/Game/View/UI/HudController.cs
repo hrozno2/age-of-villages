@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Drives the match HUD (Hud.uxml): the resource and population bar with each stock's net change per minute, the
-    /// food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
+    /// Drives the match HUD (Hud.uxml): the resource and population bar with each stock's net change per minute and
+    /// how many people the farms feed, the food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
     /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers).
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
     /// Strings are rebuilt only when what they show changes; labels are pooled.
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
         UIDocument document;
         Camera cam;
 
-        Label foodValue, woodValue, goldValue, foodRate, woodRate, goldRate, populationValue, enlistedValue, starving;
+        Label foodValue, woodValue, goldValue, foodRate, woodRate, goldRate, populationValue, feedsValue, enlistedValue, starving;
         VisualElement infoCard, worldLabels, buildBar;
         Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers;
 
@@ -50,6 +50,8 @@ namespace AgeOfVillages.View
         readonly int[] shownValue = new int[3], shownRate = new int[3];
         readonly bool[] shownRateVisible = new bool[3];
         int shownWorkers = -1, shownPopulation = -1, shownCap = -1, shownEnlisted = -1;
+        int shownFeeds = -2, feedsTick = -1;
+        bool shownFeedsBad;
 
         // Info card.
         int shownSelection = -1, infoTick;
@@ -104,6 +106,7 @@ namespace AgeOfVillages.View
             woodValue = root.Q<Label>("wood-value"); woodRate = root.Q<Label>("wood-rate");
             goldValue = root.Q<Label>("gold-value"); goldRate = root.Q<Label>("gold-rate");
             populationValue = root.Q<Label>("population-value");
+            feedsValue = root.Q<Label>("feeds-value");
             enlistedValue = root.Q<Label>("enlisted-value");
             starving = root.Q<Label>("starving");
             infoCard = root.Q("info-card");
@@ -122,6 +125,7 @@ namespace AgeOfVillages.View
             ResetSamples();
             for (int i = 0; i < 3; i++) { shownValue[i] = int.MinValue; shownRate[i] = int.MinValue; shownRateVisible[i] = true; }
             shownWorkers = shownPopulation = shownCap = shownEnlisted = -1;
+            shownFeeds = -2; feedsTick = -1; shownFeedsBad = false;
             shownSelection = -1;
             shownPlacementVersion = -1;
             shownQueueCount = -1;
@@ -306,10 +310,32 @@ namespace AgeOfVillages.View
                 enlistedValue.text = p.Enlisted.ToString();
                 shownEnlisted = p.Enlisted;
             }
+            if (s.Tick != feedsTick)
+            {
+                feedsTick = s.Tick;
+                ShowFeeds(m, p);
+            }
 
             bool noFood = p.Food < 1000;
             starving.EnableInClassList("hidden", !noFood);
             if (noFood) starving.EnableInClassList("flash-on", (int)(Time.unscaledTime * 2.5f) % 2 == 0);
+        }
+
+        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
+        // housing that allows more people than that. Hidden when people eat nothing.
+        void ShowFeeds(Match m, PlayerState p)
+        {
+            long perPerson = (long)m.Defs.rules.foodPerPersonPerMinute * 1000;
+            int feeds = perPerson > 0
+                ? (int)(EconomySystem.OutputPerMinute(m.State, m.Defs, runner.HumanPlayer, "Food") / perPerson)
+                : -1;
+            bool bad = feeds >= 0 && p.PopulationCap > feeds;
+            if (feeds == shownFeeds && bad == shownFeedsBad) return;
+            feedsValue.EnableInClassList("hidden", feeds < 0);
+            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            feedsValue.EnableInClassList("bad", bad);
+            shownFeeds = feeds; shownFeedsBad = bad;
         }
 
         void ResetSamples()
@@ -379,12 +405,10 @@ namespace AgeOfVillages.View
             infoHp.text = b.Hp + " / " + def.hp;
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
-            int output = 100 + Modifiers.Percent(s, d, b, Stat.Output);
-            if (output < 0) output = 0;
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0)
             {
                 infoOutputKey.text = "Output";
-                int perMinute = def.workers > 0 ? def.outputPerMinute * b.Workers * output / (def.workers * 100) : 0;
+                long perMinute = EconomySystem.BuildingOutputPerMinute(s, d, b) / 1000;
                 infoOutput.text = perMinute + " " + def.produces.ToLowerInvariant() + "/min";
             }
             else if (def.powerRadius > 0)

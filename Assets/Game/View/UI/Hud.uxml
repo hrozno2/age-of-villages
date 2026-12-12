@@ -41,7 +41,11 @@
                     <ui:VisualElement class="stat__icon icon-people" />
                     <ui:VisualElement class="stat__body">
                         <ui:Label text="WORKERS / PEOPLE / HOUSING" class="caption" />
-                        <ui:Label name="population-value" text="0 / 0 / 0" class="stat__value" />
+                        <ui:VisualElement class="stat__row">
+                            <ui:Label name="population-value" text="0 / 0 / 0" class="stat__value" />
+                            <!-- How many people the farms feed as staffed now; red when housing allows more. -->
+                            <ui:Label name="feeds-value" text="" class="stat__rate feeds hidden" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="stat">

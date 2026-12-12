@@ -146,6 +146,12 @@
     color: var(--bad);
 }
 
+/* "feeds N" (a .stat__rate): green while the farms feed every home, red once housing allows more people than they
+   feed. */
+.feeds.bad {
+    color: var(--bad);
+}
+
 .divider {
     width: 2px;
     align-self: stretch;
@@ -452,7 +458,7 @@
 }
 
 .wave-timer {
-    width: 220px;
+    width: 260px;
     padding: var(--space-1) var(--space-3) var(--space-2) var(--space-3);
 }
 

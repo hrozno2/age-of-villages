@@ -15,6 +15,8 @@ namespace AgeOfVillages.View
         public int WantedFood, WantedGold;
         /// <summary>How many of them the stock pays for, in slot order, as the wave does.</summary>
         public int Spawning;
+        /// <summary>Whether a recruit the stock could not pay for lacked food, gold, or both.</summary>
+        public bool ShortOfFood, ShortOfGold;
 
         /// <summary>Walks the board in slot order like WaveSystem.SpawnWave, paying from a copy of the stock.</summary>
         public static WaveForecast For(MatchState s, GameDefs d, int player)
@@ -32,7 +34,13 @@ namespace AgeOfVillages.View
                 f.Wanted++;
                 f.WantedFood += def.costFood;
                 f.WantedGold += def.costGold;
-                if (food < def.costFood * 1000L || gold < def.costGold * 1000L) continue;
+                bool foodShort = food < def.costFood * 1000L, goldShort = gold < def.costGold * 1000L;
+                if (foodShort || goldShort)
+                {
+                    f.ShortOfFood |= foodShort;
+                    f.ShortOfGold |= goldShort;
+                    continue;
+                }
                 food -= def.costFood * 1000L;
                 gold -= def.costGold * 1000L;
                 f.Spawning++;
@@ -58,7 +66,7 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// The next-wave timer in the HUD's top row: a bar filling toward the human's next wave, the seconds left, and how
-    /// many units the wave will spawn with the food and gold in stock now.
+    /// many units the wave will spawn with the food and gold in stock now, and which of the two stops the rest.
     /// </summary>
     [DefaultExecutionOrder(105)]
     [RequireComponent(typeof(UIDocument))]
@@ -68,7 +76,7 @@ namespace AgeOfVillages.View
         UIDocument document;
         VisualElement root, fill;
         Label seconds, units;
-        int shownSeconds = -1, shownSpawning = -1, shownWanted = -1, forecastTick = -1;
+        int shownSeconds = -1, shownSpawning = -1, shownWanted = -1, shownShort = -1, forecastTick = -1;
 
         void Awake()
         {
@@ -104,7 +112,7 @@ namespace AgeOfVillages.View
             fill.AddToClassList("wave-timer__fill");
             track.Add(fill);
             root.Add(caption); root.Add(row); root.Add(track);
-            shownSeconds = shownSpawning = shownWanted = forecastTick = -1;
+            shownSeconds = shownSpawning = shownWanted = shownShort = forecastTick = -1;
         }
 
         void LateUpdate()
@@ -131,14 +139,22 @@ namespace AgeOfVillages.View
             forecastTick = s.Tick;
             var f = WaveForecast.For(s, m.Defs, runner.HumanPlayer);
             int key = f.Active == 0 ? -2 : f.Wanted;
-            if (f.Spawning == shownSpawning && key == shownWanted) return;
-            shownSpawning = f.Spawning; shownWanted = key;
+            int shortKey = (f.ShortOfFood ? 1 : 0) + (f.ShortOfGold ? 2 : 0);
+            if (f.Spawning == shownSpawning && key == shownWanted && shortKey == shownShort) return;
+            shownSpawning = f.Spawning; shownWanted = key; shownShort = shortKey;
             if (f.Active == 0) units.text = "board empty";
             else if (f.Wanted == 0) units.text = "all fielded";
             else if (f.Spawning == f.Wanted) units.text = f.Spawning + (f.Spawning == 1 ? " unit" : " units");
-            else units.text = f.Spawning + " of " + f.Wanted + " units";
+            else units.text = f.Spawning + " of " + f.Wanted + (f.Wanted == 1 ? " unit" : " units") + ShortText(f);
             units.EnableInClassList("short", f.Spawning < f.Wanted);
             units.EnableInClassList("idle", f.Active == 0);
+        }
+
+        static string ShortText(WaveForecast f)
+        {
+            if (f.ShortOfFood && f.ShortOfGold) return " - no food or gold";
+            if (f.ShortOfFood) return " - no food";
+            return f.ShortOfGold ? " - no gold" : "";
         }
     }
 }

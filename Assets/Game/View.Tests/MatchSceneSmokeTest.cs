@@ -64,7 +64,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(Winner.Player1, runner.Match.State.Winner);
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             Assert.AreEqual(DisplayStyle.Flex, root.Q("end-screen").resolvedStyle.display);
+            int seed = runner.Seed;
             runner.Restart(); yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(seed + 1, runner.Seed, "play again moves on to the next seed");
             Assert.AreEqual(Winner.None, runner.Match.State.Winner);
             Assert.AreEqual(DisplayStyle.None, root.Q("end-screen").resolvedStyle.display);
             LogAssert.NoUnexpectedReceived();
@@ -180,6 +182,50 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0], "no token is lost");
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
             Assert.AreEqual(2, Board.TokensPlaced(m.State.Players[0], deputy));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A town with no farm runs out of food: the HUD says it is starving, that its farms feed nobody while it has
+        // homes, and that the next wave cannot be paid for lack of food (gold is still in stock).
+        [UnityTest]
+        public IEnumerator RunningOutOfFoodIsExplainedOnScreen()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var m = runner.Match;
+            int sheriff = DefIndex.Building(m.Defs, "sheriff");
+            int deputy = DefIndex.Unit(m.Defs, "deputy");
+            runner.Enqueue(new PlaceBuilding { Player = 0, Def = sheriff, Origin = FindValidSpot(m, 0, sheriff) });
+            var p = m.State.Players[0];
+            for (int i = 0; i < 100 && p.Food >= 1000; i++)
+            {
+                runner.DebugFastForward(100);
+                yield return null;
+            }
+            Assert.Less(p.Food, 1000, "the stock ran out");
+            Assert.AreEqual(Winner.None, m.State.Winner);
+            Assert.Greater(Board.TokensOwned(m.State, m.Defs, 0, deputy), 0, "the Sheriff's Office was finished");
+            Assert.Greater(p.Population, 0, "someone is left to recruit");
+            Assert.GreaterOrEqual(p.Gold, m.Defs.units[deputy].costGold * 1000, "gold is not what stops the wave");
+
+            runner.Enqueue(new SetBoardSlot { Player = 0, Slot = 0, UnitDef = deputy });
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(p.Food, m.Defs.units[deputy].costFood * 1000, "still too little food for a deputy");
+
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var starving = root.Q<Label>("starving");
+            Assert.IsFalse(starving.ClassListContains("hidden"));
+            Assert.AreEqual(DisplayStyle.Flex, starving.resolvedStyle.display, "the starving banner is shown");
+            StringAssert.StartsWith("NO FOOD", starving.text);
+
+            var feeds = root.Q<Label>("feeds-value");
+            Assert.AreEqual("feeds 0", feeds.text);
+            Assert.IsTrue(feeds.ClassListContains("bad"), "housing allows more people than the farms feed");
+            Assert.AreEqual(DisplayStyle.Flex, feeds.resolvedStyle.display);
+
+            var units = root.Q<Label>("wave-units");
+            StringAssert.EndsWith("- no food", units.text);
+            StringAssert.StartsWith("0 of 1", units.text);
             LogAssert.NoUnexpectedReceived();
         }
 
