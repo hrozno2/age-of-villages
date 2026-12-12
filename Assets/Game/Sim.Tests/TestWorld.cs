@@ -24,13 +24,13 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < ticks; i++) m.Tick();
         }
 
-        /// <summary>Test-only: adds whole units of each resource straight to the player's stock.</summary>
+        /// <summary>Test-only: sets the player's stock of each resource to the given whole units.</summary>
         public static void Give(Match m, int player, int food, int wood, int gold)
         {
             var p = m.State.Players[player];
-            p.Food += food * 1000;
-            p.Wood += wood * 1000;
-            p.Gold += gold * 1000;
+            p.Food = food * 1000;
+            p.Wood = wood * 1000;
+            p.Gold = gold * 1000;
         }
 
         /// <summary>Test-only: adds a finished building at (x, y), bypassing cost, placement rules and the builder.</summary>
