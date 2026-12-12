@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace AgeOfVillages.Sim
 {
     /// <summary>
@@ -32,6 +34,46 @@ namespace AgeOfVillages.Sim
                 if (point >= 0) return point;
             }
             return Targets.EnemyTown(s);
+        }
+
+        /// <summary>
+        /// The indexes into s.Buildings of the standing, complete enemy towers (watchtowers and lane towers) that have
+        /// none of the player's own creeps (heroes do not count) within towerRange of their footprint: the towers a
+        /// Steady or Careful hero neither fights under nor walks into. A list reused by every call, in building order.
+        /// </summary>
+        internal static List<int> UnguardedTowers(MatchState s, GameDefs d, int player)
+        {
+            if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
+            var into = s.HeroAvoid;
+            into.Clear();
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (b.Owner == player || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
+                bool covered = false;
+                for (int k = 0; k < s.Units.Count && !covered; k++)
+                {
+                    var c = s.Units[k];
+                    covered = c.Owner == player && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
+                }
+                if (!covered) into.Add(i);
+            }
+            return into;
+        }
+
+        /// <summary>Whether the point is within towerRange of one of the listed towers' footprints.</summary>
+        internal static bool UnderTower(MatchState s, GameDefs d, List<int> towers, Vec2i p)
+        {
+            for (int i = 0; i < towers.Count; i++)
+                if (InTowerRange(d, s.Buildings[towers[i]], p)) return true;
+            return false;
+        }
+
+        static bool InTowerRange(GameDefs d, Building tower, Vec2i p)
+        {
+            long range = d.buildings[tower.Def].towerRange;
+            return Geo.DistSq(MovementSystem.NearestPoint(d, tower, p), p) <= range * range;
         }
 
         static HeroMode ModeOf(MatchState s, GameDefs d, HeroState h, Unit hero)

@@ -7,8 +7,9 @@ namespace AgeOfVillages.Sim
     /// building in its way and holds once inside the radius of a point its owner already holds. A defending unit
     /// (target home) inside its build zone walks to its own guard spot instead and holds there, and does not chase a
     /// target outside the zone (see <see cref="Defence"/>). A hero heads for its own goal instead of its owner's
-    /// target, defends only in Defend mode and, retreating, never stands or closes on a target (see
-    /// <see cref="HeroAi"/>). Either way Blocker
+    /// target, defends only in Defend mode and, retreating, never stands or closes on a target; Steady and Careful,
+    /// unless retreating or defending, never step onto a tile whose centre is within range of an unguarded enemy
+    /// tower (see <see cref="HeroAi"/>). Either way Blocker
     /// names the enemy building on the field's next tile from where the unit stands, so a unit keeps it while it
     /// fights it. Then units of one owner that stand too close push apart. No unit ever moves into a building tile.
     /// </summary>
@@ -83,6 +84,14 @@ namespace AgeOfVillages.Sim
                 if (guard != null && guard.Cost(TileOf(u.Pos)) != FlowField.Unreachable) field = guard;
             }
             if (field == null) return;
+            // A Steady or Careful hero walking its lane holds before any tile under an unguarded enemy tower.
+            System.Collections.Generic.List<int> avoid = null;
+            if (u.IsHero)
+            {
+                var h = s.Heroes[u.Owner];
+                if (h.Stance != HeroStance.Bold && h.Mode != HeroMode.Retreat && h.Mode != HeroMode.Defend)
+                    avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
+            }
             int budget = def.speed;
             // Walks from tile centre to tile centre, carrying what is left of the step past each centre it reaches.
             for (int leg = 0; leg < 4 && budget > 0; leg++)
@@ -96,6 +105,7 @@ namespace AgeOfVillages.Sim
                     if (OwnerOf(s, building) != u.Owner) u.Blocker = building;
                     return;
                 }
+                if (avoid != null && avoid.Count > 0 && HeroAi.UnderTower(s, d, avoid, Geo.TileCenter(next))) return;
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
         }

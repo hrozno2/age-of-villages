@@ -180,6 +180,55 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // An enemy watchtower on the hero's lane, 8 tiles ahead of the centre; true when the point is within its range.
+        static bool InRangeOf(Match m, Building tower, Vec2i p)
+        {
+            long r = m.Defs.buildings[tower.Def].towerRange;
+            return Geo.DistSq(MovementSystem.NearestPoint(m.Defs, tower, p), p) <= r * r;
+        }
+
+        [Test]
+        public void SteadyHeroHoldsOutsideAnUnguardedTower()
+        {
+            foreach (var stance in new[] { HeroStance.Steady, HeroStance.Bold })
+            {
+                foreach (bool guarded in new[] { false, true })
+                {
+                    if (stance == HeroStance.Bold && guarded) continue;
+                    var m = Calm();
+                    NoEnemyHero(m);
+                    var hero = HeroOf(m, 0);
+                    m.State.Heroes[0].Stance = stance;
+                    hero.Pos = Centre;
+                    var tower = TestWorld.CompleteBuilding(m, 1, "watchtower", 56, 56);
+                    if (guarded)
+                    {
+                        // An own creep parked inside the tower's range that the tower cannot kill.
+                        var creep = Dummy(m, 0, new Vec2i(54500, 54500));
+                        creep.Hp = creep.MaxHp = 1000000;
+                        Assert.IsTrue(InRangeOf(m, tower, creep.Pos));
+                    }
+                    long start = Geo.DistSq(hero.Pos, MovementSystem.NearestPoint(m.Defs, tower, hero.Pos));
+                    bool entered = false;
+                    string what = stance + (guarded ? " with an own creep under the tower" : " alone");
+                    for (int t = 0; t < 200; t++)
+                    {
+                        m.Tick();
+                        entered |= InRangeOf(m, tower, hero.Pos);
+                        if (stance == HeroStance.Steady && !guarded)
+                        {
+                            Assert.IsFalse(entered, what + " stays outside the tower's range, tick " + t);
+                            Assert.AreEqual(hero.MaxHp, hero.Hp, what + " takes no tower damage, tick " + t);
+                        }
+                    }
+                    if (stance == HeroStance.Steady && !guarded)
+                        Assert.Less(Geo.DistSq(hero.Pos, MovementSystem.NearestPoint(m.Defs, tower, hero.Pos)), start,
+                            what + " walked up to the edge of its range");
+                    else Assert.IsTrue(entered, what + " walks into the tower's range");
+                }
+            }
+        }
+
         [Test]
         public void HuntPrefersTheEnemyHero()
         {
@@ -289,6 +338,8 @@ namespace AgeOfVillages.Sim.Tests
             var heroes = m.State.Heroes;
             m.Enqueue(new SetHeroStance { Player = 0, Stance = (HeroStance)7 });
             m.Enqueue(new SetHeroFocus { Player = 0, Focus = (HeroFocus)9 });
+            m.Enqueue(new SetHeroStance { Player = 0, Stance = (HeroStance)3 }); // the first value past Careful
+            m.Enqueue(new SetHeroFocus { Player = 0, Focus = (HeroFocus)4 });    // the first value past Guard
             m.Enqueue(new SetHeroStance { Player = 5, Stance = HeroStance.Bold });
             m.Enqueue(new SetHeroFocus { Player = 5, Focus = HeroFocus.Guard });
             m.Enqueue(new SetHeroStance { Player = -1, Stance = HeroStance.Careful });

@@ -39,6 +39,10 @@ namespace AgeOfVillages.Sim
 
         // The generators PowerSystem found running this tick; refilled each tick, so left out of the checksum.
         internal List<Building> Running;
+
+        // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
+        // HeroAi.UnguardedTowers before every use, so left out of the checksum.
+        internal List<int> HeroAvoid;
     }
 
     public sealed class PlayerState

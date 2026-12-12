@@ -30,8 +30,6 @@ namespace AgeOfVillages.Sim
         internal sealed class CombatScratch
         {
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0];
-            // Indexes into s.Buildings of the enemy towers the hero now choosing its target keeps clear of.
-            public readonly List<int> Avoid = new List<int>();
         }
 
         // Grows the buffers only when the lists outgrow them, and zeroes the part in use.
@@ -62,7 +60,7 @@ namespace AgeOfVillages.Sim
             bool defending = s.Players[u.Owner].TargetId == Targets.Home(s);
             List<int> avoid = null;
             int targetUnit = -1;
-            if (u.IsHero && !HeroTargets(s, d, u, def, scratch, ref reach, ref defending, ref avoid, ref targetUnit))
+            if (u.IsHero && !HeroTargets(s, d, u, def, ref reach, ref defending, ref avoid, ref targetUnit))
             {
                 u.TargetEntityId = 0;
                 return;
@@ -87,7 +85,7 @@ namespace AgeOfVillages.Sim
         // Mode Defend. A Careful hero never chases: its reach is its range. Steady and Careful keep clear of enemy
         // towers with none of their own creeps under them (avoid). On focus Hunt the enemy hero within heroHuntReach
         // (a Careful hero: within range) comes before every other target, picked here into targetUnit.
-        static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def, CombatScratch scratch,
+        static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def,
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
             var h = s.Heroes[u.Owner];
@@ -95,45 +93,10 @@ namespace AgeOfVillages.Sim
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
             if (careful) reach = def.range;
-            if (h.Stance != HeroStance.Bold) avoid = UnguardedTowers(s, d, u.Owner, scratch.Avoid);
+            if (h.Stance != HeroStance.Bold) avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
             return true;
-        }
-
-        // Fills `into` with the indexes of the standing, complete enemy towers (watchtowers and lane towers) that have
-        // none of the player's own creeps (heroes do not count) within towerRange of their footprint.
-        static List<int> UnguardedTowers(MatchState s, GameDefs d, int player, List<int> into)
-        {
-            into.Clear();
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var b = s.Buildings[i];
-                var def = d.buildings[b.Def];
-                if (b.Owner == player || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
-                bool covered = false;
-                for (int k = 0; k < s.Units.Count && !covered; k++)
-                {
-                    var c = s.Units[k];
-                    covered = c.Owner == player && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
-                }
-                if (!covered) into.Add(i);
-            }
-            return into;
-        }
-
-        // Whether the point is within towerRange of one of the listed towers' footprints.
-        static bool UnderTower(MatchState s, GameDefs d, List<int> towers, Vec2i p)
-        {
-            for (int i = 0; i < towers.Count; i++)
-                if (InTowerRange(d, s.Buildings[towers[i]], p)) return true;
-            return false;
-        }
-
-        static bool InTowerRange(GameDefs d, Building tower, Vec2i p)
-        {
-            long range = d.buildings[tower.Def].towerRange;
-            return Geo.DistSq(MovementSystem.NearestPoint(d, tower, p), p) <= range * range;
         }
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,
@@ -161,7 +124,7 @@ namespace AgeOfVillages.Sim
                         : e.Id < b.Id;
                     if (!better) continue;
                 }
-                if (avoid != null && UnderTower(s, d, avoid, e.Pos)) continue;
+                if (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0)) continue;
                 best = i; bestRange = range; bestDist = dist;
             }
@@ -178,7 +141,7 @@ namespace AgeOfVillages.Sim
                 {
                     var blocker = s.Buildings[i];
                     if (blocker.Id != u.Blocker || blocker.Hp <= 0) continue;
-                    if (avoid == null || !UnderTower(s, d, avoid, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
+                    if (avoid == null || !HeroAi.UnderTower(s, d, avoid, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
                 }
 
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
@@ -195,7 +158,7 @@ namespace AgeOfVillages.Sim
                 if (dist > reachSq) continue;
                 if (isTower && tower >= 0 && (dist > towerDist || (dist == towerDist && b.Id > s.Buildings[tower].Id))) continue;
                 if (!isTower && hall >= 0) continue;
-                if (avoid != null && UnderTower(s, d, avoid, aim)) continue;
+                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
                 if (isTower) { tower = i; towerDist = dist; }
                 else hall = i;
