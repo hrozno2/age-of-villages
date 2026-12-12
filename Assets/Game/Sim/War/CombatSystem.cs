@@ -4,8 +4,9 @@ namespace AgeOfVillages.Sim
     /// Fighting, in two phases so list order never decides who shoots first. First every living unit picks its target
     /// (written to TargetEntityId, which steers MovementSystem next tick) and, when in range and off cooldown, queues
     /// its damage; every complete watchtower off cooldown queues a shot at the nearest enemy unit. Then all queued
-    /// damage is applied at once, and the dead are removed: units, and every building but a town hall, which stays
-    /// at Hp &lt;= 0 for VictorySystem. CombatSystem never moves a unit. Builders are never targeted.
+    /// damage is applied at once (a shielded lane structure, see <see cref="LaneShield"/>, takes only
+    /// rules.shieldedDamagePercent of it), and the dead are removed: units, and every building but a town hall, which stays
+    /// at Hp &lt;= 0 for VictorySystem; a fallen lane tower pays the other town rules.towerBountyGold. CombatSystem never moves a unit. Builders are never targeted.
     /// </summary>
     public static class CombatSystem
     {
@@ -17,7 +18,11 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
-            for (int i = 0; i < s.Buildings.Count; i++) s.Buildings[i].Hp -= scratch.BuildingDamage[i];
+            // Shielding is read from the standing buildings before any of this tick's damage lands.
+            for (int i = 0; i < s.Buildings.Count; i++)
+                scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
+            for (int i = 0; i < s.Buildings.Count; i++)
+                s.Buildings[i].Hp -= scratch.Shielded[i] ? LaneShield.ShieldedDamage(d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i];
 
             RemoveDeadUnits(s);
             RemoveDeadBuildings(s, d, hallDef);
@@ -27,6 +32,7 @@ namespace AgeOfVillages.Sim
         internal sealed class CombatScratch
         {
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0];
+            public bool[] Shielded = new bool[0];
         }
 
         // Grows the buffers only when the lists outgrow them, and zeroes the part in use.
@@ -36,6 +42,7 @@ namespace AgeOfVillages.Sim
             var c = s.Combat;
             if (c.UnitDamage.Length < s.Units.Count) c.UnitDamage = new int[s.Units.Count * 2];
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
+            if (c.Shielded.Length < s.Buildings.Count) c.Shielded = new bool[s.Buildings.Count * 2];
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             return c;
@@ -191,7 +198,8 @@ namespace AgeOfVillages.Sim
         }
 
         // Buildings at 0 Hp or below, except town halls, free their tiles and leave the list (in order), and any build
-        // order for them is dropped. Housing, power and board tokens follow from the systems that recompute them.
+        // order for them is dropped. A lane tower (laneTier above 0) that falls pays the other player's town
+        // rules.towerBountyGold. Housing, power and board tokens follow from the systems that recompute them.
         static void RemoveDeadBuildings(MatchState s, GameDefs d, int hallDef)
         {
             int kept = 0;
@@ -200,6 +208,8 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
+                if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
+                    s.Players[1 - b.Owner].Gold += d.rules.towerBountyGold * 1000;
                 for (int k = 0; k < s.Builders.Length; k++)
                 {
                     var queue = s.Builders[k].Queue;
