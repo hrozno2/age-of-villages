@@ -20,13 +20,14 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         /// <summary>
-        /// Test-only: removes both heroes, for tests about units, waves or buildings that would otherwise meet a hero
-        /// marching in from the other town. Their HeroState stays as it is.
+        /// Test-only: removes both heroes for good, for tests about units, waves or buildings that would otherwise meet
+        /// a hero marching in from the other town. Each HeroState is left dead (no unit, Mode Dead) with a respawn
+        /// wait far beyond any test's length, so HeroSystem never brings the hero back.
         /// </summary>
         public static void NoHeroes(Match m)
         {
             m.State.Units.RemoveAll(u => u.IsHero);
-            foreach (var h in m.State.Heroes) { h.UnitId = 0; h.Mode = HeroMode.Dead; }
+            foreach (var h in m.State.Heroes) { h.UnitId = 0; h.Mode = HeroMode.Dead; h.RespawnTicks = 1000000000; }
         }
 
         public static void Run(Match m, int ticks)

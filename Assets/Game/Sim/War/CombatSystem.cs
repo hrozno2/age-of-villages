@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             for (int i = 0; i < s.Buildings.Count; i++) s.Buildings[i].Hp -= scratch.BuildingDamage[i];
 
-            RemoveDeadUnits(s);
+            RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
         }
 
@@ -175,14 +175,15 @@ namespace AgeOfVillages.Sim
         }
 
         // Units at 0 Hp or below leave the field, keeping the others in list order, and free their board slot
-        // so the next wave refills it.
-        static void RemoveDeadUnits(MatchState s)
+        // so the next wave refills it. HeroRewards sees each one first, while its position is still known.
+        static void RemoveDeadUnits(MatchState s, GameDefs d)
         {
             int kept = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
                 if (u.Hp > 0) { s.Units[kept++] = u; continue; }
+                HeroRewards.UnitDied(s, d, u);
                 if (u.Owner < 0 || u.Owner >= s.Players.Length) continue;
                 var slots = s.Players[u.Owner].SlotUnitId;
                 if (u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id) slots[u.Slot] = 0;
@@ -199,6 +200,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
+                HeroRewards.BuildingDestroyed(s, d, b);
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
                 for (int k = 0; k < s.Builders.Length; k++)
                 {

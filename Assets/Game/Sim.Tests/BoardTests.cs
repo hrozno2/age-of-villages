@@ -141,6 +141,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void MovedTokenNeedsANewRecruitWhileItsSoldierLives()
         {
             var m = NewMatchWith(d => d.rules.growthThreshold = 1_000_000_000); // the population stays put
+            TestWorld.NoHeroes(m); // a hero respawning during the waves would be counted as a unit
             Military(m, "sheriff");
             for (int i = 0; i < 3; i++) SetSlot(m, i, "deputy");
             var p = m.State.Players[0];

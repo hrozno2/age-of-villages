@@ -39,6 +39,7 @@ namespace AgeOfVillages.Sim
             MarketSystem.Step(s, Defs);
             PopulationSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
+            HeroSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
@@ -220,7 +221,7 @@ namespace AgeOfVillages.Sim
                 s.Heroes[p] = new HeroState
                 {
                     Owner = p,
-                    Goal = s.Points.Length,
+                    Goal = Targets.EnemyTown(s),
                     Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
                 };
                 if (!heroes) continue;
@@ -245,7 +246,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The free tile in the ring around the hall closest to the map centre; first in scan order on ties.
-        static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
+        internal static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
         {
             var map = s.Map;
             long cx = map.Width, cy = map.Height; // centre, in half-tiles
