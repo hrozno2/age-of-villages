@@ -25,6 +25,9 @@ namespace AgeOfVillages.Sim
         // Flow fields for MovementSystem, built from Occupancy, buildings and the static map, and rebuilt when
         // Occupancy.Version changes. Derived from checksummed state, so it is left out of the checksum.
         internal FlowFieldCache FlowFields;
+
+        // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
+        internal CombatSystem.CombatScratch Combat;
     }
 
     public sealed class PlayerState
@@ -82,6 +85,8 @@ namespace AgeOfVillages.Sim
         public int Progress;
         /// <summary>Player currently capturing, or -1.</summary>
         public int Capturer;
+        /// <summary>Gold owed to the owner but not yet paid, in 1/600 of a milli-unit, so no payout is lost to rounding.</summary>
+        public int GoldRemainder;
     }
 
     public sealed class Builder

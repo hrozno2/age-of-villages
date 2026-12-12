@@ -5,11 +5,24 @@ namespace AgeOfVillages.Sim.Tests
 {
     // Player 0's hall covers (12..14, 12..14), player 1's (81..83, 81..83). Points: 0 at (48,48), 1 at (24,72).
     // Neither board holds tokens, so waves field nothing and the only units are the ones a test spawns.
+    // Combat runs too: it re-picks every unit's target each tick, and watchtowers shoot. Tests about walls therefore
+    // use towers that do not shoot (towerDamage 0), which combat treats as plain buildings.
     public class MovementTests
     {
         static readonly TilePos HallEdge = new TilePos(15, 13); // dirt ring just east of player 0's hall
 
         static TilePos TileOf(Unit u) { return new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile); }
+
+        static Match NewMatchWith(System.Action<GameDefs> tweak)
+        {
+            var defs = TestWorld.LoadDefs();
+            tweak(defs);
+            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+        }
+
+        static BuildingDef Watchtower(GameDefs d) { return d.buildings[DefIndex.Building(d, "watchtower")]; }
+
+        static void HarmlessTowers(GameDefs d) { Watchtower(d).towerDamage = 0; }
 
         static long Dist(Vec2i a, Vec2i b) { return (long)System.Math.Sqrt(Geo.DistSq(a, b)); }
 
@@ -125,8 +138,9 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void WalledEnemyTownIsBreached()
         {
-            var m = TestWorld.NewMatch();
-            var towers = Ring(m, 1, 80, 84); // touches player 1's hall on every side: no open path in
+            var m = NewMatchWith(HarmlessTowers);
+            // One tile clear of player 1's hall: no open path in, and the hall beyond a deputy's reach over the wall.
+            var towers = Ring(m, 1, 79, 85);
             var u = TestWorld.SpawnUnit(m, 0, "deputy", HallEdge); // target defaults to the enemy town
             int t = 0;
             for (; t < 4000 && u.Blocker == 0; t++)
@@ -141,7 +155,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.LessOrEqual(System.Math.Abs(tile.X - blocker.Origin.X), 1, "adjacent to the tower");
             Assert.LessOrEqual(System.Math.Abs(tile.Y - blocker.Origin.Y), 1, "adjacent to the tower");
 
-            // With no combat yet it waits there, still naming the tower, never stepping into it.
+            // It waits there attacking it (500 hp outlasts 100 ticks of a deputy), still naming it, never stepping in.
             for (int k = 0; k < 100; k++)
             {
                 m.Tick();
@@ -152,9 +166,9 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void OpenGateIsPreferredOverBreaking()
         {
-            var m = TestWorld.NewMatch();
+            var m = NewMatchWith(HarmlessTowers);
             // A ring one tile clear of player 1's hall, open only on its far (east) side.
-            Ring(m, 1, 79, 85, new TilePos(85, 82));
+            var towers = Ring(m, 1, 79, 85, new TilePos(85, 82));
             var u = TestWorld.SpawnUnit(m, 0, "deputy", HallEdge);
             bool inside = false;
             for (int t = 0; t < 4000 && !inside; t++)
@@ -163,9 +177,11 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreEqual(0, u.Blocker, "blocked before getting inside, at tick " + t);
                 AssertNotOnBuilding(m, u, "at tick " + t);
                 var tile = TileOf(u);
-                inside = tile.X >= 80 && tile.X <= 84 && tile.Y >= 80 && tile.Y <= 84;
+                // The gate counts: from it the hall is in reach, and the deputy may stop there to attack it.
+                inside = tile.X >= 80 && tile.X <= 85 && tile.Y >= 80 && tile.Y <= 84;
             }
-            Assert.IsTrue(inside, "reached a tile inside the ring");
+            Assert.IsTrue(inside, "reached the gate or a tile inside the ring");
+            foreach (var b in towers) Assert.AreEqual(m.Defs.buildings[b.Def].hp, b.Hp, "no tower was attacked");
         }
 
         [Test] public void FieldRebuildsWhenBuildingsChange()
@@ -257,7 +273,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void TargetOutOfRangeClosesDistance()
         {
-            var m = TestWorld.NewMatch();
+            var m = NewMatchWith(d => d.rules.aggroExtraRange = 10000); // so combat keeps choosing the far tower
             var u = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(40, 40));
             var at = new TilePos(32, 40); // due west: the field to the enemy town leads north-east, away from it
             var tower = TestWorld.CompleteBuilding(m, 1, "watchtower", at.X, at.Y);
@@ -277,6 +293,30 @@ namespace AgeOfVillages.Sim.Tests
             var stop = u.Pos;
             TestWorld.Run(m, 20);
             Assert.AreEqual(stop, u.Pos, "then stands");
+        }
+
+        [Test] public void ChaseReachesRangeShorterThanStep()
+        {
+            // Range 50 is below the deputy's step of 120. The tower shoots for 1 so it stays a watchtower to combat.
+            var m = NewMatchWith(d =>
+            {
+                d.units[DefIndex.Unit(d, "deputy")].range = 50;
+                d.rules.aggroExtraRange = 10000;
+                Watchtower(d).towerDamage = 1;
+            });
+            var at = new TilePos(32, 40);
+            var tower = TestWorld.CompleteBuilding(m, 1, "watchtower", at.X, at.Y);
+            var u = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(27, 40)); // 4500 due west of the tower's edge
+            u.TargetEntityId = tower.Id;
+            int t = 0;
+            for (; t < 100 && DistToTile(u, at) > 50; t++)
+            {
+                m.Tick();
+                AssertNotOnBuilding(m, u, "at tick " + t);
+            }
+            Assert.LessOrEqual(DistToTile(u, at), 50, "came within range instead of stalling a step short");
+            TestWorld.Run(m, 20);
+            Assert.Less(tower.Hp, Watchtower(m.Defs).hp, "and attacks");
         }
 
         [Test] public void DeadOrMissingTargetIsIgnored()

@@ -2,10 +2,11 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// Owns all unit movement; the player never orders units. A unit with a live target entity (chosen by combat the
-    /// tick before) stands while it is in range and closes on it otherwise. Every other unit follows its owner's flow
-    /// field toward the chosen point or the enemy town, stops in front of an enemy building in its way (naming it as
-    /// Blocker) and holds once inside the radius of a point its owner already holds. Then units of one owner that
-    /// stand too close push apart. No unit ever moves into a building tile.
+    /// tick before) stands while it is in range and closes on it otherwise, straight on, stopping at its range. Every
+    /// other unit follows its owner's flow field toward the chosen point or the enemy town, stops in front of an enemy
+    /// building in its way and holds once inside the radius of a point its owner already holds. Either way Blocker
+    /// names the enemy building on the field's next tile from where the unit stands, so a unit keeps it while it
+    /// fights it. Then units of one owner that stand too close push apart. No unit ever moves into a building tile.
     /// </summary>
     public static class MovementSystem
     {
@@ -41,14 +42,15 @@ namespace AgeOfVillages.Sim
             if (u.Hp <= 0) return;
             var def = d.units[u.Def];
 
+            int targetId = s.Players[u.Owner].TargetId;
             if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim))
             {
                 long range = def.range;
-                if (Geo.DistSq(u.Pos, aim) > range * range) Chase(s, u, aim, def.speed);
+                if (Geo.DistSq(u.Pos, aim) > range * range) Chase(s, u, aim, def.speed, def.range);
+                u.Blocker = BlockerAhead(s, d, u, targetId);
                 return;
             }
 
-            int targetId = s.Players[u.Owner].TargetId;
             if (targetId < s.Points.Length && s.Points[targetId].Owner == u.Owner)
             {
                 long radius = (long)d.rules.capturePointRadius * Geo.Tile;
@@ -74,18 +76,79 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // Closes on a target straight on, sliding along one axis when the straight step would enter a building.
-        static void Chase(MatchState s, Unit u, Vec2i aim, int speed)
+        // Closes on a target straight on by min(speed, dist - range), so it stops at its range rather than on the aim
+        // point (which, for a building, is on the building's own edge). The last step rounds away from zero so it
+        // always arrives, which may make it up to one milli-tile longer per axis. Slides along one axis when the
+        // straight step would enter a building.
+        static void Chase(MatchState s, Unit u, Vec2i aim, int speed, int range)
         {
             long dx = aim.X - u.Pos.X, dy = aim.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
             if (dist == 0) return;
-            int stepX = dist <= speed ? (int)dx : (int)(dx * speed / dist);
-            int stepY = dist <= speed ? (int)dy : (int)(dy * speed / dist);
+            long step = dist - range;
+            bool last = step <= speed;
+            if (!last) step = speed;
+            if (step < 1) step = 1;
+            int stepX = Part(dx, step, dist, last), stepY = Part(dy, step, dist, last);
             if (TryMove(s, u, stepX, stepY)) return;
-            int alongX = Clamp((int)dx, speed), alongY = Clamp((int)dy, speed);
+            int alongX = Clamp((int)dx, (int)step), alongY = Clamp((int)dy, (int)step);
             if (alongX != 0 && TryMove(s, u, alongX, 0)) return;
             if (alongY != 0) TryMove(s, u, 0, alongY);
+        }
+
+        // v * num / den, truncated, or rounded away from zero when roundAway is set.
+        static int Part(long v, long num, long den, bool roundAway)
+        {
+            long q = v * num / den;
+            if (roundAway && q * den != v * num) q += v > 0 ? 1 : -1;
+            return (int)q;
+        }
+
+        // The enemy building on the next tile of the unit's flow field from its tile, or 0.
+        static int BlockerAhead(MatchState s, GameDefs d, Unit u, int targetId)
+        {
+            var field = FlowField.Get(s, d, u.Owner, targetId);
+            if (field == null) return 0;
+            var tile = TileOf(u.Pos);
+            var next = field.Next(tile);
+            if (next.X == tile.X && next.Y == tile.Y) return 0;
+            int building = s.Occupancy.BuildingAt(next);
+            return building != 0 && OwnerOf(s, building) != u.Owner ? building : 0;
+        }
+
+        /// <summary>
+        /// Whether a straight chase from `from` toward `aim` can get within `range` of it: every tile the segment
+        /// enters before that point is free of buildings other than `targetBuilding` (0 for none), and it cuts no
+        /// building's corner. Checked every 100 milli-tiles, finer than any step, so it is no more lenient than a chase.
+        /// </summary>
+        internal static bool ClearApproach(MatchState s, Vec2i from, Vec2i aim, int range, int targetBuilding)
+        {
+            const int Sample = 100;
+            long dx = aim.X - from.X, dy = aim.Y - from.Y;
+            long dist = CeilSqrt(dx * dx + dy * dy);
+            long length = dist - range;
+            if (length <= 0) return true;
+            var prev = TileOf(from);
+            for (long t = Sample; ; t += Sample)
+            {
+                if (t > length) t = length;
+                var tile = TileOf(new Vec2i(from.X + (int)(dx * t / dist), from.Y + (int)(dy * t / dist)));
+                if (tile.X != prev.X || tile.Y != prev.Y)
+                {
+                    if (Blocks(s, tile, targetBuilding)) return false;
+                    if (tile.X != prev.X && tile.Y != prev.Y
+                        && (Blocks(s, new TilePos(tile.X, prev.Y), targetBuilding) || Blocks(s, new TilePos(prev.X, tile.Y), targetBuilding)))
+                        return false;
+                    prev = tile;
+                }
+                if (t == length) return true;
+            }
+        }
+
+        static bool Blocks(MatchState s, TilePos t, int except)
+        {
+            int id = s.Occupancy.BuildingAt(t);
+            return id != 0 && id != except;
         }
 
         // Moves up to budget toward the point without passing it. Returns the budget left: some only on arrival.
@@ -162,14 +225,20 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Id != id) continue;
-                var def = d.buildings[b.Def];
-                aim = new Vec2i(
-                    Between(from.X, b.Origin.X * Geo.Tile, (b.Origin.X + def.width) * Geo.Tile),
-                    Between(from.Y, b.Origin.Y * Geo.Tile, (b.Origin.Y + def.height) * Geo.Tile));
+                aim = NearestPoint(d, b, from);
                 return b.Hp > 0;
             }
             aim = from;
             return false;
+        }
+
+        /// <summary>The point of the building's footprint nearest to `from` (`from` itself when inside it).</summary>
+        internal static Vec2i NearestPoint(GameDefs d, Building b, Vec2i from)
+        {
+            var def = d.buildings[b.Def];
+            return new Vec2i(
+                Between(from.X, b.Origin.X * Geo.Tile, (b.Origin.X + def.width) * Geo.Tile),
+                Between(from.Y, b.Origin.Y * Geo.Tile, (b.Origin.Y + def.height) * Geo.Tile));
         }
 
         static int OwnerOf(MatchState s, int buildingId)

@@ -233,7 +233,7 @@ namespace AgeOfVillages.Sim
             foreach (var c in s.Points)
             {
                 h.Add(c.Id); h.Add(c.Pos.X); h.Add(c.Pos.Y);
-                h.Add(c.Owner); h.Add(c.Progress); h.Add(c.Capturer);
+                h.Add(c.Owner); h.Add(c.Progress); h.Add(c.Capturer); h.Add(c.GoldRemainder);
             }
 
             h.Add(s.Builders.Length);
