@@ -6,16 +6,16 @@ namespace AgeOfVillages.Sim
         public static void Step(MatchState s, GameDefs d)
         {
             if (s.Winner != Winner.None) return;
-            bool lost0 = HasLost(s, d, 0), lost1 = HasLost(s, d, 1);
+            int hallDef = DefIndex.Building(d, Placement.TownHallId);
+            bool lost0 = HasLost(s, 0, hallDef), lost1 = HasLost(s, 1, hallDef);
             if (lost0 && lost1) s.Winner = Winner.Draw;
             else if (lost0) s.Winner = Winner.Player1;
             else if (lost1) s.Winner = Winner.Player0;
         }
 
-        static bool HasLost(MatchState s, GameDefs d, int player)
+        static bool HasLost(MatchState s, int player, int hallDef)
         {
             if (s.Players[player].Resigned) return true;
-            int hallDef = DefIndex.Building(d, "townhall");
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];

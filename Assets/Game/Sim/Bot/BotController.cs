@@ -110,7 +110,7 @@ namespace AgeOfVillages.Sim
             // pay for the army. A town that grows to exactly what it can eat keeps no food, and fields no units.
             int moreMouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + moreMouths) * d.rules.foodPerPersonPerMinute * 1000 * FoodMarginPercent / 100;
-            bool shortOfFood = FoodPerMinute(s, d) < wanted;
+            bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
             if (shortOfFood && farm >= 0 && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm;
             if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
 
@@ -129,22 +129,6 @@ namespace AgeOfVillages.Sim
         bool MaySite(MatchState s, int def)
         {
             return noSiteVersion[def] != s.Occupancy.Version;
-        }
-
-        // What the player's complete food buildings make a minute as staffed now, in milli-units.
-        long FoodPerMinute(MatchState s, GameDefs d)
-        {
-            long total = 0;
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var b = s.Buildings[i];
-                var def = d.buildings[b.Def];
-                if (b.Owner != player || !b.Complete || def.produces != "Food" || def.workers <= 0) continue;
-                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output);
-                if (percent < 0) percent = 0;
-                total += (long)def.outputPerMinute * 1000 * b.Workers * percent / (def.workers * 100L);
-            }
-            return total;
         }
 
         // A farm short of workers means the town lacks people, not farms.

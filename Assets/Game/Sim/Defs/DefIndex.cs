@@ -47,6 +47,7 @@ namespace AgeOfVillages.Sim
             var errors = new List<string>();
             if (defs == null) { errors.Add("defs are missing"); return errors; }
             if (defs.rules == null) errors.Add("rules are missing");
+            else ValidateRules(defs.rules, errors);
 
             var buildings = defs.buildings ?? new List<BuildingDef>();
             var units = defs.units ?? new List<UnitDef>();
@@ -91,6 +92,26 @@ namespace AgeOfVillages.Sim
                     errors.Add("trait '" + t.id + "' has " + nt + " thresholds but " + np + " percents");
             }
             return errors;
+        }
+
+        // Rules the systems divide by, count down from or loop over (a zero path cost would also collide with the
+        // flow field's impassable mark) must be at least 1.
+        static void ValidateRules(RulesDef r, List<string> errors)
+        {
+            AtLeastOne(r.waveIntervalTicks, "waveIntervalTicks", errors);
+            AtLeastOne(r.boardRows, "boardRows", errors);
+            AtLeastOne(r.boardCols, "boardCols", errors);
+            AtLeastOne(r.growthThreshold, "growthThreshold", errors);
+            AtLeastOne(r.starveIntervalTicks, "starveIntervalTicks", errors);
+            AtLeastOne(r.captureTicks, "captureTicks", errors);
+            AtLeastOne(r.tokensPerMilitaryBuilding, "tokensPerMilitaryBuilding", errors);
+            AtLeastOne(r.builderSpeed, "builderSpeed", errors);
+            AtLeastOne(r.enemyBuildingPathCost, "enemyBuildingPathCost", errors);
+        }
+
+        static void AtLeastOne(int value, string rule, List<string> errors)
+        {
+            if (value < 1) errors.Add("rule " + rule + " is " + value + "; it must be at least 1");
         }
 
         static void ValidateModifier(GameDefs defs, BuildingDef owner, ModifierDef m, List<string> errors)

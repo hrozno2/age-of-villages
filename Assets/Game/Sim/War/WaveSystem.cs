@@ -69,10 +69,10 @@ namespace AgeOfVillages.Sim
                 int defIndex = player.BoardSlots[slot];
                 var def = d.units[defIndex];
                 if (player.Food < def.costFood * 1000 || player.Gold < def.costGold * 1000) continue;
+                // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
+                if (!FreeTileNear(s, d, p, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
                 player.Food -= def.costFood * 1000;
                 player.Gold -= def.costGold * 1000;
-
-                var tile = FreeTileNear(s, SpawnTile(s, d, p, slot), claimed);
                 claimed.Add(tile);
 
                 int maxHp = Scale(def.hp, 100 + hpPercent);
@@ -110,27 +110,36 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        // UnitDamage synergy of the first complete building, in list order, of the player that unlocks this unit.
+        // The best UnitDamage synergy among the player's complete buildings that unlock this unit; one that needs
+        // power counts only while powered, as it gives tokens only then.
         static int UnlockerDamagePercent(MatchState s, GameDefs d, int player, string unitId)
         {
+            bool any = false;
+            int best = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 if (b.Owner != player || !b.Complete) continue;
-                string unlocks = d.buildings[b.Def].unlocksUnit;
-                if (!string.IsNullOrEmpty(unlocks) && unlocks == unitId) return Modifiers.Percent(s, d, b, Stat.UnitDamage);
+                var def = d.buildings[b.Def];
+                if (string.IsNullOrEmpty(def.unlocksUnit) || def.unlocksUnit != unitId) continue;
+                if (def.requiresPower && !b.Powered) continue;
+                int percent = Modifiers.Percent(s, d, b, Stat.UnitDamage);
+                if (!any || percent > best) { best = percent; any = true; }
             }
-            return 0;
+            return best;
         }
 
-        // The walkable tile nearest the ideal one that no unit of this wave has taken; ties go to the first in
-        // row-major order within the smallest square ring. Rings widen until no farther ring can be nearer.
-        static TilePos FreeTileNear(MatchState s, TilePos ideal, List<TilePos> claimed)
+        // The walkable tile nearest the ideal one that no unit of this wave has taken and from which the player's
+        // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); ties go to
+        // the first in row-major order within the smallest square ring. Rings widen until no farther ring can be
+        // nearer. False when no tile qualifies.
+        static bool FreeTileNear(MatchState s, GameDefs d, int player, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
+            var field = FlowField.Get(s, d, player, s.Players[player].TargetId);
             int maxRing = map.Width > map.Height ? map.Width : map.Height;
             bool found = false;
-            var best = ideal;
+            best = ideal;
             long bestDist = long.MaxValue;
             for (int r = 0; r <= maxRing; r++)
             {
@@ -141,11 +150,12 @@ namespace AgeOfVillages.Sim
                         int ex = x - ideal.X, ey = y - ideal.Y;
                         if ((ex < 0 ? -ex : ex) != r && (ey < 0 ? -ey : ey) != r) continue; // only the ring
                         if (!Placement.Walkable(s, x, y) || Claimed(claimed, x, y)) continue;
+                        if (field != null && field.Cost(new TilePos(x, y)) == FlowField.Unreachable) continue;
                         long dist = (long)ex * ex + (long)ey * ey;
                         if (dist < bestDist) { bestDist = dist; best = new TilePos(x, y); found = true; }
                     }
             }
-            return best;
+            return found;
         }
 
         static bool Claimed(List<TilePos> claimed, int x, int y)

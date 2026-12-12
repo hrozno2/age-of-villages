@@ -109,6 +109,56 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 3; i++) Assert.IsFalse(m.State.Players[0].SlotActive[i]);
         }
 
+        static int UnitsOf(Match m, int player)
+        {
+            int n = 0;
+            foreach (var u in m.State.Units) if (u.Owner == player) n++;
+            return n;
+        }
+
+        // Clearing the board between waves must not send the soldiers on the field back to work for free: each stays
+        // enlisted until it dies.
+        [Test] public void FieldedSoldiersStayEnlistedWhenTheBoardIsCleared()
+        {
+            var m = TestWorld.NewMatch();
+            Military(m, "sheriff");
+            for (int i = 0; i < 3; i++) SetSlot(m, i, "deputy");
+            TestWorld.Run(m, m.Defs.rules.waveIntervalTicks);
+            Assert.AreEqual(3, UnitsOf(m, 0), "a wave of three");
+
+            for (int i = 0; i < 3; i++) SetSlot(m, i, null);
+            m.Tick();
+            Assert.AreEqual(-1, Slots(m)[0]);
+            Assert.AreEqual(3, m.State.Players[0].Enlisted, "the three on the field are still soldiers");
+
+            foreach (var u in m.State.Units) if (u.Owner == 0) u.Hp = 0; // direct test write: all killed
+            m.Tick(); // the dead leave the field
+            m.Tick(); // and the board sees it
+            Assert.AreEqual(0, m.State.Players[0].Enlisted, "their people are home");
+        }
+
+        // A soldier whose token moved holds its person, so the token's new slot needs a recruit from whoever is left.
+        [Test] public void MovedTokenNeedsANewRecruitWhileItsSoldierLives()
+        {
+            var m = NewMatchWith(d => d.rules.growthThreshold = 1_000_000_000); // the population stays put
+            Military(m, "sheriff");
+            for (int i = 0; i < 3; i++) SetSlot(m, i, "deputy");
+            var p = m.State.Players[0];
+            p.Population = 3;
+            TestWorld.Run(m, m.Defs.rules.waveIntervalTicks);
+            Assert.AreEqual(3, UnitsOf(m, 0));
+
+            SetSlot(m, 0, null);
+            SetSlot(m, 5, "deputy");
+            m.Tick();
+            Assert.AreEqual(UnitDef(m, "deputy"), Slots(m)[5]);
+            Assert.IsFalse(p.SlotActive[5], "all three people are on the field: nobody is left to recruit");
+            Assert.AreEqual(3, p.Enlisted);
+
+            TestWorld.Run(m, m.Defs.rules.waveIntervalTicks);
+            Assert.AreEqual(3, UnitsOf(m, 0), "the next wave fields no fourth soldier");
+        }
+
         [Test] public void LosingTheBuildingClearsItsTokens()
         {
             var m = TestWorld.NewMatch();

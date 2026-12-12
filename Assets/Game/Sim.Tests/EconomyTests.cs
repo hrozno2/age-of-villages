@@ -118,6 +118,26 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(75_000, m.State.Players[0].Food - before);
         }
 
+        // The query matches what production actually makes over a minute at the current staffing.
+        [Test] public void OutputPerMinuteMatchesProduction()
+        {
+            var m = NewMatchWithoutConsumption(d => d.rules.growthThreshold = 1_000_000_000); // staffing stays put
+            var boosted = Farm(m);
+            TestWorld.CompleteBuilding(m, 0, "windmill", boosted.Origin.X + 2, boosted.Origin.Y); // +25% to the first
+            var second = Farm(m);
+            m.State.Players[0].Population = 4; // the first farm and the windmill full, the second farm half-staffed
+            m.Tick();
+            Assert.AreEqual(1, second.Workers, "the second farm is half-staffed");
+            long perMinute = EconomySystem.OutputPerMinute(m.State, m.Defs, 0, "Food");
+            Assert.AreEqual(0, EconomySystem.OutputPerMinute(m.State, m.Defs, 0, "Gold"));
+            Assert.AreEqual(0, EconomySystem.OutputPerMinute(m.State, m.Defs, 1, "Food"), "the other town has no farm");
+
+            int before = m.State.Players[0].Food;
+            TestWorld.Run(m, 600);
+            Assert.AreEqual(perMinute, m.State.Players[0].Food - before, 1);
+            Assert.GreaterOrEqual(perMinute, 75_000 + 30_000, "at least the boosted farm and half the other");
+        }
+
         [Test] public void UnpoweredBuildingIsUnstaffedAndLeavesWorkersForOthers()
         {
             var m = NewMatchWithoutConsumption(d => d.buildings[DefIndex.Building(d, "sawmill")].requiresPower = true);

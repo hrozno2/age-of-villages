@@ -157,6 +157,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreNotEqual(dead.Id, replacement);
         }
 
+        // The cleared slot's soldier is still on the field, so its person stays enlisted (BoardTests covers why).
         [Test] public void ClearingASlotKeepsItsUnit()
         {
             var m = ThreeDeputies();
@@ -164,7 +165,129 @@ namespace AgeOfVillages.Sim.Tests
             SetSlot(m, 0, null);
             m.Tick();
             Assert.AreEqual(3, m.State.Units.Count);
-            Assert.AreEqual(2, m.State.Players[0].Enlisted);
+            Assert.AreEqual(3, m.State.Players[0].Enlisted);
+        }
+
+        // The smithy's bonus belongs to the building beside it, not to whichever unlocker comes first in the list.
+        [Test] public void SmithyBonusAppliesThroughAnyUnlocker()
+        {
+            var m = NewMatchWith(null);
+            var first = Military(m, "sheriff");
+            var second = Military(m, "sheriff");
+            var at = new TilePos(second.Origin.X + 2, second.Origin.Y);
+            for (int dy = 0; dy < 2; dy++)
+                for (int dx = 0; dx < 2; dx++)
+                    Assert.AreEqual(0, m.State.Occupancy.BuildingAt(new TilePos(at.X + dx, at.Y + dy)), "the smithy's ground is free");
+            TestWorld.CompleteBuilding(m, 0, "smithy", at.X, at.Y);
+            Assert.AreEqual(0, Modifiers.Percent(m.State, m.Defs, first, Stat.UnitDamage), "no smithy beside the first sheriff");
+            Assert.AreEqual(20, Modifiers.Percent(m.State, m.Defs, second, Stat.UnitDamage), "the smithy is beside the second");
+
+            SetSlot(m, 0, "deputy");
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(1, m.State.Units.Count);
+            Assert.AreEqual(10 * 120 / 100, m.State.Units[0].Damage);
+        }
+
+        // A Tesla Workshop out of power trains nothing, so its smithy gives nothing either. Here the unpowered one comes
+        // first in the building list and has the smithy; the powered one, which supplies the tokens, has none.
+        [Test] public void UnpoweredUnlockerGivesNoSmithyBonus()
+        {
+            var m = NewMatchWith(null);
+            var s = m.State;
+            var hotAt = TestWorld.Spot(m, 0, Terrain.Grass);
+            var generatorAt = new TilePos(hotAt.X + 2, hotAt.Y);
+            int radius = m.Defs.buildings[TestWorld.Def(m, "generator")].powerRadius;
+            var coldAt = FarFreeRow(m, generatorAt, radius);
+            var cold = TestWorld.CompleteBuilding(m, 0, "teslaworkshop", coldAt.X, coldAt.Y);
+            TestWorld.CompleteBuilding(m, 0, "smithy", coldAt.X + 2, coldAt.Y);
+            var hot = TestWorld.CompleteBuilding(m, 0, "teslaworkshop", hotAt.X, hotAt.Y);
+            TestWorld.CompleteBuilding(m, 0, "generator", generatorAt.X, generatorAt.Y);
+            TestWorld.Run(m, 2);
+            Assert.IsTrue(hot.Powered, "the workshop beside the generator is powered");
+            Assert.IsFalse(cold.Powered, "the workshop with the smithy is not");
+            Assert.AreEqual(20, Modifiers.Percent(s, m.Defs, cold, Stat.UnitDamage), "the smithy is beside the cold workshop");
+
+            SetSlot(m, 0, "sparker");
+            TestWorld.Run(m, Wave - 2);
+            Assert.AreEqual(1, s.Units.Count);
+            Assert.AreEqual(m.Defs.units[UnitDef(m, "sparker")].damage, s.Units[0].Damage);
+        }
+
+        // First origin, in row-major order, of four free tiles by two (a workshop and its smithy) more than radius
+        // tiles from the 2x2 at other along some axis.
+        static TilePos FarFreeRow(Match m, TilePos other, int radius)
+        {
+            var s = m.State;
+            for (int y = 0; y < s.Map.Height - 1; y++)
+                for (int x = 0; x < s.Map.Width - 3; x++)
+                {
+                    if (Gap(x, 4, other.X, 2) <= radius && Gap(y, 2, other.Y, 2) <= radius) continue;
+                    bool free = true;
+                    for (int dy = 0; dy < 2 && free; dy++)
+                        for (int dx = 0; dx < 4 && free; dx++)
+                            free = s.Occupancy.BuildingAt(new TilePos(x + dx, y + dy)) == 0;
+                    if (free) return new TilePos(x, y);
+                }
+            throw new System.InvalidOperationException("no free 4x2 far enough away");
+        }
+
+        // Whole tiles between two spans [a, a + aSize) and [b, b + bSize) on one axis; 0 when they touch or overlap.
+        static int Gap(int a, int aSize, int b, int bSize)
+        {
+            int gap = b - (a + aSize);
+            int other = a - (b + bSize);
+            if (other > gap) gap = other;
+            return gap > 0 ? gap : 0;
+        }
+
+        // Own buildings are impassable, so 1x1 watchtowers on every free tile of the 3x3 around centre (and on centre
+        // itself when asked) shut it off from the rest of the map.
+        static void WallIn(Match m, TilePos centre, bool coverCentre)
+        {
+            for (int y = centre.Y - 1; y <= centre.Y + 1; y++)
+                for (int x = centre.X - 1; x <= centre.X + 1; x++)
+                {
+                    if (x == centre.X && y == centre.Y && !coverCentre) continue;
+                    if (!m.State.Map.InBounds(x, y) || m.State.Occupancy.BuildingAt(new TilePos(x, y)) != 0) continue;
+                    TestWorld.CompleteBuilding(m, 0, "watchtower", x, y);
+                }
+        }
+
+        [Test] public void SealedPocketIsSkippedForATileWithARoute()
+        {
+            var m = NewMatchWith(Parked);
+            Military(m, "sheriff");
+            SetSlot(m, 0, "deputy");
+            var ideal = WaveSystem.SpawnTile(m.State, m.Defs, 0, 0);
+            Assert.AreEqual(0, m.State.Occupancy.BuildingAt(ideal), "the slot's own tile is open");
+            WallIn(m, ideal, false);
+            TestWorld.Run(m, Wave);
+
+            var units = UnitsOf(m, 0);
+            Assert.AreEqual(1, units.Count);
+            var tile = TileOf(units[0]);
+            Assert.AreNotEqual(ideal, tile, "not inside the pocket");
+            var field = FlowField.Get(m.State, m.Defs, 0, m.State.Players[0].TargetId);
+            Assert.AreNotEqual(FlowField.Unreachable, field.Cost(tile), "the unit has a route to its target");
+        }
+
+        [Test] public void NoTileWithARouteSkipsTheSpawnAndCostsNothing()
+        {
+            var m = NewMatchWith(d => { Parked(d); d.rules.foodPerPersonPerMinute = 0; });
+            Military(m, "sheriff");
+            SetSlot(m, 0, "deputy");
+            // Aim at capture point 0 and cover it and its ring with towers: no open tile anywhere leads there.
+            m.Enqueue(new SetTarget { Player = 0, TargetId = 0 });
+            var point = m.State.Points[0].Pos;
+            Assert.AreEqual(0, m.State.Occupancy.BuildingAt(point), "the point is open ground");
+            WallIn(m, point, true);
+            var p = m.State.Players[0];
+            int food = p.Food, gold = p.Gold;
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(0, UnitsOf(m, 0).Count, "nothing spawns");
+            Assert.AreEqual(0, p.SlotUnitId[0]);
+            Assert.AreEqual(food, p.Food, "no food is paid");
+            Assert.AreEqual(gold, p.Gold, "no gold is paid");
         }
 
         [Test] public void NoBonusesGiveBaseStats()

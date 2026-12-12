@@ -310,7 +310,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(s.Buildings.Contains(sheriff));
             for (int i = 0; i < s.Players[0].BoardSlots.Length; i++)
                 Assert.AreEqual(-1, s.Players[0].BoardSlots[i], "slot " + i + " emptied");
-            Assert.AreEqual(0, s.Players[0].Enlisted);
+            Assert.AreEqual(3, s.Players[0].Enlisted, "the living units are still soldiers");
             Assert.AreEqual(3, s.Units.Count, "the living units stay");
             foreach (var u in fielded)
             {

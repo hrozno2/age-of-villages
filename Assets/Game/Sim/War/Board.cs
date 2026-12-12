@@ -2,7 +2,8 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// The formation board: rows x cols slots, slot = row * cols + col, row 0 the front. Each slot holds a unit def
-    /// index or -1. Tokens come from complete military buildings; each filled, active slot enlists one person.
+    /// index or -1. Tokens come from complete military buildings; each filled, active slot enlists one person, and
+    /// so does each soldier still on the field.
     /// </summary>
     public static class Board
     {
@@ -42,8 +43,10 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// Brings the board in line with the town: clears tokens the player no longer owns (highest slot first), then
-        /// recomputes from scratch which filled slots are active, deactivating from the highest slot (the back row)
-        /// until no more are active than there are people. Enlisted is the active count.
+        /// recomputes from scratch which filled slots are active. A soldier on the field holds its person whatever its
+        /// slot shows now (cleared, or holding a moved token), so it stays enlisted until it dies. A filled slot with no
+        /// living soldier needs a recruit from the people left over; such slots deactivate from the highest (the back
+        /// row) until the recruits fit. Enlisted is the soldiers on the field plus those recruits.
         /// </summary>
         public static void Refresh(MatchState s, GameDefs d, int player)
         {
@@ -60,20 +63,30 @@ namespace AgeOfVillages.Sim
                 }
             }
 
-            int active = 0;
+            int fielded = 0, recruits = 0;
             for (int i = 0; i < p.BoardSlots.Length; i++)
             {
                 p.SlotActive[i] = p.BoardSlots[i] != -1;
-                if (p.SlotActive[i]) active++;
+                if (HasLivingUnit(s, p.SlotUnitId[i])) fielded++;
+                else if (p.SlotActive[i]) recruits++;
             }
             int people = p.Population > 0 ? p.Population : 0;
-            for (int i = p.BoardSlots.Length - 1; i >= 0 && active > people; i--)
+            int room = people > fielded ? people - fielded : 0;
+            for (int i = p.BoardSlots.Length - 1; i >= 0 && recruits > room; i--)
             {
-                if (!p.SlotActive[i]) continue;
+                if (!p.SlotActive[i] || HasLivingUnit(s, p.SlotUnitId[i])) continue;
                 p.SlotActive[i] = false;
-                active--;
+                recruits--;
             }
-            p.Enlisted = active;
+            p.Enlisted = fielded + recruits;
+        }
+
+        static bool HasLivingUnit(MatchState s, int unitId)
+        {
+            if (unitId == 0) return false;
+            for (int i = 0; i < s.Units.Count; i++)
+                if (s.Units[i].Id == unitId) return s.Units[i].Hp > 0;
+            return false;
         }
 
         /// <summary>

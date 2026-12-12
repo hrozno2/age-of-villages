@@ -32,13 +32,42 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>
+        /// What the player's buildings producing this resource ("Food", "Wood" or "Gold") make a minute as staffed
+        /// now, in milli-units. Read-only; for the HUD and the bot.
+        /// </summary>
+        public static long OutputPerMinute(MatchState s, GameDefs d, int player, string resource)
+        {
+            long total = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == player && d.buildings[b.Def].produces == resource) total += BuildingOutputPerMinute(s, d, b);
+            }
+            return total;
+        }
+
+        /// <summary>What this building makes a minute as staffed now, in milli-units of what it produces.</summary>
+        public static long BuildingOutputPerMinute(MatchState s, GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
+            if (!b.Complete || b.Workers <= 0 || def.workers <= 0 || def.outputPerMinute <= 0) return 0;
+            return (long)def.outputPerMinute * 1000 * b.Workers * OutputPercent(s, d, b) / (def.workers * 100L);
+        }
+
+        // 100 plus the building's Output modifiers, never below 0.
+        static int OutputPercent(MatchState s, GameDefs d, Building b)
+        {
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output);
+            return percent < 0 ? 0 : percent;
+        }
+
         static void Produce(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
             if (b.Workers <= 0 || def.workers <= 0 || def.outputPerMinute <= 0) return;
 
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output);
-            if (percent < 0) percent = 0;
+            int percent = OutputPercent(s, d, b);
 
             // milli-units per tick = outputPerMinute * 1000 * Workers * percent / (workers * 100 * 600), kept exact by
             // carrying the numerator's remainder to the next tick.
