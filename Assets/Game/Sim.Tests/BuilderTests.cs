@@ -49,6 +49,39 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(second.Complete);
         }
 
+        // Ticks until the builder has started work on the house, then a few more.
+        static void RunUntilBuilding(Match m, Building house)
+        {
+            for (int i = 0; i < EnoughTicks && house.BuildProgress < 10; i++) m.Tick();
+            Assert.AreEqual(10, house.BuildProgress, "the builder never started the house");
+        }
+
+        [Test] public void DamageDuringConstructionPersists()
+        {
+            var m = TestWorld.NewMatch();
+            var house = PlaceHouse(m, TestWorld.Spot(m, 0, Terrain.Grass));
+            RunUntilBuilding(m, house);
+            const int damage = 30;
+            Assert.Greater(house.Hp, damage);
+            house.Hp -= damage;
+            TestWorld.Run(m, EnoughTicks);
+            Assert.IsTrue(house.Complete);
+            Assert.AreEqual(m.Defs.buildings[house.Def].hp - damage, house.Hp);
+        }
+
+        [Test] public void DestroyedSiteIsNotFinished()
+        {
+            var m = TestWorld.NewMatch();
+            var house = PlaceHouse(m, TestWorld.Spot(m, 0, Terrain.Grass));
+            RunUntilBuilding(m, house);
+            house.Hp = 0;
+            TestWorld.Run(m, EnoughTicks);
+            Assert.IsFalse(house.Complete);
+            Assert.AreEqual(10, house.BuildProgress);
+            Assert.AreEqual(0, house.Hp);
+            Assert.AreEqual(0, m.State.Builders[0].Queue.Count);
+        }
+
         [Test] public void IncompleteBuildingGivesNoHousing()
         {
             var m = TestWorld.NewMatch();

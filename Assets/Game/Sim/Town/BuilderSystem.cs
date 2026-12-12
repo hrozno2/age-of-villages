@@ -32,19 +32,28 @@ namespace AgeOfVillages.Sim
             while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
             if (b.PathIndex < b.Path.Count) { Walk(b, d.rules.builderSpeed); return; }
 
+            // Hp grows by the step in the build curve, so damage taken while under construction is kept.
+            int prev = BuiltHp(def, site.BuildProgress);
             site.BuildProgress++;
             if (site.BuildProgress >= def.buildTicks)
             {
                 site.Complete = true;
-                site.Hp = def.hp;
+                site.Hp += def.hp - prev;
                 b.Queue.RemoveAt(0);
                 return;
             }
-            long hp = (long)def.hp * site.BuildProgress / def.buildTicks;
-            site.Hp = hp < 1 ? 1 : (int)hp;
+            site.Hp += BuiltHp(def, site.BuildProgress) - prev;
         }
 
-        // The building for the head order, dropping orders whose site is gone (or somehow already complete).
+        // Hp an undamaged site has after this many build ticks: max(1, hp * progress / buildTicks). New sites start at 1.
+        static int BuiltHp(BuildingDef def, int progress)
+        {
+            if (def.buildTicks <= 0) return 1;
+            long hp = (long)def.hp * progress / def.buildTicks;
+            return hp < 1 ? 1 : (int)hp;
+        }
+
+        // The building for the head order, dropping orders whose site is gone, destroyed (Hp <= 0) or somehow already complete.
         static Building HeadSite(MatchState s, Builder b)
         {
             while (b.Queue.Count > 0)
