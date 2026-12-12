@@ -20,8 +20,6 @@ namespace AgeOfVillages.View
     [RequireComponent(typeof(UIDocument))]
     public sealed class HudController : MonoBehaviour
     {
-        const int SampleEveryTicks = 10;
-        const int RateWindow = 10;
         const int InfoRefreshTicks = 5;
         // Build buttons are at least this wide (panel pixels); with 9 px a letter of the longest name word, fourteen
         // buttons take 1558 of the bar's 1563 at the 1600-wide reference panel (1280 x 720 included).
@@ -49,13 +47,11 @@ namespace AgeOfVillages.View
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int shownPlacingDef = -2;
 
-        // Resource samples every SampleEveryTicks ticks, for the net change per minute of each stock over the last
-        // RateWindow samples (10 s of play): a purchase shows as a dip for those 10 s and then drops out.
-        readonly int[] sampleTick = new int[RateWindow + 1];
-        readonly long[,] samples = new long[3, RateWindow + 1];
-        int sampleCount, sampleHead, nextSampleTick;
-        readonly int[] shownValue = new int[3], shownRate = new int[3];
-        readonly bool[] shownRateVisible = new bool[3];
+        readonly int[] shownValue = new int[3];
+        ResourceRates rates;
+
+        /// <summary>The per-minute rates under the stocks.</summary>
+        public ResourceRates Rates { get { return rates; } }
         int shownWorkers = -1, shownPopulation = -1, shownCap = -1, shownEnlisted = -1;
         int shownFeeds = -2, feedsTick = -1;
         bool shownFeedsBad;
@@ -150,8 +146,8 @@ namespace AgeOfVillages.View
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
-            ResetSamples();
-            for (int i = 0; i < 3; i++) { shownValue[i] = int.MinValue; shownRate[i] = int.MinValue; shownRateVisible[i] = true; }
+            rates = new ResourceRates(foodRate, woodRate, goldRate);
+            for (int i = 0; i < 3; i++) shownValue[i] = int.MinValue;
             shownWorkers = shownPopulation = shownCap = shownEnlisted = -1;
             shownFeeds = -2; feedsTick = -1; shownFeedsBad = false;
             shownSelection = -1;
@@ -312,18 +308,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             var p = s.Players[runner.HumanPlayer];
-            if (s.Tick < nextSampleTick - SampleEveryTicks) ResetSamples();
-            if (s.Tick >= nextSampleTick)
-            {
-                int slot = sampleHead;
-                sampleTick[slot] = s.Tick;
-                samples[0, slot] = p.Food; samples[1, slot] = p.Wood; samples[2, slot] = p.Gold;
-                sampleHead = (sampleHead + 1) % sampleTick.Length;
-                if (sampleCount < sampleTick.Length) sampleCount++;
-                nextSampleTick = s.Tick + SampleEveryTicks;
-                for (int r = 0; r < 3; r++) ShowRate(r);
-            }
-
+            rates.Update(m, runner.HumanPlayer);
             ShowValue(0, p.Food, foodValue);
             ShowValue(1, p.Wood, woodValue);
             ShowValue(2, p.Gold, goldValue);
@@ -370,36 +355,12 @@ namespace AgeOfVillages.View
             shownFeeds = feeds; shownFeedsBad = bad;
         }
 
-        void ResetSamples()
-        {
-            sampleCount = 0; sampleHead = 0; nextSampleTick = 0;
-        }
-
         void ShowValue(int r, int milli, Label label)
         {
             int whole = milli / 1000;
             if (whole == shownValue[r]) return;
             label.text = whole.ToString();
             shownValue[r] = whole;
-        }
-
-        // Net change per minute over the samples held (up to the last 10 seconds of play).
-        void ShowRate(int r)
-        {
-            var label = r == 0 ? foodRate : r == 1 ? woodRate : goldRate;
-            bool visible = sampleCount >= 3;
-            if (visible != shownRateVisible[r]) { label.EnableInClassList("hidden", !visible); shownRateVisible[r] = visible; }
-            if (!visible) return;
-            int newest = (sampleHead - 1 + sampleTick.Length) % sampleTick.Length;
-            int oldest = sampleCount < sampleTick.Length ? 0 : sampleHead;
-            int ticks = sampleTick[newest] - sampleTick[oldest];
-            if (ticks <= 0) return;
-            long perMinute = (samples[r, newest] - samples[r, oldest]) * 600 / ticks / 1000;
-            int rate = (int)perMinute;
-            if (rate == shownRate[r]) return;
-            label.text = rate > 0 ? "+" + rate + "/min" : rate < 0 ? "−" + (-rate) + "/min" : "±0/min";
-            label.EnableInClassList("negative", rate < 0);
-            shownRate[r] = rate;
         }
 
         // ---------------- Info card ----------------

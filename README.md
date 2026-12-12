@@ -41,7 +41,9 @@ Both have the same town zones, so a town plays the same on either. "Play again" 
 | Zoom | Mouse wheel |
 | Pause menu (resume, resign, quit) | `Esc` |
 
-The top bar shows food, wood and gold with their change per minute, then workers / people / housing, "free N"
+The top bar shows food, wood and gold with their steady change per minute (what your buildings make and your capture
+points pay, less what your people eat and your generators burn; spending on buildings, recruits and trades does not
+move it), then workers / people / housing, "free N"
 (people not working anywhere) and "feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
 stock, so a town grows until its farms only just feed it. When "feeds N" turns red your housing allows more
 people than that, food will sit near zero, and the wave timer will say "no food" when a wave cannot be paid.

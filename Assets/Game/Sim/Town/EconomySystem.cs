@@ -99,6 +99,46 @@ namespace AgeOfVillages.Sim
             return total;
         }
 
+        /// <summary>
+        /// What the player's stock of this resource ("Food", "Wood" or "Gold") gains a minute at the town's present
+        /// state, in milli-units: its buildings' output as staffed now, plus pointGoldPerMinute for each capture point
+        /// it holds (gold), less what its people eat (food) and what its running generators burn (wood: complete,
+        /// staffed, and the town has wood). Spending (buildings, recruits, trades) is not a rate and is left out.
+        /// 0 for anything else. Read-only; for the HUD.
+        /// </summary>
+        public static long RatePerMinute(MatchState s, GameDefs d, int player, string resource)
+        {
+            if (player < 0 || player >= s.Players.Length) return 0;
+            var p = s.Players[player];
+            switch (resource)
+            {
+                case "Food":
+                    return OutputPerMinute(s, d, player, resource) - (long)p.Population * d.rules.foodPerPersonPerMinute * 1000;
+                case "Gold":
+                {
+                    long gold = OutputPerMinute(s, d, player, resource);
+                    for (int i = 0; i < s.Points.Length; i++)
+                        if (s.Points[i].Owner == player) gold += (long)d.rules.pointGoldPerMinute * 1000;
+                    return gold;
+                }
+                case "Wood":
+                {
+                    long wood = OutputPerMinute(s, d, player, resource);
+                    if (p.Wood <= 0) return wood;
+                    for (int i = 0; i < s.Buildings.Count; i++)
+                    {
+                        var b = s.Buildings[i];
+                        var def = d.buildings[b.Def];
+                        if (b.Owner == player && def.powerRadius > 0 && b.Complete && b.Workers > 0)
+                            wood -= (long)def.woodBurnPerMinute * 1000;
+                    }
+                    return wood;
+                }
+                default:
+                    return 0;
+            }
+        }
+
         /// <summary>What this building makes a minute as staffed now, in milli-units of what it produces.</summary>
         public static long BuildingOutputPerMinute(MatchState s, GameDefs d, Building b)
         {
