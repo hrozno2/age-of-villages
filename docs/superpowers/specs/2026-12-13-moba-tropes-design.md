@@ -114,3 +114,22 @@ minutes; only the player can actually resign.
 Tests follow the existing pattern: every sim rule test-first, checksum coverage for all new state, bot
 matches finishing on the one-lane map, PlayMode tests for each new panel. Chat gets a test that every
 personality × event has at least one line and that selection is deterministic.
+
+## 7. Strategic points become towers (owner, 2026-12-13)
+
+On the one-lane map there are no capture points. The lane is held by towers instead:
+
+- The two outer points become each side's **outer tower**; each side also has an **inner tower** at the
+  edge of its zone (as already designed). The centre of the lane is neutral ground, later home to the
+  shrines and the boss pit.
+- Towers are tough, shoot creeps first and the hero when the hero attacks their hero under them (the classic
+  aggro rule), cannot be rebuilt, and must fall in order: outer, then inner, then barracks, then the hall.
+  A structure takes 75% less damage while the one in front of it stands.
+- Point income is gone on this map. The town earns from its mines, the marketplace and the hero's shopping;
+  destroying an enemy tower pays the town a one-off bounty (150 gold) and the hero purse (80).
+- Creeps no longer need a "March on" choice here: they push the lane toward the next enemy structure. The
+  target bar shrinks to **Push** and **Defend**.
+- The three-lane map keeps its capture points and its target bar unchanged, as the older mode.
+- The "points pay less over time" rule from the earlier design applies only to the three-lane map.
+
+This is built in round 1 of the build order above, together with the hero core.
