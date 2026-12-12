@@ -52,6 +52,18 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
+        /// A lane tower of `owner` fell: the other town's hero gets heroPurseTower gold in its purse, wherever it
+        /// stands and even while dead.
+        /// </summary>
+        public static void TowerFell(MatchState s, GameDefs d, int owner)
+        {
+            if (d.heroes == null || d.heroes.Count == 0) return;
+            int p = 1 - owner;
+            if (p < 0 || p >= s.Heroes.Length) return;
+            s.Heroes[p].Purse += d.rules.heroPurseTower * 1000;
+        }
+
+        /// <summary>
         /// Adds xp and steps through every level threshold it crosses (never past the last level). Each level sets max
         /// hp and damage from the hero def's base (+heroHpPerLevelPercent / +heroDamagePerLevelPercent of base per
         /// level above 1, never compounding) and heals heroLevelHealPercent of the new max hp once.

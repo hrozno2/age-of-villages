@@ -16,6 +16,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < s.Heroes.Length; p++)
             {
                 var h = s.Heroes[p];
+                if (h.AggroTicks > 0) h.AggroTicks--;
                 CountDownAndRespawn(s, d, h);
                 PassivePurse(d, h);
                 var hero = HeroUnit(s, p);

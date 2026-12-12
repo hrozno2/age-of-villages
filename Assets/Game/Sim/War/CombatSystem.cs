@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// Fighting, in two phases so list order never decides who shoots first. First every living unit picks its target
     /// (written to TargetEntityId, which steers MovementSystem next tick) and, when in range and off cooldown, queues
-    /// its damage; every complete watchtower off cooldown queues a shot at the nearest enemy unit. Then all queued
+    /// its damage; every complete tower off cooldown queues a shot (lane towers: creeps before heroes, see TowerTurn). Then all queued
     /// damage is applied at once (a shielded lane structure, see <see cref="LaneShield"/>, takes only
     /// rules.shieldedDamagePercent of it), and the dead are removed: units, and every building but a town hall, which stays
     /// at Hp &lt;= 0 for VictorySystem; a fallen lane tower pays the other town rules.towerBountyGold. CombatSystem never
@@ -86,6 +86,7 @@ namespace AgeOfVillages.Sim
             u.Cooldown = u.CooldownTicks;
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += u.Damage;
             else scratch.BuildingDamage[targetBuilding] += u.Damage;
+            if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, u.Damage, scratch);
         }
 
@@ -174,9 +175,29 @@ namespace AgeOfVillages.Sim
             return tower >= 0 ? tower : hall;
         }
 
-        // A complete watchtower off cooldown shoots the nearest enemy unit within towerRange of its footprint (ties to
-        // the lowest id) for towerDamage scaled by its TowerDamage modifiers; powered, it also hits the enemy units
-        // within rules.poweredTowerSplashRadius of the target.
+        // A hero hit the enemy hero: while it stands within range of a standing, complete lane tower of the victim's
+        // town, it is marked for those towers for rules.towerAggroTicks ticks (HeroState.AggroTicks, counted down by
+        // HeroSystem). The mark belongs to the hero, so every lane tower with it in range prefers it while it lasts.
+        static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != victim.Owner || b.Hp <= 0 || !b.Complete) continue;
+                var def = d.buildings[b.Def];
+                if (def.towerDamage <= 0 || def.laneTier <= 0) continue;
+                long rangeSq = (long)def.towerRange * def.towerRange;
+                if (Geo.DistSq(MovementSystem.NearestPoint(d, b, attacker.Pos), attacker.Pos) > rangeSq) continue;
+                s.Heroes[attacker.Owner].AggroTicks = d.rules.towerAggroTicks;
+                return;
+            }
+        }
+
+        // A complete tower off cooldown shoots within towerRange of its footprint (ties to the lowest id) for towerDamage
+        // scaled by its TowerDamage modifiers; powered, it also hits the enemy units within
+        // rules.poweredTowerSplashRadius of the target. A watchtower shoots the nearest enemy unit. A lane tower
+        // (laneTier above 0) shoots, in order: an enemy hero in range that is marked (AggroTicks above 0, see
+        // MarkForTowers), else the nearest enemy unit that is no hero, else the nearest enemy hero.
         static void TowerTurn(MatchState s, GameDefs d, int index, CombatScratch scratch)
         {
             var b = s.Buildings[index];
@@ -186,7 +207,8 @@ namespace AgeOfVillages.Sim
             if (b.Cooldown > 0) return;
 
             long rangeSq = (long)def.towerRange * def.towerRange;
-            int target = -1;
+            bool lane = def.laneTier > 0;
+            int target = -1, tier = 0;
             long bestDist = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -194,8 +216,10 @@ namespace AgeOfVillages.Sim
                 if (e.Owner == b.Owner || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
-                if (target >= 0 && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))) continue;
-                target = i; bestDist = dist;
+                // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0.
+                int t = !lane ? 0 : e.IsHero ? (s.Heroes[e.Owner].AggroTicks > 0 ? 0 : 2) : 1;
+                if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
+                target = i; bestDist = dist; tier = t;
             }
             if (target < 0) return;
 
@@ -249,7 +273,10 @@ namespace AgeOfVillages.Sim
                 // Order: the hero's reward (the building still stands where it fell), the town's bounty, then removal.
                 HeroRewards.BuildingDestroyed(s, d, b);
                 if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
+                {
                     s.Players[1 - b.Owner].Gold += d.rules.towerBountyGold * 1000;
+                    HeroRewards.TowerFell(s, d, b.Owner);
+                }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
                 for (int k = 0; k < s.Builders.Length; k++)
                 {

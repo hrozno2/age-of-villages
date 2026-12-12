@@ -187,6 +187,109 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(deputy.MaxHp - 2 * damage, deputy.Hp, "second shot 15 ticks later");
         }
 
+        // Tower aggro. Player 0's outer tower (29..30) is the shooter; player 1's hero stands 4.5 tiles east of its edge,
+        // player 1's deputy (the creep) is nearer the tower, player 0's hero 3.5 tiles from the enemy hero (in its range).
+        static void ParkHeroes(GameDefs d)
+        {
+            Parked(d);
+            foreach (var h in d.heroes) h.unit.speed = 0;
+            d.rules.heroRegenFieldPercentPerMinute = 0; d.rules.heroRegenZonePercentPerMinute = 0;
+        }
+
+        static Unit HeroUnitOf(Match m, int player) { return HeroSystem.HeroUnit(m.State, player); }
+
+        static void Place(Unit u, int x, int y) { u.Pos = new Vec2i(x, y); }
+
+        static void Duel(Match m, out Unit attacker, out Unit victim, out Unit creep)
+        {
+            attacker = HeroUnitOf(m, 1); victim = HeroUnitOf(m, 0);
+            Place(attacker, 35500, 30000); Place(victim, 32000, 30000);
+            victim.Damage = 0; // only the attacker hits, so the damage on it is the tower's
+            creep = At(m, 1, "deputy", 31500, 33000);
+            creep.Hp = creep.MaxHp = 1000000;
+        }
+
+        [Test] public void LaneTowerShootsCreepsBeforeTheHero()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            var hero = HeroUnitOf(m, 1);
+            Place(hero, 33500, 30000);
+            hero.Damage = 0;
+            var creep = At(m, 1, "deputy", 35000, 29500); // farther than the hero
+            m.Tick();
+            Assert.AreEqual(creep.MaxHp - 40, creep.Hp, "the creep takes the shot");
+            Assert.AreEqual(hero.MaxHp, hero.Hp, "the nearer hero does not");
+        }
+
+        [Test] public void LaneTowerPunishesAHeroWhoHitsItsHero()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            Duel(m, out var attacker, out var victim, out var creep);
+            m.Tick();
+            Assert.Less(victim.Hp, victim.MaxHp, "the enemy hero hit the tower owner's hero");
+            Assert.AreEqual(attacker.MaxHp - 40, attacker.Hp, "the tower shoots the hero that hit its hero, not the nearer creep");
+            Assert.AreEqual(creep.MaxHp, creep.Hp);
+            Place(victim, 12000, 12000); // out of the duel: no more hits
+            int victimHp = victim.Hp;
+            TestWorld.Run(m, 15); // tick 16: the second shot, aggro still on
+            Assert.AreEqual(attacker.MaxHp - 80, attacker.Hp, "still the hero 15 ticks after its hit");
+            Assert.AreEqual(creep.MaxHp, creep.Hp);
+            TestWorld.Run(m, 15); // tick 31: 30 ticks after the hit
+            Assert.AreEqual(attacker.MaxHp - 80, attacker.Hp, "creeps first again");
+            Assert.AreEqual(creep.MaxHp - 40, creep.Hp);
+            Assert.AreEqual(victimHp, victim.Hp);
+        }
+
+        [Test] public void LaneTowerShootsALoneHero()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            var hero = HeroUnitOf(m, 1);
+            Place(hero, 33500, 30000);
+            hero.Damage = 0;
+            m.Tick();
+            Assert.AreEqual(hero.MaxHp - 40, hero.Hp);
+        }
+
+        [Test] public void WatchtowersStillShootTheNearest()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            TestWorld.CompleteBuilding(m, 0, "watchtower", 50, 50);
+            var hero = HeroUnitOf(m, 1);
+            hero.Damage = 0;
+            Place(hero, 51500, 50500); // nearer than the creep, within 6 tiles of nothing else
+            var creep = At(m, 1, "deputy", 54000, 50500);
+            int damage = m.Defs.buildings[TestWorld.Def(m, "watchtower")].towerDamage;
+            m.Tick();
+            Assert.AreEqual(hero.MaxHp - damage, hero.Hp, "the watchtower takes the nearest, the hero");
+            Assert.AreEqual(creep.MaxHp, creep.Hp);
+        }
+
+        [Test] public void TowerFallingPaysTheEnemyHero80()
+        {
+            var m = NewMatchWith(NoPassive);
+            var h = m.State.Heroes[1];
+            var far = HeroUnitOf(m, 1);
+            Place(far, 90000, 10000); // nowhere near the tower
+            int before = h.Purse, gold = m.State.Players[1].Gold;
+            Fell(m, Tower(m, 0, 1));
+            Assert.AreEqual(80000, h.Purse - before, "the tower purse");
+            Assert.AreEqual(150000, m.State.Players[1].Gold - gold, "besides the town's bounty");
+        }
+
+        [Test] public void TowerPurseIsPaidToADeadHero()
+        {
+            var m = NewMatchWith(NoPassive);
+            var h = m.State.Heroes[1];
+            HeroUnitOf(m, 1).Hp = 0;
+            m.Tick();
+            Assert.AreEqual(HeroMode.Dead, h.Mode);
+            int before = h.Purse;
+            Fell(m, Tower(m, 0, 1));
+            Assert.AreEqual(80000, h.Purse - before);
+        }
+
+        static void NoPassive(GameDefs d) { d.rules.heroPursePerMinute = 0; }
+
         [Test] public void CreepsPushTheOuterTowerBeforeTheHall()
         {
             var m = NewMatchWith(Sturdy);
