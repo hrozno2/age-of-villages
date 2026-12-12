@@ -133,3 +133,30 @@ On the one-lane map there are no capture points. The lane is held by towers inst
 - The "points pay less over time" rule from the earlier design applies only to the three-lane map.
 
 This is built in round 1 of the build order above, together with the hero core.
+
+## 8. The Hero Shop and item recipes (owner, 2026-12-13) — replaces section 4's "shelves in each shop building" and the gear table in the hero design
+
+- Every town starts with a **Hero Shop** (the hero's own blacksmith) beside the hall, already built. It is
+  separate from the **Blacksmith** building, which stays an army building (creep damage for adjacent
+  military buildings). The Hero Shop cannot be built, moved or sold; it can be destroyed only after the
+  inner tower falls and is rebuilt free after a delay. It takes workers (1–3): more workers craft faster.
+- **All hero items are crafted at the Hero Shop from recipes.** A recipe lists resources (food, water,
+  wood, gold) and, for bigger items, component items — the MOBA build tree:
+  - basics (resources only): Boots, Iron sights, Leather vest, Canteen, Whiskey, Dynamite stick;
+  - mid items (two basics + resources): e.g. Spurred boots = Boots + Leather vest + 80 gold;
+  - big items (two mid/basic + a lot): e.g. Peacemaker, Ten-gallon hat, Thunder coil, Revive token.
+  About 6 basics, 6 mid and 5 big items in the first version, all in defs.json.
+- The player queues crafts at the Hero Shop; each takes time scaled by its workers. Finished items sit on
+  the shop's shelf (limited slots, more with shop level). **Auto-craft** can be toggled per item, and
+  "craft what my hero wants next" is a single toggle that follows the hero's wish list.
+- Some recipes need a town building to exist: Tesla Workshop (powered) for electric items, Stable for the
+  horse, Saloon for whiskey, a Well for the canteen. So the town still decides what the shop can make.
+- The hero buys finished items from the shelf with their purse (payment to the town), combining components
+  they already carry as in any MOBA; six inventory slots; consumables stack.
+- **The heroes play as a normal MOBA player would:** lane, last-hit creeps for purse, trade with the enemy
+  hero, back off under tower, recall to buy when they can afford the next item and it is in stock, return
+  to lane, rotate to jungle camps and the boss, group to push after a won fight. The player's stance, focus
+  and route preferences, and morale, lean those decisions but never replace them.
+- The gear previously listed under individual buildings (Blacksmith revolvers and coats, Stable horse,
+  Range dead eye, Sheriff ability, Tesla arc pistol) moves into the Hero Shop's recipe tree; hero abilities
+  come from the hero's own kit and levels, not from buildings.
