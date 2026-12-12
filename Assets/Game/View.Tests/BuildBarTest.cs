@@ -1,0 +1,112 @@
+using System.Collections;
+using AgeOfVillages.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    public class BuildBarTest
+    {
+        [UnitySetUp]
+        public IEnumerator WaitForStartupSignIn()
+        {
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+        }
+
+        static void Submit(VisualElement target)
+        {
+            using (var e = NavigationSubmitEvent.GetPooled())
+            {
+                e.target = target;
+                target.SendEvent(e);
+            }
+        }
+
+        static string[] Visible(VisualElement root)
+        {
+            var list = new System.Collections.Generic.List<string>();
+            foreach (var b in root.Q("build-buttons").Query<Button>().ToList())
+                if (b.resolvedStyle.display == DisplayStyle.Flex) list.Add(b.name);
+            return list.ToArray();
+        }
+
+        [UnityTest]
+        public IEnumerator TabsShowTheirBuildingsNumberedFromOne()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var root = hud.Root;
+            var d = runner.Match.Defs;
+
+            var tabs = root.Q("build-tabs").Query<Button>().ToList();
+            Assert.AreEqual(4, tabs.Count);
+            string[] names = { "Town", "Economy", "Military", "Defence" };
+            for (int t = 0; t < 4; t++)
+            {
+                Assert.AreEqual(names[t], tabs[t].Q<Label>(className: "build-tab__name").text);
+                Assert.AreEqual("F" + (t + 1), tabs[t].Q<Label>(className: "build-tab__key").text);
+            }
+
+            Assert.AreEqual(0, hud.BuildBar.Tab, "Town is open at the start");
+            CollectionAssert.AreEqual(new[] { "build-house", "build-saloon", "build-market" }, Visible(root));
+
+            Submit(tabs[2]);
+            yield return null;
+            Assert.AreEqual(2, hud.BuildBar.Tab);
+            var military = new[] { "build-sheriff", "build-range", "build-stable", "build-teslaworkshop", "build-smithy" };
+            CollectionAssert.AreEqual(military, Visible(root));
+            for (int i = 0; i < military.Length; i++)
+            {
+                var button = root.Q<Button>(military[i]);
+                Assert.AreEqual((i + 1).ToString(), button.Q<Label>(className: "build-button__key").text, military[i]);
+                var name = button.Q<Label>(className: "build-button__name");
+                var def = d.buildings[DefIndex.Building(d, military[i].Substring(6))];
+                Assert.AreEqual(def.name, name.text);
+                // Untruncated: the label is as wide as its text needs.
+                var needed = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                Assert.GreaterOrEqual(name.contentRect.width + 0.5f, needed.x, military[i] + " name fits");
+                Assert.IsNotEmpty(button.Q<Label>(className: "build-button__desc").text);
+            }
+            Assert.AreEqual(DisplayStyle.None, root.Q<Button>("build-house").resolvedStyle.display, "Town's buttons are hidden");
+
+            // A click on a Military button starts placing that building.
+            runner.Match.State.Players[0].Wood = 1000000; // direct test write: affordable
+            runner.Match.State.Players[0].Gold = 1000000;
+            yield return null;
+            Submit(root.Q<Button>("build-stable"));
+            yield return null;
+            Assert.IsTrue(placement.Active);
+            Assert.AreEqual(DefIndex.Building(d, "stable"), placement.Def);
+            placement.Cancel();
+
+            hud.BuildBar.SelectTab(3);
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "build-watchtower" }, Visible(root));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator TheBarFitsAt1280()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var root = hud.Root;
+            // The panel scales to a 1600-wide reference at 16:9 (1280 x 720 included); the widest tab must fit in it.
+            float panelWidth = root.panel.visualTree.layout.width;
+            for (int t = 0; t < 4; t++)
+            {
+                hud.BuildBar.SelectTab(t);
+                yield return null;
+                var bar = root.Q("build-bar");
+                Assert.LessOrEqual(bar.worldBound.xMax, panelWidth, "tab " + t + " fits");
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+    }
+}

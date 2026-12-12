@@ -30,10 +30,11 @@ namespace AgeOfVillages.Sim
         public int autoEnlistMinWorkers;
     }
 
+    /// <summary>category: Town, Economy, Military or Defence, the build bar tab it is on.</summary>
     [Serializable]
     public class BuildingDef
     {
-        public string id, name;
+        public string id, name, category;
         public int width, height, costWood, costGold, buildTicks, hp, workers, housing;
         public string requiresTerrain, produces;
         public int outputPerMinute, woodBurnPerMinute, powerRadius, growthPoints;

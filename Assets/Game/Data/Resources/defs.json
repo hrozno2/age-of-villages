@@ -29,6 +29,7 @@
     {
       "id": "townhall",
       "name": "Town Hall",
+      "category": "Town",
       "width": 3,
       "height": 3,
       "costWood": 0,
@@ -54,6 +55,7 @@
     {
       "id": "house",
       "name": "House",
+      "category": "Town",
       "width": 2,
       "height": 2,
       "costWood": 40,
@@ -96,6 +98,7 @@
     {
       "id": "farm",
       "name": "Farm",
+      "category": "Economy",
       "width": 2,
       "height": 2,
       "costWood": 50,
@@ -138,6 +141,7 @@
     {
       "id": "windmill",
       "name": "Windmill",
+      "category": "Economy",
       "width": 1,
       "height": 1,
       "costWood": 60,
@@ -163,6 +167,7 @@
     {
       "id": "sawmill",
       "name": "Sawmill",
+      "category": "Economy",
       "width": 2,
       "height": 2,
       "costWood": 40,
@@ -205,6 +210,7 @@
     {
       "id": "goldmine",
       "name": "Gold Mine",
+      "category": "Economy",
       "width": 2,
       "height": 2,
       "costWood": 80,
@@ -239,6 +245,7 @@
     {
       "id": "saloon",
       "name": "Saloon",
+      "category": "Town",
       "width": 2,
       "height": 2,
       "costWood": 80,
@@ -264,6 +271,7 @@
     {
       "id": "generator",
       "name": "Generator",
+      "category": "Economy",
       "width": 2,
       "height": 2,
       "costWood": 150,
@@ -287,33 +295,9 @@
       "modifiers": []
     },
     {
-      "id": "smithy",
-      "name": "Smithy",
-      "width": 2,
-      "height": 2,
-      "costWood": 100,
-      "costGold": 80,
-      "buildTicks": 150,
-      "hp": 500,
-      "workers": 2,
-      "housing": 0,
-      "requiresTerrain": "",
-      "produces": "",
-      "outputPerMinute": 0,
-      "woodBurnPerMinute": 0,
-      "powerRadius": 0,
-      "growthPoints": 0,
-      "unlocksUnit": "",
-      "isIndustry": true,
-      "requiresPower": false,
-      "towerRange": 0,
-      "towerDamage": 0,
-      "towerCooldownTicks": 0,
-      "modifiers": []
-    },
-    {
       "id": "sheriff",
       "name": "Sheriff's Office",
+      "category": "Military",
       "width": 2,
       "height": 2,
       "costWood": 100,
@@ -348,6 +332,7 @@
     {
       "id": "range",
       "name": "Shooting Range",
+      "category": "Military",
       "width": 2,
       "height": 2,
       "costWood": 100,
@@ -382,6 +367,7 @@
     {
       "id": "stable",
       "name": "Stable",
+      "category": "Military",
       "width": 3,
       "height": 2,
       "costWood": 120,
@@ -416,6 +402,7 @@
     {
       "id": "teslaworkshop",
       "name": "Tesla Workshop",
+      "category": "Military",
       "width": 2,
       "height": 2,
       "costWood": 120,
@@ -448,8 +435,35 @@
       ]
     },
     {
+      "id": "smithy",
+      "name": "Smithy",
+      "category": "Military",
+      "width": 2,
+      "height": 2,
+      "costWood": 100,
+      "costGold": 80,
+      "buildTicks": 150,
+      "hp": 500,
+      "workers": 2,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": true,
+      "requiresPower": false,
+      "towerRange": 0,
+      "towerDamage": 0,
+      "towerCooldownTicks": 0,
+      "modifiers": []
+    },
+    {
       "id": "watchtower",
       "name": "Watchtower",
+      "category": "Defence",
       "width": 1,
       "height": 1,
       "costWood": 60,
@@ -484,6 +498,7 @@
     {
       "id": "market",
       "name": "Marketplace",
+      "category": "Town",
       "width": 2,
       "height": 2,
       "costWood": 120,

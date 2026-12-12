@@ -1,0 +1,230 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The build bar along the bottom of the HUD (Hud.uxml "build-bar"): a row of category tabs (Town, Economy,
+    /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
+    /// button with its name, cost, a one-line description and its hotkey, 1-9 in order within the tab. A click or the
+    /// hotkey starts placing that building, or cancels when it is already being placed; one the town cannot afford
+    /// only flashes. Nothing while input is blocked (paused, or after the match).
+    /// </summary>
+    public sealed class BuildBar
+    {
+        const float ButtonWidth = 214f;
+
+        readonly VisualElement bar, tabRow, buttonRow;
+        readonly PlacementController placement;
+        readonly List<Button> tabs = new List<Button>();
+        readonly List<Button> buttons = new List<Button>();
+        readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
+        readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
+        int tab = -1, shownPlacingDef = -2;
+
+        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement)
+        {
+            this.bar = bar;
+            this.placement = placement;
+            bar.Clear();
+            tabRow = new VisualElement { name = "build-tabs" };
+            tabRow.AddToClassList("build-tabs");
+            buttonRow = new VisualElement { name = "build-buttons" };
+            buttonRow.AddToClassList("build-buttons");
+            bar.Add(tabRow);
+            bar.Add(buttonRow);
+
+            var categories = DefIndex.Categories;
+            for (int t = 0; t < categories.Length; t++)
+            {
+                int index = t;
+                var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
+                b.ClearClassList();
+                b.AddToClassList("build-tab");
+                var text = new Label(categories[t]) { pickingMode = PickingMode.Ignore };
+                text.AddToClassList("build-tab__name");
+                var key = new Label("F" + (t + 1)) { pickingMode = PickingMode.Ignore };
+                key.AddToClassList("build-tab__key");
+                b.Add(text); b.Add(key);
+                tabRow.Add(b);
+                tabs.Add(b);
+            }
+
+            var perTab = new int[categories.Length];
+            for (int i = 0; i < d.buildings.Count; i++)
+            {
+                var bd = d.buildings[i];
+                int t = System.Array.IndexOf(categories, bd.category);
+                if (bd.id == Sim.Placement.TownHallId || t < 0) continue;
+                AddButton(bd, i, t, perTab[t]++);
+            }
+            SelectTab(0);
+        }
+
+        /// <summary>The open tab: an index into <see cref="DefIndex.Categories"/>.</summary>
+        public int Tab { get { return tab; } }
+
+        /// <summary>The buttons, in defs order, whether their tab is open or not.</summary>
+        public IReadOnlyList<Button> Buttons { get { return buttons; } }
+
+        /// <summary>The building def each of <see cref="Buttons"/> places.</summary>
+        public IReadOnlyList<int> ButtonDefs { get { return buttonDefs; } }
+
+        /// <summary>The building defs on the open tab, in hotkey order (1 first).</summary>
+        public List<int> OpenDefs()
+        {
+            var list = new List<int>();
+            for (int i = 0; i < buttons.Count; i++) if (buttonTab[i] == tab) list.Add(buttonDefs[i]);
+            return list;
+        }
+
+        public void SelectTab(int index)
+        {
+            if (index < 0 || index >= tabs.Count || index == tab) return;
+            tab = index;
+            for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
+            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
+        }
+
+        void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
+        {
+            var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
+            button.ClearClassList();
+            button.AddToClassList("build-button");
+            // The building's colour runs down the button's left edge.
+            button.style.borderLeftColor = IconColor(bd.id);
+            button.style.width = ButtonWidth;
+
+            var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
+            key.AddToClassList("build-button__key");
+            var title = new Label(bd.name);
+            title.AddToClassList("build-button__name");
+
+            var cost = new VisualElement();
+            cost.AddToClassList("build-button__cost");
+            var wood = CostLabel(cost, bd.costWood, "cost--wood");
+            var gold = CostLabel(bd.costGold > 0 ? cost : null, bd.costGold, "cost--gold");
+
+            var desc = new Label(Description(bd.id));
+            desc.AddToClassList("build-button__desc");
+
+            button.Add(title); button.Add(cost); button.Add(desc); button.Add(key);
+            buttonRow.Add(button);
+            buttons.Add(button); buttonDefs.Add(defIndex); buttonTab.Add(tabIndex); buttonSlot.Add(slot);
+            woodCosts.Add(wood); goldCosts.Add(gold);
+        }
+
+        // A coin of the resource's colour and the amount; added to row unless row is null.
+        static Label CostLabel(VisualElement row, int amount, string kind)
+        {
+            var item = new VisualElement();
+            item.AddToClassList("cost");
+            item.AddToClassList(kind);
+            var coin = new VisualElement();
+            coin.AddToClassList("cost__coin");
+            var label = new Label(amount.ToString());
+            label.AddToClassList("cost__amount");
+            item.Add(coin); item.Add(label);
+            if (row != null) row.Add(item);
+            return label;
+        }
+
+        void OnBuildClicked(int defIndex)
+        {
+            if (placement == null || placement.InputBlocked) return;
+            if (placement.Active && placement.Def == defIndex) placement.Cancel();
+            else placement.Begin(defIndex);
+        }
+
+        /// <summary>F1-F4 open a tab; 1-9 act as a click on the open tab's buttons. Not while typing into a text field.</summary>
+        public void ReadHotkeys()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null || placement == null || placement.InputBlocked) return;
+            var focused = bar.panel != null ? bar.panel.focusController.focusedElement : null;
+            if (focused is TextField) return;
+            for (int t = 0; t < tabs.Count && t < 12; t++)
+                if (keyboard[Key.F1 + t].wasPressedThisFrame) SelectTab(t);
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                if (buttonTab[i] != tab || buttonSlot[i] >= 9) continue;
+                if (!keyboard[Key.Digit1 + buttonSlot[i]].wasPressedThisFrame) continue;
+                bool placingThis = placement.Active && placement.Def == buttonDefs[i];
+                if (!buttons[i].enabledSelf && !placingThis) { Flash(buttons[i]); continue; }
+                OnBuildClicked(buttonDefs[i]);
+            }
+        }
+
+        // Briefly marks a button the player tried to use but cannot.
+        static void Flash(VisualElement button)
+        {
+            button.AddToClassList("refused");
+            button.schedule.Execute(() => button.RemoveFromClassList("refused")).ExecuteLater(250);
+        }
+
+        /// <summary>Greys out what the town cannot afford, marks the short cost, and highlights the one being placed.</summary>
+        public void Update(PlayerState p, GameDefs d)
+        {
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                var bd = d.buildings[buttonDefs[i]];
+                bool woodShort = p.Wood < bd.costWood * 1000, goldShort = p.Gold < bd.costGold * 1000;
+                bool affordable = !woodShort && !goldShort;
+                if (buttons[i].enabledSelf != affordable) buttons[i].SetEnabled(affordable);
+                woodCosts[i].EnableInClassList("short", woodShort);
+                goldCosts[i].EnableInClassList("short", goldShort);
+            }
+            int placing = placement != null && placement.Active ? placement.Def : -1;
+            if (placing == shownPlacingDef) return;
+            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("selected", buttonDefs[i] == placing);
+            shownPlacingDef = placing;
+        }
+
+        static string Description(string id)
+        {
+            switch (id)
+            {
+                case "house": return "Houses more people";
+                case "farm": return "Food; only on fertile soil";
+                case "windmill": return "Boosts farms beside it";
+                case "sawmill": return "Wood; likes forest nearby";
+                case "goldmine": return "Gold; only on a gold vein";
+                case "saloon": return "Houses nearby grow faster";
+                case "generator": return "Powers nearby, burns wood";
+                case "smithy": return "Boosts adjacent military";
+                case "sheriff": return "Trains Deputies";
+                case "range": return "Trains Gunslingers";
+                case "stable": return "Trains Riders";
+                case "teslaworkshop": return "Trains Sparkers; needs power";
+                case "watchtower": return "Shoots enemy units";
+                case "market": return "Trades wood or food for gold";
+                default: return "";
+            }
+        }
+
+        static Color IconColor(string id)
+        {
+            switch (id)
+            {
+                case "house": return Palette.TeamRed;
+                case "farm": return Palette.Crop;
+                case "windmill": return Palette.Canvas;
+                case "sawmill": return Palette.Plank;
+                case "goldmine": return Palette.GoldFleck;
+                case "saloon": return Palette.Brick;
+                case "generator": return Palette.Electric;
+                case "smithy": return Palette.Iron;
+                case "sheriff": return Palette.Brass;
+                case "range": return Palette.Copper;
+                case "stable": return Palette.Horse;
+                case "teslaworkshop": return Palette.TeamBlueDark;
+                case "watchtower": return Palette.Stone;
+                case "market": return Palette.Hay;
+                default: return Palette.Weathered;
+            }
+        }
+    }
+}

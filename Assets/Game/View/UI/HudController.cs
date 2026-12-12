@@ -1,18 +1,18 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
     /// Drives the match HUD (Hud.uxml): the resource and population bar with each stock's net change per minute and
-    /// how many people the farms feed, the food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
+    /// how many people the farms feed, the food warning, the selected building's info card, and the labels anchored to
     /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers). The card's
     /// workers row, the pips over short-staffed buildings and the free-workers readout are <see cref="WorkersPanel"/>,
     /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>; a marketplace's trades are <see cref="MarketPanel"/>;
-    /// the minimap is <see cref="View.Minimap"/>.
+    /// the minimap is <see cref="View.Minimap"/>; the build bar is <see cref="View.BuildBar"/>; the rates under the
+    /// stocks are <see cref="ResourceRates"/>.
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
     /// Strings are rebuilt only when what they show changes; labels are pooled.
     /// </summary>
@@ -21,9 +21,6 @@ namespace AgeOfVillages.View
     public sealed class HudController : MonoBehaviour
     {
         const int InfoRefreshTicks = 5;
-        // Build buttons are at least this wide (panel pixels); with 9 px a letter of the longest name word, fourteen
-        // buttons take 1558 of the bar's 1563 at the 1600-wide reference panel (1280 x 720 included).
-        const float MinButtonWidth = 90f;
 
         [Tooltip("The placement controller the build menu starts placements on.")]
         public PlacementController Placement;
@@ -41,11 +38,10 @@ namespace AgeOfVillages.View
         Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers, infoOutputDetail;
         VisualElement infoWorkersRow;
 
-        // Build menu: one button per building def except the town hall.
-        readonly List<Button> buttons = new List<Button>();
-        readonly List<int> buttonDefs = new List<int>();
-        readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
-        int shownPlacingDef = -2;
+        BuildBar buildMenu;
+
+        /// <summary>The build bar with its category tabs.</summary>
+        public BuildBar BuildBar { get { return buildMenu; } }
 
         readonly int[] shownValue = new int[3];
         ResourceRates rates;
@@ -135,7 +131,7 @@ namespace AgeOfVillages.View
             worldLabels = root.Q("world-labels");
             buildBar = root.Q("build-bar");
 
-            BuildMenu(runner.Match.Defs);
+            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement);
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
             reasonLabel = NewWorldLabel("reason");
@@ -153,153 +149,6 @@ namespace AgeOfVillages.View
             shownSelection = -1;
             shownPlacementVersion = -1;
             shownQueueCount = -1;
-            shownPlacingDef = -2;
-        }
-
-        // ---------------- Build menu ----------------
-
-        void BuildMenu(GameDefs d)
-        {
-            buildBar.Clear();
-            buttons.Clear(); buttonDefs.Clear(); woodCosts.Clear(); goldCosts.Clear();
-            for (int i = 0; i < d.buildings.Count; i++)
-            {
-                var bd = d.buildings[i];
-                if (bd.id == Sim.Placement.TownHallId) continue;
-                int defIndex = i;
-                var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
-                button.ClearClassList();
-                button.AddToClassList("build-button");
-
-                // The building's colour runs down the button's left edge. Each button starts wide enough for the longest
-                // word of its name (a two-word name wraps onto a second line), and at least MinButtonWidth so its
-                // description wraps onto no more than two lines; then all share the bar's spare width.
-                button.style.borderLeftColor = IconColor(bd.id);
-                button.style.flexBasis = Mathf.Max(MinButtonWidth, LongestWord(bd.name) * 9f + 40f);
-                button.style.flexGrow = 1f;
-
-                var key = new Label(HotkeyName(buttons.Count));
-                key.AddToClassList("build-button__key");
-                var title = new Label(bd.name);
-                title.AddToClassList("build-button__name");
-
-                var cost = new VisualElement();
-                cost.AddToClassList("build-button__cost");
-                var wood = CostLabel(cost, bd.costWood, "cost--wood");
-                var gold = CostLabel(bd.costGold > 0 ? cost : null, bd.costGold, "cost--gold");
-
-                var desc = new Label(Description(bd.id));
-                desc.AddToClassList("build-button__desc");
-
-                button.Add(title); button.Add(cost); button.Add(desc); button.Add(key);
-                buildBar.Add(button);
-                buttons.Add(button); buttonDefs.Add(i); woodCosts.Add(wood); goldCosts.Add(gold);
-            }
-        }
-
-        static int LongestWord(string text)
-        {
-            int longest = 0, run = 0;
-            foreach (char c in text)
-            {
-                run = c == ' ' ? 0 : run + 1;
-                if (run > longest) longest = run;
-            }
-            return longest;
-        }
-
-        // A coin of the resource's colour and the amount; added to row unless row is null.
-        static Label CostLabel(VisualElement row, int amount, string kind)
-        {
-            var item = new VisualElement();
-            item.AddToClassList("cost");
-            item.AddToClassList(kind);
-            var coin = new VisualElement();
-            coin.AddToClassList("cost__coin");
-            var label = new Label(amount.ToString());
-            label.AddToClassList("cost__amount");
-            item.Add(coin); item.Add(label);
-            if (row != null) row.Add(item);
-            return label;
-        }
-
-        void OnBuildClicked(int defIndex)
-        {
-            if (Placement == null || Placement.InputBlocked) return;
-            if (Placement.Active && Placement.Def == defIndex) Placement.Cancel();
-            else Placement.Begin(defIndex);
-        }
-
-        // 1-9 and 0 for the first ten buildings, then Z, X, C, V (W, A, S, D pan the camera).
-        static string HotkeyName(int slot)
-        {
-            switch (slot)
-            {
-                case 9: return "0";
-                case 10: return "Z";
-                case 11: return "X";
-                case 12: return "C";
-                case 13: return "V";
-                default: return slot < 9 ? ((char)('1' + slot)).ToString() : "";
-            }
-        }
-
-        static Key HotkeyKey(int slot)
-        {
-            switch (slot)
-            {
-                case 9: return Key.Digit0;
-                case 10: return Key.Z;
-                case 11: return Key.X;
-                case 12: return Key.C;
-                case 13: return Key.V;
-                default: return slot < 9 ? Key.Digit1 + slot : Key.None;
-            }
-        }
-
-        // A hotkey does what a click on its button does: starts placing, or cancels when that building is already being
-        // placed. A building the town cannot afford only flashes its button. Nothing while paused or after the match.
-        void ReadHotkeys()
-        {
-            var keyboard = Keyboard.current;
-            if (keyboard == null || Placement == null || Placement.InputBlocked) return;
-            // Typing into a text field is not a hotkey.
-            var focused = Root.panel != null ? Root.panel.focusController.focusedElement : null;
-            if (focused is TextField) return;
-            for (int i = 0; i < buttons.Count; i++)
-            {
-                var k = HotkeyKey(i);
-                if (k == Key.None || !keyboard[k].wasPressedThisFrame) continue;
-                bool placingThis = Placement.Active && Placement.Def == buttonDefs[i];
-                if (!buttons[i].enabledSelf && !placingThis) { Flash(buttons[i]); continue; }
-                OnBuildClicked(buttonDefs[i]);
-            }
-        }
-
-        // Briefly marks a button the player tried to use but cannot.
-        static void Flash(VisualElement button)
-        {
-            button.AddToClassList("refused");
-            button.schedule.Execute(() => button.RemoveFromClassList("refused")).ExecuteLater(250);
-        }
-
-        void UpdateBuildMenu(PlayerState p, GameDefs d)
-        {
-            for (int i = 0; i < buttons.Count; i++)
-            {
-                var bd = d.buildings[buttonDefs[i]];
-                bool woodShort = p.Wood < bd.costWood * 1000, goldShort = p.Gold < bd.costGold * 1000;
-                bool affordable = !woodShort && !goldShort;
-                if (buttons[i].enabledSelf != affordable) buttons[i].SetEnabled(affordable);
-                woodCosts[i].EnableInClassList("short", woodShort);
-                goldCosts[i].EnableInClassList("short", goldShort);
-            }
-            int placing = Placement != null && Placement.Active ? Placement.Def : -1;
-            if (placing != shownPlacingDef)
-            {
-                for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("selected", buttonDefs[i] == placing);
-                shownPlacingDef = placing;
-            }
         }
 
         // ---------------- Resources ----------------
@@ -468,9 +317,9 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) cam = Camera.main;
 
-            ReadHotkeys();
+            buildMenu.ReadHotkeys();
             UpdateResources(m);
-            UpdateBuildMenu(m.State.Players[runner.HumanPlayer], m.Defs);
+            buildMenu.Update(m.State.Players[runner.HumanPlayer], m.Defs);
             UpdateInfoCard(m);
             if (cam != null && Root.panel != null)
             {
@@ -640,50 +489,6 @@ namespace AgeOfVillages.View
                 case Stat.Growth: return "growth";
                 case Stat.UnitDamage: return "unit damage";
                 default: return "tower damage";
-            }
-        }
-
-        static string Description(string id)
-        {
-            switch (id)
-            {
-                case "house": return "Houses more people";
-                case "farm": return "Food, on fertile soil";
-                case "windmill": return "Boosts farms beside it";
-                case "sawmill": return "Wood. Likes forest";
-                case "goldmine": return "Gold. On a gold vein";
-                case "saloon": return "Houses nearby grow";
-                case "generator": return "Powers nearby, burns wood";
-                case "smithy": return "Boosts adjacent military";
-                case "sheriff": return "Trains Deputies";
-                case "range": return "Trains Gunslingers";
-                case "stable": return "Trains Riders";
-                case "teslaworkshop": return "Sparkers. Needs power";
-                case "watchtower": return "Shoots enemy units";
-                case "market": return "Trades for gold";
-                default: return "";
-            }
-        }
-
-        static Color IconColor(string id)
-        {
-            switch (id)
-            {
-                case "house": return Palette.TeamRed;
-                case "farm": return Palette.Crop;
-                case "windmill": return Palette.Canvas;
-                case "sawmill": return Palette.Plank;
-                case "goldmine": return Palette.GoldFleck;
-                case "saloon": return Palette.Brick;
-                case "generator": return Palette.Electric;
-                case "smithy": return Palette.Iron;
-                case "sheriff": return Palette.Brass;
-                case "range": return Palette.Copper;
-                case "stable": return Palette.Horse;
-                case "teslaworkshop": return Palette.TeamBlueDark;
-                case "watchtower": return Palette.Stone;
-                case "market": return Palette.Hay;
-                default: return Palette.Weathered;
             }
         }
     }

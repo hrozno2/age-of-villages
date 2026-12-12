@@ -29,7 +29,8 @@ Both have the same town zones, so a town plays the same on either. "Play again" 
 
 | Action | Input |
 |---|---|
-| Place a building | Build hotkeys `1`-`9`, `0`, `Z`, `X`, `C`, `V` (or click a button in the bottom bar), then left-click on the map |
+| Build bar tab | `F1` Town, `F2` Economy, `F3` Military, `F4` Defence (or click the tab) |
+| Place a building | `1`-`9` on the open tab (the number is on each button), or click the button; then left-click on the map |
 | Cancel placing, deselect | Right-click or `Esc` |
 | Building info | Left-click a building |
 | Workers on a building | On its card: `−` / `+` take one person off or put one on, `Fill` / `Empty` |
@@ -47,6 +48,13 @@ move it), then workers / people / housing, "free N"
 (people not working anywhere) and "feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
 stock, so a town grows until its farms only just feed it. When "feeds N" turns red your housing allows more
 people than that, food will sit near zero, and the wave timer will say "no food" when a wave cannot be paid.
+
+**Build bar.** The bottom bar is split into tabs: Town (House, Saloon, Marketplace), Economy (Farm, Windmill,
+Sawmill, Gold Mine, Generator), Military (Sheriff's Office, Shooting Range, Stable, Tesla Workshop, Smithy) and
+Defence (Watchtower). Each building's tab is its `category` in `defs.json`. Within a tab the number keys pick the
+buildings in order, so `1` means House on Town and Sheriff's Office on Military.
+
+![The build bar on its Military tab: five buildings numbered 1 to 5, each with its cost and what it does](docs/screenshots/build-bar.jpg)
 
 **Minimap.** The top-left corner shows the whole map: ground, forest, fertile soil, gold veins and the road, both
 build zones outlined, buildings as squares in their owner's colour (town halls larger), units as dots, capture points

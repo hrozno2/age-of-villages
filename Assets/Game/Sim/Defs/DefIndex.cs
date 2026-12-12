@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
         static readonly string[] Sources = { "AdjacentBuilding", "BuildingInRadius", "TerrainInRadius", "Powered" };
         static readonly string[] Targetings = { "Nearest", "BackLine" };
         static readonly string[] Rows = { "Front", "Middle", "Back" };
+        /// <summary>The build bar's tabs, in order; every building's category is one of them.</summary>
+        public static readonly string[] Categories = { "Town", "Economy", "Military", "Defence" };
         static readonly string[] TraitStats = { "Hp", "Damage", "AttackSpeed" };
         static readonly string[] Produced = { "Food", "Wood", "Gold" };
 
@@ -58,6 +60,8 @@ namespace AgeOfVillages.Sim
             {
                 var b = buildings[i];
                 if (IsDuplicate(buildings, i, x => x.id)) errors.Add("duplicate building id '" + b.id + "'");
+                if (Array.IndexOf(Categories, b.category) < 0)
+                    errors.Add("building '" + b.id + "' has unknown category '" + b.category + "'");
                 if (!string.IsNullOrEmpty(b.unlocksUnit) && Unit(defs, b.unlocksUnit) < 0)
                     errors.Add("building '" + b.id + "' unlocks unknown unit '" + b.unlocksUnit + "'");
                 if (!string.IsNullOrEmpty(b.requiresTerrain) && !IsTerrain(b.requiresTerrain))

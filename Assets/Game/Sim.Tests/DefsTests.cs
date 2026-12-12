@@ -14,6 +14,31 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
         }
 
+        // The build bar's tabs: each building names its category, and the tabs list them in the design's order.
+        [Test]
+        public void EachBuildingHasABuildBarCategory()
+        {
+            var d = TestWorld.LoadDefs();
+            string[][] tabs =
+            {
+                new[] { "house", "saloon", "market" },
+                new[] { "farm", "windmill", "sawmill", "goldmine", "generator" },
+                new[] { "sheriff", "range", "stable", "teslaworkshop", "smithy" },
+                new[] { "watchtower" },
+            };
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                var inDefsOrder = new System.Collections.Generic.List<string>();
+                foreach (var b in d.buildings)
+                    if (b.category == DefIndex.Categories[t] && b.id != Placement.TownHallId) inDefsOrder.Add(b.id);
+                CollectionAssert.AreEqual(tabs[t], inDefsOrder, DefIndex.Categories[t]);
+            }
+
+            d.buildings[2].category = "Saloons";
+            d.buildings[3].category = null;
+            Assert.AreEqual(2, DefIndex.Validate(d).Count);
+        }
+
         [Test]
         public void ValidateReportsUnknownReferences()
         {

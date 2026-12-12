@@ -484,15 +484,72 @@
 .build-bar {
     position: absolute;
     left: var(--space-3);
-    right: var(--space-3);
     bottom: var(--space-2);
-    flex-direction: row;
+    flex-direction: column;
     padding: var(--space-1);
 }
 
+.build-tabs {
+    flex-direction: row;
+    margin: 0 2px 2px 2px;
+}
+
+.build-tab {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 4px 0 0;
+    padding: 2px 6px 2px 10px;
+    background-color: rgba(30, 19, 11, 0.55);
+    border-width: 1px;
+    border-color: rgba(201, 160, 67, 0.35);
+    border-radius: 4px;
+}
+
+.build-tab:hover {
+    background-color: rgba(90, 58, 34, 0.85);
+    border-color: var(--brass-light);
+}
+
+.build-tab.current {
+    background-color: rgba(201, 160, 67, 0.95);
+    border-color: #FFF1C8;
+}
+
+.build-tab__name {
+    font-size: var(--size-body);
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.build-tab.current .build-tab__name {
+    color: var(--wood-edge);
+}
+
+.build-tab__key {
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    margin: 0 0 0 8px;
+    padding: 0 3px;
+    border-width: 1px;
+    border-color: rgba(201, 160, 67, 0.6);
+    border-radius: 3px;
+}
+
+.build-tab.current .build-tab__key {
+    color: var(--wood-edge);
+    border-color: var(--wood-edge);
+}
+
+.build-buttons {
+    flex-direction: row;
+}
+
 .build-button {
-    flex-grow: 1;
-    flex-basis: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
     flex-direction: column;
     align-items: stretch;
     margin: 2px;
@@ -568,12 +625,12 @@
 }
 
 .build-button__name {
-    font-size: 13px;
+    font-size: 15px;
     -unity-font-style: bold;
     color: var(--text);
     padding: 0;
-    margin: 0 16px 0 0;
-    white-space: normal;
+    margin: 0 22px 0 0;
+    white-space: nowrap;
 }
 
 .build-button__cost {
@@ -610,7 +667,7 @@
 .build-button__desc {
     font-size: var(--size-caption);
     color: var(--text-dim);
-    white-space: normal;
+    white-space: nowrap;
     padding: 0;
     margin: 2px 0 0 0;
 }
