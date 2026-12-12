@@ -160,3 +160,72 @@ This is built in round 1 of the build order above, together with the hero core.
 - The gear previously listed under individual buildings (Blacksmith revolvers and coats, Stable horse,
   Range dead eye, Sheriff ability, Tesla arc pistol) moves into the Hero Shop's recipe tree; hero abilities
   come from the hero's own kit and levels, not from buildings.
+
+## 9. Base defence as a design game (owner, 2026-12-13)
+
+The player lays out the base so the enemy hero and creeps have a hard time getting through. The enemy bot
+does the same against the player's hero. Structure kinds are drawn from the range of defensive buildings
+across the MOBA genre (lane turrets with plating, forts and keeps with healing wells, walls and gates,
+barracks, shrines, fighting cores, fortification glyphs, mercenary camps, backdoor protection), renamed and
+re-themed for the Wild West; nothing is copied by name or look.
+
+### What the player can build (Defence tab)
+
+| Structure | Genre trope | What it does |
+|---|---|---|
+| **Palisade wall / Gate** | walls and gates | blocks; gate lets own side through. Reinforce to adobe, then stone |
+| **Barbed wire** | slowing terrain | cheap; slows and lightly hurts enemies crossing it |
+| **Dynamite mine / Tar pit** | traps | hidden one-shot burst / lasting slow patch; re-armed by a worker |
+| **Watchtower** | basic turret | all-round shots |
+| **Gatling tower** | anti-wave turret | fast, low damage, shreds creeps, weak against heroes |
+| **Sharpshooter tower** | anti-hero turret | long range, slow, hits heroes hard, ignores creeps unless alone |
+| **Mortar pit** | siege/splash | lobs over walls, splash, cannot hit close targets |
+| **Tesla coil** | powered turret | chain lightning; only works inside generator range |
+| **Stockade** | fort / keep | big anchor: tough, has its own gun, strengthens walls joined to it, garrison point for militia |
+| **Water trough** | healing / mana well | own hero drinks to restore health and grit; long cooldown; can be destroyed |
+| **Bell tower** | fortification glyph | active: all own structures take no damage for 5 s; long cooldown |
+| **Carpenter's yard** | repair | workers walk out and repair damaged structures for wood |
+| **Hired-guns post** | mercenary camp | pay gold to add bandits or a cannon wagon to the next wave |
+| **Lookout post** | vision / wards | (already designed) |
+
+Lane towers, the barracks and the hall are pre-placed and follow the fall-in-order rule already designed.
+Added to them: **plating** (early on, towers have armour plates; each one broken pays the attacker a small
+bounty, and all plates drop at 8 minutes), **backdoor protection** (structures take much less damage when no
+enemy creeps are nearby), and a **fighting core** (once the inner tower falls, the hall shoots back and has a
+slowly regenerating shield).
+
+### Reinforcing and focus
+
+- **Reinforce** any defensive structure on its card, levels 1–3, for wood/gold (and stone-grade walls need
+  the Carpenter's yard). Each level adds health and one perk per kind (walls: thorns; gates: murder holes
+  that shoot; towers: range).
+- **Defence doctrine**, chosen at the hall, one at a time, switchable on a long cooldown — the "focus" the
+  owner asked for:
+  - **Masons:** walls cheaper, tougher and self-repairing.
+  - **Gatekeepers:** gates shoot, close faster, and slow enemies near them.
+  - **Gunners:** towers gain range and fire rate; ammunition lasts longer.
+  - **Well-keepers:** troughs recharge faster and also heal nearby creeps.
+- **Ammunition:** towers draw on a town ammunition stock crafted from wood and gold (a worker job at the
+  Blacksmith). Out of ammunition, towers fire at a third of their rate. This ties defence to the economy and
+  keeps turtling from being free.
+
+### Grit (hero mana)
+
+Hero abilities cost **grit**, which regenerates slowly, faster in the fountain, and from Water troughs and
+canteens. This gives troughs and the Well-keeper doctrine their purpose.
+
+### Keeping it a contest, not a stalemate
+
+- A **defence allowance** (structure points) that grows with time and hall level caps how much can be built.
+- Every third wave brings a **cannon wagon** creep that outranges towers and targets structures.
+- Heroes play structures like a MOBA player: wait for the wave before hitting a tower, never dive a fresh
+  one, go around or through the weakest wall segment, target troughs and carpenters first. Stance and morale
+  shift how patient they are.
+- The bot designs its base from a few templates varied by seed (wall-heavy, tower-heavy, trap-heavy), picks
+  a doctrine to match, and its hero has to solve the player's layout in turn.
+
+### Build order
+
+After the hero, shop and personalities: walls/gates and the four tower kinds; reinforce and doctrines;
+traps, wire and troughs with grit; stockade, bell tower, carpenter, hired guns; plating, backdoor
+protection and the fighting core; then the bot's base templates.
