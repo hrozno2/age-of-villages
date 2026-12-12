@@ -159,7 +159,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 "waveIntervalTicks", "boardRows", "boardCols", "growthThreshold", "starveIntervalTicks", "captureTicks",
                 "tokensPerMilitaryBuilding", "builderSpeed", "enemyBuildingPathCost",
-                "marketLot", "marketSellGold", "marketBuyGold", "marketCooldownTicks",
+                "marketLot", "marketSellGold", "marketBuyGold", "marketCooldownTicks", "heroRespawnBaseTicks",
             };
             foreach (string name in rules)
                 foreach (int value in new[] { 0, -1 })

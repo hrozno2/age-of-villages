@@ -154,6 +154,7 @@ namespace AgeOfVillages.Sim
         // The level curve must start at 0 and rise strictly; there is one retreat percent per stance.
         static void ValidateHeroRules(RulesDef r, List<string> errors)
         {
+            AtLeastOne(r.heroRespawnBaseTicks, "heroRespawnBaseTicks", errors);
             var xp = r.heroLevelXp;
             if (xp == null || xp.Count == 0 || xp[0] != 0)
                 errors.Add("rule heroLevelXp must start with 0");

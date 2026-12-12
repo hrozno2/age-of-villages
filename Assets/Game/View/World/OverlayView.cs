@@ -156,7 +156,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp >= u.MaxHp || u.MaxHp <= 0) continue;
+                if (u.IsHero || u.Hp >= u.MaxHp || u.MaxHp <= 0) continue; // heroes have HeroBars
                 if (!units.TryGet(u.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.25f);
                 Bar(top, 0.32f, 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up);

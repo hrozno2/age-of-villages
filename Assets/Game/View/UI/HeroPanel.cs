@@ -145,13 +145,15 @@ namespace AgeOfVillages.View
             ReadHotkey();
 
             var h = s.Heroes[player];
+            var heroes = runner.Match.Defs.heroes;
+            if (heroes == null || h.Def < 0 || h.Def >= heroes.Count) { if (panel != null) panel.style.display = DisplayStyle.None; return; }
             var unit = HeroSystem.HeroUnit(s, player);
             bool alive = unit != null;
             if (alive) lastMaxHp = unit.MaxHp;
             int hp = alive ? unit.Hp : 0;
             int max = Mathf.Max(1, lastMaxHp);
 
-            SetText(nameLabel, runner.Match.Defs.heroes[h.Def].name, ref shownName);
+            SetText(nameLabel, heroes[h.Def].name, ref shownName);
             if (h.Level != shownLevel) { levelLabel.text = "Level " + h.Level; shownLevel = h.Level; }
             if (hp != shownHp || max != shownMax)
             {

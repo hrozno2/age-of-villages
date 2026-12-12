@@ -95,25 +95,14 @@ namespace AgeOfVillages.View
             return view;
         }
 
-        // The sim does not record a tower's target; it shoots the nearest enemy unit in range, so draw that.
+        // The sim does not record a tower's target; ask the same rule it shoots by (CombatSystem.TowerTarget).
         void TowerShot(MatchState s, GameDefs d, Building b, BuildingDef def, BuildingView view)
         {
             if (effects == null) return;
+            int target = CombatSystem.TowerTarget(s, d, b);
+            if (target < 0) return;
             var top = view.transform.position + Vector3.up * (view.Parts.Height * 0.8f);
-            float best = float.MaxValue;
-            Vector3 aim = Vector3.zero;
-            float range = def.towerRange / (float)Geo.Tile + 1.5f;
-            for (int i = 0; i < s.Units.Count; i++)
-            {
-                var u = s.Units[i];
-                if (u.Owner == b.Owner || u.Hp <= 0) continue;
-                var p = WorldSpace.FromMilli(u.Pos);
-                float dist = (p - view.transform.position).sqrMagnitude;
-                if (dist > range * range || dist >= best) continue;
-                best = dist;
-                aim = p + Vector3.up * 0.4f;
-            }
-            if (best == float.MaxValue) return;
+            var aim = WorldSpace.FromMilli(s.Units[target].Pos) + Vector3.up * 0.4f;
             if (b.Powered) effects.Shot(top + Vector3.up * 0.5f, aim, CombatEffects.Kind.Arc, Palette.Electric);
             else effects.Shot(top, aim, CombatEffects.Kind.Bullet, Palette.Flash);
         }

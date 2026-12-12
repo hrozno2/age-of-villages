@@ -250,6 +250,28 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(hero.MaxHp - 40, hero.Hp);
         }
 
+        // TowerTarget is the one rule both TowerTurn and the view use: a lane tower picks the creep over a nearer unmarked hero.
+        [Test] public void TowerTargetPicksTheCreepOverANearerUnmarkedHero()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            var tower = Tower(m, 0, 1);
+            var hero = HeroUnitOf(m, 1);
+            Place(hero, 33500, 30000);
+            var creep = At(m, 1, "deputy", 35000, 29500); // farther than the hero
+            Assert.AreSame(creep, m.State.Units[CombatSystem.TowerTarget(m.State, m.Defs, tower)], "lane tower: the creep");
+            Assert.AreEqual(-1, CombatSystem.TowerTarget(m.State, m.Defs, Tower(m, 1, 1)), "nothing of player 0 near player 1's tower");
+        }
+
+        [Test] public void TowerTargetOfAWatchtowerIsTheNearest()
+        {
+            var m = NewMatchWith(ParkHeroes);
+            var tower = TestWorld.CompleteBuilding(m, 0, "watchtower", 50, 50);
+            var hero = HeroUnitOf(m, 1);
+            Place(hero, 51500, 50500);
+            At(m, 1, "deputy", 54000, 50500);
+            Assert.AreSame(hero, m.State.Units[CombatSystem.TowerTarget(m.State, m.Defs, tower)], "watchtower: the nearer one");
+        }
+
         [Test] public void WatchtowersStillShootTheNearest()
         {
             var m = NewMatchWith(ParkHeroes);

@@ -151,9 +151,9 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Measured without a cap (end of lane towers round): on one lane the bot beats an idle player at tick 13070
-        // (order 0), 23535 (order 1) and 26059 (order 2). Orders 1 and 2 run past the 18000 bound. Three lanes end at 9637, 10268 and 11007. One tuning pass of the tower hp/damage did not fix it; see the
-        // lane towers task 5 report.
-        [Test, Ignore("one-lane bot vs idle player, orders 1 and 2, run past the 18000-tick bound (23535, 26059); reported, not retuned")]
+        // (order 0), 23535 (order 1) and 26059 (order 2). Orders 1 and 2 run past the 18000 bound. Three lanes end at
+        // 9637, 10268 and 11007. One tuning pass of tower hp and damage was tried and reverted; see STATUS.
+        [Test, Ignore("one-lane bot vs idle player, orders 1 and 2, run past the 18000-tick bound (23535, 26059); one tuning pass of tower hp and damage tried and reverted; see STATUS")]
         public void BotBeatsAnIdlePlayerOnOneLaneSlowOrders() { BotBeatsIdle(MapLayout.OneLane, 1, 2); }
 
         static void BotBeatsIdle(MapLayout layout, params int[] orders)
@@ -188,9 +188,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void BotVersusBotFinishesOnOneLane() { BotVersusBot(MapLayout.OneLane, 1); }
 
         // Measured without a cap (lane towers round, with the hero): seed 1 ends at tick 20995 (Player0); seed 2 has no
-        // winner by 60000; seed 3 ends at 58904 (Player1). Three lanes: seeds 1-3 end at 22338, 16989, 21489. One tuning pass of the tower
-        // hp/damage made seed 1 slower, so it was reverted; see the lane towers task 5 report.
-        [Test, Ignore("one-lane bot matches, seeds 2 and 3, run past the 24000-tick bound (no winner by 60000, 58904); reported, not retuned")]
+        // winner by 60000; seed 3 ends at 58904 (Player1). Three lanes: seeds 1-3 end at 22338,
+        // 16989, 21489. One tuning pass of tower hp and damage made seed 1 slower and was reverted; see STATUS.
+        [Test, Ignore("one-lane bot matches, seeds 2 and 3, run past the 24000-tick bound (no winner by 60000, 58904); one tuning pass of tower hp and damage tried and reverted; see STATUS")]
         public void BotVersusBotFinishesOnOneLaneSlowSeeds() { BotVersusBot(MapLayout.OneLane, 2, 3); }
 
         static void BotVersusBot(MapLayout layout, params int[] seeds)
@@ -213,20 +213,13 @@ namespace AgeOfVillages.Sim.Tests
         // Two bots on the same build order lay out mirrored towns. With nothing to tell them apart their armies can
         // trade forever; the defs must give the side that pulls ahead (capture-point gold paying for dearer recruits)
         // a way to close the match out.
-        [Test] public void SameOrderBotMatchesFinish() { SameOrder(MapLayout.ThreeLanes, 1, 2); }
-
-        // Order 0 finished at tick 18807 before automatic enlisting (round 2); with recruits joining the board the tick
-        // their building completes instead of at the bot's next think, the mirror never ends (still level at 80000).
-        // Attribution check (fix wave, after the held-back fix): the same match with autoEnlistMinWorkers = 1000, so
-        // nothing enlists by itself, ends at tick 18807 again, so automatic enlisting alone makes the difference.
-        // Lane towers and heroes replace this fight next; not retuned (docs/superpowers/STATUS.md).
-        [Test, Ignore("three-lane order 0 mirror stays level past 80000 ticks since automatic enlisting; with autoEnlistMinWorkers = 1000 it ends at 18807 as before; not retuned")]
-        public void SameOrderBotMatchesFinishOrder0() { SameOrder(MapLayout.ThreeLanes, 0); }
+        [Test] public void SameOrderBotMatchesFinish() { SameOrder(MapLayout.ThreeLanes, 0, 1, 2); }
 
         // Measured without a cap (lane towers round, with the hero): none of the three one-lane mirrors has a winner by
-        // tick 60000 (orders 0, 1, 2); order 0 ended at 20510 before the hero's creeps-first rule. Three lanes: orders
-        // 1 and 2 end at 15239 and 16318 (order 0 at 20598, see above). Not retuned; see the lane towers task 5 report.
-        [Test, Ignore("one-lane mirror matches, orders 0, 1 and 2, run past the 24000-tick bound (no winner by 60000); reported, not retuned")]
+        // tick 60000 (orders 0, 1, 2; 60000 is the measuring cap, so the real end is later or never); order 0 ended at
+        // 20510 before the hero's creeps-first rule. Three lanes: orders 0, 1 and 2 end at 20598, 15239 and 16318
+        // (SameOrderBotMatchesFinish). One tuning pass of tower hp and damage was tried and reverted; see STATUS.
+        [Test, Ignore("one-lane mirror matches, orders 0, 1 and 2, run past the 24000-tick bound (no winner by 60000, the measuring cap); one tuning pass of tower hp and damage tried and reverted; see STATUS")]
         public void SameOrderBotMatchesFinishOnOneLane() { SameOrder(MapLayout.OneLane, 0, 1, 2); }
 
         static void SameOrder(MapLayout layout, params int[] orders)

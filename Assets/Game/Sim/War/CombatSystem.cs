@@ -206,6 +206,23 @@ namespace AgeOfVillages.Sim
             if (b.Cooldown > 0) b.Cooldown--;
             if (b.Cooldown > 0) return;
 
+            int target = TowerTarget(s, d, b);
+            if (target < 0) return;
+
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
+            int damage = percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
+            b.Cooldown = def.towerCooldownTicks;
+            scratch.UnitDamage[target] += damage;
+            if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+        }
+
+        /// <summary>
+        /// The index in <c>s.Units</c> of the enemy unit tower <paramref name="b"/> shoots next, or -1 for none in range.
+        /// Read-only; TowerTurn and the view both use it so they cannot disagree. Ties go to the lowest id.
+        /// </summary>
+        public static int TowerTarget(MatchState s, GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
             long rangeSq = (long)def.towerRange * def.towerRange;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
@@ -221,13 +238,7 @@ namespace AgeOfVillages.Sim
                 if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
                 target = i; bestDist = dist; tier = t;
             }
-            if (target < 0) return;
-
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
-            int damage = percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
-            b.Cooldown = def.towerCooldownTicks;
-            scratch.UnitDamage[target] += damage;
-            if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+            return target;
         }
 
         // Queues damage on every living enemy unit of `attacker` within radius of the point, except the primary target.

@@ -28,7 +28,7 @@ either. "Play again" keeps the layout.
 
 **Lane towers.** On the one-lane map the towers fall in order: outer, inner, then the town hall. A structure takes
 75% less damage while the one in front of it stands (the inner tower while the outer stands, the hall while either
-tower stands). Towers shoot creeps first, and a hero who attacks their hero under them for the next three seconds.
+tower stands). Lane towers shoot creeps before heroes, but for three seconds after an enemy hero hits one of their own heroes, they shoot that hero first.
 Destroying an enemy tower pays your town 150 gold, and 80 gold into your hero's purse. Lane towers are placed at the
 start and cannot be rebuilt.
 

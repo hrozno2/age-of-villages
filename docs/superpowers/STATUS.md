@@ -11,7 +11,7 @@ Updated 2026-12-13. Branch: `feature/lane-towers` (lane towers plus the merged h
 ## Built on feature/lane-towers
 - Lane towers on the one-lane map: two a side (outer, inner), in order before the hall, 75% less damage while the one in front stands, 150 gold bounty, no capture points there, target bar Push and Defend, towers cannot be placed. The three-lane map is unchanged.
 - The hero core (The Marshal): levels 1-10, purse, respawn, regeneration and Saloon heal, stance (Bold / Steady / Careful) and focus (Push / Hunt / Take points / Guard), hero panel, `Space`, minimap ring, creeps at 60%, lane towers shoot creeps first and punish a hero who hits their hero, 80 gold tower purse.
-- Tests at last run: Sim (plain .NET) 294 passed, 4 ignored.
+- Tests at last run: Sim (plain .NET) 296 passed, 3 ignored.
 
 ## Bot matches, measured without a cap (end ticks; winner in the test output)
 | Case | One lane | Three lanes |
@@ -20,19 +20,17 @@ Updated 2026-12-13. Branch: `feature/lane-towers` (lane towers plus the merged h
 | Bot vs bot, seed 1 / 2 / 3 | 20995 / no winner by 60000 / 58904 | 22338 / 16989 / 21489 |
 | Same order, order 0 / 1 / 2 | none by 60000 (all three) | 20598 / 15239 / 16318 |
 
-One tuning pass on the lane towers (hp 5000/7000 to 3000/4500, damage 40 to 30) fixed some and broke vs bot seed 1 (20995 to 36764), so it was reverted; the defs are unchanged. On the one-lane map vs idle orders 1 and 2, vs bot seeds 2 and 3, and all three mirrors are ignored tests with their numbers. Three-lane order 0 mirror is still ignored (see below).
+One tuning pass on the lane towers (hp 5000/7000 to 3000/4500, damage 40 to 30) fixed some and broke vs bot seed 1 (20995 to 36764), so it was reverted; the defs are unchanged. On the one-lane map vs idle orders 1 and 2, vs bot seeds 2 and 3, and the three one-lane mirrors are ignored tests with their numbers. The three-lane mirrors (orders 0, 1, 2) all finish and run live.
 
 ## Known problems
-- One-lane bot matches run long or stall (table above); three bot tests are ignored with their numbers. Not retuned: the bot does not play the hero or the towers on purpose yet.
+- One-lane bot matches run long or stall (table above); three bot tests are ignored with their numbers (the one-lane vs-idle slow orders, vs-bot slow seeds and mirrors). Not retuned: the bot does not play the hero or the towers on purpose yet.
 - A retreating hero at home never fights back (a fight-back variant stalled bot matches).
-- A Steady or Careful hero walks into the range of an unguarded enemy tower and takes fire (a hold-outside-range variant stalled a mirror match).
+- A Steady or Careful hero walks into the range of an unguarded enemy tower and takes fire (a hold-outside-range variant stalled a mirror match). Parked (I2): the same hero can also stand beside a building that blocks its way under an unguarded enemy tower and attack nothing.
 - Barracks are not in the tower order yet (they do not exist).
 - Whether a human match lasts 20–30 minutes is still unproven.
 - Open from the reviews: the bot builds a Marketplace but never trades; the vacuous "nothing placed" check in
   MinimapTest.AClickOnTheMinimapPlacesNothing; screenshots defend-alert.jpg and one-lane-map.jpg show the old
   build bar and board hint.
-- Ignored bot test attribution: the three-lane order 0 mirror with autoEnlistMinWorkers = 1000 ends at tick 18807,
-  as before automatic enlisting, so automatic enlisting alone makes it stall.
 
 ## Designed, not built (docs/superpowers/specs/, dated 2026-12-13)
 - `hero-and-walls-design.md` — walls and gates (the AI hero, dials and lane towers are built; the shop and gear are not).
