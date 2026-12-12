@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
         public int GrowthProgress, StarveProgress;
         /// <summary>Food eaten but not yet taken off the stock, in 1/600 of a milli-unit, so no meal is lost to rounding.</summary>
         public int FoodRemainder;
-        /// <summary>0..Points.Length-1 is a capture point; Points.Length is the enemy town.</summary>
+        /// <summary>0..Points.Length-1 is a capture point; Points.Length is the enemy town; Points.Length+1 home. See <see cref="Targets"/>.</summary>
         public int TargetId;
         /// <summary>Length rows x cols; unit def index, or -1 when empty.</summary>
         public int[] BoardSlots;
@@ -47,6 +47,10 @@ namespace AgeOfVillages.Sim
         public int[] SlotUnitId;
         public int WaveCountdown;
         public bool Resigned;
+        /// <summary>Per unit def: the tokens the town owned when automatic enlisting last looked.</summary>
+        public int[] TokensSeen;
+        /// <summary>Per unit def: newly gained tokens still waiting to join the board (too few workers to spare).</summary>
+        public int[] HeldBack;
     }
 
     public sealed class Building

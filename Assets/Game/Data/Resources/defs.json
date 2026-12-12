@@ -22,7 +22,8 @@
     "marketLot": 100,
     "marketSellGold": 25,
     "marketBuyGold": 60,
-    "marketCooldownTicks": 100
+    "marketCooldownTicks": 100,
+    "autoEnlistMinWorkers": 6
   },
   "buildings": [
     {
@@ -519,6 +520,7 @@
       "costFood": 4,
       "costGold": 6,
       "targeting": "Nearest",
+      "preferredRow": "Front",
       "traits": [
         "lawman"
       ]
@@ -535,6 +537,7 @@
       "costFood": 3,
       "costGold": 12,
       "targeting": "Nearest",
+      "preferredRow": "Back",
       "traits": [
         "lawman",
         "sharpshooter"
@@ -552,6 +555,7 @@
       "costFood": 5,
       "costGold": 12,
       "targeting": "BackLine",
+      "preferredRow": "Front",
       "traits": [
         "maverick"
       ]
@@ -568,6 +572,7 @@
       "costFood": 3,
       "costGold": 21,
       "targeting": "Nearest",
+      "preferredRow": "Back",
       "traits": [
         "sharpshooter",
         "maverick"

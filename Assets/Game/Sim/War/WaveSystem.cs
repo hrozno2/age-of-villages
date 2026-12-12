@@ -12,6 +12,7 @@ namespace AgeOfVillages.Sim
         {
             for (int p = 0; p < s.Players.Length; p++)
             {
+                Board.AutoEnlist(s, d, p);
                 Board.Refresh(s, d, p);
                 var player = s.Players[p];
                 player.WaveCountdown--;

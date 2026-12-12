@@ -162,6 +162,8 @@ namespace AgeOfVillages.Sim
                     SlotActive = new bool[slots],
                     SlotUnitId = new int[slots],
                     WaveCountdown = r.waveIntervalTicks,
+                    TokensSeen = new int[defs.units == null ? 0 : defs.units.Count],
+                    HeldBack = new int[defs.units == null ? 0 : defs.units.Count],
                 };
 
                 var b = new Building
@@ -232,6 +234,8 @@ namespace AgeOfVillages.Sim
                 }
                 h.Add(p.WaveCountdown);
                 h.Add(p.Resigned);
+                h.Add(p.TokensSeen.Length);
+                for (int i = 0; i < p.TokensSeen.Length; i++) { h.Add(p.TokensSeen[i]); h.Add(p.HeldBack[i]); }
             }
 
             h.Add(s.Buildings.Count);

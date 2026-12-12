@@ -61,6 +61,13 @@ the attacker is. Pick a point or the enemy town again to send the army back out.
 
 ![An enemy raid in the zone: the TOWN UNDER ATTACK banner, the Defend button chosen and the ring round the town hall](docs/screenshots/defend-alert.jpg)
 
+**Recruits join by themselves.** Each military building gives three tokens, and new ones go onto the formation board
+automatically, once: Deputies and Riders fill the front row first, Gunslingers and Sparkers the back, overflowing into
+the middle row and then the other one, left to right. Open the board (`Tab`) to rearrange them; a slot you clear stays
+clear. A recruit joins only while at least six people would still be working afterwards
+(`autoEnlistMinWorkers` in `defs.json`); until then the board says how many recruits are waiting, and you can still
+place them by hand.
+
 **Workers.** A finished building takes as many free people as it needs. Select it to see its staffing as pips
 ("2 / 3") and change it with `−` and `+`: take people off a building you do not need and put them where you do,
 say on a half-staffed gold mine. The card says what a producer makes now, at full staffing, and with each bonus

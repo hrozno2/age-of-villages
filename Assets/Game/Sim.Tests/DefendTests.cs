@@ -88,15 +88,14 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = NewMatch();
             var o = TestWorld.Spot(m, 0, Terrain.Grass);
-            TestWorld.CompleteBuilding(m, 0, "sheriff", o.X, o.Y);
             m.State.Players[0].Population = 20; // direct test write: people to recruit
+            TestWorld.CompleteBuilding(m, 0, "sheriff", o.X, o.Y); // its three deputies join the board by themselves
             TestWorld.Give(m, 0, 500, 0, 500);
             Defend(m, 0);
-            m.Enqueue(new SetBoardSlot { Player = 0, Slot = 0, UnitDef = DefIndex.Unit(m.Defs, "deputy") });
-            m.State.Players[0].WaveCountdown = 1; // direct test write: the wave is due now
+            m.State.Players[0].WaveCountdown = 2; // direct test write: the wave is due now
             TestWorld.Run(m, 400);
-            Assert.AreEqual(1, m.State.Units.Count);
-            Assert.LessOrEqual(TilesFromHall(m, 0, m.State.Units[0].Pos), 6);
+            Assert.AreEqual(3, m.State.Units.Count);
+            foreach (var u in m.State.Units) Assert.LessOrEqual(TilesFromHall(m, 0, u.Pos), 6, "unit " + u.Id + " is home");
         }
 
         [Test]

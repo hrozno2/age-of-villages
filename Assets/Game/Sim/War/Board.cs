@@ -42,6 +42,56 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
+        /// Automatic enlisting. Tokens the town gains since it last looked (TokensSeen) wait in HeldBack; each waiting
+        /// token goes onto the board once, in the first empty slot of the unit's preferred row, then the middle row,
+        /// then the other, left to right, as long as Population - Enlisted - 1 stays at least autoEnlistMinWorkers.
+        /// Tokens lost, or placed by the player meanwhile, stop waiting (HeldBack never exceeds the spare tokens), and
+        /// with no empty slot left nothing waits. So a slot the player clears is never refilled with the same token.
+        /// </summary>
+        public static void AutoEnlist(MatchState s, GameDefs d, int player)
+        {
+            var p = s.Players[player];
+            int unitCount = d.units == null ? 0 : d.units.Count;
+            int workers = p.Population - p.Enlisted;
+            for (int u = 0; u < unitCount; u++)
+            {
+                int owned = TokensOwned(s, d, player, u);
+                if (owned > p.TokensSeen[u]) p.HeldBack[u] += owned - p.TokensSeen[u];
+                p.TokensSeen[u] = owned;
+                int spare = owned - TokensPlaced(p, u);
+                if (p.HeldBack[u] > spare) p.HeldBack[u] = spare > 0 ? spare : 0;
+
+                while (p.HeldBack[u] > 0 && workers - 1 >= d.rules.autoEnlistMinWorkers)
+                {
+                    int slot = EmptySlot(d, p, d.units[u].preferredRow);
+                    if (slot < 0) { p.HeldBack[u] = 0; break; }
+                    p.BoardSlots[slot] = u;
+                    p.HeldBack[u]--;
+                    workers--;
+                }
+            }
+        }
+
+        // The first empty slot, left to right, in the preferred row, then the middle row, then the other; -1 if none.
+        static int EmptySlot(GameDefs d, PlayerState p, string preferredRow)
+        {
+            int rows = d.rules.boardRows, cols = d.rules.boardCols;
+            int first = preferredRow == "Back" ? rows - 1 : preferredRow == "Middle" ? rows / 2 : 0;
+            int last = rows - 1 - first;
+            for (int k = 0; k < 3; k++)
+            {
+                int row = k == 0 ? first : k == 1 ? rows / 2 : last;
+                if (k > 0 && (row == first || (k == 2 && row == rows / 2))) continue;
+                for (int c = 0; c < cols; c++)
+                    if (p.BoardSlots[row * cols + c] == -1) return row * cols + c;
+            }
+            // Boards with more than three rows: any empty slot, front to back.
+            for (int i = 0; i < p.BoardSlots.Length; i++)
+                if (p.BoardSlots[i] == -1) return i;
+            return -1;
+        }
+
+        /// <summary>
         /// Brings the board in line with the town: clears tokens the player no longer owns (highest slot first), then
         /// recomputes from scratch which filled slots are active. A soldier on the field holds its person whatever its
         /// slot shows now (cleared, or holding a moved token), so it stays enlisted until it dies. A filled slot with no

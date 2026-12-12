@@ -60,6 +60,7 @@ namespace AgeOfVillages.View
         int shownTick = -1, shownInactive = -1, shownCostKey = -1;
         bool everOwnedTokens;
         float hintUntil;
+        int shownWaiting = -1;
 
         // The pointer press in progress on a token: what it would pick up, where it started, and whether it became a drag.
         VisualElement pressed;
@@ -102,8 +103,8 @@ namespace AgeOfVillages.View
             header.Add(title); header.Add(key);
             panel.Add(header);
 
-            hint = new Label("Your town can train soldiers. Drag a recruit from the tray onto a slot: each filled slot "
-                + "enlists one person and fights in every wave.") { pickingMode = PickingMode.Ignore };
+            hint = new Label("Your town can train soldiers. New recruits join the board by themselves; drag them to "
+                + "rearrange. Each filled slot enlists one person and fights in every wave.") { pickingMode = PickingMode.Ignore };
             hint.AddToClassList("board__hint");
             hint.AddToClassList("hidden");
             panel.Add(hint);
@@ -148,7 +149,7 @@ namespace AgeOfVillages.View
             shownUnit = Filled(n, int.MinValue); shownState = Filled(n, -1); shownHp = Filled(n, -1);
             shownPlaced = Filled(d.units.Count, -1); shownOwned = Filled(d.units.Count, -1);
             shownTrait = Filled(d.traits.Count, -1);
-            shownTick = shownInactive = shownCostKey = -1;
+            shownTick = shownInactive = shownCostKey = shownWaiting = -1;
             everOwnedTokens = false;
             hintUntil = 0f;
             HeldUnit = HeldFrom = -1;
@@ -661,12 +662,20 @@ namespace AgeOfVillages.View
                     + (state == 1 ? ": no recruit, too few people" : state == 2 ? ": fields in the next wave" : ": on the field");
                 shownUnit[i] = unit; shownState[i] = state; shownHp[i] = hp;
             }
-            if (inactive != shownInactive)
+            int waiting = 0;
+            for (int u = 0; u < p.HeldBack.Length; u++) waiting += p.HeldBack[u];
+            if (inactive != shownInactive || waiting != shownWaiting)
             {
-                note.EnableInClassList("hidden", inactive == 0);
-                note.text = inactive == 1 ? "1 slot has no recruit: your town has too few people."
+                note.EnableInClassList("hidden", inactive == 0 && waiting == 0);
+                string text = inactive == 0 ? ""
+                    : inactive == 1 ? "1 slot has no recruit: your town has too few people."
                     : inactive + " slots have no recruit: your town has too few people.";
+                if (waiting > 0)
+                    text = (waiting == 1 ? "1 recruit waiting" : waiting + " recruits waiting") + " \u2014 not enough workers"
+                        + (text.Length > 0 ? "\n" + text : "");
+                note.text = text;
                 shownInactive = inactive;
+                shownWaiting = waiting;
             }
         }
 

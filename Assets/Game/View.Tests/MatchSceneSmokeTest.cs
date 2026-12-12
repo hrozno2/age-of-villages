@@ -119,7 +119,7 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
             }
             Assert.Greater(Board.TokensOwned(m.State, m.Defs, 0, deputy), 0, "the Sheriff's Office was finished");
-            yield return null;
+            yield return ClearBoard(runner);
             Assert.IsTrue(board.Open, "the board opens the first time the town can train units");
 
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
@@ -173,6 +173,7 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
             }
             Assert.GreaterOrEqual(Board.TokensOwned(m.State, m.Defs, 0, deputy), 2);
+            yield return ClearBoard(runner);
 
             board.Pick(deputy, -1); board.DropOn(0);
             board.Pick(deputy, -1); board.DropOn(1);
@@ -189,6 +190,17 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Recruits may have joined the board by themselves (automatic enlisting); the board tests start from an empty
+        // one. A cleared slot is never refilled.
+        static IEnumerator ClearBoard(MatchRunner runner)
+        {
+            var slots = runner.Match.State.Players[runner.HumanPlayer].BoardSlots;
+            for (int i = 0; i < slots.Length; i++)
+                if (slots[i] != -1) runner.Enqueue(new SetBoardSlot { Player = runner.HumanPlayer, Slot = i, UnitDef = -1 });
+            yield return new WaitForSeconds(0.3f);
+            for (int i = 0; i < slots.Length; i++) Assert.AreEqual(-1, slots[i], "slot " + i + " cleared");
+        }
+
         // A town with no farm runs out of food: the HUD says it is starving, that its farms feed nobody while it has
         // homes, and that the next wave cannot be paid for lack of food (gold is still in stock).
         [UnityTest]
@@ -199,6 +211,9 @@ namespace AgeOfVillages.View.Tests
             var m = runner.Match;
             int sheriff = DefIndex.Building(m.Defs, "sheriff");
             int deputy = DefIndex.Unit(m.Defs, "deputy");
+            // Direct test write on this match's own defs: no recruit joins by itself, so none is fielded while the
+            // town still has food and the slot below is the only one.
+            m.Defs.rules.autoEnlistMinWorkers = 1000;
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = sheriff, Origin = FindValidSpot(m, 0, sheriff) });
             var p = m.State.Players[0];
             for (int i = 0; i < 100 && p.Food >= 1000; i++)

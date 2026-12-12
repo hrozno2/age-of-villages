@@ -11,6 +11,7 @@ namespace AgeOfVillages.Sim
         static readonly string[] Stats = { "Output", "Growth", "UnitDamage", "TowerDamage" };
         static readonly string[] Sources = { "AdjacentBuilding", "BuildingInRadius", "TerrainInRadius", "Powered" };
         static readonly string[] Targetings = { "Nearest", "BackLine" };
+        static readonly string[] Rows = { "Front", "Middle", "Back" };
         static readonly string[] TraitStats = { "Hp", "Damage", "AttackSpeed" };
         static readonly string[] Produced = { "Food", "Wood", "Gold" };
 
@@ -74,6 +75,8 @@ namespace AgeOfVillages.Sim
                 if (IsDuplicate(units, i, x => x.id)) errors.Add("duplicate unit id '" + u.id + "'");
                 if (Array.IndexOf(Targetings, u.targeting) < 0)
                     errors.Add("unit '" + u.id + "' has unknown targeting '" + u.targeting + "'");
+                if (Array.IndexOf(Rows, u.preferredRow) < 0)
+                    errors.Add("unit '" + u.id + "' has unknown preferredRow '" + u.preferredRow + "'");
                 if (u.traits == null) continue;
                 for (int t = 0; t < u.traits.Count; t++)
                     if (Trait(defs, u.traits[t]) < 0)
@@ -111,6 +114,8 @@ namespace AgeOfVillages.Sim
             AtLeastOne(r.marketSellGold, "marketSellGold", errors);
             AtLeastOne(r.marketBuyGold, "marketBuyGold", errors);
             AtLeastOne(r.marketCooldownTicks, "marketCooldownTicks", errors);
+            if (r.autoEnlistMinWorkers < 0)
+                errors.Add("rule autoEnlistMinWorkers is " + r.autoEnlistMinWorkers + "; it must be at least 0");
         }
 
         static void AtLeastOne(int value, string rule, List<string> errors)

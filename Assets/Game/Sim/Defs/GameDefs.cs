@@ -25,6 +25,9 @@ namespace AgeOfVillages.Sim
         /// <summary>A marketplace trade: marketLot wood or food for marketSellGold gold, or marketBuyGold gold for
         /// marketLot wood or food; then the market waits marketCooldownTicks.</summary>
         public int marketLot, marketSellGold, marketBuyGold, marketCooldownTicks;
+        /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
+        /// still be working afterwards.</summary>
+        public int autoEnlistMinWorkers;
     }
 
     [Serializable]
@@ -53,13 +56,14 @@ namespace AgeOfVillages.Sim
         public int radius, percentEach, maxPercent;
     }
 
-    /// <summary>targeting: Nearest or BackLine.</summary>
+    /// <summary>targeting: Nearest or BackLine. preferredRow: Front, Middle or Back, the board row its newly gained
+    /// tokens fill first.</summary>
     [Serializable]
     public class UnitDef
     {
         public string id, name;
         public int hp, damage, range, cooldownTicks, speed, splashRadius, costFood, costGold;
-        public string targeting;
+        public string targeting, preferredRow;
         public List<string> traits;
     }
 
