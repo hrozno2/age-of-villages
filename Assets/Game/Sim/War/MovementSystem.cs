@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim
         {
             u.Blocker = 0;
             if (u.Hp <= 0) return;
-            var def = d.units[u.Def];
+            var def = UnitStats.Of(s, d, u);
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s);

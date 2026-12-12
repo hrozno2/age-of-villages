@@ -94,12 +94,12 @@ namespace AgeOfVillages.View
                 var at = WorldSpace.FromMilli(u.Pos);
                 if (!views.TryGetValue(u.Id, out var view))
                 {
-                    view = Create(u, d.units[u.Def].id, at);
+                    view = Create(u, UnitStats.Of(s, d, u).id, at);
                     views.Add(u.Id, view);
                 }
                 view.Step(at);
                 seenAt[u.Id] = stamp;
-                if (u.Cooldown > view.LastCooldown) Attack(u, d.units[u.Def], view);
+                if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
             }
 

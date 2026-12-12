@@ -87,6 +87,16 @@ namespace AgeOfVillages.Sim
                         errors.Add("unit '" + u.id + "' has unknown trait '" + u.traits[t] + "'");
             }
 
+            var heroes = defs.heroes ?? new List<HeroDef>();
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                var h = heroes[i];
+                if (IsDuplicate(heroes, i, x => x.id)) errors.Add("duplicate hero id '" + h.id + "'");
+                if (h.unit == null) { errors.Add("hero '" + h.id + "' has no unit"); continue; }
+                if (Array.IndexOf(Targetings, h.unit.targeting) < 0)
+                    errors.Add("hero '" + h.id + "' has unknown targeting '" + h.unit.targeting + "'");
+            }
+
             for (int i = 0; i < traits.Count; i++)
             {
                 var t = traits[i];
@@ -118,8 +128,27 @@ namespace AgeOfVillages.Sim
             AtLeastOne(r.marketSellGold, "marketSellGold", errors);
             AtLeastOne(r.marketBuyGold, "marketBuyGold", errors);
             AtLeastOne(r.marketCooldownTicks, "marketCooldownTicks", errors);
+            AtLeastOne(r.creepPercent, "creepPercent", errors);
+            ValidateHeroRules(r, errors);
             if (r.autoEnlistMinWorkers < 0)
                 errors.Add("rule autoEnlistMinWorkers is " + r.autoEnlistMinWorkers + "; it must be at least 0");
+        }
+
+        // The level curve must start at 0 and rise strictly; there is one retreat percent per stance.
+        static void ValidateHeroRules(RulesDef r, List<string> errors)
+        {
+            var xp = r.heroLevelXp;
+            if (xp == null || xp.Count == 0 || xp[0] != 0)
+                errors.Add("rule heroLevelXp must start with 0");
+            else
+                for (int i = 1; i < xp.Count; i++)
+                    if (xp[i] <= xp[i - 1]) { errors.Add("rule heroLevelXp must rise strictly (entry " + i + ")"); break; }
+            var retreat = r.heroRetreatPercent;
+            if (retreat == null || retreat.Count != 3)
+                errors.Add("rule heroRetreatPercent needs exactly 3 values");
+            else
+                for (int i = 0; i < 3; i++)
+                    if (retreat[i] < 0 || retreat[i] > 100) { errors.Add("rule heroRetreatPercent values must be 0..100"); break; }
         }
 
         static void AtLeastOne(int value, string rule, List<string> errors)

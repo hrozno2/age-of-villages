@@ -322,6 +322,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void HallAtZeroEndsMatch()
         {
             var m = TestWorld.NewMatch();
+            TestWorld.NoHeroes(m); // the enemy hero would draw the deputy's hit
             var hall = Hall(m, 1);
             hall.Hp = 1; // direct test write: one hit from falling
             var u = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(80, 82)); // dirt just west of the hall

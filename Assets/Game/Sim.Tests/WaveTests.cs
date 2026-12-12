@@ -14,8 +14,11 @@ namespace AgeOfVillages.Sim.Tests
         static Match NewMatchWith(System.Action<GameDefs> tweak)
         {
             var defs = TestWorld.LoadDefs();
+            defs.rules.creepPercent = 100; // these tests are about traits and modifiers on the def's own numbers
             if (tweak != null) tweak(defs);
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            TestWorld.NoHeroes(m);
+            return m;
         }
 
         // Direct test write: a finished building for the player on free ground, found fresh each call.
@@ -49,6 +52,26 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         static TilePos TileOf(Unit u) { return new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile); }
+
+        [Test] public void CreepsFieldAtCreepPercent()
+        {
+            var full = ThreeDeputies();
+            TestWorld.Run(full, Wave);
+            var scaled = ThreeDeputies(d => d.rules.creepPercent = 60);
+            TestWorld.Run(scaled, Wave);
+            var before = UnitsOf(full, 0);
+            var after = UnitsOf(scaled, 0);
+            Assert.AreEqual(3, before.Count);
+            Assert.AreEqual(3, after.Count);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(before[i].MaxHp * 60 / 100, after[i].MaxHp);
+                Assert.AreEqual(after[i].MaxHp, after[i].Hp);
+                Assert.AreEqual(before[i].Damage * 60 / 100, after[i].Damage);
+            }
+            var shipped = TestWorld.NewMatch();
+            Assert.AreEqual(60, shipped.Defs.rules.creepPercent);
+        }
 
         [Test] public void WaveSpawnsOneUnitPerActiveSlot()
         {

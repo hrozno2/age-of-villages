@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim
             var u = s.Units[index];
             if (u.Hp <= 0) return;
             if (u.Cooldown > 0) u.Cooldown--;
-            var def = d.units[u.Def];
+            var def = UnitStats.Of(s, d, u);
             long reach = (long)def.range + d.rules.aggroExtraRange;
             // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
             bool defending = s.Players[u.Owner].TargetId == Targets.Home(s);
@@ -85,7 +85,7 @@ namespace AgeOfVillages.Sim
                 if (e.Owner == u.Owner || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
-                int range = backLine ? d.units[e.Def].range : 0;
+                int range = backLine ? UnitStats.Of(s, d, e).range : 0;
                 if (best >= 0)
                 {
                     var b = s.Units[best];

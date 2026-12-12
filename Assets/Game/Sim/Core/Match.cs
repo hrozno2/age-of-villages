@@ -156,6 +156,7 @@ namespace AgeOfVillages.Sim
                 Units = new List<Unit>(),
                 Points = new CapturePoint[map.Points.Length],
                 Builders = new Builder[PlayerCount],
+                Heroes = new HeroState[PlayerCount],
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -211,6 +212,35 @@ namespace AgeOfVillages.Sim
                     Pos = Geo.TileCenter(BuilderStart(s, map.TownHalls[p], hall)),
                     Queue = new List<BuildOrder>(),
                 };
+
+            // Each town's hero stands on the builder's start tile; with no hero def there is none.
+            bool heroes = defs.heroes != null && defs.heroes.Count > 0;
+            for (int p = 0; p < PlayerCount; p++)
+            {
+                s.Heroes[p] = new HeroState
+                {
+                    Owner = p,
+                    Goal = s.Points.Length,
+                    Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
+                };
+                if (!heroes) continue;
+                var def = defs.heroes[0].unit;
+                var hero = new Unit
+                {
+                    Id = s.NextEntityId++,
+                    Owner = p,
+                    Def = -1,
+                    Slot = -1,
+                    IsHero = true,
+                    Pos = s.Builders[p].Pos,
+                    Hp = def.hp,
+                    MaxHp = def.hp,
+                    Damage = def.damage,
+                    CooldownTicks = def.cooldownTicks > 1 ? def.cooldownTicks : 1,
+                };
+                s.Units.Add(hero);
+                s.Heroes[p].UnitId = hero.Id;
+            }
             return s;
         }
 
@@ -263,6 +293,15 @@ namespace AgeOfVillages.Sim
                 h.Add(p.WorkersSetByHand); h.Add(p.WorkersSeen);
             }
 
+            h.Add(s.Heroes.Length);
+            foreach (var e in s.Heroes)
+            {
+                h.Add(e.Owner); h.Add(e.Def); h.Add(e.UnitId); h.Add(e.Level); h.Add(e.Xp);
+                h.Add(e.Purse); h.Add(e.PurseRemainder); h.Add(e.RespawnTicks); h.Add(e.RegenRemainder);
+                h.Add(e.SaloonCooldown); h.Add(e.AggroTicks); h.Add(e.Goal);
+                h.Add((int)e.Mode); h.Add((int)e.Stance); h.Add((int)e.Focus);
+            }
+
             h.Add(s.Buildings.Count);
             foreach (var b in s.Buildings)
             {
@@ -278,7 +317,7 @@ namespace AgeOfVillages.Sim
                 h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
-                h.Add(u.TargetEntityId); h.Add(u.Blocker);
+                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero);
             }
 
             h.Add(s.Points.Length);

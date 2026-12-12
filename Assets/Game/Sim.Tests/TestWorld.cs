@@ -19,6 +19,16 @@ namespace AgeOfVillages.Sim.Tests
             return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed }, LoadDefs());
         }
 
+        /// <summary>
+        /// Test-only: removes both heroes, for tests about units, waves or buildings that would otherwise meet a hero
+        /// marching in from the other town. Their HeroState stays as it is.
+        /// </summary>
+        public static void NoHeroes(Match m)
+        {
+            m.State.Units.RemoveAll(u => u.IsHero);
+            foreach (var h in m.State.Heroes) { h.UnitId = 0; h.Mode = HeroMode.Dead; }
+        }
+
         public static void Run(Match m, int ticks)
         {
             for (int i = 0; i < ticks; i++) m.Tick();
