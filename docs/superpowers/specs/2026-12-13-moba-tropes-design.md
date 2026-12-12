@@ -380,3 +380,60 @@ once. This replaces "one hero per town" everywhere above; the one-hero rules app
 Build order change: the hero core is still proven with one hero on the one-lane map; then the roster of
 five and team behaviour (lanes, rotations, team fights); then the roster strip, serving order and team
 calls; then chemistry and the squabbling chat.
+
+## 13. The home base stays the centre of the game (owner, 2026-12-13)
+
+With heroes, shop and lanes added, the base must remain a big design problem in its own right: where things
+go matters for the economy, for defence and for the heroes. The existing synergy engine (data-driven
+modifiers: adjacency, radius, terrain, power; shown as a preview while placing) is kept and widened.
+
+### Layout synergies (all in defs.json, all shown in the placement preview)
+
+- **Economy (existing, kept):** windmill beside farms; sawmill near forest; houses near a saloon; houses
+  dislike industry; power boosts producers.
+- **Economy (new):** well beside farms and irrigation; marketplace near houses trades faster; storage
+  sheds beside producers raise their stock cap; a road tile network makes workers and the builder faster
+  and extends "adjacent" by one tile along the road.
+- **Hero Shop:** stations work faster next to their matching building — gunsmith by the Blacksmith, tailor
+  by the Stable/ranch, tinkerer by a powered Tesla Workshop; a storage shed beside the shop adds shelf
+  slots; a saloon within reach raises goodwill gained per sale.
+- **Heroes at home:** fountain strength grows with houses and wells around the plaza; a Training yard by
+  the barracks shortens respawn; a Lookout by a gate warns earlier.
+- **Defence:** towers joined to a wall line gain range ("firing step"); a Stockade strengthens every wall
+  segment connected to it; a gate between two towers closes faster; a Tesla coil chains through wet ground
+  (troughs, irrigation) for extra targets; a Carpenter's yard repairs faster the closer it is; ammunition
+  reaches towers faster along roads; barbed wire in front of a wall multiplies thorns damage.
+- **Negative synergies / risks:** industry and military next to houses slow growth; a generator or powder
+  store explodes when destroyed and hurts neighbours; clustered buildings share mortar and dynamite splash;
+  everything outside the walls (claims) produces more but is exposed.
+
+### Districts
+
+When enough buildings of one family sit together they form a **district** with a named bonus and a visible
+ground tint: Farm quarter, Mining camp, Main Street (houses, saloon, market), Barracks row, Workshop yard
+(Hero Shop, Blacksmith, Tesla Workshop). District bonuses are larger than pairwise ones, which rewards
+planning zones rather than sprinkling.
+
+### Protection layers
+
+The base has rings the attacker must work through, and the player decides how thick each is and on which of
+the three approaches: outer claims → wire and traps → wall line with gates and towers → inner yard (shop,
+barracks, fountain) → hall with its shield. Buildings can be marked **Protect first**, which is where
+militia, the bell and carpenters go first. The zone is tight enough that not everything fits behind walls:
+economy outside is richer but raided; economy inside is safe but crowds out defences.
+
+### What makes layouts differ from match to match
+
+The hero draw (which stations and items matter), the enemy team (anti-hero towers versus anti-wave), the
+doctrine chosen, the seed's placement of veins, soil and forest in the zone, and which lane the enemy
+pressures. The end-of-match ledger includes a base report: damage absorbed per structure, synergy and
+district bonuses earned, what the enemy heroes died to.
+
+### Readability
+
+A layout overlay (hold a key): synergy links drawn between buildings, district tints, tower ranges, wall
+integrity, weakest approach highlighted. The existing green/red ghost and bonus labels extend to all of
+the above.
+
+Built incrementally: each new building arrives with its synergy rows; districts, roads, the overlay and
+"Protect first" come with the base-defence rounds.
