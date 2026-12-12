@@ -55,8 +55,17 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = NewMatchWithoutConsumption();
             var farm = Farm(m);
+            // Enlisted is derived from the board every tick: two sheriffs give six deputy tokens, enlisting all six.
+            for (int i = 0; i < 2; i++)
+            {
+                var o = TestWorld.Spot(m, 0, Terrain.Grass);
+                TestWorld.CompleteBuilding(m, 0, "sheriff", o.X, o.Y);
+            }
+            for (int slot = 0; slot < 6; slot++)
+                m.Enqueue(new SetBoardSlot { Player = 0, Slot = slot, UnitDef = DefIndex.Unit(m.Defs, "deputy") });
             m.State.Players[0].Population = 6;
-            m.State.Players[0].Enlisted = 6;
+            m.Tick(); // the board fills during this tick, after the economy has already staffed the farm once
+            Assert.AreEqual(6, m.State.Players[0].Enlisted);
             int before = m.State.Players[0].Food;
             TestWorld.Run(m, 10);
             Assert.AreEqual(0, farm.Workers);

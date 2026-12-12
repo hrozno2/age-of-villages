@@ -1,9 +1,158 @@
+using System.Collections.Generic;
+
 namespace AgeOfVillages.Sim
 {
+    /// <summary>
+    /// Every waveIntervalTicks each town fields its board: one unit per active slot whose unit is dead or absent,
+    /// paid for in food and gold. A standing army: a slot never has more than one living unit.
+    /// </summary>
     public static class WaveSystem
     {
         public static void Step(MatchState s, GameDefs d)
         {
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                Board.Refresh(s, d, p);
+                var player = s.Players[p];
+                player.WaveCountdown--;
+                if (player.WaveCountdown > 0) continue;
+                player.WaveCountdown = d.rules.waveIntervalTicks;
+                SpawnWave(s, d, p);
+            }
+        }
+
+        /// <summary>
+        /// The tile a slot's unit is meant to appear on, before any building in the way is accounted for. The back
+        /// row stands just outside the hall's edge (or corner) that faces the map centre, each row in front of it one
+        /// tile further out, so the front row is nearest the enemy; columns run sideways along that edge.
+        /// </summary>
+        public static TilePos SpawnTile(MatchState s, GameDefs d, int player, int slot)
+        {
+            var origin = s.Map.TownHalls[player];
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+
+            // Hall centre to map centre, in half-tiles so odd sizes stay exact.
+            long dx = s.Map.Width - (origin.X * 2L + hall.width);
+            long dy = s.Map.Height - (origin.Y * 2L + hall.height);
+            int fx = Facing(dx, dy), fy = Facing(dy, dx);
+            if (fx == 0 && fy == 0) fy = 1; // a hall at the exact centre faces +Y
+
+            int ax = fx > 0 ? origin.X + hall.width : fx < 0 ? origin.X - 1 : origin.X + hall.width / 2;
+            int ay = fy > 0 ? origin.Y + hall.height : fy < 0 ? origin.Y - 1 : origin.Y + hall.height / 2;
+            int sx = -fy, sy = fx; // sideways: the facing turned a quarter
+
+            int depth = d.rules.boardRows - 1 - Board.Row(d, slot);
+            int offset = Board.Col(d, slot) - d.rules.boardCols / 2;
+            return new TilePos(ax + fx * depth + sx * offset, ay + fy * depth + sy * offset);
+        }
+
+        // -1, 0 or 1 along one axis; 0 when this axis is less than half the other, so facings snap to 8 directions.
+        static int Facing(long along, long across)
+        {
+            long a = along < 0 ? -along : along, b = across < 0 ? -across : across;
+            if (along == 0 || a * 2 < b) return 0;
+            return along > 0 ? 1 : -1;
+        }
+
+        static void SpawnWave(MatchState s, GameDefs d, int p)
+        {
+            var player = s.Players[p];
+            // Board traits are read once: the active set does not change during the wave.
+            int hpPercent = Board.TraitPercent(s, d, p, "Hp");
+            int damagePercent = Board.TraitPercent(s, d, p, "Damage");
+            int speedPercent = Board.TraitPercent(s, d, p, "AttackSpeed");
+            var claimed = new List<TilePos>();
+
+            for (int slot = 0; slot < player.BoardSlots.Length; slot++)
+            {
+                if (!player.SlotActive[slot] || IsAlive(s, player.SlotUnitId[slot])) continue;
+                int defIndex = player.BoardSlots[slot];
+                var def = d.units[defIndex];
+                if (player.Food < def.costFood * 1000 || player.Gold < def.costGold * 1000) continue;
+                player.Food -= def.costFood * 1000;
+                player.Gold -= def.costGold * 1000;
+
+                var tile = FreeTileNear(s, SpawnTile(s, d, p, slot), claimed);
+                claimed.Add(tile);
+
+                int maxHp = Scale(def.hp, 100 + hpPercent);
+                if (maxHp < 1) maxHp = 1;
+                int speed = 100 + speedPercent;
+                int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
+                var u = new Unit
+                {
+                    Id = s.NextEntityId++,
+                    Owner = p,
+                    Def = defIndex,
+                    Slot = slot,
+                    Pos = Geo.TileCenter(tile),
+                    Hp = maxHp,
+                    MaxHp = maxHp,
+                    Damage = Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)),
+                    CooldownTicks = cooldown > 1 ? cooldown : 1,
+                };
+                s.Units.Add(u);
+                player.SlotUnitId[slot] = u.Id;
+            }
+        }
+
+        // value * percent / 100, with a negative percent treated as 0.
+        static int Scale(int value, int percent)
+        {
+            return percent <= 0 ? 0 : (int)((long)value * percent / 100);
+        }
+
+        static bool IsAlive(MatchState s, int unitId)
+        {
+            if (unitId == 0) return false;
+            for (int i = 0; i < s.Units.Count; i++)
+                if (s.Units[i].Id == unitId) return s.Units[i].Hp > 0;
+            return false;
+        }
+
+        // UnitDamage synergy of the first complete building, in list order, of the player that unlocks this unit.
+        static int UnlockerDamagePercent(MatchState s, GameDefs d, int player, string unitId)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || !b.Complete) continue;
+                string unlocks = d.buildings[b.Def].unlocksUnit;
+                if (!string.IsNullOrEmpty(unlocks) && unlocks == unitId) return Modifiers.Percent(s, d, b, Stat.UnitDamage);
+            }
+            return 0;
+        }
+
+        // The walkable tile nearest the ideal one that no unit of this wave has taken; ties go to the first in
+        // row-major order within the smallest square ring. Rings widen until no farther ring can be nearer.
+        static TilePos FreeTileNear(MatchState s, TilePos ideal, List<TilePos> claimed)
+        {
+            var map = s.Map;
+            int maxRing = map.Width > map.Height ? map.Width : map.Height;
+            bool found = false;
+            var best = ideal;
+            long bestDist = long.MaxValue;
+            for (int r = 0; r <= maxRing; r++)
+            {
+                if (found && (long)r * r > bestDist) break;
+                for (int y = ideal.Y - r; y <= ideal.Y + r; y++)
+                    for (int x = ideal.X - r; x <= ideal.X + r; x++)
+                    {
+                        int ex = x - ideal.X, ey = y - ideal.Y;
+                        if ((ex < 0 ? -ex : ex) != r && (ey < 0 ? -ey : ey) != r) continue; // only the ring
+                        if (!Placement.Walkable(s, x, y) || Claimed(claimed, x, y)) continue;
+                        long dist = (long)ex * ex + (long)ey * ey;
+                        if (dist < bestDist) { bestDist = dist; best = new TilePos(x, y); found = true; }
+                    }
+            }
+            return best;
+        }
+
+        static bool Claimed(List<TilePos> claimed, int x, int y)
+        {
+            for (int i = 0; i < claimed.Count; i++)
+                if (claimed[i].X == x && claimed[i].Y == y) return true;
+            return false;
         }
     }
 }

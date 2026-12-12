@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    // Tests that run 450 or 900 ticks with units on the field need nothing to keep them parked: the enemy bot does
+    // not exist yet and MovementSystem does nothing yet, so spawned units stand where they appeared and never fight.
+    public class WaveTests
+    {
+        const int Wave = 450; // rules.waveIntervalTicks in the shipped defs
+
+        static Match NewMatchWith(System.Action<GameDefs> tweak)
+        {
+            var defs = TestWorld.LoadDefs();
+            if (tweak != null) tweak(defs);
+            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+        }
+
+        // Direct test write: a finished building for the player on free ground, found fresh each call.
+        static Building Military(Match m, string id, int player = 0)
+        {
+            var o = TestWorld.Spot(m, player, Terrain.Grass);
+            return TestWorld.CompleteBuilding(m, player, id, o.X, o.Y);
+        }
+
+        static int UnitDef(Match m, string id) { return DefIndex.Unit(m.Defs, id); }
+
+        static void SetSlot(Match m, int slot, string unit, int player = 0)
+        {
+            m.Enqueue(new SetBoardSlot { Player = player, Slot = slot, UnitDef = unit == null ? -1 : UnitDef(m, unit) });
+        }
+
+        // One sheriff and deputies in slots 0..2.
+        static Match ThreeDeputies(System.Action<GameDefs> tweak = null)
+        {
+            var m = NewMatchWith(tweak);
+            Military(m, "sheriff");
+            for (int i = 0; i < 3; i++) SetSlot(m, i, "deputy");
+            return m;
+        }
+
+        static List<Unit> UnitsOf(Match m, int player)
+        {
+            var list = new List<Unit>();
+            foreach (var u in m.State.Units) if (u.Owner == player) list.Add(u);
+            return list;
+        }
+
+        static TilePos TileOf(Unit u) { return new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile); }
+
+        [Test] public void WaveSpawnsOneUnitPerActiveSlot()
+        {
+            var m = ThreeDeputies();
+            TestWorld.Run(m, Wave - 1);
+            Assert.AreEqual(0, m.State.Units.Count, "not before the countdown runs out");
+            m.Tick();
+            var units = UnitsOf(m, 0);
+            Assert.AreEqual(3, units.Count);
+            Assert.AreEqual(3, m.State.Units.Count, "player 1 has an empty board");
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(i, units[i].Slot, "spawned in slot order");
+                Assert.AreEqual(UnitDef(m, "deputy"), units[i].Def);
+                Assert.AreEqual(units[i].MaxHp, units[i].Hp);
+                Assert.AreEqual(units[i].Id, m.State.Players[0].SlotUnitId[i]);
+            }
+            Assert.AreEqual(Wave, m.State.Players[0].WaveCountdown, "countdown resets");
+        }
+
+        [Test] public void InactiveSlotSpawnsNothing()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "sheriff");
+            Military(m, "sheriff");
+            for (int i = 0; i < 4; i++) SetSlot(m, i, "deputy");
+            m.State.Players[0].Population = 3; // slot 3 inactive; growth needs 600 ticks per person, so it stays 3
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(3, UnitsOf(m, 0).Count);
+            Assert.AreEqual(0, m.State.Players[0].SlotUnitId[3]);
+        }
+
+        [Test] public void SpawnCostsFoodAndGold()
+        {
+            var m = ThreeDeputies(d => d.rules.foodPerPersonPerMinute = 0); // nothing else moves food or gold
+            var p = m.State.Players[0];
+            int food0 = p.Food, gold0 = p.Gold;
+            TestWorld.Run(m, Wave - 1);
+            Assert.AreEqual(food0, p.Food, "flows are zeroed");
+            Assert.AreEqual(gold0, p.Gold, "flows are zeroed");
+            m.Tick();
+            Assert.AreEqual(12_000, food0 - p.Food); // 3 x 4 food
+            Assert.AreEqual(6_000, gold0 - p.Gold);  // 3 x 2 gold
+        }
+
+        [Test] public void CannotPaySlotStaysEmpty()
+        {
+            var m = ThreeDeputies(d => d.rules.foodPerPersonPerMinute = 0);
+            TestWorld.Give(m, 0, 200, 250, 0);
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(0, m.State.Units.Count);
+            Assert.AreEqual(200_000, m.State.Players[0].Food, "nothing is paid for a unit that is not spawned");
+            for (int i = 0; i < 3; i++) Assert.AreEqual(0, m.State.Players[0].SlotUnitId[i]);
+
+            TestWorld.Give(m, 0, 200, 250, 100); // gold arrives: the next wave fills the slots
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(3, UnitsOf(m, 0).Count);
+        }
+
+        [Test] public void LaterSlotIsStillTriedAfterOneCannotBePaid()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "range");
+            Military(m, "sheriff");
+            SetSlot(m, 0, "gunslinger"); // 4 gold
+            SetSlot(m, 1, "deputy");     // 2 gold
+            TestWorld.Give(m, 0, 200, 250, 3);
+            TestWorld.Run(m, Wave);
+            var units = UnitsOf(m, 0);
+            Assert.AreEqual(1, units.Count);
+            Assert.AreEqual(1, units[0].Slot);
+            Assert.AreEqual(UnitDef(m, "deputy"), units[0].Def);
+        }
+
+        [Test] public void LivingUnitIsNotDuplicated()
+        {
+            var m = ThreeDeputies();
+            TestWorld.Run(m, Wave);
+            var first = new List<int>();
+            foreach (var u in m.State.Units) first.Add(u.Id);
+            int gold = m.State.Players[0].Gold;
+
+            TestWorld.Run(m, Wave); // second wave, all three still alive
+            Assert.AreEqual(3, m.State.Units.Count);
+            for (int i = 0; i < 3; i++) Assert.AreEqual(first[i], m.State.Units[i].Id);
+            Assert.AreEqual(gold, m.State.Players[0].Gold, "a skipped slot costs nothing");
+        }
+
+        [Test] public void DeadUnitIsReplacedNextWave()
+        {
+            var m = ThreeDeputies();
+            TestWorld.Run(m, Wave);
+            var dead = m.State.Units[1];
+            dead.Hp = 0; // direct test write: killed
+            m.Tick();
+            Assert.AreEqual(2, m.State.Units.Count, "the dead unit is removed");
+            Assert.AreEqual(0, m.State.Players[0].SlotUnitId[dead.Slot]);
+
+            TestWorld.Run(m, Wave - 1); // to the next wave
+            Assert.AreEqual(3, m.State.Units.Count);
+            int replacement = m.State.Players[0].SlotUnitId[dead.Slot];
+            Assert.AreNotEqual(0, replacement);
+            Assert.AreNotEqual(dead.Id, replacement);
+        }
+
+        [Test] public void ClearingASlotKeepsItsUnit()
+        {
+            var m = ThreeDeputies();
+            TestWorld.Run(m, Wave);
+            SetSlot(m, 0, null);
+            m.Tick();
+            Assert.AreEqual(3, m.State.Units.Count);
+            Assert.AreEqual(2, m.State.Players[0].Enlisted);
+        }
+
+        [Test] public void NoBonusesGiveBaseStats()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "sheriff");
+            SetSlot(m, 0, "deputy");
+            TestWorld.Run(m, Wave);
+            var u = m.State.Units[0];
+            Assert.AreEqual(160, u.MaxHp);
+            Assert.AreEqual(160, u.Hp);
+            Assert.AreEqual(10, u.Damage);
+            Assert.AreEqual(10, u.CooldownTicks);
+        }
+
+        [Test] public void TraitAndSmithyBonusesApplyAtSpawn()
+        {
+            var m = NewMatchWith(null);
+            var sheriff = Military(m, "sheriff");
+            TestWorld.CompleteBuilding(m, 0, "smithy", sheriff.Origin.X + 2, sheriff.Origin.Y); // adjacent
+            SetSlot(m, 0, "deputy");
+            SetSlot(m, 1, "deputy"); // 2 lawmen: Hp +15
+            TestWorld.Run(m, Wave);
+            foreach (var u in m.State.Units)
+            {
+                Assert.AreEqual(160 * 115 / 100, u.MaxHp);
+                Assert.AreEqual(u.MaxHp, u.Hp);
+                Assert.AreEqual(10 * 120 / 100, u.Damage);
+                Assert.AreEqual(10, u.CooldownTicks, "no AttackSpeed trait");
+            }
+            Assert.AreEqual(2, m.State.Units.Count);
+        }
+
+        [Test] public void MaverickShortensCooldown()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "stable");
+            SetSlot(m, 0, "rider");
+            SetSlot(m, 1, "rider"); // 2 mavericks: AttackSpeed +15
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(2, m.State.Units.Count);
+            foreach (var u in m.State.Units) Assert.AreEqual(9 * 100 / 115, u.CooldownTicks);
+        }
+
+        [Test] public void CooldownNeverDropsBelowOne()
+        {
+            var m = NewMatchWith(d => d.traits[DefIndex.Trait(d, "maverick")].percents[0] = 10_000);
+            Military(m, "stable");
+            SetSlot(m, 0, "rider");
+            SetSlot(m, 1, "rider");
+            TestWorld.Run(m, Wave);
+            foreach (var u in m.State.Units) Assert.AreEqual(1, u.CooldownTicks);
+        }
+
+        [Test] public void FrontRowSpawnsNearerTheEnemy()
+        {
+            var m = NewMatchWith(null);
+            Military(m, "sheriff", 0);
+            Military(m, "sheriff", 1);
+            for (int player = 0; player < 2; player++)
+            {
+                SetSlot(m, 0, "deputy", player);  // row 0
+                SetSlot(m, 12, "deputy", player); // row 2
+            }
+            TestWorld.Run(m, Wave);
+            var centre = new Vec2i(m.State.Map.Width * Geo.Tile / 2, m.State.Map.Height * Geo.Tile / 2);
+            for (int player = 0; player < 2; player++)
+            {
+                var units = UnitsOf(m, player);
+                Assert.AreEqual(2, units.Count);
+                Assert.AreEqual(0, units[0].Slot);
+                Assert.AreEqual(12, units[1].Slot);
+                Assert.Less(Geo.DistSq(units[0].Pos, centre), Geo.DistSq(units[1].Pos, centre), "player " + player);
+            }
+        }
+
+        [Test] public void UnitsSpawnOnTheirSlotTileAtItsCentre()
+        {
+            var m = ThreeDeputies();
+            TestWorld.Run(m, Wave);
+            foreach (var u in m.State.Units)
+            {
+                var ideal = WaveSystem.SpawnTile(m.State, m.Defs, 0, u.Slot);
+                Assert.AreEqual(Geo.TileCenter(ideal), u.Pos, "slot " + u.Slot);
+            }
+        }
+
+        [Test] public void BlockedSpawnTileFallsBackToAFreeDistinctTile()
+        {
+            var m = ThreeDeputies();
+            var blocked = WaveSystem.SpawnTile(m.State, m.Defs, 0, 0);
+            TestWorld.CompleteBuilding(m, 0, "watchtower", blocked.X, blocked.Y); // 1x1 on slot 0's tile
+            TestWorld.Run(m, Wave);
+            Assert.AreEqual(3, m.State.Units.Count);
+            var seen = new List<TilePos>();
+            foreach (var u in m.State.Units)
+            {
+                var t = TileOf(u);
+                Assert.AreEqual(Geo.TileCenter(t), u.Pos, "on a tile centre");
+                Assert.AreEqual(0, m.State.Occupancy.BuildingAt(t), "slot " + u.Slot + " on a building");
+                Assert.IsFalse(seen.Contains(t), "slot " + u.Slot + " shares a tile");
+                seen.Add(t);
+            }
+            var fallback = TileOf(m.State.Units[0]);
+            Assert.LessOrEqual(System.Math.Abs(fallback.X - blocked.X), 1, "nearest free tile");
+            Assert.LessOrEqual(System.Math.Abs(fallback.Y - blocked.Y), 1, "nearest free tile");
+        }
+    }
+}

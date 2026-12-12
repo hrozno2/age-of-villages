@@ -59,9 +59,7 @@ namespace AgeOfVillages.Sim
                     p.TargetId = t.TargetId;
                     break;
                 case SetBoardSlot b:
-                    if (b.Slot < 0 || b.Slot >= p.BoardSlots.Length) return;
-                    if (b.UnitDef < -1 || b.UnitDef >= Defs.units.Count) return;
-                    // Ownership of tokens and the slot change itself arrive in Task 8.
+                    SetSlot(c.Player, b.Slot, b.UnitDef);
                     break;
                 case PlaceBuilding pb:
                     Place(c.Player, pb.Def, pb.Origin);
@@ -70,6 +68,18 @@ namespace AgeOfVillages.Sim
                     p.Resigned = true;
                     break;
             }
+        }
+
+        // -1 always clears (a living unit from the slot stays on the field); a unit def needs a free token of its type.
+        void SetSlot(int player, int slot, int unitDef)
+        {
+            var p = State.Players[player];
+            if (slot < 0 || slot >= p.BoardSlots.Length) return;
+            if (unitDef == -1) { p.BoardSlots[slot] = -1; return; }
+            int unitCount = Defs.units == null ? 0 : Defs.units.Count;
+            if (unitDef < 0 || unitDef >= unitCount || p.BoardSlots[slot] == unitDef) return;
+            if (Board.TokensPlaced(p, unitDef) + 1 > Board.TokensOwned(State, Defs, player, unitDef)) return;
+            p.BoardSlots[slot] = unitDef;
         }
 
         // Pays for the building, adds it unfinished so it holds its tiles at once, and queues it for the builder.
