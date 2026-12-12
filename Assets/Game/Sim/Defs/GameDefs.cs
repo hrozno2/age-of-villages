@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    // Plain serializable data read from defs.json with JsonUtility: public fields only, no properties, no dictionaries.
+    // Resource amounts here are whole units; systems multiply by 1000 when they apply them.
+
+    [Serializable]
+    public class GameDefs
+    {
+        public RulesDef rules;
+        public List<BuildingDef> buildings;
+        public List<UnitDef> units;
+        public List<TraitDef> traits;
+    }
+
+    [Serializable]
+    public class RulesDef
+    {
+        public int waveIntervalTicks, buildZoneRadius, startFood, startWood, startGold, startPopulation,
+            foodPerPersonPerMinute, growthThreshold, starveIntervalTicks, capturePointRadius, captureTicks, pointGoldPerMinute,
+            boardRows, boardCols, tokensPerMilitaryBuilding, enemyBuildingPathCost, builderSpeed, aggroExtraRange;
+    }
+
+    [Serializable]
+    public class BuildingDef
+    {
+        public string id, name;
+        public int width, height, costWood, costGold, buildTicks, hp, workers, housing;
+        public string requiresTerrain, produces;
+        public int outputPerMinute, woodBurnPerMinute, powerRadius, growthPoints;
+        public string unlocksUnit;
+        public bool isIndustry, requiresPower;
+        public int towerRange, towerDamage, towerCooldownTicks;
+        public List<ModifierDef> modifiers;
+    }
+
+    /// <summary>
+    /// stat: Output, Growth, UnitDamage or TowerDamage.
+    /// source: AdjacentBuilding, BuildingInRadius, TerrainInRadius or Powered.
+    /// sourceId: a building id, a Terrain name, or @industry (unused for Powered).
+    /// maxPercent caps the total; a negative percentEach with a negative maxPercent is a floor.
+    /// </summary>
+    [Serializable]
+    public class ModifierDef
+    {
+        public string stat, source, sourceId;
+        public int radius, percentEach, maxPercent;
+    }
+
+    /// <summary>targeting: Nearest or BackLine.</summary>
+    [Serializable]
+    public class UnitDef
+    {
+        public string id, name;
+        public int hp, damage, range, cooldownTicks, speed, splashRadius, costFood, costGold;
+        public string targeting;
+        public List<string> traits;
+    }
+
+    /// <summary>stat: Hp, Damage or AttackSpeed. thresholds and percents are parallel lists.</summary>
+    [Serializable]
+    public class TraitDef
+    {
+        public string id, name, stat;
+        public List<int> thresholds, percents;
+    }
+}

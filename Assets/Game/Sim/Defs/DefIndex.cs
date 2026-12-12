@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>Lookups and consistency checks over <see cref="GameDefs"/>. Null and "" both mean "not set".</summary>
+    public static class DefIndex
+    {
+        public const string IndustryTag = "@industry";
+
+        static readonly string[] Stats = { "Output", "Growth", "UnitDamage", "TowerDamage" };
+        static readonly string[] Sources = { "AdjacentBuilding", "BuildingInRadius", "TerrainInRadius", "Powered" };
+        static readonly string[] Targetings = { "Nearest", "BackLine" };
+        static readonly string[] TraitStats = { "Hp", "Damage", "AttackSpeed" };
+        static readonly string[] Produced = { "Food", "Wood", "Gold" };
+
+        /// <summary>Index of the building with this id in defs.buildings, or -1.</summary>
+        public static int Building(GameDefs defs, string id)
+        {
+            if (defs == null || defs.buildings == null || string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < defs.buildings.Count; i++)
+                if (defs.buildings[i].id == id) return i;
+            return -1;
+        }
+
+        /// <summary>Index of the unit with this id in defs.units, or -1.</summary>
+        public static int Unit(GameDefs defs, string id)
+        {
+            if (defs == null || defs.units == null || string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < defs.units.Count; i++)
+                if (defs.units[i].id == id) return i;
+            return -1;
+        }
+
+        /// <summary>Index of the trait with this id in defs.traits, or -1.</summary>
+        public static int Trait(GameDefs defs, string id)
+        {
+            if (defs == null || defs.traits == null || string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < defs.traits.Count; i++)
+                if (defs.traits[i].id == id) return i;
+            return -1;
+        }
+
+        /// <summary>Returns one message per fault; an empty list means the defs are consistent.</summary>
+        public static List<string> Validate(GameDefs defs)
+        {
+            var errors = new List<string>();
+            if (defs == null) { errors.Add("defs are missing"); return errors; }
+            if (defs.rules == null) errors.Add("rules are missing");
+
+            var buildings = defs.buildings ?? new List<BuildingDef>();
+            var units = defs.units ?? new List<UnitDef>();
+            var traits = defs.traits ?? new List<TraitDef>();
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (IsDuplicate(buildings, i, x => x.id)) errors.Add("duplicate building id '" + b.id + "'");
+                if (!string.IsNullOrEmpty(b.unlocksUnit) && Unit(defs, b.unlocksUnit) < 0)
+                    errors.Add("building '" + b.id + "' unlocks unknown unit '" + b.unlocksUnit + "'");
+                if (!string.IsNullOrEmpty(b.requiresTerrain) && !IsTerrain(b.requiresTerrain))
+                    errors.Add("building '" + b.id + "' requires unknown terrain '" + b.requiresTerrain + "'");
+                if (!string.IsNullOrEmpty(b.produces) && Array.IndexOf(Produced, b.produces) < 0)
+                    errors.Add("building '" + b.id + "' produces unknown resource '" + b.produces + "'");
+                if (b.modifiers == null) continue;
+                for (int m = 0; m < b.modifiers.Count; m++)
+                    ValidateModifier(defs, b, b.modifiers[m], errors);
+            }
+
+            for (int i = 0; i < units.Count; i++)
+            {
+                var u = units[i];
+                if (IsDuplicate(units, i, x => x.id)) errors.Add("duplicate unit id '" + u.id + "'");
+                if (Array.IndexOf(Targetings, u.targeting) < 0)
+                    errors.Add("unit '" + u.id + "' has unknown targeting '" + u.targeting + "'");
+                if (u.traits == null) continue;
+                for (int t = 0; t < u.traits.Count; t++)
+                    if (Trait(defs, u.traits[t]) < 0)
+                        errors.Add("unit '" + u.id + "' has unknown trait '" + u.traits[t] + "'");
+            }
+
+            for (int i = 0; i < traits.Count; i++)
+            {
+                var t = traits[i];
+                if (IsDuplicate(traits, i, x => x.id)) errors.Add("duplicate trait id '" + t.id + "'");
+                if (Array.IndexOf(TraitStats, t.stat) < 0)
+                    errors.Add("trait '" + t.id + "' has unknown stat '" + t.stat + "'");
+                int nt = t.thresholds == null ? 0 : t.thresholds.Count;
+                int np = t.percents == null ? 0 : t.percents.Count;
+                if (nt != np)
+                    errors.Add("trait '" + t.id + "' has " + nt + " thresholds but " + np + " percents");
+            }
+            return errors;
+        }
+
+        static void ValidateModifier(GameDefs defs, BuildingDef owner, ModifierDef m, List<string> errors)
+        {
+            string who = "building '" + owner.id + "' modifier";
+            if (Array.IndexOf(Stats, m.stat) < 0)
+                errors.Add(who + " has unknown stat '" + m.stat + "'");
+            switch (m.source)
+            {
+                case "AdjacentBuilding":
+                case "BuildingInRadius":
+                    if (m.sourceId != IndustryTag && Building(defs, m.sourceId) < 0)
+                        errors.Add(who + " has unknown sourceId '" + m.sourceId + "'");
+                    break;
+                case "TerrainInRadius":
+                    if (!IsTerrain(m.sourceId))
+                        errors.Add(who + " has unknown terrain sourceId '" + m.sourceId + "'");
+                    break;
+                case "Powered":
+                    break;
+                default:
+                    errors.Add(who + " has unknown source '" + m.source + "'");
+                    break;
+            }
+        }
+
+        static bool IsTerrain(string name)
+        {
+            return !string.IsNullOrEmpty(name) && Array.IndexOf(Enum.GetNames(typeof(Terrain)), name) >= 0;
+        }
+
+        // True when an earlier entry has the same id, so each duplicate is reported once per extra copy.
+        static bool IsDuplicate<T>(List<T> list, int index, Func<T, string> id)
+        {
+            string mine = id(list[index]);
+            for (int i = 0; i < index; i++)
+                if (id(list[i]) == mine) return true;
+            return false;
+        }
+    }
+}
