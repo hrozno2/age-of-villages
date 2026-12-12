@@ -6,18 +6,16 @@ Updated 2026-12-13. Branch: `feature/market-and-priority` (pushed). `main` holds
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
 - Marketplace (sell 100 wood/food for 25 gold; buy 100 for 60 gold; 10 s cooldown per market) — reviewed, approved.
 - One-lane map (default; `MatchRunner.Layout` switches to ThreeLanes), minimap, Defend town with under-attack alert, automatic enlisting, passive-only resource rates, build bar with four tabs (F1–F4, 1–9) — built, review pending.
-- Tests at last run: EditMode 228 passed, 3 ignored; PlayMode 17 passed.
+- Tests at last run: Sim (plain .NET, Tools/sim-test.sh) 241 passed, 3 ignored; PlayMode 17 passed.
 
 ## Known problems
 - Bot matches run long: on the one-lane map 4 of 6 bot-vs-bot cases end at 25,800–27,900 ticks (43–46 min); one three-lane mirror never ends. Three bot tests are ignored with their numbers. Expected to change when lane towers and heroes arrive; not retuned.
 - Whether a human match lasts 20–30 minutes is still unproven.
-- Fix list from the workers/marketplace review:
-  1. A worker the player frees with − is taken next tick by any untouched short building; freed workers should stay free. Add an "Auto" button to return a hand-set building to automatic.
-  2. Market staffing check reads last tick's workers.
-  3. Worker card shows staffed count while − / + change the assigned count (differs when unpowered).
-  4. Missing test: hand-set building keeps its people when it loses power.
-  5. Small test and per-tick allocation tidy-ups.
-  6. The bot builds a Marketplace but never trades.
+- Open from the reviews: the bot builds a Marketplace but never trades; the vacuous "nothing placed" check in
+  MinimapTest.AClickOnTheMinimapPlacesNothing; screenshots defend-alert.jpg and one-lane-map.jpg show the old
+  build bar and board hint.
+- Ignored bot test attribution: the three-lane order 0 mirror with autoEnlistMinWorkers = 1000 ends at tick 18807,
+  as before automatic enlisting, so automatic enlisting alone makes it stall.
 
 ## Designed, not built (docs/superpowers/specs/, dated 2026-12-13)
 - `hero-and-walls-design.md` — AI hero, preference dials, lane towers, walls and gates.

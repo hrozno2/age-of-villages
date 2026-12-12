@@ -75,15 +75,15 @@ the attacker is. Pick a point or the enemy town again to send the army back out.
 automatically, once: Deputies and Riders fill the front row first, Gunslingers and Sparkers the back, overflowing into
 the middle row and then the other one, left to right. Open the board (`Tab`) to rearrange them; a slot you clear stays
 clear. A recruit joins only while at least six people would still be working afterwards
-(`autoEnlistMinWorkers` in `defs.json`); until then the board says how many recruits are waiting, and you can still
-place them by hand.
+(`autoEnlistMinWorkers` in `defs.json`); a recruit kept back that way does not join later by itself: the board says
+how many recruits are waiting, and you place them by hand.
 
 **Workers.** A finished building takes as many free people as it needs. Select it to see its staffing as pips
 ("2 / 3") and change it with `−` and `+`: take people off a building you do not need and put them where you do,
 say on a half-staffed gold mine. The card says what a producer makes now, at full staffing, and with each bonus
 it can get. A building you have set by hand keeps that number: if people are lost, workers come off the
 last-built building first, and when people come back they wait as free workers ("N free workers" under the top
-bar) until you place them. Buildings you never touch fill themselves. Pips over a building mean it is short of
+bar) until you place them. Buildings you never touch fill themselves when finished and from new people; a worker you free with `−` stays free. `Auto` returns a hand-set building to filling itself. Pips over a building mean it is short of
 workers.
 
 ![A gold mine set by hand to two of three workers: the worker row and output line on its card, pips over the mine, and "1 free worker" under the top bar](docs/screenshots/workers.jpg)
