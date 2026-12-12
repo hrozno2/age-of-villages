@@ -26,6 +26,15 @@ namespace AgeOfVillages.Sim
             return -1;
         }
 
+        /// <summary>Index of the lane tower (a non-hall building) with this laneTier, or -1.</summary>
+        public static int LaneTower(GameDefs defs, int tier)
+        {
+            if (defs == null || defs.buildings == null || tier < 1) return -1;
+            for (int i = 0; i < defs.buildings.Count; i++)
+                if (defs.buildings[i].laneTier == tier && defs.buildings[i].id != Placement.TownHallId) return i;
+            return -1;
+        }
+
         /// <summary>Index of the unit with this id in defs.units, or -1.</summary>
         public static int Unit(GameDefs defs, string id)
         {
@@ -68,6 +77,10 @@ namespace AgeOfVillages.Sim
                     errors.Add("building '" + b.id + "' requires unknown terrain '" + b.requiresTerrain + "'");
                 if (!string.IsNullOrEmpty(b.produces) && Array.IndexOf(Produced, b.produces) < 0)
                     errors.Add("building '" + b.id + "' produces unknown resource '" + b.produces + "'");
+                if (b.laneTier < 0)
+                    errors.Add("building '" + b.id + "' has laneTier " + b.laneTier + "; it must be at least 0");
+                else if (b.laneTier > 0 && b.id != Placement.TownHallId && LaneTierSharedEarlier(buildings, i))
+                    errors.Add("building '" + b.id + "' shares laneTier " + b.laneTier + " with another lane tower");
                 if (b.modifiers == null) continue;
                 for (int m = 0; m < b.modifiers.Count; m++)
                     ValidateModifier(defs, b, b.modifiers[m], errors);
@@ -118,6 +131,10 @@ namespace AgeOfVillages.Sim
             AtLeastOne(r.marketSellGold, "marketSellGold", errors);
             AtLeastOne(r.marketBuyGold, "marketBuyGold", errors);
             AtLeastOne(r.marketCooldownTicks, "marketCooldownTicks", errors);
+            if (r.shieldedDamagePercent < 0 || r.shieldedDamagePercent > 100)
+                errors.Add("rule shieldedDamagePercent is " + r.shieldedDamagePercent + "; it must be 0 to 100");
+            if (r.towerBountyGold < 0)
+                errors.Add("rule towerBountyGold is " + r.towerBountyGold + "; it must be at least 0");
             if (r.autoEnlistMinWorkers < 0)
                 errors.Add("rule autoEnlistMinWorkers is " + r.autoEnlistMinWorkers + "; it must be at least 0");
         }
@@ -160,6 +177,14 @@ namespace AgeOfVillages.Sim
         {
             for (int i = 0; i < list.Count; i++)
                 if (list[i] == value) return true;
+            return false;
+        }
+
+        // True when an earlier non-hall building has the same non-zero laneTier, so each extra copy is reported once.
+        static bool LaneTierSharedEarlier(List<BuildingDef> buildings, int index)
+        {
+            for (int i = 0; i < index; i++)
+                if (buildings[i].laneTier == buildings[index].laneTier && buildings[i].id != Placement.TownHallId) return true;
             return false;
         }
 

@@ -28,6 +28,10 @@ namespace AgeOfVillages.Sim
         /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
         /// still be working afterwards.</summary>
         public int autoEnlistMinWorkers;
+        /// <summary>Percent of damage a shielded lane structure takes (25 = it takes 75% less).</summary>
+        public int shieldedDamagePercent;
+        /// <summary>Gold the town of the attacker receives when an enemy lane tower is destroyed.</summary>
+        public int towerBountyGold;
     }
 
     /// <summary>category: Town, Economy, Military or Defence, the build bar tab it is on.</summary>
@@ -41,6 +45,9 @@ namespace AgeOfVillages.Sim
         public string unlocksUnit;
         public bool isIndustry, requiresPower;
         public int towerRange, towerDamage, towerCooldownTicks;
+        /// <summary>0 for buildings the player places; 1 outer tower, 2 inner tower, 3 town hall. A lane structure is
+        /// shielded while one with a lower tier of its owner stands.</summary>
+        public int laneTier;
         public List<ModifierDef> modifiers;
     }
 
