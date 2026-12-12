@@ -92,6 +92,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var c in cases)
             {
                 var m = NewMatchWith(ParkedHarmless);
+                TestWorld.NoHeroes(m); // The hero beside the hall would draw the shot meant for the hall.
                 if (c[0] == 1) Fell(m, Tower(m, 0, 1));
                 if (c[1] == 1) Fell(m, Tower(m, 0, 2));
                 var hall = Hall(m, 0);
@@ -104,6 +105,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void ThreeLaneHallIsNeverShielded()
         {
             var m = NewMatchWith(Parked, MapLayout.ThreeLanes);
+            TestWorld.NoHeroes(m); // The hero beside the hall would draw the shot meant for the hall.
             var hall = Hall(m, 0);
             Assert.IsFalse(LaneShield.Shielded(m.State, m.Defs, hall));
             ShooterAtHall(m);
@@ -159,6 +161,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void BothTowersFallingOnOneTickPayTwice()
         {
             BuildPair(3, out var test, out var control);
+            TestWorld.NoHeroes(test); TestWorld.NoHeroes(control); // The hero beside the hall would draw the shot meant for the hall.
             var hall = Hall(test, 0);
             ShooterAtHall(test); ShooterAtHall(control);
             int hallHp = hall.Hp;
