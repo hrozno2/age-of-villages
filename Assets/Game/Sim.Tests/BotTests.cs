@@ -145,12 +145,16 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void BotBeatsAnIdlePlayer()
         {
-            var m = TestWorld.NewMatch(1);
-            var bot = new BotController(1, 1);
-            Play(m, null, bot, 18000);
-            TestContext.Out.WriteLine("bot (order " + bot.OrderIndex + ") vs idle: ended at tick " + m.State.Tick + ", winner " + m.State.Winner);
-            Assert.AreEqual(Winner.Player1, m.State.Winner);
-            Assert.Less(m.State.Tick, 18000);
+            foreach (int seed in SeedPerOrder())
+            {
+                var m = TestWorld.NewMatch(1);
+                var bot = new BotController(1, seed);
+                Play(m, null, bot, 18000);
+                string which = "order " + bot.OrderIndex;
+                TestContext.Out.WriteLine("bot (" + which + ") vs idle: ended at tick " + m.State.Tick + ", winner " + m.State.Winner);
+                Assert.AreEqual(Winner.Player1, m.State.Winner, which);
+                Assert.Less(m.State.Tick, 18000, which);
+            }
         }
 
         [Test] public void BotVersusBotFinishes()
@@ -160,6 +164,9 @@ namespace AgeOfVillages.Sim.Tests
                 var m = TestWorld.NewMatch(seed);
                 var bot0 = new BotController(0, seed);
                 var bot1 = new BotController(1, seed + 100);
+                // Known limitation, left for balance work: two bots on the same build order play near-mirrored towns
+                // and can trade armies forever, so this test covers different orders only.
+                Assert.AreNotEqual(bot0.OrderIndex, bot1.OrderIndex, "seed " + seed + ": the bots must follow different orders");
                 Play(m, bot0, bot1, 24000);
                 TestContext.Out.WriteLine("seed " + seed + " (orders " + bot0.OrderIndex + " v " + bot1.OrderIndex + "): ended at tick "
                     + m.State.Tick + ", winner " + m.State.Winner);
