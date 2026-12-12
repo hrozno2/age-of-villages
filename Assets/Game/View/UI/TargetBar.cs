@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The target bar in the HUD's top row: Defend (hotkey H: hold round the town hall), then one button per capture
-    /// point, coloured by who owns it, and one for the enemy town; the human's current target is highlighted. A click
+    /// point, coloured by who owns it, and one for the enemy town (Push, when the map has no points); the human's current target is highlighted. A click
     /// sends <see cref="SetTarget"/>; the map marks the target (<see cref="OverlayView"/>). It also runs the
     /// <see cref="TownAlert"/>, and the Defend button pulses while that is up.
     /// </summary>
@@ -70,7 +70,8 @@ namespace AgeOfVillages.View
             buttonTargets.Clear();
             AddButton(row, Targets.Home(s), "Defend", "target-button--defend", "H");
             for (int i = 0; i < s.Points.Length; i++) AddButton(row, i, PointName(s, i, runner.HumanPlayer), null, null);
-            AddButton(row, Targets.EnemyTown(s), "Enemy town", "target-button--town", null);
+            // With no capture points (the one-lane map) the bar is just Defend and Push.
+            AddButton(row, Targets.EnemyTown(s), s.Points.Length == 0 ? "Push" : "Enemy town", "target-button--town", null);
             shownOwner = new int[s.Points.Length];
             for (int i = 0; i < shownOwner.Length; i++) shownOwner[i] = int.MinValue;
             shownTarget = -1;

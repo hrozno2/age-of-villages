@@ -27,6 +27,8 @@ namespace AgeOfVillages.View
                 case "stable": Stable(roof, team); return Finish(s, id, new Vector2(3, 2), 1.6f, true);
                 case "teslaworkshop": TeslaWorkshop(team); return Finish(s, id, new Vector2(2, 2), 2.2f, true);
                 case "watchtower": Watchtower(s, roof); return Finish(s, id, new Vector2(1, 1), 3.4f, true);
+                case "outertower": LaneTower(s, team, roof, 2.7f); return Finish(s, id, new Vector2(2, 2), 3.6f, true);
+                case "innertower": LaneTower(s, team, roof, 3.2f); return Finish(s, id, new Vector2(2, 2), 4.3f, true);
                 case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
                 default:
                     // An unknown id still gets something readable rather than nothing.
@@ -619,6 +621,34 @@ namespace AgeOfVillages.View
             body.Beam(new Vector3(-0.62f, b + 0.5f, -0.55f), new Vector3(-0.62f, b + 0.5f, -0.3f), 0.04f, Swatch.Brass);
             body.Beam(new Vector3(0.62f, b + 0.5f, -0.55f), new Vector3(0.62f, b + 0.5f, -0.3f), 0.04f, Swatch.Brass);
             Crate(new Vector3(0.72f, b, 0.6f), 0.24f, 10f);
+        }
+
+        /// <summary>
+        /// A stone lane tower on a 2x2 footprint: a battered base, a tapering shaft with a team band and arrow slits,
+        /// a corbelled parapet and a team-coloured pyramid roof under a pennant. `shaft` is the wall's height.
+        /// </summary>
+        static void LaneTower(Spec s, Swatch team, Swatch roof, float shaft)
+        {
+            body.Block(Vector3.zero, new Vector3(1.8f, 0.14f, 1.8f), Swatch.Stone, Swatch.Stone);
+            body.Cylinder(new Vector3(0, 0.14f, 0), 0.8f, 0.64f, 0.5f, 8, Swatch.Stone, Swatch.Stone);
+            body.Cylinder(new Vector3(0, 0.64f, 0), 0.64f, 0.52f, shaft - 0.64f, 8, Swatch.Stone, Swatch.Stone);
+            body.Cylinder(new Vector3(0, shaft * 0.55f, 0), 0.6f, 0.6f, 0.14f, 8, team, team, false);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+                var at = new Vector3(Mathf.Cos(a) * 0.57f, shaft * 0.3f, Mathf.Sin(a) * 0.57f);
+                body.Block(at, new Vector3(0.06f, 0.3f, 0.06f), Swatch.Window);
+            }
+            // Corbelled parapet with merlons all round.
+            body.Cylinder(new Vector3(0, shaft, 0), 0.52f, 0.72f, 0.16f, 8, Swatch.Stone, Swatch.Stone, false);
+            body.Cylinder(new Vector3(0, shaft + 0.16f, 0), 0.72f, 0.72f, 0.3f, 8, Swatch.Stone, Swatch.Plank, false);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 0.25f;
+                body.Block(new Vector3(Mathf.Cos(a) * 0.68f, shaft + 0.46f, Mathf.Sin(a) * 0.68f), new Vector3(0.22f, 0.16f, 0.22f), Swatch.Stone);
+            }
+            body.Cylinder(new Vector3(0, shaft + 0.16f, 0), 0.5f, 0f, 0.95f, 8, roof, roof, false);
+            FlagPole(s, new Vector3(0, shaft + 1.1f, 0), 0.5f);
         }
 
         static void Watchtower(Spec s, Swatch roof)

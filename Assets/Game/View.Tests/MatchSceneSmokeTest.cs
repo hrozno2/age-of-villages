@@ -87,8 +87,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(Targets.EnemyTown(runner.Match.State), bar.ButtonTargets[points + 1]);
 
             int before = runner.Match.State.Players[0].TargetId;
-            int pick = before == 1 ? 2 : 1;
-            var other = buttons[1 + pick];
+            int index = bar.ButtonTargets[0] == before ? 1 : 0;
+            int pick = bar.ButtonTargets[index];
+            var other = buttons[index];
             using (var submit = NavigationSubmitEvent.GetPooled())
             {
                 submit.target = other;
