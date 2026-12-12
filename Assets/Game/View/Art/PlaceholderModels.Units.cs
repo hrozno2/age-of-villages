@@ -14,20 +14,22 @@ namespace AgeOfVillages.View
             var s = new Spec();
             var team = Swatches.Team(owner);
             float ring = 0.27f;
-            body.Push(Vector3.zero, 0f, FigureScale);
+            bool hero = id == MarshalId;
+            body.Push(Vector3.zero, 0f, hero ? FigureScale * HeroScale : FigureScale);
             switch (id)
             {
                 case "deputy": Deputy(team); break;
                 case "gunslinger": Gunslinger(team); break;
                 case "rider": Rider(team); ring = 0.36f; break;
                 case "sparker": Sparker(team); break;
+                case MarshalId: Marshal(team); ring = 0.42f; break;
                 case BuilderId: Builder(team); break;
                 default: Deputy(team); break;
             }
             body.Pop();
             // A team ring at the feet: who is who reads at a glance even in a melee.
             body.Ring(new Vector3(0, 0.02f, 0), ring - 0.06f, ring, 14, team);
-            float height = (id == "rider" ? 1.1f : 0.85f) * FigureScale;
+            float height = hero ? 0.95f * FigureScale * HeroScale : (id == "rider" ? 1.1f : 0.85f) * FigureScale;
             return Finish(s, id, Vector2.one, height, false);
         }
 
