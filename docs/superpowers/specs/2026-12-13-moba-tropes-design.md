@@ -331,3 +331,52 @@ allied bot builders and real multiplayer come later, and the layout already has 
 The refreshed three-lane map is built after the hero works on the one-lane map (hero core, towers, shop),
 so the hero's lane behaviour is proven on the simple map first; then lanes ×3, arroyo and badlands, camps,
 the two objectives, claims.
+
+## 12. A team of heroes per town: 3v3 and 5v5 (owner, 2026-12-13)
+
+Each town supports a whole team, not one hero. The player's job becomes managing several needy customers at
+once. This replaces "one hero per town" everywhere above; the one-hero rules apply per hero.
+
+- **Team size** is a match setting: **3v3** (default) or **5v5** on the three-lane map; 1v1 or 3v3 on the
+  one-lane tuning map.
+- **Roster of five**, drawn at random without repeats within a team, each with their own random personality:
+  - The Marshal — ranged carry
+  - The Prospector — tank / initiator
+  - The Tinkerer — burst mage
+  - **The Preacher** — support: heals and shields allies, weak alone
+  - **The Outlaw** — jungler / assassin: lives in the badlands, ganks lanes, steals objectives
+- **They play as a team like MOBA players do:** roles take their usual lanes (3v3: one per lane, or two
+  lanes and a jungler by draw; 5v5: solo, mid, duo with support, jungler), they rotate, group for
+  objectives, and team-fight. Each hero keeps their own level, purse, six item slots, grit, morale and
+  goodwill.
+- **Managing their needs is the game:**
+  - A **roster strip** on the HUD shows every hero: portrait, health, level, purse, mood face, and what
+    they want next. Clicking one opens their panel (dials, praise/flame, tab, haggling).
+  - **One shop, many customers.** Shelf space and crafting time are shared, so the player decides who gets
+    geared first: a **serving order** list, plus per-item "reserved for" tags. Two heroes wanting the same
+    item argue about it in chat; the one who loses out takes a morale hit.
+  - Wish lists differ by role (carry: damage; tank: coats; support: cheap utility and wards-equivalents;
+    jungler: early boots and a hunting item), so the town's buildings and stations must cover several
+    recipe families, not one.
+  - Urgent requests can overlap; fulfilling one may mean failing another.
+  - Praise and flame target one hero, or the whole team at once (weaker, and personalities react
+    differently to being singled out versus shouted at as a group).
+- **Team chemistry.** Heroes also react to each other: a fed carry lifts the team's morale; a Tilter drags
+  down neighbours; an Ego carry and a Troll on one team bicker. Team morale is the average with these
+  pulls, and it affects how well they group and whether they follow calls. Chat shows the squabbles
+  ("who took my kill", "support has more gold than me") alongside the complaints about the builder.
+- **Team calls.** Besides per-hero dials, the player has a few team-level calls on cooldown, in the spirit
+  of pings: **Group up**, **Take the objective**, **Back off**, **Split push**. Heroes follow them
+  according to morale, goodwill and personality — a call ignored is itself feedback.
+- **Fountain and Hero Shop** serve everyone; recall timing is staggered by the heroes so they don't all
+  leave lane at once (unless morale is low).
+- **Scaling:** hero bounties, respawn timers and creep strength are per team size in defs.json, so 3v3 and
+  5v5 both land in the 20–30 minute range.
+- **Bot:** the enemy builder runs its team the same way with simple policies; its heroes have their own
+  personalities and bicker in all-chat.
+- The earlier note about several builders per side (team multiplayer) still stands as a later mode: allied
+  builders would each run part of the team.
+
+Build order change: the hero core is still proven with one hero on the one-lane map; then the roster of
+five and team behaviour (lanes, rotations, team fights); then the roster strip, serving order and team
+calls; then chemistry and the squabbling chat.
