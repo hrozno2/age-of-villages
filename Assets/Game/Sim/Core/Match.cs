@@ -207,7 +207,7 @@ namespace AgeOfVillages.Sim
                 h.Add(b.Id); h.Add(b.Owner); h.Add(b.Def);
                 h.Add(b.Origin.X); h.Add(b.Origin.Y);
                 h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
-                h.Add(b.Workers); h.Add(b.Powered); h.Add(b.Cooldown);
+                h.Add(b.Workers); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder);
             }
 
             h.Add(s.Units.Count);

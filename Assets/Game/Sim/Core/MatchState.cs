@@ -51,6 +51,8 @@ namespace AgeOfVillages.Sim
         public int Workers;
         public bool Powered;
         public int Cooldown;
+        /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
+        public int OutputRemainder;
     }
 
     public sealed class Unit
