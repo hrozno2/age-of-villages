@@ -204,6 +204,25 @@ namespace AgeOfVillages.Sim
                 s.Occupancy.Set(b, hall);
             }
 
+            foreach (var site in map.LaneTowers)
+            {
+                int towerDef = DefIndex.LaneTower(defs, site.Tier);
+                if (towerDef < 0) continue;
+                var td = defs.buildings[towerDef];
+                var tower = new Building
+                {
+                    Id = s.NextEntityId++,
+                    Owner = site.Owner,
+                    Def = towerDef,
+                    Origin = site.Origin,
+                    Hp = td.hp,
+                    BuildProgress = td.buildTicks,
+                    Complete = true,
+                };
+                s.Buildings.Add(tower);
+                s.Occupancy.Set(tower, td);
+            }
+
             for (int p = 0; p < PlayerCount; p++)
                 s.Builders[p] = new Builder
                 {

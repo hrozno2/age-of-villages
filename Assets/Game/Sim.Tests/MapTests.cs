@@ -92,38 +92,52 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // Three points on the straight line between the two hall centres: a quarter of the way from each hall and
-        // the middle; the set maps onto itself under the map's point symmetry (the middle point to within a tile,
-        // as no tile sits at the exact centre of an even map).
+        // Two lane towers a side on the line between the hall centres, outer farther out than inner; no points.
         [Test]
-        public void OneLanePointsLieOnTheLineBetweenTheHalls()
+        public void OneLaneTowersLieOnTheLaneInOrder()
         {
             var m = MapGenerator.Create(MapLayout.OneLane, 1);
-            Assert.AreEqual(3, m.Points.Length);
-            // Hall centres in half-tiles.
-            long ax = m.TownHalls[0].X * 2 + 3, ay = m.TownHalls[0].Y * 2 + 3;
-            long bx = m.TownHalls[1].X * 2 + 3, by = m.TownHalls[1].Y * 2 + 3;
-            var along = new long[3];
-            for (int i = 0; i < 3; i++)
+            Assert.AreEqual(0, m.Points.Length);
+            Assert.AreEqual(4, m.LaneTowers.Length);
+            var expect = new[] { (0, 1, 29), (0, 2, 22), (1, 1, 65), (1, 2, 72) };
+            for (int i = 0; i < 4; i++)
             {
-                long px = m.Points[i].X * 2 + 1, py = m.Points[i].Y * 2 + 1;
-                Assert.AreEqual(0, (bx - ax) * (py - ay) - (by - ay) * (px - ax), "point " + i + " is on the line");
-                along[i] = (px - ax) * (bx - ax) + (py - ay) * (by - ay);
+                var t = m.LaneTowers[i];
+                Assert.AreEqual(expect[i].Item1, t.Owner, "owner " + i);
+                Assert.AreEqual(expect[i].Item2, t.Tier, "tier " + i);
+                Assert.AreEqual(new TilePos(expect[i].Item3, expect[i].Item3), t.Origin, "origin " + i);
             }
-            long full = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
-            System.Array.Sort(along);
-            // A quarter, a half and three quarters of the way, each to within a tile.
-            Assert.AreEqual(full / 4, along[0], full / 25);
-            Assert.AreEqual(full / 2, along[1], full / 25);
-            Assert.AreEqual(full * 3 / 4, along[2], full / 25);
+            int radius = TestWorld.LoadDefs().rules.buildZoneRadius;
+            for (int p = 0; p < 2; p++)
+            {
+                // Hall and tower centres in half-tiles.
+                long hx = m.TownHalls[p].X * 2 + 3, hy = m.TownHalls[p].Y * 2 + 3;
+                long[] dist = new long[3];
+                foreach (var t in m.LaneTowers)
+                {
+                    if (t.Owner != p) continue;
+                    long cx = t.Origin.X * 2 + 2, cy = t.Origin.Y * 2 + 2;
+                    Assert.LessOrEqual(System.Math.Abs(cx - cy), 2, "tower on the diagonal");
+                    dist[t.Tier] = (cx - hx) * (cx - hx) + (cy - hy) * (cy - hy);
+                }
+                Assert.Greater(dist[1], dist[2], "outer is farther out than inner, player " + p);
+                Assert.LessOrEqual(dist[2], (long)radius * 2 * radius * 2, "inner is inside the build zone");
+                Assert.Greater(dist[1], (long)radius * 2 * radius * 2, "outer is outside the build zone");
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreEqual(94 - m.LaneTowers[i].Origin.X, m.LaneTowers[i + 2].Origin.X, "mirror x " + i);
+                Assert.AreEqual(94 - m.LaneTowers[i].Origin.Y, m.LaneTowers[i + 2].Origin.Y, "mirror y " + i);
+                Assert.AreEqual(m.LaneTowers[i].Tier, m.LaneTowers[i + 2].Tier);
+            }
+        }
 
-            foreach (var p in m.Points)
-            {
-                bool mirrored = false;
-                foreach (var q in m.Points)
-                    if (System.Math.Abs(q.X - (95 - p.X)) <= 1 && System.Math.Abs(q.Y - (95 - p.Y)) <= 1) mirrored = true;
-                Assert.IsTrue(mirrored, "point " + p.X + "," + p.Y + " has a mirror image");
-            }
+        [Test]
+        public void ThreeLanesHasNoLaneTowers()
+        {
+            var m = MapGenerator.Create(MapLayout.ThreeLanes, 1);
+            Assert.AreEqual(0, m.LaneTowers.Length);
+            Assert.AreEqual(3, m.Points.Length);
         }
 
         // The lane reads clearly: open dirt from one zone's edge to the other along the line between the halls, and no
@@ -153,9 +167,12 @@ namespace AgeOfVillages.Sim.Tests
                 var field = FlowField.Get(m.State, m.Defs, p, m.State.Points.Length);
                 var own = m.State.Map.TownHalls[p];
                 Assert.AreNotEqual(FlowField.Unreachable, field.Cost(new TilePos(own.X - 1, own.Y - 1)), "player " + p);
-                for (int i = 0; i < m.State.Points.Length; i++)
-                    Assert.AreNotEqual(FlowField.Unreachable,
-                        FlowField.Get(m.State, m.Defs, p, i).Cost(new TilePos(own.X - 1, own.Y - 1)), "player " + p + " point " + i);
+                foreach (var t in m.State.Map.LaneTowers)
+                {
+                    // A free tile beside the tower: left of its origin, on the lane's dirt.
+                    var beside = new TilePos(t.Origin.X - 1, t.Origin.Y);
+                    Assert.AreNotEqual(FlowField.Unreachable, field.Cost(beside), "player " + p + " beside tower tier " + t.Tier);
+                }
             }
         }
 

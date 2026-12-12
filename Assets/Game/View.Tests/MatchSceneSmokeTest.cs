@@ -46,8 +46,8 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = house, Origin = spot });
             yield return SimWait.Ticks(runner, 5);
             // The bot (player 1) may already have placed its own first site, so count the human's buildings:
-            // the town hall and the new house site.
-            Assert.AreEqual(2, CountOwnedBy(runner.Match, 0));
+            // the town hall, the new house site and the player's two lane towers.
+            Assert.AreEqual(4, CountOwnedBy(runner.Match, 0));
             Assert.IsTrue(HasBuildingAt(runner.Match, 0, house, spot));
             var doc = Object.FindAnyObjectByType<UIDocument>();
             Assert.IsNotNull(doc.rootVisualElement.Q("board-panel"));

@@ -58,12 +58,13 @@ namespace AgeOfVillages.Sim
                 Tiles = tiles,
                 TownHalls = new[] { Hall0, Hall1 },
                 Points = new[] { new TilePos(48, 48), new TilePos(24, 72), new TilePos(72, 24) },
+                LaneTowers = new LaneTowerSite[0],
             };
         }
 
         /// <summary>
-        /// One dirt lane straight from hall to hall along the diagonal, with three capture points on it: a quarter of
-        /// the way from each hall and the middle. Off the lane the ground is wooded, so the lane reads clearly and is
+        /// One dirt lane straight from hall to hall along the diagonal with no capture points: two lane towers a side
+        /// (the outer on the old Near point's dirt plaza, the inner at the edge of the build zone). Off the lane the ground is wooded, so the lane reads clearly and is
         /// the quick way across (forest costs more to cross); there is no dirt off it.
         /// </summary>
         static MapDef CreateOneLane(int seed)
@@ -72,9 +73,16 @@ namespace AgeOfVillages.Sim
             var tiles = new Terrain[n * n];
             var rng = new SimRandom((uint)seed);
             int half = n * n / 2;
-            // Hall centre tiles (13,13) and (82,82); the points split the line between them into quarters.
+            // Hall centre tiles (13,13) and (82,82).
             var near = new TilePos(30, 30);
-            var points = new[] { near, new TilePos(48, 48), new TilePos(n - 1 - near.X, n - 1 - near.Y) };
+            // 2x2 origins; the second player's are the point mirror of the first's (o -> 94 - o).
+            var towers = new[]
+            {
+                new LaneTowerSite { Owner = 0, Tier = 1, Origin = new TilePos(29, 29) },
+                new LaneTowerSite { Owner = 0, Tier = 2, Origin = new TilePos(22, 22) },
+                new LaneTowerSite { Owner = 1, Tier = 1, Origin = new TilePos(65, 65) },
+                new LaneTowerSite { Owner = 1, Tier = 2, Origin = new TilePos(72, 72) },
+            };
 
             for (int i = 0; i < half; i++)
             {
@@ -99,7 +107,8 @@ namespace AgeOfVillages.Sim
                 Height = n,
                 Tiles = tiles,
                 TownHalls = new[] { Hall0, Hall1 },
-                Points = points,
+                Points = new TilePos[0],
+                LaneTowers = towers,
             };
         }
 
