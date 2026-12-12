@@ -1,0 +1,69 @@
+# Age of Villages
+
+A proof of concept for a Wild West town-building RTS. You grow a frontier town against one bot: farms feed your
+people, sawmills and gold mines pay for buildings, and where you put each building matters (a windmill beside a
+farm, a smithy beside a Sheriff's Office). Your army is not commanded directly. You arrange unit tokens on a
+formation board, and every wave the town fields one unit per filled slot, paid in food and gold, and marches it on
+the target you pick. Destroy the enemy town hall to win. The game runs on a deterministic simulation in plain C#
+(`Assets/Game/Sim`); Unity only draws it (`Assets/Game/View`).
+
+![Two towns at the start of a fight](docs/screenshots/towns.jpg)
+
+## Requirements
+
+Unity **6000.7.0f1** (Universal Render Pipeline). Desktop, mouse and keyboard.
+
+## Open and play
+
+1. Open the project folder in Unity 6000.7.0f1.
+2. Open `Assets/Scenes/Match.unity`.
+3. Press Play. You are the red town; the bot plays blue.
+
+## Controls
+
+| Action | Input |
+|---|---|
+| Place a building | Build hotkeys `1`-`9`, `0`, `Z`, `X`, `C` (or click a button in the bottom bar), then left-click on the map |
+| Cancel placing, deselect | Right-click or `Esc` |
+| Building info | Left-click a building |
+| Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
+| Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
+| Zoom | Mouse wheel |
+| Pause menu (resume, resign, quit) | `Esc` |
+
+The top bar shows food, wood and gold with their change per minute, then workers / people / housing and
+"feeds N": how many people your farms feed as staffed now. People keep moving in while there is any food in
+stock, so a town grows until its farms only just feed it. When "feeds N" turns red your housing allows more
+people than that, food will sit near zero, and the wave timer will say "no food" when a wave cannot be paid.
+
+![The placement preview shows a farm's bonus from the windmill beside it](docs/screenshots/synergy-preview.jpg)
+
+![A town out of food: "feeds 10" in red and "0 of 3 units - no food" on the wave timer](docs/screenshots/food-trap.jpg)
+
+## Tests
+
+The tests use the Unity Test Framework. Run them from the project folder with the `unity` CLI (close the Editor
+first; `unity test` will not run while the project is open):
+
+```bash
+unity test . --mode EditMode --output ~/.cache/age-of-villages/editmode.xml   # simulation and bot
+unity test . --mode PlayMode --output ~/.cache/age-of-villages/playmode.xml   # the match scene and HUD
+```
+
+Add `--filter AgeOfVillages.Sim.Tests.WaveTests` (or another class) to run one group. In the Editor they are under
+Window > General > Test Runner.
+
+## Where things are
+
+- Design: `docs/superpowers/specs/2026-12-12-match-poc-design.md`
+- Implementation plan: `docs/superpowers/plans/2026-12-12-match-poc.md`
+- Balance numbers (costs, rates, unit stats, rules): `Assets/Game/Data/Resources/defs.json`
+- Simulation: `Assets/Game/Sim` (no Unity references; changed only through commands). Tests: `Assets/Game/Sim.Tests`
+- View, HUD and placeholder art: `Assets/Game/View`. Scene tests: `Assets/Game/View.Tests`
+
+The match scene is generated. To rebuild it, use the menu **Age of Villages > Rebuild Match Scene**.
+
+## Blender models
+
+`.blend` files live under `Art/Blender`; `Tools/blender/unity_fbx_export.py` exports each one as an FBX into the
+matching folder under `Assets/Art/Models`. Run `Tools/blender/export-all.sh` to re-export all of them headless.
