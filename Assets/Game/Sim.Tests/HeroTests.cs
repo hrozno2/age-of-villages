@@ -258,6 +258,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var e = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(0, 0));
                 e.Pos = spawnPos; e.Hp = 100000; e.MaxHp = 100000; e.Damage = 0;
+                m.Defs.units[e.Def].speed = 0; // they stay on the spawn tile
             }
 
             TestWorld.Run(m, 219);
@@ -280,7 +281,7 @@ namespace AgeOfVillages.Sim.Tests
         public void PurseGrowsTenAMinute()
         {
             var m = Quiet();
-            HeroOf(m, 1).Hp = 0; // one hero dead for the whole minute
+            HeroOf(m, 1).Hp = 0; // one hero dies at once and respawns after 140 ticks; the purse grows throughout
             TestWorld.Run(m, 600);
             Assert.AreEqual(10000, m.State.Heroes[0].Purse);
             Assert.AreEqual(10000, m.State.Heroes[1].Purse);
@@ -311,9 +312,10 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(900, hero.Hp, "capped at max hp");
         }
 
-        static Building Saloon(Match m, int player, bool staffed)
+        // A complete Saloon owned by `player`, 1 tile off the given hero's tile (which may be the other player's hero).
+        static Building Saloon(Match m, int player, bool staffed, int besideHero = -1)
         {
-            var hero = HeroOf(m, player);
+            var hero = HeroOf(m, besideHero < 0 ? player : besideHero);
             var b = TestWorld.CompleteBuilding(m, player, "saloon", hero.Pos.X / 1000 + 1, hero.Pos.Y / 1000 + 1);
             b.Workers = staffed ? 1 : 0;
             return b;
@@ -363,7 +365,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Quiet();
             var hero = HeroOf(m, 0);
-            var theirs = Saloon(m, 1, true);          // beside hero 0's tile, but player 1's
+            var theirs = Saloon(m, 1, true, 0);       // player 1's, beside hero 0
             Settle(m, theirs, true);
             hero.Hp = 300;
             m.Tick();
