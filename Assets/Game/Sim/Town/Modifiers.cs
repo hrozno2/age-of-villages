@@ -135,7 +135,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Distance in tiles between the nearest tiles of two spans: 0 overlapping, 1 touching, 2 one tile apart, ...
-        static int Gap(int a, int aSize, int b, int bSize)
+        internal static int Gap(int a, int aSize, int b, int bSize)
         {
             if (b >= a + aSize) return b - (a + aSize) + 1;
             if (a >= b + bSize) return a - (b + bSize) + 1;

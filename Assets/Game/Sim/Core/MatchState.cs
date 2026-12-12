@@ -55,6 +55,8 @@ namespace AgeOfVillages.Sim
         public int Cooldown;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;
+        /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>
+        public int BurnRemainder;
     }
 
     public sealed class Unit
