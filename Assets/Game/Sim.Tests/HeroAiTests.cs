@@ -118,47 +118,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void RetreatingHeroFightsBackAtHome()
-        {
-            // Inside its own zone a retreating hero hits enemies within its plain range (4000), standing to do so.
-            var m = Calm();
-            NoEnemyHero(m);
-            var s = m.State;
-            var hero = HeroOf(m, 0);
-            Assert.IsTrue(Defence.InZone(s, m.Defs, 0, hero.Pos));
-            SetHp(hero, 20);
-            var near = Dummy(m, 1, new Vec2i(hero.Pos.X + 2000, hero.Pos.Y + 2000));
-            m.Tick(); // combat picks the creep at the end of this tick; movement reads it from the next
-            Assert.AreEqual(near.Id, hero.TargetEntityId);
-            var start = hero.Pos;
-            TestWorld.Run(m, 10);
-            Assert.AreEqual(HeroMode.Retreat, s.Heroes[0].Mode, "it stays in Retreat");
-            Assert.Less(near.Hp, near.MaxHp, "it fights back at home");
-            Assert.AreEqual(start, hero.Pos, "standing while it fights");
-
-            // Beyond its range, though within range + aggroExtraRange, it neither fights nor waits: it walks its goal.
-            var m2 = Calm();
-            NoEnemyHero(m2);
-            var hero2 = HeroOf(m2, 0);
-            SetHp(hero2, 20);
-            var start2 = hero2.Pos;
-            var far = Dummy(m2, 1, new Vec2i(hero2.Pos.X + 3600, hero2.Pos.Y + 3600)); // about 5100 away
-            TestWorld.Run(m2, 10);
-            Assert.AreEqual(far.MaxHp, far.Hp, "out of range: no damage");
-            Assert.AreNotEqual(start2, hero2.Pos, "it walks toward its guard spot");
-
-            // The same creep in range, out in the field: no damage.
-            var m3 = Calm();
-            NoEnemyHero(m3);
-            var hero3 = HeroOf(m3, 0);
-            hero3.Pos = Centre;
-            SetHp(hero3, 20);
-            var field = Dummy(m3, 1, new Vec2i(Centre.X + 2000, Centre.Y + 2000));
-            TestWorld.Run(m3, 10);
-            Assert.AreEqual(field.MaxHp, field.Hp, "outside its zone a retreating hero does not fight");
-        }
-
-        [Test]
         public void CarefulDoesNotChase()
         {
             // The creep stands 1.5 tiles beyond the hero's range (4000), behind it: walking its lane leads away from it.

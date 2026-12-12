@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
     /// its damage; every complete watchtower off cooldown queues a shot at the nearest enemy unit. Then all queued
     /// damage is applied at once, and the dead are removed: units, and every building but a town hall, which stays
     /// at Hp &lt;= 0 for VictorySystem. CombatSystem never moves a unit. Builders are never targeted. A hero picks its
-    /// target by its mode, stance and focus (see HeroTargets); retreating, it fights back only at home.
+    /// target by its mode, stance and focus (see HeroTargets) and never fights while it retreats.
     /// </summary>
     public static class CombatSystem
     {
@@ -83,8 +83,7 @@ namespace AgeOfVillages.Sim
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, u.Damage, scratch);
         }
 
-        // The hero's own targeting, from its HeroState; false for no target and no attack. Retreating, it fights only
-        // inside its own build zone, and only the nearest enemy unit within its plain range. Defending means
+        // The hero's own targeting, from its HeroState; false while it retreats (no target, no attack). Defending means
         // Mode Defend. A Careful hero never chases: its reach is its range. Steady and Careful keep clear of enemy
         // towers with none of their own creeps under them (avoid). On focus Hunt the enemy hero within heroHuntReach
         // (a Careful hero: within range) comes before every other target, picked here into targetUnit.
@@ -92,12 +91,7 @@ namespace AgeOfVillages.Sim
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
             var h = s.Heroes[u.Owner];
-            if (h.Mode == HeroMode.Retreat)
-            {
-                if (!Defence.InZone(s, d, u.Owner, u.Pos)) return false;
-                targetUnit = PickUnit(s, d, u, def, def.range, false, null, false);
-                return targetUnit >= 0;
-            }
+            if (h.Mode == HeroMode.Retreat) return false;
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
             if (careful) reach = def.range;

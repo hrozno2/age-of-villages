@@ -6,7 +6,7 @@ namespace AgeOfVillages.Sim
     /// heroReadyPercent); Defend (focus Guard, or a living enemy unit in the own build zone while the hero stands in
     /// it); Fight (combat gave it a target last tick); otherwise Lane. A dead hero is left alone: its mode stays Dead
     /// until it respawns. MovementSystem walks the hero toward its Goal and CombatSystem picks its targets by mode,
-    /// stance and focus; a retreating hero fights back only inside its own build zone, within its plain range.
+    /// stance and focus.
     /// </summary>
     public static class HeroAi
     {
