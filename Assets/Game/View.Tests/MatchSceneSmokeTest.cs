@@ -44,7 +44,7 @@ namespace AgeOfVillages.View.Tests
             int house = DefIndex.Building(d, "house");
             TilePos spot = FindValidSpot(runner.Match, 0, house);
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = house, Origin = spot });
-            yield return new WaitForSeconds(1f);
+            yield return SimWait.Ticks(runner, 5);
             // The bot (player 1) may already have placed its own first site, so count the human's buildings:
             // the town hall and the new house site.
             Assert.AreEqual(2, CountOwnedBy(runner.Match, 0));
@@ -60,12 +60,12 @@ namespace AgeOfVillages.View.Tests
         {
             yield return SceneManager.LoadSceneAsync("Match"); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            runner.Enqueue(new Resign { Player = 0 }); yield return new WaitForSeconds(0.5f);
+            runner.Enqueue(new Resign { Player = 0 }); yield return SimWait.Ticks(runner);
             Assert.AreEqual(Winner.Player1, runner.Match.State.Winner);
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             Assert.AreEqual(DisplayStyle.Flex, root.Q("end-screen").resolvedStyle.display);
             int seed = runner.Seed;
-            runner.Restart(); yield return new WaitForSeconds(0.5f);
+            runner.Restart(); yield return SimWait.Ticks(runner);
             Assert.AreEqual(seed + 1, runner.Seed, "play again moves on to the next seed");
             Assert.AreEqual(Winner.None, runner.Match.State.Winner);
             Assert.AreEqual(DisplayStyle.None, root.Q("end-screen").resolvedStyle.display);
@@ -94,7 +94,7 @@ namespace AgeOfVillages.View.Tests
                 submit.target = other;
                 other.SendEvent(submit);
             }
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(pick, runner.Match.State.Players[0].TargetId);
             Assert.IsTrue(other.ClassListContains("current"));
             LogAssert.NoUnexpectedReceived();
@@ -137,7 +137,7 @@ namespace AgeOfVillages.View.Tests
             // ... then click the front-left slot to put it down.
             Press(slot0, slot0.worldBound.center);
             Release(slot0, slot0.worldBound.center);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0]);
             Assert.AreEqual(-1, board.HeldUnit);
 
@@ -145,14 +145,14 @@ namespace AgeOfVillages.View.Tests
             Press(slot0, slot0.worldBound.center);
             Move(slot0, slot1.worldBound.center);
             Release(slot0, slot1.worldBound.center);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(-1, m.State.Players[0].BoardSlots[0]);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
 
             // Right-click clears it.
             Press(slot1, slot1.worldBound.center, 1);
             Release(slot1, slot1.worldBound.center, 1);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(-1, m.State.Players[0].BoardSlots[1]);
             LogAssert.NoUnexpectedReceived();
         }
@@ -177,13 +177,13 @@ namespace AgeOfVillages.View.Tests
 
             board.Pick(deputy, -1); board.DropOn(0);
             board.Pick(deputy, -1); board.DropOn(1);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0]);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
 
             board.Pick(deputy, 0); // drag the deputy in slot 0 onto the deputy in slot 1
             board.DropOn(1);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0], "no token is lost");
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
             Assert.AreEqual(2, Board.TokensPlaced(m.State.Players[0], deputy));
@@ -197,7 +197,7 @@ namespace AgeOfVillages.View.Tests
             var slots = runner.Match.State.Players[runner.HumanPlayer].BoardSlots;
             for (int i = 0; i < slots.Length; i++)
                 if (slots[i] != -1) runner.Enqueue(new SetBoardSlot { Player = runner.HumanPlayer, Slot = i, UnitDef = -1 });
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             for (int i = 0; i < slots.Length; i++) Assert.AreEqual(-1, slots[i], "slot " + i + " cleared");
         }
 
@@ -228,7 +228,7 @@ namespace AgeOfVillages.View.Tests
             Assert.GreaterOrEqual(p.Gold, m.Defs.units[deputy].costGold * 1000, "gold is not what stops the wave");
 
             runner.Enqueue(new SetBoardSlot { Player = 0, Slot = 0, UnitDef = deputy });
-            yield return new WaitForSeconds(0.5f);
+            yield return SimWait.Ticks(runner);
             Assert.Less(p.Food, m.Defs.units[deputy].costFood * 1000, "still too little food for a deputy");
 
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;

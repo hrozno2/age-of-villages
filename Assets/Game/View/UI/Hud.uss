@@ -1349,3 +1349,33 @@
 .staff-marker.empty .pip {
     border-color: var(--bad);
 }
+
+.staff-marker__pips {
+    flex-direction: row;
+    align-items: center;
+}
+
+.staff-marker__power {
+    display: none;
+    margin: 0 0 0 4px;
+    padding: 0;
+    color: var(--electric);
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+}
+
+.staff-marker.no-power {
+    border-color: var(--electric);
+}
+
+.staff-marker.no-power .pip {
+    border-color: var(--electric);
+}
+
+.staff-marker.no-power .pip--filled {
+    background-color: var(--electric);
+}
+
+.staff-marker.no-power .staff-marker__power {
+    display: flex;
+}

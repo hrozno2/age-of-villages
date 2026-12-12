@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator MinimapShowsBothTownHalls()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
@@ -52,7 +52,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator ClickingTheMinimapMovesTheCamera()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var hud = Object.FindAnyObjectByType<HudController>();
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             var map = hud.Root.Q("minimap-map");
@@ -81,7 +81,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator AClickOnTheMinimapPlacesNothing()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
@@ -94,7 +94,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(placement.IsOverUi(PanelToScreen(hud.Root.panel, centre)), "the minimap takes the pointer");
             Press(map, centre);
             Release(map, centre);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(before, OwnedBy(runner.Match, 0), "nothing was placed");
             Assert.AreEqual(0, runner.Match.State.Builders[0].Queue.Count);
             LogAssert.NoUnexpectedReceived();

@@ -5,18 +5,21 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The workers row of the info card, for the human's selected building that takes workers: − and + to take one
-    /// person off or put one on, Fill and Empty, the staffing as pips and "2 / 3", and a line saying what limits it.
-    /// Each button sends <see cref="SetWorkers"/>. + and Fill need a free worker; everything is disabled while the
-    /// match is paused or over, and while the building is still a site.
+    /// person off or put one on, Fill and Empty, Auto, the people assigned as pips and "2 / 3" (assigned, so it matches
+    /// what − and + change even while an unpowered building's people wait), and a line saying what limits it. − + Fill
+    /// and Empty send <see cref="SetWorkers"/>; Auto sends <see cref="AutoWorkers"/> and is offered only for a hand-set
+    /// building. + and Fill need a free worker; everything is disabled while the match is paused or over, and while
+    /// the building is still a site.
     /// </summary>
     public sealed class WorkersPanel
     {
         readonly MatchRunner runner;
         readonly PlacementController placement;
         readonly VisualElement root, pips;
-        readonly Button minus, plus, fill, empty;
+        readonly Button minus, plus, fill, empty, auto;
         readonly Label count, hint;
         int buildingId, assigned, max, free;
+        bool handSet;
 
         /// <summary>True while the panel shows a building (the card's plain Workers row is hidden then).</summary>
         public bool Visible { get; private set; }
@@ -49,6 +52,8 @@ namespace AgeOfVillages.View
             row.Add(spacer);
             fill = NewButton(row, "workers-fill", "Fill", () => Send(System.Math.Min(max, assigned + free)), "workers-button--word");
             empty = NewButton(row, "workers-empty", "Empty", () => Send(0), "workers-button--word");
+            auto = NewButton(row, "workers-auto", "Auto", SendAuto, "workers-button--word");
+            auto.tooltip = "Let this building fill itself from free workers again";
 
             hint = new Label();
             hint.AddToClassList("workers-hint");
@@ -77,9 +82,10 @@ namespace AgeOfVillages.View
 
             assigned = b.Assigned;
             max = def.workers;
+            handSet = b.HandSet;
             free = EconomySystem.FreeWorkers(m.State, m.Defs, runner.HumanPlayer);
-            WorkerPips.Show(pips, b.Workers, max);
-            string text = b.Workers + " / " + max;
+            WorkerPips.Show(pips, assigned, max);
+            string text = assigned + " / " + max;
             if (count.text != text) count.text = text;
 
             bool usable = b.Complete && placement != null && !placement.InputBlocked;
@@ -87,6 +93,7 @@ namespace AgeOfVillages.View
             Enable(empty, usable && assigned > 0);
             Enable(plus, usable && assigned < max && free > 0);
             Enable(fill, usable && assigned < max && free > 0);
+            Enable(auto, usable && handSet);
 
             string h = HintText(def, b);
             if (hint.text != h) hint.text = h;
@@ -103,13 +110,20 @@ namespace AgeOfVillages.View
             if (def.requiresPower && !b.Powered && b.Assigned > 0) return "Its workers wait for power.";
             if (assigned < max && free == 0) return "No free workers: press − on another building.";
             if (b.Workers == 0 && NeedsWorkersToWork(def)) return "No workers: it has stopped.";
-            return b.HandSet ? "Set by hand: it keeps this many." : "Fills itself from free workers until you set it.";
+            return b.HandSet ? "Set by hand: it keeps this many. Auto lets it fill itself again."
+                : "Fills itself from free workers until you set it.";
         }
 
         void Send(int target)
         {
             if (buildingId == 0 || runner.Match == null || placement == null || placement.InputBlocked) return;
             runner.Enqueue(new SetWorkers { Player = runner.HumanPlayer, BuildingId = buildingId, Count = target });
+        }
+
+        void SendAuto()
+        {
+            if (buildingId == 0 || runner.Match == null || placement == null || placement.InputBlocked || !handSet) return;
+            runner.Enqueue(new AutoWorkers { Player = runner.HumanPlayer, BuildingId = buildingId });
         }
 
         /// <summary>True for buildings that do nothing unstaffed: producers, generators and the marketplace.</summary>

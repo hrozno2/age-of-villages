@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator DefendButtonSetsTheTargetHome()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var defend = root.Q("target-bar").Query<Button>().First();
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
                 submit.target = defend;
                 defend.SendEvent(submit);
             }
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(Targets.Home(runner.Match.State), runner.Match.State.Players[0].TargetId);
             Assert.IsTrue(defend.ClassListContains("current"));
             LogAssert.NoUnexpectedReceived();
@@ -41,7 +41,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator AnEnemyInTheZoneRaisesTheAlert()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.3f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var alert = root.Q<Label>("town-alert");

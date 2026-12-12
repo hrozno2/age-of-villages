@@ -48,7 +48,7 @@ namespace AgeOfVillages.View.Tests
             int freeBefore = EconomySystem.FreeWorkers(m.State, m.Defs, 0);
 
             Submit(root.Q<Button>("workers-minus"));
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(1, farm.Workers);
             Assert.IsTrue(farm.HandSet);
             Assert.AreEqual("1 / 2", count.text);
@@ -57,7 +57,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("free " + freeNow, free.text);
 
             Submit(root.Q<Button>("workers-plus"));
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(2, farm.Workers);
             Assert.AreEqual("2 / 2", count.text);
             Assert.AreEqual("free " + EconomySystem.FreeWorkers(m.State, m.Defs, 0), free.text);
@@ -98,7 +98,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(m.State.Players[0].Gold / 1000, goldBefore);
 
             Submit(sell);
-            yield return new WaitForSeconds(0.3f);
+            yield return SimWait.Ticks(runner);
             Assert.AreEqual(goldBefore + 25, int.Parse(gold.text));
             Assert.AreEqual(woodBefore - 100, int.Parse(wood.text));
             Assert.IsFalse(sell.enabledSelf, "the market is cooling down");

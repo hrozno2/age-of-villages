@@ -6,15 +6,22 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Worker pips over each of the human's finished buildings that is short of workers (empty or part-staffed), so
-    /// the state shows without selecting. Markers are pooled in the HUD's world-label layer.
+    /// Worker pips over each of the human's finished buildings that is short of workers, so the state shows without
+    /// selecting. Two kinds: no power (it needs power and has none; the pips show the people assigned, waiting, in the
+    /// electric colour, with "no power") and no workers (empty or part-staffed; red when empty). Markers are pooled in
+    /// the HUD's world-label layer.
     /// </summary>
     public sealed class ShortStaffMarkers
     {
         readonly VisualElement layer;
         readonly BuildingViews views;
         readonly List<VisualElement> markers = new List<VisualElement>();
-        readonly List<int> shown = new List<int>(); // workers * 16 + def workers shown by each marker, -1 when hidden
+        readonly List<VisualElement> markerPips = new List<VisualElement>();
+        // (pips filled * 16 + def workers) * 2 + (1 when no power) shown by each marker, -1 when hidden.
+        readonly List<int> shown = new List<int>();
+
+        /// <summary>The class a marker carries while its building is short because it has no power.</summary>
+        public const string NoPowerClass = "no-power";
 
         public ShortStaffMarkers(VisualElement worldLabels, BuildingViews views)
         {
@@ -30,18 +37,22 @@ namespace AgeOfVillages.View
             {
                 var b = s.Buildings[i];
                 if (b.Owner != player || !b.Complete || b.Hp <= 0) continue;
-                int max = m.Defs.buildings[b.Def].workers;
+                var def = m.Defs.buildings[b.Def];
+                int max = def.workers;
                 if (max <= 0 || b.Workers >= max) continue;
+                bool noPower = def.requiresPower && !b.Powered;
                 if (views == null || !views.TryGet(b.Id, out var v) || v == null) continue;
                 var world = v.transform.position + Vector3.up * (v.Parts.Height * v.Parts.Body.localScale.y + 0.35f);
                 if (Vector3.Dot(world - cam.transform.position, cam.transform.forward) <= 0f) continue;
 
                 var marker = MarkerAt(used);
-                int key = b.Workers * 16 + max;
+                int filled = noPower ? b.Assigned : b.Workers;
+                int key = (filled * 16 + max) * 2 + (noPower ? 1 : 0);
                 if (shown[used] != key)
                 {
-                    WorkerPips.Show(marker, b.Workers, max);
-                    marker.EnableInClassList("empty", b.Workers == 0);
+                    WorkerPips.Show(markerPips[used], filled, max);
+                    marker.EnableInClassList(NoPowerClass, noPower);
+                    marker.EnableInClassList("empty", !noPower && b.Workers == 0);
                     marker.RemoveFromClassList("hidden");
                     shown[used] = key;
                 }
@@ -66,8 +77,15 @@ namespace AgeOfVillages.View
                 e.AddToClassList("world-label");
                 e.AddToClassList("staff-marker");
                 e.AddToClassList("hidden");
+                var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                row.AddToClassList("staff-marker__pips");
+                e.Add(row);
+                var label = new Label("no power") { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("staff-marker__power");
+                e.Add(label);
                 layer.Add(e);
                 markers.Add(e);
+                markerPips.Add(row);
                 shown.Add(-1);
             }
             return markers[index];

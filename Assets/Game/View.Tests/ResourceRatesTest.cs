@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator BuyingABuildingDoesNotChangeTheRate()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return new WaitForSeconds(0.5f);
+            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
@@ -35,7 +35,7 @@ namespace AgeOfVillages.View.Tests
             // A house: its cost comes off the stock at once, which a sampled rate showed as a dip.
             int house = DefIndex.Building(m.Defs, "house");
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = house, Origin = MatchSceneSmokeTest.FindValidSpot(m, 0, house) });
-            yield return new WaitForSeconds(1f);
+            yield return SimWait.Ticks(runner, 5);
             Assert.Less(m.State.Players[0].Wood, stockBefore, "the house was paid for");
             Assert.AreEqual(woodBefore, hud.Rates.Shown("Wood"));
             Assert.AreEqual(goldBefore, hud.Rates.Shown("Gold"));
