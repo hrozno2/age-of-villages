@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
                 b.AddToClassList("target-button");
                 var flag = new VisualElement { pickingMode = PickingMode.Ignore };
                 flag.AddToClassList("target-button__flag");
-                var text = new Label(i < s.Points.Length ? PointName(s, i) : "Enemy town") { pickingMode = PickingMode.Ignore };
+                var text = new Label(i < s.Points.Length ? PointName(s, i, runner.HumanPlayer) : "Enemy town") { pickingMode = PickingMode.Ignore };
                 text.AddToClassList("target-button__name");
                 b.Add(flag); b.Add(text);
                 if (i == s.Points.Length) b.AddToClassList("target-button--town");
@@ -82,9 +82,27 @@ namespace AgeOfVillages.View
             runner.Enqueue(new SetTarget { Player = runner.HumanPlayer, TargetId = target });
         }
 
-        /// <summary>A capture point's name, from where it lies on the map as the camera faces it (west is left).</summary>
-        public static string PointName(MatchState s, int point)
+        /// <summary>
+        /// A capture point's name. On the one-lane map, by its distance from the viewer's own hall (Near, Centre,
+        /// Far); otherwise by where it lies on the map as the camera faces it (west is left).
+        /// </summary>
+        public static string PointName(MatchState s, int point, int viewer)
         {
+            if (s.Map.Layout == MapLayout.OneLane && viewer >= 0 && viewer < s.Map.TownHalls.Length)
+            {
+                var hall = s.Map.TownHalls[viewer];
+                long mine = HallDistSq(hall, s.Points[point].Pos);
+                int nearer = 0, farther = 0;
+                for (int i = 0; i < s.Points.Length; i++)
+                {
+                    long d = HallDistSq(hall, s.Points[i].Pos);
+                    if (d < mine) nearer++;
+                    else if (d > mine) farther++;
+                }
+                if (nearer == 0) return "Near point";
+                if (farther == 0) return "Far point";
+                return "Centre point";
+            }
             int x = s.Points[point].Pos.X, west = 0, east = 0;
             for (int i = 0; i < s.Points.Length; i++)
             {
@@ -94,6 +112,12 @@ namespace AgeOfVillages.View
             if (west == 0) return "West point";
             if (east == 0) return "East point";
             return "Centre point";
+        }
+
+        static long HallDistSq(TilePos hall, TilePos p)
+        {
+            long dx = p.X - hall.X, dy = p.Y - hall.Y;
+            return dx * dx + dy * dy;
         }
 
         void LateUpdate()

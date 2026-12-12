@@ -23,6 +23,7 @@ namespace AgeOfVillages.View
         readonly List<GameObject> built = new List<GameObject>();
         readonly List<Object> owned = new List<Object>();
         int builtSeed = int.MinValue;
+        MapLayout builtLayout;
 
         /// <summary>Road centre lines, in tile coordinates, as pairs of points.</summary>
         public Vector2[] Roads { get; private set; }
@@ -50,9 +51,10 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return;
-            if (built.Count > 0 && builtSeed == runner.Seed) return;
+            if (built.Count > 0 && builtSeed == runner.Seed && builtLayout == m.State.Map.Layout) return;
             Clear();
             builtSeed = runner.Seed;
+            builtLayout = m.State.Map.Layout;
             var map = m.State.Map;
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = BuildRoads(map);
@@ -72,8 +74,15 @@ namespace AgeOfVillages.View
 
         static Vector2[] BuildRoads(MapDef map)
         {
-            // Wagon tracks from each town hall to each capture point: visual only, they follow no path rules.
+            // Wagon tracks: on the one-lane map the lane itself, hall to hall through the points; otherwise from each
+            // town hall to each capture point. Visual only, they follow no path rules.
             var list = new List<Vector2>();
+            if (map.Layout == MapLayout.OneLane && map.TownHalls.Length == 2)
+            {
+                list.Add(new Vector2(map.TownHalls[0].X + 1.5f, map.TownHalls[0].Y + 1.5f));
+                list.Add(new Vector2(map.TownHalls[1].X + 1.5f, map.TownHalls[1].Y + 1.5f));
+                return list.ToArray();
+            }
             for (int h = 0; h < map.TownHalls.Length; h++)
             {
                 var hall = new Vector2(map.TownHalls[h].X + 1.5f, map.TownHalls[h].Y + 1.5f);

@@ -13,10 +13,10 @@ namespace AgeOfVillages.Sim.Tests
             return JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
         }
 
-        /// <summary>A new match on the duel map with the shipped defs.</summary>
-        public static Match NewMatch(int seed = 1)
+        /// <summary>A new match with the shipped defs, on the three-lane map unless another layout is named.</summary>
+        public static Match NewMatch(int seed = 1, MapLayout layout = MapLayout.ThreeLanes)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(seed), Seed = seed }, LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed }, LoadDefs());
         }
 
         public static void Run(Match m, int ticks)

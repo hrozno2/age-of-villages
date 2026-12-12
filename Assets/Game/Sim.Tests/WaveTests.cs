@@ -15,7 +15,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             if (tweak != null) tweak(defs);
-            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         // Direct test write: a finished building for the player on free ground, found fresh each call.

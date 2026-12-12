@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
 
         public int Seed = 1;
         public int HumanPlayer = 0;
+        [Tooltip("The map: one lane between the towns with three points on it, or the three-lane map. Play again keeps it.")]
+        public MapLayout Layout = MapLayout.OneLane;
         public bool Paused;
 
         [Header("Debug")]
@@ -59,8 +61,8 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// Throws the current match away and starts a fresh one on the next seed, so "Play again" meets a new map
-        /// decoration and bot build order (the same sequence every session).
+        /// Throws the current match away and starts a fresh one on the next seed and the same layout, so "Play again"
+        /// meets a new map decoration and bot build order (the same sequence every session).
         /// </summary>
         public void Restart()
         {
@@ -71,7 +73,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            var setup = new MatchSetup { Map = MapGenerator.CreateDuel(Seed), Seed = Seed };
+            var setup = new MatchSetup { Map = MapGenerator.Create(Layout, Seed), Seed = Seed };
             Match = new Match(setup, defs);
             bot = new BotController(1 - HumanPlayer, Seed);
             humanBot = new BotController(HumanPlayer, Seed + 7919);

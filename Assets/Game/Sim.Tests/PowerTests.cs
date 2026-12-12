@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             defs.rules.foodPerPersonPerMinute = 0;
-            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         // A generator for player 0 on free ground, staffed (Population 4: 2 for the generator, 2 for a farm).

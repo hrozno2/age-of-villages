@@ -19,6 +19,12 @@ Unity **6000.7.0f1** (Universal Render Pipeline). Desktop, mouse and keyboard.
 2. Open `Assets/Scenes/Match.unity`.
 3. Press Play. You are the red town; the bot plays blue.
 
+**Map layout.** The `Match` object's **MatchRunner** component has a **Layout** field. `OneLane` (the default) is one
+dirt road straight from your town to the enemy's, with three capture points on it: the Near point a quarter of the way
+out, the Centre point, and the Far point a quarter of the way from the enemy hall (named from your side). The ground
+off the road is wooded and slower to cross. `ThreeLanes` is the original open map with West, Centre and East points.
+Both have the same town zones, so a town plays the same on either. "Play again" keeps the layout.
+
 ## Controls
 
 | Action | Input |

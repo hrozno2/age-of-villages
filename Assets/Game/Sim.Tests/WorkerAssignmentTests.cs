@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.foodPerPersonPerMinute = 0;
             defs.rules.growthThreshold = 1_000_000_000;
-            return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         // Direct test write: a finished building on any free ground, found fresh each call so they never overlap.
@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.foodPerPersonPerMinute = 0;
             defs.buildings[DefIndex.Building(defs, "sawmill")].requiresPower = true;
-            var m = new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
             m.State.Players[0].Population = 2;
             var mill = Build(m, "sawmill");
             var farm = Build(m, "farm");
