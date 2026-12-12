@@ -144,13 +144,15 @@ namespace AgeOfVillages.Sim
 
         static int CountTerrain(MatchState s, BuildingDef me, TilePos origin, string terrainName, int radius)
         {
+            Terrain terrain;
+            if (!System.Enum.TryParse(terrainName, out terrain)) return 0;
             int count = 0;
             for (int y = origin.Y - radius; y < origin.Y + me.height + radius; y++)
                 for (int x = origin.X - radius; x < origin.X + me.width + radius; x++)
                 {
                     bool inside = x >= origin.X && x < origin.X + me.width && y >= origin.Y && y < origin.Y + me.height;
                     if (inside || !s.Map.InBounds(x, y)) continue;
-                    if (s.Map.At(x, y).ToString() == terrainName) count++;
+                    if (s.Map.At(x, y) == terrain) count++;
                 }
             return count;
         }

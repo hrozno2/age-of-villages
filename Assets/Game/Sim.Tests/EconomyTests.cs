@@ -5,10 +5,11 @@ namespace AgeOfVillages.Sim.Tests
     public class EconomyTests
     {
         // Consumption is switched off in the loaded defs so these tests pin production alone.
-        static Match NewMatchWithoutConsumption()
+        static Match NewMatchWithoutConsumption(System.Action<GameDefs> tweak = null)
         {
             var defs = TestWorld.LoadDefs();
             defs.rules.foodPerPersonPerMinute = 0;
+            if (tweak != null) tweak(defs);
             return new Match(new MatchSetup { Map = MapGenerator.CreateDuel(1), Seed = 1 }, defs);
         }
 
@@ -83,6 +84,43 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Assert.AreEqual(0, unfinished.Workers);
             Assert.AreEqual(2, finished.Workers);
+        }
+
+        [Test] public void NonDivisibleRateLosesNothingToRounding()
+        {
+            // 7 food/min with 2 of 2 workers is 11.67 milli-units per tick; only the carried remainder gets to exactly 7000.
+            var m = NewMatchWithoutConsumption(d => d.buildings[DefIndex.Building(d, "farm")].outputPerMinute = 7);
+            Farm(m);
+            m.State.Players[0].Population = 2;
+            int before = m.State.Players[0].Food;
+            TestWorld.Run(m, 600);
+            Assert.AreEqual(7_000, m.State.Players[0].Food - before);
+        }
+
+        [Test] public void AdjacentWindmillBoostsFarmOutput()
+        {
+            var m = NewMatchWithoutConsumption();
+            var farm = Farm(m);
+            // Listed after the farm, so the farm is staffed first. Direct test write, like the farm.
+            TestWorld.CompleteBuilding(m, 0, "windmill", farm.Origin.X + 2, farm.Origin.Y);
+            m.State.Players[0].Population = 2;
+            int before = m.State.Players[0].Food;
+            TestWorld.Run(m, 600);
+            Assert.AreEqual(75_000, m.State.Players[0].Food - before);
+        }
+
+        [Test] public void UnpoweredBuildingIsUnstaffedAndLeavesWorkersForOthers()
+        {
+            var m = NewMatchWithoutConsumption(d => d.buildings[DefIndex.Building(d, "sawmill")].requiresPower = true);
+            var o = TestWorld.Spot(m, 0, Terrain.Grass);
+            var sawmill = TestWorld.CompleteBuilding(m, 0, "sawmill", o.X, o.Y); // listed first, never powered
+            var farm = Farm(m);
+            m.State.Players[0].Population = 2;
+            int wood = m.State.Players[0].Wood;
+            TestWorld.Run(m, 600);
+            Assert.AreEqual(0, sawmill.Workers);
+            Assert.AreEqual(wood, m.State.Players[0].Wood, "an unpowered building produces nothing");
+            Assert.AreEqual(2, farm.Workers);
         }
     }
 }
