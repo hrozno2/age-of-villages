@@ -33,7 +33,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator SelectingAnEnemyTowerShowsItIsShielded()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null; yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var m = runner.Match;
@@ -63,15 +63,23 @@ namespace AgeOfVillages.View.Tests
             yield return SceneManager.LoadSceneAsync("Match"); yield return null; yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             int found = 0;
+            float outerHeight = 0, innerHeight = 0;
             foreach (var b in runner.Match.State.Buildings)
             {
                 string id = runner.Match.Defs.buildings[b.Def].id;
                 if (id != "outertower" && id != "innertower") continue;
                 var go = GameObject.Find(id + " #" + b.Id);
                 Assert.IsNotNull(go, id + " #" + b.Id + " has a view");
-                Assert.IsNotNull(go.GetComponentInChildren<Renderer>(), "and it draws something");
+                var renderers = go.GetComponentsInChildren<Renderer>();
+                Assert.IsNotEmpty(renderers, "and it draws something");
+                var box = renderers[0].bounds;
+                foreach (var r in renderers) box.Encapsulate(r.bounds);
+                // The stand-in for an unknown id is a squat block (about 1.2 tall); a real tower rises well above it.
+                Assert.Greater(box.size.y, 3f, id + " has its own tall model, not the fallback");
+                if (id == "outertower") outerHeight = box.size.y; else innerHeight = box.size.y;
                 found++;
             }
+            Assert.Greater(innerHeight, outerHeight, "the inner tower stands taller than the outer");
             Assert.AreEqual(4, found);
             LogAssert.NoUnexpectedReceived();
         }
