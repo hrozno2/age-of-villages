@@ -77,6 +77,11 @@ namespace AgeOfVillages.Sim
         public int Owner;
         public Vec2i Pos;
         public List<BuildOrder> Queue;
+
+        // Path cache for BuilderSystem, rebuilt when the head order or Occupancy.Version changes.
+        // Derived from the fields above and the command history, so it is left out of the checksum.
+        internal List<TilePos> Path;
+        internal int PathIndex, PathBuildingId, PathVersion;
     }
 
     public struct BuildOrder

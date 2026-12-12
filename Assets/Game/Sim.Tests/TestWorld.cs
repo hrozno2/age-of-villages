@@ -33,6 +33,34 @@ namespace AgeOfVillages.Sim.Tests
             p.Gold = gold * 1000;
         }
 
+        /// <summary>
+        /// First origin, in row-major order, where a 2x2 lies wholly on this terrain, wholly inside the
+        /// player's build zone and on tiles no building covers. Throws if there is none.
+        /// </summary>
+        public static TilePos Spot(Match m, int player, Terrain terrain)
+        {
+            var s = m.State;
+            for (int y = 0; y < s.Map.Height - 1; y++)
+                for (int x = 0; x < s.Map.Width - 1; x++)
+                {
+                    bool fits = true;
+                    for (int dy = 0; dy < 2 && fits; dy++)
+                        for (int dx = 0; dx < 2 && fits; dx++)
+                        {
+                            var t = new TilePos(x + dx, y + dy);
+                            fits = s.Map.At(t.X, t.Y) == terrain && s.Occupancy.BuildingAt(t) == 0
+                                && Placement.InZone(s, m.Defs, player, t);
+                        }
+                    if (fits) return new TilePos(x, y);
+                }
+            throw new System.InvalidOperationException("no free 2x2 of " + terrain + " in player " + player + "'s zone");
+        }
+
+        public static int Def(Match m, string id)
+        {
+            return DefIndex.Building(m.Defs, id);
+        }
+
         /// <summary>Test-only: adds a finished building at (x, y), bypassing cost, placement rules and the builder.</summary>
         public static Building CompleteBuilding(Match m, int player, string id, int x, int y)
         {

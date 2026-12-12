@@ -6,7 +6,6 @@ namespace AgeOfVillages.Sim
     public sealed class Match
     {
         const int PlayerCount = 2;
-        const string TownHallId = "townhall";
 
         readonly List<Command> pending = new List<Command>();
 
@@ -65,14 +64,28 @@ namespace AgeOfVillages.Sim
                     // Ownership of tokens and the slot change itself arrive in Task 8.
                     break;
                 case PlaceBuilding pb:
-                    if (pb.Def < 0 || pb.Def >= Defs.buildings.Count) return;
-                    if (!s.Map.InBounds(pb.Origin.X, pb.Origin.Y)) return;
-                    // Placement rules and queueing arrive in Task 4.
+                    Place(c.Player, pb.Def, pb.Origin);
                     break;
                 case Resign _:
                     p.Resigned = true;
                     break;
             }
+        }
+
+        // Pays for the building, adds it unfinished so it holds its tiles at once, and queues it for the builder.
+        void Place(int player, int defIndex, TilePos origin)
+        {
+            var s = State;
+            if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
+            var def = Defs.buildings[defIndex];
+            var p = s.Players[player];
+            p.Wood -= def.costWood * 1000;
+            p.Gold -= def.costGold * 1000;
+
+            var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
+            s.Buildings.Add(b);
+            s.Occupancy.Set(b, def);
+            s.Builders[player].Queue.Add(new BuildOrder { Def = defIndex, Origin = origin, BuildingId = b.Id });
         }
 
         static MatchState CreateState(MatchSetup setup, GameDefs defs)
@@ -96,7 +109,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Points.Length; i++)
                 s.Points[i] = new CapturePoint { Id = i, Pos = map.Points[i], Owner = -1, Capturer = -1 };
 
-            int hallDef = DefIndex.Building(defs, TownHallId);
+            int hallDef = DefIndex.Building(defs, Placement.TownHallId);
             var hall = defs.buildings[hallDef];
             int slots = r.boardRows * r.boardCols;
 
