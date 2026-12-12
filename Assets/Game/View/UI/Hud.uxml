@@ -1,0 +1,94 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Hud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <!-- Labels anchored to the world (synergy preview, placement reason, queue numbers), filled from code. -->
+        <ui:VisualElement name="world-labels" class="world-labels" picking-mode="Ignore" />
+
+        <ui:VisualElement name="top" class="top" picking-mode="Ignore">
+            <ui:VisualElement name="resource-bar" class="resource-bar panel-wood">
+                <ui:VisualElement class="stat">
+                    <ui:VisualElement class="stat__icon icon-food" />
+                    <ui:VisualElement class="stat__body">
+                        <ui:Label text="FOOD" class="caption" />
+                        <ui:VisualElement class="stat__row">
+                            <ui:Label name="food-value" text="0" class="stat__value" />
+                            <ui:Label name="food-rate" text="" class="stat__rate" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat">
+                    <ui:VisualElement class="stat__icon icon-wood" />
+                    <ui:VisualElement class="stat__body">
+                        <ui:Label text="WOOD" class="caption" />
+                        <ui:VisualElement class="stat__row">
+                            <ui:Label name="wood-value" text="0" class="stat__value" />
+                            <ui:Label name="wood-rate" text="" class="stat__rate" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat">
+                    <ui:VisualElement class="stat__icon icon-gold" />
+                    <ui:VisualElement class="stat__body">
+                        <ui:Label text="GOLD" class="caption" />
+                        <ui:VisualElement class="stat__row">
+                            <ui:Label name="gold-value" text="0" class="stat__value" />
+                            <ui:Label name="gold-rate" text="" class="stat__rate" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="divider" />
+                <ui:VisualElement class="stat">
+                    <ui:VisualElement class="stat__icon icon-people" />
+                    <ui:VisualElement class="stat__body">
+                        <ui:Label text="WORKERS / PEOPLE / HOUSING" class="caption" />
+                        <ui:Label name="population-value" text="0 / 0 / 0" class="stat__value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat">
+                    <ui:VisualElement class="stat__icon icon-enlisted" />
+                    <ui:VisualElement class="stat__body">
+                        <ui:Label text="ENLISTED" class="caption" />
+                        <ui:Label name="enlisted-value" text="0" class="stat__value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving hidden" picking-mode="Ignore" />
+            <!-- Task 14 fills these. -->
+            <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
+                <ui:VisualElement name="target-bar" class="target-bar" picking-mode="Ignore" />
+                <ui:VisualElement name="wave-timer" class="wave-timer" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="info-card" class="info-card panel-paper hidden">
+            <ui:Label name="info-name" text="Building" class="info-card__name" />
+            <ui:Label name="info-status" text="" class="info-card__status" />
+            <ui:VisualElement class="info-card__rule" />
+            <ui:VisualElement class="info-row">
+                <ui:Label text="Health" class="info-row__key" />
+                <ui:Label name="info-hp" text="" class="info-row__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="info-row">
+                <ui:Label text="Workers" class="info-row__key" />
+                <ui:Label name="info-workers" text="" class="info-row__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="info-row">
+                <ui:Label name="info-output-key" text="Output" class="info-row__key" />
+                <ui:Label name="info-output" text="" class="info-row__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="info-row">
+                <ui:Label text="Power" class="info-row__key" />
+                <ui:Label name="info-power" text="" class="info-row__value" />
+            </ui:VisualElement>
+            <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
+        </ui:VisualElement>
+
+        <!-- Task 14 fills this. -->
+        <ui:VisualElement name="board-panel" class="board-panel" picking-mode="Ignore" />
+
+        <ui:VisualElement name="build-bar" class="build-bar panel-wood" />
+
+        <!-- Task 14 fills and shows this. -->
+        <ui:VisualElement name="end-screen" class="end-screen hidden" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

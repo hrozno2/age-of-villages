@@ -304,6 +304,70 @@ namespace AgeOfVillages.View
             return tex;
         }
 
+        /// <summary>
+        /// Tiling dark stained planks for the HUD's wooden panels: horizontal boards with stretched grain, darker seams
+        /// and the odd knot. Tiles in both directions.
+        /// </summary>
+        public static Texture2D WoodPanel(int width, int height)
+        {
+            var px = new Color32[width * height];
+            const int boards = 4;
+            int board = height / boards;
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    int row = y / board, inBoard = y % board;
+                    float fx = x / (float)width, fy = y / (float)height;
+                    // Grain runs along the board: low frequency across, high along y.
+                    float grain = Noise.Value(fx * 6f + row * 3.1f, fy * 48f, 3301 + row, 0);
+                    float streak = Noise.Value(fx * 2f, fy * 96f, 3311 + row, 0);
+                    var c = Color.Lerp(Palette.TimberDark, Palette.Timber, 0.18f + grain * 0.32f + row * 0.04f);
+                    c *= 0.82f + streak * 0.22f;
+                    // A dark seam between boards and a faint highlight on each board's upper lip.
+                    if (inBoard == 0) c *= 0.45f;
+                    else if (inBoard == 1) c *= 0.7f;
+                    else if (inBoard == board - 1) c *= 1.12f;
+                    float knot = Noise.Value(fx * 5f, fy * 9f, 3321, 0);
+                    if (knot > 0.86f) c *= 0.78f;
+                    c *= 0.62f;
+                    c.a = 1f;
+                    px[y * width + x] = c;
+                }
+            return Make(px, width, height, "HudWood", TextureWrapMode.Repeat);
+        }
+
+        /// <summary>Weathered parchment for the HUD's cards: mottled, with a darker, foxed edge.</summary>
+        public static Texture2D Paper(int size)
+        {
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = x / (float)size, fy = y / (float)size;
+                    float m = Noise.Value(fx * 6f, fy * 6f, 3401, 0) * 0.6f + Noise.Value(fx * 24f, fy * 24f, 3402, 0) * 0.4f;
+                    var c = Color.Lerp(Palette.Canvas, Palette.Plank, m * 0.45f);
+                    float ex = Mathf.Min(fx, 1f - fx), ey = Mathf.Min(fy, 1f - fy);
+                    float edge = 1f - Mathf.SmoothStep(0f, 0.12f, Mathf.Min(ex, ey));
+                    c = Color.Lerp(c, Palette.Timber, edge * 0.45f);
+                    c.a = 1f;
+                    px[y * size + x] = c;
+                }
+            return Make(px, size, size, "HudPaper", TextureWrapMode.Clamp);
+        }
+
+        static Texture2D Make(Color32[] px, int w, int h, string name, TextureWrapMode wrap)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true, false)
+            {
+                name = name,
+                wrapMode = wrap,
+                filterMode = FilterMode.Bilinear,
+            };
+            tex.SetPixels32(px);
+            tex.Apply(true, false);
+            return tex;
+        }
+
         static int Mod(int a, int m) { int r = a % m; return r < 0 ? r + m : r; }
     }
 

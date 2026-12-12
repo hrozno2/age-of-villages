@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 using BlendMode = UnityEngine.Rendering.BlendMode;
 using CullMode = UnityEngine.Rendering.CullMode;
 
@@ -13,7 +14,7 @@ namespace AgeOfVillages.EditorTools
 {
     /// <summary>
     /// Generates Assets/Scenes/Match.unity and everything it draws with: the shared materials, their generated
-    /// textures, and the post-processing profile. Re-running it replaces all of them. Batch:
+    /// textures, the post-processing profile, and the HUD's panel settings. Re-running it replaces all of them. Batch:
     /// unity run . -- -executeMethod AgeOfVillages.EditorTools.MatchSceneBuilder.Build
     /// </summary>
     public static class MatchSceneBuilder
@@ -22,6 +23,7 @@ namespace AgeOfVillages.EditorTools
         const string Folder = "Assets/Game/View/Art/Generated";
         const string UnlitShader = "AgeOfVillages/ViewUnlit";
         const string LitShader = "Universal Render Pipeline/Lit";
+        const string UiFolder = "Assets/Game/View/UI";
 
         [MenuItem("Age of Villages/Rebuild Match Scene")]
         public static void Build()
@@ -31,16 +33,22 @@ namespace AgeOfVillages.EditorTools
             var atlas = SaveTexture(PlaceholderTextures.Atlas(), "SwatchAtlas", TextureWrapMode.Clamp, false);
             var desert = SaveTexture(PlaceholderTextures.Desert(256), "DesertTile", TextureWrapMode.Repeat, false);
             var disc = SaveTexture(PlaceholderTextures.SoftDisc(64), "SoftDisc", TextureWrapMode.Clamp, true);
+            // The HUD's stylesheet refers to these by path.
+            SaveTexture(PlaceholderTextures.WoodPanel(256, 128), "HudWood", TextureWrapMode.Repeat, false);
+            SaveTexture(PlaceholderTextures.Paper(256), "HudPaper", TextureWrapMode.Clamp, false);
+            // A stylesheet imported before its images existed keeps a broken reference until it is imported again.
+            AssetDatabase.ImportAsset(UiFolder + "/Hud.uss", ImportAssetOptions.ForceUpdate);
 
             var models = Lit("Models", atlas, 0.12f);
             var ground = Lit("Ground", null, 0.02f);
             var hills = Lit("Hills", desert, 0.02f);
-            var glow = Unlit("Glow", null, Palette.Electric * 1.25f, BlendMode.One, BlendMode.Zero, true, CullMode.Back, 2000, false);
+            var glow = Unlit("Glow", null, Palette.ElectricGlow, BlendMode.One, BlendMode.Zero, true, CullMode.Back, 2000, false);
             var overlay = Unlit("Overlay", null, Color.white, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha, false, CullMode.Off, 3000, true);
             var overlayGlow = Unlit("OverlayGlow", null, Color.white * 3.5f, BlendMode.SrcAlpha, BlendMode.One, false, CullMode.Off, 3050, true);
             var soft = Unlit("Soft", disc, Color.white, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha, false, CullMode.Off, 3000, true);
             var softGlow = Unlit("SoftGlow", disc, Color.white * 3f, BlendMode.SrcAlpha, BlendMode.One, false, CullMode.Off, 3050, true);
             var profile = VolumeProfileAsset();
+            var panelSettings = HudPanelSettings();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -100,11 +108,44 @@ namespace AgeOfVillages.EditorTools
             match.AddComponent<BuildingViews>();
             match.AddComponent<UnitViews>();
             match.AddComponent<OverlayView>();
+            var placement = match.AddComponent<PlacementController>();
+
+            var hud = new GameObject("HUD");
+            var doc = hud.AddComponent<UIDocument>();
+            var docData = new SerializedObject(doc);
+            docData.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            docData.FindProperty("sourceAsset").objectReferenceValue = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UiFolder + "/Hud.uxml");
+            docData.ApplyModifiedPropertiesWithoutUndo();
+            var hudController = hud.AddComponent<HudController>();
+            hudController.Placement = placement;
+            placement.Ui = doc;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuildSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("Match scene rebuilt at " + ScenePath);
+        }
+
+        // Scales with the screen from a 1600 x 900 reference, so the HUD keeps its proportions from 720p to 1440p.
+        // Reuses the asset when it exists, so the scene's reference survives rebuilds.
+        static PanelSettings HudPanelSettings()
+        {
+            string path = UiFolder + "/HudPanelSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<PanelSettings>();
+                settings.name = "HudPanelSettings";
+                AssetDatabase.CreateAsset(settings, path);
+            }
+            settings.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(UiFolder + "/HudTheme.tss");
+            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1600, 900);
+            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            settings.match = 0.5f;
+            settings.sortingOrder = 0;
+            EditorUtility.SetDirty(settings);
+            return settings;
         }
 
         static void AddToBuildSettings()

@@ -79,11 +79,13 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
-            if (Paused || Match.State.Winner != Winner.None)
+            if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;
                 return;
             }
+            // Paused: hold TickAlpha where it is, so moving units freeze in place instead of snapping ahead.
+            if (Paused) return;
 
             int speed = Mathf.Max(1, DebugSpeed);
             accumulator += Time.deltaTime * speed;

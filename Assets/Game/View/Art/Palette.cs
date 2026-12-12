@@ -75,6 +75,11 @@ namespace AgeOfVillages.View
         public static readonly Color TeamBlue = Hex(0x2E6FB7);
         public static readonly Color TeamBlueDark = Hex(0x214E83);
         public static readonly Color Electric = Hex(0x4FC3F7);
+        /// <summary>
+        /// The HDR colour the glow material is given so that, after the warm grade, ACES tonemapping and bloom, powered
+        /// parts read on screen as <see cref="Electric"/> rather than washing out to white.
+        /// </summary>
+        public static readonly Color ElectricGlow = new Color(0.02f, 0.5f, 1.8f, 1f);
         /// <summary>Muzzle flashes and tracers: hot canvas white.</summary>
         public static readonly Color Flash = Hex(0xFFE7B8);
 
@@ -92,6 +97,13 @@ namespace AgeOfVillages.View
         public static readonly Color ContactShadow = Hex(0x2A1E14);
         public static readonly Color Smoke = Hex(0xBDB2A3);
         public static readonly Color Dust = Hex(0xC9B08A);
+        /// <summary>Placement ghost tints: a spot the building can go, and one it cannot.</summary>
+        public static readonly Color GhostOk = Hex(0x6FD35A);
+        public static readonly Color GhostBad = Hex(0xE5533D);
+        /// <summary>The reach of a radius-based synergy (a saloon's, a sawmill's forest) while placing.</summary>
+        public static readonly Color Reach = Hex(0xE8C66A);
+        /// <summary>Tiles a building needs (fertile ground, gold veins) while placing it.</summary>
+        public static readonly Color NeededGround = Hex(0x9BE07A);
 
         public static Color Team(int owner)
         {

@@ -6,8 +6,9 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Map overlays: the human's build-zone boundary, capture-point flagpoles that take their owner's colour with a
-    /// capture progress ring, health bars over damaged units and buildings, and a generator's power area while a
-    /// generator is selected or being placed.
+    /// capture progress ring, health bars over damaged units and buildings (finished or not), a generator's power area
+    /// while a generator is selected or being placed, the reach of a radius synergy while placing, and outlines of the
+    /// human builder's queued sites.
     /// </summary>
     public sealed class OverlayView : MonoBehaviour
     {
@@ -22,9 +23,9 @@ namespace AgeOfVillages.View
         MeshFilter[] pointFlags = new MeshFilter[0];
         int[] pointShownOwner = new int[0];
         Camera cam;
-        bool previewPower;
-        TilePos previewOrigin;
-        int previewW, previewH, previewRadius;
+        bool previewPower, previewReach;
+        TilePos previewOrigin, reachOrigin;
+        int previewW, previewH, previewRadius, reachW, reachH, reachRadius;
 
         void Awake()
         {
@@ -51,12 +52,22 @@ namespace AgeOfVillages.View
 
         public void HidePowerArea() { previewPower = false; }
 
+        /// <summary>Shows how far a radius synergy of a building placed at origin would reach (while placing).</summary>
+        public void ShowReachArea(TilePos origin, int width, int height, int radius)
+        {
+            previewReach = true;
+            reachOrigin = origin; reachW = width; reachH = height; reachRadius = radius;
+        }
+
+        public void HideReachArea() { previewReach = false; }
+
         void Rebuild()
         {
             var m = runner.Match;
             if (m == null) return;
             SelectedBuildingId = 0;
             previewPower = false;
+            previewReach = false;
             BuildZone(m, runner.HumanPlayer);
             BuildPoints(m);
         }
@@ -154,10 +165,12 @@ namespace AgeOfVillages.View
             {
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
-                if (!b.Complete || b.Hp >= def.hp || b.Hp <= 0) continue;
+                // An unfinished site is damaged when it has less than the hp its build progress gives it.
+                int full = b.Complete ? def.hp : BuiltHp(def, b.BuildProgress);
+                if (b.Hp >= full || b.Hp <= 0) continue;
                 if (!buildings.TryGet(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
-                Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)def.hp, b.Owner, right, up);
+                Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up);
             }
 
             if (SelectedBuildingId != 0)
@@ -169,6 +182,8 @@ namespace AgeOfVillages.View
                     if (def.powerRadius > 0) PowerArea(b.Origin, def.width, def.height, def.powerRadius);
                 }
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
+            if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
+            QueuedSites(m, runner.HumanPlayer);
 
             overlay.End();
         }
@@ -201,15 +216,52 @@ namespace AgeOfVillages.View
         // Power reaches every tile within powerRadius of the footprint along both axes: a square around it.
         void PowerArea(TilePos origin, int w, int h, int radius)
         {
+            Square(origin, w, h, radius, Palette.Electric, 0.08f);
+        }
+
+        // The tiles within radius of the footprint along both axes, the way Modifiers and PowerSystem measure reach.
+        void Square(TilePos origin, int w, int h, int radius, Color color, float fillAlpha)
+        {
             float x0 = origin.X - radius, z0 = origin.Y - radius, x1 = origin.X + w + radius, z1 = origin.Y + h + radius;
             const float y = 0.05f;
-            var edge = (Color32)WithAlpha(Palette.Electric, 0.9f);
-            var fill = (Color32)WithAlpha(Palette.Electric, 0.08f);
+            var edge = (Color32)WithAlpha(color, 0.9f);
+            var fill = (Color32)WithAlpha(color, fillAlpha);
             overlay.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
-            overlay.GroundLine(new Vector3(x0, y, z0), new Vector3(x1, y, z0), 0.12f, edge);
-            overlay.GroundLine(new Vector3(x1, y, z0), new Vector3(x1, y, z1), 0.12f, edge);
-            overlay.GroundLine(new Vector3(x1, y, z1), new Vector3(x0, y, z1), 0.12f, edge);
-            overlay.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), 0.12f, edge);
+            Outline(x0, z0, x1, z1, y, 0.12f, edge);
+        }
+
+        void Outline(float x0, float z0, float x1, float z1, float y, float width, Color32 edge)
+        {
+            overlay.GroundLine(new Vector3(x0, y, z0), new Vector3(x1, y, z0), width, edge);
+            overlay.GroundLine(new Vector3(x1, y, z0), new Vector3(x1, y, z1), width, edge);
+            overlay.GroundLine(new Vector3(x1, y, z1), new Vector3(x0, y, z1), width, edge);
+            overlay.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), width, edge);
+        }
+
+        // A pale outline round each site still in the builder's queue; the HUD numbers them.
+        void QueuedSites(Match m, int player)
+        {
+            if (player < 0 || player >= m.State.Builders.Length) return;
+            var queue = m.State.Builders[player].Queue;
+            var edge = (Color32)WithAlpha(Palette.ZoneRope, 0.85f);
+            var fill = (Color32)WithAlpha(Palette.ZoneRope, 0.12f);
+            const float y = 0.06f;
+            for (int i = 0; i < queue.Count; i++)
+            {
+                var o = queue[i];
+                var def = m.Defs.buildings[o.Def];
+                float x0 = o.Origin.X + 0.06f, z0 = o.Origin.Y + 0.06f, x1 = o.Origin.X + def.width - 0.06f, z1 = o.Origin.Y + def.height - 0.06f;
+                overlay.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
+                Outline(x0, z0, x1, z1, y, 0.08f, edge);
+            }
+        }
+
+        // The sim's build curve (BuilderSystem): max(1, hp * progress / buildTicks).
+        static int BuiltHp(BuildingDef def, int progress)
+        {
+            if (def.buildTicks <= 0) return def.hp;
+            long hp = (long)def.hp * progress / def.buildTicks;
+            return hp < 1 ? 1 : (int)hp;
         }
 
         static Color WithAlpha(Color c, float a) { c.a = a; return c; }

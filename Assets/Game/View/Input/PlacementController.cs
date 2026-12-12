@@ -1,0 +1,376 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Turns the mouse into building commands. While placing, a translucent ghost of the chosen building follows the
+    /// pointer snapped to the grid, green where <see cref="Placement.Validate"/> allows it and red where not; the tiles
+    /// the building needs are highlighted, and its power or synergy reach is outlined. Left click enqueues
+    /// <see cref="PlaceBuilding"/> (Shift keeps placing); right click or Esc cancels. When not placing, left click
+    /// selects a building and Esc or right click clears the selection. Clicks on the HUD never reach the world.
+    /// Reads the match only; validation and the synergy preview run when the hovered tile or the building changes,
+    /// and twice a second while the town changes under a still pointer.
+    /// </summary>
+    [DefaultExecutionOrder(50)]
+    public sealed class PlacementController : MonoBehaviour
+    {
+        const int ReevaluateTicks = 5;
+        const float GhostAlpha = 0.62f;
+
+        [Tooltip("The HUD document, so clicks on it are not treated as clicks on the world.")]
+        public UIDocument Ui;
+
+        /// <summary>True while a building is being placed.</summary>
+        public bool Active { get { return def >= 0; } }
+
+        /// <summary>The building def being placed, or -1.</summary>
+        public int Def { get { return def; } }
+
+        /// <summary>True while placing with the pointer over the map (not over the HUD): the ghost is showing.</summary>
+        public bool HasSpot { get; private set; }
+
+        /// <summary>The ghost's lowest corner tile.</summary>
+        public TilePos Origin { get; private set; }
+
+        /// <summary>Validate's answer for the ghost's spot.</summary>
+        public PlacementResult Result { get; private set; }
+
+        /// <summary>The synergy preview for the ghost's spot: entry 0 ids are the ghost's own totals.</summary>
+        public IReadOnlyList<SynergyPreview> Preview { get { return preview; } }
+
+        /// <summary>Changes whenever Active, Def, Origin, Result or Preview changes, so the HUD rebuilds its text only then.</summary>
+        public int Version { get; private set; }
+
+        /// <summary>World point just above the ghost's roof, for its labels.</summary>
+        public Vector3 GhostTop { get; private set; }
+
+        /// <summary>Pointer position in screen pixels (origin bottom-left), as the Input System reports it.</summary>
+        public Vector2 Pointer { get; private set; }
+
+        /// <summary>True when the pointer is over an interactive part of the HUD.</summary>
+        public bool PointerOverUi { get; private set; }
+
+        /// <summary>The selected building's entity id, or 0.</summary>
+        public int SelectedBuildingId { get; private set; }
+
+        MatchRunner runner;
+        OverlayView overlay;
+        BuildingViews buildingViews;
+        QuadBatch ground;
+        Camera cam;
+        Material ghostOk, ghostBad;
+        readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
+        GameObject ghost;
+        List<SynergyPreview> preview = new List<SynergyPreview>();
+        int def = -1;
+        int reachRadius;
+        int evaluatedTick = int.MinValue;
+        bool evaluated;
+        // Button edges are taken from the state seen last frame, so a press is never missed when the Editor runs
+        // extra input updates between the player loop's input step and Update.
+        bool leftWasDown, rightWasDown, leftPressed;
+
+        void Awake()
+        {
+            runner = GetComponent<MatchRunner>();
+            overlay = GetComponent<OverlayView>();
+            buildingViews = GetComponent<BuildingViews>();
+            var art = ViewArt.Require();
+            ground = new QuadBatch("Placement ground", transform, art.Overlay);
+            ghostOk = GhostMaterial(art, Palette.GhostOk);
+            ghostBad = GhostMaterial(art, Palette.GhostBad);
+        }
+
+        void OnEnable() { runner.MatchStarted += OnMatchStarted; }
+
+        void OnDisable() { runner.MatchStarted -= OnMatchStarted; }
+
+        void OnDestroy()
+        {
+            if (ghostOk != null) Destroy(ghostOk);
+            if (ghostBad != null) Destroy(ghostBad);
+        }
+
+        void OnMatchStarted()
+        {
+            Cancel();
+            Select(0);
+        }
+
+        /// <summary>Starts placing this building def (the town hall and unknown defs are ignored).</summary>
+        public void Begin(int buildingDef)
+        {
+            var m = runner.Match;
+            if (m == null || buildingDef < 0 || buildingDef >= m.Defs.buildings.Count) return;
+            if (m.Defs.buildings[buildingDef].id == Placement.TownHallId) return;
+            if (buildingDef == def) return;
+            Cancel();
+            def = buildingDef;
+            Select(0);
+            var bd = m.Defs.buildings[def];
+            reachRadius = ReachRadius(m.Defs, bd);
+            HighlightNeededGround(m, bd);
+            ghost = GhostFor(bd);
+            ghost.SetActive(false);
+            evaluated = false;
+            HasSpot = false;
+            Version++;
+        }
+
+        /// <summary>Stops placing, if placing.</summary>
+        public void Cancel()
+        {
+            if (!Active) return;
+            def = -1;
+            if (ghost != null) ghost.SetActive(false);
+            ghost = null;
+            HasSpot = false;
+            preview.Clear();
+            ground.Begin();
+            ground.End();
+            overlay.HidePowerArea();
+            overlay.HideReachArea();
+            Version++;
+        }
+
+        /// <summary>Selects a building by entity id (0 clears the selection).</summary>
+        public void Select(int buildingId)
+        {
+            SelectedBuildingId = buildingId;
+            overlay.SelectedBuildingId = buildingId;
+        }
+
+        void Update()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            if (cam == null) cam = Camera.main;
+            var mouse = Mouse.current;
+            var keyboard = Keyboard.current;
+            if (mouse == null || cam == null) return;
+
+            Pointer = mouse.position.ReadValue();
+            PointerOverUi = OverUi(Pointer);
+            bool leftDown = mouse.leftButton.isPressed, rightDown = mouse.rightButton.isPressed;
+            leftPressed = leftDown && !leftWasDown;
+            bool rightPressed = rightDown && !rightWasDown;
+            leftWasDown = leftDown;
+            rightWasDown = rightDown;
+
+            bool cancel = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || rightPressed;
+            if (cancel)
+            {
+                if (Active) Cancel();
+                else Select(0);
+            }
+
+            if (Active) UpdatePlacing(m, keyboard);
+            else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
+
+            if (SelectedBuildingId != 0 && !Exists(m.State, SelectedBuildingId)) Select(0);
+        }
+
+        void UpdatePlacing(Match m, Keyboard keyboard)
+        {
+            var s = m.State;
+            var bd = m.Defs.buildings[def];
+            Vector3 point = default;
+            bool hasSpot = !PointerOverUi && GroundPoint(Pointer, out point);
+            if (hasSpot)
+            {
+                // The footprint's centre follows the pointer.
+                var origin = new TilePos(Mathf.RoundToInt(point.x - bd.width * 0.5f), Mathf.RoundToInt(point.z - bd.height * 0.5f));
+                bool moved = !evaluated || origin.X != Origin.X || origin.Y != Origin.Y;
+                if (moved || s.Tick >= evaluatedTick + ReevaluateTicks || s.Tick < evaluatedTick) Evaluate(m, origin);
+            }
+            if (hasSpot != HasSpot) { HasSpot = hasSpot; Version++; }
+
+            ghost.SetActive(HasSpot);
+            if (HasSpot)
+            {
+                var center = WorldSpace.FootprintCenter(Origin, bd.width, bd.height);
+                ghost.transform.localPosition = center;
+                var parts = ghost.GetComponent<ModelParts>();
+                GhostTop = center + Vector3.up * (parts.Height + 0.6f);
+                if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
+                if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
+            }
+            else
+            {
+                overlay.HidePowerArea();
+                overlay.HideReachArea();
+            }
+
+            if (!leftPressed || !HasSpot || PointerOverUi) return;
+            if (Result != PlacementResult.Ok) return;
+            runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
+            bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
+            if (!keepPlacing) { Cancel(); return; }
+            // The site appears on the next tick; look again then, so the ghost turns red where it now stands.
+            evaluatedTick = s.Tick + 1 - ReevaluateTicks;
+        }
+
+        void Evaluate(Match m, TilePos origin)
+        {
+            var s = m.State;
+            Origin = origin;
+            Result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, origin);
+            preview = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
+            evaluatedTick = s.Tick;
+            evaluated = true;
+            SetGhostMaterial(Result == PlacementResult.Ok ? ghostOk : ghostBad);
+            Version++;
+        }
+
+        bool GroundPoint(Vector2 screen, out Vector3 point)
+        {
+            var ray = cam.ScreenPointToRay(screen);
+            var plane = new Plane(Vector3.up, Vector3.zero);
+            if (plane.Raycast(ray, out float dist)) { point = ray.GetPoint(dist); return true; }
+            point = default;
+            return false;
+        }
+
+        bool OverUi(Vector2 screen)
+        {
+            if (Ui == null) return false;
+            var root = Ui.rootVisualElement;
+            var panel = root != null ? root.panel : null;
+            if (panel == null) return false;
+            // UI Toolkit's screen space has its origin top-left; the Input System's is bottom-left.
+            var panelPos = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
+            var picked = panel.Pick(panelPos);
+            return picked != null;
+        }
+
+        // The nearest building whose box (footprint by model height) the pointer's ray passes through.
+        int PickBuilding(Match m)
+        {
+            var ray = cam.ScreenPointToRay(Pointer);
+            var s = m.State;
+            int best = 0;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Hp <= 0 || !buildingViews.TryGet(b.Id, out var view) || view == null) continue;
+                var bd = m.Defs.buildings[b.Def];
+                float h = Mathf.Max(0.4f, view.Parts.Height * view.Parts.Body.localScale.y);
+                var box = new Bounds(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height) + Vector3.up * (h * 0.5f),
+                    new Vector3(bd.width, h, bd.height));
+                if (box.IntersectRay(ray, out float dist) && dist < bestDist) { bestDist = dist; best = b.Id; }
+            }
+            return best;
+        }
+
+        static bool Exists(MatchState s, int id)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == id) return s.Buildings[i].Hp > 0;
+            return false;
+        }
+
+        // How far a radius synergy reaches from this building: its own (a sawmill's forest, a house's saloon) or the
+        // one it gives others (a saloon's houses). 0 when it has none.
+        static int ReachRadius(GameDefs d, BuildingDef bd)
+        {
+            int r = 0;
+            if (bd.modifiers != null)
+                for (int i = 0; i < bd.modifiers.Count; i++)
+                {
+                    var mod = bd.modifiers[i];
+                    if (mod.source == "BuildingInRadius" || mod.source == "TerrainInRadius") r = Mathf.Max(r, mod.radius);
+                }
+            for (int k = 0; k < d.buildings.Count; k++)
+            {
+                var other = d.buildings[k];
+                if (other.modifiers == null) continue;
+                for (int i = 0; i < other.modifiers.Count; i++)
+                {
+                    var mod = other.modifiers[i];
+                    if (mod.source == "BuildingInRadius" && mod.sourceId == bd.id) r = Mathf.Max(r, mod.radius);
+                }
+            }
+            return r;
+        }
+
+        // Tints every tile of the needed terrain inside the human's build zone.
+        void HighlightNeededGround(Match m, BuildingDef bd)
+        {
+            ground.Begin();
+            if (!string.IsNullOrEmpty(bd.requiresTerrain) && System.Enum.TryParse(bd.requiresTerrain, out Sim.Terrain needed))
+            {
+                var s = m.State;
+                var map = s.Map;
+                var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.16f);
+                var edge = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.55f);
+                const float y = 0.045f, inset = 0.1f;
+                for (int ty = 0; ty < map.Height; ty++)
+                    for (int tx = 0; tx < map.Width; tx++)
+                    {
+                        if (map.At(tx, ty) != needed) continue;
+                        if (!Placement.InZone(s, m.Defs, runner.HumanPlayer, new TilePos(tx, ty))) continue;
+                        float x0 = tx + inset, z0 = ty + inset, x1 = tx + 1 - inset, z1 = ty + 1 - inset;
+                        ground.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
+                        ground.GroundLine(new Vector3(x0, y, z0), new Vector3(x1, y, z0), 0.05f, edge);
+                        ground.GroundLine(new Vector3(x1, y, z0), new Vector3(x1, y, z1), 0.05f, edge);
+                        ground.GroundLine(new Vector3(x1, y, z1), new Vector3(x0, y, z1), 0.05f, edge);
+                        ground.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), 0.05f, edge);
+                    }
+            }
+            ground.End();
+        }
+
+        GameObject GhostFor(BuildingDef bd)
+        {
+            int key = DefIndex.Building(runner.Match.Defs, bd.id);
+            if (ghosts.TryGetValue(key, out var go) && go != null) return go;
+            var art = ViewArt.Require();
+            go = PlaceholderModels.Building(bd.id, runner.HumanPlayer);
+            go.name = "Ghost " + bd.id;
+            go.transform.SetParent(transform, false);
+            var parts = go.GetComponent<ModelParts>();
+            parts.Spinning = false;
+            parts.SetSmoking(false);
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                // The soft contact shadow would read as a dark stain under a translucent ghost.
+                if (r.sharedMaterial == art.Soft) { r.enabled = false; continue; }
+                r.sharedMaterial = ghostOk;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            ghosts[key] = go;
+            return go;
+        }
+
+        void SetGhostMaterial(Material mat)
+        {
+            if (ghost == null) return;
+            foreach (var r in ghost.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.enabled && r.sharedMaterial != mat) r.sharedMaterial = mat;
+        }
+
+        // The model atlas through the alpha-blended overlay shader, tinted: the building keeps its look, washed in the
+        // ghost colour. Depth write on, so only the ghost's front faces show.
+        static Material GhostMaterial(ViewArt art, Color tint)
+        {
+            var mat = new Material(art.Overlay) { name = "Ghost (runtime)" };
+            mat.SetTexture("_MainTex", art.ModelMaterial.GetTexture("_BaseMap"));
+            mat.SetFloat("_UseVertexColor", 0f);
+            mat.SetFloat("_ZWrite", 1f);
+            mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            // Squaring the channels saturates the hue, so the atlas's warm colours cannot pull red towards orange.
+            var c = new Color(tint.r * tint.r, tint.g * tint.g, tint.b * tint.b) * 2.2f;
+            c.a = GhostAlpha;
+            mat.SetColor("_Color", c);
+            mat.renderQueue = 3010;
+            return mat;
+        }
+    }
+}
