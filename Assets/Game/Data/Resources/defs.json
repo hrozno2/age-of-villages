@@ -17,7 +17,8 @@
     "tokensPerMilitaryBuilding": 3,
     "enemyBuildingPathCost": 20,
     "builderSpeed": 250,
-    "aggroExtraRange": 2000
+    "aggroExtraRange": 2000,
+    "poweredTowerSplashRadius": 1500
   },
   "buildings": [
     {

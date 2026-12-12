@@ -124,9 +124,9 @@ namespace AgeOfVillages.Sim.Tests
             int powered = towerDef.towerDamage * (100 + powerMod.percentEach) / 100;
             Assert.AreEqual(2 * towerDef.towerDamage, powered, "the shipped bonus doubles the damage");
 
-            Match Build(bool withPower, out Building tower, out Unit target, out Unit beside, out Unit apart)
+            Match Build(bool withPower, out Building tower, out Unit target, out Unit beside, out Unit apart, int splash = 0)
             {
-                var m = NewMatchWith(Parked);
+                var m = NewMatchWith(d => { Parked(d); if (splash > 0) d.rules.poweredTowerSplashRadius = splash; });
                 if (withPower)
                 {
                     TestWorld.CompleteBuilding(m, 1, "generator", 40, 40); // 40..41: touching the tower
@@ -151,6 +151,12 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(t2.Powered);
             Assert.AreEqual(a2.MaxHp - towerDef.towerDamage, a2.Hp, "unpowered: base damage");
             Assert.AreEqual(b2.MaxHp, b2.Hp, "unpowered: no splash");
+
+            // The splash radius is read from defs: shrunk to 500, the unit 1000 from the target is spared.
+            Build(true, out var t3, out var a3, out var b3, out _, 500);
+            Assert.IsTrue(t3.Powered);
+            Assert.AreEqual(a3.MaxHp - powered, a3.Hp);
+            Assert.AreEqual(b3.MaxHp, b3.Hp, "outside rules.poweredTowerSplashRadius");
         }
 
         [Test] public void IncompleteTowerDoesNotShoot()
@@ -245,6 +251,26 @@ namespace AgeOfVillages.Sim.Tests
 
             for (int k = 0; k < 3000 && hall.Hp == m.Defs.buildings[hall.Def].hp; k++) m.Tick();
             Assert.Less(hall.Hp, m.Defs.buildings[hall.Def].hp, "and then attacks the hall");
+        }
+
+        [Test] public void FlushRingDoesNotFreezeTheAttacker()
+        {
+            // A closed ring of shooting towers touching player 1's hall on every side; a sturdy deputy walks at it.
+            var m = NewMatchWith(d => UnitDefOf(d, "deputy").hp = 100000);
+            var s = m.State;
+            var towers = Ring(m, 1, 80, 84);
+            var hall = Hall(m, 1);
+            int hallHp = hall.Hp, towerHp = BuildingDefOf(m.Defs, "watchtower").hp;
+            var u = TestWorld.SpawnUnit(m, 0, "deputy", HallEdge);
+            bool hurt = false;
+            for (int t = 0; t < 3000 && !hurt; t++)
+            {
+                m.Tick();
+                Assert.AreEqual(0, s.Occupancy.BuildingAt(TileOf(u)), "on a building tile at tick " + t);
+                hurt = hall.Hp < hallHp;
+                foreach (var b in towers) hurt |= b.Hp < towerHp;
+            }
+            Assert.IsTrue(hurt, "a tower or the hall lost Hp within 3000 ticks");
         }
 
         [Test] public void DestroyedHouseLowersCap()

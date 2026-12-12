@@ -20,7 +20,8 @@ namespace AgeOfVillages.Sim
     {
         public int waveIntervalTicks, buildZoneRadius, startFood, startWood, startGold, startPopulation,
             foodPerPersonPerMinute, growthThreshold, starveIntervalTicks, capturePointRadius, captureTicks, pointGoldPerMinute,
-            boardRows, boardCols, tokensPerMilitaryBuilding, enemyBuildingPathCost, builderSpeed, aggroExtraRange;
+            boardRows, boardCols, tokensPerMilitaryBuilding, enemyBuildingPathCost, builderSpeed, aggroExtraRange,
+            poweredTowerSplashRadius;
     }
 
     [Serializable]

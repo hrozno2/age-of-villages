@@ -23,6 +23,12 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void PoweredTowerSplashRadiusComesFromDefs()
+        {
+            Assert.AreEqual(1500, TestWorld.LoadDefs().rules.poweredTowerSplashRadius);
+        }
+
+        [Test]
         public void UnknownIdReturnsMinusOne()
         {
             Assert.AreEqual(-1, DefIndex.Building(TestWorld.LoadDefs(), "nope"));

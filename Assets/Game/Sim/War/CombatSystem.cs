@@ -9,9 +9,6 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class CombatSystem
     {
-        /// <summary>A powered tower also hits enemy units this close to its target, in milli-tiles (plan-stated).</summary>
-        const int PoweredSplashRadius = 1500;
-
         public static void Step(MatchState s, GameDefs d)
         {
             var scratch = Scratch(s);
@@ -131,7 +128,7 @@ namespace AgeOfVillages.Sim
 
         // A complete watchtower off cooldown shoots the nearest enemy unit within towerRange of its footprint (ties to
         // the lowest id) for towerDamage scaled by its TowerDamage modifiers; powered, it also hits the enemy units
-        // around the target.
+        // within rules.poweredTowerSplashRadius of the target.
         static void TowerTurn(MatchState s, GameDefs d, int index, CombatScratch scratch)
         {
             var b = s.Buildings[index];
@@ -158,7 +155,7 @@ namespace AgeOfVillages.Sim
             int damage = percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
-            if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, PoweredSplashRadius, target, damage, scratch);
+            if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
         }
 
         // Queues damage on every living enemy unit of `attacker` within radius of the point, except the primary target.
