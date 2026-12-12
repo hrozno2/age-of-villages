@@ -190,7 +190,7 @@ namespace AgeOfVillages.Sim
             {
                 h.Add(p.Food); h.Add(p.Wood); h.Add(p.Gold);
                 h.Add(p.Population); h.Add(p.PopulationCap); h.Add(p.Enlisted);
-                h.Add(p.GrowthProgress); h.Add(p.StarveProgress);
+                h.Add(p.GrowthProgress); h.Add(p.StarveProgress); h.Add(p.FoodRemainder);
                 h.Add(p.TargetId);
                 h.Add(p.BoardSlots.Length);
                 for (int i = 0; i < p.BoardSlots.Length; i++)

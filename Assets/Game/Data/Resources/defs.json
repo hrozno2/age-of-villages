@@ -36,7 +36,7 @@
       "outputPerMinute": 0,
       "woodBurnPerMinute": 0,
       "powerRadius": 0,
-      "growthPoints": 0,
+      "growthPoints": 10,
       "unlocksUnit": "",
       "isIndustry": false,
       "requiresPower": false,

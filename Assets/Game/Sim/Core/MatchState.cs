@@ -29,6 +29,8 @@ namespace AgeOfVillages.Sim
         public int Food, Wood, Gold;
         public int Population, PopulationCap, Enlisted;
         public int GrowthProgress, StarveProgress;
+        /// <summary>Food eaten but not yet taken off the stock, in 1/600 of a milli-unit, so no meal is lost to rounding.</summary>
+        public int FoodRemainder;
         /// <summary>0..Points.Length-1 is a capture point; Points.Length is the enemy town.</summary>
         public int TargetId;
         /// <summary>Length rows x cols; unit def index, or -1 when empty.</summary>
