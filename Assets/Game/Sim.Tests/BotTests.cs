@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    // Whole matches on the duel map with the shipped defs. A side without a BotController is an idle player: it issues
+    // no commands. Each bot thinks every ThinkInterval ticks, from tick 0, and the harness enqueues what it returns.
+    // The tick each long match ended at is written to the test output.
+    public class BotTests
+    {
+        const int ThinkInterval = 10;
+
+        // Runs until the match has a winner or reaches maxTicks. onThink sees each bot's commands before they are
+        // enqueued; afterTick runs after every tick.
+        static void Play(Match m, BotController bot0, BotController bot1, int maxTicks,
+            System.Action<BotController, List<Command>> onThink = null, System.Action<Match> afterTick = null)
+        {
+            var bots = new[] { bot0, bot1 };
+            var buffer = new List<Command>();
+            while (m.State.Winner == Winner.None && m.State.Tick < maxTicks)
+            {
+                if (m.State.Tick % ThinkInterval == 0)
+                    foreach (var bot in bots)
+                    {
+                        if (bot == null) continue;
+                        buffer.Clear();
+                        bot.Think(m, buffer);
+                        if (onThink != null) onThink(bot, buffer);
+                        foreach (var c in buffer) m.Enqueue(c);
+                    }
+                m.Tick();
+                if (afterTick != null) afterTick(m);
+            }
+        }
+
+        // The lowest seed whose bot follows each build order, so a test can cover every order.
+        static int[] SeedPerOrder()
+        {
+            var seeds = new int[BotBuildOrders.All.Length];
+            int found = 0;
+            for (int seed = 1; found < seeds.Length; seed++)
+            {
+                Assert.Less(seed, 1000, "some build order is never picked");
+                int order = new BotController(0, seed).OrderIndex;
+                if (seeds[order] != 0) continue;
+                seeds[order] = seed;
+                found++;
+            }
+            return seeds;
+        }
+
+        static int CompleteCount(Match m, int player, string id)
+        {
+            int def = TestWorld.Def(m, id), count = 0;
+            foreach (var b in m.State.Buildings) if (b.Owner == player && b.Def == def && b.Complete) count++;
+            return count;
+        }
+
+        static int LivingUnits(Match m, int player)
+        {
+            int count = 0;
+            foreach (var u in m.State.Units) if (u.Owner == player && u.Hp > 0) count++;
+            return count;
+        }
+
+        [Test] public void BotBuildsAnEconomy()
+        {
+            foreach (int seed in SeedPerOrder())
+            {
+                var m = TestWorld.NewMatch(1);
+                var bot = new BotController(0, seed);
+                Play(m, bot, null, 3000);
+                string which = "order " + bot.OrderIndex;
+                Assert.GreaterOrEqual(CompleteCount(m, 0, "farm"), 1, which + ": farms");
+                Assert.GreaterOrEqual(CompleteCount(m, 0, "sawmill"), 1, which + ": sawmills");
+                Assert.GreaterOrEqual(CompleteCount(m, 0, "house"), 2, which + ": houses");
+                Assert.Greater(m.State.Players[0].Population, m.Defs.rules.startPopulation, which + ": population");
+            }
+        }
+
+        [Test] public void BotFieldsAnArmy()
+        {
+            foreach (int seed in SeedPerOrder())
+            {
+                var m = TestWorld.NewMatch(1);
+                var bot = new BotController(0, seed);
+                int most = 0;
+                Play(m, bot, null, 6000, afterTick: x => { int n = LivingUnits(x, 0); if (n > most) most = n; });
+                Assert.GreaterOrEqual(most, 3, "order " + bot.OrderIndex + ": most living units at once by tick 6000");
+            }
+        }
+
+        [Test] public void BotOnlyIssuesValidPlacements()
+        {
+            var m = TestWorld.NewMatch(2);
+            int placements = 0;
+            Play(m, new BotController(0, 2), new BotController(1, 102), 6000, (bot, commands) =>
+            {
+                foreach (var c in commands)
+                {
+                    Assert.AreEqual(bot.Player, c.Player, "a bot issues commands only for itself");
+                    var pb = c as PlaceBuilding;
+                    if (pb == null) continue;
+                    placements++;
+                    Assert.AreEqual(PlacementResult.Ok, Placement.Validate(m.State, m.Defs, pb.Player, pb.Def, pb.Origin),
+                        "tick " + m.State.Tick + ": " + m.Defs.buildings[pb.Def].id + " at " + pb.Origin.X + "," + pb.Origin.Y);
+                }
+            });
+            Assert.Greater(placements, 10, "the check saw the bots build");
+        }
+
+        [Test] public void BotIsDeterministic()
+        {
+            var a = TestWorld.NewMatch(3);
+            var b = TestWorld.NewMatch(3);
+            Play(a, new BotController(0, 3), new BotController(1, 103), 3000);
+            Play(b, new BotController(0, 3), new BotController(1, 103), 3000);
+            Assert.AreEqual(3000, a.State.Tick);
+            Assert.AreEqual(a.Checksum(), b.Checksum());
+            Assert.Greater(a.State.Buildings.Count, 2, "the bots did something");
+        }
+
+        [Test] public void BotThinkNeverChangesTheState()
+        {
+            var m = TestWorld.NewMatch(1);
+            var bots = new[] { new BotController(0, 1), new BotController(1, 101) };
+            var buffer = new List<Command>();
+            int issued = 0;
+            for (int t = 0; t < 3000; t++)
+            {
+                if (t % ThinkInterval == 0)
+                    foreach (var bot in bots)
+                    {
+                        buffer.Clear();
+                        ulong before = m.Checksum();
+                        bot.Think(m, buffer);
+                        Assert.AreEqual(before, m.Checksum(), "tick " + t + ": Think itself changed the state");
+                        issued += buffer.Count;
+                        foreach (var c in buffer) m.Enqueue(c);
+                    }
+                m.Tick();
+            }
+            Assert.Greater(issued, 0, "the bots issued commands");
+        }
+
+        [Test] public void BotBeatsAnIdlePlayer()
+        {
+            var m = TestWorld.NewMatch(1);
+            var bot = new BotController(1, 1);
+            Play(m, null, bot, 18000);
+            TestContext.Out.WriteLine("bot (order " + bot.OrderIndex + ") vs idle: ended at tick " + m.State.Tick + ", winner " + m.State.Winner);
+            Assert.AreEqual(Winner.Player1, m.State.Winner);
+            Assert.Less(m.State.Tick, 18000);
+        }
+
+        [Test] public void BotVersusBotFinishes()
+        {
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var m = TestWorld.NewMatch(seed);
+                var bot0 = new BotController(0, seed);
+                var bot1 = new BotController(1, seed + 100);
+                Play(m, bot0, bot1, 24000);
+                TestContext.Out.WriteLine("seed " + seed + " (orders " + bot0.OrderIndex + " v " + bot1.OrderIndex + "): ended at tick "
+                    + m.State.Tick + ", winner " + m.State.Winner);
+                Assert.AreNotEqual(Winner.None, m.State.Winner, "seed " + seed + " did not finish");
+                Assert.Less(m.State.Tick, 24000);
+            }
+        }
+    }
+}

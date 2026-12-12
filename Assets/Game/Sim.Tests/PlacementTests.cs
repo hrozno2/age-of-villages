@@ -101,6 +101,19 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(PlacementResult.Unreachable, Check(m, "house", TestWorld.Spot(m, 0, Terrain.Grass)));
         }
 
+        [Test] public void ShuttingTheBuilderInRefused()
+        {
+            var m = TestWorld.NewMatch();
+            // The builder stands on (20,20) with towers on three sides; a tower on the fourth side is beside it, so
+            // the builder could reach its site, but would then be shut in for good.
+            m.State.Builders[0].Pos = Geo.TileCenter(new TilePos(20, 20));
+            TestWorld.CompleteBuilding(m, 0, "watchtower", 21, 20);
+            TestWorld.CompleteBuilding(m, 0, "watchtower", 19, 20);
+            TestWorld.CompleteBuilding(m, 0, "watchtower", 20, 21);
+            Assert.AreEqual(PlacementResult.Unreachable, Check(m, "watchtower", 20, 19));
+            Assert.AreEqual(PlacementResult.Ok, Check(m, "watchtower", 20, 18), "one tile further leaves it a way out");
+        }
+
         [Test] public void StrandingAQueuedSiteRefused()
         {
             var m = TestWorld.NewMatch();

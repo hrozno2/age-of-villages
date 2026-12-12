@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>
+    /// The scripted opponent. It plays through the same commands as a person and gets no cheats: each Think reads the
+    /// match as that player could see it (its own stock, queue and board; every building and unit on the map; the
+    /// capture points; never the opponent's stock, queue or board) and appends commands for the caller to enqueue.
+    /// It never writes to the state. Meant to be called once every 10 ticks.
+    ///
+    /// Building: when the builder's queue is empty it picks the next building and, once affordable, places it on the
+    /// best valid site. The next building is a farm while food production (from complete farms as staffed now) is
+    /// short of what the people plus one more house of them eat, with a margin for the army, and every farm is
+    /// staffed; else a house when at the population cap and food is not short; else the next step of its build order
+    /// (a house step is skipped while food is short, and any step it finds no valid site for). Sites are scored by the
+    /// sum of the placement's synergy preview, ties to the one nearest the hall, then lowest (y, x) as seen from the
+    /// bot's own side of the point-symmetric map (so both seats lay out the same town, mirrored). The bot keeps the
+    /// corridor from its hall toward the map centre clear, so its own spawn area and exit stay open, and keeps
+    /// fertile soil and gold veins for the buildings that need them.
+    ///
+    /// Board: every token it owns but has not placed goes to the lowest empty slot, melee units from the front row,
+    /// the rest from the back row. Target: the nearest point it does not own; the enemy town once it owns two points
+    /// or from <see cref="AttackTownTick"/>.
+    /// </summary>
+    public sealed class BotController
+    {
+        /// <summary>From this tick on the bot's waves march on the enemy town.</summary>
+        public const int AttackTownTick = 9000;
+        // Tiles either side of the line from the hall centre toward the map centre that the bot never builds on.
+        const int CorridorHalfWidth = 4;
+        // Units with a shorter range than this fill the board from the front row.
+        const int MeleeRange = 2 * Geo.Tile;
+        // Food production the bot wants, in percent of what its people and one more house of them would eat.
+        const int FoodMarginPercent = 130;
+
+        readonly int player;
+        readonly string[] order;
+        int step;
+
+        // Per building def, the Occupancy.Version at which a scan found no valid site; -1 when none failed. A def is
+        // not rescanned until the map's buildings change.
+        int[] noSiteVersion;
+        readonly List<Candidate> candidates = new List<Candidate>();
+        bool[] slotTaken;
+
+        public BotController(int player, int seed)
+        {
+            this.player = player;
+            var rng = new SimRandom(unchecked((uint)seed * 2654435761u + 12345u));
+            OrderIndex = rng.Next(BotBuildOrders.All.Length);
+            order = BotBuildOrders.All[OrderIndex];
+        }
+
+        public int Player { get { return player; } }
+
+        /// <summary>Index into <see cref="BotBuildOrders.All"/> of the order this bot follows.</summary>
+        public int OrderIndex { get; }
+
+        /// <summary>Appends this tick's commands for the bot's player to output. Reads m.State; never writes it.</summary>
+        public void Think(Match m, List<Command> output)
+        {
+            if (m == null || output == null) return;
+            var s = m.State;
+            var d = m.Defs;
+            if (s.Winner != Winner.None || player < 0 || player >= s.Players.Length) return;
+            if (noSiteVersion == null || noSiteVersion.Length != d.buildings.Count)
+            {
+                noSiteVersion = new int[d.buildings.Count];
+                for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
+            }
+
+            Build(s, d, output);
+            FillBoard(s, d, output);
+            Retarget(s, d, output);
+        }
+
+        // ---- Building ----
+
+        void Build(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (s.Builders[player].Queue.Count > 0) return;
+            bool fromOrder;
+            int def = NextBuilding(s, d, out fromOrder);
+            if (def < 0) return;
+
+            var b = d.buildings[def];
+            var p = s.Players[player];
+            if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return; // wait for it
+
+            TilePos origin;
+            if (FindSite(s, d, def, out origin))
+                output.Add(new PlaceBuilding { Player = player, Def = def, Origin = origin });
+            else
+                noSiteVersion[def] = s.Occupancy.Version;
+            // Placed, or nowhere to put it: either way the order moves on rather than stall.
+            if (fromOrder) step++;
+        }
+
+        // The building to place next, or -1 when the order is done. fromOrder is false for a farm or house the bot
+        // inserted ahead of its order.
+        int NextBuilding(MatchState s, GameDefs d, out bool fromOrder)
+        {
+            fromOrder = false;
+            var p = s.Players[player];
+            int farm = DefIndex.Building(d, BotBuildOrders.Farm);
+            int house = DefIndex.Building(d, BotBuildOrders.House);
+
+            // Food enough for everyone plus the people one more house would bring, with FoodMarginPercent on top to
+            // pay for the army. A town that grows to exactly what it can eat keeps no food, and fields no units.
+            int moreMouths = house >= 0 ? d.buildings[house].housing : 0;
+            long wanted = (long)(p.Population + moreMouths) * d.rules.foodPerPersonPerMinute * 1000 * FoodMarginPercent / 100;
+            bool shortOfFood = FoodPerMinute(s, d) < wanted;
+            if (shortOfFood && farm >= 0 && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm;
+            if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
+
+            fromOrder = true;
+            while (step < order.Length)
+            {
+                int def = DefIndex.Building(d, order[step]);
+                if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
+                    && !(def == house && shortOfFood))
+                    return def;
+                step++;
+            }
+            return -1;
+        }
+
+        bool MaySite(MatchState s, int def)
+        {
+            return noSiteVersion[def] != s.Occupancy.Version;
+        }
+
+        // What the player's complete food buildings make a minute as staffed now, in milli-units.
+        long FoodPerMinute(MatchState s, GameDefs d)
+        {
+            long total = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (b.Owner != player || !b.Complete || def.produces != "Food" || def.workers <= 0) continue;
+                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output);
+                if (percent < 0) percent = 0;
+                total += (long)def.outputPerMinute * 1000 * b.Workers * percent / (def.workers * 100L);
+            }
+            return total;
+        }
+
+        // A farm short of workers means the town lacks people, not farms.
+        bool FoodBuildingsStaffed(MatchState s, GameDefs d)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (b.Owner == player && b.Complete && def.produces == "Food" && b.Workers < def.workers) return false;
+            }
+            return true;
+        }
+
+        struct Candidate
+        {
+            public int X, Y, Score;
+            public long Dist;
+            // (y, x) as seen from the bot's side: equal to (Y, X), or negated for a hall in the far half of the map.
+            public int SideY, SideX;
+        }
+
+        // Best score first, then nearest the hall, then lowest (y, x) from the bot's side: a total order, so the sort
+        // is deterministic.
+        static readonly Comparison<Candidate> Better = (a, b) =>
+        {
+            if (a.Score != b.Score) return a.Score > b.Score ? -1 : 1;
+            if (a.Dist != b.Dist) return a.Dist < b.Dist ? -1 : 1;
+            if (a.SideY != b.SideY) return a.SideY < b.SideY ? -1 : 1;
+            return a.SideX.CompareTo(b.SideX);
+        };
+
+        // Cheap filters first (zone, free tiles, terrain, corridor, power), then scores what is left and validates in
+        // best-first order, so Placement.Validate runs only until the first site that passes.
+        bool FindSite(MatchState s, GameDefs d, int def, out TilePos origin)
+        {
+            origin = default(TilePos);
+            var b = d.buildings[def];
+            var map = s.Map;
+            var hallOrigin = map.TownHalls[player];
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            // Hall centre in half-tiles.
+            long hx = hallOrigin.X * 2L + hall.width, hy = hallOrigin.Y * 2L + hall.height;
+
+            bool needsTerrain = !string.IsNullOrEmpty(b.requiresTerrain);
+            Terrain required = Terrain.Dirt;
+            if (needsTerrain && !Enum.TryParse(b.requiresTerrain, out required)) return false;
+
+            // The map is point-symmetric, so for a hall past the map centre lowest (y, x) mirrors to highest (y, x).
+            bool farSide = hy > map.Height || (hy == map.Height && hx > map.Width);
+            int side = farSide ? -1 : 1;
+
+            int reach = d.rules.buildZoneRadius + 1;
+            int cx = (int)(hx / 2), cy = (int)(hy / 2);
+            candidates.Clear();
+            for (int y = cy - reach - b.height; y <= cy + reach; y++)
+                for (int x = cx - reach - b.width; x <= cx + reach; x++)
+                {
+                    if (!Fits(s, d, b, needsTerrain, required, x, y)) continue;
+                    if (b.requiresPower && !NearOwnGenerator(s, d, b, x, y)) continue;
+                    var at = new TilePos(x, y);
+                    var preview = Modifiers.Preview(s, d, player, def, at);
+                    int score = 0;
+                    for (int i = 0; i < preview.Count; i++) score += preview[i].Percent;
+                    long dx = x * 2L + b.width - hx, dy = y * 2L + b.height - hy;
+                    candidates.Add(new Candidate
+                    {
+                        X = x, Y = y, Score = score, Dist = dx * dx + dy * dy, SideY = y * side, SideX = x * side,
+                    });
+                }
+
+            candidates.Sort(Better);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var at = new TilePos(candidates[i].X, candidates[i].Y);
+                if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
+                origin = at;
+                return true;
+            }
+            return false;
+        }
+
+        // On the map, in the zone, on free tiles of the right terrain, off the corridor. Buildings that need no
+        // terrain stay off fertile soil and gold veins; buildings that do are let into the corridor, as their
+        // ground is where it is.
+        bool Fits(MatchState s, GameDefs d, BuildingDef b, bool needsTerrain, Terrain required, int x, int y)
+        {
+            var map = s.Map;
+            if (x < 0 || y < 0 || x > map.Width - b.width || y > map.Height - b.height) return false;
+            for (int ty = y; ty < y + b.height; ty++)
+                for (int tx = x; tx < x + b.width; tx++)
+                {
+                    var t = new TilePos(tx, ty);
+                    if (s.Occupancy.BuildingAt(t) != 0 || !Placement.InZone(s, d, player, t)) return false;
+                    var terrain = map.At(tx, ty);
+                    if (terrain == Terrain.Forest) return false;
+                    if (needsTerrain) { if (terrain != required) return false; }
+                    else if (terrain == Terrain.Fertile || terrain == Terrain.GoldVein) return false;
+                    if (!needsTerrain && InCorridor(s, d, tx, ty)) return false;
+                }
+            return true;
+        }
+
+        // Ahead of the hall centre toward the map centre, and within CorridorHalfWidth tiles of that line.
+        bool InCorridor(MatchState s, GameDefs d, int x, int y)
+        {
+            var map = s.Map;
+            var origin = map.TownHalls[player];
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            // All in half-tiles from the hall centre.
+            long vx = map.Width - (origin.X * 2L + hall.width), vy = map.Height - (origin.Y * 2L + hall.height);
+            long tx = x * 2L + 1 - (origin.X * 2L + hall.width), ty = y * 2L + 1 - (origin.Y * 2L + hall.height);
+            if (tx * vx + ty * vy <= 0) return false;
+            long cross = tx * vy - ty * vx;
+            long half = CorridorHalfWidth * 2L;
+            return cross * cross <= half * half * (vx * vx + vy * vy);
+        }
+
+        // Within power range of one of the player's generators, built or still a site.
+        bool NearOwnGenerator(MatchState s, GameDefs d, BuildingDef b, int x, int y)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var g = s.Buildings[i];
+                var gd = d.buildings[g.Def];
+                if (g.Owner != player || gd.powerRadius <= 0) continue;
+                if (Modifiers.Gap(x, b.width, g.Origin.X, gd.width) <= gd.powerRadius
+                    && Modifiers.Gap(y, b.height, g.Origin.Y, gd.height) <= gd.powerRadius) return true;
+            }
+            return false;
+        }
+
+        // ---- Board ----
+
+        void FillBoard(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (d.units == null) return;
+            var p = s.Players[player];
+            if (slotTaken == null || slotTaken.Length != p.BoardSlots.Length) slotTaken = new bool[p.BoardSlots.Length];
+            for (int i = 0; i < slotTaken.Length; i++) slotTaken[i] = p.BoardSlots[i] != -1;
+
+            for (int u = 0; u < d.units.Count; u++)
+            {
+                int spare = Board.TokensOwned(s, d, player, u) - Board.TokensPlaced(p, u);
+                bool melee = d.units[u].range < MeleeRange;
+                for (; spare > 0; spare--)
+                {
+                    int slot = EmptySlot(d, melee);
+                    if (slot < 0) return;
+                    slotTaken[slot] = true;
+                    output.Add(new SetBoardSlot { Player = player, Slot = slot, UnitDef = u });
+                }
+            }
+        }
+
+        // The lowest empty slot, searching rows from the front (melee) or from the back; -1 when the board is full.
+        int EmptySlot(GameDefs d, bool fromFront)
+        {
+            int rows = d.rules.boardRows, cols = d.rules.boardCols;
+            for (int r = 0; r < rows; r++)
+            {
+                int row = fromFront ? r : rows - 1 - r;
+                for (int c = 0; c < cols; c++)
+                {
+                    int slot = row * cols + c;
+                    if (slot < slotTaken.Length && !slotTaken[slot]) return slot;
+                }
+            }
+            return -1;
+        }
+
+        // ---- Target ----
+
+        void Retarget(MatchState s, GameDefs d, List<Command> output)
+        {
+            int target = ChooseTarget(s, d);
+            if (target != s.Players[player].TargetId) output.Add(new SetTarget { Player = player, TargetId = target });
+        }
+
+        // Distances are from the hall's centre tile; ties go to the lowest point id.
+        int ChooseTarget(MatchState s, GameDefs d)
+        {
+            int town = s.Points.Length, owned = 0;
+            for (int i = 0; i < s.Points.Length; i++) if (s.Points[i].Owner == player) owned++;
+            if (owned >= 2 || s.Tick >= AttackTownTick) return town;
+
+            var origin = s.Map.TownHalls[player];
+            var hallDef = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            var hall = Geo.TileCenter(new TilePos(origin.X + hallDef.width / 2, origin.Y + hallDef.height / 2));
+            int best = town;
+            long bestDist = long.MaxValue;
+            for (int i = 0; i < s.Points.Length; i++)
+            {
+                if (s.Points[i].Owner == player) continue;
+                long dist = Geo.DistSq(hall, Geo.TileCenter(s.Points[i].Pos));
+                if (dist < bestDist) { bestDist = dist; best = i; }
+            }
+            return best;
+        }
+    }
+}

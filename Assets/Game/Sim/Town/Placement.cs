@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim
             if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return PlacementResult.CannotAfford;
 
             if (SealsHall(s, zone, site)) return PlacementResult.BlocksTownHall;
-            if (StrandsBuilder(s, d, player, site)) return PlacementResult.Unreachable;
+            if (StrandsBuilder(s, d, player, zone, site)) return PlacementResult.Unreachable;
             return PlacementResult.Ok;
         }
 
@@ -90,8 +90,9 @@ namespace AgeOfVillages.Sim
         }
 
         // After the site is filled, the builder cannot reach a free tile beside the site,
-        // or beside any site already in its queue (so a placement can never strand an earlier order).
-        static bool StrandsBuilder(MatchState s, GameDefs d, int player, Rect site)
+        // or beside any site already in its queue (so a placement can never strand an earlier order),
+        // or is shut in a pocket with no way out of the zone (it stays where it finishes, so it would be stuck there).
+        static bool StrandsBuilder(MatchState s, GameDefs d, int player, Zone zone, Rect site)
         {
             var map = s.Map;
             var builder = s.Builders[player];
@@ -101,6 +102,10 @@ namespace AgeOfVillages.Sim
 
             var reached = Flood(s, site, sources);
             if (!Reaches(s, site, reached, site)) return true;
+            bool wayOut = false;
+            for (int i = 0; i < reached.Length && !wayOut; i++)
+                wayOut = reached[i] && !zone.Contains(i % map.Width, i / map.Width);
+            if (!wayOut) return true;
             for (int i = 0; i < builder.Queue.Count; i++)
             {
                 var o = builder.Queue[i];
