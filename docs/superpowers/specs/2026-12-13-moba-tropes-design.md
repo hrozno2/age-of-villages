@@ -279,3 +279,55 @@ hero who is ahead).
 Build order within the shop work: recipes, crafting queue and shelf → pricing with reactions and goodwill →
 urgent requests and the tab → quality, blueprints, loot → haggling, wear and repair, stations, peddler,
 ledger.
+
+## 11. The three-lane map, refreshed as the main map (owner, 2026-12-13)
+
+The three-lane map becomes the main map, rebuilt around the hero, towers, jungle and base defence. The
+one-lane map stays as the small tuning map (same rules, one lane, no jungle).
+
+### Layout (square, larger than today's 96 — about 128 tiles a side, point-symmetric)
+
+- **Bases in opposite corners** (south-west and north-east). Each base is the town's build zone: hall and
+  fountain at the back corner, the Hero Shop beside it, fertile soil, gold veins and a forest edge inside.
+- **Three lanes** leave each base through three gaps: the **north trail** and **south trail** run along the
+  map edges and turn the far corner; the **main street** runs straight down the diagonal. The base's walls,
+  gates and towers are designed around those three approaches — a real choice about which side to
+  fortify.
+- **Each lane, each side:** outer tower, inner tower, then a barracks at the base gap. Fall-in-order,
+  plating, backdoor protection and super creeps as designed, per lane. The hall is open to attack once any
+  one lane's barracks has fallen.
+- **The arroyo** (a dry riverbed) crosses the map on the other diagonal, cutting all three lanes at their
+  middles. It is neutral ground and the fastest way between lanes.
+- **Badlands (the jungle)** fill the four wedges between lanes: winding paths, coyote dens, bandit camps,
+  and one big camp per wedge. Camps respawn; a hero with focus "farm" clears them between waves.
+- **Two big objectives in the arroyo**, one toward each side lane:
+  - the **Thunderbird** (boss): the side that kills it gets a timed buff to hero and creeps;
+  - the **Payroll stagecoach**: appears every few minutes and rolls along the arroyo; the hero who robs it
+    brings a lump of gold home to the town.
+- **Shrines** where the arroyo meets each lane; a **Lookout post** reveals the timers for the nearest
+  objective.
+- **Claims:** a few gold veins and fertile patches lie just outside each base, in the near badlands — richer
+  than those inside, but outside the walls. Building there is allowed in small "claim" zones and is how the
+  town expands; they are what the enemy hero raids.
+
+### Creeps and the hero on three lanes
+
+- Military buildings send a wave down every lane. The formation board's column pairs map to lanes
+  (north, main, south), so the player chooses how to weight the lanes by where recruits are placed — the
+  earlier "split by column" idea returns here as the normal way the map works.
+- The hero picks a lane like a MOBA player (their role's usual lane first), then rotates to fights,
+  objectives and the lane under pressure. A new preference, **Lane** (north / main / south / roam), leans
+  that choice.
+- "Defend" recalls creeps and hero to the base; the under-attack alert names the lane.
+
+### Teams
+
+The map is built for up to three towns a side (one per lane, each with its own builder and hero), matching
+the original goal of team multiplayer. The first version is still one builder and one hero against one bot;
+allied bot builders and real multiplayer come later, and the layout already has room for them.
+
+### Build order
+
+The refreshed three-lane map is built after the hero works on the one-lane map (hero core, towers, shop),
+so the hero's lane behaviour is proven on the simple map first; then lanes ×3, arroyo and badlands, camps,
+the two objectives, claims.
