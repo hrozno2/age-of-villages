@@ -363,6 +363,78 @@
     white-space: normal;
 }
 
+.trade-button {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 26px;
+    margin: 0 0 3px 0;
+    padding: 0 8px;
+    background-color: rgba(255, 248, 230, 0.45);
+    border-width: 2px;
+    border-color: var(--brass-dark);
+    border-radius: 4px;
+    transition-property: background-color, translate;
+    transition-duration: 0.12s;
+}
+
+.trade-button:hover {
+    background-color: rgba(255, 248, 230, 0.9);
+}
+
+.trade-button:active {
+    translate: 0 1px;
+}
+
+.trade-button:disabled {
+    background-color: rgba(122, 90, 34, 0.12);
+    border-color: rgba(122, 90, 34, 0.45);
+}
+
+.trade-button__text {
+    margin: 0;
+    padding: 0;
+    color: var(--paper-ink);
+    font-size: var(--size-body);
+    -unity-font-style: bold;
+}
+
+.trade-button:disabled > .trade-button__text {
+    opacity: 0.45;
+}
+
+.trade-button__short {
+    margin: 0 0 0 6px;
+    padding: 0;
+    color: #A3321F;
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+}
+
+.trade-cooldown {
+    height: 7px;
+    margin-top: 2px;
+    border-radius: 3px;
+    background-color: rgba(46, 32, 21, 0.25);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    overflow: hidden;
+}
+
+.trade-cooldown__fill {
+    height: 100%;
+    width: 100%;
+    background-color: #C9A043;
+}
+
+.trade-status {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    font-size: var(--size-small);
+    color: var(--paper-ink-dim);
+    -unity-font-style: bold;
+}
+
 /* ---------- Bottom: build menu ---------- */
 
 .build-bar {

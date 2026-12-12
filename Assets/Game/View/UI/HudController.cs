@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// how many people the farms feed, the food warning, the build menu with its hotkeys, the selected building's info card, and the labels anchored to
     /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers). The card's
     /// workers row, the pips over short-staffed buildings and the free-workers readout are <see cref="WorkersPanel"/>,
-    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>.
+    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>; a marketplace's trades are <see cref="MarketPanel"/>.
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
     /// Strings are rebuilt only when what they show changes; labels are pooled.
     /// </summary>
@@ -61,6 +61,7 @@ namespace AgeOfVillages.View
         WorkersPanel workersPanel;
         ShortStaffMarkers staffMarkers;
         FreeWorkersReadout freeReadout;
+        MarketPanel marketPanel;
 
         // World labels.
         readonly List<Label> synergyLabels = new List<Label>();
@@ -131,6 +132,7 @@ namespace AgeOfVillages.View
             reasonLabel = NewWorldLabel("reason");
             workersPanel = new WorkersPanel(root.Q("info-workers-panel"), runner, Placement);
             staffMarkers = new ShortStaffMarkers(worldLabels, buildingViews);
+            marketPanel = new MarketPanel(root.Q("info-market"), runner, Placement);
             freeReadout = new FreeWorkersReadout(root.Q<Label>("free-value"), root.Q<Label>("free-note"));
 
             ResetSamples();
@@ -216,7 +218,7 @@ namespace AgeOfVillages.View
             else Placement.Begin(defIndex);
         }
 
-        // 1-9 and 0 for the first ten buildings, then Z, X, C (W, A, S, D pan the camera).
+        // 1-9 and 0 for the first ten buildings, then Z, X, C, V (W, A, S, D pan the camera).
         static string HotkeyName(int slot)
         {
             switch (slot)
@@ -225,6 +227,7 @@ namespace AgeOfVillages.View
                 case 10: return "Z";
                 case 11: return "X";
                 case 12: return "C";
+                case 13: return "V";
                 default: return slot < 9 ? ((char)('1' + slot)).ToString() : "";
             }
         }
@@ -237,6 +240,7 @@ namespace AgeOfVillages.View
                 case 10: return Key.Z;
                 case 11: return Key.X;
                 case 12: return Key.C;
+                case 13: return Key.V;
                 default: return slot < 9 ? Key.Digit1 + slot : Key.None;
             }
         }
@@ -398,6 +402,7 @@ namespace AgeOfVillages.View
             if (id != 0)
                 for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
             workersPanel.Show(m, b);
+            marketPanel.Show(m, b);
             infoWorkersRow.EnableInClassList("hidden", workersPanel.Visible);
             if (b == null || (s.Tick < infoTick + InfoRefreshTicks && s.Tick >= infoTick)) return;
             infoTick = s.Tick;
@@ -443,6 +448,11 @@ namespace AgeOfVillages.View
                 infoOutputKey.text = "Damage";
                 int tower = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
                 infoOutput.text = (def.towerDamage * tower / 100) + " per shot";
+            }
+            else if (def.id == MarketSystem.MarketId)
+            {
+                infoOutputKey.text = "Trades";
+                infoOutput.text = "one every " + (d.rules.marketCooldownTicks / 10) + " s";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -672,6 +682,7 @@ namespace AgeOfVillages.View
                 case "stable": return "Trains Riders";
                 case "teslaworkshop": return "Sparkers. Needs power";
                 case "watchtower": return "Shoots enemy units";
+                case "market": return "Trades for gold";
                 default: return "";
             }
         }
@@ -693,6 +704,7 @@ namespace AgeOfVillages.View
                 case "stable": return Palette.Horse;
                 case "teslaworkshop": return Palette.TeamBlueDark;
                 case "watchtower": return Palette.Stone;
+                case "market": return Palette.Hay;
                 default: return Palette.Weathered;
             }
         }

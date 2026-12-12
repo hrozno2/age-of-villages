@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsFileLoadsAndIsConsistent()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(14, d.buildings.Count);
+            Assert.AreEqual(15, d.buildings.Count);
             Assert.AreEqual(4, d.units.Count);
             Assert.AreEqual(3, d.traits.Count);
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
@@ -30,6 +30,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 "waveIntervalTicks", "boardRows", "boardCols", "growthThreshold", "starveIntervalTicks", "captureTicks",
                 "tokensPerMilitaryBuilding", "builderSpeed", "enemyBuildingPathCost",
+                "marketLot", "marketSellGold", "marketBuyGold", "marketCooldownTicks",
             };
             foreach (string name in rules)
                 foreach (int value in new[] { 0, -1 })

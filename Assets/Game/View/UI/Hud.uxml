@@ -93,6 +93,8 @@
             <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
             <!-- WorkersPanel fills this. -->
             <ui:VisualElement name="info-workers-panel" class="info-card__section hidden" />
+            <!-- MarketPanel fills this. -->
+            <ui:VisualElement name="info-market" class="info-card__section hidden" />
         </ui:VisualElement>
 
         <!-- BoardPanel fills this. -->

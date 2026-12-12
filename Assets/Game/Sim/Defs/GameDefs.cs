@@ -22,6 +22,9 @@ namespace AgeOfVillages.Sim
             foodPerPersonPerMinute, growthThreshold, starveIntervalTicks, capturePointRadius, captureTicks, pointGoldPerMinute,
             boardRows, boardCols, tokensPerMilitaryBuilding, enemyBuildingPathCost, builderSpeed, aggroExtraRange,
             poweredTowerSplashRadius;
+        /// <summary>A marketplace trade: marketLot wood or food for marketSellGold gold, or marketBuyGold gold for
+        /// marketLot wood or food; then the market waits marketCooldownTicks.</summary>
+        public int marketLot, marketSellGold, marketBuyGold, marketCooldownTicks;
     }
 
     [Serializable]

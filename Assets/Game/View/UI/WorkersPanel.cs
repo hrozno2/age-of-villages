@@ -112,10 +112,10 @@ namespace AgeOfVillages.View
             runner.Enqueue(new SetWorkers { Player = runner.HumanPlayer, BuildingId = buildingId, Count = target });
         }
 
-        /// <summary>True for buildings that do nothing unstaffed: producers and generators.</summary>
+        /// <summary>True for buildings that do nothing unstaffed: producers, generators and the marketplace.</summary>
         public static bool NeedsWorkersToWork(BuildingDef def)
         {
-            return def.outputPerMinute > 0 || def.powerRadius > 0;
+            return def.outputPerMinute > 0 || def.powerRadius > 0 || def.id == MarketSystem.MarketId;
         }
     }
 }

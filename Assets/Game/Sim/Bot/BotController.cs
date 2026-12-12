@@ -22,6 +22,9 @@ namespace AgeOfVillages.Sim
     /// Board: every token it owns but has not placed goes to the lowest empty slot, melee units from the front row,
     /// the rest from the back row. Target: the nearest point it does not own; the enemy town once it owns two points
     /// or from <see cref="AttackTownTick"/>.
+    ///
+    /// Market: with a staffed marketplace off cooldown, under <see cref="SellWoodBelowGold"/> gold and over
+    /// <see cref="SellWoodAboveWood"/> wood, it sells wood.
     /// </summary>
     public sealed class BotController
     {
@@ -33,6 +36,8 @@ namespace AgeOfVillages.Sim
         const int MeleeRange = 2 * Geo.Tile;
         // Food production the bot wants, in percent of what its people and one more house of them would eat.
         const int FoodMarginPercent = 130;
+        /// <summary>The bot sells wood at a marketplace while it has less gold than this and more wood than the next.</summary>
+        public const int SellWoodBelowGold = 100, SellWoodAboveWood = 400;
 
         readonly int player;
         readonly string[] order;
@@ -71,6 +76,7 @@ namespace AgeOfVillages.Sim
             }
 
             Build(s, d, output);
+            SellWood(s, d, output);
             FillBoard(s, d, output);
             Retarget(s, d, output);
         }
@@ -259,6 +265,23 @@ namespace AgeOfVillages.Sim
                     && Modifiers.Gap(y, b.height, g.Origin.Y, gd.height) <= gd.powerRadius) return true;
             }
             return false;
+        }
+
+        // ---- Market ----
+
+        // One trade per think, at the first of its marketplaces that can make it.
+        void SellWood(MatchState s, GameDefs d, List<Command> output)
+        {
+            var p = s.Players[player];
+            if (p.Gold >= SellWoodBelowGold * 1000 || p.Wood <= SellWoodAboveWood * 1000) return;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player) continue;
+                if (MarketSystem.Check(s, d, player, b.Id, Resource.Wood, Resource.Gold) != TradeResult.Ok) continue;
+                output.Add(new Trade { Player = player, MarketId = b.Id, Give = Resource.Wood, Get = Resource.Gold });
+                return;
+            }
         }
 
         // ---- Board ----

@@ -23,10 +23,11 @@ Unity **6000.7.0f1** (Universal Render Pipeline). Desktop, mouse and keyboard.
 
 | Action | Input |
 |---|---|
-| Place a building | Build hotkeys `1`-`9`, `0`, `Z`, `X`, `C` (or click a button in the bottom bar), then left-click on the map |
+| Place a building | Build hotkeys `1`-`9`, `0`, `Z`, `X`, `C`, `V` (or click a button in the bottom bar), then left-click on the map |
 | Cancel placing, deselect | Right-click or `Esc` |
 | Building info | Left-click a building |
 | Workers on a building | On its card: `−` / `+` take one person off or put one on, `Fill` / `Empty` |
+| Trade at a marketplace | Select it and click a trade on its card |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
 | Zoom | Mouse wheel |
@@ -44,6 +45,11 @@ it can get. A building you have set by hand keeps that number: if people are los
 last-built building first, and when people come back they wait as free workers ("N free workers" under the top
 bar) until you place them. Buildings you never touch fill themselves. Pips over a building mean it is short of
 workers.
+
+**Marketplace** (`V`, wood only). With its worker in place it trades 100 wood or 100 food for 25 gold, or 60 gold
+for 100 wood or food, once every 10 seconds; more marketplaces trade faster. Use it to turn surplus wood into gold,
+or to buy food when the farms fall short. Each button shows the exchange and why it is unavailable (not enough of
+what you give, no worker, or cooling down).
 
 ![The placement preview shows a farm's bonus from the windmill beside it](docs/screenshots/synergy-preview.jpg)
 

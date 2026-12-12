@@ -33,6 +33,16 @@ namespace AgeOfVillages.Sim
         public int Count;
     }
 
+    /// <summary>
+    /// Trades at one of the player's marketplaces: Give is Gold and Get is Wood or Food (buying), or Give is Wood or
+    /// Food and Get is Gold (selling). Amounts come from the rules.
+    /// </summary>
+    public sealed class Trade : Command
+    {
+        public int MarketId;
+        public Resource Give, Get;
+    }
+
     public sealed class Resign : Command
     {
     }

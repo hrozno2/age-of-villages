@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
                 case "stable": Stable(roof, team); return Finish(s, id, new Vector2(3, 2), 1.6f, true);
                 case "teslaworkshop": TeslaWorkshop(team); return Finish(s, id, new Vector2(2, 2), 2.2f, true);
                 case "watchtower": Watchtower(s, roof); return Finish(s, id, new Vector2(1, 1), 3.4f, true);
+                case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
                 default:
                     // An unknown id still gets something readable rather than nothing.
                     Foundation(1.6f, 1.6f);
@@ -345,6 +346,54 @@ namespace AgeOfVillages.View
             k.Cylinder(new Vector3(0, -0.025f, 0), 0.26f, 0.26f, 0.05f, 10, Swatch.Iron, Swatch.Brass);
             k.Pop();
             AddSpinner(s, apex + new Vector3(0, -0.12f, -0.1f), Vector3.zero, Vector3.forward, 70f, "Hoist wheel");
+        }
+
+        // An open stall under a striped team awning: a plank back wall with a sign, a counter of produce with a brass
+        // scale on it, and crates and barrels of stock around it.
+        static void Market(Swatch team)
+        {
+            Foundation(1.9f, 1.8f, 0.08f);
+            const float b = 0.08f;
+            body.Block(new Vector3(0, b - 0.01f, -0.1f), new Vector3(1.75f, 0.05f, 1.45f), Swatch.Plank);
+            // Back wall and its team sign board.
+            body.Block(new Vector3(0, b, 0.62f), new Vector3(1.7f, 1.45f, 0.1f), Swatch.Weathered, Swatch.TimberDark);
+            body.Block(new Vector3(0, b + 1.45f, 0.62f), new Vector3(1.0f, 0.32f, 0.1f), Swatch.Weathered, Swatch.TimberDark);
+            body.Block(new Vector3(0, b + 1.49f, 0.56f), new Vector3(0.86f, 0.24f, 0.03f), Swatch.Brass);
+            body.Block(new Vector3(0, b + 1.52f, 0.54f), new Vector3(0.78f, 0.18f, 0.03f), team);
+            // Posts: tall at the back, shorter at the front, so the awning slopes towards the camera.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -0.8f + i * 0.8f;
+                body.Beam(new Vector3(x, b, -0.78f), new Vector3(x, b + 1.08f, -0.78f), 0.06f, Swatch.TimberDark);
+                body.Beam(new Vector3(x, b, 0.52f), new Vector3(x, b + 1.42f, 0.52f), 0.06f, Swatch.TimberDark);
+            }
+            Awning(new Vector3(0, b + 1.48f, 0.55f), 1.86f, 1.45f, 0.42f, team, 6);
+            // Counter with produce on top.
+            body.Block(new Vector3(0, b, -0.5f), new Vector3(1.45f, 0.5f, 0.34f), Swatch.Timber, Swatch.Plank);
+            body.Block(new Vector3(0, b + 0.2f, -0.68f), new Vector3(1.47f, 0.05f, 0.02f), Swatch.TimberDark);
+            body.Block(new Vector3(-0.48f, b + 0.5f, -0.5f), new Vector3(0.36f, 0.08f, 0.26f), Swatch.Plank, Swatch.Crop);
+            body.Blob(new Vector3(-0.48f, b + 0.56f, -0.5f), new Vector3(0.15f, 0.07f, 0.1f), 6, 3, Swatch.Hay, 0.06f, 5);
+            body.Block(new Vector3(-0.08f, b + 0.5f, -0.5f), new Vector3(0.3f, 0.08f, 0.24f), Swatch.Plank, Swatch.Copper);
+            // A brass balance on the counter: a post, a beam and two pans.
+            const float sx = 0.45f, sy = b + 0.5f, sz = -0.5f;
+            body.Cylinder(new Vector3(sx, sy, sz), 0.07f, 0.06f, 0.03f, 8, Swatch.Brass, Swatch.Brass);
+            body.Beam(new Vector3(sx, sy, sz), new Vector3(sx, sy + 0.4f, sz), 0.03f, Swatch.Brass);
+            body.Beam(new Vector3(sx - 0.2f, sy + 0.38f, sz), new Vector3(sx + 0.2f, sy + 0.4f, sz), 0.025f, Swatch.Brass);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float px = sx + side * 0.2f, top = sy + 0.38f + (side > 0 ? 0.02f : 0f);
+                body.Beam(new Vector3(px, top, sz), new Vector3(px, top - 0.2f, sz), 0.012f, Swatch.Iron);
+                body.Cylinder(new Vector3(px, top - 0.22f, sz), 0.07f, 0.09f, 0.03f, 8, Swatch.Brass, Swatch.Brass);
+            }
+            body.Blob(new Vector3(sx - 0.2f, sy + 0.2f, sz), new Vector3(0.04f, 0.035f, 0.04f), 5, 3, Swatch.GoldFleck);
+            // Stock: crates stacked at the side, barrels behind the counter, a sack by the front post.
+            Crate(new Vector3(-0.72f, b, 0.15f), 0.3f, 8f);
+            Crate(new Vector3(-0.7f, b + 0.3f, 0.17f), 0.22f, -14f);
+            Crate(new Vector3(0.75f, b, -0.05f), 0.28f, -20f);
+            Barrel(new Vector3(0.4f, b, 0.3f));
+            Barrel(new Vector3(0.72f, b, 0.35f), 0.9f);
+            Logs(new Vector3(-0.2f, b, 0.3f), 0.6f, 2);
+            body.Blob(new Vector3(0.88f, b + 0.12f, -0.9f), new Vector3(0.12f, 0.14f, 0.1f), 6, 3, Swatch.Canvas, 0.05f, 2);
         }
 
         static void Saloon(Swatch team)

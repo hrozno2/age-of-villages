@@ -95,7 +95,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Rules the systems divide by, count down from or loop over (a zero path cost would also collide with the
-        // flow field's impassable mark) must be at least 1.
+        // flow field's impassable mark) must be at least 1, as must the marketplace's amounts and cooldown.
         static void ValidateRules(RulesDef r, List<string> errors)
         {
             AtLeastOne(r.waveIntervalTicks, "waveIntervalTicks", errors);
@@ -107,6 +107,10 @@ namespace AgeOfVillages.Sim
             AtLeastOne(r.tokensPerMilitaryBuilding, "tokensPerMilitaryBuilding", errors);
             AtLeastOne(r.builderSpeed, "builderSpeed", errors);
             AtLeastOne(r.enemyBuildingPathCost, "enemyBuildingPathCost", errors);
+            AtLeastOne(r.marketLot, "marketLot", errors);
+            AtLeastOne(r.marketSellGold, "marketSellGold", errors);
+            AtLeastOne(r.marketBuyGold, "marketBuyGold", errors);
+            AtLeastOne(r.marketCooldownTicks, "marketCooldownTicks", errors);
         }
 
         static void AtLeastOne(int value, string rule, List<string> errors)

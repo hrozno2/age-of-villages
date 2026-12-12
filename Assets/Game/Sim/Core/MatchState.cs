@@ -64,6 +64,7 @@ namespace AgeOfVillages.Sim
         /// <summary>True once the player has set Assigned with <see cref="SetWorkers"/>; it then no longer fills itself.</summary>
         public bool HandSet;
         public bool Powered;
+        /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;

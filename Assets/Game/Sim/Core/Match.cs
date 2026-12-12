@@ -36,6 +36,7 @@ namespace AgeOfVillages.Sim
             BuilderSystem.Step(s, Defs);
             PowerSystem.Step(s, Defs);
             EconomySystem.Step(s, Defs);
+            MarketSystem.Step(s, Defs);
             PopulationSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
@@ -66,6 +67,9 @@ namespace AgeOfVillages.Sim
                     break;
                 case SetWorkers sw:
                     AssignByHand(c.Player, sw.BuildingId, sw.Count);
+                    break;
+                case Trade t:
+                    MarketSystem.Trade(s, Defs, c.Player, t.MarketId, t.Give, t.Get);
                     break;
                 case Resign _:
                     p.Resigned = true;

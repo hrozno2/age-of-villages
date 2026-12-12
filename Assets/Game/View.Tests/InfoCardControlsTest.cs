@@ -64,6 +64,48 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator ATradeButtonChangesTheResourceBar()
+        {
+            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var m = runner.Match;
+            int marketDef = DefIndex.Building(m.Defs, MarketSystem.MarketId);
+            var spot = MatchSceneSmokeTest.FindValidSpot(m, 0, marketDef);
+            runner.Enqueue(new PlaceBuilding { Player = 0, Def = marketDef, Origin = spot });
+            Building market = null;
+            for (int i = 0; i < 40 && (market == null || market.Workers < 1); i++)
+            {
+                runner.DebugFastForward(50);
+                yield return null;
+                market = BuildingAt(m, spot);
+            }
+            Assert.IsNotNull(market);
+            Assert.AreEqual(1, market.Workers, "the marketplace is staffed");
+
+            placement.Select(market.Id);
+            yield return null; yield return null;
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("info-market").resolvedStyle.display, "the card shows the trades");
+            var sell = root.Q<Button>(MarketPanel.TradeName(Resource.Wood, Resource.Gold));
+            StringAssert.StartsWith("100 wood → 25 gold", sell.Q<Label>(className: "trade-button__text").text);
+            Assert.IsTrue(sell.enabledSelf, "the town has the wood");
+            var gold = root.Q<Label>("gold-value");
+            var wood = root.Q<Label>("wood-value");
+            int goldBefore = int.Parse(gold.text), woodBefore = int.Parse(wood.text);
+            // No mine, sawmill or capture point yet, so only the trade moves these two stocks.
+            Assert.AreEqual(m.State.Players[0].Gold / 1000, goldBefore);
+
+            Submit(sell);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(goldBefore + 25, int.Parse(gold.text));
+            Assert.AreEqual(woodBefore - 100, int.Parse(wood.text));
+            Assert.IsFalse(sell.enabledSelf, "the market is cooling down");
+            StringAssert.StartsWith("Next trade in", root.Q<Label>("trade-status").text);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         internal static void Submit(Button b)
         {
             using (var submit = NavigationSubmitEvent.GetPooled())

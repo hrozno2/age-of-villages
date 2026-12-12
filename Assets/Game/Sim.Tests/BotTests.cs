@@ -194,6 +194,46 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        [Test] public void EveryBuildOrderEndsWithAMarketplace()
+        {
+            foreach (var order in BotBuildOrders.All)
+                Assert.AreEqual(MarketSystem.MarketId, order[order.Length - 1]);
+        }
+
+        // With a staffed marketplace, under 100 gold and over 400 wood, the bot sells wood; otherwise it does not trade.
+        [Test] public void BotSellsWoodWhenShortOfGold()
+        {
+            var m = TestWorld.NewMatch(1);
+            var o = TestWorld.Spot(m, 0, Terrain.Grass);
+            var market = TestWorld.CompleteBuilding(m, 0, MarketSystem.MarketId, o.X, o.Y);
+            m.Tick();
+            Assert.AreEqual(1, market.Workers);
+
+            int Trades(int wood, int gold)
+            {
+                TestWorld.Give(m, 0, 100, wood, gold);
+                var output = new List<Command>();
+                new BotController(0, 1).Think(m, output);
+                int n = 0;
+                foreach (var c in output)
+                {
+                    var t = c as Trade;
+                    if (t == null) continue;
+                    Assert.AreEqual(market.Id, t.MarketId);
+                    Assert.AreEqual(Resource.Wood, t.Give);
+                    Assert.AreEqual(Resource.Gold, t.Get);
+                    n++;
+                }
+                return n;
+            }
+
+            Assert.AreEqual(1, Trades(401, 99), "short of gold with wood to spare");
+            Assert.AreEqual(0, Trades(400, 99), "not over 400 wood");
+            Assert.AreEqual(0, Trades(401, 100), "not under 100 gold");
+            market.Cooldown = 10; // direct test write
+            Assert.AreEqual(0, Trades(1000, 0), "the market is cooling down");
+        }
+
         // Electricity must show up in a real match: the tesla rush runs a generator, powers a Tesla Workshop and fields
         // Sparkers well inside a normal-length match.
         [Test] public void TeslaRushFieldsSparkers()
