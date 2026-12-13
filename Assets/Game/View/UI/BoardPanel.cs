@@ -368,8 +368,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || unitDef < 0 || unitDef >= m.Defs.units.Count) return;
-            var p = m.State.Players[runner.HumanPlayer];
-            if (fromSlot < 0 && Board.TokensPlaced(p, unitDef) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, unitDef))
+            if (fromSlot < 0 && Board.TokensPlaced(m.State, m.Defs, runner.HumanPlayer, unitDef) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, unitDef))
             {
                 Flash(stacks[unitDef]);
                 return;
@@ -483,8 +482,7 @@ namespace AgeOfVillages.View
             {
                 // Dragging a tray token the town has no spare of goes nowhere.
                 var m = runner.Match;
-                var p = m.State.Players[runner.HumanPlayer];
-                if (pressFrom < 0 && Board.TokensPlaced(p, pressUnit) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, pressUnit))
+                if (pressFrom < 0 && Board.TokensPlaced(m.State, m.Defs, runner.HumanPlayer, pressUnit) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, pressUnit))
                 {
                     Flash(stacks[pressUnit]);
                     var target = pressed;
@@ -604,7 +602,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int u = 0; u < d.units.Count; u++)
             {
-                int owned = Board.TokensOwned(s, d, runner.HumanPlayer, u), placed = Board.TokensPlaced(p, u);
+                int owned = Board.TokensOwned(s, d, runner.HumanPlayer, u), placed = Board.TokensPlaced(s, d, runner.HumanPlayer, u);
                 if (owned > 0 || placed > 0) any = true;
                 if (owned == shownOwned[u] && placed == shownPlaced[u]) continue;
                 stacks[u].EnableInClassList("hidden", owned == 0 && placed == 0);

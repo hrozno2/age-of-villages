@@ -274,13 +274,13 @@ namespace AgeOfVillages.Sim.Tests
             int deputy = DefIndex.Unit(m.Defs, "deputy");
             m.Tick();
             Assert.AreEqual(3, Board.TokensOwned(m.State, m.Defs, 0, deputy));
-            Assert.AreEqual(3, Board.TokensPlaced(m.State.Players[0], deputy));
+            Assert.AreEqual(3, Board.TokensPlaced(m.State, m.Defs, 0, deputy));
 
             m.Enqueue(new BuyLevel { Player = 0, BuildingId = sheriff.Id });
             TestWorld.Run(m, 150);
             Assert.AreEqual(2, TownTech.Level(m.State, sheriff));
             Assert.AreEqual(4, Board.TokensOwned(m.State, m.Defs, 0, deputy));
-            Assert.AreEqual(4, Board.TokensPlaced(m.State.Players[0], deputy), "the fourth deputy enlists by itself");
+            Assert.AreEqual(4, Board.TokensPlaced(m.State, m.Defs, 0, deputy), "the fourth deputy enlists by itself");
 
             SetLevel(m, sheriff, 3);
             Assert.AreEqual(5, Board.TokensOwned(m.State, m.Defs, 0, deputy));

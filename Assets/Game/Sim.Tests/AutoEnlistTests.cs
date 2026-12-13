@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 30);
             int dep = Unit(m, "deputy");
             Assert.AreEqual(new[] { dep, -1, dep, -1, -1, -1 }, Row(m, 0));
-            Assert.AreEqual(2, Board.TokensPlaced(m.State.Players[0], dep));
+            Assert.AreEqual(2, Board.TokensPlaced(m.State, m.Defs, 0, dep));
         }
 
         [Test]
@@ -108,12 +108,12 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             int dep = Unit(m, "deputy");
             var p = m.State.Players[0];
-            Assert.AreEqual(2, Board.TokensPlaced(p, dep));
+            Assert.AreEqual(2, Board.TokensPlaced(m.State, m.Defs, 0, dep));
             Assert.AreEqual(1, p.HeldBack[dep], "one recruit waiting");
 
             p.Population = 12; // direct test write: the town grew
             TestWorld.Run(m, 30);
-            Assert.AreEqual(2, Board.TokensPlaced(p, dep), "a held-back recruit waits for the player to place it");
+            Assert.AreEqual(2, Board.TokensPlaced(m.State, m.Defs, 0, dep), "a held-back recruit waits for the player to place it");
             Assert.AreEqual(1, p.HeldBack[dep], "still waiting");
         }
 
@@ -130,7 +130,7 @@ namespace AgeOfVillages.Sim.Tests
             p.Population = 20; // direct test write
             Complete(m, "sheriff");
             m.Tick();
-            Assert.AreEqual(5, Board.TokensPlaced(p, dep), "the three new tokens go on; the waiting one does not");
+            Assert.AreEqual(5, Board.TokensPlaced(m.State, m.Defs, 0, dep), "the three new tokens go on; the waiting one does not");
             Assert.AreEqual(1, p.HeldBack[dep]);
         }
 
@@ -144,7 +144,7 @@ namespace AgeOfVillages.Sim.Tests
             m.Enqueue(new SetBoardSlot { Player = 0, Slot = 17, UnitDef = dep });
             m.Tick();
             var p = m.State.Players[0];
-            Assert.AreEqual(3, Board.TokensPlaced(p, dep));
+            Assert.AreEqual(3, Board.TokensPlaced(m.State, m.Defs, 0, dep));
             Assert.AreEqual(0, p.HeldBack[dep]);
         }
 
@@ -209,7 +209,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var c in commands) m.Enqueue(c);
                 m.Tick();
             }
-            Assert.AreEqual(3, Board.TokensPlaced(m.State.Players[0], dep));
+            Assert.AreEqual(3, Board.TokensPlaced(m.State, m.Defs, 0, dep));
             Assert.AreEqual(0, m.State.Players[0].HeldBack[dep]);
         }
     }

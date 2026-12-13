@@ -298,7 +298,7 @@ namespace AgeOfVillages.Sim
 
             for (int u = 0; u < d.units.Count; u++)
             {
-                int spare = Board.TokensOwned(s, d, player, u) - Board.TokensPlaced(p, u);
+                int spare = Board.TokensOwned(s, d, player, u) - Board.TokensPlaced(s, d, player, u);
                 bool melee = d.units[u].range < MeleeRange;
                 for (; spare > 0; spare--)
                 {

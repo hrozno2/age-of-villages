@@ -187,7 +187,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0], "no token is lost");
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
-            Assert.AreEqual(2, Board.TokensPlaced(m.State.Players[0], deputy));
+            Assert.AreEqual(2, Board.TokensPlaced(m.State, m.Defs, 0, deputy));
             LogAssert.NoUnexpectedReceived();
         }
 

@@ -806,6 +806,10 @@
     "levelHousingPercent": 40,
     "levelTokens": 1,
     "levelTowerDamagePercent": 25,
+    "starPercent": [100, 180, 320],
+    "fuseCount": 3,
+    "fuseTicks": [0, 300, 600],
+    "fuseSmithyLevel": [0, 1, 2],
     "hallTiers": [
       { "name": "Town Hall", "costWood": 0, "costGold": 0, "ticks": 0 },
       { "name": "Town", "costWood": 200, "costGold": 250, "ticks": 900 },

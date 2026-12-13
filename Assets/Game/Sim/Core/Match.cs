@@ -105,13 +105,7 @@ namespace AgeOfVillages.Sim
         // -1 always clears (a living unit from the slot stays on the field); a unit def needs a free token of its type.
         void SetSlot(int player, int slot, int unitDef)
         {
-            var p = State.Players[player];
-            if (slot < 0 || slot >= p.BoardSlots.Length) return;
-            if (unitDef == -1) { p.BoardSlots[slot] = -1; return; }
-            int unitCount = Defs.units == null ? 0 : Defs.units.Count;
-            if (unitDef < 0 || unitDef >= unitCount || p.BoardSlots[slot] == unitDef) return;
-            if (Board.TokensPlaced(p, unitDef) + 1 > Board.TokensOwned(State, Defs, player, unitDef)) return;
-            p.BoardSlots[slot] = unitDef;
+            Board.Place(State, Defs, player, slot, unitDef);
         }
 
         // The player's own complete building that takes workers, 0..its def's workers; raising it needs that many

@@ -101,5 +101,17 @@ namespace AgeOfVillages.Sim
         public int BuildingId;
         public int Into;
     }
+
+    /// <summary>Fuses the token in board slot Slot with matching ones into one of the next star (see <see cref="Fusion.Check"/>).</summary>
+    public sealed class FuseTokens : Command
+    {
+        public int Slot;
+    }
+
+    /// <summary>Swaps the tokens, with their stars, of board slots From and To (see <see cref="Board.Move"/>).</summary>
+    public sealed class MoveBoardToken : Command
+    {
+        public int From, To;
+    }
     // end stream C
 }

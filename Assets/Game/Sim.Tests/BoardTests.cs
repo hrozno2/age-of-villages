@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             int deputy = UnitDef(m, "deputy");
             Assert.AreEqual(new[] { -1, deputy, deputy, deputy }, new[] { Slots(m)[0], Slots(m)[1], Slots(m)[2], Slots(m)[3] });
-            Assert.AreEqual(3, Board.TokensPlaced(m.State.Players[0], deputy));
+            Assert.AreEqual(3, Board.TokensPlaced(m.State, m.Defs, 0, deputy));
         }
 
         [Test] public void MovingATokenNeedsAFreeOneButClearingAlwaysWorks()

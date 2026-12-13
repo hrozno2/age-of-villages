@@ -64,6 +64,10 @@ namespace AgeOfVillages.Sim
         /// <summary>Tier i+1 is entry i; the first is where every town starts and costs nothing.</summary>
         public List<HallTierDef> hallTiers;
         public List<ResearchDef> research;
+        /// <summary>How many tokens of one unit and star fuse into one of the next star.</summary>
+        public int fuseCount;
+        /// <summary>Per star (index star - 1): the hp and damage percent at spawn, the forge ticks and the Smithy level needed to forge it.</summary>
+        public List<int> starPercent, fuseTicks, fuseSmithyLevel;
     }
 
     /// <summary>
@@ -92,6 +96,7 @@ namespace AgeOfVillages.Sim
         {
             TechJobs.Prune(s);
             TechJobs.Step(s, d);
+            Fusion.Step(s, d);
         }
 
         /// <summary>Applies the command if it is this stream's and returns true; returns false for any other. An invalid command of its own is ignored, never thrown on.</summary>
@@ -112,6 +117,12 @@ namespace AgeOfVillages.Sim
                 case UpgradeTower ut:
                     if (TownTech.CheckUpgrade(s, d, c.Player, ut.BuildingId, ut.Into) == TechResult.Ok)
                         TechJobs.StartUpgrade(s, d, ut.BuildingId, ut.Into);
+                    return true;
+                case FuseTokens ft:
+                    if (Fusion.Check(s, d, c.Player, ft.Slot) == TechResult.Ok) Fusion.Start(s, d, c.Player, ft.Slot);
+                    return true;
+                case MoveBoardToken mt:
+                    Board.Move(s, d, c.Player, mt.From, mt.To);
                     return true;
                 default:
                     return false;
@@ -139,7 +150,7 @@ namespace AgeOfVillages.Sim
                 h.Add(e.JobWhat); h.Add(e.JobTicks); h.Add(e.JobTotal);
             }
             h.Add(s.Units.Count);
-            foreach (var u in s.Units) { h.Add(u.PlainMaxHp); h.Add(u.PlainDamage); }
+            foreach (var u in s.Units) { h.Add(u.PlainMaxHp); h.Add(u.PlainDamage); h.Add(u.Star); }
         }
 
         /// <summary>Adds one message per fault in <c>d.tech</c>. Errors must start with <c>tech.</c> so a missing block can be told from a real fault.</summary>
@@ -174,6 +185,29 @@ namespace AgeOfVillages.Sim
                         errors.Add("tech.building '" + b.id + "' has hallTier " + b.hallTier + ", outside 0.." + maxTier);
             ValidateUpgrades(d, errors);
             ValidateResearch(d, maxTier, errors);
+            ValidateFusion(r, errors);
+        }
+
+        // fuseCount at least 2; starPercent, fuseTicks and fuseSmithyLevel one entry per star, starPercent[0] 100 (a
+        // 1-star is the plain unit), the others at least 1, ticks and levels not negative.
+        static void ValidateFusion(TechRules r, List<string> errors)
+        {
+            if (r.fuseCount < 2) errors.Add("tech.fuseCount must be at least 2, not " + r.fuseCount);
+            int stars = r.starPercent == null ? 0 : r.starPercent.Count;
+            if (stars < 1) { errors.Add("tech.starPercent is empty"); return; }
+            if (r.starPercent[0] != 100) errors.Add("tech.starPercent[0] must be 100, not " + r.starPercent[0]);
+            for (int i = 1; i < stars; i++)
+                if (r.starPercent[i] < 1) errors.Add("tech.starPercent[" + i + "] must be at least 1");
+            PerStar(r.fuseTicks, "fuseTicks", stars, errors);
+            PerStar(r.fuseSmithyLevel, "fuseSmithyLevel", stars, errors);
+        }
+
+        static void PerStar(List<int> list, string name, int stars, List<string> errors)
+        {
+            int n = list == null ? 0 : list.Count;
+            if (n != stars) { errors.Add("tech." + name + " has " + n + " entries, not one per star (" + stars + ")"); return; }
+            for (int i = 0; i < n; i++)
+                if (list[i] < 0) errors.Add("tech." + name + "[" + i + "] is negative");
         }
 
         static readonly string[] ResearchStats =
