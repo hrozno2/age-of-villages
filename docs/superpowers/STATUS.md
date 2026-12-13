@@ -12,7 +12,8 @@ adding).
 a new branch, then write and run three parallel streams: A the Badlands map with the ending rule, B the team
 of five heroes, C town tech with star fusion and research. Building was paused on 2026-12-13 at 73% weekly
 usage, under the owner's usage rule.
-## Built on this branch
+
+## Built before the lane towers
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
 - Marketplace (sell 100 wood/food for 25 gold; buy 100 for 60 gold; 10 s cooldown per market) — reviewed, approved.
 - One-lane map (default; `MatchRunner.Layout` switches to ThreeLanes), minimap, Defend town with under-attack alert, automatic enlisting, passive-only resource rates, build bar with four tabs (F1–F4, 1–9) — built, review pending.
