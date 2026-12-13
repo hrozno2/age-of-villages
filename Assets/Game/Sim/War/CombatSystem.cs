@@ -7,10 +7,10 @@ namespace AgeOfVillages.Sim
     /// (written to TargetEntityId, which steers MovementSystem next tick) and, when in range and off cooldown, queues
     /// its damage; every complete tower off cooldown queues a shot (lane towers: creeps before heroes, see TowerTurn). Then all queued
     /// damage is applied at once (a shielded lane structure, see <see cref="LaneShield"/>, takes only
-    /// rules.shieldedDamagePercent of it), and the dead are removed: units, and every building but a town hall, which stays
+    /// rules.shieldedDamagePercent of it, more from High noon on Badlands), and the dead are removed: units, and every building but a town hall, which stays
     /// at Hp &lt;= 0 for VictorySystem; a fallen lane tower pays the other town rules.towerBountyGold. CombatSystem never
     /// moves a unit. Builders are never targeted. A hero picks its target by its mode, stance and focus (see HeroTargets)
-    /// and never fights while it retreats.
+    /// and never fights while it retreats. On Badlands a creep's damage grows each High noon step (LaneSystem.CreepDamage).
     /// </summary>
     public static class CombatSystem
     {
@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= scratch.Shielded[i] ? LaneShield.ShieldedDamage(d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i];
+                s.Buildings[i].Hp -= scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i];
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
@@ -86,6 +86,7 @@ namespace AgeOfVillages.Sim
             u.Cooldown = u.CooldownTicks;
             int damage = u.Damage;
             // Stream A: High noon scales damage here
+            damage = LaneSystem.CreepDamage(s, d, u, damage);
             //
             // Stream B: bond bonus scales damage here
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;

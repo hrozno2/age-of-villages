@@ -52,7 +52,12 @@
   },
   "lane": {
     "corridorHalfWidth": 5,
-    "offLanePathFactor": 4
+    "offLanePathFactor": 4,
+    "highNoonStartTicks": 12000,
+    "highNoonStepTicks": 600,
+    "highNoonShieldStepPercent": 10,
+    "highNoonCreepDamageStepPercent": 10,
+    "sundownTicks": 24000
   },
   "buildings": [
     {

@@ -46,9 +46,10 @@ namespace AgeOfVillages.Sim
             return tier >= 3 && covered == (1L << lanes) - 1;
         }
 
-        internal static int ShieldedDamage(GameDefs d, int damage)
+        // On a map with lanes the percent weakens from High noon on (see LaneSystem.ShieldedDamagePercent).
+        internal static int ShieldedDamage(MatchState s, GameDefs d, int damage)
         {
-            return (int)((long)damage * d.rules.shieldedDamagePercent / 100);
+            return (int)((long)damage * LaneSystem.ShieldedDamagePercent(s, d) / 100);
         }
     }
 }
