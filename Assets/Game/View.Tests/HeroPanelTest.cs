@@ -31,7 +31,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator PanelShowsTheHero()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var panel = root.Q("hero-panel");
             Assert.IsNotNull(panel, "the HUD has a hero panel");
@@ -55,7 +55,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator StanceAndFocusButtonsSendCommands()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var careful = root.Q<Button>("hero-stance-careful");
@@ -79,7 +79,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TakePointsFollowsThePointsOnTheMap()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             // The one-lane map has lane towers and no points since the lane-tower merge: play the three-lane map.
             runner.Layout = MapLayout.ThreeLanes; runner.Restart(); yield return SimWait.Ticks(runner);
@@ -104,7 +104,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator SpaceJumpsToTheHero()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var views = Object.FindAnyObjectByType<UnitViews>();
             var rts = Object.FindAnyObjectByType<RtsCamera>();
@@ -142,7 +142,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator HeroHasALevelAndHealthBar()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var views = Object.FindAnyObjectByType<UnitViews>();
             var s = runner.Match.State;
@@ -166,7 +166,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator DeathAndLevelUpAlert()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var toast = root.Q<Label>("hero-toast");

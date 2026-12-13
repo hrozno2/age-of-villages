@@ -29,7 +29,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator OnBadlands()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Layout = MapLayout.Badlands; runner.Restart();
             yield return SimWait.Ticks(runner);

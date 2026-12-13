@@ -21,7 +21,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator LoadBadlands()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Layout = MapLayout.Badlands;
             runner.Restart();
@@ -117,7 +117,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TheEndingClockIsHiddenOnOneLane()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var clock = root.Q<Label>("ending-clock");

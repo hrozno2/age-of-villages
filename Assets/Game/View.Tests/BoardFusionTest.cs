@@ -21,7 +21,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator FuseThreeDeputiesThroughTheBoardAndDragTheTwoStarToken()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var board = Object.FindAnyObjectByType<BoardPanel>();
             var m = runner.Match;

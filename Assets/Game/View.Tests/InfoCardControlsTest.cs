@@ -21,7 +21,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator MinusAndPlusChangeStaffingAndTheFreeReadout()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var m = runner.Match;
@@ -67,7 +67,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator ATradeButtonChangesTheResourceBar()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var m = runner.Match;

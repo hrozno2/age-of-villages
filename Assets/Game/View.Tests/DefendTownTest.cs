@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator DefendButtonSetsTheTargetHome()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var defend = root.Q("target-bar").Query<Button>().First();
@@ -41,7 +41,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator AnEnemyInTheZoneRaisesTheAlert()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var alert = root.Q<Label>("town-alert");

@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator MinimapShowsBothTownHalls()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
@@ -52,7 +52,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator ClickingTheMinimapMovesTheCamera()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var hud = Object.FindAnyObjectByType<HudController>();
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             var map = hud.Root.Q("minimap-map");
@@ -81,7 +81,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator AClickOnTheMinimapPlacesNothing()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var placement = Object.FindAnyObjectByType<PlacementController>();

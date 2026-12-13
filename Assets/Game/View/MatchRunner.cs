@@ -18,8 +18,11 @@ namespace AgeOfVillages.View
 
         public int Seed = 1;
         public int HumanPlayer = 0;
-        [Tooltip("The map: one lane between the towns with three points on it, or the three-lane map. Play again keeps it.")]
-        public MapLayout Layout = MapLayout.OneLane;
+        [Tooltip("The map: Badlands (three lanes, five heroes a side) by default; one lane or the old three-lane map for tests. Play again keeps it.")]
+        public MapLayout Layout = MapLayout.Badlands;
+
+        /// <summary>If set, the next runner to wake uses this layout instead of its own and clears it (tests pick a map this way).</summary>
+        public static MapLayout? StartLayout;
         public bool Paused;
 
         [Header("Debug")]
@@ -47,6 +50,7 @@ namespace AgeOfVillages.View
         void Awake()
         {
             defs = DefsLoader.Load();
+            if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             CreateMatch();
         }
 

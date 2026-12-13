@@ -21,7 +21,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TargetBarOnOneLaneIsPushAndDefend()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null; yield return null;
+            yield return MatchScene.Load(); yield return null; yield return null;
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var buttons = root.Q("target-bar").Query<Button>().ToList();
             Assert.AreEqual(2, buttons.Count);
@@ -33,7 +33,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator SelectingAnEnemyTowerShowsItIsShielded()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null; yield return null;
+            yield return MatchScene.Load(); yield return null; yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var m = runner.Match;
@@ -60,7 +60,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator EveryLaneTowerHasAModel()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null; yield return null;
+            yield return MatchScene.Load(); yield return null; yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             int found = 0;
             float outerHeight = 0, innerHeight = 0;

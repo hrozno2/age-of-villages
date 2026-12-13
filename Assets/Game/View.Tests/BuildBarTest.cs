@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TabsShowTheirBuildingsNumberedFromOne()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var hud = Object.FindAnyObjectByType<HudController>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
@@ -96,7 +96,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TheBarFitsAt1280()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return SimWait.SceneStarted();
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
             // The panel scales to a 1600-wide reference at 16:9 (1280 x 720 included); the widest tab must fit in it.

@@ -24,7 +24,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator MatchSceneRunsWithoutErrors()
         {
-            yield return SceneManager.LoadSceneAsync("Match");
+            yield return MatchScene.Load();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             Assert.IsNotNull(runner);
             yield return new WaitForSeconds(3f);
@@ -35,9 +35,21 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator PlacingAHouseThroughTheControllerBuildsIt()
+        public IEnumerator PressingPlayStartsBadlandsWithFiveHeroes()
         {
             yield return SceneManager.LoadSceneAsync("Match");
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            Assert.AreEqual(MapLayout.Badlands, runner.Match.State.Map.Layout);
+            Assert.AreEqual(5, runner.Match.State.TeamSize);
+            yield return SimWait.Ticks(runner, 20);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator PlacingAHouseThroughTheControllerBuildsIt()
+        {
+            yield return MatchScene.Load();
             yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var d = runner.Match.Defs;
@@ -58,7 +70,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator ResignShowsEndScreenAndRestartWorks()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Enqueue(new Resign { Player = 0 }); yield return SimWait.Ticks(runner);
             Assert.AreEqual(Winner.Player1, runner.Match.State.Winner);
@@ -75,7 +87,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator TargetBarButtonsSetTheTarget()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             yield return null;
@@ -104,7 +116,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator BoardPanelPlacesADeputy()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var board = Object.FindAnyObjectByType<BoardPanel>();
             var m = runner.Match;
@@ -161,7 +173,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator MovingATokenOntoTheSameUnitKeepsBoth()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var board = Object.FindAnyObjectByType<BoardPanel>();
             var m = runner.Match;
@@ -207,7 +219,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator RunningOutOfFoodIsExplainedOnScreen()
         {
-            yield return SceneManager.LoadSceneAsync("Match"); yield return null;
+            yield return MatchScene.Load(); yield return null;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var m = runner.Match;
             int sheriff = DefIndex.Building(m.Defs, "sheriff");
