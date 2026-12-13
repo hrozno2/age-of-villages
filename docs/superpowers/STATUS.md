@@ -14,6 +14,23 @@ adding).
 stream, merged back one at a time. The build ledger is in `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md`
 (not in git).
 
+**The three streams, paused on 2026-12-13 for usage (5-hour window full; weekly 85%, stop agreed at 90%).**
+Each stream is on its own branch in a worktree under `.worktrees/`, forked from `feature/first-cut`. Nothing is merged yet.
+- Stream A, `feature/stream-a-map-and-lanes`: tasks 1 to 5 of 7 built (terrain, lane routing, per-lane shield,
+  High noon and Sundown, spawn side fix and the Badlands proof). Tasks 1 to 4 reviewed; task 5 not reviewed.
+  Left: 6 (view at 128 x 128, lanes drawn, ending clock), 7 (docs). Sim tests 372 passed, 3 ignored.
+- Stream B, `feature/stream-b-hero-team`: tasks 1 to 3 of 7 built and reviewed (five heroes, bonds, abilities and stun).
+  Left: 4 (hero AI), 5 (recall, bot, proof), 6 (roster strip, hero panel), 7 (docs). Sim tests 353 passed, 3 ignored.
+- Stream C, `feature/stream-c-town-tech`: tasks 1 to 3 of 7 built (hall tiers and levels, research and tower upgrades,
+  star fusion). Tasks 1 and 2 reviewed; task 3 not reviewed. Left: 4 (bot buys tech), 5 and 6 (the Buy card, fuse
+  control, stars shown), 7 (docs). Nothing of town tech is visible in the game until 5 and 6. Sim tests 381 passed, 3 ignored.
+- Rule made while building: bonds, abilities and the new hero AI apply only on maps with lanes (Badlands); the two old
+  layouts play exactly as before.
+- Found: bot-versus-bot Badlands matches (one hero a side, no tech) all run to Sundown at minute 40. Re-measure after the merge.
+- To resume: each worktree has a ledger at `.superpowers/sdd/<plan name>/progress.md` (not in git) with the next step,
+  every ruling and the deferred minors; `.superpowers/sdd/stream-common.md` is the brief every implementer reads.
+  Merge order when done: A and C before B. Then flip the default layout to Badlands and re-run all suites.
+
 ## Built before the lane towers
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
 - Marketplace (sell 100 wood/food for 25 gold; buy 100 for 60 gold; 10 s cooldown per market) — reviewed, approved.
