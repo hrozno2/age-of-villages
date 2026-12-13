@@ -36,6 +36,39 @@ namespace AgeOfVillages.View
         int lastLevel = -1, lastMaxHp = 1;
         bool lastAlive = true, toastReady;
         float toastUntil;
+        bool shownLaneWord;
+
+        /// <summary>The team slot of the hero the panel shows and the buttons command (stream B).</summary>
+        public int Slot { get; private set; }
+
+        /// <summary>Shows and commands the human's hero in this slot; a slot outside the team is ignored.</summary>
+        public void Select(int slot)
+        {
+            if (runner == null || runner.Match == null || slot < 0 || slot >= runner.Match.State.TeamSize || slot == Slot) return;
+            Slot = slot;
+            toastReady = false;
+        }
+
+        /// <summary>
+        /// Selects the next slot (wrapping) whose hero is alive and moves the camera to it; with the whole team dead,
+        /// selects the next slot and leaves the camera.
+        /// </summary>
+        public void CycleNext()
+        {
+            if (runner == null || runner.Match == null) return;
+            var s = runner.Match.State;
+            int n = s.TeamSize;
+            if (n < 1) return;
+            for (int k = 1; k <= n; k++)
+            {
+                int slot = (Slot + k) % n;
+                if (HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, slot)) == null) continue;
+                Select(slot);
+                JumpToHero();
+                return;
+            }
+            Select((Slot + 1) % n);
+        }
 
         /// <summary>What the hero is doing, in words, for its mode; while dead, the respawn count in whole seconds (rounded up).</summary>
         public static string Intent(HeroState h) { return Intent(h.Mode, h.RespawnTicks); }
@@ -48,6 +81,10 @@ namespace AgeOfVillages.View
                 case HeroMode.Retreat: return "Heading home to heal";
                 case HeroMode.Defend: return "Guarding the town";
                 case HeroMode.Dead: return "Respawning in " + ((respawnTicks + TicksPerSecond - 1) / TicksPerSecond) + " s";
+                case HeroMode.Recall: return "Recalling to the hall";
+                case HeroMode.Heal: return "Healing at the hall";
+                case HeroMode.Rotate: return "Joining a fight";
+                case HeroMode.Group: return "Waiting for the creeps";
                 default: return "Pushing the lane";
             }
         }
@@ -100,6 +137,8 @@ namespace AgeOfVillages.View
             shownIntent = shownName = "";
             shownPointsButton = true;
             toastReady = false;
+            shownLaneWord = false;
+            if (Slot >= runner.Match.State.TeamSize) Slot = 0;
         }
 
         static Button AddButton(VisualElement row, string name, string text, System.Action click)
@@ -111,26 +150,26 @@ namespace AgeOfVillages.View
             return b;
         }
 
-        /// <summary>Sends the human's hero in slot 0 this stance.</summary>
+        /// <summary>Sends the selected hero this stance.</summary>
         public void SetStance(HeroStance stance)
         {
             if (runner == null || runner.Match == null || (placement != null && placement.InputBlocked)) return;
-            runner.Enqueue(new SetHeroStance { Player = runner.HumanPlayer, Hero = 0, Stance = stance });
+            runner.Enqueue(new SetHeroStance { Player = runner.HumanPlayer, Hero = Slot, Stance = stance });
         }
 
-        /// <summary>Sends the human's hero in slot 0 this focus.</summary>
+        /// <summary>Sends the selected hero this focus.</summary>
         public void SetFocus(HeroFocus focus)
         {
             if (runner == null || runner.Match == null || (placement != null && placement.InputBlocked)) return;
-            runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Hero = 0, Focus = focus });
+            runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Hero = Slot, Focus = focus });
         }
 
-        /// <summary>Moves the camera so the hero is in the middle of the view (does nothing while it is dead).</summary>
+        /// <summary>Moves the camera so the selected hero is in the middle of the view (does nothing while it is dead).</summary>
         public void JumpToHero()
         {
             if (runner == null || runner.Match == null) return;
             var s = runner.Match.State;
-            var hero = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, 0));
+            var hero = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, Slot));
             if (hero == null) return;
             if (rtsCamera == null) rtsCamera = FindAnyObjectByType<RtsCamera>();
             if (rtsCamera != null) rtsCamera.LookAt(WorldSpace.FromMilli(hero.Pos), rtsCamera.Height);
@@ -141,8 +180,8 @@ namespace AgeOfVillages.View
             if (root == null) Bind();
             if (root == null || runner.Match == null) return;
             var s = runner.Match.State;
-            // The panel shows the human's hero in slot 0; stream B adds the roster strip for the rest of the team.
-            var h = Teams.At(s, runner.HumanPlayer, 0);
+            // The panel shows the selected hero; the roster strip shows the whole team.
+            var h = Teams.At(s, runner.HumanPlayer, Slot);
             if (h == null) return;
             ReadHotkey();
 
@@ -184,6 +223,13 @@ namespace AgeOfVillages.View
                 shownPointsButton = points;
             }
 
+            bool laneWord = s.Map.Lanes != null && s.Map.Lanes.Length > 0;
+            if (laneWord != shownLaneWord)
+            {
+                focusButtons[(int)HeroFocus.Push].text = laneWord ? "Lane" : FocusNames[(int)HeroFocus.Push];
+                shownLaneWord = laneWord;
+            }
+
             UpdateToast(h, alive);
         }
 
@@ -195,7 +241,7 @@ namespace AgeOfVillages.View
                 lastLevel = h.Level; lastAlive = alive; toastReady = true;
                 return;
             }
-            if (!alive && lastAlive) Say("Your hero died");
+            if (!alive && lastAlive) Say(runner.Match.State.TeamSize > 1 ? nameLabel.text + " died" : "Your hero died");
             else if (h.Level > lastLevel) Say(nameLabel.text + " reached level " + h.Level);
             lastLevel = h.Level; lastAlive = alive;
             if (toastUntil > 0f && Time.unscaledTime >= toastUntil)
@@ -226,7 +272,7 @@ namespace AgeOfVillages.View
             if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame) return;
             var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
-            JumpToHero();
+            CycleNext();
         }
     }
 }
