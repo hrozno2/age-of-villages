@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
     /// level first, then earliest built). A purchase must leave <see cref="TechReserveWood"/> wood and
     /// <see cref="TechReserveGold"/> gold. It buys no other research, no other levels and no tower upgrades.
     /// </summary>
-    public sealed class BotController
+    public sealed partial class BotController
     {
         /// <summary>From this tick on the bot's waves march on the enemy town.</summary>
         public const int AttackTownTick = 9000;
@@ -97,6 +97,7 @@ namespace AgeOfVillages.Sim
             Retarget(s, d, output);
             SetHero(s, d, output);
             BuyTech(s, d, output);
+            Support(s, d, output); // support round (BotSupport.cs)
         }
 
         /// <summary>Whether this bot buys tech on this match: <see cref="BuysTech"/>, else when the map has lanes.</summary>

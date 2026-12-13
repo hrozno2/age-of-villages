@@ -201,6 +201,13 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return "Trains Sparkers; needs power";
                 case "watchtower": return "Shoots enemy units";
                 case "market": return "Trades wood or food for gold";
+                // support round
+                case "docsoffice": return "Healer: heroes respawn faster";
+                case "chapel": return "Healer: refills hero grit in town";
+                case "trainingyard": return "Aggressive: xp for lagging heroes";
+                case "stagecoach": return "Aggressive: heroes gallop to lane";
+                case "telegraph": return "Jungle: team calls, boss timer";
+                case "bank": return "Jungle: gold interest, camp xp";
                 default: return "";
             }
         }
@@ -223,6 +230,10 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return Palette.TeamBlueDark;
                 case "watchtower": return Palette.Stone;
                 case "market": return Palette.Hay;
+                // support round: healer green, aggressive red, jungle gold
+                case "docsoffice": case "chapel": return Palette.Cactus;
+                case "trainingyard": case "stagecoach": return Palette.TeamRedDark;
+                case "telegraph": case "bank": return Palette.GoldFleck;
                 default: return Palette.Weathered;
             }
         }

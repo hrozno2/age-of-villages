@@ -171,6 +171,7 @@ namespace AgeOfVillages.View
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
+                new TeamCallBar(), new GritBars(), new SupportCard(), // support round
             };
         }
 

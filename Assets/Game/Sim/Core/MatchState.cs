@@ -25,6 +25,8 @@ namespace AgeOfVillages.Sim
         public LaneState Lane;
         public TeamState Team;
         public TechState Tech;
+        /// <summary>Support round: support buildings, grit and team calls; never null.</summary>
+        public SupportState Support;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

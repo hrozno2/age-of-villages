@@ -1705,3 +1705,78 @@
     background-color: #FFD75E;
 }
 /* end stream C */
+/* Support round */
+/* Team calls: a small row at the top right. */
+.team-calls {
+    position: absolute;
+    right: var(--space-3);
+    top: 76px;
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-2);
+}
+
+.team-calls__row {
+    flex-direction: row;
+}
+
+.team-call {
+    width: 92px;
+    margin: 2px 4px 0 0;
+    padding: 3px 4px;
+    background-color: rgba(38, 24, 14, 0.88);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 3px;
+    align-items: center;
+}
+
+.team-call:hover { border-color: var(--brass-light); }
+.team-call:disabled { opacity: 0.5; }
+.team-call.running { border-width: 2px; border-color: #FFD75E; opacity: 1; }
+
+.team-call__name {
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+}
+
+.team-call__timer, .team-calls__status {
+    font-size: var(--size-caption);
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0;
+}
+
+.team-calls__status { margin-top: 3px; }
+
+/* Grit: a thin blue bar under the health bars. */
+.roster-grit {
+    height: 3px;
+    margin: 0 0 2px 0;
+    background-color: rgba(20, 12, 7, 0.9);
+}
+
+.hero-grit {
+    height: 5px;
+    margin: 0 0 2px 0;
+    background-color: rgba(20, 12, 7, 0.9);
+    border-radius: 2px;
+}
+
+.grit-fill {
+    height: 100%;
+    width: 100%;
+    background-color: #4FA3E0;
+}
+
+.grit-fill.short { background-color: #3A5470; }
+
+.support-perk {
+    font-size: var(--size-small);
+    color: var(--paper-ink);
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+/* end support round */

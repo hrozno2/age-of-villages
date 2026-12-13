@@ -128,6 +128,8 @@ namespace AgeOfVillages.Sim
                 modeTicks[i, (int)h.Mode]++;
             }
 
+            SupportLines(s, d, t); // support round
+
             // Waves: the countdown was reset this tick; the units are the new non-hero ones of that player.
             for (int p = 0; p < s.Players.Length; p++)
             {
@@ -162,6 +164,39 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Support round: a support building finished (with its focus), a team call issued (with how many heroes
+        // answered), a Chapel topping a hero's grit up to full.
+        readonly HashSet<int> supportBuilt = new HashSet<int>();
+        int[] callsSeen, refillsSeen;
+
+        void SupportLines(MatchState s, GameDefs d, int t)
+        {
+            if (s.Support == null) return;
+            foreach (var b in s.Buildings)
+            {
+                var def = d.buildings[b.Def];
+                if (!b.Complete || string.IsNullOrEmpty(def.focus) || !supportBuilt.Add(b.Id)) continue;
+                Emit(new Line(t, "support_built").N("p", b.Owner).S("def", def.id).S("focus", def.focus).N("id", b.Id));
+            }
+            var sides = s.Support.Sides;
+            if (callsSeen == null || callsSeen.Length != sides.Length) callsSeen = new int[sides.Length];
+            for (int p = 0; p < sides.Length; p++)
+            {
+                if (sides[p].CallsIssued == callsSeen[p]) continue;
+                callsSeen[p] = sides[p].CallsIssued;
+                var kind = sides[p].Call > 0 ? ((TeamCallKind)(sides[p].Call - 1)).ToString() : "";
+                Emit(new Line(t, "call").N("p", p).S("call", kind).N("lane", sides[p].CallLane).N("answered", sides[p].LastAnswered));
+            }
+            var heroes = s.Support.Heroes;
+            if (refillsSeen == null || refillsSeen.Length != heroes.Length) refillsSeen = new int[heroes.Length];
+            for (int i = 0; i < heroes.Length && i < s.Heroes.Length; i++)
+            {
+                if (heroes[i].Refills == refillsSeen[i]) continue;
+                refillsSeen[i] = heroes[i].Refills;
+                Emit(HeroLine(t, "grit_refill", s.Heroes[i], d));
+            }
         }
 
         static Line HeroLine(int t, string kind, HeroState h, GameDefs d)

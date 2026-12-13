@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        /// <summary>Support round: support buildings, grit and team calls; a missing block loads with zeros (all off).</summary>
+        public SupportRules support;
     }
 
     [Serializable]
@@ -85,6 +87,8 @@ namespace AgeOfVillages.Sim
         public int towerCreepBonusPercent, towerHeroBonusPercent;
         /// <summary>Stream C: the tower shoots any hero in range before any creep.</summary>
         public bool towerPrefersHeroes;
+        /// <summary>Support round: the town focus a support building belongs to (healer, aggressive, jungle, defensive), or empty.</summary>
+        public string focus;
     }
 
     /// <summary>
