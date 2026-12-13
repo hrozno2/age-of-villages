@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public LaneTowerSite[] LaneTowers;
         /// <summary>The lanes, hall to hall; never null. Empty on OneLane and ThreeLanes. Badlands: 0 north trail, 1 main street, 2 south trail.</summary>
         public LaneDef[] Lanes;
+        /// <summary>The arroyo's centre line, end to end; never null. Badlands: (8,119) to (119,8). Empty on OneLane and ThreeLanes.</summary>
+        public TilePos[] Arroyo;
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 

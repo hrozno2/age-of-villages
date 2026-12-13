@@ -13,6 +13,9 @@ namespace AgeOfVillages.Sim
         const int LaneHalfWidth = 2, ShoulderHalfWidth = 4, OffLaneForestPercent = 30;
         // Half the side of the dirt square laid round each capture point on the lane.
         const int PlazaRadius = 3;
+        // Badlands: the arroyo's dirt half-width, the clear ground beside it, how far a wedge's forest keeps from a lane
+        // centre line, and the forest share of the wedge ground.
+        const int ArroyoHalfWidth = 3, ArroyoClearance = 5, WedgeLaneClearance = 4, WedgeForestPercent = 55;
 
         /// <summary>
         /// A two-player map (96x96, Badlands 128x128) of the given layout, point-symmetric about its centre and the same for the same
@@ -62,6 +65,7 @@ namespace AgeOfVillages.Sim
                 Points = new[] { new TilePos(48, 48), new TilePos(24, 72), new TilePos(72, 24) },
                 LaneTowers = new LaneTowerSite[0],
                 Lanes = new LaneDef[0],
+                Arroyo = new TilePos[0],
             };
         }
 
@@ -113,6 +117,7 @@ namespace AgeOfVillages.Sim
                 Points = new TilePos[0],
                 LaneTowers = towers,
                 Lanes = new LaneDef[0],
+                Arroyo = new TilePos[0],
             };
         }
 
@@ -140,26 +145,25 @@ namespace AgeOfVillages.Sim
         {
             const int n = BadlandsSize;
             var tiles = new Terrain[n * n];
+            var rng = new SimRandom((uint)seed);
             int half = n * n / 2;
+            var sites = BadlandsTowerSites();
             for (int i = 0; i < half; i++)
             {
                 int x = i % n, y = i / n;
-                tiles[i] = OnBadlandsLane(x, y) ? Terrain.Dirt : Terrain.Grass;
+                var t = Terrain.Grass;
+                if (OnBadlandsLane(x, y, LaneHalfWidth) || OnArroyo(x, y, ArroyoHalfWidth)) t = Terrain.Dirt;
+                else if (!InZone(x, y) && !OnBadlandsLane(x, y, WedgeLaneClearance) && !OnArroyo(x, y, ArroyoClearance)
+                    && !NearTowerSite(sites, x, y) && rng.Next(100) < WedgeForestPercent)
+                    t = Terrain.Forest;
+                tiles[i] = t;
             }
 
             // The first gold vein moves off the main street's dirt; the zone is otherwise the other layouts'.
             AuthorZone(tiles, n, new TilePos(19, 15));
             Mirror(tiles);
 
-            var towers = new LaneTowerSite[12];
-            for (int owner = 0; owner < 2; owner++)
-                for (int lane = 0; lane < 3; lane++)
-                    for (int tier = 1; tier <= 2; tier++)
-                    {
-                        var o = BadlandsTowers[owner == 0 ? lane : 2 - lane][tier - 1];
-                        if (owner == 1) o = new TilePos(B - 1 - o.X, B - 1 - o.Y);
-                        towers[owner * 6 + lane * 2 + tier - 1] = new LaneTowerSite { Owner = owner, Lane = lane, Tier = tier, Origin = o };
-                    }
+            var towers = sites;
 
             return new MapDef
             {
@@ -176,14 +180,48 @@ namespace AgeOfVillages.Sim
                     new LaneDef { Waypoints = (TilePos[])MainStreet.Clone() },
                     new LaneDef { Waypoints = (TilePos[])SouthTrail.Clone() },
                 },
+                Arroyo = new[] { new TilePos(8, 119), new TilePos(119, 8) },
             };
+        }
+
+        static LaneTowerSite[] BadlandsTowerSites()
+        {
+            var towers = new LaneTowerSite[12];
+            for (int owner = 0; owner < 2; owner++)
+                for (int lane = 0; lane < 3; lane++)
+                    for (int tier = 1; tier <= 2; tier++)
+                    {
+                        var o = BadlandsTowers[owner == 0 ? lane : 2 - lane][tier - 1];
+                        if (owner == 1) o = new TilePos(B - 1 - o.X, B - 1 - o.Y);
+                        towers[owner * 6 + lane * 2 + tier - 1] = new LaneTowerSite { Owner = owner, Lane = lane, Tier = tier, Origin = o };
+                    }
+            return towers;
+        }
+
+        // The arroyo: a diagonal dirt wash across the map from (8,119) to (119,8), |x + y - 127| <= band, crossing each
+        // lane at its middle. It is its own point mirror.
+        static bool OnArroyo(int x, int y, int band)
+        {
+            int d = x + y - B;
+            if (d < 0) d = -d;
+            return d <= band && x >= 8 && x <= 119;
+        }
+
+        // On or next to a lane tower's 2x2 footprint (the footprint grown by one tile).
+        static bool NearTowerSite(LaneTowerSite[] sites, int x, int y)
+        {
+            for (int i = 0; i < sites.Length; i++)
+            {
+                var o = sites[i].Origin;
+                if (x >= o.X - 1 && x <= o.X + 2 && y >= o.Y - 1 && y <= o.Y + 2) return true;
+            }
+            return false;
         }
 
         // Dirt of the three lanes, LaneHalfWidth either side of each centre line. The set is its own point mirror: the
         // two trails swap and the main street turns onto itself.
-        static bool OnBadlandsLane(int x, int y)
+        static bool OnBadlandsLane(int x, int y, int w)
         {
-            int w = LaneHalfWidth;
             // North trail: up x = 12 from y = 16, then along y = 115 to x = 111.
             if (x >= 12 - w && x <= 12 + w && y >= 16 && y <= 115) return true;
             if (y >= 115 - w && y <= 115 + w && x >= 12 && x <= 111) return true;
