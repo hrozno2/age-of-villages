@@ -183,7 +183,11 @@ namespace AgeOfVillages.View
             bool won = (s.Winner == Winner.Player0 && human == 0) || (s.Winner == Winner.Player1 && human == 1);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
-            subtitle.text = draw ? "Both town halls fell together."
+            subtitle.text = s.Lane.Sundown
+                ? (draw ? "Sundown: both towns hold the same structure health."
+                    : won ? "Sundown: your town has more structure health left."
+                    : "Sundown: the enemy town has more structure health left.")
+                : draw ? "Both town halls fell together."
                 : won ? (s.Players[1 - human].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
                 : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen.");
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
