@@ -46,8 +46,54 @@ namespace AgeOfVillages.Sim
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
+            StartComps(s, session.Match.Defs);
             session.CommandQueued += OnCommand;
             session.Ticked += OnTicked;
+        }
+
+        // Comps: the comp drawn per side at the start; then each focus part met or lost, and each change of town focus.
+        bool[][] compMet;
+        int[] compFocus;
+
+        void StartComps(MatchState s, GameDefs d)
+        {
+            compMet = new bool[s.Players.Length][];
+            compFocus = new int[s.Players.Length];
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                var side = TeamComps.Side(s, p);
+                compMet[p] = side == null ? new bool[0] : (bool[])side.Met.Clone();
+                compFocus[p] = side == null ? -1 : side.Focus;
+                var comp = TeamComps.CompOf(s, d, p);
+                if (comp == null) continue;
+                var heroes = new List<string>();
+                foreach (var h in comp.heroes) heroes.Add(h.hero);
+                Emit(new Line(s.Tick, "comp").N("p", p).S("id", comp.id).S("name", comp.name).S("best", comp.best).S("worst", comp.worst)
+                    .Raw("heroes", Strings(heroes)));
+            }
+        }
+
+        void CompEvents(MatchState s, GameDefs d, int t)
+        {
+            for (int p = 0; p < s.Players.Length && p < compMet.Length; p++)
+            {
+                var side = TeamComps.Side(s, p);
+                if (side == null || side.Comp < 0) continue;
+                int k = 0;
+                for (int f = 0; f < d.comps.focuses.Count; f++)
+                    for (int i = 0; i < d.comps.focuses[f].parts.Count; i++, k++)
+                    {
+                        if (k >= side.Met.Length || k >= compMet[p].Length || side.Met[k] == compMet[p][k]) continue;
+                        compMet[p][k] = side.Met[k];
+                        Emit(new Line(t, side.Met[k] ? "want_met" : "want_lost").N("p", p).S("focus", d.comps.focuses[f].id)
+                            .S("want", d.comps.focuses[f].parts[i].text));
+                    }
+                if (side.Focus != compFocus[p])
+                {
+                    compFocus[p] = side.Focus;
+                    Emit(new Line(t, "focus").N("p", p).S("focus", side.Focus < 0 ? "none" : d.comps.focuses[side.Focus].id));
+                }
+            }
         }
 
         public void Detach()
@@ -148,6 +194,8 @@ namespace AgeOfVillages.Sim
                 countdown[p] = now;
             }
             lastUnitId = s.NextEntityId - 1;
+
+            CompEvents(s, d, t);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }

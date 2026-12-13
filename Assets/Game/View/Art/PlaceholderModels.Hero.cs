@@ -7,11 +7,13 @@ namespace AgeOfVillages.View
         /// <summary>The def id of the first hero, whose model is <see cref="Marshal"/>.</summary>
         public const string MarshalId = "marshal";
         public const string PreacherId = "preacher", TinkererId = "tinkerer", ProspectorId = "prospector", OutlawId = "outlaw";
+        public const string WranglerId = "wrangler", SapperId = "sapper", SawbonesId = "sawbones";
 
         /// <summary>Whether the id is one of the five heroes' (drawn at hero scale).</summary>
         public static bool IsHeroId(string id)
         {
-            return id == MarshalId || id == PreacherId || id == TinkererId || id == ProspectorId || id == OutlawId;
+            return id == MarshalId || id == PreacherId || id == TinkererId || id == ProspectorId || id == OutlawId
+                || id == WranglerId || id == SapperId || id == SawbonesId;
         }
 
         /// <summary>Heroes are drawn a third bigger than the other figures.</summary>
@@ -114,6 +116,52 @@ namespace AgeOfVillages.View
             Head(0.71f, 0.075f);
             body.Cylinder(new Vector3(0, 0.63f, 0), 0.082f, 0.08f, 0.08f, 8, team, team);
             Hat(0.77f, 0.24f, 0.06f, 0.075f, Swatch.Leather);
+        }
+
+        static void Wrangler(Swatch team)
+        {
+            // The Wrangler: broad in a hide vest and chaps, a coiled lasso on one hip, a rope swung overhead.
+            Legs(0.075f, 0.3f, 0.08f, Swatch.Leather, Swatch.Leather);
+            Torso(0.3f, 0.27f, new Vector2(0.32f, 0.21f), new Vector2(0.36f, 0.22f), Swatch.Shirt);
+            body.Block(new Vector3(0, 0.44f, 0.02f), new Vector3(0.34f, 0.26f, 0.2f), Swatch.Horse);
+            Arm(new Vector3(-0.2f, 0.56f, 0), new Vector3(-0.24f, 0.34f, 0.06f), 0.075f, Swatch.Shirt);
+            Arm(new Vector3(0.2f, 0.56f, 0), new Vector3(0.24f, 0.92f, 0.02f), 0.075f, Swatch.Shirt);
+            body.Ring(new Vector3(0.24f, 0.98f, 0.02f), 0.13f, 0.16f, 12, Swatch.Hay);
+            body.Cylinder(new Vector3(-0.22f, 0.24f, 0.06f), 0.08f, 0.08f, 0.05f, 10, Swatch.Hay, Swatch.Hay);
+            Bandana(0.62f, 0.09f, team);
+            Head(0.71f, 0.09f);
+            Hat(0.77f, 0.22f, 0.1f, 0.09f, Swatch.Felt);
+        }
+
+        static void Sapper(Swatch team)
+        {
+            // The Sapper: stocky in a hard hat and canvas jacket, a powder keg on the back, a lit fuse in hand.
+            Legs(0.07f, 0.24f, 0.075f, Swatch.Denim, Swatch.Leather);
+            Torso(0.24f, 0.26f, new Vector2(0.3f, 0.2f), new Vector2(0.32f, 0.21f), Swatch.Canvas);
+            body.Cylinder(new Vector3(0, 0.26f, -0.18f), 0.1f, 0.11f, 0.24f, 8, Swatch.Timber, Swatch.Iron);
+            Arm(new Vector3(-0.18f, 0.48f, 0), new Vector3(-0.2f, 0.28f, 0.06f), 0.07f, Swatch.Canvas);
+            Arm(new Vector3(0.18f, 0.48f, 0), new Vector3(0.18f, 0.4f, 0.24f), 0.07f, Swatch.Canvas);
+            body.Beam(new Vector3(0.18f, 0.4f, 0.24f), new Vector3(0.2f, 0.5f, 0.3f), 0.02f, Swatch.Hay);
+            glow.Blob(new Vector3(0.2f, 0.52f, 0.31f), Vector3.one * 0.035f, 5, 3, Swatch.Hay);
+            Bandana(0.53f, 0.085f, team);
+            Head(0.62f, 0.088f);
+            Hat(0.68f, 0.13f, 0.08f, 0.088f, Swatch.HardHat, false);
+        }
+
+        static void Sawbones(Swatch team)
+        {
+            // The Sawbones: thin in a grey waistcoat and shirt sleeves, round spectacles, a black doctor's bag.
+            Legs(0.05f, 0.32f, 0.06f, Swatch.FeltBlack, Swatch.FeltBlack);
+            Torso(0.32f, 0.25f, new Vector2(0.22f, 0.15f), new Vector2(0.25f, 0.16f), Swatch.Shirt);
+            body.Block(new Vector3(0, 0.46f, 0.02f), new Vector3(0.24f, 0.22f, 0.17f), Swatch.Stone);
+            Arm(new Vector3(-0.15f, 0.56f, 0), new Vector3(-0.18f, 0.34f, 0.04f), 0.055f, Swatch.Shirt);
+            Arm(new Vector3(0.15f, 0.56f, 0), new Vector3(0.2f, 0.3f, 0.08f), 0.055f, Swatch.Shirt);
+            body.Block(new Vector3(0.21f, 0.22f, 0.08f), new Vector3(0.14f, 0.1f, 0.07f), Swatch.FeltBlack);
+            body.Block(new Vector3(0.21f, 0.28f, 0.08f), new Vector3(0.04f, 0.02f, 0.02f), Swatch.Brass);
+            Bandana(0.62f, 0.075f, team);
+            Head(0.7f, 0.078f);
+            body.Block(new Vector3(0, 0.72f, 0.075f), new Vector3(0.11f, 0.025f, 0.015f), Swatch.Brass);
+            Hat(0.76f, 0.15f, 0.11f, 0.078f, Swatch.FeltBlack);
         }
 
         /// <summary>

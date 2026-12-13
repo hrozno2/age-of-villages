@@ -121,9 +121,12 @@ namespace AgeOfVillages.View
             MatchStarted?.Invoke();
         }
 
+        /// <summary>Tests: the comps new matches pin (see MatchSetup.Comps); null draws them from the seed.</summary>
+        public static string[] PinComps;
+
         void CreateMatch()
         {
-            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs);
+            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
             file.Open(MatchLogFile.NewPath(Seed));

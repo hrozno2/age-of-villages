@@ -55,8 +55,17 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this bot buys tech: true or false forces it; null (the default) buys on maps with lanes only.</summary>
         public bool? BuysTech;
 
+        /// <summary>
+        /// The town focus this bot builds: null (the default) builds its comp's best focus when it has a comp, else
+        /// today's generic way; <see cref="Generic"/> always builds the generic way; a focus id builds that focus.
+        /// </summary>
+        public string Focus;
+        public const string Generic = "generic";
+
         readonly int player;
-        readonly string[] order;
+        string[] order;
+        FocusDef focus;
+        bool focusResolved;
         int step;
 
         // Per building def, the Occupancy.Version at which a scan found no valid site; -1 when none failed. A def is
@@ -91,6 +100,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
+            if (!focusResolved) ResolveFocus(s, d);
             Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);
@@ -104,6 +114,25 @@ namespace AgeOfVillages.Sim
         {
             if (BuysTech.HasValue) return BuysTech.Value;
             return s.Map != null && s.Map.Lanes != null && s.Map.Lanes.Length > 0;
+        }
+
+        /// <summary>The focus this bot builds in this match, or null for the generic way (known after the first Think).</summary>
+        public FocusDef FocusPlayed { get { return focus; } }
+
+        // Once per match: the focus to build, from Focus and the side's comp; its build order replaces the generic one.
+        void ResolveFocus(MatchState s, GameDefs d)
+        {
+            focusResolved = true;
+            string id = Focus;
+            if (id == null)
+            {
+                var comp = TeamComps.CompOf(s, d, player);
+                id = comp == null ? Generic : comp.best;
+            }
+            int f = id == Generic ? -1 : TeamComps.FocusIndex(d, id);
+            if (f < 0) return;
+            focus = d.comps.focuses[f];
+            if (focus.botOrder != null && focus.botOrder.Count > 0) order = focus.botOrder.ToArray();
         }
 
         // ---- Building ----
@@ -359,6 +388,7 @@ namespace AgeOfVillages.Sim
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)
             {
                 if (p.BoardSlots[slot] == -1 || Board.Matches(s, player, slot) < 2) continue;
+                if (focus != null && focus.noFuse != null && focus.noFuse.Contains(d.units[p.BoardSlots[slot]].id)) continue;
                 if (Fusion.Check(s, d, player, slot) != TechResult.Ok) continue;
                 output.Add(new FuseTokens { Player = player, Slot = slot });
                 break;
@@ -370,6 +400,8 @@ namespace AgeOfVillages.Sim
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
+
+            if (focus != null && BuyFocusTech(s, d, p, output)) return;
 
             var smithy = FirstComplete(s, d, Fusion.SmithyId);
             if (smithy != null)
@@ -392,6 +424,43 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     return;
                 }
+        }
+
+        // The focus's research in its order, then its tower upgrade, then a level on its building; true if one was bought.
+        bool BuyFocusTech(MatchState s, GameDefs d, PlayerState p, List<Command> output)
+        {
+            if (focus.botResearch != null)
+                foreach (var id in focus.botResearch)
+                {
+                    int research = TownTech.ResearchIndex(d, id);
+                    if (research < 0) continue;
+                    var at = FirstComplete(s, d, d.tech.research[research].building);
+                    if (at == null || TownTech.CheckResearch(s, d, player, at.Id, research) != TechResult.Ok) continue;
+                    if (!KeepsReserve(p, TownTech.ResearchPrice(d, research))) continue;
+                    output.Add(new StartResearch { Player = player, BuildingId = at.Id, Research = research });
+                    return true;
+                }
+            int into = DefIndex.Building(d, focus.botUpgrade);
+            if (into >= 0)
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner != player || TownTech.CheckUpgrade(s, d, player, b.Id, into) != TechResult.Ok) continue;
+                    if (!KeepsReserve(p, TownTech.UpgradePrice(d, into))) continue;
+                    output.Add(new UpgradeTower { Player = player, BuildingId = b.Id, Into = into });
+                    return true;
+                }
+            if (!string.IsNullOrEmpty(focus.botLevel))
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner != player || !b.Complete || d.buildings[b.Def].id != focus.botLevel) continue;
+                    if (TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    if (!KeepsReserve(p, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1))) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    return true;
+                }
+            return false;
         }
 
         // Whether paying this price leaves the reserve in stock (the price is in whole units, the stock in milli-units).

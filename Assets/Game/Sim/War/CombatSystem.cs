@@ -31,6 +31,7 @@ namespace AgeOfVillages.Sim
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
+            TeamComps.ApplyPins(s, d);
         }
 
         // Damage queued this tick, by index into s.Units and s.Buildings, which do not change until it is applied.
@@ -94,6 +95,8 @@ namespace AgeOfVillages.Sim
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
+            damage = TeamComps.AttackDamage(s, u, damage, targetUnit < 0);
+            if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
@@ -244,6 +247,7 @@ namespace AgeOfVillages.Sim
             if (target < 0) return;
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
+            damage = TeamComps.TowerShot(s, b, damage);
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
@@ -268,7 +272,7 @@ namespace AgeOfVillages.Sim
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
                 // a tower that prefers heroes: 0 a hero, 1 a creep.
-                int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 ? 0 : 2) : 1;
+                int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 && !TeamComps.Soaked(s, d, b, e) ? 0 : 2) : 1;
                 if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
                 target = i; bestDist = dist; tier = t;
             }

@@ -19,6 +19,7 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        public CompRules comps;
     }
 
     [Serializable]

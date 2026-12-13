@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
         public void FiveHeroDefsShip()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(5, d.heroes.Count);
+            Assert.AreEqual(8, d.heroes.Count);
             string[] kinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush" };
             string[] names = { "Fan the hammer", "Hymn", "Chain lightning", "Dynamite", "Ambush" };
             string[] bondKinds = { "Trait", "Row", "Unit", "Trait", "Unit" };

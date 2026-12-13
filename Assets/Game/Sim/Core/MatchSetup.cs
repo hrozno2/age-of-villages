@@ -7,5 +7,8 @@ namespace AgeOfVillages.Sim
         public int Seed;
         /// <summary>Heroes per player; below 1 is treated as 1, above <see cref="Teams.MaxSize"/> as that.</summary>
         public int TeamSize = 1;
+        /// <summary>Per player, the comp id to field on Badlands with a team of five (<see cref="TeamComps.Classic"/>: today's
+        /// roster, no comp); null, or a null entry, draws it from the seed.</summary>
+        public string[] Comps;
     }
 }

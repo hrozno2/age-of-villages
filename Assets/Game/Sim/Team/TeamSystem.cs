@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
         internal Abilities.Scratch Abilities;
         /// <summary>Lane needs, measured each tick before the scorer; derived, left out of the checksum.</summary>
         internal LanePressure.Table Pressure;
+        /// <summary>Team comps and town focuses (see <see cref="TeamComps"/>); never null.</summary>
+        public CompState Comp = new CompState();
     }
 
     /// <summary>
@@ -93,9 +95,9 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var t = all[i] = new TeamHero();
                 var unit = HeroSystem.HeroUnit(s, h);
-                if (table)
+                var slot = TeamComps.SlotFor(s, d, h.Owner, h.Slot) ?? (table ? roster[h.Slot] : null);
+                if (slot != null)
                 {
-                    var slot = roster[h.Slot];
                     int def = HeroDefIndex(d, slot.hero);
                     if (def >= 0)
                     {
@@ -121,6 +123,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
+            TeamComps.Step(s, d);
             Abilities.CountDown(s);
             TrackHits(s, d);
             bool lanes = s.Map.Lanes.Length > 0;
@@ -241,9 +244,10 @@ namespace AgeOfVillages.Sim
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
+            TeamComps.Checksum(s, ref h);
         }
 
-        static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush" };
+        static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush", "Lasso", "Demolish" };
         static readonly string[] BondKinds = { "Trait", "Row", "Unit" };
         static readonly string[] Rows = { "Front", "Middle", "Back" };
 
