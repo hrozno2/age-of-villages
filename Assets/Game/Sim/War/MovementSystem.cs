@@ -52,14 +52,7 @@ namespace AgeOfVillages.Sim
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s), chase = true;
-            if (u.IsHero)
-            {
-                // A hero walks to its own goal and defends only in Defend mode; retreating, it passes its target by.
-                var h = Teams.Of(s, u);
-                targetId = h.Goal;
-                defending = h.Mode == HeroMode.Defend;
-                chase = h.Mode != HeroMode.Retreat;
-            }
+            if (u.IsHero && MoveHero(s, d, u, def, ref targetId, ref defending, ref chase)) return;
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos)))
             {
@@ -293,6 +286,59 @@ namespace AgeOfVillages.Sim
                 bit >>= 2;
             }
             return r * r < v ? r + 1 : r;
+        }
+    
+        // Stream B: hero movement. True when it moved (or held) the hero itself; otherwise it sets what the common
+        // code below uses. A hero walks to its own goal and defends only in Defend mode; retreating, it passes its
+        // target by. On maps with lanes: Recall and Heal on the plaza stand; Retreat and Heal off it walk home without
+        // chasing; Lane, Rotate and Group walk straight toward the plan's WalkTo while the way is clear (Group stops
+        // followGap short), else take one step of the field for the hero's goal.
+        static bool MoveHero(MatchState s, GameDefs d, Unit u, UnitDef def, ref int targetId, ref bool defending, ref bool chase)
+        {
+            var h = Teams.Of(s, u);
+            targetId = h.Goal;
+            defending = h.Mode == HeroMode.Defend;
+            chase = h.Mode != HeroMode.Retreat;
+            if (s.Map.Lanes.Length == 0) return false;
+            var t = TeamSystem.Of(s, h);
+            if (t != null && t.RecallArrive)
+            {
+                u.Pos = Geo.TileCenter(HeroSystem.SpawnTile(s, d, h.Owner));
+                u.TargetEntityId = 0;
+                t.RecallArrive = false;
+                t.RecallTicks = 0;
+                return true;
+            }
+            switch (h.Mode)
+            {
+                case HeroMode.Recall:
+                    return true;
+                case HeroMode.Heal:
+                    if (HeroRoute.OnPlaza(s, d, h.Owner, u.Pos)) return true;
+                    chase = false;
+                    return false;
+                case HeroMode.Retreat:
+                case HeroMode.Defend:
+                case HeroMode.Fight:
+                    return false;
+            }
+            if (t == null || !t.HasWalk) return false;
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            var to = t.WalkTo;
+            long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
+            long dist = CeilSqrt(dx * dx + dy * dy);
+            int gap = h.Mode == HeroMode.Group && d.team != null ? d.team.followGap : 0;
+            if (dist <= gap) return true;
+            long ahead = d.team != null ? d.team.walkLookAhead : 0;
+            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
+            if (!ClearApproach(s, u.Pos, look, 0, 0))
+            {
+                chase = false;
+                defending = false;
+                return false;
+            }
+            Chase(s, u, to, def.speed, gap);
+            return true;
         }
     }
 }

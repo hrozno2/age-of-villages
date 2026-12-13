@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
         public TeamHero[] Heroes = new TeamHero[0];
         /// <summary>Scratch for <see cref="Abilities"/>, empty between ticks and left out of the checksum.</summary>
         internal Abilities.Scratch Abilities;
+        /// <summary>Lane needs, measured each tick before the scorer; derived, left out of the checksum.</summary>
+        internal LanePressure.Table Pressure;
     }
 
     /// <summary>
@@ -19,6 +21,8 @@ namespace AgeOfVillages.Sim
     public sealed class TeamHero
     {
         public int AbilityCooldown, RecallTicks, LastHp, QuietTicks, PlazaRemainder, PlazaPause, FollowId, Dealt;
+        /// <summary>The unguarded enemy tower that blocked the hero's lane walk (0 for none); it stays until guarded.</summary>
+        public int BlockedBy;
         public bool RecallArrive, HasWalk, Roams;
         public Vec2i WalkTo;
     }
@@ -68,6 +72,7 @@ namespace AgeOfVillages.Sim
             t.RecallArrive = false;
             t.HasWalk = false;
             t.FollowId = 0;
+            t.BlockedBy = 0;
             t.PlazaPause = 0;
             t.LastHp = 0;
         }
@@ -115,23 +120,78 @@ namespace AgeOfVillages.Sim
         internal static void Step(MatchState s, GameDefs d)
         {
             Abilities.CountDown(s);
-            TrackHits(s);
+            TrackHits(s, d);
+            bool lanes = s.Map.Lanes.Length > 0;
+            if (lanes) LanePressure.Measure(s, d);
+            foreach (var h in s.Heroes) HeroAi.Decide(s, d, h);
+            if (lanes) CountDownRecalls(s);
+            if (lanes) PlazaHeal(s, d);
             Abilities.Fire(s, d);
+            for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
+            {
+                var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                if (u != null) s.Team.Heroes[i].LastHp = u.Hp;
+            }
         }
 
-        // A hit is a drop in hp since the last reading; it ends the hero's quiet. Task 4 builds on this reading.
-        static void TrackHits(MatchState s)
+        // A hit is a drop in hp since the last reading: it ends the hero's quiet, pauses the plaza heal and breaks a
+        // recall channel.
+        static void TrackHits(MatchState s, GameDefs d)
         {
+            int pause = d.team == null ? 0 : d.team.plazaHealPauseTicks;
             for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
             {
                 var t = s.Team.Heroes[i];
                 var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
                 if (u == null) continue;
-                if (u.Hp < t.LastHp) t.QuietTicks = 0;
-                else if (t.QuietTicks < 1000000000) t.QuietTicks++;
-                t.LastHp = u.Hp;
+                if (u.Hp < t.LastHp)
+                {
+                    t.QuietTicks = 0;
+                    if (s.Map.Lanes.Length > 0) { t.PlazaPause = pause; t.RecallTicks = 0; }
+                }
+                else if (t.QuietTicks < 10000) t.QuietTicks++;
             }
         }
+
+        // Minimal recall channel (Task 5 refines the arrival point): a hero in Recall counts down; at 0 it arrives
+        // home on MovementSystem's next move.
+        static void CountDownRecalls(MatchState s)
+        {
+            for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
+            {
+                var t = s.Team.Heroes[i];
+                if (s.Heroes[i].Mode != HeroMode.Recall || t.RecallTicks <= 0) continue;
+                if (--t.RecallTicks == 0) t.RecallArrive = true;
+            }
+        }
+
+        // A hero in Heal on its plaza gains plazaHealPercentPerMinute of max hp a minute (remainder carried), on top of
+        // regeneration; after a hit it waits plazaHealPauseTicks first.
+        static void PlazaHeal(MatchState s, GameDefs d)
+        {
+            if (d.team == null) return;
+            for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
+            {
+                var h = s.Heroes[i];
+                var t = s.Team.Heroes[i];
+                if (t.PlazaPause > 0) { t.PlazaPause--; continue; }
+                var u = HeroSystem.HeroUnit(s, h);
+                if (u == null || h.Mode != HeroMode.Heal || !HeroRoute.OnPlaza(s, d, h.Owner, u.Pos)) continue;
+                if (u.Hp >= u.MaxHp) { t.PlazaRemainder = 0; continue; }
+                long numerator = (long)u.MaxHp * d.team.plazaHealPercentPerMinute + t.PlazaRemainder;
+                const long divisor = 100 * 600;
+                long hp = u.Hp + numerator / divisor;
+                t.PlazaRemainder = (int)(numerator % divisor);
+                if (hp >= u.MaxHp) { hp = u.MaxHp; t.PlazaRemainder = 0; }
+                u.Hp = (int)hp;
+            }
+        }
+
+        /// <summary>How much the owner's lane needs help this tick (see <see cref="LanePressure"/>); 0 off the table.</summary>
+        public static int LaneNeed(MatchState s, int owner, int lane) { return LanePressure.Need(s, owner, lane); }
+
+        /// <summary>Where the lane's fight is this tick: the counted enemy nearest the owner's front structure.</summary>
+        public static Vec2i FightAt(MatchState s, int owner, int lane) { return LanePressure.FightAt(s, owner, lane); }
 
         /// <summary>
         /// Extra damage percent for this attacker: 0 for a hero; for a creep, bondDamagePercent if any living hero of
@@ -174,7 +234,7 @@ namespace AgeOfVillages.Sim
             foreach (var t in all)
             {
                 h.Add(t.AbilityCooldown); h.Add(t.RecallTicks); h.Add(t.LastHp); h.Add(t.QuietTicks);
-                h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt);
+                h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt); h.Add(t.BlockedBy);
                 h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
             }

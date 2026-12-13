@@ -105,7 +105,12 @@ namespace AgeOfVillages.Sim
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
             var h = Teams.Of(s, u);
-            if (h.Mode == HeroMode.Retreat) return false;
+            if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall) return false;
+            if (h.Mode == HeroMode.Heal)
+            {
+                targetUnit = PickUnit(s, d, u, def, def.range, false, null, false);
+                return targetUnit >= 0;
+            }
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
             if (careful) reach = def.range;

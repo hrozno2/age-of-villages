@@ -16,6 +16,13 @@ namespace AgeOfVillages.Sim
         {
             var hero = HeroSystem.HeroUnit(s, h);
             if (hero == null) return;
+            // Stream B: on maps with lanes one scorer picks the mode; the old layouts keep the rules above unchanged.
+            var t = TeamSystem.Of(s, h);
+            if (s.Map.Lanes.Length > 0 && t != null && HasScores(d))
+            {
+                DecideOnLanes(s, d, h, hero, t);
+                return;
+            }
             h.Mode = ModeOf(s, d, h, hero);
             h.Goal = GoalFor(s, d, h);
         }
@@ -27,7 +34,13 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int GoalFor(MatchState s, GameDefs d, HeroState h)
         {
-            if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Defend || h.Focus == HeroFocus.Guard) return Targets.Home(s);
+            if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Defend || h.Focus == HeroFocus.Guard
+                || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal) return Targets.Home(s);
+            if (h.Mode == HeroMode.Rotate || h.Mode == HeroMode.Group)
+            {
+                var t = TeamSystem.Of(s, h);
+                if (t != null) return HeroRoute.FallbackGoal(s, d, h.Owner, t.WalkTo);
+            }
             if (h.Focus == HeroFocus.Points)
             {
                 int point = NearestOpenPoint(s, d, h.Owner);
@@ -108,6 +121,273 @@ namespace AgeOfVillages.Sim
                 long dist = Geo.DistSq(hall, Geo.TileCenter(p.Pos));
                 if (best >= 0 && (dist > bestDist || (dist == bestDist && p.Id > s.Points[best].Id))) continue;
                 best = i; bestDist = dist;
+            }
+            return best;
+        }
+    
+        // ---- Stream B: the scorer, used on maps with lanes ----
+
+        struct Plan
+        {
+            public bool Walk;
+            public Vec2i To;
+            public int Follow;
+            /// <summary>The lane a roamer takes with this plan; -1 to keep its lane.</summary>
+            public int Lane;
+        }
+
+        static readonly HeroMode[] Options =
+        {
+            HeroMode.Recall, HeroMode.Retreat, HeroMode.Heal, HeroMode.Defend, HeroMode.Fight,
+            HeroMode.Rotate, HeroMode.Group, HeroMode.Lane,
+        };
+
+        static bool HasScores(GameDefs d)
+        {
+            return d.team != null && d.team.optionScores != null && d.team.optionScores.Count > (int)HeroMode.Group;
+        }
+
+        /// <summary>The option's score for this hero now; 0 when its condition fails.</summary>
+        internal static int Score(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode option)
+        {
+            var t = TeamSystem.Of(s, h);
+            if (t == null || hero == null || !HasScores(d)) return 0;
+            int score = Evaluate(s, d, h, hero, t, option, out _);
+            return score < 0 ? 0 : score;
+        }
+
+        static void DecideOnLanes(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
+        {
+            UpdateBlocked(s, d, h, hero, t);
+            var best = HeroMode.Lane;
+            int bestScore = -1;
+            var plan = default(Plan);
+            foreach (var option in Options)
+            {
+                int score = Evaluate(s, d, h, hero, t, option, out var p);
+                if (score > bestScore) { best = option; bestScore = score; plan = p; }
+            }
+            if (best == HeroMode.Recall && t.RecallTicks <= 0) t.RecallTicks = d.team.recallChannelTicks;
+            t.HasWalk = plan.Walk;
+            t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
+            t.FollowId = plan.Follow;
+            if (t.Roams && plan.Lane >= 0) { h.Lane = plan.Lane; hero.Lane = plan.Lane; }
+            h.Mode = best;
+            h.Goal = GoalFor(s, d, h);
+        }
+
+        // -1 when the option's condition fails, else its score and plan.
+        static int Evaluate(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, HeroMode option, out Plan plan)
+        {
+            var team = d.team;
+            plan = new Plan { Lane = -1 };
+            int score = team.optionScores[(int)option];
+            switch (option)
+            {
+                case HeroMode.Recall:
+                    if (t.RecallTicks > 0) return score;
+                    return Withdrawing(d, h, hero) && Safe(s, d, h, hero, t) && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
+                case HeroMode.Retreat:
+                    return Withdrawing(d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
+                case HeroMode.Heal:
+                    return Withdrawing(d, h, hero) && HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
+                case HeroMode.Defend:
+                {
+                    if (h.Focus == HeroFocus.Guard) return score;
+                    if (!Defence.EnemyInZone(s, d, h.Owner, out _)) return -1;
+                    if (Defence.InZone(s, d, h.Owner, hero.Pos)) return score;
+                    long reach = (long)team.defendReachTiles * Geo.Tile;
+                    return Lanes.Count(s.Map) > 1 && Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, h.Owner)) <= reach * reach ? score : -1;
+                }
+                case HeroMode.Fight:
+                    return hero.TargetEntityId != 0 ? score : -1;
+                case HeroMode.Rotate:
+                {
+                    int lane = RotateLane(s, d, h, hero, t, out int need);
+                    if (lane < 0) return -1;
+                    plan.Walk = true;
+                    plan.To = TeamSystem.FightAt(s, h.Owner, lane);
+                    if (t.Roams) plan.Lane = lane;
+                    long sum = score + (long)team.rotateNeedScore * need;
+                    return sum > team.rotateScoreCap ? team.rotateScoreCap : (int)sum;
+                }
+                case HeroMode.Group:
+                {
+                    if (h.Stance != HeroStance.Bold && t.BlockedBy != 0)
+                    {
+                        var escort = EscortFor(s, d, h, t.BlockedBy);
+                        plan.Walk = true;
+                        plan.To = escort != null ? escort.Pos : Defence.HallCentre(s, d, h.Owner);
+                        plan.Follow = escort != null ? escort.Id : 0;
+                        return score;
+                    }
+                    if (!t.Roams || RotateLane(s, d, h, hero, t, out _) >= 0) return -1;
+                    var mate = NearestMate(s, h, hero, out var mateState);
+                    if (mate == null) return -1;
+                    plan.Walk = true;
+                    plan.To = mate.Pos;
+                    plan.Follow = mate.Id;
+                    plan.Lane = mateState.Lane;
+                    return score;
+                }
+                default: // Lane
+                {
+                    int lane = h.Lane;
+                    if (t.Roams && NearestMate(s, h, hero, out _) == null)
+                        plan.Lane = lane = s.Map.Lanes.Length > 1 ? 1 : 0;
+                    plan.Walk = true;
+                    plan.To = WalkTarget(s, d, h, hero, lane);
+                    return score;
+                }
+            }
+        }
+
+        // Withdrawing: below the stance's retreat percent, or already on the way back (Retreat, Recall, Heal) and
+        // not yet at heroReadyPercent.
+        static bool Withdrawing(GameDefs d, HeroState h, Unit hero)
+        {
+            long hp = (long)hero.Hp * 100;
+            if (hp < (long)RetreatPercent(d, h.Stance) * hero.MaxHp) return true;
+            bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
+            return back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp;
+        }
+
+        // Safe to channel a recall: quiet for recallQuietTicks, no living enemy unit within recallSafeRange, and out
+        // of range of every standing enemy tower.
+        static bool Safe(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
+        {
+            if (t.QuietTicks < d.team.recallQuietTicks) return false;
+            long r = d.team.recallSafeRange, rSq = r * r;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var e = s.Units[i];
+                if (e.Owner != h.Owner && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
+            }
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == h.Owner || b.Hp <= 0 || !b.Complete || d.buildings[b.Def].towerDamage <= 0) continue;
+                if (InTowerRange(d, b, hero.Pos)) return false;
+            }
+            return true;
+        }
+
+        // The lane the hero should rotate to (highest need, then lowest index), or -1. A roamer takes any lane at
+        // rotateMinNeedRoamer; a laner only another lane at rotateMinNeedLaner while its own needs nothing.
+        static int RotateLane(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, out int need)
+        {
+            need = 0;
+            int lanes = s.Map.Lanes.Length;
+            if (Lanes.Count(s.Map) <= 1) return -1;
+            var team = d.team;
+            int own = TeamSystem.LaneNeed(s, h.Owner, h.Lane);
+            long range = team.rotateRange, rangeSq = range * range;
+            List<int> unguarded = null;
+            int best = -1;
+            for (int lane = 0; lane < lanes; lane++)
+            {
+                int n = TeamSystem.LaneNeed(s, h.Owner, lane);
+                if (t.Roams ? n < team.rotateMinNeedRoamer : lane == h.Lane || n < team.rotateMinNeedLaner || own > 0) continue;
+                if (best >= 0 && n <= need) continue;
+                var at = TeamSystem.FightAt(s, h.Owner, lane);
+                if (Geo.DistSq(at, hero.Pos) > rangeSq) continue;
+                if (h.Stance != HeroStance.Bold)
+                {
+                    if (unguarded == null) unguarded = UnguardedTowers(s, d, h.Owner);
+                    if (UnderTower(s, d, unguarded, at)) continue;
+                }
+                best = lane; need = n;
+            }
+            return best;
+        }
+
+        // Where the lane walk heads: on Hunt the nearest enemy hero within huntSeekRange (not under an unguarded
+        // tower unless Bold), else the lane's next point toward the next enemy structure.
+        static Vec2i WalkTarget(MatchState s, GameDefs d, HeroState h, Unit hero, int lane)
+        {
+            if (h.Focus == HeroFocus.Hunt)
+            {
+                long r = d.team.huntSeekRange, bestDist = r * r;
+                Unit best = null;
+                List<int> unguarded = h.Stance != HeroStance.Bold ? UnguardedTowers(s, d, h.Owner) : null;
+                for (int i = 0; i < s.Units.Count; i++)
+                {
+                    var e = s.Units[i];
+                    if (!e.IsHero || e.Owner == h.Owner || e.Hp <= 0) continue;
+                    long dist = Geo.DistSq(e.Pos, hero.Pos);
+                    if (dist > bestDist || (best != null && dist == bestDist && e.Id > best.Id)) continue;
+                    if (unguarded != null && UnderTower(s, d, unguarded, e.Pos)) continue;
+                    best = e; bestDist = dist;
+                }
+                if (best != null) return best.Pos;
+            }
+            return HeroRoute.LanePoint(s, d, h.Owner, lane, hero.Pos, Lanes.NextEnemyStructure(s, d, h.Owner, lane));
+        }
+
+        // Blocked: the point towerLookAhead toward the lane walk's next point lies under an unguarded enemy tower. The
+        // tower is kept (BlockedBy) until it is guarded, falls, or the hero turns Bold, so the hero keeps walking back to
+        // meet its wave instead of stepping in and out of the tower's range.
+        static void UpdateBlocked(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
+        {
+            if (h.Stance == HeroStance.Bold) { t.BlockedBy = 0; return; }
+            var unguarded = UnguardedTowers(s, d, h.Owner);
+            if (t.BlockedBy != 0)
+            {
+                for (int i = 0; i < unguarded.Count; i++)
+                    if (s.Buildings[unguarded[i]].Id == t.BlockedBy) return;
+                t.BlockedBy = 0;
+            }
+            var to = WalkTarget(s, d, h, hero, h.Lane);
+            unguarded = UnguardedTowers(s, d, h.Owner);
+            long dx = to.X - hero.Pos.X, dy = to.Y - hero.Pos.Y;
+            long dist = HeroRoute.Isqrt(dx * dx + dy * dy);
+            if (dist == 0) return;
+            long ahead = d.team.towerLookAhead;
+            var look = new Vec2i(hero.Pos.X + (int)(dx * ahead / dist), hero.Pos.Y + (int)(dy * ahead / dist));
+            for (int i = 0; i < unguarded.Count; i++)
+            {
+                var b = s.Buildings[unguarded[i]];
+                if (InTowerRange(d, b, look)) { t.BlockedBy = b.Id; return; }
+            }
+        }
+
+        // The own living creep of the hero's lane nearest the blocking tower (ties lowest id), or null.
+        static Unit EscortFor(MatchState s, GameDefs d, HeroState h, int towerId)
+        {
+            Building tower = null;
+            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == towerId) { tower = s.Buildings[i]; break; }
+            if (tower == null) return null;
+            Unit best = null;
+            long bestDist = 0;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var c = s.Units[i];
+                if (c.Owner != h.Owner || c.IsHero || c.Hp <= 0 || c.Lane != h.Lane) continue;
+                long dist = Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos);
+                if (best != null && (dist > bestDist || (dist == bestDist && c.Id > best.Id))) continue;
+                best = c; bestDist = dist;
+            }
+            return best;
+        }
+
+        // The nearest living team-mate that does not roam (ties lowest slot), or null.
+        static Unit NearestMate(MatchState s, HeroState h, Unit hero, out HeroState mateState)
+        {
+            mateState = null;
+            Unit best = null;
+            long bestDist = 0;
+            int first = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = s.Heroes[first + slot];
+                if (m == h) continue;
+                var mt = TeamSystem.Of(s, m);
+                if (mt == null || mt.Roams) continue;
+                var mu = HeroSystem.HeroUnit(s, m);
+                if (mu == null) continue;
+                long dist = Geo.DistSq(mu.Pos, hero.Pos);
+                if (best != null && dist >= bestDist) continue;
+                best = mu; bestDist = dist; mateState = m;
             }
             return best;
         }
