@@ -26,7 +26,8 @@ namespace AgeOfVillages.View
             label = new Label { name = "ending-clock", pickingMode = PickingMode.Ignore };
             label.AddToClassList("caption");
             label.AddToClassList("ending-clock");
-            root.Add(label);
+            // Under the resource bar, centred by the top column, so it never covers the stock readouts.
+            (root.Q("top") ?? root).Add(label);
             shownSeconds = -1;
             shownSteps = -1;
             shownVisible = true;
