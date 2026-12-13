@@ -21,6 +21,7 @@ namespace AgeOfVillages.Sim.Tests
             public int[] GroupHome; // ticks in Group inside the own build zone
             public int Paid0, Paid1, Crafted0, Crafted1; // Hero Shop: gold paid to each town, items crafted
             public int[] Bought, TripTicks, Trips, PurseEnd; // per hero
+            public int OutlawLaneSwaps, OutlawModeSwitches, FocusCommands; // QA fixes I2, I3, I7
             public string Text;
         }
 
@@ -43,8 +44,11 @@ namespace AgeOfVillages.Sim.Tests
                     {
                         buffer.Clear();
                         bot.Think(m, buffer);
-                        foreach (var c in buffer) m.Enqueue(c);
+                        foreach (var c in buffer) { m.Enqueue(c); if (c is SetHeroFocus) r.FocusCommands++; }
                     }
+                var outlawLane = new int[heroes];
+                var outlawMode = new HeroMode[heroes];
+                for (int i = 0; i < heroes; i++) { outlawLane[i] = m.State.Heroes[i].Lane; outlawMode[i] = m.State.Heroes[i].Mode; }
                 int before0 = Towers(m, 0), before1 = Towers(m, 1);
                 m.Tick();
                 if (Towers(m, 0) < before0) falls += " p0@" + (m.State.Tick / 600);
@@ -53,6 +57,11 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     var h = m.State.Heroes[i];
                     r.Modes[i, (int)h.Mode]++;
+                    if (m.Defs.heroes[h.Def].id == "outlaw")
+                    {
+                        if (h.Lane != outlawLane[i]) r.OutlawLaneSwaps++;
+                        if (h.Mode != outlawMode[i]) r.OutlawModeSwitches++;
+                    }
                     var hu = HeroSystem.HeroUnit(m.State, h);
                     if (h.Mode == HeroMode.Group && hu != null && Defence.InZone(m.State, m.Defs, h.Owner, hu.Pos)) r.GroupHome[i]++;
                     bool dead = h.Mode == HeroMode.Dead;
@@ -76,7 +85,10 @@ namespace AgeOfVillages.Sim.Tests
                 + r.Winner + (r.Sundown ? " by Sundown" : " hall destroyed") + "; towers lost p0 " + r.Lost0 + " p1 " + r.Lost1
                 + "; hero deaths p0 " + r.Deaths0 + " p1 " + r.Deaths1
                 + "; camps p0 " + r.Camps0 + " p1 " + r.Camps1 + "; thunderbird p0 " + r.Boss0 + " p1 " + r.Boss1
-                + "; outlaw jungle " + r.OutlawJungle + "%\n"
+                + "; outlaw jungle " + r.OutlawJungle + "%"
+                + "; outlaw lane swaps/min " + r.OutlawLaneSwaps * 6000 / System.Math.Max(1, r.Tick * 2) / 10.0
+                + ", mode switches/min " + r.OutlawModeSwitches * 6000 / System.Math.Max(1, r.Tick * 2) / 10.0
+                + "; focus commands " + r.FocusCommands + "\n"
                 + "  towers fell (minute):" + falls + "; hall hp left p0 " + HallHp(m, 0) + " p1 " + HallHp(m, 1) + "\n");
             r.Bought = new int[heroes]; r.TripTicks = new int[heroes]; r.Trips = new int[heroes]; r.PurseEnd = new int[heroes];
             var shop = m.State.Shop;
