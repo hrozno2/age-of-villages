@@ -12,6 +12,8 @@ the shared shapes (round 0), then the Badlands map with the ending rule, the tea
 tech with star fusion and research.
 
 ## Next, in this order (already designed in the master design)
+0. Badlands camps and the Thunderbird boss (§4), and the Outlaw as a true jungler. Left out of the first cut
+   (designer's call, 2026-12-13) because neutral units touch every system; until then the Outlaw roams between lanes.
 1. The Hero Shop: recipes, queue, shelf, wish lists, serving order (§9).
 2. Gathering from the map: resource points, camps, haulers, Depot, raids (§7).
 3. Support buildings and team calls: Doc's Office, Training Yard, Stagecoach Station, Telegraph Office, Bank (§8, §5).
