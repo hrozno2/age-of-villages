@@ -214,8 +214,7 @@ namespace AgeOfVillages.Sim
             int target = TowerTarget(s, d, b);
             if (target < 0) return;
 
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
-            int damage = percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
+            int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);

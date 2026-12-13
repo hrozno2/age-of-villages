@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -19,6 +19,7 @@ namespace AgeOfVillages.Sim
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
             if (b.id == TownHallId || b.laneTier > 0) return PlacementResult.UnknownBuilding;
+            if (b.hallTier > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier;
 
             var map = s.Map;
             // Compared this way round so a huge origin cannot overflow.

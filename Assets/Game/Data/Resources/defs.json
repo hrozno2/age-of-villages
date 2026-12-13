@@ -717,7 +717,21 @@
       ]
     }
   ],
-  "tech": {},
+  "tech": {
+    "maxLevel": 3,
+    "levelCostPercent": [0, 75, 125],
+    "levelTicksPercent": [0, 100, 150],
+    "levelHpPercent": 30,
+    "levelOutputPercent": 25,
+    "levelHousingPercent": 40,
+    "levelTokens": 1,
+    "levelTowerDamagePercent": 25,
+    "hallTiers": [
+      { "name": "Town Hall", "costWood": 0, "costGold": 0, "ticks": 0 },
+      { "name": "Town", "costWood": 200, "costGold": 250, "ticks": 900 },
+      { "name": "Boomtown", "costWood": 400, "costGold": 500, "ticks": 1200 }
+    ]
+  },
   "heroes": [
     {
       "id": "marshal",

@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Complete && b.Owner >= 0 && b.Owner < s.Players.Length)
-                    s.Players[b.Owner].PopulationCap += d.buildings[b.Def].housing;
+                    s.Players[b.Owner].PopulationCap += TownTech.Housing(s, d, b);
             }
 
             for (int p = 0; p < s.Players.Length; p++)

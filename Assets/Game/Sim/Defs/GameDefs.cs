@@ -77,6 +77,8 @@ namespace AgeOfVillages.Sim
         /// shielded while one with a lower tier of its owner stands.</summary>
         public int laneTier;
         public List<ModifierDef> modifiers;
+        /// <summary>Stream C: the hall tier the player needs to place it; 0 (and 1) means no gate.</summary>
+        public int hallTier;
     }
 
     /// <summary>

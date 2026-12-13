@@ -12,24 +12,22 @@ namespace AgeOfVillages.Sim
         public static int Col(GameDefs d, int slot) { return slot % d.rules.boardCols; }
 
         /// <summary>
-        /// tokensPerMilitaryBuilding for each complete building of the player that unlocks this unit; a building that
-        /// requires power counts only while powered. 0 for an unknown player or unit.
+        /// The tokens of each of the player's buildings that unlock this unit (<see cref="TownTech.TokensOf"/>:
+        /// tokensPerMilitaryBuilding, plus levelTokens for each level above 1, while complete and, if it needs power,
+        /// powered). 0 for an unknown player or unit.
         /// </summary>
         public static int TokensOwned(MatchState s, GameDefs d, int player, int unitDef)
         {
             if (!IsUnit(d, unitDef)) return 0;
             string id = d.units[unitDef].id;
-            int buildings = 0;
+            int tokens = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != player || !b.Complete) continue;
-                var def = d.buildings[b.Def];
-                if (string.IsNullOrEmpty(def.unlocksUnit) || def.unlocksUnit != id) continue;
-                if (def.requiresPower && !b.Powered) continue;
-                buildings++;
+                if (b.Owner != player || d.buildings[b.Def].unlocksUnit != id) continue;
+                tokens += TownTech.TokensOf(s, d, b);
             }
-            return buildings * d.rules.tokensPerMilitaryBuilding;
+            return tokens;
         }
 
         /// <summary>Slots holding this unit def, active or not.</summary>
