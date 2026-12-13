@@ -17,6 +17,13 @@ namespace AgeOfVillages.Sim
         public TilePos Origin;
     }
 
+    /// <summary>A neutral camp's site: its centre tile and its kind's id in lane.campKinds.</summary>
+    public struct CampSite
+    {
+        public TilePos Pos;
+        public string Kind;
+    }
+
     /// <summary>One lane: tile centres from player 0's hall plaza to player 1's, in walking order.</summary>
     public sealed class LaneDef
     {
@@ -38,6 +45,8 @@ namespace AgeOfVillages.Sim
         public LaneDef[] Lanes;
         /// <summary>The arroyo's centre line, end to end; never null. Badlands: (8,119) to (119,8). Empty on OneLane and ThreeLanes.</summary>
         public TilePos[] Arroyo;
+        /// <summary>Neutral camps; null or empty on OneLane and ThreeLanes. Badlands: two small and one large per wedge, the boss in the arroyo.</summary>
+        public CampSite[] Camps;
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 

@@ -312,6 +312,14 @@ namespace AgeOfVillages.View
                 if (u.Hp <= 0 || u.IsHero) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
+                if (Camps.IsBossUnit(s, d, u))
+                {
+                    // The Thunderbird: a big amber square.
+                    Rect(p, at.x - 4.5f, at.y - 4.5f, 9f, 9f);
+                    p.fillColor = Palette.Team(u.Owner);
+                    Rect(p, at.x - 3.4f, at.y - 3.4f, 6.8f, 6.8f);
+                    continue;
+                }
                 Rect(p, at.x - 2.2f, at.y - 2.2f, 4.4f, 4.4f);
                 p.fillColor = Palette.Team(u.Owner);
                 Rect(p, at.x - 1.4f, at.y - 1.4f, 2.8f, 2.8f);

@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether a hero in this mode may fire its ability (the other conditions are checked by Fire).</summary>
         public static bool CanFireIn(HeroMode mode)
         {
-            return mode == HeroMode.Lane || mode == HeroMode.Fight || mode == HeroMode.Defend
+            return mode == HeroMode.Lane || mode == HeroMode.Fight || mode == HeroMode.Defend || mode == HeroMode.Jungle
                 || mode == HeroMode.Rotate || mode == HeroMode.Group || mode == HeroMode.Heal;
         }
 
@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
             public int[] Damage = new int[0], Heal = new int[0], Stun = new int[0], Picked = new int[0];
             public int Stamp;
             public bool HealCast;
+            /// <summary>True while the caster is in Jungle mode: only then do neutral monsters count as its enemies.</summary>
+            public bool Jungle;
             public int[] Hit = new int[8];
             public int HitCount;
         }
@@ -51,6 +53,7 @@ namespace AgeOfVillages.Sim
                 int n = a.bondCap > 0 ? Bonds.CountNear(s, d, h, hu, a.bondCap) : 0;
                 sc.HitCount = 0;
                 sc.HealCast = false;
+                sc.Jungle = h.Mode == HeroMode.Jungle;
                 int dealt = 0;
                 switch (a.kind)
                 {
@@ -103,6 +106,9 @@ namespace AgeOfVillages.Sim
             return sc;
         }
 
+        // A neutral monster the caster may not hit (it is not in the jungle).
+        static bool Off(Scratch sc, Unit e) { return e.Owner == Camps.Neutral && !sc.Jungle; }
+
         static int Scaled(int value, int bondPercent, int n)
         {
             return (int)((long)value * (100 + (long)bondPercent * n) / 100);
@@ -124,7 +130,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == owner || e.Hp <= 0) continue;
+                if (e.Owner == owner || e.Hp <= 0 || Off(sc, e)) continue;
                 if (skipPicked && sc.Picked[i] == sc.Stamp) continue;
                 long dist = Geo.DistSq(from, e.Pos);
                 if (dist > maxSq) continue;
@@ -197,14 +203,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == hu.Owner || e.Hp <= 0) continue;
+                if (e.Owner == hu.Owner || e.Hp <= 0 || Off(sc, e)) continue;
                 long dist = Geo.DistSq(hu.Pos, e.Pos);
                 if (dist > rangeSq) continue;
                 int count = 0;
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var o = s.Units[k];
-                    if (o.Owner != hu.Owner && o.Hp > 0 && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
+                    if (o.Owner != hu.Owner && o.Hp > 0 && !Off(sc, o) && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
                 }
                 bool better = centre < 0 || count > bestCount
                     || (count == bestCount && (dist < bestDist || (dist == bestDist && e.Id < s.Units[centre].Id)));
@@ -216,7 +222,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var o = s.Units[i];
-                if (o.Owner == hu.Owner || o.Hp <= 0 || Geo.DistSq(at, o.Pos) > radiusSq) continue;
+                if (o.Owner == hu.Owner || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
                 Queue(s, sc, i, damage);
                 dealt += damage;
                 if (stun > sc.Stun[i]) sc.Stun[i] = stun;
@@ -232,7 +238,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == hu.Owner || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (e.Owner == hu.Owner || e.Hp <= 0 || Off(sc, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                 if (any < 0 || e.Hp < s.Units[any].Hp || (e.Hp == s.Units[any].Hp && e.Id < s.Units[any].Id)) any = i;
                 if (e.IsHero && (hero < 0 || e.Hp < s.Units[hero].Hp || (e.Hp == s.Units[hero].Hp && e.Id < s.Units[hero].Id))) hero = i;
             }

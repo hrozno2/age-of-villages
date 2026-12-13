@@ -17,6 +17,7 @@ namespace AgeOfVillages.Sim.Tests
             public Winner Winner;
             public bool Sundown;
             public int[,] Modes; // [hero, mode] ticks
+            public int Camps0, Camps1, Boss0, Boss1, OutlawJungle; // camps cleared, Thunderbirds killed, outlaw jungle share %
             public int[] GroupHome; // ticks in Group inside the own build zone
             public string Text;
         }
@@ -28,7 +29,7 @@ namespace AgeOfVillages.Sim.Tests
             var bots = new[] { new BotController(0, bot0Seed), new BotController(1, bot1Seed) };
             int towers0 = Towers(m, 0), towers1 = Towers(m, 1);
             int heroes = m.State.Heroes.Length;
-            var r = new Report { Modes = new int[heroes, 9], GroupHome = new int[heroes] };
+            var r = new Report { Modes = new int[heroes, 10], GroupHome = new int[heroes] };
             var wasDead = new bool[heroes];
             var buffer = new List<Command>();
             string falls = "";
@@ -62,16 +63,24 @@ namespace AgeOfVillages.Sim.Tests
             r.Sundown = m.State.Lane.Sundown;
             r.Lost0 = towers0 - Towers(m, 0);
             r.Lost1 = towers1 - Towers(m, 1);
+            r.Camps0 = m.State.Lane.CampsCleared[0]; r.Camps1 = m.State.Lane.CampsCleared[1];
+            r.Boss0 = m.State.Lane.BossKills[0]; r.Boss1 = m.State.Lane.BossKills[1];
+            int jungle = 0, outlaws = 0;
+            for (int i = 0; i < heroes; i++)
+                if (m.Defs.heroes[m.State.Heroes[i].Def].id == "outlaw") { jungle += r.Modes[i, (int)HeroMode.Jungle]; outlaws++; }
+            r.OutlawJungle = jungle * 100 / System.Math.Max(1, r.Tick * System.Math.Max(1, outlaws));
             var sb = new StringBuilder();
             sb.Append("seed " + seed + " bots " + bot0Seed + "/" + bot1Seed + ": tick " + r.Tick + " (min " + (r.Tick / 600) + "), "
                 + r.Winner + (r.Sundown ? " by Sundown" : " hall destroyed") + "; towers lost p0 " + r.Lost0 + " p1 " + r.Lost1
-                + "; hero deaths p0 " + r.Deaths0 + " p1 " + r.Deaths1 + "\n"
+                + "; hero deaths p0 " + r.Deaths0 + " p1 " + r.Deaths1
+                + "; camps p0 " + r.Camps0 + " p1 " + r.Camps1 + "; thunderbird p0 " + r.Boss0 + " p1 " + r.Boss1
+                + "; outlaw jungle " + r.OutlawJungle + "%\n"
                 + "  towers fell (minute):" + falls + "; hall hp left p0 " + HallHp(m, 0) + " p1 " + HallHp(m, 1) + "\n");
             for (int i = 0; i < heroes; i++)
             {
                 var h = m.State.Heroes[i];
                 sb.Append("  p" + h.Owner + " " + m.Defs.heroes[h.Def].id.PadRight(10));
-                for (int mode = 0; mode < 9; mode++)
+                for (int mode = 0; mode < 10; mode++)
                 {
                     int pct = r.Modes[i, mode] * 100 / System.Math.Max(1, r.Tick);
                     if (pct > 0) sb.Append(" " + (HeroMode)mode + " " + pct + "%");

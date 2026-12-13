@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim.Tests
             var still = new int[m.State.Heroes.Length];
             var longestStill = new int[m.State.Heroes.Length];
             var last = new Vec2i[m.State.Heroes.Length];
-            var modeTicks = new int[m.State.Heroes.Length, 9];
+            var modeTicks = new int[m.State.Heroes.Length, 10];
             int towersStart = Towers(m, 0) + Towers(m, 1);
             for (int tick = 1; tick <= ticks; tick++)
             {
@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim.Tests
                     var t = TeamSystem.Of(m.State, h);
                     var line = "p" + h.Owner + " slot " + h.Slot + " " + m.Defs.heroes[h.Def].id + " lv " + h.Level + " xp " + h.Xp
                         + " dealt " + t.Dealt + " deaths " + deaths[h.Index] + " longest still " + longestStill[h.Index] + " modes";
-                    for (int k = 0; k < 9; k++) if (modeTicks[h.Index, k] > 0) line += " " + (HeroMode)k + ":" + modeTicks[h.Index, k];
+                    for (int k = 0; k < 10; k++) if (modeTicks[h.Index, k] > 0) line += " " + (HeroMode)k + ":" + modeTicks[h.Index, k];
                     TestContext.WriteLine(line);
                 }
             }

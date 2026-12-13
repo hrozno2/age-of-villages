@@ -8,6 +8,10 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>True once a match ended at Sundown (minute 40) on structure health, not on a fallen hall.</summary>
         public bool Sundown;
+        /// <summary>The neutral camps and the boss (see <see cref="Camps"/>); empty without lanes. Never null after Init.</summary>
+        public Camp[] Camps = new Camp[0];
+        /// <summary>Per player: ticks of Thunderbird buff left, camps cleared (the boss included) and Thunderbirds killed.</summary>
+        public int[] BuffTicks = new int[2], CampsCleared = new int[2], BossKills = new int[2];
     }
 
     /// <summary>The lane stream's numbers, read from the "lane" block of defs.json (stream A). A missing block loads as an empty object.</summary>
@@ -30,6 +34,16 @@ namespace AgeOfVillages.Sim
         public int sundownTicks;
         /// <summary>Integration pass: percent of the damage a lane tower (tier 1, 2) and the hall (tier 3) take on a map with lanes; 0 means 100.</summary>
         public int structureDamagePercent, hallDamagePercent;
+        /// <summary>Neutral camps (see <see cref="Camps"/>): the monsters, the camp kinds (the boss is one), how far a camp
+        /// chases (milli-tiles) and in what radius (tiles) heroes share a clear.</summary>
+        public List<UnitDef> campUnits;
+        public List<CampKind> campKinds;
+        public int campLeash, campRewardRadius;
+        /// <summary>A hero starts a camp at jungleHpPercent hp or more; the boss at bossHpPercent, within bossCallRange
+        /// (milli-tiles), once bossMinHeroes of its side are fit for it. bossScore is the hero scorer's score for it.</summary>
+        public int jungleHpPercent, bossHpPercent, bossCallRange, bossMinHeroes, bossScore;
+        /// <summary>The Thunderbird's buff: how long, and the extra damage percent (and more against buildings).</summary>
+        public int bossBuffTicks, bossBuffDamagePercent, bossBuffStructurePercent;
     }
 
     /// <summary>
@@ -41,11 +55,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Called at the end of <c>CreateState</c>, once the rest of the match exists.</summary>
         internal static void Init(MatchState s, GameDefs d)
         {
+            Camps.Init(s, d);
         }
 
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
+            if (s.Lane.Camps.Length > 0) Camps.Step(s, d);
         }
 
         /// <summary>Applies the command if it is this stream's and returns true; returns false for any other. An invalid command of its own is ignored, never thrown on.</summary>
@@ -58,6 +74,7 @@ namespace AgeOfVillages.Sim
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
             h.Add(s.Lane.Sundown);
+            Camps.Checksum(s, ref h);
         }
 
         /// <summary>High noon and Sundown apply only on a map with lanes, so OneLane and ThreeLanes do not move.</summary>
@@ -142,6 +159,7 @@ namespace AgeOfVillages.Sim
                 errors.Add("lane.highNoonShieldStepPercent must not be negative");
             if (r.highNoonCreepDamageStepPercent < 0)
                 errors.Add("lane.highNoonCreepDamageStepPercent must not be negative");
+            Camps.Validate(d, errors);
         }
     }
 }

@@ -28,12 +28,20 @@ namespace AgeOfVillages.View
                 case ProspectorId: Prospector(team); ring = 0.42f; break;
                 case OutlawId: Outlaw(team); ring = 0.42f; break;
                 case BuilderId: Builder(team); break;
+                case "coyote": Coyote(); ring = 0.3f; break;
+                case "grizzly": Grizzly(); ring = 0.45f; break;
+                case "thunderbird": Thunderbird(); ring = 0.9f; break;
                 default: Deputy(team); break;
             }
+            // Neutral monsters wear an amber ring instead of a team colour.
+            if (owner == Sim.Camps.Neutral) team = Swatch.HardHat;
             body.Pop();
             // A team ring at the feet: who is who reads at a glance even in a melee.
             body.Ring(new Vector3(0, 0.02f, 0), ring - 0.06f, ring, 14, team);
             float height = hero ? 0.95f * FigureScale * HeroScale : (id == "rider" ? 1.1f : 0.85f) * FigureScale;
+            if (id == "coyote") height = 0.5f * FigureScale;
+            else if (id == "grizzly") height = 0.75f * FigureScale;
+            else if (id == "thunderbird") height = 1.9f * FigureScale;
             return Finish(s, id, Vector2.one, height, false);
         }
 
@@ -179,6 +187,60 @@ namespace AgeOfVillages.View
             Head(0.66f, 0.08f);
             body.Block(new Vector3(0, 0.67f, 0.06f), new Vector3(0.15f, 0.04f, 0.05f), Swatch.Brass);
             Hat(0.72f, 0.15f, 0.07f, 0.08f, Swatch.Leather, false);
+        }
+
+        // ---------------------------------------------------------------- neutral monsters
+
+        static void Coyote()
+        {
+            // A lean dog of the badlands: four thin legs, a long body, a pointed snout and ears, a bushy tail.
+            foreach (var z in new[] { -0.14f, 0.14f })
+                foreach (var x in new[] { -0.05f, 0.05f })
+                    body.Beam(new Vector3(x, 0f, z), new Vector3(x, 0.2f, z), 0.035f, Swatch.RockDark);
+            body.Blob(new Vector3(0, 0.25f, 0), new Vector3(0.08f, 0.08f, 0.2f), 7, 4, Swatch.Mesa);
+            body.Blob(new Vector3(0, 0.33f, 0.21f), new Vector3(0.06f, 0.06f, 0.07f), 6, 3, Swatch.MesaLight);
+            body.Taper(new Vector3(0, 0.3f, 0.26f), new Vector2(0.05f, 0.05f), new Vector2(0.02f, 0.02f), 0.06f, Swatch.MesaLight, Swatch.RockDark);
+            body.Block(new Vector3(-0.03f, 0.37f, 0.2f), new Vector3(0.02f, 0.05f, 0.02f), Swatch.RockDark);
+            body.Block(new Vector3(0.03f, 0.37f, 0.2f), new Vector3(0.02f, 0.05f, 0.02f), Swatch.RockDark);
+            body.Beam(new Vector3(0, 0.26f, -0.18f), new Vector3(0, 0.16f, -0.34f), 0.045f, Swatch.Mesa);
+        }
+
+        static void Grizzly()
+        {
+            // A heavy bear on all fours: a humped back, a broad head, thick legs.
+            foreach (var z in new[] { -0.17f, 0.17f })
+                foreach (var x in new[] { -0.1f, 0.1f })
+                    body.Beam(new Vector3(x, 0f, z), new Vector3(x, 0.22f, z), 0.09f, Swatch.HorseDark);
+            body.Blob(new Vector3(0, 0.33f, 0), new Vector3(0.18f, 0.17f, 0.3f), 8, 4, Swatch.Bark);
+            body.Blob(new Vector3(0, 0.45f, 0.06f), new Vector3(0.14f, 0.09f, 0.14f), 7, 3, Swatch.Bark);
+            body.Blob(new Vector3(0, 0.4f, 0.3f), new Vector3(0.1f, 0.09f, 0.1f), 7, 3, Swatch.Bark);
+            body.Block(new Vector3(0, 0.36f, 0.38f), new Vector3(0.07f, 0.05f, 0.06f), Swatch.HorseDark);
+            body.Blob(new Vector3(-0.06f, 0.49f, 0.28f), Vector3.one * 0.03f, 4, 2, Swatch.HorseDark);
+            body.Blob(new Vector3(0.06f, 0.49f, 0.28f), Vector3.one * 0.03f, 4, 2, Swatch.HorseDark);
+        }
+
+        static void Thunderbird()
+        {
+            // The boss: a great dark bird standing tall, wings spread wide with lightning along their edges.
+            body.Push(Vector3.zero, 0f, 1.8f);
+            body.Beam(new Vector3(-0.07f, 0f, 0f), new Vector3(-0.06f, 0.3f, 0f), 0.04f, Swatch.Brass);
+            body.Beam(new Vector3(0.07f, 0f, 0f), new Vector3(0.06f, 0.3f, 0f), 0.04f, Swatch.Brass);
+            body.Blob(new Vector3(0, 0.5f, 0), new Vector3(0.18f, 0.24f, 0.16f), 8, 4, Swatch.FeltBlack);
+            body.Blob(new Vector3(0, 0.82f, 0.04f), new Vector3(0.1f, 0.1f, 0.1f), 7, 3, Swatch.FeltBlack);
+            body.Taper(new Vector3(0, 0.8f, 0.12f), new Vector2(0.05f, 0.05f), new Vector2(0.01f, 0.01f), 0.1f, Swatch.Brass, Swatch.Brass);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var root = new Vector3(side * 0.12f, 0.66f, 0f);
+                var tip = new Vector3(side * 0.85f, 0.95f, -0.05f);
+                var low = new Vector3(side * 0.6f, 0.38f, -0.05f);
+                body.Tri(root, tip, low, Swatch.Felt);
+                body.Tri(root, low, tip, Swatch.Felt);
+                glow.Beam(tip, low, 0.025f, Swatch.Electric);
+            }
+            body.Block(new Vector3(0, 0.3f, -0.12f), new Vector3(0.16f, 0.06f, 0.18f), Swatch.FeltBlack);
+            glow.Blob(new Vector3(-0.04f, 0.85f, 0.1f), Vector3.one * 0.02f, 4, 2, Swatch.Electric);
+            glow.Blob(new Vector3(0.04f, 0.85f, 0.1f), Vector3.one * 0.02f, 4, 2, Swatch.Electric);
+            body.Pop();
         }
 
         static void Builder(Swatch team)

@@ -36,7 +36,7 @@ namespace AgeOfVillages.Sim
         {
             if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Defend || h.Focus == HeroFocus.Guard
                 || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal) return Targets.Home(s);
-            if (h.Mode == HeroMode.Rotate || h.Mode == HeroMode.Group)
+            if (h.Mode == HeroMode.Rotate || h.Mode == HeroMode.Group || h.Mode == HeroMode.Jungle)
             {
                 var t = TeamSystem.Of(s, h);
                 if (t != null) return HeroRoute.FallbackGoal(s, d, h.Owner, t.WalkTo);
@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
             if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
             var into = s.HeroAvoid;
             into.Clear();
+            // Carrying the Thunderbird's buff, a side's heroes fear no tower.
+            if (Camps.Buffed(s, player)) return into;
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
             int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -157,7 +159,7 @@ namespace AgeOfVillages.Sim
         static readonly HeroMode[] Options =
         {
             HeroMode.Recall, HeroMode.Retreat, HeroMode.Heal, HeroMode.Defend, HeroMode.Fight,
-            HeroMode.Rotate, HeroMode.Group, HeroMode.Lane,
+            HeroMode.Rotate, HeroMode.Group, HeroMode.Jungle, HeroMode.Lane,
         };
 
         static bool HasScores(GameDefs d)
@@ -199,7 +201,7 @@ namespace AgeOfVillages.Sim
         {
             var team = d.team;
             plan = new Plan { Lane = -1 };
-            int score = team.optionScores[(int)option];
+            int score = (int)option < team.optionScores.Count ? team.optionScores[(int)option] : -1;
             switch (option)
             {
                 case HeroMode.Recall:
@@ -218,7 +220,17 @@ namespace AgeOfVillages.Sim
                     return Lanes.Count(s.Map) > 1 && Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, h.Owner)) <= reach * reach ? score : -1;
                 }
                 case HeroMode.Fight:
-                    return hero.TargetEntityId != 0 ? score : -1;
+                    // A neutral monster is the jungle's business, not a fight.
+                    return hero.TargetEntityId != 0 && Camps.NeutralById(s, hero.TargetEntityId) == null ? score : -1;
+                case HeroMode.Jungle:
+                {
+                    if (team.optionScores.Count <= (int)HeroMode.Jungle) return -1;
+                    int camp = Camps.JungleCamp(s, d, h, hero, t);
+                    if (camp < 0) return -1;
+                    plan.Walk = true;
+                    plan.To = Camps.Centre(s, camp);
+                    return Camps.IsBoss(s, d, camp) ? d.lane.bossScore : score;
+                }
                 case HeroMode.Rotate:
                 {
                     int lane = RotateLane(s, d, h, hero, t, out int need);
@@ -251,6 +263,8 @@ namespace AgeOfVillages.Sim
                     int lane = h.Lane;
                     if (t.Roams && NearestMate(s, h, hero, out _) == null)
                         plan.Lane = lane = s.Map.Lanes.Length > 1 ? 1 : 0;
+                    // With the Thunderbird's buff the whole side pushes one lane together.
+                    if (Camps.Buffed(s, h.Owner)) { int push = Camps.PushLane(s, d, h.Owner); if (push >= 0) lane = push; }
                     plan.Walk = true;
                     plan.To = WalkTarget(s, d, h, hero, lane);
                     return score;
@@ -277,7 +291,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner != h.Owner && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
+                if (e.Owner != h.Owner && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
             }
             for (int i = 0; i < s.Buildings.Count; i++)
             {

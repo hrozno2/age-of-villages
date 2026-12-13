@@ -24,6 +24,8 @@ namespace AgeOfVillages.Sim
         readonly HashSet<int> present = new HashSet<int>();
         HeroMode[] mode;
         int[] level, abilityCooldown, dealtAtSnapshot, countdown;
+        // One column per HeroMode; sized from the enum so a new mode can never overrun it.
+        static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
         int highNoon, lastUnitId;
         bool ended;
@@ -35,7 +37,7 @@ namespace AgeOfVillages.Sim
             var s = session.Match.State;
             int heroes = s.Heroes.Length;
             mode = new HeroMode[heroes]; level = new int[heroes]; abilityCooldown = new int[heroes]; dealtAtSnapshot = new int[heroes];
-            modeTicks = new int[heroes, 9];
+            modeTicks = new int[heroes, ModeCount];
             countdown = new int[s.Players.Length];
             for (int i = 0; i < heroes; i++) { mode[i] = s.Heroes[i].Mode; level[i] = s.Heroes[i].Level; }
             for (int p = 0; p < countdown.Length; p++) countdown[p] = s.Players[p].WaveCountdown;
@@ -215,9 +217,9 @@ namespace AgeOfVillages.Sim
                 int dealt = i < s.Team.Heroes.Length ? s.Team.Heroes[i].Dealt : 0;
                 var share = new StringBuilder("{");
                 int total = 0;
-                for (int k = 0; k < 9; k++) total += modeTicks[i, k];
+                for (int k = 0; k < ModeCount; k++) total += modeTicks[i, k];
                 bool first = true;
-                for (int k = 0; k < 9; k++)
+                for (int k = 0; k < ModeCount; k++)
                 {
                     if (modeTicks[i, k] == 0) continue;
                     if (!first) share.Append(',');

@@ -75,6 +75,8 @@ namespace AgeOfVillages.View
         public static readonly Color TeamBlue = Hex(0x2E6FB7);
         public static readonly Color TeamBlueDark = Hex(0x214E83);
         public static readonly Color Electric = Hex(0x4FC3F7);
+        /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
+        public static readonly Color Wild = Hex(0xE8962A);
         /// <summary>
         /// The HDR colour the glow material is given so that, after the warm grade, ACES tonemapping and bloom, powered
         /// parts read on screen as <see cref="Electric"/> rather than washing out to white.
@@ -107,7 +109,7 @@ namespace AgeOfVillages.View
 
         public static Color Team(int owner)
         {
-            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : Canvas;
+            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : Canvas;
         }
 
         public static Color TeamDark(int owner)

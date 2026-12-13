@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim
     public static class TeamSystem
     {
         const int RosterSize = 5;
-        const int OptionCount = 9;
+        const int OptionCount = 10;
 
         /// <summary>The team stream's record of this hero, or null for a null hero or one outside the roster.</summary>
         public static TeamHero Of(MatchState s, HeroState h)
