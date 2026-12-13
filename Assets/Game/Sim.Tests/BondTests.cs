@@ -14,7 +14,10 @@ namespace AgeOfVillages.Sim.Tests
             defs.rules.waveIntervalTicks = 1000000;
             foreach (var u in defs.units) u.speed = 0;
             foreach (var h in defs.heroes) h.unit.speed = 0;
-            return TestWorld.NewMatch(defs, layout, team);
+            var m = TestWorld.NewMatch(defs, layout, team);
+            // These tests are about bonds, not abilities: every ability is held on a cooldown that outlasts them.
+            foreach (var t in m.State.Team.Heroes) t.AbilityCooldown = 1000000000;
+            return m;
         }
 
         static void RemoveHeroesOf(Match m, int owner)

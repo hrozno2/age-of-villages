@@ -62,6 +62,7 @@ namespace AgeOfVillages.Sim
             var u = s.Units[index];
             if (u.Hp <= 0) return;
             if (u.Cooldown > 0) u.Cooldown--;
+            if (u.StunTicks > 0) { u.TargetEntityId = 0; return; }
             var def = UnitStats.Of(s, d, u);
             long reach = (long)def.range + d.rules.aggroExtraRange;
             // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
@@ -185,7 +186,7 @@ namespace AgeOfVillages.Sim
         // town, it is marked for those towers for rules.towerAggroTicks ticks (HeroState.AggroTicks, counted down by
         // HeroSystem). The mark belongs to the hero who struck, not its team-mates, so every lane tower with it in
         // range prefers it while it lasts.
-        static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
+        internal static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
             {

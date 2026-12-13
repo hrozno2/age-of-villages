@@ -8,6 +8,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>One entry per hero, parallel to <see cref="MatchState.Heroes"/>; never null.</summary>
         public TeamHero[] Heroes = new TeamHero[0];
+        /// <summary>Scratch for <see cref="Abilities"/>, empty between ticks and left out of the checksum.</summary>
+        internal Abilities.Scratch Abilities;
     }
 
     /// <summary>
@@ -112,6 +114,23 @@ namespace AgeOfVillages.Sim
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
+            Abilities.CountDown(s);
+            TrackHits(s);
+            Abilities.Fire(s, d);
+        }
+
+        // A hit is a drop in hp since the last reading; it ends the hero's quiet. Task 4 builds on this reading.
+        static void TrackHits(MatchState s)
+        {
+            for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
+            {
+                var t = s.Team.Heroes[i];
+                var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                if (u == null) continue;
+                if (u.Hp < t.LastHp) t.QuietTicks = 0;
+                else if (t.QuietTicks < 1000000000) t.QuietTicks++;
+                t.LastHp = u.Hp;
+            }
         }
 
         /// <summary>

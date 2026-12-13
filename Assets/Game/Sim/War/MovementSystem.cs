@@ -46,6 +46,7 @@ namespace AgeOfVillages.Sim
         static void Move(MatchState s, GameDefs d, Unit u)
         {
             u.Blocker = 0;
+            if (u.StunTicks > 0) return;
             if (u.Hp <= 0) return;
             var def = UnitStats.Of(s, d, u);
 
