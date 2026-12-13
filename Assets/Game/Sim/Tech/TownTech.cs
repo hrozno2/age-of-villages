@@ -236,6 +236,7 @@ namespace AgeOfVillages.Sim
             if (def.id != r.building) return TechResult.WrongBuilding;
             if (Done(s, player, research)) return TechResult.AlreadyDone;
             if (Researching(s, player, research)) return TechResult.InProgressElsewhere;
+            if (r.stat == LaneTowerHp && !HasLaneTower(s, d, player)) return TechResult.NoLaneTowers;
             if (!string.IsNullOrEmpty(r.requires) && !Done(s, player, ResearchIndex(d, r.requires))) return TechResult.NeedsResearch;
             if (HallTier(s, player) < r.hallTier) return TechResult.NeedsTier;
             if (def.workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
@@ -243,6 +244,18 @@ namespace AgeOfVillages.Sim
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
             if (!Affords(s.Players[player], ResearchPrice(d, research))) return TechResult.CannotAfford;
             return TechResult.Ok;
+        }
+
+        /// <summary>Whether the player has a standing inner or outer lane tower (laneTier 1 or 2), the towers LaneTowerHp reinforces.</summary>
+        public static bool HasLaneTower(MatchState s, GameDefs d, int player)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                int tier = d.buildings[b.Def].laneTier;
+                if (b.Owner == player && b.Hp > 0 && (tier == 1 || tier == 2)) return true;
+            }
+            return false;
         }
 
         // Whether any building of the player runs this research.

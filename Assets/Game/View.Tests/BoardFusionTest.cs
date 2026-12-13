@@ -72,5 +72,39 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(3, Board.TokensPlaced(m.State, m.Defs, 0, deputy));
             LogAssert.NoUnexpectedReceived();
         }
+
+        // Integration pass: no Smithy, no Fuse button; a Smithy that cannot forge yet says why in visible text.
+        [UnityTest]
+        public IEnumerator FuseIsHiddenWithoutASmithyAndExplainsItselfWithOne()
+        {
+            yield return MatchScene.Load(); yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var board = Object.FindAnyObjectByType<BoardPanel>();
+            var m = runner.Match;
+            int deputy = DefIndex.Unit(m.Defs, "deputy");
+            m.State.Players[0].Wood = m.State.Players[0].Gold = 1000 * 1000; // direct test write: a full purse
+            yield return BuySectionTest.Build(runner, "sheriff", _ => { }, b => b.Complete);
+            var slots = m.State.Players[0].BoardSlots;
+            for (int i = 0; i < slots.Length; i++)
+                if (slots[i] != -1) runner.Enqueue(new SetBoardSlot { Player = 0, Slot = i, UnitDef = -1 });
+            yield return SimWait.Ticks(runner);
+            if (!board.Open) board.SetOpen(true);
+            for (int i = 0; i < 3; i++) { board.Pick(deputy, -1); board.DropOn(i); }
+            yield return SimWait.Ticks(runner);
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.IsTrue(root.Q<Button>("slot-fuse-0").ClassListContains("hidden"), "no Smithy, no Fuse");
+            Assert.IsTrue(root.Q<Label>("fuse-note").ClassListContains("hidden"));
+
+            int smithy = DefIndex.Building(m.Defs, "smithy");
+            runner.Enqueue(new PlaceBuilding { Player = 0, Def = smithy, Origin = MatchSceneSmokeTest.FindValidSpot(m, 0, smithy) });
+            yield return SimWait.Ticks(runner);
+            var fuse0 = root.Q<Button>("slot-fuse-0");
+            Assert.IsFalse(fuse0.ClassListContains("hidden"), "a Smithy site shows Fuse");
+            Assert.IsFalse(fuse0.enabledSelf);
+            var note = root.Q<Label>("fuse-note");
+            Assert.IsFalse(note.ClassListContains("hidden"));
+            StringAssert.StartsWith("Fuse: Needs", note.text);
+            LogAssert.NoUnexpectedReceived();
+        }
     }
 }

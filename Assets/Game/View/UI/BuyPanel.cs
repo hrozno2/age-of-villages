@@ -111,7 +111,12 @@ namespace AgeOfVillages.View
             if (def.id == Placement.TownHallId) AddItem(Kind.Tier, 0, "buy-tier");
             if (TownTech.Levels(d, b)) AddItem(Kind.Level, 0, "buy-level");
             TownTech.ResearchSoldBy(d, b.Def, scratch);
-            for (int i = 0; i < scratch.Count; i++) AddItem(Kind.Research, scratch[i], "buy-research-" + d.tech.research[scratch[i]].id);
+            for (int i = 0; i < scratch.Count; i++)
+            {
+                // Lane tower research on a map (or at a moment) with no lane towers to reinforce: no row.
+                if (d.tech.research[scratch[i]].stat == TownTech.LaneTowerHp && !TownTech.HasLaneTower(s, d, b.Owner)) continue;
+                AddItem(Kind.Research, scratch[i], "buy-research-" + d.tech.research[scratch[i]].id);
+            }
             TownTech.UpgradesOf(d, b.Def, scratch);
             for (int i = 0; i < scratch.Count; i++) AddItem(Kind.Upgrade, scratch[i], "buy-upgrade-" + d.buildings[scratch[i]].id);
         }
@@ -271,6 +276,7 @@ namespace AgeOfVillages.View
                 case TechResult.MaxTier: return "Top tier";
                 case TechResult.Unfinished: return "Not finished yet";
                 case TechResult.Forging: return "Another token is being forged";
+                case TechResult.NoLaneTowers: return "No lane towers to reinforce";
                 case TechResult.MaxStar: return "Already top star";
                 case TechResult.TooFew: return "Needs 3 matching tokens";
                 case TechResult.NeedsSmithy: return "Needs a staffed Smithy";

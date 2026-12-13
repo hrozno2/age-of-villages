@@ -423,6 +423,19 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(11, sparker.Damage, "9 x 125%");
         }
 
+        // Integration pass: on a map with no lane towers the research would do nothing, so it is refused.
+        [Test]
+        public void ReinforcedLaneTowersIsRefusedWithoutLaneTowers()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
+            TestWorld.NoHeroes(m);
+            TestWorld.Give(m, 0, 1000, 1000, 1000);
+            Tech(m, 0).HallTier = 2; // direct test write: Town
+            var hallId = m.State.Occupancy.BuildingAt(m.State.Map.TownHalls[0]);
+            Assert.IsFalse(TownTech.HasLaneTower(m.State, m.Defs, 0));
+            Assert.AreEqual(TechResult.NoLaneTowers, TownTech.CheckResearch(m.State, m.Defs, 0, hallId, R(m, "reinforcedtowers")));
+        }
+
         [Test]
         public void ReinforcedLaneTowers()
         {

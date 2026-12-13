@@ -41,7 +41,7 @@ namespace AgeOfVillages.View
         PlacementController placement;
         UIDocument document;
         VisualElement hud, panel, grid, tray, traitList, dragGhost;
-        Label hint, note, costUnits, costFood, costGold, ghostLetter;
+        Label hint, note, fuseNote, costUnits, costFood, costGold, ghostLetter;
 
         readonly List<VisualElement> slots = new List<VisualElement>();
         readonly List<VisualElement> slotTokens = new List<VisualElement>();
@@ -51,6 +51,8 @@ namespace AgeOfVillages.View
         readonly List<Button> slotFuse = new List<Button>();
         readonly List<VisualElement> slotForge = new List<VisualElement>();
         int[] shownFuse = new int[0];
+        string[] fuseReason = new string[0];
+        string shownFuseNote;
         readonly List<VisualElement> stacks = new List<VisualElement>();
         readonly List<Label> stackCounts = new List<Label>();
         readonly List<Label> traitCounts = new List<Label>();
@@ -120,6 +122,11 @@ namespace AgeOfVillages.View
             note.AddToClassList("hidden");
             panel.Add(note);
 
+            fuseNote = new Label { name = "fuse-note", pickingMode = PickingMode.Ignore };
+            fuseNote.AddToClassList("board__note");
+            fuseNote.AddToClassList("hidden");
+            panel.Add(fuseNote);
+
             panel.Add(Caption("RECRUITS"));
             tray = Row("board__tray");
             panel.Add(tray);
@@ -151,6 +158,7 @@ namespace AgeOfVillages.View
 
             int n = slots.Count;
             shownUnit = Filled(n, int.MinValue); shownState = Filled(n, -1); shownHp = Filled(n, -1); shownFuse = Filled(n, -1);
+            fuseReason = new string[n]; shownFuseNote = null;
             shownPlaced = Filled(d.units.Count, -1); shownOwned = Filled(d.units.Count, -1);
             shownTrait = Filled(d.traits.Count, -1);
             shownTick = shownInactive = shownCostKey = shownWaiting = -1;
@@ -702,6 +710,15 @@ namespace AgeOfVillages.View
                     + " · " + (w * d.units[unit].costFood) + " food, " + (w * d.units[unit].costGold) + " gold a wave";
                 shownUnit[i] = unit; shownState[i] = stateNow; shownHp[i] = hp;
             }
+            string why = "";
+            for (int i = 0; i < fuseReason.Length && why.Length == 0; i++)
+                if (!string.IsNullOrEmpty(fuseReason[i])) why = "Fuse: " + fuseReason[i];
+            if (why != shownFuseNote)
+            {
+                fuseNote.text = why;
+                fuseNote.EnableInClassList("hidden", why.Length == 0);
+                shownFuseNote = why;
+            }
             int waiting = 0;
             for (int u = 0; u < p.HeldBack.Length; u++) waiting += p.HeldBack[u];
             if (inactive != shownInactive || waiting != shownWaiting)
@@ -719,8 +736,8 @@ namespace AgeOfVillages.View
             }
         }
 
-        // The slot's Fuse button (shown with two matching tokens elsewhere; disabled with the reason as tooltip) and
-        // its forge bar.
+        // The slot's Fuse button (shown with two matching tokens elsewhere once the town has a Smithy; disabled, with
+        // the reason in the board's fuse note, when it cannot fuse now) and its forge bar.
         void RefreshFusion(MatchState s, GameDefs d, int i, int unit)
         {
             int player = runner.HumanPlayer;
@@ -728,7 +745,7 @@ namespace AgeOfVillages.View
             bool forging = Fusion.Forging(s, player, i);
             if (forging && tp != null)
                 slotForge[i].style.width = Length.Percent(tp.ForgeTotal > 0 ? 100f * tp.ForgeTicks / tp.ForgeTotal : 100f);
-            bool show = unit >= 0 && !forging && Board.Matches(s, player, i) >= 2;
+            bool show = unit >= 0 && !forging && Board.Matches(s, player, i) >= 2 && HasSmithy(s, d, player);
             var r = show ? Fusion.Check(s, d, player, i) : TechResult.Unknown;
             int key = show ? 1 + (int)r : 0;
             if (key == shownFuse[i]) return;
@@ -742,8 +759,20 @@ namespace AgeOfVillages.View
                 int star = Board.Star(s, player, i);
                 if (star < d.tech.fuseSmithyLevel.Count) need = d.tech.fuseSmithyLevel[star];
             }
-            b.tooltip = !show ? "" : r == TechResult.Ok ? "Fuse three into one stronger token"
-                : BuyPanel.Reason(r, s, d, player, 0, new TechPrice(), need);
+            string reason = !show || r == TechResult.Ok ? "" : BuyPanel.Reason(r, s, d, player, 0, new TechPrice(), need);
+            b.tooltip = !show ? "" : r == TechResult.Ok ? "Fuse three into one stronger token" : reason;
+            fuseReason[i] = reason;
+        }
+
+        // Whether the player owns a Smithy at all (built or being built).
+        static bool HasSmithy(MatchState s, GameDefs d, int player)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == player && d.buildings[b.Def].id == Fusion.SmithyId) return true;
+            }
+            return false;
         }
 
         void RefreshTraits(MatchState s, GameDefs d, PlayerState p)

@@ -308,37 +308,38 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, p.Gold, "nine times 6 gold");
         }
 
+        // Integration pass: a forge that loses its Smithy no longer sits paused with its slot locked; it is undone and
+        // the three tokens are back in their slots, nothing lost.
         [Test]
-        public void ForgePausesWithoutAStaffedSmithy()
+        public void ForgeIsUndoneWithoutAStaffedSmithy()
         {
             var m = ThreeDeputies(out var smithy, out _);
+            int dep = U(m, "deputy");
             Fuse(m, 0);
             TestWorld.Run(m, 9);
-            Assert.AreEqual(10, Tech(m).ForgeTicks);
+            Assert.AreEqual(0, Tech(m).ForgeSlot);
+            Assert.AreEqual(2, Star(m, 0));
 
             m.Enqueue(new SetWorkers { Player = 0, BuildingId = smithy.Id, Count = 0 });
-            m.Tick();
+            TestWorld.Run(m, 2);
             Assert.AreEqual(0, smithy.Workers);
-            int paused = Tech(m).ForgeTicks;
-            TestWorld.Run(m, 20);
-            Assert.AreEqual(paused, Tech(m).ForgeTicks, "an unstaffed Smithy does not forge");
+            Assert.AreEqual(-1, Tech(m).ForgeSlot, "an unstaffed Smithy cancels the forge");
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(dep, Slots(m)[i], "slot " + i + " has its token back");
+                Assert.AreEqual(1, Star(m, i));
+            }
+            Assert.AreEqual(3, Placed(m, "deputy"), "nothing lost");
 
             m.Enqueue(new AutoWorkers { Player = 0, BuildingId = smithy.Id });
             TestWorld.Run(m, 2);
-            Assert.Greater(smithy.Workers, 0);
-            Assert.Greater(Tech(m).ForgeTicks, paused, "staffed again, it resumes");
-
-            Destroy(m, smithy);
-            int lost = Tech(m).ForgeTicks;
-            TestWorld.Run(m, 20);
-            Assert.AreEqual(lost, Tech(m).ForgeTicks, "a destroyed Smithy does not forge");
-            Assert.AreEqual(0, Tech(m).ForgeSlot, "the forge pauses, it is not cancelled");
-            Assert.AreEqual(2, Star(m, 0));
-
-            var again = Place(m, "smithy");
+            Fuse(m, 0);
             TestWorld.Run(m, 2);
-            Assert.Greater(again.Workers, 0);
-            Assert.Greater(Tech(m).ForgeTicks, lost, "a new staffed Smithy resumes it");
+            Assert.AreEqual(0, Tech(m).ForgeSlot, "staffed again, it can fuse again");
+            Destroy(m, smithy);
+            TestWorld.Run(m, 2);
+            Assert.AreEqual(-1, Tech(m).ForgeSlot, "a destroyed Smithy cancels it too");
+            Assert.AreEqual(3, Placed(m, "deputy"));
         }
 
         [Test]

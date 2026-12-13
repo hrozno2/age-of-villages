@@ -2,8 +2,8 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// Star fusion (stream C): fuseCount tokens of one unit at one star forge into one token of the next star, in the
-    /// named slot, at a complete, staffed Smithy of at least fuseSmithyLevel. A player forges one token at a time; the
-    /// forge pauses while no such Smithy stands.
+    /// named slot, at a complete, staffed Smithy of at least fuseSmithyLevel. A player forges one token at a time; a
+    /// forge whose Smithy is lost (destroyed, unstaffed) is cancelled and the tokens go back as they were.
     /// </summary>
     public static class Fusion
     {
@@ -62,10 +62,12 @@ namespace AgeOfVillages.Sim
             var tp = s.Tech.Players[player];
             int unit = p.BoardSlots[slot], star = Board.Star(s, player, slot);
             int take = FuseCount(d) - 1;
+            tp.ForgeTaken = 0;
             for (int i = p.BoardSlots.Length - 1; i >= 0 && take > 0; i--)
             {
                 if (i == slot || p.BoardSlots[i] != unit || Board.Star(s, player, i) != star) continue;
                 Board.Set(s, player, i, -1, 1);
+                if (i < 31) tp.ForgeTaken |= 1 << i;
                 take--;
             }
             Board.Set(s, player, slot, unit, star + 1);
@@ -74,7 +76,10 @@ namespace AgeOfVillages.Sim
             tp.ForgeTotal = At(d.tech.fuseTicks, star);
         }
 
-        /// <summary>Advances each player's forge by one tick while a Smithy good enough for it stands, and ends those that are done.</summary>
+        /// <summary>
+        /// Advances each player's forge by one tick and ends those that are done. A forge with no Smithy good enough
+        /// for it is undone (Undo) rather than left paused, so the slot never sits locked with nothing to show why.
+        /// </summary>
         internal static void Step(MatchState s, GameDefs d)
         {
             var players = s.Tech.Players;
@@ -82,7 +87,7 @@ namespace AgeOfVillages.Sim
             {
                 var tp = players[player];
                 if (tp.ForgeSlot < 0) continue;
-                if (BestSmithy(s, d, player) < SmithyLevel(d, Board.Star(s, player, tp.ForgeSlot))) continue;
+                if (BestSmithy(s, d, player) < SmithyLevel(d, Board.Star(s, player, tp.ForgeSlot))) { Undo(s, d, player); continue; }
                 tp.ForgeTicks++;
                 if (tp.ForgeTicks >= tp.ForgeTotal) Cancel(s, player);
             }
@@ -95,6 +100,26 @@ namespace AgeOfVillages.Sim
             tp.ForgeSlot = -1;
             tp.ForgeTicks = 0;
             tp.ForgeTotal = 0;
+            tp.ForgeTaken = 0;
+        }
+
+        /// <summary>
+        /// Cancels the player's forge and undoes the fuse: the slot goes back down one star and each slot the fuse
+        /// emptied gets its token back if it is still empty (otherwise that token stays a spare in the tray).
+        /// </summary>
+        internal static void Undo(MatchState s, GameDefs d, int player)
+        {
+            var tp = s.Tech.Players[player];
+            int slot = tp.ForgeSlot;
+            var p = s.Players[player];
+            if (slot < 0 || slot >= p.BoardSlots.Length) { Cancel(s, player); return; }
+            int unit = p.BoardSlots[slot], star = Board.Star(s, player, slot) - 1;
+            int taken = tp.ForgeTaken;
+            Cancel(s, player);
+            if (unit < 0 || star < 1) return;
+            Board.Set(s, player, slot, unit, star);
+            for (int i = 0; i < p.BoardSlots.Length && i < 31; i++)
+                if ((taken & (1 << i)) != 0 && p.BoardSlots[i] == -1) Board.Set(s, player, i, unit, star);
         }
 
         // The highest level among the player's complete Smithies that are staffed (or take no workers); 0 for none.

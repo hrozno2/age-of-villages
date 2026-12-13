@@ -22,6 +22,8 @@ namespace AgeOfVillages.Sim
         public int[] Stars;
         /// <summary>The board slot whose token is being forged, or -1; ticks done and needed.</summary>
         public int ForgeSlot = -1, ForgeTicks, ForgeTotal;
+        /// <summary>Bit per board slot whose token the running forge took (so a cancelled forge can put them back).</summary>
+        public int ForgeTaken;
         /// <summary>Unit defs with the research done applied; derived from <see cref="Done"/>, so left out of the checksum.</summary>
         internal UnitDef[] Effective;
     }
@@ -44,7 +46,7 @@ namespace AgeOfVillages.Sim
     {
         Ok, Unknown, NotOwned, Unfinished, NoLevels, MaxLevel, NeedsTier, NeedsStaff, Busy, CannotAfford, AlreadyDone,
         NeedsResearch, InProgressElsewhere, WrongBuilding, NotATower, NotAnUpgrade, MaxTier, NoToken, MaxStar, TooFew,
-        NeedsSmithy, NeedsSmithyLevel, Forging,
+        NeedsSmithy, NeedsSmithyLevel, Forging, NoLaneTowers,
     }
 
     /// <summary>What a purchase costs, in whole units, and how many ticks of work it takes.</summary>
@@ -141,7 +143,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < p.Done.Length; i++) h.Add(p.Done[i]);
                 h.Add(p.Stars.Length);
                 for (int i = 0; i < p.Stars.Length; i++) h.Add(p.Stars[i]);
-                h.Add(p.ForgeSlot); h.Add(p.ForgeTicks); h.Add(p.ForgeTotal);
+                h.Add(p.ForgeSlot); h.Add(p.ForgeTicks); h.Add(p.ForgeTotal); h.Add(p.ForgeTaken);
             }
             h.Add(t.Buildings.Count);
             foreach (var e in t.Buildings)
