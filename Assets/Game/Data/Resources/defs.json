@@ -59,7 +59,27 @@
     "highNoonCreepDamageStepPercent": 25,
     "sundownTicks": 24000,
     "structureDamagePercent": 150,
-    "hallDamagePercent": 1000
+    "hallDamagePercent": 1000,
+    "campUnits": [
+      { "id": "coyote", "name": "Coyote", "hp": 140, "damage": 9, "range": 1000, "cooldownTicks": 10, "speed": 160, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      { "id": "grizzly", "name": "Grizzly", "hp": 360, "damage": 18, "range": 1100, "cooldownTicks": 12, "speed": 130, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      { "id": "thunderbird", "name": "The Thunderbird", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] }
+    ],
+    "campKinds": [
+      { "id": "small", "unit": "coyote", "count": 3, "xp": 60, "purse": 25, "firstSpawnTicks": 600, "respawnTicks": 900, "boss": false },
+      { "id": "large", "unit": "grizzly", "count": 2, "xp": 150, "purse": 60, "firstSpawnTicks": 600, "respawnTicks": 1200, "boss": false },
+      { "id": "thunderbird", "unit": "thunderbird", "count": 1, "xp": 250, "purse": 150, "firstSpawnTicks": 7800, "respawnTicks": 3600, "boss": true }
+    ],
+    "campLeash": 6000,
+    "campRewardRadius": 8,
+    "jungleHpPercent": 55,
+    "bossHpPercent": 70,
+    "bossCallRange": 50000,
+    "bossMinHeroes": 3,
+    "bossScore": 450,
+    "bossBuffTicks": 1800,
+    "bossBuffDamagePercent": 40,
+    "bossBuffStructurePercent": 100
   },
   "buildings": [
     {
@@ -718,7 +738,7 @@
     "towerLookAhead": 1500,
     "walkLookAhead": 3000,
     "followGap": 1500,
-    "optionScores": [100, 600, 900, 800, 0, 950, 850, 400, 300],
+    "optionScores": [100, 600, 900, 800, 0, 950, 850, 400, 300, 380],
     "rotateNeedScore": 10,
     "rotateScoreCap": 599,
     "diveHeroes": 1,

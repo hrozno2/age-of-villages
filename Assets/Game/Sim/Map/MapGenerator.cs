@@ -162,6 +162,12 @@ namespace AgeOfVillages.Sim
             // The first gold vein moves off the main street's dirt; the zone is otherwise the other layouts'.
             AuthorZone(tiles, n, new TilePos(19, 15));
             Mirror(tiles);
+            var camps = BadlandsCamps();
+            // Each camp stands in a grass clearing cut out of the wedge's forest (the boss on the arroyo's dirt).
+            foreach (var c in camps)
+                for (int y = c.Pos.Y - CampClearing; y <= c.Pos.Y + CampClearing; y++)
+                    for (int x = c.Pos.X - CampClearing; x <= c.Pos.X + CampClearing; x++)
+                        if (tiles[y * n + x] == Terrain.Forest) tiles[y * n + x] = Terrain.Grass;
 
             var towers = sites;
 
@@ -181,7 +187,28 @@ namespace AgeOfVillages.Sim
                     new LaneDef { Waypoints = (TilePos[])SouthTrail.Clone() },
                 },
                 Arroyo = new[] { new TilePos(8, 119), new TilePos(119, 8) },
+                Camps = camps,
             };
+        }
+
+        // Player 0's two wedges (beside the north trail, beside the south trail), each with two small camps and one
+        // large; player 1's are their point mirror. The Thunderbird stands in the arroyo between main street and the
+        // north trail, equally far from both halls.
+        const int CampClearing = 2;
+        static readonly TilePos[] SmallCamps = { new TilePos(24, 44), new TilePos(44, 70), new TilePos(44, 24), new TilePos(70, 44) };
+        static readonly TilePos[] LargeCamps = { new TilePos(30, 64), new TilePos(64, 30) };
+        static readonly TilePos ThunderbirdSite = new TilePos(52, 75);
+
+        static CampSite[] BadlandsCamps()
+        {
+            var list = new System.Collections.Generic.List<CampSite>();
+            for (int mirror = 0; mirror < 2; mirror++)
+            {
+                foreach (var p in SmallCamps) list.Add(new CampSite { Pos = mirror == 0 ? p : new TilePos(B - p.X, B - p.Y), Kind = "small" });
+                foreach (var p in LargeCamps) list.Add(new CampSite { Pos = mirror == 0 ? p : new TilePos(B - p.X, B - p.Y), Kind = "large" });
+            }
+            list.Add(new CampSite { Pos = ThunderbirdSite, Kind = "thunderbird" });
+            return list.ToArray();
         }
 
         static LaneTowerSite[] BadlandsTowerSites()

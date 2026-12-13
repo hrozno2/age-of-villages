@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Owner == player || u.Hp <= 0) continue;
+                if (u.Owner == player || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
                 long dist = Geo.DistSq(u.Pos, centre);
                 if (dist > best || (dist == best && bestId != 0 && u.Id > bestId)) continue;
                 best = dist; bestId = u.Id; at = u.Pos;

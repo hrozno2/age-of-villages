@@ -64,6 +64,7 @@ namespace AgeOfVillages.Sim
             if (u.Hp <= 0) return;
             if (u.Cooldown > 0) u.Cooldown--;
             if (u.StunTicks > 0) { u.TargetEntityId = 0; return; }
+            if (u.Owner == Camps.Neutral) { MonsterTurn(s, d, u, scratch); return; }
             var def = UnitStats.Of(s, d, u);
             long reach = (long)def.range + d.rules.aggroExtraRange;
             // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
@@ -92,11 +93,26 @@ namespace AgeOfVillages.Sim
             //
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
+            damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
+        }
+
+        // A neutral monster (see Camps): attacks the player unit its camp is angry with, never a building.
+        static void MonsterTurn(MatchState s, GameDefs d, Unit u, CombatScratch scratch)
+        {
+            int target = Camps.Target(s, d, u);
+            if (target < 0) { u.TargetEntityId = 0; return; }
+            var t = s.Units[target];
+            u.TargetEntityId = t.Id;
+            var def = UnitStats.Of(s, d, u);
+            if (u.Cooldown > 0 || Geo.DistSq(u.Pos, t.Pos) > (long)def.range * def.range) return;
+            u.Cooldown = u.CooldownTicks;
+            scratch.UnitDamage[target] += u.Damage;
+            if (def.splashRadius > 0) Splash(s, u.Owner, t.Pos, def.splashRadius, target, u.Damage, scratch);
         }
 
         // The hero's own targeting, from its HeroState; false while it retreats (no target, no attack). Defending means
@@ -132,10 +148,13 @@ namespace AgeOfVillages.Sim
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1, bestRange = 0;
             long bestDist = 0;
+            // Neutral monsters are fair game only for a hero in the jungle.
+            bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
                 if (e.Owner == u.Owner || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
+                if (e.Owner == Camps.Neutral && !jungle) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
@@ -244,7 +263,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == b.Owner || e.Hp <= 0) continue;
+                if (e.Owner == b.Owner || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
@@ -261,10 +280,13 @@ namespace AgeOfVillages.Sim
         static void Splash(MatchState s, int attacker, Vec2i at, int radius, int except, int damage, CombatScratch scratch)
         {
             long radiusSq = (long)radius * radius;
+            // Splash reaches neutral monsters only when it was one that was hit.
+            bool neutral = except >= 0 && s.Units[except].Owner == Camps.Neutral;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
                 if (i == except || e.Owner == attacker || e.Hp <= 0) continue;
+                if (e.Owner == Camps.Neutral && !neutral) continue;
                 if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += damage;
             }
         }

@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     public enum Resource : byte { None, Food, Wood, Gold }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
     public enum Winner : byte { None, Player0, Player1, Draw }
-    public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group }
+    public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group, Jungle }
     public enum HeroStance : byte { Bold, Steady, Careful }
     public enum HeroFocus : byte { Push, Hunt, Points, Guard }
 

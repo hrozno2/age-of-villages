@@ -49,6 +49,7 @@ namespace AgeOfVillages.Sim
             if (u.StunTicks > 0) return;
             if (u.Hp <= 0) return;
             var def = UnitStats.Of(s, d, u);
+            if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s), chase = true;
@@ -93,6 +94,18 @@ namespace AgeOfVillages.Sim
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
+        }
+
+        // A neutral monster closes on the unit its camp fights, straight on, and otherwise walks back to its home spot.
+        static void MoveMonster(MatchState s, GameDefs d, Unit u, UnitDef def)
+        {
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim))
+            {
+                if (Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) Chase(s, u, aim, def.speed, def.range);
+                return;
+            }
+            var home = Camps.Home(s, u);
+            if (home.X != u.Pos.X || home.Y != u.Pos.Y) Chase(s, u, home, def.speed, 0);
         }
 
         // Closes on a target straight on by min(speed, dist - range), so it stops at its range rather than on the aim

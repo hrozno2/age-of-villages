@@ -15,6 +15,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
+            if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
             int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;

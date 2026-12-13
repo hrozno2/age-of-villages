@@ -32,7 +32,7 @@ namespace AgeOfVillages.Sim
                     for (int i = 0; i < s.Units.Count; i++)
                     {
                         var u = s.Units[i];
-                        if (u.Hp <= 0) continue;
+                        if (u.Hp <= 0 || u.Owner == Camps.Neutral) continue;
                         long dist = Geo.DistSq(MovementSystem.NearestPoint(d, front, u.Pos), u.Pos);
                         if (dist > rangeSq) continue;
                         if (u.Owner == owner) { if (u.IsHero) need -= 3; continue; }
