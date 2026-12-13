@@ -130,6 +130,55 @@ namespace AgeOfVillages.Sim.Tests
                 }
         }
 
+        // A lane's first waypoint as seen from a player: the end of its polyline nearer that player's hall.
+        static TilePos FirstWaypoint(MapDef map, int lane, int player)
+        {
+            var w = map.Lanes[lane].Waypoints;
+            var hall = map.TownHalls[player];
+            TilePos a = w[0], b = w[w.Length - 1];
+            return Dist2(a, hall) <= Dist2(b, hall) ? a : b;
+        }
+
+        static long Dist2(TilePos a, TilePos b)
+        {
+            long dx = a.X - b.X, dy = a.Y - b.Y;
+            return dx * dx + dy * dy;
+        }
+
+        [Test]
+        public void EveryCreepSpawnsOnItsOwnLanesSideOfTheHall()
+        {
+            var m = Badlands();
+            var s = m.State;
+            int rows = m.Defs.rules.boardRows, cols = m.Defs.rules.boardCols;
+            for (int player = 0; player < 2; player++)
+            {
+                var first = FirstWaypoint(s.Map, 0, player);
+                var last = FirstWaypoint(s.Map, 2, player);
+                long vx = last.X - first.X, vy = last.Y - first.Y; // from lane 0's side toward lane 2's
+                for (int row = 0; row < rows; row++)
+                {
+                    long lane0Max = long.MinValue, lane2Min = long.MaxValue;
+                    long lane1Min = long.MaxValue, lane1Max = long.MinValue;
+                    for (int col = 0; col < cols; col++)
+                    {
+                        int slot = row * cols + col;
+                        int lane = Lanes.OfSlot(m.Defs, s.Map, slot);
+                        var t = WaveSystem.SpawnTile(s, m.Defs, player, slot);
+                        string what = "player " + player + " slot " + slot + " lane " + lane + " at " + t.X + "," + t.Y;
+                        long to0 = Dist2(t, first), to2 = Dist2(t, last);
+                        long along = t.X * vx + t.Y * vy;
+                        if (lane == 0) { Assert.Less(to0, to2, what + " nearer lane 0"); if (along > lane0Max) lane0Max = along; }
+                        else if (lane == 2) { Assert.Less(to2, to0, what + " nearer lane 2"); if (along < lane2Min) lane2Min = along; }
+                        else { if (along < lane1Min) lane1Min = along; if (along > lane1Max) lane1Max = along; }
+                    }
+                    string where = "player " + player + " row " + row;
+                    Assert.Less(lane0Max, lane1Min, where + ": main street spawns beyond the north trail's");
+                    Assert.Less(lane1Max, lane2Min, where + ": main street spawns short of the south trail's");
+                }
+            }
+        }
+
         [Test]
         public void LaneFieldMovesOnWhenItsTowerFalls()
         {

@@ -41,10 +41,28 @@ namespace AgeOfVillages.Sim
             int ax = fx > 0 ? origin.X + hall.width : fx < 0 ? origin.X - 1 : origin.X + hall.width / 2;
             int ay = fy > 0 ? origin.Y + hall.height : fy < 0 ? origin.Y - 1 : origin.Y + hall.height / 2;
             int sx = -fy, sy = fx; // sideways: the facing turned a quarter
+            // On a map with lanes, columns run from the first lane's side of the hall to the last lane's, so each
+            // creep starts on its own lane's side; maps without lanes keep the quarter turn as it is.
+            if (LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
+            {
+                var first = LaneStart(s.Map, 0, origin, hall);
+                var last = LaneStart(s.Map, s.Map.Lanes.Length - 1, origin, hall);
+                if ((long)sx * (last.X - first.X) + (long)sy * (last.Y - first.Y) < 0) { sx = -sx; sy = -sy; }
+            }
 
             int depth = d.rules.boardRows - 1 - Board.Row(d, slot);
             int offset = Board.Col(d, slot) - d.rules.boardCols / 2;
             return new TilePos(ax + fx * depth + sx * offset, ay + fy * depth + sy * offset);
+        }
+
+        // The end of a lane's waypoint line nearer this hall's centre (compared in half-tiles); the first on a tie.
+        static TilePos LaneStart(MapDef map, int lane, TilePos origin, BuildingDef hall)
+        {
+            var w = map.Lanes[lane].Waypoints;
+            long cx = origin.X * 2L + hall.width, cy = origin.Y * 2L + hall.height;
+            TilePos a = w[0], b = w[w.Length - 1];
+            long ax = a.X * 2L + 1 - cx, ay = a.Y * 2L + 1 - cy, bx = b.X * 2L + 1 - cx, by = b.Y * 2L + 1 - cy;
+            return ax * ax + ay * ay <= bx * bx + by * by ? a : b;
         }
 
         // -1, 0 or 1 along one axis; 0 when this axis is less than half the other, so facings snap to 8 directions.
