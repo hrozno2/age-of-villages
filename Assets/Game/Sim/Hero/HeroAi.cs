@@ -187,7 +187,11 @@ namespace AgeOfVillages.Sim
                 int score = Evaluate(s, d, h, hero, t, option, out var p);
                 if (score > bestScore) { best = option; bestScore = score; plan = p; }
             }
-            if (best == HeroMode.Recall && t.RecallTicks <= 0) t.RecallTicks = d.team.recallChannelTicks;
+            if (best == HeroMode.Recall && t.RecallTicks <= 0)
+            {
+                t.RecallTicks = d.team.recallChannelTicks;
+                ShopSystem.NoteRecall(s, h, !Withdrawing(d, h, hero));
+            }
             t.HasWalk = plan.Walk;
             t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
             t.FollowId = plan.Follow;
@@ -206,7 +210,8 @@ namespace AgeOfVillages.Sim
             {
                 case HeroMode.Recall:
                     if (t.RecallTicks > 0) return score;
-                    return Withdrawing(d, h, hero) && Safe(s, d, h, hero, t) && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
+                    return (Withdrawing(d, h, hero) || ShopSystem.WantsTrip(s, d, h)) && Safe(s, d, h, hero, t)
+                        && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Retreat:
                     return Withdrawing(d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Heal:
