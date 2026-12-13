@@ -28,8 +28,17 @@ its place. What it implies for what exists and what is planned (none of it start
   support buildings (Doc's Office, Training Yard, Stagecoach, Telegraph, Bank) are judged by what they do for a hero.
 - **Mana pools.** Hero mana ("grit") moves from "parked" to wanted: abilities cost it, and town buildings or map
   points refill it. Needs a design.
-- Open question for the owner: "the hero" in the singular. Is one hero the star the player builds around (a carry,
-  with the other four supporting), or does it mean all five equally?
+- Answered by the owner the same day: it is the team, not one star. "Each hero team should have a comp and the
+  town design should have to take its hero team into account."
+- **Team comps.** A side's five heroes form a composition with an identity (for example dive, siege, sustain,
+  pick-off), drawn or chosen before the match from a roster larger than five. Bonds already hint at this; a comp
+  should name what the team is good at, what it lacks, and when in the match it is strongest.
+- **The town answers the comp.** The right town differs by comp: which buildings to build first, what to research,
+  which creeps to field and fuse, which items to craft, where to put defence. The same build order should not be
+  best for every team. The game has to show the player their comp and what it wants (a short "your team wants…"
+  read-out), and the enemy's comp so the town can also be built against it.
+- Needs: more than five heroes, comp definitions in defs, building/research/creep/item tags that comps care about,
+  and the bot choosing its town by its comp. A design round of its own, before the support buildings.
 
 ## Next, in this order (already designed in the master design)
 0. DONE 2026-12-13 (prototype mode, not reviewed): Badlands camps, the Thunderbird boss and the Outlaw as a jungler.
