@@ -13,14 +13,23 @@ namespace AgeOfVillages.Sim.Tests
             return JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
         }
 
-        /// <summary>A new match with the shipped defs, on the three-lane map unless another layout is named.</summary>
-        public static Match NewMatch(int seed = 1, MapLayout layout = MapLayout.ThreeLanes)
+        /// <summary>
+        /// A new match with the shipped defs, on the three-lane map unless another layout is named, with teams of one
+        /// hero unless another team size is named.
+        /// </summary>
+        public static Match NewMatch(int seed = 1, MapLayout layout = MapLayout.ThreeLanes, int teamSize = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed }, LoadDefs());
+            return NewMatch(LoadDefs(), layout, teamSize, seed);
+        }
+
+        /// <summary>A new match with these defs on this layout, with teamSize heroes per player.</summary>
+        public static Match NewMatch(GameDefs defs, MapLayout layout, int teamSize, int seed = 1)
+        {
+            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize }, defs);
         }
 
         /// <summary>
-        /// Test-only: removes both heroes for good, for tests about units, waves or buildings that would otherwise meet
+        /// Test-only: removes every hero of both teams for good, for tests about units, waves or buildings that would otherwise meet
         /// a hero marching in from the other town. Each HeroState is left dead (no unit, Mode Dead) with a respawn
         /// wait far beyond any test's length, so HeroSystem never brings the hero back.
         /// </summary>

@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     {
         public static UnitDef Of(MatchState s, GameDefs d, Unit u)
         {
-            return u.IsHero ? d.heroes[s.Heroes[u.Owner].Def].unit : d.units[u.Def];
+            return u.IsHero ? d.heroes[Teams.Of(s, u).Def].unit : d.units[u.Def];
         }
     }
 }

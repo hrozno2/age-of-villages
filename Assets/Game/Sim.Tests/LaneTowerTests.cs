@@ -196,7 +196,7 @@ namespace AgeOfVillages.Sim.Tests
             d.rules.heroRegenFieldPercentPerMinute = 0; d.rules.heroRegenZonePercentPerMinute = 0;
         }
 
-        static Unit HeroUnitOf(Match m, int player) { return HeroSystem.HeroUnit(m.State, player); }
+        static Unit HeroUnitOf(Match m, int player) { return HeroSystem.HeroUnit(m.State, Teams.At(m.State, player, 0)); }
 
         static void Place(Unit u, int x, int y) { u.Pos = new Vec2i(x, y); }
 
@@ -289,7 +289,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void TowerFallingPaysTheEnemyHero80()
         {
             var m = NewMatchWith(NoPassive);
-            var h = m.State.Heroes[1];
+            var h = Teams.At(m.State, 1, 0);
             var far = HeroUnitOf(m, 1);
             Place(far, 90000, 10000); // nowhere near the tower
             int before = h.Purse, gold = m.State.Players[1].Gold;
@@ -301,7 +301,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void TowerPurseIsPaidToADeadHero()
         {
             var m = NewMatchWith(NoPassive);
-            var h = m.State.Heroes[1];
+            var h = Teams.At(m.State, 1, 0);
             HeroUnitOf(m, 1).Hp = 0;
             m.Tick();
             Assert.AreEqual(HeroMode.Dead, h.Mode);

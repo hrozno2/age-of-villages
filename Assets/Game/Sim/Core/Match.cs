@@ -76,13 +76,19 @@ namespace AgeOfVillages.Sim
                     MarketSystem.Trade(s, Defs, c.Player, t.MarketId, t.Give, t.Get);
                     break;
                 case SetHeroStance hs:
-                    if (hs.Stance > HeroStance.Careful) return;
-                    s.Heroes[c.Player].Stance = hs.Stance;
+                {
+                    var hero = Teams.At(s, c.Player, hs.Hero);
+                    if (hero == null || hs.Stance > HeroStance.Careful) return;
+                    hero.Stance = hs.Stance;
                     break;
+                }
                 case SetHeroFocus hf:
-                    if (hf.Focus > HeroFocus.Guard) return;
-                    s.Heroes[c.Player].Focus = hf.Focus;
+                {
+                    var hero = Teams.At(s, c.Player, hf.Hero);
+                    if (hero == null || hf.Focus > HeroFocus.Guard) return;
+                    hero.Focus = hf.Focus;
                     break;
+                }
                 case Resign _:
                     p.Resigned = true;
                     break;
@@ -158,14 +164,17 @@ namespace AgeOfVillages.Sim
         {
             var r = defs.rules;
             var map = setup.Map;
+            int teamSize = Teams.Clamp(setup.TeamSize);
+            var roster = new HeroState[PlayerCount * teamSize];
             var s = new MatchState
             {
+                TeamSize = teamSize,
                 Players = new PlayerState[PlayerCount],
                 Buildings = new List<Building>(),
                 Units = new List<Unit>(),
                 Points = new CapturePoint[map.Points.Length],
                 Builders = new Builder[PlayerCount],
-                Heroes = new HeroState[PlayerCount],
+                Heroes = roster,
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -242,34 +251,27 @@ namespace AgeOfVillages.Sim
                     Queue = new List<BuildOrder>(),
                 };
 
-            // Each town's hero stands on the builder's start tile; with no hero def there is none.
+            // Each town fields its team, slot by slot: the hero in slot i uses hero def i (wrapping round the defs)
+            // and lane i (wrapping round the lanes), and stands on a free tile beside the hall, slot 0 on the
+            // builder's start tile. With no hero def there are hero states but no hero units.
             bool heroes = defs.heroes != null && defs.heroes.Count > 0;
+            int lanes = Lanes.Count(map);
             for (int p = 0; p < PlayerCount; p++)
-            {
-                s.Heroes[p] = new HeroState
+                for (int slot = 0; slot < teamSize; slot++)
                 {
-                    Owner = p,
-                    Goal = Targets.EnemyTown(s),
-                    Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
-                };
-                if (!heroes) continue;
-                var def = defs.heroes[0].unit;
-                var hero = new Unit
-                {
-                    Id = s.NextEntityId++,
-                    Owner = p,
-                    Def = -1,
-                    Slot = -1,
-                    IsHero = true,
-                    Pos = s.Builders[p].Pos,
-                    Hp = def.hp,
-                    MaxHp = def.hp,
-                    Damage = def.damage,
-                    CooldownTicks = def.cooldownTicks > 1 ? def.cooldownTicks : 1,
-                };
-                s.Units.Add(hero);
-                s.Heroes[p].UnitId = hero.Id;
-            }
+                    int index = p * teamSize + slot;
+                    var h = roster[index] = new HeroState
+                    {
+                        Owner = p,
+                        Index = index,
+                        Slot = slot,
+                        Lane = slot % lanes,
+                        Def = heroes ? slot % defs.heroes.Count : 0,
+                        Goal = Targets.EnemyTown(s),
+                        Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
+                    };
+                    if (heroes) HeroSystem.Spawn(s, defs, h);
+                }
             return s;
         }
 
@@ -322,10 +324,11 @@ namespace AgeOfVillages.Sim
                 h.Add(p.WorkersSetByHand); h.Add(p.WorkersSeen);
             }
 
+            h.Add(s.TeamSize);
             h.Add(s.Heroes.Length);
             foreach (var e in s.Heroes)
             {
-                h.Add(e.Owner); h.Add(e.Def); h.Add(e.UnitId); h.Add(e.Level); h.Add(e.Xp);
+                h.Add(e.Owner); h.Add(e.Index); h.Add(e.Slot); h.Add(e.Lane); h.Add(e.Def); h.Add(e.UnitId); h.Add(e.Level); h.Add(e.Xp);
                 h.Add(e.Purse); h.Add(e.PurseRemainder); h.Add(e.RespawnTicks); h.Add(e.RegenRemainder);
                 h.Add(e.SaloonCooldown); h.Add(e.AggroTicks); h.Add(e.Goal);
                 h.Add((int)e.Mode); h.Add((int)e.Stance); h.Add((int)e.Focus);
@@ -347,7 +350,7 @@ namespace AgeOfVillages.Sim
                 h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
-                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero); h.Add(u.Lane);
+                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero); h.Add(u.HeroIndex); h.Add(u.Lane);
             }
 
             h.Add(s.Points.Length);

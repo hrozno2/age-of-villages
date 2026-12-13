@@ -32,7 +32,7 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreEqual(32, u.Damage);
                 Assert.AreEqual(8, u.CooldownTicks);
                 Assert.AreEqual(s.Builders[p].Pos, u.Pos, "on the builder's start tile centre");
-                var h = s.Heroes[p];
+                var h = Teams.At(s, p, 0);
                 Assert.AreEqual(u.Id, h.UnitId);
                 Assert.AreEqual(p, h.Owner);
                 Assert.AreEqual(1, h.Level);
@@ -70,19 +70,19 @@ namespace AgeOfVillages.Sim.Tests
         {
             var changes = new System.Collections.Generic.Dictionary<string, System.Action<Match>>
             {
-                { "Level", m => m.State.Heroes[1].Level++ },
-                { "Xp", m => m.State.Heroes[1].Xp++ },
-                { "Purse", m => m.State.Heroes[1].Purse++ },
-                { "PurseRemainder", m => m.State.Heroes[1].PurseRemainder++ },
-                { "RespawnTicks", m => m.State.Heroes[1].RespawnTicks++ },
-                { "RegenRemainder", m => m.State.Heroes[1].RegenRemainder++ },
-                { "SaloonCooldown", m => m.State.Heroes[1].SaloonCooldown++ },
-                { "Mode", m => m.State.Heroes[1].Mode = HeroMode.Fight },
-                { "Stance", m => m.State.Heroes[1].Stance = HeroStance.Bold },
-                { "Focus", m => m.State.Heroes[1].Focus = HeroFocus.Guard },
-                { "AggroTicks", m => m.State.Heroes[1].AggroTicks++ },
-                { "Goal", m => m.State.Heroes[1].Goal++ },
-                { "UnitId", m => m.State.Heroes[1].UnitId++ },
+                { "Level", m => Teams.At(m.State, 1, 0).Level++ },
+                { "Xp", m => Teams.At(m.State, 1, 0).Xp++ },
+                { "Purse", m => Teams.At(m.State, 1, 0).Purse++ },
+                { "PurseRemainder", m => Teams.At(m.State, 1, 0).PurseRemainder++ },
+                { "RespawnTicks", m => Teams.At(m.State, 1, 0).RespawnTicks++ },
+                { "RegenRemainder", m => Teams.At(m.State, 1, 0).RegenRemainder++ },
+                { "SaloonCooldown", m => Teams.At(m.State, 1, 0).SaloonCooldown++ },
+                { "Mode", m => Teams.At(m.State, 1, 0).Mode = HeroMode.Fight },
+                { "Stance", m => Teams.At(m.State, 1, 0).Stance = HeroStance.Bold },
+                { "Focus", m => Teams.At(m.State, 1, 0).Focus = HeroFocus.Guard },
+                { "AggroTicks", m => Teams.At(m.State, 1, 0).AggroTicks++ },
+                { "Goal", m => Teams.At(m.State, 1, 0).Goal++ },
+                { "UnitId", m => Teams.At(m.State, 1, 0).UnitId++ },
                 { "IsHero", m => HeroOf(m, 1).IsHero = false },
             };
             foreach (var kv in changes)
@@ -111,7 +111,7 @@ namespace AgeOfVillages.Sim.Tests
         public void EnemyCreepDyingNearbyGivesXpAndPurse()
         {
             var m = Quiet();
-            var h0 = m.State.Heroes[0];
+            var h0 = Teams.At(m.State, 0, 0);
             var at = HeroOf(m, 0).Pos;
             DyingDeputy(m, 1, at, 5);
             m.Tick();
@@ -142,17 +142,17 @@ namespace AgeOfVillages.Sim.Tests
             var s = m.State;
             var killer = HeroOf(m, 0);
             var victim = HeroOf(m, 1);
-            s.Heroes[1].Xp = 40; s.Heroes[1].Purse = 7000;
+            Teams.At(s, 1, 0).Xp = 40; Teams.At(s, 1, 0).Purse = 7000;
             victim.Pos = new Vec2i(killer.Pos.X + 3000, killer.Pos.Y);
             victim.Hp = 0;
             m.Tick();
-            Assert.AreEqual(150, s.Heroes[0].Xp);
-            Assert.AreEqual(120000 + 16, s.Heroes[0].Purse);
-            Assert.AreEqual(2, s.Heroes[0].Level);
-            Assert.AreEqual(HeroMode.Dead, s.Heroes[1].Mode);
-            Assert.AreEqual(0, s.Heroes[1].UnitId);
-            Assert.AreEqual(40, s.Heroes[1].Xp, "the dead hero keeps its xp");
-            Assert.AreEqual(7000 + 16, s.Heroes[1].Purse, "and its purse");
+            Assert.AreEqual(150, Teams.At(s, 0, 0).Xp);
+            Assert.AreEqual(120000 + 16, Teams.At(s, 0, 0).Purse);
+            Assert.AreEqual(2, Teams.At(s, 0, 0).Level);
+            Assert.AreEqual(HeroMode.Dead, Teams.At(s, 1, 0).Mode);
+            Assert.AreEqual(0, Teams.At(s, 1, 0).UnitId);
+            Assert.AreEqual(40, Teams.At(s, 1, 0).Xp, "the dead hero keeps its xp");
+            Assert.AreEqual(7000 + 16, Teams.At(s, 1, 0).Purse, "and its purse");
         }
 
         [Test]
@@ -163,8 +163,8 @@ namespace AgeOfVillages.Sim.Tests
             HeroOf(m, 1).Pos = HeroOf(m, 0).Pos;
             HeroOf(m, 0).Hp = 0; HeroOf(m, 1).Hp = 0;
             m.Tick();
-            Assert.AreEqual(0, s.Heroes[0].Xp);
-            Assert.AreEqual(0, s.Heroes[1].Xp);
+            Assert.AreEqual(0, Teams.At(s, 0, 0).Xp);
+            Assert.AreEqual(0, Teams.At(s, 1, 0).Xp);
         }
 
         [Test]
@@ -177,20 +177,20 @@ namespace AgeOfVillages.Sim.Tests
             var farm = TestWorld.CompleteBuilding(m, 1, "farm", tile.X, tile.Y);
             farm.Hp = 0;
             m.Tick();
-            Assert.AreEqual(60, s.Heroes[0].Xp);
-            Assert.AreEqual(0, s.Heroes[1].Xp);
+            Assert.AreEqual(60, Teams.At(s, 0, 0).Xp);
+            Assert.AreEqual(0, Teams.At(s, 1, 0).Xp);
 
             var far = TestWorld.CompleteBuilding(m, 1, "farm", tile.X + 12, tile.Y);
             far.Hp = 0;
             m.Tick();
-            Assert.AreEqual(60, s.Heroes[0].Xp, "a building outside 6 tiles gives nothing");
+            Assert.AreEqual(60, Teams.At(s, 0, 0).Xp, "a building outside 6 tiles gives nothing");
         }
 
         [Test]
         public void LevelsFollowTheCurve()
         {
             var m = Quiet();
-            var h = m.State.Heroes[0];
+            var h = Teams.At(m.State, 0, 0);
             var u = HeroOf(m, 0);
             u.Hp = 500;
             HeroRewards.AddXp(m.State, m.Defs, h, 99);
@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim.Tests
         public void EachLevelIsHealedOnceAndMaxHpNeverCompounds()
         {
             var m = Quiet();
-            var h = m.State.Heroes[0];
+            var h = Teams.At(m.State, 0, 0);
             var u = HeroOf(m, 0);
             u.Hp = 100;
             HeroRewards.AddXp(m.State, m.Defs, h, 450); // levels 2, 3, 4 in one award
@@ -239,7 +239,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Quiet();
             var s = m.State;
-            var h = s.Heroes[0];
+            var h = Teams.At(s, 0, 0);
             HeroRewards.AddXp(s, m.Defs, h, 250);
             Assert.AreEqual(3, h.Level);
             var oldUnit = HeroOf(m, 0);
@@ -262,9 +262,9 @@ namespace AgeOfVillages.Sim.Tests
             }
 
             TestWorld.Run(m, 219);
-            Assert.IsNull(HeroSystem.HeroUnit(s, 0), "still dead one tick early");
+            Assert.IsNull(HeroSystem.HeroUnit(s, Teams.At(s, 0, 0)), "still dead one tick early");
             m.Tick();
-            var back = HeroSystem.HeroUnit(s, 0);
+            var back = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
             Assert.IsNotNull(back);
             Assert.AreNotEqual(oldId, back.Id);
             Assert.AreEqual(back.Id, h.UnitId);
@@ -283,8 +283,8 @@ namespace AgeOfVillages.Sim.Tests
             var m = Quiet();
             HeroOf(m, 1).Hp = 0; // one hero dies at once and respawns after 140 ticks; the purse grows throughout
             TestWorld.Run(m, 600);
-            Assert.AreEqual(10000, m.State.Heroes[0].Purse);
-            Assert.AreEqual(10000, m.State.Heroes[1].Purse);
+            Assert.AreEqual(10000, Teams.At(m.State, 0, 0).Purse);
+            Assert.AreEqual(10000, Teams.At(m.State, 1, 0).Purse);
         }
 
         [Test]
@@ -303,7 +303,7 @@ namespace AgeOfVillages.Sim.Tests
 
             hero.Pos = Defence.HallCentre(s, m.Defs, 0);
             hero.Hp = 100;
-            s.Heroes[0].RegenRemainder = 0;
+            Teams.At(s, 0, 0).RegenRemainder = 0;
             TestWorld.Run(m, 600);
             Assert.That(hero.Hp, Is.InRange(100 + 540 - 1, 100 + 540 + 1));
 
@@ -339,7 +339,7 @@ namespace AgeOfVillages.Sim.Tests
             hero.Hp = 300;
             m.Tick();
             Assert.AreEqual(900, hero.Hp);
-            Assert.AreEqual(600, s.Heroes[0].SaloonCooldown);
+            Assert.AreEqual(600, Teams.At(s, 0, 0).SaloonCooldown);
 
             hero.Hp = 300;
             TestWorld.Run(m, 100);
@@ -395,7 +395,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = Quiet();
             HeroOf(m, 0).Hp = 0;
             m.Tick();
-            Assert.AreEqual(HeroMode.Dead, m.State.Heroes[0].Mode);
+            Assert.AreEqual(HeroMode.Dead, Teams.At(m.State, 0, 0).Mode);
             m.Enqueue(new Resign { Player = 0 });
             Assert.DoesNotThrow(() => TestWorld.Run(m, 10));
             Assert.AreEqual(Winner.Player1, m.State.Winner);

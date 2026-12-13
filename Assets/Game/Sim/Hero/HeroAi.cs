@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
     {
         public static void Decide(MatchState s, GameDefs d, HeroState h)
         {
-            var hero = HeroSystem.HeroUnit(s, h.Owner);
+            var hero = HeroSystem.HeroUnit(s, h);
             if (hero == null) return;
             h.Mode = ModeOf(s, d, h, hero);
             h.Goal = GoalFor(s, d, h);

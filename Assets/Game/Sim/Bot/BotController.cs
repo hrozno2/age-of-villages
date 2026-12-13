@@ -328,16 +328,20 @@ namespace AgeOfVillages.Sim
 
         // ---- Hero ----
 
-        // The hero pushes the lane and fights steady; it guards home while an enemy unit stands in the bot's zone.
-        // A command goes out only when the wanted setting differs from the current one.
+        // Every hero of the team pushes its lane and fights steady; all guard home while an enemy unit stands in the
+        // bot's zone. A command goes out only when the wanted setting differs from the hero's current one.
         void SetHero(MatchState s, GameDefs d, List<Command> output)
         {
-            if (s.Heroes == null || player >= s.Heroes.Length || s.Heroes[player] == null) return;
-            var hero = s.Heroes[player];
+            if (s.Heroes == null) return;
             Vec2i at;
             var focus = Defence.EnemyInZone(s, d, player, out at) ? HeroFocus.Guard : HeroFocus.Push;
-            if (focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Focus = focus });
-            if (hero.Stance != HeroStance.Steady) output.Add(new SetHeroStance { Player = player, Stance = HeroStance.Steady });
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var hero = Teams.At(s, player, slot);
+                if (hero == null) return;
+                if (focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = focus });
+                if (hero.Stance != HeroStance.Steady) output.Add(new SetHeroStance { Player = player, Hero = slot, Stance = HeroStance.Steady });
+            }
         }
 
         // ---- Target ----

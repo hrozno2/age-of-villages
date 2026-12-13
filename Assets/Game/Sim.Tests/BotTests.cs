@@ -156,6 +156,18 @@ namespace AgeOfVillages.Sim.Tests
         [Test, Ignore("one-lane bot vs idle player, orders 1 and 2, run past the 18000-tick bound (23535, 26059); one tuning pass of tower hp and damage tried and reverted; see STATUS")]
         public void BotBeatsAnIdlePlayerOnOneLaneSlowOrders() { BotBeatsIdle(MapLayout.OneLane, 1, 2); }
 
+        // The regression pin for heroes as teams: with the default setup (a team of one) the three-lane order 0 match
+        // against an idle player still ends on the tick measured before teams existed.
+        [Test] public void ATeamOfOneOnThreeLanesStillEndsAt9637()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
+            Assert.AreEqual(1, m.State.TeamSize, "the default setup fields a team of one");
+            var bot = new BotController(1, SeedPerOrder()[0]);
+            Play(m, null, bot, 18000);
+            Assert.AreEqual(Winner.Player1, m.State.Winner);
+            Assert.AreEqual(9637, m.State.Tick);
+        }
+
         static void BotBeatsIdle(MapLayout layout, params int[] orders)
         {
             var seeds = SeedPerOrder();
@@ -252,7 +264,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = TestWorld.NewMatch(1);
             var bot = new BotController(0, 1);
-            var hero = m.State.Heroes[0];
+            var hero = Teams.At(m.State, 0, 0);
 
             // Counts the hero commands one think returns, and enqueues them as the harness does.
             int Think(out HeroFocus? focus)

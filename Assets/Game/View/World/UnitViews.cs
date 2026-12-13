@@ -98,7 +98,8 @@ namespace AgeOfVillages.View
                     views.Add(u.Id, view);
                 }
                 view.Step(at);
-                if (view.Bars != null && u.Owner >= 0 && u.Owner < s.Heroes.Length) view.Bars.Refresh(s.Heroes[u.Owner].Level, u.Hp, u.MaxHp);
+                var hero = view.Bars != null ? Teams.Of(s, u) : null;
+                if (hero != null) view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;

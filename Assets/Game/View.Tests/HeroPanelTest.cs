@@ -66,7 +66,7 @@ namespace AgeOfVillages.View.Tests
 
             Click(careful); Click(hunt);
             yield return SimWait.Ticks(runner, 3);
-            var hero = runner.Match.State.Heroes[runner.HumanPlayer];
+            var hero = Teams.At(runner.Match.State, runner.HumanPlayer, 0);
             Assert.AreEqual(HeroStance.Careful, hero.Stance);
             Assert.AreEqual(HeroFocus.Hunt, hero.Focus);
             Assert.IsTrue(careful.ClassListContains("current"));
@@ -110,7 +110,7 @@ namespace AgeOfVillages.View.Tests
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             var cam = Camera.main;
             var s = runner.Match.State;
-            var hero = HeroSystem.HeroUnit(s, runner.HumanPlayer);
+            var hero = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, 0));
             Assert.IsNotNull(hero, "the human's hero is alive at the start");
             Assert.IsTrue(views.TryGet(hero.Id, out var view));
 
@@ -146,7 +146,7 @@ namespace AgeOfVillages.View.Tests
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var views = Object.FindAnyObjectByType<UnitViews>();
             var s = runner.Match.State;
-            var hero = HeroSystem.HeroUnit(s, runner.HumanPlayer);
+            var hero = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, 0));
             Assert.IsNotNull(hero);
             Assert.IsTrue(views.TryGet(hero.Id, out var view));
             Assert.IsNotNull(view.Bars, "the hero's view has bars");
@@ -173,14 +173,14 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(toast);
             Assert.IsTrue(toast.ClassListContains("hidden"), "no toast at the start");
             var s = runner.Match.State;
-            var state = s.Heroes[runner.HumanPlayer];
+            var state = Teams.At(s, runner.HumanPlayer, 0);
 
             state.Level = 2;
             yield return null; yield return null;
             Assert.IsFalse(toast.ClassListContains("hidden"));
             Assert.AreEqual("The Marshal reached level 2", toast.text);
 
-            HeroSystem.HeroUnit(s, runner.HumanPlayer).Hp = 0;
+            HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, 0)).Hp = 0;
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(toast.ClassListContains("hidden"));
             Assert.AreEqual("Your hero died", toast.text);

@@ -18,7 +18,11 @@ namespace AgeOfVillages.Sim
         public List<Unit> Units;
         public CapturePoint[] Points;
         public Builder[] Builders;
-        /// <summary>One per player, never null.</summary>
+        /// <summary>Heroes per player, 1..<see cref="Teams.MaxSize"/>.</summary>
+        public int TeamSize;
+        /// <summary>
+        /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
+        /// </summary>
         public HeroState[] Heroes;
         public Winner Winner;
         /// <summary>Next id handed to a building or unit. Ids start at 1; 0 means "none".</summary>
@@ -75,10 +79,16 @@ namespace AgeOfVillages.Sim
         public int WorkersSeen;
     }
 
-    /// <summary>A town's hero apart from its unit: level, xp, purse, respawn and what it is doing.</summary>
+    /// <summary>One hero of a town's team apart from its unit: level, xp, purse, respawn and what it is doing.</summary>
     public sealed class HeroState
     {
         public int Owner;
+        /// <summary>Position in <see cref="MatchState.Heroes"/>.</summary>
+        public int Index;
+        /// <summary>Position within the owner's team, 0..TeamSize-1.</summary>
+        public int Slot;
+        /// <summary>The lane the hero belongs to; its unit carries the same lane.</summary>
+        public int Lane;
         /// <summary>Index into the defs' heroes.</summary>
         public int Def;
         /// <summary>Entity id of the living hero unit, or 0 while dead.</summary>
@@ -142,7 +152,12 @@ namespace AgeOfVillages.Sim
         public int Blocker;
         /// <summary>True for a town's hero: Def and Slot are -1 and its stats come from <see cref="UnitStats"/>.</summary>
         public bool IsHero;
-        /// <summary>The lane the unit belongs to (see <see cref="Lanes.OfSlot"/>); 0 on maps without lanes and for heroes.</summary>
+        /// <summary>For a hero unit, the index of its state in <see cref="MatchState.Heroes"/>; -1 for every other unit.</summary>
+        public int HeroIndex = -1;
+        /// <summary>
+        /// The lane the unit belongs to (see <see cref="Lanes.OfSlot"/>); 0 on maps without lanes. A hero's is its
+        /// HeroState's lane.
+        /// </summary>
         public int Lane;
     }
 

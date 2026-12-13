@@ -97,7 +97,7 @@ namespace AgeOfVillages.Sim
         static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def,
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
-            var h = s.Heroes[u.Owner];
+            var h = Teams.Of(s, u);
             if (h.Mode == HeroMode.Retreat) return false;
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
@@ -177,7 +177,8 @@ namespace AgeOfVillages.Sim
 
         // A hero hit the enemy hero: while it stands within range of a standing, complete lane tower of the victim's
         // town, it is marked for those towers for rules.towerAggroTicks ticks (HeroState.AggroTicks, counted down by
-        // HeroSystem). The mark belongs to the hero, so every lane tower with it in range prefers it while it lasts.
+        // HeroSystem). The mark belongs to the hero who struck, not its team-mates, so every lane tower with it in
+        // range prefers it while it lasts.
         static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -188,7 +189,7 @@ namespace AgeOfVillages.Sim
                 if (def.towerDamage <= 0 || def.laneTier <= 0) continue;
                 long rangeSq = (long)def.towerRange * def.towerRange;
                 if (Geo.DistSq(MovementSystem.NearestPoint(d, b, attacker.Pos), attacker.Pos) > rangeSq) continue;
-                s.Heroes[attacker.Owner].AggroTicks = d.rules.towerAggroTicks;
+                Teams.Of(s, attacker).AggroTicks = d.rules.towerAggroTicks;
                 return;
             }
         }
@@ -234,7 +235,7 @@ namespace AgeOfVillages.Sim
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0.
-                int t = !lane ? 0 : e.IsHero ? (s.Heroes[e.Owner].AggroTicks > 0 ? 0 : 2) : 1;
+                int t = !lane ? 0 : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 ? 0 : 2) : 1;
                 if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
                 target = i; bestDist = dist; tier = t;
             }

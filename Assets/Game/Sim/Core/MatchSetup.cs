@@ -5,5 +5,7 @@ namespace AgeOfVillages.Sim
     {
         public MapDef Map;
         public int Seed;
+        /// <summary>Heroes per player; below 1 is treated as 1, above <see cref="Teams.MaxSize"/> as that.</summary>
+        public int TeamSize = 1;
     }
 }

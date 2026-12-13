@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim.Tests
         static void NoEnemyHero(Match m)
         {
             m.State.Units.RemoveAll(u => u.IsHero && u.Owner == 1);
-            var h = m.State.Heroes[1];
+            var h = Teams.At(m.State, 1, 0);
             h.UnitId = 0; h.Mode = HeroMode.Dead; h.RespawnTicks = 1000000000;
         }
 
@@ -52,7 +52,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = Calm();
             NoEnemyHero(m);
             var s = m.State;
-            var h = s.Heroes[0];
+            var h = Teams.At(s, 0, 0);
             var hero = HeroOf(m, 0);
 
             h.Stance = HeroStance.Bold; SetHp(hero, 30);
@@ -104,14 +104,14 @@ namespace AgeOfVillages.Sim.Tests
             var hall = Defence.HallCentre(s, m.Defs, 0);
             long before = Geo.DistSq(hero.Pos, hall);
             m.Tick();
-            Assert.AreEqual(HeroMode.Retreat, s.Heroes[0].Mode);
+            Assert.AreEqual(HeroMode.Retreat, Teams.At(s, 0, 0).Mode);
             Assert.Less(Geo.DistSq(hero.Pos, hall), before, "it walks home at once instead of standing at its target");
             for (int t = 0; t < 49; t++)
             {
                 Assert.AreEqual(0, hero.TargetEntityId, "a retreating hero has no target");
                 before = Geo.DistSq(hero.Pos, hall);
                 m.Tick();
-                Assert.AreEqual(HeroMode.Retreat, s.Heroes[0].Mode);
+                Assert.AreEqual(HeroMode.Retreat, Teams.At(s, 0, 0).Mode);
                 Assert.Less(Geo.DistSq(hero.Pos, hall), before, "and keeps walking toward its hall");
             }
             Assert.AreEqual(creepHp, creep.Hp, "it dealt no damage while retreating");
@@ -126,7 +126,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = Calm();
                 NoEnemyHero(m);
                 var hero = HeroOf(m, 0);
-                m.State.Heroes[0].Stance = stance;
+                Teams.At(m.State, 0, 0).Stance = stance;
                 hero.Pos = Centre;
                 var creep = Dummy(m, 1, new Vec2i(Centre.X - 5500, Centre.Y));
                 long start = Geo.DistSq(hero.Pos, creep.Pos);
@@ -161,7 +161,7 @@ namespace AgeOfVillages.Sim.Tests
                     var m = Calm(MapLayout.ThreeLanes, frozenHeroes: true);
                     NoEnemyHero(m);
                     var hero = HeroOf(m, 0);
-                    m.State.Heroes[0].Stance = stance;
+                    Teams.At(m.State, 0, 0).Stance = stance;
                     hero.Pos = Centre;
                     var tower = TestWorld.CompleteBuilding(m, 1, "watchtower", 53, 48);
                     var creep = Dummy(m, 1, new Vec2i(Centre.X + 3000, Centre.Y));
@@ -188,7 +188,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = Calm(MapLayout.ThreeLanes, frozenHeroes: true);
                 var hero = HeroOf(m, 0);
                 var enemy = HeroOf(m, 1);
-                m.State.Heroes[0].Focus = focus;
+                Teams.At(m.State, 0, 0).Focus = focus;
                 hero.Pos = Centre;
                 enemy.Pos = new Vec2i(Centre.X + 7000, Centre.Y);
                 var creep = Dummy(m, 1, new Vec2i(Centre.X - 3000, Centre.Y));
@@ -204,7 +204,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Calm();
             var s = m.State;
-            var h = s.Heroes[0];
+            var h = Teams.At(s, 0, 0);
 
             h.Focus = HeroFocus.Push;
             HeroAi.Decide(s, m.Defs, h);
@@ -240,7 +240,7 @@ namespace AgeOfVillages.Sim.Tests
             var map = MapGenerator.Create(MapLayout.OneLane, 1);
             map.Points = new TilePos[0];
             var bare = new Match(new MatchSetup { Map = map, Seed = 1 }, TestWorld.LoadDefs());
-            var hb = bare.State.Heroes[0];
+            var hb = Teams.At(bare.State, 0, 0);
             hb.Focus = HeroFocus.Points;
             HeroAi.Decide(bare.State, bare.Defs, hb);
             Assert.AreEqual(Targets.EnemyTown(bare.State), hb.Goal);
@@ -253,7 +253,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = Calm(MapLayout.ThreeLanes, frozenHeroes: true);
             NoEnemyHero(m);
             var s = m.State;
-            var h = s.Heroes[0];
+            var h = Teams.At(s, 0, 0);
             var hero = HeroOf(m, 0);
             Assert.AreEqual(HeroFocus.Push, h.Focus);
             Assert.IsTrue(Defence.InZone(s, m.Defs, 0, hero.Pos));
@@ -330,7 +330,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var u in s.Units)
                     if (u.Owner == 1) { hp[u.Id] = u.Hp; if (BeyondCentre(u.Pos)) beyond.Add(u.Id); }
                 m.Tick();
-                var hero = HeroSystem.HeroUnit(s, 0);
+                var hero = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
                 if (hero != null && BeyondCentre(hero.Pos)) past = true;
                 foreach (int id in beyond)
                 {

@@ -111,25 +111,26 @@ namespace AgeOfVillages.View
             return b;
         }
 
-        /// <summary>Sends the human's hero this stance.</summary>
+        /// <summary>Sends the human's hero in slot 0 this stance.</summary>
         public void SetStance(HeroStance stance)
         {
             if (runner == null || runner.Match == null || (placement != null && placement.InputBlocked)) return;
-            runner.Enqueue(new SetHeroStance { Player = runner.HumanPlayer, Stance = stance });
+            runner.Enqueue(new SetHeroStance { Player = runner.HumanPlayer, Hero = 0, Stance = stance });
         }
 
-        /// <summary>Sends the human's hero this focus.</summary>
+        /// <summary>Sends the human's hero in slot 0 this focus.</summary>
         public void SetFocus(HeroFocus focus)
         {
             if (runner == null || runner.Match == null || (placement != null && placement.InputBlocked)) return;
-            runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Focus = focus });
+            runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Hero = 0, Focus = focus });
         }
 
         /// <summary>Moves the camera so the hero is in the middle of the view (does nothing while it is dead).</summary>
         public void JumpToHero()
         {
             if (runner == null || runner.Match == null) return;
-            var hero = HeroSystem.HeroUnit(runner.Match.State, runner.HumanPlayer);
+            var s = runner.Match.State;
+            var hero = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, 0));
             if (hero == null) return;
             if (rtsCamera == null) rtsCamera = FindAnyObjectByType<RtsCamera>();
             if (rtsCamera != null) rtsCamera.LookAt(WorldSpace.FromMilli(hero.Pos), rtsCamera.Height);
@@ -140,14 +141,14 @@ namespace AgeOfVillages.View
             if (root == null) Bind();
             if (root == null || runner.Match == null) return;
             var s = runner.Match.State;
-            int player = runner.HumanPlayer;
-            if (player < 0 || player >= s.Heroes.Length) return;
+            // The panel shows the human's hero in slot 0; stream B adds the roster strip for the rest of the team.
+            var h = Teams.At(s, runner.HumanPlayer, 0);
+            if (h == null) return;
             ReadHotkey();
 
-            var h = s.Heroes[player];
             var heroes = runner.Match.Defs.heroes;
             if (heroes == null || h.Def < 0 || h.Def >= heroes.Count) { if (panel != null) panel.style.display = DisplayStyle.None; return; }
-            var unit = HeroSystem.HeroUnit(s, player);
+            var unit = HeroSystem.HeroUnit(s, h);
             bool alive = unit != null;
             if (alive) lastMaxHp = unit.MaxHp;
             int hp = alive ? unit.Hp : 0;

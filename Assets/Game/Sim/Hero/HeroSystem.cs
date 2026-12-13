@@ -1,10 +1,10 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// The heroes' upkeep, once a tick before movement. For each player, in this order: the respawn countdown and
-    /// respawn; the passive purse (also while dead); the Saloon cooldown and heal; regeneration; then the hero's mode
-    /// and goal for this tick (<see cref="HeroAi"/>). Rewards and the death itself are handled where units die, see
-    /// <see cref="HeroRewards"/>.
+    /// The heroes' upkeep, once a tick before movement. For every hero of both teams, in s.Heroes order, each on its
+    /// own: the respawn countdown and respawn; the passive purse (also while dead); the Saloon cooldown and heal;
+    /// regeneration; then the hero's mode and goal for this tick (<see cref="HeroAi"/>). Rewards and the death itself
+    /// are handled where units die, see <see cref="HeroRewards"/>.
     /// </summary>
     public static class HeroSystem
     {
@@ -13,13 +13,12 @@ namespace AgeOfVillages.Sim
         public static void Step(MatchState s, GameDefs d)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
-            for (int p = 0; p < s.Heroes.Length; p++)
+            foreach (var h in s.Heroes)
             {
-                var h = s.Heroes[p];
                 if (h.AggroTicks > 0) h.AggroTicks--;
                 CountDownAndRespawn(s, d, h);
                 PassivePurse(d, h);
-                var hero = HeroUnit(s, p);
+                var hero = HeroUnit(s, h);
                 if (hero == null) continue;
                 Saloon(s, d, h, hero);
                 Regenerate(s, d, h, hero);
@@ -33,11 +32,11 @@ namespace AgeOfVillages.Sim
             return d.rules.heroRespawnBaseTicks + d.rules.heroRespawnPerLevelTicks * level;
         }
 
-        /// <summary>The player's living hero unit, or null while it is dead (or has no hp left).</summary>
-        public static Unit HeroUnit(MatchState s, int player)
+        /// <summary>The hero's living unit, or null while it is dead (or has no hp left), and for a null hero.</summary>
+        public static Unit HeroUnit(MatchState s, HeroState h)
         {
-            if (player < 0 || player >= s.Heroes.Length) return null;
-            int id = s.Heroes[player].UnitId;
+            if (h == null) return null;
+            int id = h.UnitId;
             if (id == 0) return null;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -56,16 +55,21 @@ namespace AgeOfVillages.Sim
             u.Damage = (int)((long)def.damage * (100 + d.rules.heroDamagePerLevelPercent * up) / 100);
         }
 
-        // A dead hero's wait runs down; at 0 it stands on the free tile beside the hall, at full hp of its level.
-        // Units on that tile do not stop it.
+        // A dead hero's wait runs down; at 0 it comes back (see Spawn).
         static void CountDownAndRespawn(MatchState s, GameDefs d, HeroState h)
         {
             if (h.Mode != HeroMode.Dead || h.RespawnTicks <= 0) return;
             if (--h.RespawnTicks > 0) return;
+            Spawn(s, d, h);
+        }
 
+        /// <summary>
+        /// Puts a new unit for the hero on the field, at the start of the match and on respawn: on its spawn tile
+        /// (see <see cref="SpawnTile"/>), at full hp of its level, in its lane, in Lane mode.
+        /// </summary>
+        internal static void Spawn(MatchState s, GameDefs d, HeroState h)
+        {
             var def = d.heroes[h.Def].unit;
-            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
-            var tile = Match.BuilderStart(s, s.Map.TownHalls[h.Owner], hall);
             var hero = new Unit
             {
                 Id = s.NextEntityId++,
@@ -73,7 +77,9 @@ namespace AgeOfVillages.Sim
                 Def = -1,
                 Slot = -1,
                 IsHero = true,
-                Pos = Geo.TileCenter(tile),
+                HeroIndex = h.Index,
+                Lane = h.Lane,
+                Pos = Geo.TileCenter(SpawnTile(s, d, h.Owner)),
                 CooldownTicks = def.cooldownTicks > 1 ? def.cooldownTicks : 1,
             };
             ApplyLevel(d, h, hero);
@@ -82,6 +88,46 @@ namespace AgeOfVillages.Sim
             h.UnitId = hero.Id;
             h.Mode = HeroMode.Lane;
             h.RegenRemainder = 0;
+        }
+
+        /// <summary>
+        /// Where a hero of the owner's team appears: the free tile in the ring around the hall closest to the map
+        /// centre, first in scan order on ties (the builder's start tile, <see cref="Match.BuilderStart"/>). In a team
+        /// of one, units on that tile do not stop it, as before teams; in a larger team a tile any living unit stands
+        /// on is passed over, so team-mates never share a tile, and only when every ring tile is taken does the hero
+        /// fall back to the builder's start tile.
+        /// </summary>
+        internal static TilePos SpawnTile(MatchState s, GameDefs d, int owner)
+        {
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            var origin = s.Map.TownHalls[owner];
+            var start = Match.BuilderStart(s, origin, hall);
+            if (s.TeamSize <= 1 || !UnitOn(s, start)) return start;
+            var map = s.Map;
+            long cx = map.Width, cy = map.Height; // centre, in half-tiles
+            var best = start;
+            long bestDist = long.MaxValue;
+            for (int y = origin.Y - 1; y <= origin.Y + hall.height; y++)
+                for (int x = origin.X - 1; x <= origin.X + hall.width; x++)
+                {
+                    var t = new TilePos(x, y);
+                    if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0 || UnitOn(s, t)) continue;
+                    long dx = x * 2 + 1 - cx, dy = y * 2 + 1 - cy;
+                    long dist = dx * dx + dy * dy;
+                    if (dist < bestDist) { bestDist = dist; best = t; }
+                }
+            return best;
+        }
+
+        // Whether a living unit stands on the tile.
+        static bool UnitOn(MatchState s, TilePos t)
+        {
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp > 0 && u.Pos.X / Geo.Tile == t.X && u.Pos.Y / Geo.Tile == t.Y) return true;
+            }
+            return false;
         }
 
         // heroPursePerMinute whole gold a minute, in milli-gold, carried so none is lost to rounding.

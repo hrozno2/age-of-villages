@@ -15,23 +15,22 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
-            if (dead.Owner < 0 || dead.Owner >= s.Heroes.Length || d.heroes == null || d.heroes.Count == 0) return;
+            if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
             int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;
             int purse = dead.IsHero ? r.heroPurseHero : r.heroPurseCreep;
-            for (int p = 0; p < s.Heroes.Length; p++)
+            foreach (var h in s.Heroes)
             {
-                if (p == dead.Owner) continue;
-                var hero = HeroSystem.HeroUnit(s, p);
+                if (h.Owner == dead.Owner) continue;
+                var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
-                var h = s.Heroes[p];
                 h.Purse += purse * 1000;
                 AddXp(s, d, h, xp);
             }
 
             if (!dead.IsHero) return;
-            var own = s.Heroes[dead.Owner];
-            if (own.UnitId != dead.Id) return;
+            var own = Teams.Of(s, dead);
+            if (own == null || own.UnitId != dead.Id) return;
             own.Mode = HeroMode.Dead;
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
@@ -41,26 +40,30 @@ namespace AgeOfVillages.Sim
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
-            for (int p = 0; p < s.Heroes.Length; p++)
+            foreach (var h in s.Heroes)
             {
-                if (p == b.Owner) continue;
-                var hero = HeroSystem.HeroUnit(s, p);
+                if (h.Owner == b.Owner) continue;
+                var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null) continue;
                 if (!Near(d, hero.Pos, MovementSystem.NearestPoint(d, b, hero.Pos))) continue;
-                AddXp(s, d, s.Heroes[p], d.rules.heroXpBuilding);
+                AddXp(s, d, h, d.rules.heroXpBuilding);
             }
         }
 
         /// <summary>
-        /// A lane tower of `owner` fell: the other town's hero gets heroPurseTower gold in its purse, wherever it
-        /// stands and even while dead.
+        /// A lane tower of `owner` fell: every hero of the other town's team gets heroPurseTower gold in its purse,
+        /// wherever it stands and even while dead.
         /// </summary>
         public static void TowerFell(MatchState s, GameDefs d, int owner)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
             int p = 1 - owner;
-            if (p < 0 || p >= s.Heroes.Length) return;
-            s.Heroes[p].Purse += d.rules.heroPurseTower * 1000;
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = Teams.At(s, p, slot);
+                if (h == null) return;
+                h.Purse += d.rules.heroPurseTower * 1000;
+            }
         }
 
         /// <summary>
@@ -74,7 +77,7 @@ namespace AgeOfVillages.Sim
             h.Xp += xp;
             var table = d.rules.heroLevelXp;
             int max = table == null ? 1 : table.Count;
-            var unit = HeroSystem.HeroUnit(s, h.Owner);
+            var unit = HeroSystem.HeroUnit(s, h);
             while (h.Level < max && h.Xp >= table[h.Level])
             {
                 h.Level++;

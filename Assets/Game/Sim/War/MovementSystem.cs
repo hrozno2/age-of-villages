@@ -54,7 +54,7 @@ namespace AgeOfVillages.Sim
             if (u.IsHero)
             {
                 // A hero walks to its own goal and defends only in Defend mode; retreating, it passes its target by.
-                var h = s.Heroes[u.Owner];
+                var h = Teams.Of(s, u);
                 targetId = h.Goal;
                 defending = h.Mode == HeroMode.Defend;
                 chase = h.Mode != HeroMode.Retreat;

@@ -52,15 +52,23 @@ namespace AgeOfVillages.Sim
         public Resource Give, Get;
     }
 
-    /// <summary>Sets how boldly the player's hero fights: when it retreats, whether it chases and fights under towers.</summary>
+    /// <summary>
+    /// Sets how boldly one of the player's heroes fights: when it retreats, whether it chases and fights under towers.
+    /// Hero is the slot within the player's team; a slot the team does not have is ignored.
+    /// </summary>
     public sealed class SetHeroStance : Command
     {
+        public int Hero;
         public HeroStance Stance;
     }
 
-    /// <summary>Sets what the player's hero goes for: pushing the lane, hunting the enemy hero, taking points or guarding home.</summary>
+    /// <summary>
+    /// Sets what one of the player's heroes goes for: pushing the lane, hunting the enemy hero, taking points or
+    /// guarding home. Hero is the slot within the player's team; a slot the team does not have is ignored.
+    /// </summary>
     public sealed class SetHeroFocus : Command
     {
+        public int Hero;
         public HeroFocus Focus;
     }
 
