@@ -149,10 +149,39 @@ static class Program
             }
         }
 
+        Economy(ev);
+
         Console.WriteLine();
         int fell0 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 0), fell1 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 1);
         Console.WriteLine("== Towers lost: p0 " + fell0 + ", p1 " + fell1 + ". Waves sent: p0 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 0) +
             ", p1 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 1) + ". Abilities fired: " + ev.Count(e => S(e, "e") == "ability") + ".");
+    }
+
+    // Gathering (Badlands): per minute what each side hauled in, loads and haulers hit, then camps and Depots.
+    static void Economy(List<JsonElement> ev)
+    {
+        var gather = ev.Where(e => S(e, "e") == "gather").ToList();
+        if (gather.Count == 0) return;
+        Console.WriteLine();
+        Console.WriteLine("== Economy (gathering: hauled in so far food wood gold | loads in, dropped | haulers, out of work)");
+        foreach (var g in gather)
+            Console.WriteLine("  " + Clock(I(g, "t")).PadLeft(6) + " p" + I(g, "p") + ": " +
+                $"{I(g, "food"),6} {I(g, "wood"),6} {I(g, "gold"),6} | {I(g, "loads"),5} {I(g, "dropped"),4} | {I(g, "haulers"),3} {I(g, "down"),3}");
+        for (int p = 0; p < 2; p++)
+        {
+            int built = ev.Count(e => S(e, "e") == "camp_built" && I(e, "p") == p);
+            int lost = ev.Count(e => S(e, "e") == "camp_destroyed" && I(e, "p") == p);
+            int depots = ev.Count(e => S(e, "e") == "depot_built" && I(e, "p") == p);
+            int depotsLost = ev.Count(e => S(e, "e") == "depot_destroyed" && I(e, "p") == p);
+            int raids = ev.Where(e => S(e, "e") == "raid" && I(e, "p") == p).Sum(e => I(e, "hit"));
+            Console.WriteLine($"  p{p}: camps built {built}, lost {lost}; depots built {depots}, lost {depotsLost}; haulers hit {raids}");
+        }
+        foreach (var e in ev)
+        {
+            string k = S(e, "e");
+            if (k != "camp_built" && k != "camp_destroyed" && k != "depot_built" && k != "depot_destroyed") continue;
+            Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  p" + I(e, "p") + " " + k.Replace('_', ' ') + " " + S(e, "def"));
+        }
     }
 
     static string Describe(string cmd)

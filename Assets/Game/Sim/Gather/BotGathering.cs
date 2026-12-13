@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>The bot builder's gathering on a map with resource points (gathering round). Reads the state only.</summary>
+    public static class BotGathering
+    {
+        // On a map with resource points, before the build order: a camp for any resource it has none of; then a
+        // Depot by a camp whose nearest drop-off is further than gather.botDepotTiles; then another camp once
+        // gather.botFreeWorkers people stand idle with no camp place for them. The resource is food while food is
+        // short, else whichever of wood and gold comes in slower; the point is the nearest free one not in the enemy
+        // base, from the hall. True when it placed something, or is saving up for a first camp (the build order waits).
+        public static bool Think(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
+        {
+            if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
+            var r = d.gather;
+            var p = s.Players[player];
+            var count = new int[4];
+            int room = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var kind = Gathering.CampResource(d, b.Def);
+                if (b.Owner != player || kind == Resource.None) continue;
+                count[(int)kind]++;
+                room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
+            }
+            for (int k = 1; k <= 3; k++)
+                if (count[k] == 0)
+                {
+                    int def = CampDef(d, (Resource)k);
+                    if (def < 0) continue;
+                    if (!Affords(p, d.buildings[def])) return true;
+                    if (Claim(s, d, player, def, (Resource)k, output)) return true;
+                }
+
+            if (Depot(s, d, player, output)) return true;
+
+            if (EconomySystem.FreeWorkers(s, d, player) - room < r.botFreeWorkers) return false;
+            int house = DefIndex.Building(d, BotBuildOrders.House);
+            int mouths = house >= 0 ? d.buildings[house].housing : 0;
+            long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
+            var first = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted ? Resource.Food
+                : EconomySystem.OutputPerMinute(s, d, player, "Wood") <= EconomySystem.OutputPerMinute(s, d, player, "Gold") ? Resource.Wood
+                : Resource.Gold;
+            for (int k = 0; k < 3; k++)
+            {
+                var kind = (Resource)(((int)first - 1 + k) % 3 + 1);
+                int def = CampDef(d, kind);
+                if (def < 0 || !Affords(p, d.buildings[def])) continue;
+                if (Claim(s, d, player, def, kind, output)) return true;
+            }
+            return false;
+        }
+
+        static bool Affords(PlayerState p, BuildingDef b)
+        {
+            return p.Wood >= b.costWood * 1000 && p.Gold >= b.costGold * 1000;
+        }
+
+        static int CampDef(GameDefs d, Resource kind)
+        {
+            for (int i = 0; i < d.buildings.Count; i++) if (Gathering.CampResource(d, i) == kind) return i;
+            return -1;
+        }
+
+        // A camp on the nearest free point of this kind it may claim, at the first valid spot nearest the point.
+        static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
+        {
+            var points = s.Map.ResourcePoints;
+            var hall = Defence.HallCentre(s, d, player);
+            int best = -1;
+            long bestDist = 0;
+            for (int i = 0; i < points.Length; i++)
+            {
+                if (points[i].Kind != kind || Gathering.InEnemyBase(s, d, player, i) || Gathering.ClaimedBy(s, d, i) != null) continue;
+                if (EnemyNear(s, d, player, points[i].Pos)) continue;
+                long dist = Geo.DistSq(hall, Geo.TileCenter(points[i].Pos));
+                if (best >= 0 && dist >= bestDist) continue;
+                best = i; bestDist = dist;
+            }
+            return best >= 0 && PlaceInClaim(s, d, player, def, points[best], output);
+        }
+
+        // A Depot in the claim area of the first own complete camp whose nearest drop-off is too far, if affordable.
+        static bool Depot(MatchState s, GameDefs d, int player, List<Command> output)
+        {
+            int depot = DefIndex.Building(d, d.gather.depot);
+            if (depot < 0 || !Affords(s.Players[player], d.buildings[depot])) return false;
+            long far = (long)d.gather.botDepotTiles * Geo.Tile;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || !b.Complete || !Gathering.IsCamp(d, b.Def)) continue;
+                var at = Gathering.Centre(d, b);
+                var drop = Gathering.Dropoff(s, d, player, at);
+                if (drop == null || Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) <= far * far) continue;
+                int point = Gathering.PointOf(s, d, b);
+                if (point < 0 || DepotNear(s, d, player, s.Map.ResourcePoints[point]) || EnemyNear(s, d, player, s.Map.ResourcePoints[point].Pos)) continue;
+                if (PlaceInClaim(s, d, player, depot, s.Map.ResourcePoints[point], output)) return true;
+            }
+            return false;
+        }
+
+        // Whether an enemy unit or hero (not a monster) stands within gather.botSafeTiles of the point: the bot
+        // does not build into a fight, nor rebuild a camp under the raiders that just burnt it.
+        static bool EnemyNear(MatchState s, GameDefs d, int player, TilePos at)
+        {
+            long r = (long)d.gather.botSafeTiles * Geo.Tile;
+            var c = Geo.TileCenter(at);
+            foreach (var u in s.Units)
+                if (u.Owner == 1 - player && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
+            return false;
+        }
+
+        // Whether one of the bot's Depots (or a Depot site) stands in the point's claim area.
+        static bool DepotNear(MatchState s, GameDefs d, int player, ResourcePoint point)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || !Gathering.IsDepot(d, b.Def)) continue;
+                var def = d.buildings[b.Def];
+                if (Gathering.InClaim(d, point, b.Origin, def.width, def.height)) return true;
+            }
+            return false;
+        }
+
+        // The valid spot in the claim area nearest its centre (ties to the lower row, then column).
+        static bool PlaceInClaim(MatchState s, GameDefs d, int player, int def, ResourcePoint point, List<Command> output)
+        {
+            var b = d.buildings[def];
+            int r = d.gather.claimRadius;
+            bool found = false;
+            TilePos best = default(TilePos);
+            long bestDist = 0;
+            for (int y = point.Pos.Y - r; y <= point.Pos.Y + r - b.height + 1; y++)
+                for (int x = point.Pos.X - r; x <= point.Pos.X + r - b.width + 1; x++)
+                {
+                    var at = new TilePos(x, y);
+                    long dx = x * 2L + b.width - (point.Pos.X * 2L + 1), dy = y * 2L + b.height - (point.Pos.Y * 2L + 1);
+                    long dist = dx * dx + dy * dy;
+                    if (found && dist >= bestDist) continue;
+                    if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
+                    found = true; best = at; bestDist = dist;
+                }
+            if (!found) return false;
+            output.Add(new PlaceBuilding { Player = player, Def = def, Origin = best });
+            return true;
+        }
+    }
+}

@@ -171,6 +171,7 @@ namespace AgeOfVillages.View
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
+                new GatherHud(), // gathering round
             };
         }
 
@@ -499,6 +500,11 @@ namespace AgeOfVillages.View
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
                 case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
+                // Gathering round
+                case PlacementResult.NeedsPoint: return "Build it on a resource point";
+                case PlacementResult.PointTaken: return "That point is already claimed";
+                case PlacementResult.EnemyBase: return "Inside the enemy's base";
+                case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
                 default: return "Can't build that";
             }
         }

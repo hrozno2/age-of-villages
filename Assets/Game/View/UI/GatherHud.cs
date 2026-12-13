@@ -1,0 +1,122 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The gathering round's screen parts, on a map with resource points: the <see cref="GatherView"/> on the match
+    /// runner (points and haulers in the world), a minimap layer with every point (a dot in its resource's colour,
+    /// bigger the richer, ringed in the claimer's colour) and every hauler (a speck), and on the info card of a
+    /// selected camp a line with its haulers at work and out of work, its trip time and its income per minute (a
+    /// Depot's line says what it is for).
+    /// </summary>
+    public sealed class GatherHud : IHudPart
+    {
+        MatchRunner runner;
+        HudController hud;
+        VisualElement layer;
+        Label info;
+        int shownTick = int.MinValue;
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.runner = runner;
+            if (runner.GetComponent<GatherView>() == null) runner.gameObject.AddComponent<GatherView>();
+            hud = Object.FindAnyObjectByType<HudController>();
+            layer = null;
+            if (hud != null && hud.Minimap != null && hud.Minimap.Map != null)
+            {
+                layer = new VisualElement { name = "minimap-gather", pickingMode = PickingMode.Ignore };
+                layer.AddToClassList("minimap__layer");
+                layer.generateVisualContent += Draw;
+                hud.Minimap.Map.Insert(Mathf.Min(1, hud.Minimap.Map.childCount), layer);
+            }
+            if (info != null) info.RemoveFromHierarchy();
+            info = new Label { name = "info-gather", pickingMode = PickingMode.Ignore };
+            info.AddToClassList("info-card__detail");
+            info.AddToClassList("hidden");
+            var card = root.Q("info-card");
+            var after = root.Q("info-output-detail");
+            if (card != null)
+            {
+                int at = after != null ? card.IndexOf(after) : -1;
+                if (at >= 0) card.Insert(at + 1, info); else card.Add(info);
+            }
+            shownTick = int.MinValue;
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || !Gathering.Active(m.State, m.Defs)) { if (info != null) info.AddToClassList("hidden"); return; }
+            if (m.State.Tick == shownTick) return;
+            shownTick = m.State.Tick;
+            if (layer != null) layer.MarkDirtyRepaint();
+            if (info != null) FillInfo(m);
+        }
+
+        void FillInfo(Match m)
+        {
+            var placement = hud != null ? hud.Placement : null;
+            int id = placement != null ? placement.SelectedBuildingId : 0;
+            Building b = null;
+            if (id != 0) foreach (var x in m.State.Buildings) if (x.Id == id) { b = x; break; }
+            bool show = b != null && Gathering.IsGatherBuilding(m.Defs, b.Def);
+            info.EnableInClassList("hidden", !show);
+            if (!show) return;
+            info.text = Text(m.State, m.Defs, b);
+        }
+
+        /// <summary>The info card line for a camp or Depot.</summary>
+        public static string Text(MatchState s, GameDefs d, Building b)
+        {
+            if (Gathering.IsDepot(d, b.Def)) return "Drop-off: haulers of nearby camps hand their loads in here.";
+            var kind = Gathering.CampResource(d, b.Def);
+            int point = Gathering.PointOf(s, d, b);
+            string rich = point >= 0 ? "richness " + Gathering.Richness(d, s.Map.ResourcePoints[point]) + "%" : "no point";
+            if (!b.Complete) return kind.ToString() + " camp, " + rich + ".";
+            Gathering.Haulers(s, b.Id, out int count, out int down);
+            int trip = Gathering.TripTicks(s, d, b);
+            long perMin = Gathering.PerMinute(s, d, b) / 1000;
+            string line = "Haulers " + (count - down) + " at work" + (down > 0 ? ", " + down + " out of work" : "")
+                + "\nTrip " + (trip > 0 ? (trip / 10) + " s" : "no drop-off") + "  •  " + perMin + " " + kind.ToString().ToLowerInvariant() + "/min"
+                + "\n" + rich + ", load " + Gathering.Load(s, d, b) / 1000;
+            return line;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || hud == null || hud.Minimap == null) return;
+            var s = m.State;
+            var list = s.Map.ResourcePoints;
+            if (list == null) return;
+            var p = ctx.painter2D;
+            float size = hud.Minimap.Map.contentRect.width;
+            if (float.IsNaN(size) || size <= 0f) return;
+            for (int i = 0; i < list.Length; i++)
+            {
+                var at = hud.Minimap.ToMinimap(WorldSpace.TileCenter(list[i].Pos));
+                var camp = Gathering.ClaimedBy(s, m.Defs, i);
+                p.fillColor = Swatches.ColorOf(GatherView.ResourceSwatch(list[i].Kind));
+                p.strokeColor = camp != null ? Palette.Team(camp.Owner) : new Color(0.1f, 0.07f, 0.04f, 0.9f);
+                p.lineWidth = camp != null ? 2f : 1f;
+                p.BeginPath();
+                p.Arc(at, 2.2f + list[i].Tier * 0.8f, 0f, 360f);
+                p.Fill();
+                p.Stroke();
+            }
+            foreach (var h in s.Gather.Haulers)
+            {
+                var at = hud.Minimap.ToMinimap(WorldSpace.FromMilli(h.Pos));
+                p.fillColor = h.State == HaulerState.Down ? new Color(0.3f, 0.3f, 0.3f) : Palette.Team(h.Owner);
+                p.BeginPath();
+                p.MoveTo(at + new Vector2(-1f, -1f)); p.LineTo(at + new Vector2(1f, -1f));
+                p.LineTo(at + new Vector2(1f, 1f)); p.LineTo(at + new Vector2(-1f, 1f));
+                p.ClosePath();
+                p.Fill();
+            }
+        }
+    }
+}

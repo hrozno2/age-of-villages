@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -28,9 +28,11 @@ namespace AgeOfVillages.Sim
 
             // An unknown player has no zone.
             if (player < 0 || player >= s.Players.Length) return PlacementResult.OutOfZone;
+            var gather = Gathering.CheckSite(s, d, player, def, origin);
+            if (gather != PlacementResult.Ok) return gather;
             var zone = Zone.Of(s, d, player);
             var site = new Rect(origin, b);
-            for (int y = site.Y; y < site.Y + site.H; y++)
+            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def); y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (!zone.Contains(x, y)) return PlacementResult.OutOfZone;
 

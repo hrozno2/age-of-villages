@@ -91,7 +91,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
-            Build(s, d, output);
+            if (!Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);
             Retarget(s, d, output);
@@ -290,6 +290,15 @@ namespace AgeOfVillages.Sim
                     && Modifiers.Gap(y, b.height, g.Origin.Y, gd.height) <= gd.powerRadius) return true;
             }
             return false;
+        }
+
+        // ---- Gathering (Badlands) ----
+
+        // Camps on resource points and Depots, ahead of the build order (see BotGathering); true when it placed one or
+        // is saving up for a first camp, and the build order waits.
+        bool Gather(MatchState s, GameDefs d, List<Command> output)
+        {
+            return BotGathering.Think(s, d, player, FoodMarginPercent, output);
         }
 
         // ---- Market ----

@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        /// <summary>The gathering round's numbers (resource points, camps, haulers, Depot); a missing block turns gathering off.</summary>
+        public GatherRules gather;
     }
 
     [Serializable]

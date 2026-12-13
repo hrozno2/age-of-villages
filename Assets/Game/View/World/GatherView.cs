@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Gathering on the map (gathering round): each resource point is a ring on the ground the size of its claim
+    /// area, in the colour of its resource (crop green food, pine wood, gold), with one stake per richness tier; and
+    /// every hauler is a small figure in its team's colour walking between its camp and drop-off, a sack on its back
+    /// while it carries a load, lying down while it is out of work. Added to the match runner by
+    /// <see cref="GatherHud"/>.
+    /// </summary>
+    public sealed class GatherView : MonoBehaviour
+    {
+        MatchRunner runner;
+        GameObject points;
+        Mesh pointMesh;
+        readonly Mesh[] figure = new Mesh[2];
+        Mesh sackMesh;
+        readonly Dictionary<int, Transform> haulers = new Dictionary<int, Transform>();
+        readonly List<int> stale = new List<int>();
+        readonly HashSet<int> seen = new HashSet<int>();
+        object shownMap;
+
+        void Awake() { runner = GetComponent<MatchRunner>(); }
+
+        void LateUpdate()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            if (!ReferenceEquals(shownMap, m.State.Map)) Rebuild(m);
+            if (m.State.Map.ResourcePoints == null) return;
+            SyncHaulers(m);
+        }
+
+        void OnDestroy()
+        {
+            Clear();
+            for (int i = 0; i < figure.Length; i++) if (figure[i] != null) Destroy(figure[i]);
+            if (sackMesh != null) Destroy(sackMesh);
+        }
+
+        void Clear()
+        {
+            if (points != null) Destroy(points);
+            if (pointMesh != null) Destroy(pointMesh);
+            points = null; pointMesh = null;
+            foreach (var kv in haulers) if (kv.Value != null) Destroy(kv.Value.gameObject);
+            haulers.Clear();
+        }
+
+        public static Swatch ResourceSwatch(Resource kind)
+        {
+            return kind == Resource.Food ? Swatch.Crop : kind == Resource.Wood ? Swatch.PineLight : Swatch.GoldFleck;
+        }
+
+        void Rebuild(Match m)
+        {
+            Clear();
+            shownMap = m.State.Map;
+            var list = m.State.Map.ResourcePoints;
+            if (list == null || m.Defs.gather == null) return;
+            var kit = new MeshKit();
+            float r = m.Defs.gather.claimRadius + 0.5f;
+            foreach (var p in list)
+            {
+                var c = WorldSpace.TileCenter(p.Pos) + Vector3.up * 0.04f;
+                var sw = ResourceSwatch(p.Kind);
+                kit.Ring(c, r - 0.12f, r, 28, sw);
+                for (int t = 0; t <= p.Tier; t++)
+                {
+                    float a = Mathf.PI * (0.25f + 0.22f * t);
+                    var at = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                    kit.Cylinder(at, 0.09f, 0.07f, 0.55f, 5, Swatch.Brass, sw);
+                }
+            }
+            pointMesh = kit.ToMesh("Resource points");
+            points = new GameObject("Resource points");
+            points.transform.SetParent(transform, false);
+            points.AddComponent<MeshFilter>().sharedMesh = pointMesh;
+            points.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+        }
+
+        Mesh Figure(int owner)
+        {
+            if (figure[owner] != null) return figure[owner];
+            var kit = new MeshKit();
+            kit.Block(Vector3.zero, new Vector3(0.12f, 0.22f, 0.1f), Swatch.Denim);
+            kit.Block(new Vector3(0, 0.22f, 0), new Vector3(0.2f, 0.22f, 0.13f), Swatches.Team(owner));
+            kit.Blob(new Vector3(0, 0.52f, 0), new Vector3(0.08f, 0.08f, 0.08f), 6, 3, Swatch.Skin);
+            kit.Cylinder(new Vector3(0, 0.58f, 0), 0.13f, 0.12f, 0.03f, 8, Swatch.Felt, Swatch.Felt);
+            figure[owner] = kit.ToMesh("Hauler " + owner);
+            return figure[owner];
+        }
+
+        Mesh Sack()
+        {
+            if (sackMesh != null) return sackMesh;
+            var kit = new MeshKit();
+            kit.Blob(new Vector3(0, 0.36f, -0.12f), new Vector3(0.11f, 0.13f, 0.08f), 6, 3, Swatch.Canvas);
+            sackMesh = kit.ToMesh("Hauler sack");
+            return sackMesh;
+        }
+
+        void SyncHaulers(Match m)
+        {
+            var g = m.State.Gather;
+            seen.Clear();
+            float step = Time.deltaTime * (m.Defs.gather.haulerSpeed / (float)Geo.Tile) * 10f * 1.5f;
+            foreach (var h in g.Haulers)
+            {
+                seen.Add(h.Id);
+                if (!haulers.TryGetValue(h.Id, out var t) || t == null)
+                {
+                    t = MakeHauler(h.Owner);
+                    t.position = WorldSpace.FromMilli(h.Pos);
+                    haulers[h.Id] = t;
+                }
+                var target = WorldSpace.FromMilli(h.Pos);
+                var dir = target - t.position;
+                if (dir.sqrMagnitude > 4f) t.position = target;
+                else t.position = Vector3.MoveTowards(t.position, target, Mathf.Max(step, dir.magnitude * 0.2f));
+                bool down = h.State == HaulerState.Down;
+                if (!down && dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
+                var body = t.GetChild(0);
+                body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity;
+                body.localPosition = down ? new Vector3(0f, 0.08f, 0f) : Vector3.zero;
+                body.GetChild(0).gameObject.SetActive(h.Carry > 0);
+            }
+            stale.Clear();
+            foreach (var kv in haulers) if (!seen.Contains(kv.Key)) stale.Add(kv.Key);
+            foreach (var id in stale)
+            {
+                if (haulers[id] != null) Destroy(haulers[id].gameObject);
+                haulers.Remove(id);
+            }
+        }
+
+        Transform MakeHauler(int owner)
+        {
+            var mat = ViewArt.Require().ModelMaterial;
+            var root = new GameObject("Hauler").transform;
+            root.SetParent(transform, false);
+            var body = new GameObject("Body");
+            body.transform.SetParent(root, false);
+            body.AddComponent<MeshFilter>().sharedMesh = Figure(owner == 1 ? 1 : 0);
+            body.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var sack = new GameObject("Sack");
+            sack.transform.SetParent(body.transform, false);
+            sack.AddComponent<MeshFilter>().sharedMesh = Sack();
+            sack.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return root;
+        }
+
+        /// <summary>How many hauler figures are shown (for tests).</summary>
+        public int ShownHaulers { get { return haulers.Count; } }
+
+        /// <summary>Whether the resource point rings are built (for tests).</summary>
+        public bool ShowsPoints { get { return points != null; } }
+    }
+}

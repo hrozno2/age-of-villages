@@ -19,6 +19,9 @@ namespace AgeOfVillages.Sim.Tests
             public int[,] Modes; // [hero, mode] ticks
             public int Camps0, Camps1, Boss0, Boss1, OutlawJungle; // camps cleared, Thunderbirds killed, outlaw jungle share %
             public int[] GroupHome; // ticks in Group inside the own build zone
+            public long[,] Income10, IncomeAll; // [player, food/wood/gold] milli-units produced: first ten minutes, whole match
+            public int[] Delivered10 = new int[6]; // gathering: milli-units handed in by minute ten, per player * 3 + resource
+            public int[] CampsLost = new int[2], DepotsLost = new int[2], CampsBuilt = new int[2]; // camps and Depots destroyed, camps placed
             public string Text;
         }
 
@@ -29,7 +32,7 @@ namespace AgeOfVillages.Sim.Tests
             var bots = new[] { new BotController(0, bot0Seed), new BotController(1, bot1Seed) };
             int towers0 = Towers(m, 0), towers1 = Towers(m, 1);
             int heroes = m.State.Heroes.Length;
-            var r = new Report { Modes = new int[heroes, 10], GroupHome = new int[heroes] };
+            var r = new Report { Modes = new int[heroes, 10], GroupHome = new int[heroes], Income10 = new long[2, 3], IncomeAll = new long[2, 3] };
             var wasDead = new bool[heroes];
             var buffer = new List<Command>();
             string falls = "";
@@ -44,7 +47,11 @@ namespace AgeOfVillages.Sim.Tests
                         foreach (var c in buffer) m.Enqueue(c);
                     }
                 int before0 = Towers(m, 0), before1 = Towers(m, 1);
+                SampleIncome(m, r);
+                SampleCamps(m, r, before: true);
                 m.Tick();
+                SampleCamps(m, r, before: false);
+                if (m.State.Tick == 6000) System.Array.Copy(m.State.Gather.Delivered, r.Delivered10, 6);
                 if (Towers(m, 0) < before0) falls += " p0@" + (m.State.Tick / 600);
                 if (Towers(m, 1) < before1) falls += " p1@" + (m.State.Tick / 600);
                 for (int i = 0; i < heroes; i++)
@@ -87,8 +94,72 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 sb.Append(" (Group at home " + r.GroupHome[i] * 100 / System.Math.Max(1, r.Tick) + "%)\n");
             }
+            sb.Append("  income/min food wood gold, first 10 min | whole match:");
+            for (int p = 0; p < 2; p++)
+            {
+                sb.Append(" p" + p);
+                for (int k = 0; k < 3; k++) sb.Append(" " + r.Income10[p, k] / 1000 / 10);
+                sb.Append(" |");
+                for (int k = 0; k < 3; k++) sb.Append(" " + r.IncomeAll[p, k] * 600 / 1000 / System.Math.Max(1, r.Tick));
+                sb.Append(";");
+            }
+            sb.Append("\n");
+            var g = m.State.Gather;
+            sb.Append("  gathered/min food wood gold, first 10 min | whole match:");
+            for (int p = 0; p < 2; p++)
+            {
+                sb.Append(" p" + p);
+                for (int k = 0; k < 3; k++) sb.Append(" " + r.Delivered10[p * 3 + k] / 1000 / 10);
+                sb.Append(" |");
+                for (int k = 0; k < 3; k++) sb.Append(" " + (long)g.Delivered[p * 3 + k] * 600 / 1000 / System.Math.Max(1, r.Tick));
+                sb.Append(";");
+            }
+            sb.Append("\n  loads in p0 " + g.Loads[0] + " p1 " + g.Loads[1] + "; dropped (haulers hit) p0 " + g.Drops[0] + " p1 " + g.Drops[1]
+                + "; camps placed p0 " + r.CampsBuilt[0] + " p1 " + r.CampsBuilt[1] + "; camps lost to raids p0 " + r.CampsLost[0] + " p1 " + r.CampsLost[1]
+                + "; depots lost p0 " + r.DepotsLost[0] + " p1 " + r.DepotsLost[1] + "\n");
             r.Text = sb.ToString();
             return r;
+        }
+
+        static readonly string[] Resources = { "Food", "Wood", "Gold" };
+        static readonly Dictionary<int, int> campsSeen = new Dictionary<int, int>();
+
+        // Camps and Depots standing before the tick (id to def), and those gone after it: destroyed, as nothing else
+        // removes a building.
+        static void SampleCamps(Match m, Report r, bool before)
+        {
+            var s = m.State;
+            if (before)
+            {
+                campsSeen.Clear();
+                foreach (var b in s.Buildings) if (Gathering.IsGatherBuilding(m.Defs, b.Def)) campsSeen[b.Id] = b.Def * 2 + b.Owner;
+                return;
+            }
+            var now = new HashSet<int>();
+            foreach (var b in s.Buildings)
+            {
+                if (!Gathering.IsGatherBuilding(m.Defs, b.Def)) continue;
+                now.Add(b.Id);
+                if (!campsSeen.ContainsKey(b.Id) && Gathering.IsCamp(m.Defs, b.Def)) r.CampsBuilt[b.Owner]++;
+            }
+            foreach (var kv in campsSeen)
+            {
+                if (now.Contains(kv.Key)) continue;
+                int def = kv.Value / 2, owner = kv.Value % 2;
+                if (Gathering.IsDepot(m.Defs, def)) r.DepotsLost[owner]++; else r.CampsLost[owner]++;
+            }
+        }
+
+        // What each town's producers make this tick (their per-minute rate over 600), counted to the report.
+        static void SampleIncome(Match m, Report r)
+        {
+            for (int p = 0; p < 2; p++)
+                for (int k = 0; k < 3; k++)
+                {
+                    long perTick = EconomySystem.OutputPerMinute(m.State, m.Defs, p, Resources[k]) / 600;
+                    r.IncomeAll[p, k] += perTick;
+                    if (m.State.Tick < 6000) r.Income10[p, k] += perTick;
+                }
         }
 
         static int HallHp(Match m, int p)

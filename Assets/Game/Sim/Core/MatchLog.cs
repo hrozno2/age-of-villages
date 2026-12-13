@@ -29,6 +29,7 @@ namespace AgeOfVillages.Sim
         int[,] modeTicks;
         int highNoon, lastUnitId;
         bool ended;
+        readonly GatherLog gatherLog = new GatherLog();
 
         public MatchLog(MatchSession session, Action<string> sink)
         {
@@ -149,6 +150,7 @@ namespace AgeOfVillages.Sim
             }
             lastUnitId = s.NextEntityId - 1;
 
+            gatherLog.Step(s, d, t, Emit);
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 

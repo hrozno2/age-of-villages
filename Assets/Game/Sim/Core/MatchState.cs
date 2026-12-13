@@ -25,6 +25,8 @@ namespace AgeOfVillages.Sim
         public LaneState Lane;
         public TeamState Team;
         public TechState Tech;
+        /// <summary>The gathering round's haulers and tallies; empty on maps without resource points.</summary>
+        public GatherState Gather = new GatherState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

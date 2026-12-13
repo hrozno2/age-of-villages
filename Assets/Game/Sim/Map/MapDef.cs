@@ -47,6 +47,8 @@ namespace AgeOfVillages.Sim
         public TilePos[] Arroyo;
         /// <summary>Neutral camps; null or empty on OneLane and ThreeLanes. Badlands: two small and one large per wedge, the boss in the arroyo.</summary>
         public CampSite[] Camps;
+        /// <summary>Spots camps are built on (gathering round); null or empty on OneLane and ThreeLanes.</summary>
+        public ResourcePoint[] ResourcePoints;
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 

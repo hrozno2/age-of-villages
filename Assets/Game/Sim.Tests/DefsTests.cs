@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsFileLoadsAndIsConsistent()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(19, d.buildings.Count);
+            Assert.AreEqual(23, d.buildings.Count);
             Assert.AreEqual(4, d.units.Count);
             Assert.AreEqual(3, d.traits.Count);
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
@@ -84,7 +84,7 @@ namespace AgeOfVillages.Sim.Tests
             string[][] tabs =
             {
                 new[] { "house", "saloon", "market" },
-                new[] { "farm", "windmill", "sawmill", "goldmine", "generator" },
+                new[] { "farm", "windmill", "sawmill", "goldmine", "generator", "homestead", "lumbercamp", "mine", "depot" },
                 new[] { "sheriff", "range", "stable", "teslaworkshop", "smithy" },
                 new[] { "watchtower" },
             };
