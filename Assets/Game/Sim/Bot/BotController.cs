@@ -27,6 +27,12 @@ namespace AgeOfVillages.Sim
     ///
     /// Market: with a staffed marketplace off cooldown, under <see cref="SellWoodBelowGold"/> gold and over
     /// <see cref="SellWoodAboveWood"/> wood, it sells wood.
+    ///
+    /// Tech (when <see cref="BuysTechOn"/>): after the board, it fuses the lowest slot whose token has two matches
+    /// and can be forged, then buys at most one thing, the first of: the next hall tier; Weapons I, Coats I, Weapons
+    /// II, Coats II, Weapons III, Coats III at its first complete Smithy; a level on a military building (lowest
+    /// level first, then earliest built). A purchase must leave <see cref="TechReserveWood"/> wood and
+    /// <see cref="TechReserveGold"/> gold. It buys no other research, no other levels and no tower upgrades.
     /// </summary>
     public sealed class BotController
     {
@@ -40,6 +46,14 @@ namespace AgeOfVillages.Sim
         const int FoodMarginPercent = 130;
         /// <summary>The bot sells wood at a marketplace while it has less gold than this and more wood than the next.</summary>
         public const int SellWoodBelowGold = 100, SellWoodAboveWood = 400;
+
+        /// <summary>The wood and gold, in whole units, a tech purchase must leave in stock.</summary>
+        public const int TechReserveWood = 100, TechReserveGold = 100;
+        // The research the bot buys at its Smithy, in the order it buys them.
+        static readonly string[] SmithyResearch = { "weapons1", "coats1", "weapons2", "coats2", "weapons3", "coats3" };
+
+        /// <summary>Whether this bot buys tech: true or false forces it; null (the default) buys on maps with lanes only.</summary>
+        public bool? BuysTech;
 
         readonly int player;
         readonly string[] order;
@@ -82,6 +96,14 @@ namespace AgeOfVillages.Sim
             FillBoard(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
+            BuyTech(s, d, output);
+        }
+
+        /// <summary>Whether this bot buys tech on this match: <see cref="BuysTech"/>, else when the map has lanes.</summary>
+        public bool BuysTechOn(MatchState s)
+        {
+            if (BuysTech.HasValue) return BuysTech.Value;
+            return s.Map != null && s.Map.Lanes != null && s.Map.Lanes.Length > 0;
         }
 
         // ---- Building ----
@@ -324,6 +346,69 @@ namespace AgeOfVillages.Sim
                 }
             }
             return -1;
+        }
+
+        // ---- Tech ----
+
+        void BuyTech(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (!BuysTechOn(s) || s.Tech == null || d.tech == null) return;
+            var p = s.Players[player];
+
+            // Fusing costs nothing, so it is not the purchase.
+            for (int slot = 0; slot < p.BoardSlots.Length; slot++)
+            {
+                if (p.BoardSlots[slot] == -1 || Board.Matches(s, player, slot) < 2) continue;
+                if (Fusion.Check(s, d, player, slot) != TechResult.Ok) continue;
+                output.Add(new FuseTokens { Player = player, Slot = slot });
+                break;
+            }
+
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok
+                && KeepsReserve(p, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)))
+            {
+                output.Add(new BuyHallTier { Player = player });
+                return;
+            }
+
+            var smithy = FirstComplete(s, d, Fusion.SmithyId);
+            if (smithy != null)
+                for (int i = 0; i < SmithyResearch.Length; i++)
+                {
+                    int research = TownTech.ResearchIndex(d, SmithyResearch[i]);
+                    if (research < 0 || TownTech.CheckResearch(s, d, player, smithy.Id, research) != TechResult.Ok) continue;
+                    if (!KeepsReserve(p, TownTech.ResearchPrice(d, research))) continue;
+                    output.Add(new StartResearch { Player = player, BuildingId = smithy.Id, Research = research });
+                    return;
+                }
+
+            for (int level = 1; level < d.tech.maxLevel; level++)
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner != player || !b.Complete || string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)) continue;
+                    if (TownTech.Level(s, b) != level || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    if (!KeepsReserve(p, TownTech.LevelPrice(d, b.Def, level + 1))) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    return;
+                }
+        }
+
+        // Whether paying this price leaves the reserve in stock (the price is in whole units, the stock in milli-units).
+        static bool KeepsReserve(PlayerState p, TechPrice price)
+        {
+            return p.Wood >= (price.Wood + TechReserveWood) * 1000L && p.Gold >= (price.Gold + TechReserveGold) * 1000L;
+        }
+
+        // The player's first complete building of this def id, in building order; null when there is none.
+        Building FirstComplete(MatchState s, GameDefs d, string id)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == player && b.Complete && d.buildings[b.Def].id == id) return b;
+            }
+            return null;
         }
 
         // ---- Hero ----

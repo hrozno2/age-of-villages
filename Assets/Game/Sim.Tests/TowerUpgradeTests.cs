@@ -116,6 +116,45 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AnUpgradedTowersBonusMultipliesAfterThePowerPercent()
+        {
+            // Sharpshooter: 45 damage, +100% against heroes. Powered, the Powered modifier adds 100%, so the shot is
+            // 45 x 200 / 100 = 90 and the hero bonus then multiplies it: 90 x 200 / 100 = 180. Adding the two percents
+            // instead (45 x 300 / 100) would give 135.
+            var m = NewMatch(heroes: true);
+            m.State.Players[1].Population = 4; // direct test write: people to staff the generator
+            var gen = TestWorld.CompleteBuilding(m, 1, "generator", 36, 40);
+            gen.Workers = m.Defs.buildings[gen.Def].workers; // direct test write
+            var tower = TestWorld.CompleteBuilding(m, 1, "sharpshootertower", 40, 40);
+            var hero = m.State.Units.Find(u => u.IsHero && u.Owner == 0);
+            hero.Pos = new Vec2i(41000 + 7500, 40500); // direct test write: 7.5 tiles from the tower's edge, in its 8-tile range
+            m.Tick();
+            Assert.IsTrue(tower.Powered, "the generator powers the tower");
+            Assert.AreEqual(180, TownTech.TowerDamage(m.State, m.Defs, tower, hero));
+            var creep = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(43, 40));
+            Assert.AreEqual(67, TownTech.TowerDamage(m.State, m.Defs, tower, creep), "45 x 200% x 75%, rounded down at each step");
+
+            var real = NewMatch(heroes: true);
+            real.State.Players[1].Population = 4;
+            var g = TestWorld.CompleteBuilding(real, 1, "generator", 36, 40);
+            g.Workers = real.Defs.buildings[g.Def].workers;
+            var t = TestWorld.CompleteBuilding(real, 1, "sharpshootertower", 40, 40);
+            var h = real.State.Units.Find(u => u.IsHero && u.Owner == 0);
+            h.Pos = new Vec2i(41000 + 7500, 40500);
+            real.Tick(); // the generator powers the tower
+            Assert.IsTrue(t.Powered);
+            int drop = 0;
+            for (int i = 0; i < 40 && drop <= 0; i++)
+            {
+                h.Pos = new Vec2i(41000 + 7500, 40500); // direct test write: the hero stays in range
+                int before = h.Hp;
+                real.Tick();
+                drop = before - h.Hp;
+            }
+            Assert.AreEqual(180, drop, "the hero takes the multiplied shot");
+        }
+
+        [Test]
         public void UpgradeRefusals()
         {
             Match Town(out Building tower, int tier = 2)
