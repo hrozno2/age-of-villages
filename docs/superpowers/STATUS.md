@@ -14,22 +14,21 @@ adding).
 stream, merged back one at a time. The build ledger is in `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md`
 (not in git).
 
-**The three streams, paused on 2026-12-13 for usage (5-hour window full; weekly 85%, stop agreed at 90%).**
-Each stream is on its own branch in a worktree under `.worktrees/`, forked from `feature/first-cut`. Nothing is merged yet.
-- Stream A, `feature/stream-a-map-and-lanes`: tasks 1 to 5 of 7 built (terrain, lane routing, per-lane shield,
-  High noon and Sundown, spawn side fix and the Badlands proof). Tasks 1 to 4 reviewed; task 5 not reviewed.
-  Left: 6 (view at 128 x 128, lanes drawn, ending clock), 7 (docs). Sim tests 372 passed, 3 ignored.
-- Stream B, `feature/stream-b-hero-team`: tasks 1 to 3 of 7 built and reviewed (five heroes, bonds, abilities and stun).
-  Left: 4 (hero AI), 5 (recall, bot, proof), 6 (roster strip, hero panel), 7 (docs). Sim tests 353 passed, 3 ignored.
-- Stream C, `feature/stream-c-town-tech`: tasks 1 to 3 of 7 built (hall tiers and levels, research and tower upgrades,
-  star fusion). Tasks 1 and 2 reviewed; task 3 not reviewed. Left: 4 (bot buys tech), 5 and 6 (the Buy card, fuse
-  control, stars shown), 7 (docs). Nothing of town tech is visible in the game until 5 and 6. Sim tests 381 passed, 3 ignored.
-- Rule made while building: bonds, abilities and the new hero AI apply only on maps with lanes (Badlands); the two old
-  layouts play exactly as before.
-- Found: bot-versus-bot Badlands matches (one hero a side, no tech) all run to Sundown at minute 40. Re-measure after the merge.
-- To resume: each worktree has a ledger at `.superpowers/sdd/<plan name>/progress.md` (not in git) with the next step,
-  every ruling and the deferred minors; `.superpowers/sdd/stream-common.md` is the brief every implementer reads.
-  Merge order when done: A and C before B. Then flip the default layout to Badlands and re-run all suites.
+**The first cut is built and merged on `feature/first-cut` (2026-12-13, local, not pushed), in prototype mode.**
+Pressing Play starts the three-lane Badlands map with five bot heroes a side, lane rules (High noon from minute 20,
+Sundown at minute 40) and town tech (hall tiers, building levels, research, tower upgrades, star fusion) on screen.
+Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old layouts play exactly as before.
+- Prototype mode (owner, 2026-12-13): build fast to find the core loop, then rebuild properly. Each stream had one
+  review; the integration pass and the hero stream's last three tasks had none. Docs tasks were dropped.
+- Measured, bot versus bot, 5v5 with tech, six matches: two end with a hall destroyed (minutes 26 and 37), four at
+  Sundown; 2 to 5 towers lost a side; heroes spend 50 to 75 percent of their time on a lane or fighting.
+  `BadlandsTeamMeasure` in the sim tests prints these numbers; tune in `defs.json`.
+- Known and open: an open hall is rarely attacked because defenders swarm home; an outer tower can fall by minute 4;
+  Steady heroes above 60 percent hp act almost like Bold ones; taking a Smithy's workers away cancels its forge;
+  Sundown counts raw structure health, so levelling the hall helps win it; nobody has looked at the Badlands view,
+  the new hero models or the star and pip symbols on a real screen.
+- Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
+  their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
 ## Built before the lane towers
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
