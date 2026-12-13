@@ -3,26 +3,110 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
-    /// <summary>The team stream's mutable state (stream B). Empty in round 0; add fields and put them in <see cref="TeamSystem.Checksum"/>.</summary>
+    /// <summary>The team stream's mutable state (stream B).</summary>
     public sealed class TeamState
     {
+        /// <summary>One entry per hero, parallel to <see cref="MatchState.Heroes"/>; never null.</summary>
+        public TeamHero[] Heroes = new TeamHero[0];
+    }
+
+    /// <summary>
+    /// What the team stream tracks for one hero beyond its <see cref="HeroState"/>: ability and recall timers, the
+    /// last hp reading, and the plan (follow target, walk target). All of it is in the checksum.
+    /// </summary>
+    public sealed class TeamHero
+    {
+        public int AbilityCooldown, RecallTicks, LastHp, QuietTicks, PlazaRemainder, PlazaPause, FollowId, Dealt;
+        public bool RecallArrive, HasWalk, Roams;
+        public Vec2i WalkTo;
     }
 
     /// <summary>The team stream's numbers, read from the "team" block of defs.json (stream B). A missing block loads as an empty object.</summary>
     [Serializable]
     public class TeamRules
     {
+        /// <summary>Which hero stands in which team slot and lane on Badlands with a team of five.</summary>
+        public List<RosterSlot> badlandsRoster;
+        public int bondDamagePercent, bondRadius;
+        public int recallChannelTicks, recallQuietTicks, recallSafeRange;
+        /// <summary>plazaRadius is in tiles.</summary>
+        public int plazaRadius, plazaHealPercentPerMinute, plazaHealPauseTicks;
+        public int threatRange, rotateRange, rotateMinNeedRoamer, rotateMinNeedLaner, huntSeekRange, defendReachTiles,
+            towerLookAhead, walkLookAhead, followGap;
+        /// <summary>Score of each <see cref="HeroMode"/>, indexed by its number.</summary>
+        public List<int> optionScores;
+        public int rotateNeedScore, rotateScoreCap;
     }
 
     /// <summary>
-    /// The team stream's system (stream B), already wired into the tick, the command switch, the checksum and the defs
-    /// validation. Empty in round 0: edit this file instead of the shared ones.
+    /// The team stream's system (stream B), wired into the tick, the command switch, the checksum and the defs
+    /// validation.
     /// </summary>
     public static class TeamSystem
     {
+        const int RosterSize = 5;
+        const int OptionCount = 9;
+
+        /// <summary>The team stream's record of this hero, or null for a null hero or one outside the roster.</summary>
+        public static TeamHero Of(MatchState s, HeroState h)
+        {
+            if (h == null || s.Team == null) return null;
+            var all = s.Team.Heroes;
+            return h.Index >= 0 && h.Index < all.Length ? all[h.Index] : null;
+        }
+
+        /// <summary>
+        /// A hero has died: whatever it was channelling or following is gone, so the respawned hero starts clean.
+        /// </summary>
+        internal static void HeroDied(MatchState s, HeroState h)
+        {
+            var t = Of(s, h);
+            if (t == null) return;
+            t.RecallTicks = 0;
+            t.RecallArrive = false;
+            t.HasWalk = false;
+            t.FollowId = 0;
+            t.PlazaPause = 0;
+            t.LastHp = 0;
+        }
+
         /// <summary>Called at the end of <c>CreateState</c>, once the rest of the match exists.</summary>
         internal static void Init(MatchState s, GameDefs d)
         {
+            var rules = d.team ?? new TeamRules();
+            var roster = rules.badlandsRoster;
+            bool table = s.Map.Layout == MapLayout.Badlands && s.TeamSize == RosterSize
+                && roster != null && roster.Count == RosterSize && d.heroes != null && d.heroes.Count > 0;
+
+            var all = new TeamHero[s.Heroes.Length];
+            for (int i = 0; i < all.Length; i++)
+            {
+                var h = s.Heroes[i];
+                var t = all[i] = new TeamHero();
+                var unit = HeroSystem.HeroUnit(s, h);
+                if (table)
+                {
+                    var slot = roster[h.Slot];
+                    int def = HeroDefIndex(d, slot.hero);
+                    if (def >= 0)
+                    {
+                        h.Def = def;
+                        h.Lane = slot.lane;
+                        t.Roams = slot.roams;
+                        if (unit != null)
+                        {
+                            var u = d.heroes[def].unit;
+                            unit.Lane = h.Lane;
+                            unit.CooldownTicks = u.cooldownTicks > 1 ? u.cooldownTicks : 1;
+                            HeroSystem.ApplyLevel(d, h, unit);
+                            unit.Hp = unit.MaxHp;
+                        }
+                    }
+                }
+                t.LastHp = unit == null ? 0 : unit.Hp;
+                t.QuietTicks = rules.recallQuietTicks;
+            }
+            s.Team.Heroes = all;
         }
 
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
@@ -39,11 +123,113 @@ namespace AgeOfVillages.Sim
         /// <summary>Adds all of this stream's mutable state to the match checksum.</summary>
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
+            var all = s.Team.Heroes;
+            h.Add(all.Length);
+            foreach (var t in all)
+            {
+                h.Add(t.AbilityCooldown); h.Add(t.RecallTicks); h.Add(t.LastHp); h.Add(t.QuietTicks);
+                h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt);
+                h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
+                h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
+            }
+            foreach (var u in s.Units) h.Add(u.StunTicks);
         }
+
+        static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush" };
+        static readonly string[] BondKinds = { "Trait", "Row", "Unit" };
+        static readonly string[] Rows = { "Front", "Middle", "Back" };
 
         /// <summary>Adds one message per fault in <c>d.team</c>. Errors must start with <c>team.</c> so a missing block can be told from a real fault.</summary>
         internal static void Validate(GameDefs d, List<string> errors)
         {
+            var t = d.team;
+            var roster = t.badlandsRoster;
+            if (roster != null && roster.Count != 0)
+            {
+                if (roster.Count != RosterSize)
+                    errors.Add("team.badlandsRoster has " + roster.Count + " slots; it needs " + RosterSize + " or none");
+                for (int i = 0; i < roster.Count; i++)
+                {
+                    var r = roster[i];
+                    if (HeroDefIndex(d, r.hero) < 0)
+                        errors.Add("team.badlandsRoster[" + i + "].hero '" + r.hero + "' is not a hero");
+                    if (r.lane < 0 || r.lane > 2)
+                        errors.Add("team.badlandsRoster[" + i + "].lane is " + r.lane + "; it must be 0..2");
+                }
+            }
+
+            var scores = t.optionScores;
+            if (scores == null || scores.Count != OptionCount)
+                errors.Add("team.optionScores needs exactly " + OptionCount + " values");
+            else
+            {
+                foreach (int v in scores) if (v < 0) { errors.Add("team.optionScores must not be negative"); break; }
+                if (t.rotateScoreCap >= scores[(int)HeroMode.Fight])
+                    errors.Add("team.rotateScoreCap " + t.rotateScoreCap + " must be below the Fight score " + scores[(int)HeroMode.Fight]);
+            }
+
+            NotNegative(t.bondDamagePercent, "bondDamagePercent", errors);
+            NotNegative(t.bondRadius, "bondRadius", errors);
+            NotNegative(t.recallChannelTicks, "recallChannelTicks", errors);
+            NotNegative(t.recallQuietTicks, "recallQuietTicks", errors);
+            NotNegative(t.recallSafeRange, "recallSafeRange", errors);
+            NotNegative(t.plazaRadius, "plazaRadius", errors);
+            NotNegative(t.plazaHealPercentPerMinute, "plazaHealPercentPerMinute", errors);
+            NotNegative(t.plazaHealPauseTicks, "plazaHealPauseTicks", errors);
+            NotNegative(t.threatRange, "threatRange", errors);
+            NotNegative(t.rotateRange, "rotateRange", errors);
+            NotNegative(t.rotateMinNeedRoamer, "rotateMinNeedRoamer", errors);
+            NotNegative(t.rotateMinNeedLaner, "rotateMinNeedLaner", errors);
+            NotNegative(t.huntSeekRange, "huntSeekRange", errors);
+            NotNegative(t.defendReachTiles, "defendReachTiles", errors);
+            NotNegative(t.towerLookAhead, "towerLookAhead", errors);
+            NotNegative(t.walkLookAhead, "walkLookAhead", errors);
+            NotNegative(t.followGap, "followGap", errors);
+            NotNegative(t.rotateNeedScore, "rotateNeedScore", errors);
+            NotNegative(t.rotateScoreCap, "rotateScoreCap", errors);
+
+            var heroes = d.heroes ?? new List<HeroDef>();
+            foreach (var h in heroes)
+            {
+                var a = h.ability;
+                if (a == null || string.IsNullOrEmpty(a.kind))
+                    errors.Add("team.hero '" + h.id + "' has no ability");
+                else
+                {
+                    if (Array.IndexOf(AbilityKinds, a.kind) < 0)
+                        errors.Add("team.hero '" + h.id + "' ability has unknown kind '" + a.kind + "'");
+                    if (a.cooldownTicks < 1)
+                        errors.Add("team.hero '" + h.id + "' ability cooldownTicks is " + a.cooldownTicks + "; it must be at least 1");
+                    if (a.range < 0 || a.radius < 0 || a.targets < 0 || a.damage < 0 || a.heal < 0 || a.stunTicks < 0
+                        || a.belowPercent < 0 || a.quietTicks < 0 || a.bondPercent < 0 || a.bondExtraTargets < 0 || a.bondCap < 0)
+                        errors.Add("team.hero '" + h.id + "' ability has a negative number");
+                }
+
+                var b = h.bond;
+                if (b == null || string.IsNullOrEmpty(b.kind))
+                    errors.Add("team.hero '" + h.id + "' has no bond");
+                else if (Array.IndexOf(BondKinds, b.kind) < 0)
+                    errors.Add("team.hero '" + h.id + "' bond has unknown kind '" + b.kind + "'");
+                else if (b.kind == "Trait" && DefIndex.Trait(d, b.id) < 0)
+                    errors.Add("team.hero '" + h.id + "' bond has unknown trait '" + b.id + "'");
+                else if (b.kind == "Unit" && DefIndex.Unit(d, b.id) < 0)
+                    errors.Add("team.hero '" + h.id + "' bond has unknown unit '" + b.id + "'");
+                else if (b.kind == "Row" && Array.IndexOf(Rows, b.id) < 0)
+                    errors.Add("team.hero '" + h.id + "' bond has unknown row '" + b.id + "'");
+            }
+        }
+
+        static void NotNegative(int value, string field, List<string> errors)
+        {
+            if (value < 0) errors.Add("team." + field + " is " + value + "; it must not be negative");
+        }
+
+        static int HeroDefIndex(GameDefs d, string id)
+        {
+            if (d.heroes == null || string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < d.heroes.Count; i++)
+                if (d.heroes[i].id == id) return i;
+            return -1;
         }
     }
 }

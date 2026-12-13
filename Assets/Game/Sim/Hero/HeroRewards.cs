@@ -34,6 +34,7 @@ namespace AgeOfVillages.Sim
             own.Mode = HeroMode.Dead;
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+            TeamSystem.HeroDied(s, own);
         }
 
         /// <summary>A building has been destroyed: every enemy hero alive within heroXpRadius tiles of it gains heroXpBuilding.</summary>

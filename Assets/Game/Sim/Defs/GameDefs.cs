@@ -109,6 +109,10 @@ namespace AgeOfVillages.Sim
     {
         public string id, name;
         public UnitDef unit;
+        /// <summary>The hero's part in the team: carry, support, mage, tank or roamer.</summary>
+        public string role;
+        public AbilityDef ability;
+        public BondDef bond;
     }
 
     /// <summary>stat: Hp, Damage or AttackSpeed. thresholds and percents are parallel lists.</summary>
