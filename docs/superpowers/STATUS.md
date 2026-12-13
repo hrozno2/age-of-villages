@@ -8,10 +8,15 @@ that plays itself on a three-lane map; the player builds the town that supports 
 **smaller first cut**; everything else waits on `LATER.md`, with its two rules (park new ideas; play before
 adding).
 
-**Next action (not started):** write the plan for round 0, the shared shapes (master design §14), build it on
-a new branch, then write and run three parallel streams: A the Badlands map with the ending rule, B the team
-of five heroes, C town tech with star fusion and research. Building was paused on 2026-12-13 at 73% weekly
-usage, under the owner's usage rule.
+**In progress, paused by the owner on 2026-12-13.** Branch `feature/first-cut` (local, not pushed).
+- Round 0, the shared shapes (`plans/2026-12-13-round0-shared-shapes.md`): tasks 1 to 3 of 4 are committed
+  (Badlands map skeleton, lane ids, heroes as teams). Tasks 1 and 2 are reviewed; task 3 is not reviewed yet;
+  task 4 (an empty system per stream) is not started. Tests at task 3: sim 319 passed, 3 ignored; PlayMode 26.
+- The three stream plans are written and not started: `plans/2026-12-13-stream-a-map-and-lanes.md`,
+  `-stream-b-hero-team.md`, `-stream-c-town-tech.md`. Each lists the design calls its planner made.
+- To resume: review task 3, build task 4, final review of round 0, then one git worktree per stream from
+  `feature/first-cut`, the three streams in parallel, and a merge one stream at a time. The build ledger with
+  every ruling is in `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md` (not in git).
 
 ## Built before the lane towers
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
