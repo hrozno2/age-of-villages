@@ -105,6 +105,14 @@ namespace AgeOfVillages.Sim
                 case BuyLevel bl:
                     if (TownTech.CheckLevel(s, d, c.Player, bl.BuildingId) == TechResult.Ok) TechJobs.StartLevel(s, d, bl.BuildingId);
                     return true;
+                case StartResearch sr:
+                    if (TownTech.CheckResearch(s, d, c.Player, sr.BuildingId, sr.Research) == TechResult.Ok)
+                        TechJobs.StartResearch(s, d, sr.BuildingId, sr.Research);
+                    return true;
+                case UpgradeTower ut:
+                    if (TownTech.CheckUpgrade(s, d, c.Player, ut.BuildingId, ut.Into) == TechResult.Ok)
+                        TechJobs.StartUpgrade(s, d, ut.BuildingId, ut.Into);
+                    return true;
                 default:
                     return false;
             }
@@ -130,6 +138,8 @@ namespace AgeOfVillages.Sim
                 h.Add(e.BuildingId); h.Add(e.Level); h.Add((int)e.Job);
                 h.Add(e.JobWhat); h.Add(e.JobTicks); h.Add(e.JobTotal);
             }
+            h.Add(s.Units.Count);
+            foreach (var u in s.Units) { h.Add(u.PlainMaxHp); h.Add(u.PlainDamage); }
         }
 
         /// <summary>Adds one message per fault in <c>d.tech</c>. Errors must start with <c>tech.</c> so a missing block can be told from a real fault.</summary>
@@ -162,6 +172,52 @@ namespace AgeOfVillages.Sim
                 foreach (var b in d.buildings)
                     if (b.hallTier < 0 || b.hallTier > maxTier)
                         errors.Add("tech.building '" + b.id + "' has hallTier " + b.hallTier + ", outside 0.." + maxTier);
+            ValidateUpgrades(d, errors);
+            ValidateResearch(d, maxTier, errors);
+        }
+
+        static readonly string[] ResearchStats =
+            { TownTech.CreepHp, TownTech.CreepDamage, TownTech.CreepRange, TownTech.CreepSpeed, TownTech.LaneTowerHp };
+
+        // upgradeOf: empty, or a known def that is no upgrade itself, of the same size; the upgrade must shoot.
+        static void ValidateUpgrades(GameDefs d, List<string> errors)
+        {
+            if (d.buildings == null) return;
+            foreach (var b in d.buildings)
+            {
+                if (string.IsNullOrEmpty(b.upgradeOf)) continue;
+                int of = DefIndex.Building(d, b.upgradeOf);
+                if (of < 0) { errors.Add("tech.building '" + b.id + "' is an upgrade of unknown building '" + b.upgradeOf + "'"); continue; }
+                var from = d.buildings[of];
+                if (!string.IsNullOrEmpty(from.upgradeOf))
+                    errors.Add("tech.building '" + b.id + "' upgrades '" + from.id + "', which is itself an upgrade");
+                else if (from.width != b.width || from.height != b.height)
+                    errors.Add("tech.building '" + b.id + "' is " + b.width + "x" + b.height + " but upgrades the " + from.width + "x" + from.height + " '" + from.id + "'");
+                if (b.towerDamage <= 0) errors.Add("tech.building '" + b.id + "' is a tower upgrade with towerDamage " + b.towerDamage);
+            }
+        }
+
+        // Ids unique; building known; requires empty or known; stat in the set; unit empty or known; hallTier
+        // 0..MaxTier; ticks and amount not negative.
+        static void ValidateResearch(GameDefs d, int maxTier, List<string> errors)
+        {
+            var list = d.tech.research;
+            if (list == null) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var r = list[i];
+                string at = "tech.research '" + r.id + "'";
+                for (int j = 0; j < i; j++)
+                    if (list[j].id == r.id) { errors.Add(at + " is defined twice"); break; }
+                if (DefIndex.Building(d, r.building) < 0) errors.Add(at + " is bought at unknown building '" + r.building + "'");
+                if (!string.IsNullOrEmpty(r.requires) && TownTech.ResearchIndex(d, r.requires) < 0)
+                    errors.Add(at + " requires unknown research '" + r.requires + "'");
+                if (Array.IndexOf(ResearchStats, r.stat) < 0) errors.Add(at + " has unknown stat '" + r.stat + "'");
+                if (!string.IsNullOrEmpty(r.unit) && DefIndex.Unit(d, r.unit) < 0) errors.Add(at + " names unknown unit '" + r.unit + "'");
+                if (r.hallTier < 0 || r.hallTier > maxTier) errors.Add(at + " has hallTier " + r.hallTier + ", outside 0.." + maxTier);
+                if (r.ticks < 0) errors.Add(at + " has negative ticks");
+                if (r.amount < 0) errors.Add(at + " has a negative amount");
+            }
         }
 
         // maxLevel entries, the first 0 (level 1 is the building itself), none negative.

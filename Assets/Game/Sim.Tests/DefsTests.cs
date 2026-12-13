@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsFileLoadsAndIsConsistent()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(17, d.buildings.Count);
+            Assert.AreEqual(19, d.buildings.Count);
             Assert.AreEqual(4, d.units.Count);
             Assert.AreEqual(3, d.traits.Count);
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
@@ -92,7 +92,8 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var inDefsOrder = new System.Collections.Generic.List<string>();
                 foreach (var b in d.buildings)
-                    if (b.category == DefIndex.Categories[t] && b.id != Placement.TownHallId && b.laneTier == 0) inDefsOrder.Add(b.id);
+                    if (b.category == DefIndex.Categories[t] && b.id != Placement.TownHallId && b.laneTier == 0
+                        && string.IsNullOrEmpty(b.upgradeOf)) inDefsOrder.Add(b.id);
                 CollectionAssert.AreEqual(tabs[t], inDefsOrder, DefIndex.Categories[t]);
             }
 

@@ -87,5 +87,19 @@ namespace AgeOfVillages.Sim
     {
         public int BuildingId;
     }
+
+    /// <summary>Starts research Research (an index into tech.research) at one of the player's buildings (see <see cref="TownTech.CheckResearch"/>).</summary>
+    public sealed class StartResearch : Command
+    {
+        public int BuildingId;
+        public int Research;
+    }
+
+    /// <summary>Starts one of the player's towers on its upgrade into building def Into (see <see cref="TownTech.CheckUpgrade"/>).</summary>
+    public sealed class UpgradeTower : Command
+    {
+        public int BuildingId;
+        public int Into;
+    }
     // end stream C
 }

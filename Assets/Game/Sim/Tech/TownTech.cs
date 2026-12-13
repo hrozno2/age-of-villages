@@ -109,10 +109,16 @@ namespace AgeOfVillages.Sim
             return TechResult.Ok;
         }
 
-        /// <summary>The building's full health: its def's, plus levelHpPercent for each level above 1.</summary>
+        /// <summary>
+        /// The building's full health: its def's, plus levelHpPercent for each level above 1, plus (for an outer or
+        /// inner lane tower) its owner's LaneTowerHp research.
+        /// </summary>
         public static int MaxHp(MatchState s, GameDefs d, Building b)
         {
-            return Scale(d.buildings[b.Def].hp, Rules(d).levelHpPercent * (Level(s, b) - 1));
+            var def = d.buildings[b.Def];
+            int percent = Rules(d).levelHpPercent * (Level(s, b) - 1);
+            if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
+            return Scale(def.hp, percent);
         }
 
         /// <summary>The people the building houses: its def's, plus levelHousingPercent for each level above 1.</summary>
@@ -140,13 +146,211 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// One shot of the tower at the target: towerDamage x (100 + its TowerDamage modifiers + levelTowerDamagePercent
-        /// for each level above 1) / 100, never below 0.
+        /// for each level above 1) / 100, then x (100 + towerHeroBonusPercent or towerCreepBonusPercent, by the
+        /// target's kind) / 100; never below 0.
         /// </summary>
         public static int TowerDamage(MatchState s, GameDefs d, Building b, Unit target)
         {
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1);
-            return percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
+            if (percent <= 0) return 0;
+            long shot = (long)def.towerDamage * percent / 100;
+            int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);
+            return bonus <= 0 ? 0 : (int)(shot * bonus / 100);
+        }
+
+        // ---- Research ----
+
+        /// <summary>The research stats.</summary>
+        public const string CreepHp = "CreepHp", CreepDamage = "CreepDamage", CreepRange = "CreepRange",
+            CreepSpeed = "CreepSpeed", LaneTowerHp = "LaneTowerHp";
+
+        static System.Collections.Generic.List<ResearchDef> ResearchList(GameDefs d)
+        {
+            return Rules(d).research;
+        }
+
+        static int ResearchCount(GameDefs d)
+        {
+            var list = ResearchList(d);
+            return list == null ? 0 : list.Count;
+        }
+
+        /// <summary>Whether the player has finished this research (an index into tech.research).</summary>
+        public static bool Done(MatchState s, int player, int research)
+        {
+            var players = s.Tech == null ? null : s.Tech.Players;
+            if (players == null || player < 0 || player >= players.Length) return false;
+            var done = players[player].Done;
+            return done != null && research >= 0 && research < done.Length && done[research];
+        }
+
+        /// <summary>The index in tech.research of the research with this id, or -1.</summary>
+        public static int ResearchIndex(GameDefs d, string id)
+        {
+            var list = ResearchList(d);
+            if (list == null || string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].id == id) return i;
+            return -1;
+        }
+
+        /// <summary>
+        /// The percent the player's finished research adds to this stat for this unit def: the sum of the amounts of
+        /// the done research with that stat whose unit is "" or the unit's id. unitDef -1 (lane towers) counts only
+        /// research whose unit is "".
+        /// </summary>
+        public static int ResearchPercent(MatchState s, GameDefs d, int player, string stat, int unitDef)
+        {
+            var list = ResearchList(d);
+            if (list == null) return 0;
+            string unitId = d.units != null && unitDef >= 0 && unitDef < d.units.Count ? d.units[unitDef].id : null;
+            int sum = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var r = list[i];
+                if (r.stat != stat || !Done(s, player, i)) continue;
+                if (string.IsNullOrEmpty(r.unit) || r.unit == unitId) sum += r.amount;
+            }
+            return sum;
+        }
+
+        /// <summary>What this research costs and takes; all 0 for an index out of range.</summary>
+        public static TechPrice ResearchPrice(GameDefs d, int research)
+        {
+            if (research < 0 || research >= ResearchCount(d)) return new TechPrice();
+            var r = ResearchList(d)[research];
+            return new TechPrice { Wood = r.costWood, Gold = r.costGold, Ticks = r.ticks };
+        }
+
+        /// <summary>Whether the player can start this research at this building now; the checks run in the order below.</summary>
+        public static TechResult CheckResearch(MatchState s, GameDefs d, int player, int buildingId, int research)
+        {
+            if (research < 0 || research >= ResearchCount(d)) return TechResult.Unknown;
+            var b = Find(s, buildingId);
+            if (b == null || player < 0 || player >= s.Players.Length) return TechResult.Unknown;
+            if (b.Owner != player) return TechResult.NotOwned;
+            if (!b.Complete) return TechResult.Unfinished;
+            var r = ResearchList(d)[research];
+            var def = d.buildings[b.Def];
+            if (def.id != r.building) return TechResult.WrongBuilding;
+            if (Done(s, player, research)) return TechResult.AlreadyDone;
+            if (Researching(s, player, research)) return TechResult.InProgressElsewhere;
+            if (!string.IsNullOrEmpty(r.requires) && !Done(s, player, ResearchIndex(d, r.requires))) return TechResult.NeedsResearch;
+            if (HallTier(s, player) < r.hallTier) return TechResult.NeedsTier;
+            if (def.workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
+            var e = Entry(s, b.Id);
+            if (e != null && e.Job != TechJob.None) return TechResult.Busy;
+            if (!Affords(s.Players[player], ResearchPrice(d, research))) return TechResult.CannotAfford;
+            return TechResult.Ok;
+        }
+
+        // Whether any building of the player runs this research.
+        static bool Researching(MatchState s, int player, int research)
+        {
+            var list = s.Tech == null ? null : s.Tech.Buildings;
+            if (list == null) return false;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var e = list[i];
+                if (e.Job != TechJob.Research || e.JobWhat != research) continue;
+                var b = Find(s, e.BuildingId);
+                if (b != null && b.Owner == player) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Fills `into` with the indices of the research bought at buildings of this def, in defs order.</summary>
+        public static void ResearchSoldBy(GameDefs d, int buildingDef, System.Collections.Generic.List<int> into)
+        {
+            into.Clear();
+            var list = ResearchList(d);
+            if (list == null || buildingDef < 0 || buildingDef >= d.buildings.Count) return;
+            string id = d.buildings[buildingDef].id;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].building == id) into.Add(i);
+        }
+
+        /// <summary>
+        /// The player's copy of the unit def with its range and speed research applied, or the def itself when the
+        /// player has none for it. The copy keeps the def's id and every other field.
+        /// </summary>
+        public static UnitDef UnitDefOf(MatchState s, GameDefs d, int owner, int unitDef)
+        {
+            var players = s.Tech == null ? null : s.Tech.Players;
+            if (players != null && owner >= 0 && owner < players.Length)
+            {
+                var effective = players[owner].Effective;
+                if (effective != null && unitDef >= 0 && unitDef < effective.Length && effective[unitDef] != null)
+                    return effective[unitDef];
+            }
+            return d.units[unitDef];
+        }
+
+        /// <summary>Rebuilds the player's research copies of the unit defs from the research done.</summary>
+        internal static void RebuildEffective(MatchState s, GameDefs d, int player)
+        {
+            var tp = s.Tech.Players[player];
+            int n = d.units == null ? 0 : d.units.Count;
+            UnitDef[] effective = null;
+            for (int u = 0; u < n; u++)
+            {
+                int range = ResearchPercent(s, d, player, CreepRange, u);
+                int speed = ResearchPercent(s, d, player, CreepSpeed, u);
+                if (range == 0 && speed == 0) continue;
+                var def = d.units[u];
+                if (effective == null) effective = new UnitDef[n];
+                effective[u] = new UnitDef
+                {
+                    id = def.id, name = def.name,
+                    hp = def.hp, damage = def.damage,
+                    range = Scale(def.range, range),
+                    cooldownTicks = def.cooldownTicks,
+                    speed = Scale(def.speed, speed),
+                    splashRadius = def.splashRadius, costFood = def.costFood, costGold = def.costGold,
+                    targeting = def.targeting, preferredRow = def.preferredRow, traits = def.traits,
+                };
+            }
+            tp.Effective = effective;
+        }
+
+        // ---- Tower upgrades ----
+
+        /// <summary>What upgrading into this def costs and takes: the def's own cost and buildTicks.</summary>
+        public static TechPrice UpgradePrice(GameDefs d, int intoDef)
+        {
+            if (intoDef < 0 || intoDef >= d.buildings.Count) return new TechPrice();
+            var def = d.buildings[intoDef];
+            return new TechPrice { Wood = def.costWood, Gold = def.costGold, Ticks = def.buildTicks };
+        }
+
+        /// <summary>Fills `into` with the defs that are upgrades of this def, in defs order.</summary>
+        public static void UpgradesOf(GameDefs d, int buildingDef, System.Collections.Generic.List<int> into)
+        {
+            into.Clear();
+            if (buildingDef < 0 || buildingDef >= d.buildings.Count) return;
+            string id = d.buildings[buildingDef].id;
+            for (int i = 0; i < d.buildings.Count; i++)
+                if (d.buildings[i].upgradeOf == id && !string.IsNullOrEmpty(id)) into.Add(i);
+        }
+
+        /// <summary>Whether the player can upgrade this tower into this def now; the checks run in the order below.</summary>
+        public static TechResult CheckUpgrade(MatchState s, GameDefs d, int player, int buildingId, int intoDef)
+        {
+            var b = Find(s, buildingId);
+            if (b == null || player < 0 || player >= s.Players.Length) return TechResult.Unknown;
+            if (b.Owner != player) return TechResult.NotOwned;
+            if (!b.Complete) return TechResult.Unfinished;
+            string id = d.buildings[b.Def].id;
+            bool tower = false;
+            for (int i = 0; i < d.buildings.Count && !tower; i++) tower = d.buildings[i].upgradeOf == id;
+            if (!tower) return TechResult.NotATower;
+            if (intoDef < 0 || intoDef >= d.buildings.Count || d.buildings[intoDef].upgradeOf != id) return TechResult.NotAnUpgrade;
+            if (HallTier(s, player) < d.buildings[intoDef].hallTier) return TechResult.NeedsTier;
+            var e = Entry(s, b.Id);
+            if (e != null && e.Job != TechJob.None) return TechResult.Busy;
+            if (!Affords(s.Players[player], UpgradePrice(d, intoDef))) return TechResult.CannotAfford;
+            return TechResult.Ok;
         }
 
         /// <summary>The building with this id, or null.</summary>

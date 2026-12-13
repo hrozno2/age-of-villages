@@ -79,12 +79,15 @@ namespace AgeOfVillages.Sim
                 player.Gold -= costGold;
                 claimed.Add(tile);
 
-                int maxHp = Scale(def.hp, 100 + hpPercent);
-                maxHp = Scale(maxHp, d.rules.creepPercent);
+                int plainHp = Scale(Scale(def.hp, 100 + hpPercent), d.rules.creepPercent);
+                if (plainHp < 1) plainHp = 1;
+                int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
                 if (maxHp < 1) maxHp = 1;
                 int speed = 100 + speedPercent;
                 int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
-                int damage = Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), d.rules.creepPercent);
+                int plainDamage = Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), d.rules.creepPercent);
+                if (plainDamage < 1) plainDamage = 1;
+                int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
                 if (damage < 1) damage = 1;
                 var u = new Unit
                 {
@@ -98,6 +101,8 @@ namespace AgeOfVillages.Sim
                     MaxHp = maxHp,
                     Damage = damage,
                     CooldownTicks = cooldown > 1 ? cooldown : 1,
+                    PlainMaxHp = plainHp,
+                    PlainDamage = plainDamage,
                 };
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;

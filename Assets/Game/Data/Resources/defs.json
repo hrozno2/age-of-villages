@@ -601,6 +601,86 @@
       "towerCooldownTicks": 15,
       "laneTier": 2,
       "modifiers": []
+    },
+    {
+      "id": "gatlingtower",
+      "name": "Gatling tower",
+      "category": "Defence",
+      "width": 1,
+      "height": 1,
+      "costWood": 80,
+      "costGold": 150,
+      "buildTicks": 200,
+      "hp": 600,
+      "workers": 0,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": false,
+      "requiresPower": false,
+      "towerRange": 4500,
+      "towerDamage": 8,
+      "towerCooldownTicks": 4,
+      "modifiers": [
+        {
+          "stat": "TowerDamage",
+          "source": "Powered",
+          "sourceId": "",
+          "radius": 0,
+          "percentEach": 100,
+          "maxPercent": 100
+        }
+      ],
+      "hallTier": 2,
+      "upgradeOf": "watchtower",
+      "towerCreepBonusPercent": 50,
+      "towerHeroBonusPercent": -50,
+      "towerPrefersHeroes": false
+    },
+    {
+      "id": "sharpshootertower",
+      "name": "Sharpshooter tower",
+      "category": "Defence",
+      "width": 1,
+      "height": 1,
+      "costWood": 80,
+      "costGold": 180,
+      "buildTicks": 200,
+      "hp": 550,
+      "workers": 0,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": false,
+      "requiresPower": false,
+      "towerRange": 8000,
+      "towerDamage": 45,
+      "towerCooldownTicks": 30,
+      "modifiers": [
+        {
+          "stat": "TowerDamage",
+          "source": "Powered",
+          "sourceId": "",
+          "radius": 0,
+          "percentEach": 100,
+          "maxPercent": 100
+        }
+      ],
+      "hallTier": 2,
+      "upgradeOf": "watchtower",
+      "towerCreepBonusPercent": -25,
+      "towerHeroBonusPercent": 100,
+      "towerPrefersHeroes": true
     }
   ],
   "team": {},
@@ -730,6 +810,19 @@
       { "name": "Town Hall", "costWood": 0, "costGold": 0, "ticks": 0 },
       { "name": "Town", "costWood": 200, "costGold": 250, "ticks": 900 },
       { "name": "Boomtown", "costWood": 400, "costGold": 500, "ticks": 1200 }
+    ],
+    "research": [
+      { "id": "weapons1", "name": "Weapons I", "building": "smithy", "requires": "", "stat": "CreepDamage", "unit": "", "hallTier": 1, "costWood": 60, "costGold": 80, "ticks": 300, "amount": 15 },
+      { "id": "weapons2", "name": "Weapons II", "building": "smithy", "requires": "weapons1", "stat": "CreepDamage", "unit": "", "hallTier": 2, "costWood": 100, "costGold": 160, "ticks": 450, "amount": 15 },
+      { "id": "weapons3", "name": "Weapons III", "building": "smithy", "requires": "weapons2", "stat": "CreepDamage", "unit": "", "hallTier": 3, "costWood": 150, "costGold": 260, "ticks": 600, "amount": 15 },
+      { "id": "coats1", "name": "Coats I", "building": "smithy", "requires": "", "stat": "CreepHp", "unit": "", "hallTier": 1, "costWood": 60, "costGold": 80, "ticks": 300, "amount": 15 },
+      { "id": "coats2", "name": "Coats II", "building": "smithy", "requires": "coats1", "stat": "CreepHp", "unit": "", "hallTier": 2, "costWood": 100, "costGold": 160, "ticks": 450, "amount": 15 },
+      { "id": "coats3", "name": "Coats III", "building": "smithy", "requires": "coats2", "stat": "CreepHp", "unit": "", "hallTier": 3, "costWood": 150, "costGold": 260, "ticks": 600, "amount": 15 },
+      { "id": "tinstars", "name": "Tin stars", "building": "sheriff", "requires": "", "stat": "CreepHp", "unit": "deputy", "hallTier": 1, "costWood": 60, "costGold": 100, "ticks": 400, "amount": 25 },
+      { "id": "longbarrels", "name": "Long barrels", "building": "range", "requires": "", "stat": "CreepRange", "unit": "gunslinger", "hallTier": 1, "costWood": 60, "costGold": 120, "ticks": 400, "amount": 25 },
+      { "id": "freshhorses", "name": "Fresh horses", "building": "stable", "requires": "", "stat": "CreepSpeed", "unit": "rider", "hallTier": 1, "costWood": 80, "costGold": 140, "ticks": 400, "amount": 25 },
+      { "id": "overcharge", "name": "Overcharge", "building": "teslaworkshop", "requires": "", "stat": "CreepDamage", "unit": "sparker", "hallTier": 2, "costWood": 80, "costGold": 200, "ticks": 500, "amount": 25 },
+      { "id": "reinforcedtowers", "name": "Reinforced lane towers", "building": "townhall", "requires": "", "stat": "LaneTowerHp", "unit": "", "hallTier": 2, "costWood": 150, "costGold": 200, "ticks": 600, "amount": 40 }
     ]
   },
   "heroes": [

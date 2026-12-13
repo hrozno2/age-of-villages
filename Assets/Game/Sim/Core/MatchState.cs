@@ -167,6 +167,9 @@ namespace AgeOfVillages.Sim
         // Stream B fields
         // end stream B
         // Stream C fields
+        /// <summary>A creep's max hp and damage before research (checksummed by TechSystem); 0 for a hero, and for a
+        /// unit spawned outside a wave until research first rescales it.</summary>
+        public int PlainMaxHp, PlainDamage;
         // end stream C
     }
 

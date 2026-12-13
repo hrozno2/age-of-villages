@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim
         {
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
-            if (b.id == TownHallId || b.laneTier > 0) return PlacementResult.UnknownBuilding;
+            if (b.id == TownHallId || b.laneTier > 0 || !string.IsNullOrEmpty(b.upgradeOf)) return PlacementResult.UnknownBuilding;
             if (b.hallTier > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier;
 
             var map = s.Map;
