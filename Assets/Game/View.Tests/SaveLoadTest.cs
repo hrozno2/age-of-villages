@@ -64,6 +64,12 @@ namespace AgeOfVillages.View.Tests
             var screen = Object.FindAnyObjectByType<EndScreen>();
             StringAssert.StartsWith("Loaded: minute", screen.NoticeText);
             yield return SimWait.Ticks(runner, 3);
+            // The loaded match logs to its own file in the temporary folder: the regenerated events, then the load.
+            runner.Save(SaveSlots.Quick);
+            StringAssert.StartsWith(SaveSlots.Root, runner.LogPath);
+            string logText = File.ReadAllText(runner.LogPath);
+            StringAssert.Contains("\"e\":\"start\"", logText);
+            StringAssert.Contains("\"e\":\"load\"", logText);
             LogAssert.NoUnexpectedReceived();
         }
     }

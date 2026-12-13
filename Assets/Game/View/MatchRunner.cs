@@ -64,6 +64,33 @@ namespace AgeOfVillages.View
         string replaySlot;
         float accumulator;
 
+        // The event log of the current match, and of a save being replayed (kept in memory until the load succeeds).
+        MatchLog log, replayLog;
+        MatchLogFile logFile, replayLogFile;
+        float nextFlush;
+        const float FlushSeconds = 2f;
+
+        /// <summary>The current match's event log file (JSON lines).</summary>
+        public string LogPath { get { return logFile != null ? logFile.Path : null; } }
+
+        void OnEnable() { Application.logMessageReceived += OnUnityLog; }
+
+        void OnDisable()
+        {
+            Application.logMessageReceived -= OnUnityLog;
+            if (logFile != null) logFile.Flush();
+        }
+
+        // Unity errors and exceptions go into the match log with the tick.
+        void OnUnityLog(string condition, string stackTrace, LogType type)
+        {
+            if (log == null || (type != LogType.Error && type != LogType.Exception && type != LogType.Assert)) return;
+            string where = stackTrace ?? "";
+            int nl = where.IndexOf('\n');
+            if (nl >= 0) where = where.Substring(0, nl);
+            log.Note("unity_" + type.ToString().ToLowerInvariant(), "message", condition + (where.Length > 0 ? " @ " + where : ""));
+        }
+
         void Awake()
         {
             defs = DefsLoader.Load();
@@ -88,6 +115,7 @@ namespace AgeOfVillages.View
         public void Restart()
         {
             replay = null;
+            if (replayLog != null) { replayLog.Detach(); replayLog = null; replayLogFile = null; }
             Seed++;
             CreateMatch();
             MatchStarted?.Invoke();
@@ -95,11 +123,18 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            UseSession(new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs));
+            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs);
+            var file = new MatchLogFile();
+            var matchLog = new MatchLog(session, file.Add);
+            file.Open(MatchLogFile.NewPath(Seed));
+            UseSession(session, matchLog, file);
         }
 
-        void UseSession(MatchSession session)
+        void UseSession(MatchSession session, MatchLog matchLog, MatchLogFile file)
         {
+            if (log != null) log.Detach();
+            if (logFile != null) logFile.Flush();
+            log = matchLog; logFile = file;
             Session = session;
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
@@ -110,6 +145,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
+            if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { logFile.Flush(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; }
             if (replay != null) { ContinueLoad(); return; }
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f5Key.wasPressedThisFrame) Save(SaveSlots.Quick);
@@ -147,6 +183,7 @@ namespace AgeOfVillages.View
         {
             // Also runs when Play mode stops in the editor.
             if (Session != null && replay == null && Match.State.Tick > 0) Save(SaveSlots.Auto, false);
+            if (logFile != null) logFile.Flush();
         }
 
         // ---------------- Save and load ----------------
@@ -161,6 +198,7 @@ namespace AgeOfVillages.View
             var cam = FindAnyObjectByType<RtsCamera>();
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
+            if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { SaveSlots.Write(slot, save); }
             catch (Exception e)
             {
@@ -168,6 +206,8 @@ namespace AgeOfVillages.View
                 if (announce) Notice?.Invoke("Could not save: " + e.Message);
                 return false;
             }
+            if (log != null) log.Note("save", "slot", slot);
+            if (logFile != null) logFile.Flush();
             if (announce) Notice?.Invoke("Saved");
             return true;
         }
@@ -182,7 +222,12 @@ namespace AgeOfVillages.View
             var save = SaveSlots.Read(slot, out var error);
             if (save != null && save.Version != SaveFile.CurrentVersion) error = SaveFile.OlderVersionMessage;
             if (error != null) { Notice?.Invoke(error); return; }
-            try { replay = new Replay(save, defs); }
+            try
+            {
+                replay = new Replay(save, defs);
+                replayLogFile = new MatchLogFile();
+                replayLog = new MatchLog(replay.Session, replayLogFile.Add);
+            }
             catch (Exception) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
             replaySlot = slot;
             Notice?.Invoke("Loading...");
@@ -207,7 +252,10 @@ namespace AgeOfVillages.View
             replay = null;
             if (!r.Matches) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
 
-            UseSession(r.Session);
+            replayLog.Note("load", "slot", replaySlot + (r.Save.Extra("log") != null ? " (made in " + r.Save.Extra("log") + ")" : ""));
+            replayLogFile.Open(MatchLogFile.NewPath(r.Save.Seed));
+            UseSession(r.Session, replayLog, replayLogFile);
+            replayLog = null; replayLogFile = null;
             if (int.TryParse(r.Save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();

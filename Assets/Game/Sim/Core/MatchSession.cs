@@ -39,6 +39,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Raised for every command queued, either side: the tick it applies on and the command.</summary>
         public event Action<int, Command> CommandQueued;
 
+        /// <summary>Raised after every tick of the match (live and when a save is replayed).</summary>
+        public event Action Ticked;
+
         readonly BotController bot, humanBot;
         readonly List<Command> buffer = new List<Command>();
 
@@ -69,7 +72,13 @@ namespace AgeOfVillages.Sim
         {
             if (Match.State.Winner != Winner.None) return;
             Think(BotPlaysHuman, null);
+            TickOnce();
+        }
+
+        internal void TickOnce()
+        {
             Match.Tick();
+            Ticked?.Invoke();
         }
 
         // The bots' turn at the current tick. With replayAfter set, the recorded human-bot commands stand in for it.
@@ -276,7 +285,7 @@ namespace AgeOfVillages.Sim
                 // Interleaved b/a at one tick cannot happen live (b before the step, a inside it); take any b left too.
                 Session.Think(false, after);
                 QueueBefore(s.Tick);
-                Session.Match.Tick();
+                Session.TickOnce();
             }
             if (s.Tick >= Save.Tick || s.Winner != Winner.None)
             {
@@ -302,13 +311,17 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Replays the whole save at once. Null with a plain message when it does not fit this build.</summary>
-        public static MatchSession Run(SaveFile save, GameDefs defs, out string error)
+        public static MatchSession Run(SaveFile save, GameDefs defs, out string error) { return Run(save, defs, null, out error); }
+
+        /// <summary>As Run; attach is called with the new session before its first tick (to hang a log on it).</summary>
+        public static MatchSession Run(SaveFile save, GameDefs defs, Action<MatchSession> attach, out string error)
         {
             error = null;
             if (save.Version != SaveFile.CurrentVersion) { error = SaveFile.OlderVersionMessage; return null; }
             try
             {
                 var r = new Replay(save, defs);
+                attach?.Invoke(r.Session);
                 r.Advance(int.MaxValue);
                 if (r.Matches) return r.Session;
             }

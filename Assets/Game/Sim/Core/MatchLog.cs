@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>
+    /// The match event log, one JSON object per line, each with its tick "t" and kind "e". It watches a
+    /// <see cref="MatchSession"/>: the commands queued (either side), and after every tick what changed (buildings
+    /// finished or destroyed, lane towers fallen, hero deaths, respawns, levels, recalls and abilities, waves, High noon
+    /// steps, the end), plus a snapshot every minute of match time. It only reads the match, so play and the checksum are
+    /// untouched, and a replayed save regenerates the same lines.
+    /// </summary>
+    public sealed class MatchLog
+    {
+        public const int SnapshotTicks = 600;
+
+        readonly MatchSession session;
+        readonly Action<string> sink;
+        readonly Dictionary<int, Building> known = new Dictionary<int, Building>();
+        readonly Dictionary<int, bool> complete = new Dictionary<int, bool>();
+        readonly List<int> gone = new List<int>();
+        readonly HashSet<int> present = new HashSet<int>();
+        HeroMode[] mode;
+        int[] level, abilityCooldown, dealtAtSnapshot, countdown;
+        int[,] modeTicks;
+        int highNoon, lastUnitId;
+        bool ended;
+
+        public MatchLog(MatchSession session, Action<string> sink)
+        {
+            this.session = session;
+            this.sink = sink;
+            var s = session.Match.State;
+            int heroes = s.Heroes.Length;
+            mode = new HeroMode[heroes]; level = new int[heroes]; abilityCooldown = new int[heroes]; dealtAtSnapshot = new int[heroes];
+            modeTicks = new int[heroes, 9];
+            countdown = new int[s.Players.Length];
+            for (int i = 0; i < heroes; i++) { mode[i] = s.Heroes[i].Mode; level[i] = s.Heroes[i].Level; }
+            for (int p = 0; p < countdown.Length; p++) countdown[p] = s.Players[p].WaveCountdown;
+            foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
+            lastUnitId = s.NextEntityId - 1;
+
+            Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
+                .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
+            session.CommandQueued += OnCommand;
+            session.Ticked += OnTicked;
+        }
+
+        public void Detach()
+        {
+            session.CommandQueued -= OnCommand;
+            session.Ticked -= OnTicked;
+        }
+
+        /// <summary>Adds a line from outside the simulation (save, load, an error); kind e, fields as given.</summary>
+        public void Note(string kind, string key, string value)
+        {
+            Emit(new Line(session.Match.State.Tick, kind).S(key, value));
+        }
+
+        void Emit(Line l) { sink(l.ToString()); }
+
+        void OnCommand(int tick, Command c)
+        {
+            bool human = c.Player == session.HumanPlayer;
+            Emit(new Line(tick, "cmd").N("p", c.Player).S("by", human ? "human" : "bot").S("cmd", CommandText.Write(c)));
+        }
+
+        void OnTicked()
+        {
+            var m = session.Match;
+            var s = m.State;
+            var d = m.Defs;
+            int t = s.Tick; // the tick just run ends here
+
+            // Buildings: new ones, finished ones, destroyed ones.
+            present.Clear();
+            foreach (var b in s.Buildings)
+            {
+                present.Add(b.Id);
+                if (!known.ContainsKey(b.Id)) { known[b.Id] = b; complete[b.Id] = b.Complete; if (!b.Complete) continue; }
+                if (b.Complete && !complete[b.Id])
+                {
+                    complete[b.Id] = true;
+                    Emit(new Line(t, "built").N("p", b.Owner).S("def", d.buildings[b.Def].id).N("id", b.Id));
+                }
+            }
+            gone.Clear();
+            foreach (var kv in known) if (!present.Contains(kv.Key)) gone.Add(kv.Key);
+            gone.Sort();
+            foreach (var id in gone)
+            {
+                var b = known[id];
+                known.Remove(id); complete.Remove(id);
+                var def = d.buildings[b.Def];
+                if (def.laneTier == 1 || def.laneTier == 2)
+                    Emit(new Line(t, "tower_fell").N("p", b.Owner).N("lane", b.Lane).N("tier", def.laneTier).N("id", id));
+                else
+                    Emit(new Line(t, "destroyed").N("p", b.Owner).S("def", def.id).N("id", id));
+            }
+
+            // Heroes.
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                var h = s.Heroes[i];
+                if (h.Mode != mode[i])
+                {
+                    if (h.Mode == HeroMode.Dead) Emit(HeroLine(t, "hero_died", h, d));
+                    else if (mode[i] == HeroMode.Dead) Emit(HeroLine(t, "hero_respawned", h, d));
+                    if (h.Mode == HeroMode.Recall) Emit(HeroLine(t, "hero_recalled", h, d));
+                    mode[i] = h.Mode;
+                }
+                if (h.Level > level[i]) { Emit(HeroLine(t, "hero_level", h, d).N("level", h.Level)); level[i] = h.Level; }
+                if (i < s.Team.Heroes.Length)
+                {
+                    int cd = s.Team.Heroes[i].AbilityCooldown;
+                    if (cd > abilityCooldown[i])
+                    {
+                        var def = d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def] : null;
+                        Emit(HeroLine(t, "ability", h, d).S("kind", def != null && def.ability != null ? def.ability.kind : ""));
+                    }
+                    abilityCooldown[i] = cd;
+                }
+                modeTicks[i, (int)h.Mode]++;
+            }
+
+            // Waves: the countdown was reset this tick; the units are the new non-hero ones of that player.
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                int now = s.Players[p].WaveCountdown;
+                if (now > countdown[p])
+                {
+                    int size = 0; long food = 0, gold = 0;
+                    foreach (var u in s.Units)
+                    {
+                        if (u.Id <= lastUnitId || u.IsHero || u.Owner != p) continue;
+                        size++;
+                        var ud = d.units[u.Def];
+                        food += (long)ud.costFood * Board.Weight(d, u.Star);
+                        gold += (long)ud.costGold * Board.Weight(d, u.Star);
+                    }
+                    Emit(new Line(t, "wave").N("p", p).N("size", size).L("food", food).L("gold", gold));
+                }
+                countdown[p] = now;
+            }
+            lastUnitId = s.NextEntityId - 1;
+
+            int noon = LaneSystem.HighNoonSteps(s, d);
+            if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
+
+            if (s.Winner != Winner.None && !ended)
+            {
+                ended = true;
+                string reason = s.Lane.Sundown ? "sundown"
+                    : s.Players[0].Resigned ? "p0 resigned" : s.Players[1].Resigned ? "p1 resigned" : "town hall fell";
+                Snapshot(s, d, t);
+                Emit(new Line(t, "end").S("winner", s.Winner.ToString()).S("reason", reason));
+                return;
+            }
+            if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        static Line HeroLine(int t, string kind, HeroState h, GameDefs d)
+        {
+            return new Line(t, kind).N("p", h.Owner).N("hero", h.Slot).S("name", d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "");
+        }
+
+        void Snapshot(MatchState s, GameDefs d, int t)
+        {
+            var line = new Line(t, "snapshot");
+            var players = new StringBuilder("[");
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                var pl = s.Players[p];
+                int workers = 0, buildings = 0, structure = 0;
+                var towers = new int[Math.Max(1, Lanes.Count(s.Map))];
+                foreach (var b in s.Buildings)
+                {
+                    if (b.Owner != p) continue;
+                    var def = d.buildings[b.Def];
+                    workers += b.Workers;
+                    if (def.laneTier > 0) structure += Math.Max(0, b.Hp);
+                    if ((def.laneTier == 1 || def.laneTier == 2) && b.Hp > 0 && b.Lane >= 0 && b.Lane < towers.Length) towers[b.Lane]++;
+                    if (def.laneTier == 0 && b.Complete) buildings++;
+                }
+                var tech = s.Tech.Players != null && p < s.Tech.Players.Length ? s.Tech.Players[p] : null;
+                var research = new List<string>();
+                if (tech != null && tech.Done != null && d.tech != null && d.tech.research != null)
+                    for (int i = 0; i < tech.Done.Length && i < d.tech.research.Count; i++) if (tech.Done[i]) research.Add(d.tech.research[i].id);
+                var board = new List<string>();
+                for (int i = 0; i < pl.BoardSlots.Length; i++)
+                    if (pl.BoardSlots[i] >= 0) board.Add(d.units[pl.BoardSlots[i]].id + "*" + Board.Star(s, p, i));
+                var o = new Line(-1, null)
+                    .N("p", p).N("food", pl.Food / 1000).N("wood", pl.Wood / 1000).N("gold", pl.Gold / 1000)
+                    .L("foodRate", EconomySystem.RatePerMinute(s, d, p, "Food") / 1000)
+                    .L("woodRate", EconomySystem.RatePerMinute(s, d, p, "Wood") / 1000)
+                    .L("goldRate", EconomySystem.RatePerMinute(s, d, p, "Gold") / 1000)
+                    .N("people", pl.Population).N("housing", pl.PopulationCap).N("workers", workers).N("enlisted", pl.Enlisted)
+                    .N("buildings", buildings).N("hallTier", tech != null ? tech.HallTier : 1)
+                    .Raw("research", Strings(research)).Raw("board", Strings(board)).Raw("towers", Ints(towers))
+                    .N("structureHp", structure);
+                if (p > 0) players.Append(',');
+                players.Append(o.ToString());
+            }
+            players.Append(']');
+            line.Raw("players", players.ToString());
+
+            var heroes = new StringBuilder("[");
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                var h = s.Heroes[i];
+                var u = HeroSystem.HeroUnit(s, h);
+                int dealt = i < s.Team.Heroes.Length ? s.Team.Heroes[i].Dealt : 0;
+                var share = new StringBuilder("{");
+                int total = 0;
+                for (int k = 0; k < 9; k++) total += modeTicks[i, k];
+                bool first = true;
+                for (int k = 0; k < 9; k++)
+                {
+                    if (modeTicks[i, k] == 0) continue;
+                    if (!first) share.Append(',');
+                    first = false;
+                    share.Append('"').Append(((HeroMode)k).ToString()).Append("\":").Append((modeTicks[i, k] * 100 / Math.Max(1, total)).ToString(CultureInfo.InvariantCulture));
+                    modeTicks[i, k] = 0;
+                }
+                share.Append('}');
+                var o = new Line(-1, null).N("p", h.Owner).N("hero", h.Slot).S("name", d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "")
+                    .N("level", h.Level).N("hp", u != null ? u.Hp : 0).N("gold", h.Purse / 1000).N("lane", h.Lane).S("mode", h.Mode.ToString())
+                    .Raw("modeShare", share.ToString()).N("dealt", dealt - dealtAtSnapshot[i]);
+                dealtAtSnapshot[i] = dealt;
+                if (i > 0) heroes.Append(',');
+                heroes.Append(o.ToString());
+            }
+            heroes.Append(']');
+            line.Raw("heroes", heroes.ToString());
+            Emit(line);
+        }
+
+        static string Strings(List<string> list)
+        {
+            var sb = new StringBuilder("[");
+            for (int i = 0; i < list.Count; i++) { if (i > 0) sb.Append(','); sb.Append(Line.Quote(list[i])); }
+            return sb.Append(']').ToString();
+        }
+
+        static string Ints(int[] a)
+        {
+            var sb = new StringBuilder("[");
+            for (int i = 0; i < a.Length; i++) { if (i > 0) sb.Append(','); sb.Append(a[i].ToString(CultureInfo.InvariantCulture)); }
+            return sb.Append(']').ToString();
+        }
+
+        /// <summary>One JSON object built field by field.</summary>
+        public sealed class Line
+        {
+            readonly StringBuilder sb = new StringBuilder("{");
+            bool any;
+
+            public Line(int tick, string kind)
+            {
+                if (tick >= 0) N("t", tick);
+                if (kind != null) S("e", kind);
+            }
+
+            Line Key(string k) { if (any) sb.Append(','); any = true; sb.Append('"').Append(k).Append("\":"); return this; }
+            public Line N(string k, int v) { Key(k).sb.Append(v.ToString(CultureInfo.InvariantCulture)); return this; }
+            public Line L(string k, long v) { Key(k).sb.Append(v.ToString(CultureInfo.InvariantCulture)); return this; }
+            public Line S(string k, string v) { Key(k).sb.Append(Quote(v)); return this; }
+            public Line Raw(string k, string json) { Key(k).sb.Append(json); return this; }
+            public override string ToString() { return sb.ToString() + "}"; }
+
+            public static string Quote(string v)
+            {
+                var q = new StringBuilder("\"");
+                foreach (char c in v ?? "")
+                {
+                    if (c == '"' || c == '\\') q.Append('\\').Append(c);
+                    else if (c < ' ') q.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    else q.Append(c);
+                }
+                return q.Append('"').ToString();
+            }
+        }
+    }
+}
