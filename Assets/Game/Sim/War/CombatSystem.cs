@@ -88,8 +88,10 @@ namespace AgeOfVillages.Sim
             // Stream A: High noon scales damage here
             //
             // Stream B: bond bonus scales damage here
+            damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
+            if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
         }

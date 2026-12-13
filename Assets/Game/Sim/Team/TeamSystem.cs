@@ -114,6 +114,33 @@ namespace AgeOfVillages.Sim
         {
         }
 
+        /// <summary>
+        /// Extra damage percent for this attacker: 0 for a hero; for a creep, bondDamagePercent if any living hero of
+        /// its team counts it as bonded and near, else 0. It never stacks.
+        /// </summary>
+        public static int AttackBonusPercent(MatchState s, GameDefs d, Unit attacker)
+        {
+            if (attacker == null || attacker.IsHero || d.team == null || d.team.bondDamagePercent <= 0) return 0;
+            if (attacker.Owner < 0 || attacker.Owner >= s.Players.Length) return 0;
+            int first = Teams.First(s, attacker.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = s.Heroes[first + slot];
+                var hu = HeroSystem.HeroUnit(s, h);
+                if (hu != null && Bonds.Counts(s, d, h, hu, attacker)) return d.team.bondDamagePercent;
+            }
+            return 0;
+        }
+
+        /// <summary>Adds a hit's damage to that hero's Dealt, saturating at int.MaxValue.</summary>
+        internal static void NoteDealt(MatchState s, Unit hero, int damage)
+        {
+            var t = Of(s, Teams.Of(s, hero));
+            if (t == null || damage <= 0) return;
+            long sum = (long)t.Dealt + damage;
+            t.Dealt = sum > int.MaxValue ? int.MaxValue : (int)sum;
+        }
+
         /// <summary>Applies the command if it is this stream's and returns true; returns false for any other. An invalid command of its own is ignored, never thrown on.</summary>
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
