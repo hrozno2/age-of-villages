@@ -167,7 +167,7 @@ namespace AgeOfVillages.View
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 // An unfinished site is damaged when it has less than the hp its build progress gives it.
-                int full = b.Complete ? def.hp : BuiltHp(def, b.BuildProgress);
+                int full = b.Complete ? TownTech.MaxHp(s, d, b) : BuiltHp(def, b.BuildProgress);
                 if (b.Hp >= full || b.Hp <= 0) continue;
                 if (!buildings.TryGet(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);

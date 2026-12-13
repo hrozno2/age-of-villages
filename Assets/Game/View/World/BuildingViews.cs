@@ -59,8 +59,16 @@ namespace AgeOfVillages.View
                 var b = s.Buildings[i];
                 if (b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
-                if (!views.TryGetValue(b.Id, out var view))
+                if (views.TryGetValue(b.Id, out var view) && view != null && view.Def != b.Def)
                 {
+                    // An upgraded tower: draw the new model.
+                    Destroy(view.gameObject);
+                    views.Remove(b.Id);
+                    view = null;
+                }
+                if (view == null)
+                {
+                    views.Remove(b.Id);
                     view = Create(b, def);
                     views.Add(b.Id, view);
                 }

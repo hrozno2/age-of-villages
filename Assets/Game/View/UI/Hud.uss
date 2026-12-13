@@ -1525,4 +1525,112 @@
 /* Stream B */
 /* end stream B */
 /* Stream C */
+/* Buy section on the info card: the trade-button look, with the effect and reason under the title. */
+.buy-button {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.buy-effect {
+    margin: 0;
+    padding: 0;
+    color: var(--paper-ink-dim);
+    font-size: var(--size-caption);
+    white-space: normal;
+}
+
+.buy-pips {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--paper-ink);
+    -unity-font-style: bold;
+}
+
+.buy-job-row {
+    margin: 0 0 var(--space-1) 0;
+}
+
+.buy-job {
+    margin: 0;
+    padding: 0;
+    color: var(--paper-ink);
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+}
+
+/* Level pips over a levelled building. */
+.level-pips {
+    translate: -50% 0;
+    padding: 0 5px 1px 5px;
+    font-size: var(--size-small);
+    color: var(--brass-light);
+    border-color: var(--brass);
+}
+
+/* Stars over a fused creep. */
+.star-badge {
+    padding: 0 4px 1px 4px;
+    font-size: var(--size-small);
+    color: #FFD75E;
+    border-color: var(--brass);
+}
+
+/* Board: stars, the Fuse button and the forge bar on a slot. */
+.slot-stars {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: #FFD75E;
+    -unity-font-style: bold;
+    -unity-text-align: upper-center;
+}
+
+.slot-fuse {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    height: 16px;
+    padding: 0 3px;
+    margin: 0;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: var(--brass-dark);
+    background-color: var(--brass);
+    color: var(--wood-edge);
+    font-size: 10px;
+    -unity-font-style: bold;
+}
+
+.slot-fuse:hover {
+    background-color: var(--brass-light);
+}
+
+.slot-fuse:disabled {
+    opacity: 0.45;
+}
+
+.slot-forge-track {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 3px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: none;
+}
+
+.slot.forging .slot-forge-track { display: flex; }
+.slot.forging { border-color: #FFD75E; }
+
+.slot-forge {
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+    background-color: #FFD75E;
+}
 /* end stream C */

@@ -128,6 +128,7 @@ namespace AgeOfVillages.View
             go.transform.SetParent(transform, false);
             var view = go.AddComponent<UnitView>();
             view.Init(u.Id, u.Owner, u.Def, go.GetComponent<ModelParts>(), at, u.Cooldown);
+            if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
             return view;
         }
