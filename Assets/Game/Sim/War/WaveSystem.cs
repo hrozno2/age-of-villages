@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim
                 int costGold = def.costGold * 1000;
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
-                if (!FreeTileNear(s, d, p, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
+                if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
                 player.Food -= costFood;
                 player.Gold -= costGold;
                 claimed.Add(tile);
@@ -138,13 +138,14 @@ namespace AgeOfVillages.Sim
         }
 
         // The walkable tile nearest the ideal one that no unit of this wave has taken and from which the player's
-        // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); ties go to
-        // the first in row-major order within the smallest square ring. Rings widen until no farther ring can be
+        // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); on a map with
+        // lanes that field is the slot lane's (see LaneRoutes). Ties go to the first in row-major order within the
+        // smallest square ring. Rings widen until no farther ring can be
         // nearer. False when no tile qualifies.
-        static bool FreeTileNear(MatchState s, GameDefs d, int player, TilePos ideal, List<TilePos> claimed, out TilePos best)
+        static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
-            var field = FlowField.Get(s, d, player, s.Players[player].TargetId);
+            var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);
             int maxRing = map.Width > map.Height ? map.Width : map.Height;
             bool found = false;
             best = ideal;

@@ -12,6 +12,10 @@ namespace AgeOfVillages.Sim
     [Serializable]
     public class LaneRules
     {
+        /// <summary>A tile is in a lane's corridor when it lies within this many tiles of the lane's waypoint line.</summary>
+        public int corridorHalfWidth;
+        /// <summary>A lane's flow field multiplies the terrain cost of every tile outside that lane's corridor by this.</summary>
+        public int offLanePathFactor;
     }
 
     /// <summary>
@@ -44,6 +48,11 @@ namespace AgeOfVillages.Sim
         /// <summary>Adds one message per fault in <c>d.lane</c>. Errors must start with <c>lane.</c> so a missing block can be told from a real fault.</summary>
         internal static void Validate(GameDefs d, List<string> errors)
         {
+            var r = d.lane;
+            if (r.corridorHalfWidth < 3)
+                errors.Add("lane.corridorHalfWidth must be at least 3 (the lane's dirt is 2 tiles either side)");
+            if (r.offLanePathFactor < 1)
+                errors.Add("lane.offLanePathFactor must be at least 1");
         }
     }
 }
