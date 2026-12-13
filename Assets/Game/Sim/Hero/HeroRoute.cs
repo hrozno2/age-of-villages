@@ -42,6 +42,42 @@ namespace AgeOfVillages.Sim
             return Geo.DistSq(p, Defence.HallCentre(s, d, owner)) <= r * r;
         }
 
+        /// <summary>
+        /// Where a recalled hero lands: walking the ring 2 tiles outside the hall footprint from position
+        /// Slot * ringLength / TeamSize, the centre of the first in-bounds tile with no building and no other living hero
+        /// of its team on it; the builder's start tile when none is free.
+        /// </summary>
+        public static Vec2i ArrivalPoint(MatchState s, GameDefs d, HeroState h)
+        {
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            var o = s.Map.TownHalls[h.Owner];
+            int x0 = o.X - 2, y0 = o.Y - 2, x1 = o.X + hall.width + 1, y1 = o.Y + hall.height + 1;
+            int w = x1 - x0, ht = y1 - y0, ring = 2 * (w + ht);
+            int size = s.TeamSize < 1 ? 1 : s.TeamSize;
+            int start = h.Slot * ring / size;
+            int first = Teams.First(s, h.Owner);
+            for (int k = 0; k < ring; k++)
+            {
+                int i = (start + k) % ring;
+                TilePos t;
+                if (i < w) t = new TilePos(x0 + i, y0);
+                else if (i < w + ht) t = new TilePos(x1, y0 + i - w);
+                else if (i < 2 * w + ht) t = new TilePos(x1 - (i - w - ht), y1);
+                else t = new TilePos(x0, y1 - (i - 2 * w - ht));
+                if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0) continue;
+                bool taken = false;
+                for (int slot = 0; slot < s.TeamSize && !taken; slot++)
+                {
+                    var mate = s.Heroes[first + slot];
+                    if (mate == h) continue;
+                    var mu = HeroSystem.HeroUnit(s, mate);
+                    taken = mu != null && mu.Hp > 0 && mu.Pos.X / Geo.Tile == t.X && mu.Pos.Y / Geo.Tile == t.Y;
+                }
+                if (!taken) return Geo.TileCenter(t);
+            }
+            return Geo.TileCenter(Match.BuilderStart(s, o, hall));
+        }
+
         // The i-th waypoint's centre in the owner's walking order (player 1 walks the list backwards).
         static Vec2i Point(TilePos[] wp, int owner, int i)
         {

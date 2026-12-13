@@ -153,8 +153,8 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // Minimal recall channel (Task 5 refines the arrival point): a hero in Recall counts down; at 0 it arrives
-        // home on MovementSystem's next move.
+        // The recall channel: a hero in Recall counts down; at 0 MovementSystem moves it to HeroRoute.ArrivalPoint this
+        // tick.
         static void CountDownRecalls(MatchState s)
         {
             for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)

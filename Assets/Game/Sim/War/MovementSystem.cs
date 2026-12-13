@@ -303,7 +303,7 @@ namespace AgeOfVillages.Sim
             var t = TeamSystem.Of(s, h);
             if (t != null && t.RecallArrive)
             {
-                u.Pos = Geo.TileCenter(HeroSystem.SpawnTile(s, d, h.Owner));
+                u.Pos = HeroRoute.ArrivalPoint(s, d, h);
                 u.TargetEntityId = 0;
                 t.RecallArrive = false;
                 t.RecallTicks = 0;
