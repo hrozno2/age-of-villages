@@ -21,10 +21,14 @@ namespace AgeOfVillages.Sim
             return owner * s.TeamSize;
         }
 
-        /// <summary>The state of a hero unit, or null for a unit that is no hero.</summary>
+        /// <summary>
+        /// The state of a hero unit; null for null, for a unit that is no hero (IsHero false), whatever its HeroIndex,
+        /// and for a HeroIndex outside s.Heroes. Every hero unit the simulation makes has a valid index.
+        /// </summary>
         public static HeroState Of(MatchState s, Unit heroUnit)
         {
-            int i = heroUnit == null ? -1 : heroUnit.HeroIndex;
+            if (heroUnit == null || !heroUnit.IsHero) return null;
+            int i = heroUnit.HeroIndex;
             return i >= 0 && i < s.Heroes.Length ? s.Heroes[i] : null;
         }
 

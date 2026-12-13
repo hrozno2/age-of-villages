@@ -102,32 +102,8 @@ namespace AgeOfVillages.Sim
             var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
             var origin = s.Map.TownHalls[owner];
             var start = Match.BuilderStart(s, origin, hall);
-            if (s.TeamSize <= 1 || !UnitOn(s, start)) return start;
-            var map = s.Map;
-            long cx = map.Width, cy = map.Height; // centre, in half-tiles
-            var best = start;
-            long bestDist = long.MaxValue;
-            for (int y = origin.Y - 1; y <= origin.Y + hall.height; y++)
-                for (int x = origin.X - 1; x <= origin.X + hall.width; x++)
-                {
-                    var t = new TilePos(x, y);
-                    if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0 || UnitOn(s, t)) continue;
-                    long dx = x * 2 + 1 - cx, dy = y * 2 + 1 - cy;
-                    long dist = dx * dx + dy * dy;
-                    if (dist < bestDist) { bestDist = dist; best = t; }
-                }
-            return best;
-        }
-
-        // Whether a living unit stands on the tile.
-        static bool UnitOn(MatchState s, TilePos t)
-        {
-            for (int i = 0; i < s.Units.Count; i++)
-            {
-                var u = s.Units[i];
-                if (u.Hp > 0 && u.Pos.X / Geo.Tile == t.X && u.Pos.Y / Geo.Tile == t.Y) return true;
-            }
-            return false;
+            if (s.TeamSize <= 1 || !Match.UnitOn(s, start)) return start;
+            return Match.NearestRingTile(s, origin, hall, true, out var free) ? free : start;
         }
 
         // heroPursePerMinute whole gold a minute, in milli-gold, carried so none is lost to rounding.

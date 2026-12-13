@@ -289,23 +289,46 @@ namespace AgeOfVillages.Sim
             return s;
         }
 
-        // The free tile in the ring around the hall closest to the map centre; first in scan order on ties.
+        // The free tile in the ring around the hall closest to the map centre; first in scan order on ties. The hall's
+        // origin when no ring tile is free.
         internal static TilePos BuilderStart(MatchState s, TilePos origin, BuildingDef hall)
+        {
+            NearestRingTile(s, origin, hall, false, out var best);
+            return best;
+        }
+
+        /// <summary>
+        /// The ring scan behind <see cref="BuilderStart"/>: the in-bounds tile next to the hall with no building on it
+        /// that lies closest to the map centre, first in scan order on ties. With skipUnits, a tile a living unit
+        /// stands on is not free either. False, with best left at the hall's origin, when no ring tile is free.
+        /// </summary>
+        internal static bool NearestRingTile(MatchState s, TilePos origin, BuildingDef hall, bool skipUnits, out TilePos best)
         {
             var map = s.Map;
             long cx = map.Width, cy = map.Height; // centre, in half-tiles
-            var best = origin;
+            best = origin;
             long bestDist = long.MaxValue;
             for (int y = origin.Y - 1; y <= origin.Y + hall.height; y++)
                 for (int x = origin.X - 1; x <= origin.X + hall.width; x++)
                 {
                     var t = new TilePos(x, y);
-                    if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0) continue;
+                    if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0 || (skipUnits && UnitOn(s, t))) continue;
                     long dx = x * 2 + 1 - cx, dy = y * 2 + 1 - cy;
                     long dist = dx * dx + dy * dy;
                     if (dist < bestDist) { bestDist = dist; best = t; }
                 }
-            return best;
+            return bestDist != long.MaxValue;
+        }
+
+        /// <summary>Whether a living unit stands on the tile.</summary>
+        internal static bool UnitOn(MatchState s, TilePos t)
+        {
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp > 0 && u.Pos.X / Geo.Tile == t.X && u.Pos.Y / Geo.Tile == t.Y) return true;
+            }
+            return false;
         }
 
         /// <summary>FNV-1a 64 over every piece of mutable state, in list order. Equal inputs give equal checksums.</summary>

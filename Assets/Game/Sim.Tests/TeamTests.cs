@@ -221,6 +221,50 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // UnitStats, CombatSystem and MovementSystem read Teams.Of(s, u) for every hero unit without a null check: in a
+        // running match every unit with IsHero must point, by HeroIndex, at the state whose UnitId is that unit.
+        [Test]
+        public void EveryHeroUnitPointsAtItsOwnState()
+        {
+            var m = Badlands();
+            var bots = new[] { new BotController(0, 1), new BotController(1, 2) };
+            var buffer = new List<Command>();
+            int checkedUnits = 0, respawns = 0;
+            for (int t = 0; t < 6000; t++)
+            {
+                if (t % 10 == 0)
+                    foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                m.Tick();
+                foreach (var u in m.State.Units)
+                {
+                    if (!u.IsHero) continue;
+                    var h = Teams.Of(m.State, u);
+                    Assert.IsNotNull(h, "tick " + m.State.Tick + ": hero unit " + u.Id + " has no state");
+                    Assert.AreEqual(u.HeroIndex, h.Index);
+                    if (u.Hp > 0) Assert.AreEqual(u.Id, h.UnitId, "tick " + m.State.Tick + ": hero unit " + u.Id);
+                    checkedUnits++;
+                }
+                foreach (var h in m.State.Heroes) if (h.Mode == HeroMode.Dead && h.RespawnTicks == 1) respawns++;
+            }
+            Assert.Greater(checkedUnits, 0);
+            Assert.Greater(respawns, 0, "some hero died and came back during the run");
+        }
+
+        [Test]
+        public void OnlyAHeroUnitHasAState()
+        {
+            var m = Badlands();
+            var hero = UnitOf(m, 0, 1);
+            Assert.AreSame(Teams.At(m.State, 0, 1), Teams.Of(m.State, hero));
+            var creep = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(0, 0));
+            Assert.IsNull(Teams.Of(m.State, creep), "HeroIndex -1");
+            creep.HeroIndex = 1;
+            Assert.IsNull(Teams.Of(m.State, creep), "a unit that is no hero has no state, whatever its HeroIndex");
+            hero.HeroIndex = m.State.Heroes.Length;
+            Assert.IsNull(Teams.Of(m.State, hero), "an index past the roster");
+            Assert.IsNull(Teams.Of(m.State, null));
+        }
+
         [Test]
         public void TeamFieldsAreInTheChecksum()
         {
