@@ -47,6 +47,10 @@ namespace AgeOfVillages.View
         readonly List<VisualElement> slotTokens = new List<VisualElement>();
         readonly List<Label> slotLetters = new List<Label>();
         readonly List<VisualElement> slotHp = new List<VisualElement>();
+        readonly List<Label> slotStars = new List<Label>();
+        readonly List<Button> slotFuse = new List<Button>();
+        readonly List<VisualElement> slotForge = new List<VisualElement>();
+        int[] shownFuse = new int[0];
         readonly List<VisualElement> stacks = new List<VisualElement>();
         readonly List<Label> stackCounts = new List<Label>();
         readonly List<Label> traitCounts = new List<Label>();
@@ -146,7 +150,7 @@ namespace AgeOfVillages.View
             hud.Add(dragGhost);
 
             int n = slots.Count;
-            shownUnit = Filled(n, int.MinValue); shownState = Filled(n, -1); shownHp = Filled(n, -1);
+            shownUnit = Filled(n, int.MinValue); shownState = Filled(n, -1); shownHp = Filled(n, -1); shownFuse = Filled(n, -1);
             shownPlaced = Filled(d.units.Count, -1); shownOwned = Filled(d.units.Count, -1);
             shownTrait = Filled(d.traits.Count, -1);
             shownTick = shownInactive = shownCostKey = shownWaiting = -1;
@@ -162,6 +166,7 @@ namespace AgeOfVillages.View
             grid = new VisualElement { pickingMode = PickingMode.Ignore };
             grid.AddToClassList("board__grid");
             slots.Clear(); slotTokens.Clear(); slotLetters.Clear(); slotHp.Clear();
+            slotStars.Clear(); slotFuse.Clear(); slotForge.Clear();
             int rows = d.rules.boardRows, cols = d.rules.boardCols;
             for (int r = 0; r < rows; r++)
             {
@@ -186,6 +191,22 @@ namespace AgeOfVillages.View
                     pip.AddToClassList("slot__pip-fill");
                     pipTrack.Add(pip);
                     cell.Add(pipTrack);
+                    var forgeTrack = new VisualElement { pickingMode = PickingMode.Ignore };
+                    forgeTrack.AddToClassList("slot-forge-track");
+                    var forge = new VisualElement { name = "slot-forge-" + slot, pickingMode = PickingMode.Ignore };
+                    forge.AddToClassList("slot-forge");
+                    forgeTrack.Add(forge);
+                    cell.Add(forgeTrack);
+                    var stars = new Label { name = "slot-stars-" + slot, pickingMode = PickingMode.Ignore };
+                    stars.AddToClassList("slot-stars");
+                    stars.AddToClassList("hidden");
+                    cell.Add(stars);
+                    var fuse = new Button(() => Fuse(slot)) { name = "slot-fuse-" + slot, text = "Fuse", focusable = false };
+                    fuse.ClearClassList();
+                    fuse.AddToClassList("slot-fuse");
+                    fuse.AddToClassList("hidden");
+                    cell.Add(fuse);
+                    slotStars.Add(stars); slotFuse.Add(fuse); slotForge.Add(forge);
                     cell.RegisterCallback<PointerDownEvent>(e => OnSlotDown(slot, e));
                     HookDrag(cell);
                     row.Add(cell);
@@ -368,8 +389,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || unitDef < 0 || unitDef >= m.Defs.units.Count) return;
-            var p = m.State.Players[runner.HumanPlayer];
-            if (fromSlot < 0 && Board.TokensPlaced(p, unitDef) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, unitDef))
+            if (fromSlot < 0 && Board.TokensPlaced(m.State, m.Defs, runner.HumanPlayer, unitDef) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, unitDef))
             {
                 Flash(stacks[unitDef]);
                 return;
@@ -391,12 +411,20 @@ namespace AgeOfVillages.View
             if (from >= 0)
             {
                 int there = m.State.Players[player].BoardSlots[slot];
-                if (there == unit) return; // the same unit is already there: moving it would change nothing
-                runner.Enqueue(new SetBoardSlot { Player = player, Slot = from, UnitDef = -1 });
-                runner.Enqueue(new SetBoardSlot { Player = player, Slot = slot, UnitDef = unit });
-                if (there >= 0) runner.Enqueue(new SetBoardSlot { Player = player, Slot = from, UnitDef = there });
+                // The same unit at the same star is already there: moving it would change nothing.
+                if (there == unit && Board.Star(m.State, player, slot) == Board.Star(m.State, player, from)) return;
+                runner.Enqueue(new MoveBoardToken { Player = player, From = from, To = slot });
             }
             else runner.Enqueue(new SetBoardSlot { Player = player, Slot = slot, UnitDef = unit });
+        }
+
+        /// <summary>Fuses the slot's token with two matching ones (FuseTokens).</summary>
+        public void Fuse(int slot)
+        {
+            if (runner.Match == null || slot < 0 || slot >= slots.Count) return;
+            if (placement != null && placement.InputBlocked) return;
+            CancelPick();
+            runner.Enqueue(new FuseTokens { Player = runner.HumanPlayer, Slot = slot });
         }
 
         /// <summary>Empties a slot; its living unit stays on the field.</summary>
@@ -434,6 +462,7 @@ namespace AgeOfVillages.View
 
         void OnSlotDown(int slot, PointerDownEvent e)
         {
+            if (e.target is VisualElement t && t.ClassListContains("slot-fuse")) return; // the Fuse button handles it
             e.StopPropagation();
             if (e.button == 1) { CancelPick(); ClearSlot(slot); return; }
             if (e.button != 0) return;
@@ -483,8 +512,7 @@ namespace AgeOfVillages.View
             {
                 // Dragging a tray token the town has no spare of goes nowhere.
                 var m = runner.Match;
-                var p = m.State.Players[runner.HumanPlayer];
-                if (pressFrom < 0 && Board.TokensPlaced(p, pressUnit) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, pressUnit))
+                if (pressFrom < 0 && Board.TokensPlaced(m.State, m.Defs, runner.HumanPlayer, pressUnit) >= Board.TokensOwned(m.State, m.Defs, runner.HumanPlayer, pressUnit))
                 {
                     Flash(stacks[pressUnit]);
                     var target = pressed;
@@ -604,7 +632,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int u = 0; u < d.units.Count; u++)
             {
-                int owned = Board.TokensOwned(s, d, runner.HumanPlayer, u), placed = Board.TokensPlaced(p, u);
+                int owned = Board.TokensOwned(s, d, runner.HumanPlayer, u), placed = Board.TokensPlaced(s, d, runner.HumanPlayer, u);
                 if (owned > 0 || placed > 0) any = true;
                 if (owned == shownOwned[u] && placed == shownPlaced[u]) continue;
                 stacks[u].EnableInClassList("hidden", owned == 0 && placed == 0);
@@ -639,7 +667,9 @@ namespace AgeOfVillages.View
             {
                 int unit = p.BoardSlots[i];
                 int state, hp = 0;
+                bool forging = Fusion.Forging(s, runner.HumanPlayer, i);
                 if (unit < 0) state = 0;
+                else if (forging) state = 2; // a forging slot fields nothing until the forge is done
                 else if (!p.SlotActive[i]) { state = 1; inactive++; }
                 else
                 {
@@ -648,9 +678,14 @@ namespace AgeOfVillages.View
                     state = alive ? 3 : 2;
                     if (alive) hp = Mathf.Clamp(Mathf.CeilToInt(10f * u.Hp / Mathf.Max(1, u.MaxHp)), 1, 10);
                 }
+                RefreshFusion(s, d, i, unit);
+                int star = Board.Star(s, runner.HumanPlayer, i);
+                state += star * 10 + (forging ? 100 : 0);
                 if (unit == shownUnit[i] && state == shownState[i] && hp == shownHp[i]) continue;
+                int stateNow = state;
+                state %= 10;
                 var cell = slots[i];
-                if (unit >= 0 && (unit != shownUnit[i] || (state == 3) != (shownState[i] == 3)))
+                if (unit >= 0 && (unit != shownUnit[i] || (state == 3) != (shownState[i] % 10 == 3)))
                     Paint(slotTokens[i], slotLetters[i], unit, state == 3);
                 cell.EnableInClassList("empty", state == 0);
                 cell.EnableInClassList("no-recruit", state == 1);
@@ -658,9 +693,14 @@ namespace AgeOfVillages.View
                 cell.EnableInClassList("alive", state == 3);
                 slotHp[i].style.width = Length.Percent(hp * 10f);
                 slotHp[i].EnableInClassList("low", hp > 0 && hp <= 3);
-                cell.tooltip = unit < 0 ? "Empty slot" : d.units[unit].name
-                    + (state == 1 ? ": no recruit, too few people" : state == 2 ? ": fields in the next wave" : ": on the field");
-                shownUnit[i] = unit; shownState[i] = state; shownHp[i] = hp;
+                cell.EnableInClassList("forging", forging);
+                slotStars[i].text = StarBadges.Stars(unit < 0 ? 1 : star);
+                slotStars[i].EnableInClassList("hidden", unit < 0 || star < 2);
+                int w = Board.Weight(d, star);
+                cell.tooltip = unit < 0 ? "Empty slot" : d.units[unit].name + (star > 1 ? " " + StarBadges.Stars(star) : "")
+                    + (forging ? ": being forged" : state == 1 ? ": no recruit, too few people" : state == 2 ? ": fields in the next wave" : ": on the field")
+                    + " · " + (w * d.units[unit].costFood) + " food, " + (w * d.units[unit].costGold) + " gold a wave";
+                shownUnit[i] = unit; shownState[i] = stateNow; shownHp[i] = hp;
             }
             int waiting = 0;
             for (int u = 0; u < p.HeldBack.Length; u++) waiting += p.HeldBack[u];
@@ -677,6 +717,33 @@ namespace AgeOfVillages.View
                 shownInactive = inactive;
                 shownWaiting = waiting;
             }
+        }
+
+        // The slot's Fuse button (shown with two matching tokens elsewhere; disabled with the reason as tooltip) and
+        // its forge bar.
+        void RefreshFusion(MatchState s, GameDefs d, int i, int unit)
+        {
+            int player = runner.HumanPlayer;
+            var tp = s.Tech != null && s.Tech.Players != null ? s.Tech.Players[player] : null;
+            bool forging = Fusion.Forging(s, player, i);
+            if (forging && tp != null)
+                slotForge[i].style.width = Length.Percent(tp.ForgeTotal > 0 ? 100f * tp.ForgeTicks / tp.ForgeTotal : 100f);
+            bool show = unit >= 0 && !forging && Board.Matches(s, player, i) >= 2;
+            var r = show ? Fusion.Check(s, d, player, i) : TechResult.Unknown;
+            int key = show ? 1 + (int)r : 0;
+            if (key == shownFuse[i]) return;
+            shownFuse[i] = key;
+            var b = slotFuse[i];
+            b.EnableInClassList("hidden", !show);
+            b.SetEnabled(show && r == TechResult.Ok);
+            int need = 0;
+            if (r == TechResult.NeedsSmithyLevel && d.tech != null && d.tech.fuseSmithyLevel != null)
+            {
+                int star = Board.Star(s, player, i);
+                if (star < d.tech.fuseSmithyLevel.Count) need = d.tech.fuseSmithyLevel[star];
+            }
+            b.tooltip = !show ? "" : r == TechResult.Ok ? "Fuse three into one stronger token"
+                : BuyPanel.Reason(r, s, d, player, 0, new TechPrice(), need);
         }
 
         void RefreshTraits(MatchState s, GameDefs d, PlayerState p)

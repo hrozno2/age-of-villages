@@ -1,11 +1,12 @@
 namespace AgeOfVillages.Sim
 {
-    /// <summary>Which def a unit's stats come from: a hero reads its hero def's unit, every other unit its unit def.</summary>
+    /// <summary>Which def a unit's stats come from: a hero reads its hero def's unit, every other unit its unit def, with its
+    /// owner's range and speed research (see <see cref="TownTech.UnitDefOf"/>).</summary>
     public static class UnitStats
     {
         public static UnitDef Of(MatchState s, GameDefs d, Unit u)
         {
-            return u.IsHero ? d.heroes[Teams.Of(s, u).Def].unit : d.units[u.Def];
+            return u.IsHero ? d.heroes[Teams.Of(s, u).Def].unit : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
         }
     }
 }

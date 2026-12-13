@@ -27,22 +27,24 @@ namespace AgeOfVillages.View
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)
             {
                 int u = p.BoardSlots[slot];
-                if (!p.SlotActive[slot] || u < 0 || u >= d.units.Count) continue;
+                if (!p.SlotActive[slot] || u < 0 || u >= d.units.Count || Fusion.Forging(s, player, slot)) continue;
                 f.Active++;
                 if (IsAlive(s, p.SlotUnitId[slot])) continue;
                 var def = d.units[u];
+                int w = Board.Weight(d, Board.Star(s, player, slot));
+                int costFood = w * def.costFood, costGold = w * def.costGold;
                 f.Wanted++;
-                f.WantedFood += def.costFood;
-                f.WantedGold += def.costGold;
-                bool foodShort = food < def.costFood * 1000L, goldShort = gold < def.costGold * 1000L;
+                f.WantedFood += costFood;
+                f.WantedGold += costGold;
+                bool foodShort = food < costFood * 1000L, goldShort = gold < costGold * 1000L;
                 if (foodShort || goldShort)
                 {
                     f.ShortOfFood |= foodShort;
                     f.ShortOfGold |= goldShort;
                     continue;
                 }
-                food -= def.costFood * 1000L;
-                gold -= def.costGold * 1000L;
+                food -= costFood * 1000L;
+                gold -= costGold * 1000L;
                 f.Spawning++;
             }
             return f;

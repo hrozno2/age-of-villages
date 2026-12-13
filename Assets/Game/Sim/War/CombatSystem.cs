@@ -215,8 +215,7 @@ namespace AgeOfVillages.Sim
             int target = TowerTarget(s, d, b);
             if (target < 0) return;
 
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
-            int damage = percent <= 0 ? 0 : (int)((long)def.towerDamage * percent / 100);
+            int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
@@ -239,8 +238,9 @@ namespace AgeOfVillages.Sim
                 if (e.Owner == b.Owner || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
-                // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0.
-                int t = !lane ? 0 : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 ? 0 : 2) : 1;
+                // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
+                // a tower that prefers heroes: 0 a hero, 1 a creep.
+                int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 ? 0 : 2) : 1;
                 if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
                 target = i; bestDist = dist; tier = t;
             }

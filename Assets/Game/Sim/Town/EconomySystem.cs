@@ -176,10 +176,10 @@ namespace AgeOfVillages.Sim
             return (long)def.outputPerMinute * 1000 * b.Workers * OutputPercent(s, d, b) / (def.workers * 100L);
         }
 
-        // 100 plus the building's Output modifiers, never below 0.
+        // 100 plus the building's Output modifiers and what its levels add, never below 0.
         static int OutputPercent(MatchState s, GameDefs d, Building b)
         {
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b);
             return percent < 0 ? 0 : percent;
         }
 

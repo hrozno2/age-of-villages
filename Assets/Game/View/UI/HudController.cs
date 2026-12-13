@@ -168,6 +168,7 @@ namespace AgeOfVillages.View
                 // stream B (hero team) adds its parts here
                 // end stream B
                 // stream C (town tech) adds its parts here
+                new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
             };
         }
@@ -270,7 +271,7 @@ namespace AgeOfVillages.View
             if (b.Complete && def.laneTier > 0 && LaneShield.Shielded(s, d, b))
                 infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
 
-            infoHp.text = b.Hp + " / " + def.hp;
+            infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
             bool producer = !string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0;
@@ -290,13 +291,13 @@ namespace AgeOfVillages.View
             else if (def.housing > 0)
             {
                 infoOutputKey.text = "Housing";
-                infoOutput.text = def.housing + " people";
+                infoOutput.text = TownTech.Housing(s, d, b) + " people";
             }
             else if (def.towerDamage > 0)
             {
                 infoOutputKey.text = "Damage";
-                int tower = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage);
-                infoOutput.text = (def.towerDamage * tower / 100) + " per shot";
+                int creep = TownTech.TowerDamage(s, d, b, CreepProbe), hero = TownTech.TowerDamage(s, d, b, HeroProbe);
+                infoOutput.text = creep + " per shot" + (hero != creep ? ", vs heroes " + hero : "");
             }
             else if (def.id == MarketSystem.MarketId)
             {
@@ -496,9 +497,13 @@ namespace AgeOfVillages.View
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
+                case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
                 default: return "Can't build that";
             }
         }
+
+        // Stand-in targets for the info card's tower damage line.
+        static readonly Unit CreepProbe = new Unit(), HeroProbe = new Unit { IsHero = true };
 
         static string SignedPercent(int pct)
         {

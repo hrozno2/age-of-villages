@@ -88,8 +88,9 @@ namespace AgeOfVillages.Sim
                 int defIndex = player.BoardSlots[slot];
                 var def = d.units[defIndex];
                 int lane = Lanes.OfSlot(d, s.Map, slot);
-                int costFood = def.costFood * 1000;
-                int costGold = def.costGold * 1000;
+                int star = Board.Star(s, p, slot);
+                int costFood = def.costFood * 1000 * Board.Weight(d, star);
+                int costGold = def.costGold * 1000 * Board.Weight(d, star);
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
                 if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
@@ -97,12 +98,16 @@ namespace AgeOfVillages.Sim
                 player.Gold -= costGold;
                 claimed.Add(tile);
 
-                int maxHp = Scale(def.hp, 100 + hpPercent);
-                maxHp = Scale(maxHp, d.rules.creepPercent);
+                int starPercent = Fusion.StarPercent(d, star);
+                int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
+                if (plainHp < 1) plainHp = 1;
+                int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
                 if (maxHp < 1) maxHp = 1;
                 int speed = 100 + speedPercent;
                 int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
-                int damage = Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), d.rules.creepPercent);
+                int plainDamage = Scale(Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), starPercent), d.rules.creepPercent);
+                if (plainDamage < 1) plainDamage = 1;
+                int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
                 if (damage < 1) damage = 1;
                 var u = new Unit
                 {
@@ -116,6 +121,9 @@ namespace AgeOfVillages.Sim
                     MaxHp = maxHp,
                     Damage = damage,
                     CooldownTicks = cooldown > 1 ? cooldown : 1,
+                    PlainMaxHp = plainHp,
+                    PlainDamage = plainDamage,
+                    Star = star,
                 };
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;

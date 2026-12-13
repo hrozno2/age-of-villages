@@ -27,6 +27,8 @@ namespace AgeOfVillages.View
                 case "stable": Stable(roof, team); return Finish(s, id, new Vector2(3, 2), 1.6f, true);
                 case "teslaworkshop": TeslaWorkshop(team); return Finish(s, id, new Vector2(2, 2), 2.2f, true);
                 case "watchtower": Watchtower(s, roof); return Finish(s, id, new Vector2(1, 1), 3.4f, true);
+                case "gatlingtower": GatlingTower(s, roof); return Finish(s, id, new Vector2(1, 1), 3.4f, true);
+                case "sharpshootertower": SharpshooterTower(s, roof); return Finish(s, id, new Vector2(1, 1), 3.8f, true);
                 case "outertower": LaneTower(s, team, roof, 2.7f); return Finish(s, id, new Vector2(2, 2), 3.6f, true);
                 case "innertower": LaneTower(s, team, roof, 3.2f); return Finish(s, id, new Vector2(2, 2), 4.3f, true);
                 case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
@@ -649,6 +651,33 @@ namespace AgeOfVillages.View
             }
             body.Cylinder(new Vector3(0, shaft + 0.16f, 0), 0.5f, 0f, 0.95f, 8, roof, roof, false);
             FlagPole(s, new Vector3(0, shaft + 1.1f, 0), 0.5f);
+        }
+
+        // The watchtower with a multi-barrel drum on the deck, pointing out the front.
+        static void GatlingTower(Spec s, Swatch roof)
+        {
+            Watchtower(s, roof);
+            const float y = 2.25f;
+            body.Block(new Vector3(0, 1.98f, -0.1f), new Vector3(0.16f, 0.22f, 0.16f), Swatch.Iron);
+            body.Cylinder(new Vector3(0, y - 0.1f, -0.1f), 0.13f, 0.13f, 0.2f, 8, Swatch.Iron, Swatch.Iron);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                var off = new Vector3(Mathf.Cos(a) * 0.08f, Mathf.Sin(a) * 0.08f, 0f);
+                body.Beam(new Vector3(0, y, -0.1f) + off, new Vector3(0, y, -0.75f) + off, 0.03f, Swatch.Iron);
+            }
+        }
+
+        // Taller: a lookout mast above the roof and a long rifle laid on a rest over the front wall.
+        static void SharpshooterTower(Spec s, Swatch roof)
+        {
+            Watchtower(s, roof);
+            const float deck = 1.95f;
+            body.Beam(new Vector3(0.3f, deck + 0.08f, 0.3f), new Vector3(0.3f, deck + 1.75f, 0.3f), 0.05f, Swatch.TimberDark);
+            body.Block(new Vector3(0.3f, deck + 1.55f, 0.3f), new Vector3(0.3f, 0.06f, 0.3f), Swatch.Plank);
+            body.Beam(new Vector3(0, deck + 0.08f, -0.42f), new Vector3(0, deck + 0.4f, -0.42f), 0.04f, Swatch.Timber);
+            body.Beam(new Vector3(0, deck + 0.42f, 0.1f), new Vector3(0, deck + 0.42f, -1.0f), 0.035f, Swatch.Iron);
+            body.Beam(new Vector3(0, deck + 0.4f, 0.1f), new Vector3(0, deck + 0.38f, 0.32f), 0.07f, Swatch.Timber);
         }
 
         static void Watchtower(Spec s, Swatch roof)
