@@ -41,10 +41,28 @@ namespace AgeOfVillages.Sim
             int ax = fx > 0 ? origin.X + hall.width : fx < 0 ? origin.X - 1 : origin.X + hall.width / 2;
             int ay = fy > 0 ? origin.Y + hall.height : fy < 0 ? origin.Y - 1 : origin.Y + hall.height / 2;
             int sx = -fy, sy = fx; // sideways: the facing turned a quarter
+            // On a map with lanes, columns run from the first lane's side of the hall to the last lane's, so each
+            // creep starts on its own lane's side; maps without lanes keep the quarter turn as it is.
+            if (LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
+            {
+                var first = LaneStart(s.Map, 0, origin, hall);
+                var last = LaneStart(s.Map, s.Map.Lanes.Length - 1, origin, hall);
+                if ((long)sx * (last.X - first.X) + (long)sy * (last.Y - first.Y) < 0) { sx = -sx; sy = -sy; }
+            }
 
             int depth = d.rules.boardRows - 1 - Board.Row(d, slot);
             int offset = Board.Col(d, slot) - d.rules.boardCols / 2;
             return new TilePos(ax + fx * depth + sx * offset, ay + fy * depth + sy * offset);
+        }
+
+        // The end of a lane's waypoint line nearer this hall's centre (compared in half-tiles); the first on a tie.
+        static TilePos LaneStart(MapDef map, int lane, TilePos origin, BuildingDef hall)
+        {
+            var w = map.Lanes[lane].Waypoints;
+            long cx = origin.X * 2L + hall.width, cy = origin.Y * 2L + hall.height;
+            TilePos a = w[0], b = w[w.Length - 1];
+            long ax = a.X * 2L + 1 - cx, ay = a.Y * 2L + 1 - cy, bx = b.X * 2L + 1 - cx, by = b.Y * 2L + 1 - cy;
+            return ax * ax + ay * ay <= bx * bx + by * by ? a : b;
         }
 
         // -1, 0 or 1 along one axis; 0 when this axis is less than half the other, so facings snap to 8 directions.
@@ -74,7 +92,7 @@ namespace AgeOfVillages.Sim
                 int costGold = def.costGold * 1000;
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
-                if (!FreeTileNear(s, d, p, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
+                if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
                 player.Food -= costFood;
                 player.Gold -= costGold;
                 claimed.Add(tile);
@@ -138,13 +156,14 @@ namespace AgeOfVillages.Sim
         }
 
         // The walkable tile nearest the ideal one that no unit of this wave has taken and from which the player's
-        // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); ties go to
-        // the first in row-major order within the smallest square ring. Rings widen until no farther ring can be
+        // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); on a map with
+        // lanes that field is the slot lane's (see LaneRoutes). Ties go to the first in row-major order within the
+        // smallest square ring. Rings widen until no farther ring can be
         // nearer. False when no tile qualifies.
-        static bool FreeTileNear(MatchState s, GameDefs d, int player, TilePos ideal, List<TilePos> claimed, out TilePos best)
+        static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
-            var field = FlowField.Get(s, d, player, s.Players[player].TargetId);
+            var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);
             int maxRing = map.Width > map.Height ? map.Width : map.Height;
             bool found = false;
             best = ideal;

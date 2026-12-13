@@ -1,6 +1,10 @@
 namespace AgeOfVillages.Sim
 {
-    /// <summary>A player loses when their town hall is gone or at 0 hp, or when they resign. Both at once is a draw.</summary>
+    /// <summary>
+    /// A player loses when their town hall is gone or at 0 hp, or when they resign. Both at once is a draw. On a map
+    /// with lanes, if neither happened, the match ends when the tick count reaches sundownTicks: the player with more
+    /// structure health (towers and hall) wins, equal is a draw, and LaneState.Sundown is set.
+    /// </summary>
     public static class VictorySystem
     {
         public static void Step(MatchState s, GameDefs d)
@@ -11,6 +15,12 @@ namespace AgeOfVillages.Sim
             if (lost0 && lost1) s.Winner = Winner.Draw;
             else if (lost0) s.Winner = Winner.Player1;
             else if (lost1) s.Winner = Winner.Player0;
+            else if (LaneSystem.EndingRulesApply(s) && s.Tick + 1 >= d.lane.sundownTicks)
+            {
+                int h0 = LaneSystem.StructureHealth(s, 0, d), h1 = LaneSystem.StructureHealth(s, 1, d);
+                s.Winner = h0 > h1 ? Winner.Player0 : h1 > h0 ? Winner.Player1 : Winner.Draw;
+                s.Lane.Sundown = true;
+            }
         }
 
         static bool HasLost(MatchState s, int player, int hallDef)

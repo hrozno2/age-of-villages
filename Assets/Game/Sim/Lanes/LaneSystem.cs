@@ -3,15 +3,31 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
-    /// <summary>The lane stream's mutable state (stream A). Empty in round 0; add fields and put them in <see cref="LaneSystem.Checksum"/>.</summary>
+    /// <summary>The lane stream's mutable state (stream A); every field is in <see cref="LaneSystem.Checksum"/>.</summary>
     public sealed class LaneState
     {
+        /// <summary>True once a match ended at Sundown (minute 40) on structure health, not on a fallen hall.</summary>
+        public bool Sundown;
     }
 
     /// <summary>The lane stream's numbers, read from the "lane" block of defs.json (stream A). A missing block loads as an empty object.</summary>
     [Serializable]
     public class LaneRules
     {
+        /// <summary>A tile is in a lane's corridor when it lies within this many tiles of the lane's waypoint line.</summary>
+        public int corridorHalfWidth;
+        /// <summary>A lane's flow field multiplies the terrain cost of every tile outside that lane's corridor by this.</summary>
+        public int offLanePathFactor;
+        /// <summary>The tick of High noon, step 1 (minute 20).</summary>
+        public int highNoonStartTicks;
+        /// <summary>Ticks between High noon steps (one minute).</summary>
+        public int highNoonStepTicks;
+        /// <summary>Percent points the shielded-damage percent gains per High noon step.</summary>
+        public int highNoonShieldStepPercent;
+        /// <summary>Percent points of creep damage gained per High noon step.</summary>
+        public int highNoonCreepDamageStepPercent;
+        /// <summary>The tick the match ends on structure health (minute 40).</summary>
+        public int sundownTicks;
     }
 
     /// <summary>
@@ -39,11 +55,82 @@ namespace AgeOfVillages.Sim
         /// <summary>Adds all of this stream's mutable state to the match checksum.</summary>
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
+            h.Add(s.Lane.Sundown);
+        }
+
+        /// <summary>High noon and Sundown apply only on a map with lanes, so OneLane and ThreeLanes do not move.</summary>
+        public static bool EndingRulesApply(MatchState s)
+        {
+            return LaneRoutes.Active(s);
+        }
+
+        /// <summary>0 before High noon (or without lanes); 1 from its first tick, one more every highNoonStepTicks.</summary>
+        public static int HighNoonSteps(MatchState s, GameDefs d)
+        {
+            var r = d.lane;
+            if (!EndingRulesApply(s) || s.Tick < r.highNoonStartTicks) return 0;
+            return (s.Tick - r.highNoonStartTicks) / r.highNoonStepTicks + 1;
+        }
+
+        /// <summary>The share of damage a shielded lane structure takes, weakening each High noon step, at most 100.</summary>
+        public static int ShieldedDamagePercent(MatchState s, GameDefs d)
+        {
+            long p = d.rules.shieldedDamagePercent + (long)HighNoonSteps(s, d) * d.lane.highNoonShieldStepPercent;
+            return (int)System.Math.Min(100L, p);
+        }
+
+        /// <summary>A creep's damage after High noon; heroes are not scaled. At least 1 when the damage was.</summary>
+        public static int CreepDamage(MatchState s, GameDefs d, Unit u, int damage)
+        {
+            if (u.IsHero) return damage;
+            int steps = HighNoonSteps(s, d);
+            if (steps == 0) return damage;
+            int scaled = (int)((long)damage * (100 + (long)steps * d.lane.highNoonCreepDamageStepPercent) / 100);
+            return damage >= 1 && scaled < 1 ? 1 : scaled;
+        }
+
+        /// <summary>Hit points left on the owner's towers and hall (buildings with a laneTier above 0).</summary>
+        public static int StructureHealth(MatchState s, int owner, GameDefs d)
+        {
+            int sum = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == owner && b.Hp > 0 && d.buildings[b.Def].laneTier > 0) sum += b.Hp;
+            }
+            return sum;
+        }
+
+        /// <summary>Ticks until High noon starts, never below 0 (for the HUD).</summary>
+        public static int TicksToHighNoon(MatchState s, GameDefs d)
+        {
+            return System.Math.Max(0, d.lane.highNoonStartTicks - s.Tick);
+        }
+
+        /// <summary>Ticks until Sundown, never below 0 (for the HUD).</summary>
+        public static int TicksToSundown(MatchState s, GameDefs d)
+        {
+            return System.Math.Max(0, d.lane.sundownTicks - s.Tick);
         }
 
         /// <summary>Adds one message per fault in <c>d.lane</c>. Errors must start with <c>lane.</c> so a missing block can be told from a real fault.</summary>
         internal static void Validate(GameDefs d, List<string> errors)
         {
+            var r = d.lane;
+            if (r.corridorHalfWidth < 3)
+                errors.Add("lane.corridorHalfWidth must be at least 3 (the lane's dirt is 2 tiles either side)");
+            if (r.offLanePathFactor < 1)
+                errors.Add("lane.offLanePathFactor must be at least 1");
+            if (r.highNoonStepTicks < 1)
+                errors.Add("lane.highNoonStepTicks must be at least 1");
+            if (r.highNoonStartTicks < 0)
+                errors.Add("lane.highNoonStartTicks must not be negative");
+            if (r.sundownTicks <= r.highNoonStartTicks)
+                errors.Add("lane.sundownTicks must be after lane.highNoonStartTicks");
+            if (r.highNoonShieldStepPercent < 0)
+                errors.Add("lane.highNoonShieldStepPercent must not be negative");
+            if (r.highNoonCreepDamageStepPercent < 0)
+                errors.Add("lane.highNoonCreepDamageStepPercent must not be negative");
         }
     }
 }

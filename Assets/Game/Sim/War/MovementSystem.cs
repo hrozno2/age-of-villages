@@ -59,12 +59,14 @@ namespace AgeOfVillages.Sim
                 defending = h.Mode == HeroMode.Defend;
                 chase = h.Mode != HeroMode.Retreat;
             }
+            // Stream A: a creep on a map with lanes follows its own lane's field (heroes never take it).
+            var field = u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId);
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos)))
             {
                 long range = def.range;
                 if (Geo.DistSq(u.Pos, aim) > range * range) Chase(s, u, aim, def.speed, def.range);
-                u.Blocker = BlockerAhead(s, d, u, targetId);
+                u.Blocker = BlockerAhead(s, u, field);
                 return;
             }
 
@@ -74,7 +76,6 @@ namespace AgeOfVillages.Sim
                 if (Geo.DistSq(u.Pos, Geo.TileCenter(s.Points[targetId].Pos)) <= radius * radius) return;
             }
 
-            var field = FlowField.Get(s, d, u.Owner, targetId);
             if (defending && Defence.InZone(s, d, u.Owner, u.Pos))
             {
                 // Inside the zone a defender walks to its own guard spot; the home field (to the nearest spot) is
@@ -129,9 +130,8 @@ namespace AgeOfVillages.Sim
         }
 
         // The enemy building on the next tile of the unit's flow field from its tile, or 0.
-        static int BlockerAhead(MatchState s, GameDefs d, Unit u, int targetId)
+        static int BlockerAhead(MatchState s, Unit u, FlowField field)
         {
-            var field = FlowField.Get(s, d, u.Owner, targetId);
             if (field == null) return 0;
             var tile = TileOf(u.Pos);
             var next = field.Next(tile);

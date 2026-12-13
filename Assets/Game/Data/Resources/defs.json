@@ -50,7 +50,15 @@
     "heroLevelXp": [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
     "heroRetreatPercent": [20, 35, 50]
   },
-  "lane": {},
+  "lane": {
+    "corridorHalfWidth": 5,
+    "offLanePathFactor": 4,
+    "highNoonStartTicks": 12000,
+    "highNoonStepTicks": 600,
+    "highNoonShieldStepPercent": 10,
+    "highNoonCreepDamageStepPercent": 10,
+    "sundownTicks": 24000
+  },
   "buildings": [
     {
       "id": "townhall",

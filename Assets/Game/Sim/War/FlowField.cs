@@ -7,7 +7,8 @@ namespace AgeOfVillages.Sim
     /// weighs 10 and a diagonal 14, so Cost is in tenths of a step. A diagonal needs both tiles beside it free of
     /// buildings, so no route cuts a building's corner. A target field leads to a capture point, the enemy hall's
     /// centre, or (home) any of the player's guard spots; a guard field leads to one guard spot and covers only the
-    /// player's build zone.
+    /// player's build zone; a lane field leads to the lane's next enemy structure and multiplies the terrain cost
+    /// outside the lane's corridor by lane.offLanePathFactor.
     /// </summary>
     public sealed class FlowField
     {
@@ -18,17 +19,18 @@ namespace AgeOfVillages.Sim
         static readonly int[] StepX = { 1, -1, 0, 0, 1, -1, 1, -1 };
         static readonly int[] StepY = { 0, 0, 1, -1, 1, 1, -1, -1 };
 
-        readonly int player, targetId, guardSpot, width, height;
+        readonly int player, targetId, guardSpot, lane, width, height;
         readonly int[] cost, next, enter;
-        int builtVersion;
+        int builtVersion, goalBuildingId;
         int windowX0, windowY0, windowX1, windowY1;
         TilePos goal;
 
-        FlowField(int player, int targetId, int guardSpot, int width, int height)
+        FlowField(int player, int targetId, int guardSpot, int lane, int width, int height)
         {
             this.player = player;
             this.targetId = targetId;
             this.guardSpot = guardSpot;
+            this.lane = lane;
             this.width = width;
             this.height = height;
             cost = new int[width * height];
@@ -53,7 +55,7 @@ namespace AgeOfVillages.Sim
             var f = cache.Fields[slot];
             if (f == null)
             {
-                f = new FlowField(player, targetId, -1, s.Map.Width, s.Map.Height);
+                f = new FlowField(player, targetId, -1, -1, s.Map.Width, s.Map.Height);
                 cache.Fields[slot] = f;
                 f.Build(s, d, cache.Heap);
             }
@@ -70,11 +72,34 @@ namespace AgeOfVillages.Sim
             var f = cache.GuardFields[slot];
             if (f == null)
             {
-                f = new FlowField(player, -1, spot, s.Map.Width, s.Map.Height);
+                f = new FlowField(player, -1, spot, -1, s.Map.Width, s.Map.Height);
                 cache.GuardFields[slot] = f;
                 f.Build(s, d, cache.Heap);
             }
             else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
+            return f;
+        }
+
+        /// <summary>
+        /// The player's field to <see cref="Lanes.NextEnemyStructure"/> in the lane, whose centre tile is its goal.
+        /// Built on first use and rebuilt when Occupancy.Version has changed or that structure is another one than the
+        /// field was built for. Null for an unknown player, a lane outside the map's lane list, or no structure left.
+        /// </summary>
+        public static FlowField GetLane(MatchState s, GameDefs d, int player, int lane)
+        {
+            if (player < 0 || player >= s.Players.Length || lane < 0 || lane >= s.Map.Lanes.Length) return null;
+            var cache = FlowFieldCache.Of(s, d);
+            var goalBuilding = cache.LaneGoal(s, d, player, lane);
+            if (goalBuilding == null) return null;
+            int slot = player * cache.LanesPerPlayer + lane;
+            var f = cache.LaneFields[slot];
+            if (f == null)
+            {
+                f = new FlowField(player, -1, -1, lane, s.Map.Width, s.Map.Height);
+                cache.LaneFields[slot] = f;
+                f.Build(s, d, cache.Heap);
+            }
+            else if (f.builtVersion != s.Occupancy.Version || f.goalBuildingId != goalBuilding.Id) f.Build(s, d, cache.Heap);
             return f;
         }
 
@@ -104,6 +129,14 @@ namespace AgeOfVillages.Sim
             heap.Clear();
 
             if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
+            else if (lane >= 0)
+            {
+                // GetLane builds only with a structure standing.
+                var b = FlowFieldCache.Of(s, d).LaneGoal(s, d, player, lane);
+                var def = d.buildings[b.Def];
+                goalBuildingId = b.Id;
+                goal = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            }
             else if (targetId == Targets.Home(s))
             {
                 var spots = Defence.GuardSpots(s, d, player);
@@ -149,14 +182,22 @@ namespace AgeOfVillages.Sim
             heap.Push(0, g);
         }
 
-        // Over the window only (the whole map for a target field): terrain first, then every building's footprint
-        // over it: own impassable, enemy at the rule's cost.
+        // Over the window only (the whole map for a target or lane field): terrain first (a lane field's times
+        // offLanePathFactor outside its corridor), then every building's footprint over it: own impassable, enemy at
+        // the rule's cost.
         void FillEnterCosts(MatchState s, GameDefs d)
         {
             var map = s.Map;
             for (int y = windowY0; y <= windowY1; y++)
                 for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++)
                     enter[i] = map.Tiles[i] == Terrain.Forest ? 2 : 1;
+            if (lane >= 0)
+            {
+                var corridor = LaneCorridor.Mask(s, d, lane);
+                int factor = d.lane.offLanePathFactor;
+                for (int i = 0; i < enter.Length; i++)
+                    if (!corridor[i]) enter[i] *= factor;
+            }
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
             {
@@ -180,23 +221,34 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// The flow fields of one match, one per player and target and one per player and guard spot, the guard spots
-    /// themselves by occupancy version, and the scratch heap that builds them.
+    /// The flow fields of one match, one per player and target, one per player and guard spot and one per player and
+    /// lane, the guard spots themselves by occupancy version, each lane's corridor mask and next enemy structure, and
+    /// the scratch heap that builds them. All of it is derived from the state, so none of it is in the checksum.
     /// </summary>
     internal sealed class FlowFieldCache
     {
-        public readonly int TargetsPerPlayer, GuardsPerPlayer;
-        public readonly FlowField[] Fields, GuardFields;
+        public readonly int TargetsPerPlayer, GuardsPerPlayer, LanesPerPlayer;
+        public readonly FlowField[] Fields, GuardFields, LaneFields;
         public readonly TilePos[][] Spots;
         public readonly int[] SpotsVersion;
+        public readonly bool[][] Corridors;
         public readonly MinHeap Heap;
+        // Lanes.NextEnemyStructure per player and lane, with the occupancy version it was found at.
+        readonly Building[] laneGoals;
+        readonly int[] laneGoalsVersion;
 
-        FlowFieldCache(int players, int targetsPerPlayer, int guardsPerPlayer, int tiles)
+        FlowFieldCache(int players, int targetsPerPlayer, int guardsPerPlayer, int lanes, int tiles)
         {
             TargetsPerPlayer = targetsPerPlayer;
             GuardsPerPlayer = guardsPerPlayer;
+            LanesPerPlayer = lanes;
             Fields = new FlowField[players * targetsPerPlayer];
             GuardFields = new FlowField[players * guardsPerPlayer];
+            LaneFields = new FlowField[players * lanes];
+            Corridors = new bool[lanes][];
+            laneGoals = new Building[players * lanes];
+            laneGoalsVersion = new int[players * lanes];
+            for (int i = 0; i < laneGoalsVersion.Length; i++) laneGoalsVersion[i] = -1;
             Spots = new TilePos[players][];
             SpotsVersion = new int[players];
             for (int i = 0; i < players; i++) SpotsVersion[i] = -1;
@@ -208,8 +260,27 @@ namespace AgeOfVillages.Sim
         public static FlowFieldCache Of(MatchState s, GameDefs d)
         {
             if (s.FlowFields == null)
-                s.FlowFields = new FlowFieldCache(s.Players.Length, Targets.Count(s), Defence.SlotCount(d), s.Map.Width * s.Map.Height);
+                s.FlowFields = new FlowFieldCache(s.Players.Length, Targets.Count(s), Defence.SlotCount(d), Lanes.Count(s.Map),
+                    s.Map.Width * s.Map.Height);
             return s.FlowFields;
+        }
+
+        /// <summary>
+        /// <see cref="Lanes.NextEnemyStructure"/> for the player and lane, found again only when Occupancy.Version has
+        /// changed or the one found last has fallen: a structure leaves the answer only by falling, and any other
+        /// change to the buildings moves the version.
+        /// </summary>
+        public Building LaneGoal(MatchState s, GameDefs d, int player, int lane)
+        {
+            int slot = player * LanesPerPlayer + lane;
+            var b = laneGoals[slot];
+            if (laneGoalsVersion[slot] != s.Occupancy.Version || b == null || b.Hp <= 0)
+            {
+                b = Lanes.NextEnemyStructure(s, d, player, lane);
+                laneGoals[slot] = b;
+                laneGoalsVersion[slot] = s.Occupancy.Version;
+            }
+            return b;
         }
     }
 

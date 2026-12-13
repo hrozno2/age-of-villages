@@ -30,6 +30,9 @@ namespace AgeOfVillages.View
 
         public Bounds MapBounds { get; private set; }
 
+        /// <summary>The trees placed by the last scenery build, for tests.</summary>
+        public int TreeCount { get; private set; }
+
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
@@ -78,6 +81,20 @@ namespace AgeOfVillages.View
             // Wagon tracks: on the one-lane map the lane itself, hall to hall through the points; otherwise from each
             // town hall to each capture point. Visual only, they follow no path rules.
             var list = new List<Vector2>();
+            if (map.Lanes != null && map.Lanes.Length > 0)
+            {
+                // A map with lanes: wagon tracks along each lane's waypoint segments. The arroyo is left as plain dirt.
+                for (int l = 0; l < map.Lanes.Length; l++)
+                {
+                    var w = map.Lanes[l].Waypoints;
+                    for (int i = 0; i + 1 < w.Length; i++)
+                    {
+                        list.Add(new Vector2(w[i].X + 0.5f, w[i].Y + 0.5f));
+                        list.Add(new Vector2(w[i + 1].X + 0.5f, w[i + 1].Y + 0.5f));
+                    }
+                }
+                return list.ToArray();
+            }
             if (map.Layout == MapLayout.OneLane && map.TownHalls.Length == 2)
             {
                 list.Add(new Vector2(map.TownHalls[0].X + 1.5f, map.TownHalls[0].Y + 1.5f));
@@ -187,6 +204,7 @@ namespace AgeOfVillages.View
             var halls = new Vector2[map.TownHalls.Length];
             for (int i = 0; i < halls.Length; i++) halls[i] = new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f);
 
+            TreeCount = 0;
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
             var props = new MeshKit();
@@ -231,6 +249,7 @@ namespace AgeOfVillages.View
                     float jx = count == 1 ? 0.5f + (r1 - 0.5f) * 0.5f : (i == 0 ? 0.3f : 0.7f) + (r1 - 0.5f) * 0.2f;
                     float jz = count == 1 ? 0.5f + (r2 - 0.5f) * 0.5f : (i == 0 ? 0.32f + r2 * 0.1f : 0.68f - r3 * 0.1f);
                     var at = new Vector3(tx + jx, 0, tz + jz);
+                    TreeCount++;
                     float scale = (count == 1 ? 1.05f : 0.85f) * (0.82f + Noise.Hash(tx, tz + i, seed + 9) * 0.4f);
                     float yaw = Noise.Hash(tx + i, tz, seed + 10) * 360f;
                     if (Noise.Hash(tx, tz + i, seed + 11) < 0.72f) PlaceholderModels.Pine(trees, at, yaw, scale, id + i);

@@ -1521,6 +1521,17 @@
 }
 
 /* Stream A */
+.ending-clock {
+    margin-top: 4px;
+    padding: 3px 12px;
+    border-radius: 4px;
+    background-color: rgba(46, 32, 21, 0.75);
+    -unity-text-align: middle-center;
+}
+
+.ending-clock--noon {
+    color: #E8A33A;
+}
 /* end stream A */
 /* Stream B */
 /* end stream B */
