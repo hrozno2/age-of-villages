@@ -28,8 +28,12 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsWithoutTheNewBlocksStillLoad()
         {
             string json = File.ReadAllText("Assets/Game/Data/Resources/defs.json");
-            string stripped = System.Text.RegularExpressions.Regex.Replace(json, "\"(lane|team|tech)\"\\s*:\\s*\\{[^{}]*\\}\\s*,?", "");
-            Assert.AreNotEqual(json, stripped, "the shipped defs have the three blocks");
+            string stripped = json;
+            foreach (var key in new[] { "lane", "team", "tech" })
+            {
+                stripped = RemoveBlock(stripped, key);
+                Assert.IsFalse(stripped.Contains("\"" + key + "\""), "the " + key + " block is gone from the stripped text");
+            }
 
             GameDefs d = null;
             Assert.DoesNotThrow(() => d = JsonUtility.FromJson<GameDefs>(stripped));
@@ -39,6 +43,23 @@ namespace AgeOfVillages.Sim.Tests
 
             foreach (var e in DefIndex.Validate(d))
                 Assert.IsTrue(e.StartsWith("lane.") || e.StartsWith("team.") || e.StartsWith("tech."), "unexpected error: " + e);
+        }
+
+        // Removes the top-level "key": { ... } member, matching braces so nested objects go too, with its trailing comma.
+        static string RemoveBlock(string json, string key)
+        {
+            int at = json.IndexOf("\"" + key + "\"");
+            Assert.GreaterOrEqual(at, 0, "the shipped defs have the " + key + " block");
+            int open = json.IndexOf('{', at);
+            int depth = 0, end = open;
+            for (; end < json.Length; end++)
+            {
+                if (json[end] == '{') depth++;
+                else if (json[end] == '}' && --depth == 0) break;
+            }
+            end++;
+            while (end < json.Length && (json[end] == ',' || char.IsWhiteSpace(json[end]))) end++;
+            return json.Substring(0, at) + json.Substring(end);
         }
 
         [Test]

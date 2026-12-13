@@ -163,8 +163,11 @@ namespace AgeOfVillages.View
             return new IHudPart[]
             {
                 // stream A (map and lanes) adds its parts here
+                // end stream A
                 // stream B (hero team) adds its parts here
+                // end stream B
                 // stream C (town tech) adds its parts here
+                // end stream C
             };
         }
 

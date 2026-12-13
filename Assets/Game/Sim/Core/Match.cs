@@ -182,6 +182,9 @@ namespace AgeOfVillages.Sim
                 Points = new CapturePoint[map.Points.Length],
                 Builders = new Builder[PlayerCount],
                 Heroes = roster,
+                Lane = new LaneState(),
+                Team = new TeamState(),
+                Tech = new TechState(),
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -280,9 +283,6 @@ namespace AgeOfVillages.Sim
                     if (heroes) HeroSystem.Spawn(s, defs, h);
                 }
 
-            s.Lane = new LaneState();
-            s.Team = new TeamState();
-            s.Tech = new TechState();
             LaneSystem.Init(s, defs);
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);

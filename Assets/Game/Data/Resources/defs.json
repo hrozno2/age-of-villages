@@ -51,8 +51,6 @@
     "heroRetreatPercent": [20, 35, 50]
   },
   "lane": {},
-  "team": {},
-  "tech": {},
   "buildings": [
     {
       "id": "townhall",
@@ -605,6 +603,7 @@
       "modifiers": []
     }
   ],
+  "team": {},
   "units": [
     {
       "id": "deputy",
@@ -718,6 +717,7 @@
       ]
     }
   ],
+  "tech": {},
   "heroes": [
     {
       "id": "marshal",
