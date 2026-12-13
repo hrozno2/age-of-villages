@@ -1053,5 +1053,32 @@
       },
       "bond": { "kind": "Unit", "id": "rider" }
     }
-  ]
+  ],
+  "walls": {
+    "wallId": "wall",
+    "gateId": "gate",
+    "pieces": [
+      { "id": "wall", "name": "Wall", "category": "Defence", "focus": "defensive", "width": 1, "height": 1, "costWood": 8, "costGold": 0, "buildTicks": 12, "hp": 2000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [] },
+      { "id": "gate", "name": "Gate", "category": "Defence", "focus": "defensive", "width": 1, "height": 1, "costWood": 40, "costGold": 30, "buildTicks": 30, "hp": 1500, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [] }
+    ],
+    "wallPathCost": 40,
+    "gatePathCost": 20,
+    "creepDamagePercent": 100,
+    "splashCreepDamagePercent": 300,
+    "heroDamagePercent": 150,
+    "coverDamagePercent": 50,
+    "coverMinRange": 2000,
+    "towerRangeBonus": 2000,
+    "holdBehindWalls": true,
+    "openMarginTiles": 8,
+    "botWalls": true,
+    "botStartTicks": 4200,
+    "botSafeTiles": 6,
+    "botRingGap": 4,
+    "botChamfer": 2,
+    "botTowersPerGate": 1,
+    "botReserveWood": 60,
+    "botReserveGold": 60,
+    "botPiecesPerThink": 3
+  }
 }

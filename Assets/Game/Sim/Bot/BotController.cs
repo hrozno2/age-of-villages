@@ -55,6 +55,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this bot buys tech: true or false forces it; null (the default) buys on maps with lanes only.</summary>
         public bool? BuysTech;
 
+        /// <summary>Walls round: the bot's town wall (see <see cref="BotWalls"/>); set Walls.Mode to force a mode.</summary>
+        public readonly BotWalls Walls = new BotWalls();
+
         readonly int player;
         readonly string[] order;
         int step;
@@ -91,6 +94,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
+            Walls.Think(player, m, output);
             Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);

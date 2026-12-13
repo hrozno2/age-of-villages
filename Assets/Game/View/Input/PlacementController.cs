@@ -148,6 +148,8 @@ namespace AgeOfVillages.View
         {
             if (!Active) return;
             def = -1;
+            dragging = false;
+            line.Clear();
             if (ghost != null) ghost.SetActive(false);
             ghost = null;
             ghostParts = null;
@@ -237,6 +239,8 @@ namespace AgeOfVillages.View
                 overlay.HideReachArea();
             }
 
+            // Walls round: a wall or gate is dragged out as a line and placed on release.
+            if (Walls.IsPieceDef(s, def)) { UpdateLine(m, keyboard); return; }
             if (!leftPressed || !HasSpot || PointerOverUi) return;
             if (Result != PlacementResult.Ok) return;
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
@@ -423,6 +427,80 @@ namespace AgeOfVillages.View
             mat.SetColor("_Color", c);
             mat.renderQueue = 3010;
             return mat;
+        }
+
+        // ---- Walls round: dragging a line of wall pieces ----
+
+        bool dragging;
+        TilePos dragStart, lineEnd;
+        int lineTick = int.MinValue;
+        readonly List<TilePos> line = new List<TilePos>();
+
+        /// <summary>The tiles of the wall line being dragged (empty when not dragging).</summary>
+        public IReadOnlyList<TilePos> Line { get { return line; } }
+
+        // Press starts the line at the ghost's tile, the pointer drags its end, release places every tile of it (the
+        // simulation drops any it refuses). Tiles are tinted green where the piece may go, gold where it would close the
+        // town's ring, red where it is refused.
+        void UpdateLine(Match m, Keyboard keyboard)
+        {
+            var mouse = Mouse.current;
+            if (!dragging)
+            {
+                if (!leftPressed || !HasSpot || PointerOverUi) return;
+                dragging = true;
+                dragStart = Origin;
+                lineEnd = new TilePos(int.MinValue, 0);
+            }
+            var s = m.State;
+            if (lineEnd.X != Origin.X || lineEnd.Y != Origin.Y || s.Tick >= lineTick + ReevaluateTicks)
+            {
+                lineEnd = Origin;
+                lineTick = s.Tick;
+                LineTiles(dragStart, lineEnd, line);
+                DrawLine(m);
+            }
+            if (mouse != null && mouse.leftButton.isPressed) return;
+            foreach (var t in line) runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = t });
+            dragging = false;
+            line.Clear();
+            ground.Begin();
+            ground.End();
+            bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
+            if (!keepPlacing) { Cancel(); return; }
+            evaluatedTick = s.Tick + 1 - ReevaluateTicks;
+        }
+
+        /// <summary>An 8-connected line from a to b (both included): diagonal steps where both axes still need one,
+        /// so a dragged diagonal still blocks (no unit cuts between two pieces that touch at a corner).</summary>
+        public static void LineTiles(TilePos a, TilePos b, List<TilePos> into)
+        {
+            into.Clear();
+            int dx = Mathf.Abs(b.X - a.X), dy = Mathf.Abs(b.Y - a.Y), sx = b.X >= a.X ? 1 : -1, sy = b.Y >= a.Y ? 1 : -1;
+            int n = Mathf.Max(dx, dy);
+            for (int i = 0; i <= n; i++)
+            {
+                int x = a.X + (n == 0 ? 0 : sx * Mathf.RoundToInt(dx * i / (float)n));
+                int y = a.Y + (n == 0 ? 0 : sy * Mathf.RoundToInt(dy * i / (float)n));
+                into.Add(new TilePos(x, y));
+            }
+        }
+
+        void DrawLine(Match m)
+        {
+            var s = m.State;
+            ground.Begin();
+            const float y = 0.05f, inset = 0.06f;
+            foreach (var t in line)
+            {
+                var result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, t);
+                Color c = result != PlacementResult.Ok ? Palette.GhostBad
+                    : Walls.WouldClose(s, m.Defs, runner.HumanPlayer, t) ? Palette.GoldFleck : Palette.GhostOk;
+                var fill = (Color32)new Color(c.r, c.g, c.b, 0.45f);
+                float x0 = t.X + inset, z0 = t.Y + inset, x1 = t.X + 1 - inset, z1 = t.Y + 1 - inset;
+                ground.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), fill);
+            }
+            ground.End();
         }
     }
 }

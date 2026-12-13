@@ -164,6 +164,7 @@ namespace AgeOfVillages.Sim
 
         static MatchState CreateState(MatchSetup setup, GameDefs defs)
         {
+            Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
             var map = setup.Map;
             int teamSize = Teams.Clamp(setup.TeamSize);
@@ -281,6 +282,7 @@ namespace AgeOfVillages.Sim
             LaneSystem.Init(s, defs);
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
+            Walls.Init(s, defs);
             return s;
         }
 

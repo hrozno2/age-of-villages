@@ -89,7 +89,9 @@ static class Program
             switch (k)
             {
                 case "tower_fell": line = "p" + I(e, "p") + " lost lane " + I(e, "lane") + " tier " + I(e, "tier") + " tower"; break;
-                case "destroyed": line = "p" + I(e, "p") + " lost " + S(e, "def"); break;
+                case "destroyed": if (S(e, "def") != "wall") line = "p" + I(e, "p") + " lost " + S(e, "def"); break;
+                case "sealed": line = "p" + I(e, "p") + " closed its wall ring"; break;
+                case "breach": line = "p" + I(e, "p") + "'s wall ring was breached"; break;
                 case "high_noon": line = "High noon step " + I(e, "step"); break;
                 case "save": case "load": line = k + " " + S(e, "slot"); break;
                 case "end": line = "end: " + S(e, "winner") + ", " + S(e, "reason"); break;
@@ -147,6 +149,17 @@ static class Program
                 Console.WriteLine($"  p{p} {S(h, "name"),-10} lv{I(h, "level"),-2} hp {I(h, "hp"),5} gold {I(h, "gold"),5} lane {I(h, "lane")} {S(h, "mode"),-7} deaths {(deaths.TryGetValue(p * 100 + slot, out var dn) ? dn : 0),2} dealt {dealt,7}  " +
                     string.Join(" ", share.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + Math.Round(kv.Value) + "%")));
             }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("== Defence (walls and gates: pieces finished and lost, ring closed and breached)");
+        for (int p = 0; p < 2; p++)
+        {
+            int Count(string kind, string def) => ev.Count(e => S(e, "e") == kind && I(e, "p") == p && S(e, "def") == def);
+            var seals = ev.Where(e => S(e, "e") == "sealed" && I(e, "p") == p).Select(e => Clock(I(e, "t"))).ToList();
+            var breaches = ev.Where(e => S(e, "e") == "breach" && I(e, "p") == p).Select(e => Clock(I(e, "t"))).ToList();
+            Console.WriteLine($"  p{p}: walls {Count("built", "wall")} built, {Count("destroyed", "wall")} lost; gates {Count("built", "gate")} built, {Count("destroyed", "gate")} lost; " +
+                "closed " + (seals.Count > 0 ? string.Join(" ", seals) : "never") + "; breached " + (breaches.Count > 0 ? string.Join(" ", breaches) : "never"));
         }
 
         Console.WriteLine();

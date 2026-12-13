@@ -499,6 +499,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
                 case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
+                case PlacementResult.UnitInTheWay: return "Someone is standing there";
                 default: return "Can't build that";
             }
         }

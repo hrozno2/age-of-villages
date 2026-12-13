@@ -94,8 +94,8 @@ namespace AgeOfVillages.Sim
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
-            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
-            else scratch.BuildingDamage[targetBuilding] += damage;
+            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += Walls.Cover(s, d, u, def, s.Units[targetUnit], damage);
+            else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
@@ -256,7 +256,8 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long rangeSq = (long)def.towerRange * def.towerRange;
+            long range = def.towerRange + Walls.TowerRangeBonus(s, d, b);
+            long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
             long bestDist = 0;

@@ -52,6 +52,10 @@ namespace AgeOfVillages.Sim
         // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
         // HeroAi.UnguardedTowers before every use, so left out of the checksum.
         internal List<int> HeroAvoid;
+
+        // Walls round: where the wall pieces stand and each town's closed ring, derived from Buildings and Occupancy and
+        // cached by its version, so left out of the checksum. Null on maps without lanes.
+        internal WallGrid WallGrid;
     }
 
     public sealed class PlayerState

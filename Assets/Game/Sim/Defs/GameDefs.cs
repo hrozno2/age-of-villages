@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
+        public WallRules walls;
     }
 
     [Serializable]

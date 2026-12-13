@@ -42,6 +42,7 @@ namespace AgeOfVillages.Sim
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
+            if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
             {
                 if (h.Owner == b.Owner) continue;

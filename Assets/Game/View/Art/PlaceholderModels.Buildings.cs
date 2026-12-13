@@ -32,6 +32,8 @@ namespace AgeOfVillages.View
                 case "outertower": LaneTower(s, team, roof, 2.7f); return Finish(s, id, new Vector2(2, 2), 3.6f, true);
                 case "innertower": LaneTower(s, team, roof, 3.2f); return Finish(s, id, new Vector2(2, 2), 4.3f, true);
                 case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
+                case "wall": WallPiece(team); return Finish(s, id, new Vector2(1, 1), 1.2f, true);
+                case "gate": GatePiece(team, roof); return Finish(s, id, new Vector2(1, 1), 1.5f, true);
                 default:
                     // An unknown id still gets something readable rather than nothing.
                     Foundation(1.6f, 1.6f);

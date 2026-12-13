@@ -201,6 +201,8 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return "Trains Sparkers; needs power";
                 case "watchtower": return "Shoots enemy units";
                 case "market": return "Trades wood or food for gold";
+                case "wall": return "Blocks both sides; drag a line";
+                case "gate": return "Your side passes; needs a keeper";
                 default: return "";
             }
         }
@@ -223,6 +225,7 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return Palette.TeamBlueDark;
                 case "watchtower": return Palette.Stone;
                 case "market": return Palette.Hay;
+                case "wall": case "gate": return Palette.Stone;
                 default: return Palette.Weathered;
             }
         }
