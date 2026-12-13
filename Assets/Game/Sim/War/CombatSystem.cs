@@ -84,10 +84,14 @@ namespace AgeOfVillages.Sim
 
             if (u.Cooldown > 0 || Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) return;
             u.Cooldown = u.CooldownTicks;
-            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += u.Damage;
-            else scratch.BuildingDamage[targetBuilding] += u.Damage;
+            int damage = u.Damage;
+            // Stream A: High noon scales damage here
+            //
+            // Stream B: bond bonus scales damage here
+            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
+            else scratch.BuildingDamage[targetBuilding] += damage;
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
-            if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, u.Damage, scratch);
+            if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
         }
 
         // The hero's own targeting, from its HeroState; false while it retreats (no target, no attack). Defending means

@@ -23,7 +23,9 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The state of a hero unit; null for null, for a unit that is no hero (IsHero false), whatever its HeroIndex,
-        /// and for a HeroIndex outside s.Heroes. Every hero unit the simulation makes has a valid index.
+        /// and for a HeroIndex outside s.Heroes. Every hero unit the simulation makes has a valid index: hero units are
+        /// created only by <see cref="HeroSystem.Spawn"/>, so a null answer means "not a hero", never "a hero unit
+        /// without a state".
         /// </summary>
         public static HeroState Of(MatchState s, Unit heroUnit)
         {

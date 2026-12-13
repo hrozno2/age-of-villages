@@ -69,11 +69,14 @@ namespace AgeOfVillages.Sim
                 if (!player.SlotActive[slot] || IsAlive(s, player.SlotUnitId[slot])) continue;
                 int defIndex = player.BoardSlots[slot];
                 var def = d.units[defIndex];
-                if (player.Food < def.costFood * 1000 || player.Gold < def.costGold * 1000) continue;
+                int lane = Lanes.OfSlot(d, s.Map, slot);
+                int costFood = def.costFood * 1000;
+                int costGold = def.costGold * 1000;
+                if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
                 if (!FreeTileNear(s, d, p, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
-                player.Food -= def.costFood * 1000;
-                player.Gold -= def.costGold * 1000;
+                player.Food -= costFood;
+                player.Gold -= costGold;
                 claimed.Add(tile);
 
                 int maxHp = Scale(def.hp, 100 + hpPercent);
@@ -89,7 +92,7 @@ namespace AgeOfVillages.Sim
                     Owner = p,
                     Def = defIndex,
                     Slot = slot,
-                    Lane = Lanes.OfSlot(d, s.Map, slot),
+                    Lane = lane,
                     Pos = Geo.TileCenter(tile),
                     Hp = maxHp,
                     MaxHp = maxHp,

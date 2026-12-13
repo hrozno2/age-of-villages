@@ -164,6 +164,10 @@ namespace AgeOfVillages.Sim
         /// HeroState's lane.
         /// </summary>
         public int Lane;
+        // Stream B fields
+        // end stream B
+        // Stream C fields
+        // end stream C
     }
 
     public sealed class CapturePoint

@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
-            parts = CreateParts();
+            if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
 
             rates = new ResourceRates(foodRate, woodRate, goldRate);

@@ -234,6 +234,8 @@ namespace AgeOfVillages.Sim.Tests
             {
                 if (t % 10 == 0)
                     foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                // Force one death so the respawn path is exercised however the match plays.
+                if (t == 1000) UnitOf(m, 0, 1).Hp = 0;
                 m.Tick();
                 foreach (var u in m.State.Units)
                 {
@@ -247,7 +249,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var h in m.State.Heroes) if (h.Mode == HeroMode.Dead && h.RespawnTicks == 1) respawns++;
             }
             Assert.Greater(checkedUnits, 0);
-            Assert.Greater(respawns, 0, "some hero died and came back during the run");
+            Assert.Greater(respawns, 0, "the hero killed at tick 1000 came back");
         }
 
         [Test]

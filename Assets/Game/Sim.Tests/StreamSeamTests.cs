@@ -30,10 +30,9 @@ namespace AgeOfVillages.Sim.Tests
             string json = File.ReadAllText("Assets/Game/Data/Resources/defs.json");
             string stripped = json;
             foreach (var key in new[] { "lane", "team", "tech" })
-            {
                 stripped = RemoveBlock(stripped, key);
-                Assert.IsFalse(stripped.Contains("\"" + key + "\""), "the " + key + " block is gone from the stripped text");
-            }
+            foreach (var key in new[] { "lane", "team", "tech" })
+                Assert.AreEqual(-1, TopLevelKeyAt(stripped, key), "the top-level " + key + " block is gone from the stripped text");
 
             GameDefs d = null;
             Assert.DoesNotThrow(() => d = JsonUtility.FromJson<GameDefs>(stripped));
@@ -45,10 +44,35 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(e.StartsWith("lane.") || e.StartsWith("team.") || e.StartsWith("tech."), "unexpected error: " + e);
         }
 
+        // The index of the quote that opens the top-level "key" (brace depth 1), or -1. Keys of the same name nested
+        // deeper (a roster entry's "lane", say) do not count. Strings are skipped so a brace in one cannot confuse the depth.
+        static int TopLevelKeyAt(string json, string key)
+        {
+            string quoted = "\"" + key + "\"";
+            int depth = 0;
+            for (int i = 0; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (c == '"')
+                {
+                    if (depth == 1 && string.CompareOrdinal(json, i, quoted, 0, quoted.Length) == 0)
+                    {
+                        int after = i + quoted.Length;
+                        while (after < json.Length && char.IsWhiteSpace(json[after])) after++;
+                        if (after < json.Length && json[after] == ':') return i;
+                    }
+                    for (i++; i < json.Length && json[i] != '"'; i++) if (json[i] == '\\') i++;
+                }
+                else if (c == '{' || c == '[') depth++;
+                else if (c == '}' || c == ']') depth--;
+            }
+            return -1;
+        }
+
         // Removes the top-level "key": { ... } member, matching braces so nested objects go too, with its trailing comma.
         static string RemoveBlock(string json, string key)
         {
-            int at = json.IndexOf("\"" + key + "\"");
+            int at = TopLevelKeyAt(json, key);
             Assert.GreaterOrEqual(at, 0, "the shipped defs have the " + key + " block");
             int open = json.IndexOf('{', at);
             int depth = 0, end = open;
