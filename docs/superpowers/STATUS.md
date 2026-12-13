@@ -1,7 +1,17 @@
 # Status — where the build stands
 
-Updated 2026-12-13. Branch: `feature/lane-towers` (lane towers plus the merged hero core; not pushed). `main` holds the original proof of concept plus the gold change.
+Updated 2026-12-13. `main` holds lane towers and the hero core, merged locally and **not pushed**.
 
+## Where we are going
+The master design is approved: `specs/2026-12-13-builder-behind-the-team-master-design.md` (a 5v5 hero match
+that plays itself on a three-lane map; the player builds the town that supports the team). The owner chose a
+**smaller first cut**; everything else waits on `LATER.md`, with its two rules (park new ideas; play before
+adding).
+
+**Next action (not started):** write the plan for round 0, the shared shapes (master design §14), build it on
+a new branch, then write and run three parallel streams: A the Badlands map with the ending rule, B the team
+of five heroes, C town tech with star fusion and research. Building was paused on 2026-12-13 at 73% weekly
+usage, under the owner's usage rule.
 ## Built on this branch
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
 - Marketplace (sell 100 wood/food for 25 gold; buy 100 for 60 gold; 10 s cooldown per market) — reviewed, approved.
@@ -38,7 +48,7 @@ One tuning pass on the lane towers (hp 5000/7000 to 3000/4500, damage 40 to 30) 
 - `water-upgrades-snowball-design.md` — water and irrigation, building levels, point income taper, hall abilities (its Blacksmith-upgrades section is superseded by the Hero Shop).
 
 ## Suggested next step
-The Hero Shop: the purse finally gets something to buy (gear with recipes, price-setting, the gear route dial). Then hero teams, personalities and chat. Play the lane with one hero before building the rest.
+See "Where we are going" at the top, and `LATER.md` for the order after the first cut.
 
 ## Working on another machine
 Unity 6000.7.0f1. Open `Assets/Scenes/Match.unity`, press Play. Close the Editor before running `unity test` from a terminal.
