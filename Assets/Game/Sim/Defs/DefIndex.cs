@@ -121,6 +121,9 @@ namespace AgeOfVillages.Sim
                 if (nt != np)
                     errors.Add("trait '" + t.id + "' has " + nt + " thresholds but " + np + " percents");
             }
+            if (defs.lane != null) LaneSystem.Validate(defs, errors);
+            if (defs.team != null) TeamSystem.Validate(defs, errors);
+            if (defs.tech != null) TechSystem.Validate(defs, errors);
             return errors;
         }
 

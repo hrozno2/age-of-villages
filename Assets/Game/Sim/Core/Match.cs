@@ -38,11 +38,14 @@ namespace AgeOfVillages.Sim
             EconomySystem.Step(s, Defs);
             MarketSystem.Step(s, Defs);
             PopulationSystem.Step(s, Defs);
+            TechSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
             HeroSystem.Step(s, Defs);
+            TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
+            LaneSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
             s.Tick++;
         }
@@ -91,6 +94,10 @@ namespace AgeOfVillages.Sim
                 }
                 case Resign _:
                     p.Resigned = true;
+                    break;
+                default:
+                    // Not one of the shared commands: each stream takes its own; anything else is ignored.
+                    if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
                     break;
             }
         }
@@ -272,6 +279,13 @@ namespace AgeOfVillages.Sim
                     };
                     if (heroes) HeroSystem.Spawn(s, defs, h);
                 }
+
+            s.Lane = new LaneState();
+            s.Team = new TeamState();
+            s.Tech = new TechState();
+            LaneSystem.Init(s, defs);
+            TeamSystem.Init(s, defs);
+            TechSystem.Init(s, defs);
             return s;
         }
 
@@ -370,10 +384,14 @@ namespace AgeOfVillages.Sim
                     h.Add(o.Def); h.Add(o.Origin.X); h.Add(o.Origin.Y); h.Add(o.BuildingId);
                 }
             }
+
+            LaneSystem.Checksum(s, ref h);
+            TeamSystem.Checksum(s, ref h);
+            TechSystem.Checksum(s, ref h);
             return h.Value;
         }
 
-        struct Fnv
+        internal struct Fnv
         {
             const ulong Offset = 14695981039346656037UL;
             const ulong Prime = 1099511628211UL;

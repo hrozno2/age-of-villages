@@ -15,6 +15,10 @@ namespace AgeOfVillages.Sim
         public List<TraitDef> traits;
         /// <summary>The heroes a town can field; a hero's stats come from its nested unit def, not from <see cref="units"/>.</summary>
         public List<HeroDef> heroes;
+        /// <summary>One rules block per stream (lane, team, tech); a missing block loads as an empty object.</summary>
+        public LaneRules lane;
+        public TeamRules team;
+        public TechRules tech;
     }
 
     [Serializable]

@@ -11,3 +11,13 @@ Global constraints that bind every task (verbatim from the plan):
 - Never hand-edit `Packages/manifest.json`, `.unity`, `.prefab` or `.asset` files.
 - Every `.cs` or asset is committed with its `.meta`. `Library/`, `Temp/`, `Logs/`, `UserSettings/` are never committed.
 Controller ruling (binding): MovementSystem owns ALL unit movement, including walking toward a combat target that is out of range; CombatSystem only chooses targets, attacks, fires towers and removes the dead.
+
+## Stream ownership
+
+Three streams build in parallel; each has its own system, already wired into the tick, the command switch, the checksum, the defs and the HUD (`LaneSystem`, `TeamSystem`, `TechSystem`; `defs.json` blocks `lane`, `team`, `tech`; `IHudPart` lines in `HudController.CreateParts`).
+
+- Stream A (map and lanes) owns `Sim/Lanes/`, `Sim/Map/`, `LaneShield.cs`, and creep routing in `WaveSystem`, `MovementSystem` and `FlowField`.
+- Stream B (hero team) owns `Sim/Team/` and `Sim/Hero/`.
+- Stream C (town tech) owns `Sim/Tech/`, `Board.cs`, unit stats at spawn in `WaveSystem`, and `Sim/Town/`.
+- Shared files (`Match.cs`, `MatchState.cs`, `defs.json`, `HudController.cs`, `MatchSceneBuilder`, `PlaceholderModels.*`) take additions only at the marked places; a stream that needs more says so in its report.
+- `XSystem.Validate` errors must start with `lane.`, `team.` or `tech.`.

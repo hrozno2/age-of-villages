@@ -50,6 +50,9 @@
     "heroLevelXp": [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
     "heroRetreatPercent": [20, 35, 50]
   },
+  "lane": {},
+  "team": {},
+  "tech": {},
   "buildings": [
     {
       "id": "townhall",

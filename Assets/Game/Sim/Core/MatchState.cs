@@ -20,6 +20,11 @@ namespace AgeOfVillages.Sim
         public Builder[] Builders;
         /// <summary>Heroes per player, 1..<see cref="Teams.MaxSize"/>.</summary>
         public int TeamSize;
+
+        // One state object per stream, created in CreateState, never null.
+        public LaneState Lane;
+        public TeamState Team;
+        public TechState Tech;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

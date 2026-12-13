@@ -60,6 +60,9 @@ namespace AgeOfVillages.View
         MarketPanel marketPanel;
         Minimap minimap;
 
+        // The parts the work streams own, built in one place (CreateParts) and refreshed with the HUD.
+        IHudPart[] parts = new IHudPart[0];
+
         /// <summary>The minimap in the top-left corner.</summary>
         public Minimap Minimap { get { return minimap; } }
 
@@ -142,6 +145,9 @@ namespace AgeOfVillages.View
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
+            parts = CreateParts();
+            for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
+
             rates = new ResourceRates(foodRate, woodRate, goldRate);
             for (int i = 0; i < 3; i++) shownValue[i] = int.MinValue;
             shownWorkers = shownPopulation = shownCap = shownEnlisted = -1;
@@ -149,6 +155,17 @@ namespace AgeOfVillages.View
             shownSelection = -1;
             shownPlacementVersion = -1;
             shownQueueCount = -1;
+        }
+
+        // The one place the streams add their HUD parts, each on its own line.
+        IHudPart[] CreateParts()
+        {
+            return new IHudPart[]
+            {
+                // stream A (map and lanes) adds its parts here
+                // stream B (hero team) adds its parts here
+                // stream C (town tech) adds its parts here
+            };
         }
 
         // ---------------- Resources ----------------
@@ -330,6 +347,7 @@ namespace AgeOfVillages.View
                 staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
             }
             minimap.Update(m, cam);
+            for (int i = 0; i < parts.Length; i++) parts[i].Refresh();
         }
 
         void UpdatePlacementLabels(Match m)
