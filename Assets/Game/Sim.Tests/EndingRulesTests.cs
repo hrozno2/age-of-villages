@@ -53,10 +53,11 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void ShieldsWeakenAtHighNoonAndStopAtNothing()
         {
             var m = Badlands();
+            // Integration pass: highNoonShieldStepPercent tuned from 10 to 20.
             Assert.AreEqual(25, Shield(m, 11999));
-            Assert.AreEqual(35, Shield(m, 12000));
-            Assert.AreEqual(95, Shield(m, 15600));
-            Assert.AreEqual(100, Shield(m, 16200));
+            Assert.AreEqual(45, Shield(m, 12000));
+            Assert.AreEqual(85, Shield(m, 13200));
+            Assert.AreEqual(100, Shield(m, 13800));
             Assert.AreEqual(100, Shield(m, 23999));
         }
 
@@ -64,8 +65,9 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Badlands();
             Assert.AreEqual(100, Creep(m, 11999, "deputy"));
-            Assert.AreEqual(110, Creep(m, 12000, "deputy"));
-            Assert.AreEqual(120, Creep(m, 12600, "deputy"));
+            // Integration pass: highNoonCreepDamageStepPercent tuned from 10 to 25.
+            Assert.AreEqual(125, Creep(m, 12000, "deputy"));
+            Assert.AreEqual(150, Creep(m, 12600, "deputy"));
             var withHeroes = TestWorld.NewMatch(1, MapLayout.Badlands);
             withHeroes.State.Tick = 12600;
             var hero = HeroSystem.HeroUnit(withHeroes.State, Teams.At(withHeroes.State, 0, Teams.First(withHeroes.State, 0)));
@@ -86,7 +88,8 @@ namespace AgeOfVillages.Sim.Tests
             u.Blocker = target.Id;
             int before = target.Hp, loss = 0;
             for (int t = 0; t < 40 && loss == 0; t++) { m.Tick(); loss = before - target.Hp; }
-            Assert.AreEqual(110 * 35 / 100, loss);
+            // Integration pass: 125 at the first step, 45% through the shield, then lane.structureDamagePercent 150.
+            Assert.AreEqual(125 * 45 / 100 * 150 / 100, loss);
         }
 
         static Match ShortDay(int sundown)

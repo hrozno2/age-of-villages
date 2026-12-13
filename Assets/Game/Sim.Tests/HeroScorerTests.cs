@@ -89,26 +89,26 @@ namespace AgeOfVillages.Sim.Tests
         public void SteadyHeroDoesNotWalkIntoAnUnguardedTower()
         {
             var m = Calm(new[] { Prospector });
+            m.Defs.team.diveHeroes = 0; // direct test write: no group dive, so a lone healthy hero is blocked
             var hero = Hero(m, 0, Prospector);
             hero.Pos = EightBefore;
             var tower = Tower(m, 1, 0, 1);
-            var hall = Defence.HallCentre(m.State, m.Defs, 0);
-            long start = Geo.DistSq(hero.Pos, hall);
             bool grouped = false;
             for (int tick = 0; tick < 200; tick++)
             {
-                long before = Geo.DistSq(hero.Pos, hall);
+                var before = hero.Pos;
                 m.Tick();
                 Assert.IsFalse(InRange(m, tower, hero.Pos), "never under the unguarded tower (tick " + tick + ")");
                 if (State(m, Prospector).Mode == HeroMode.Group) grouped = true;
                 if (grouped)
                 {
                     Assert.AreEqual(HeroMode.Group, State(m, Prospector).Mode, "once blocked it stays grouped");
-                    Assert.Less(Geo.DistSq(hero.Pos, hall), before, "and walks back toward its hall");
+                    // Integration pass: it waits near the front for its wave instead of walking home.
+                    Assert.AreEqual(before.X, hero.Pos.X, "and holds where it stands");
+                    Assert.AreEqual(before.Y, hero.Pos.Y);
                 }
                 if (tick == 10) Assert.IsTrue(grouped, "it is blocked within a few steps");
             }
-            Assert.Less(Geo.DistSq(hero.Pos, hall), start);
 
             var bold = Calm(new[] { Prospector });
             var bh = Hero(bold, 0, Prospector);

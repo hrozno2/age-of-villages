@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim
         public int highNoonCreepDamageStepPercent;
         /// <summary>The tick the match ends on structure health (minute 40).</summary>
         public int sundownTicks;
+        /// <summary>Integration pass: percent of the damage a lane tower (tier 1, 2) and the hall (tier 3) take on a map with lanes; 0 means 100.</summary>
+        public int structureDamagePercent, hallDamagePercent;
     }
 
     /// <summary>
@@ -77,6 +79,15 @@ namespace AgeOfVillages.Sim
         {
             long p = d.rules.shieldedDamagePercent + (long)HighNoonSteps(s, d) * d.lane.highNoonShieldStepPercent;
             return (int)System.Math.Min(100L, p);
+        }
+
+        /// <summary>Damage a building takes after lane.structureDamagePercent / hallDamagePercent (lane structures on maps with lanes only).</summary>
+        public static int StructureDamage(MatchState s, GameDefs d, Building b, int damage)
+        {
+            int tier = d.buildings[b.Def].laneTier;
+            int p = d.lane == null ? 0 : tier >= 3 ? d.lane.hallDamagePercent : d.lane.structureDamagePercent;
+            if (p <= 0 || damage <= 0 || tier <= 0 || !EndingRulesApply(s)) return damage;
+            return (int)((long)damage * p / 100);
         }
 
         /// <summary>A creep's damage after High noon; heroes are not scaled. At least 1 when the damage was.</summary>

@@ -109,7 +109,7 @@ namespace AgeOfVillages.View.Tests
 
             runner.Match.Defs.lane.highNoonStartTicks = runner.Match.State.Tick;
             yield return SimWait.Ticks(runner);
-            StringAssert.StartsWith("HIGH NOON +10%", clock.text);
+            StringAssert.StartsWith("HIGH NOON +25%", clock.text); // integration pass: creep damage step tuned from 10 to 25
             Assert.IsTrue(clock.ClassListContains("ending-clock--noon"));
             LogAssert.NoUnexpectedReceived();
         }

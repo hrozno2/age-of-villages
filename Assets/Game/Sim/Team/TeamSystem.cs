@@ -42,6 +42,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Score of each <see cref="HeroMode"/>, indexed by its number.</summary>
         public List<int> optionScores;
         public int rotateNeedScore, rotateScoreCap;
+        /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
+        public int diveHeroes, diveReach, diveHpPercent;
     }
 
     /// <summary>
@@ -293,6 +295,9 @@ namespace AgeOfVillages.Sim
             NotNegative(t.followGap, "followGap", errors);
             NotNegative(t.rotateNeedScore, "rotateNeedScore", errors);
             NotNegative(t.rotateScoreCap, "rotateScoreCap", errors);
+            NotNegative(t.diveHeroes, "diveHeroes", errors);
+            NotNegative(t.diveReach, "diveReach", errors);
+            NotNegative(t.diveHpPercent, "diveHpPercent", errors);
 
             var heroes = d.heroes ?? new List<HeroDef>();
             foreach (var h in heroes)

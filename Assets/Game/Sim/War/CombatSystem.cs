@@ -26,7 +26,8 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i];
+                s.Buildings[i].Hp -= LaneSystem.StructureDamage(s, d, s.Buildings[i],
+                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]);
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);

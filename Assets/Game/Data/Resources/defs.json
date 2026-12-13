@@ -55,9 +55,11 @@
     "offLanePathFactor": 4,
     "highNoonStartTicks": 12000,
     "highNoonStepTicks": 600,
-    "highNoonShieldStepPercent": 10,
-    "highNoonCreepDamageStepPercent": 10,
-    "sundownTicks": 24000
+    "highNoonShieldStepPercent": 20,
+    "highNoonCreepDamageStepPercent": 25,
+    "sundownTicks": 24000,
+    "structureDamagePercent": 150,
+    "hallDamagePercent": 1000
   },
   "buildings": [
     {
@@ -718,7 +720,10 @@
     "followGap": 1500,
     "optionScores": [100, 600, 900, 800, 0, 950, 850, 400, 300],
     "rotateNeedScore": 10,
-    "rotateScoreCap": 599
+    "rotateScoreCap": 599,
+    "diveHeroes": 1,
+    "diveReach": 3000,
+    "diveHpPercent": 60
   },
   "units": [
     {

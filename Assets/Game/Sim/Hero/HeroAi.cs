@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
             if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
             var into = s.HeroAvoid;
             into.Clear();
+            // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
+            int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -70,9 +72,25 @@ namespace AgeOfVillages.Sim
                     var c = s.Units[k];
                     covered = c.Owner == player && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
                 }
+                if (!covered && dive > 0) covered = HeroesNear(s, d, player, b) >= dive;
                 if (!covered) into.Add(i);
             }
             return into;
+        }
+
+        // The player's living heroes at or above team.diveHpPercent hp within the tower's range plus team.diveReach.
+        static int HeroesNear(MatchState s, GameDefs d, int player, Building tower)
+        {
+            long reach = (long)d.buildings[tower.Def].towerRange + d.team.diveReach;
+            int n = 0;
+            for (int k = 0; k < s.Units.Count; k++)
+            {
+                var c = s.Units[k];
+                if (c.Owner != player || !c.IsHero || c.Hp <= 0) continue;
+                if ((long)c.Hp * 100 < (long)d.team.diveHpPercent * c.MaxHp) continue;
+                if (Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos) <= reach * reach) n++;
+            }
+            return n;
         }
 
         /// <summary>Whether the point is within towerRange of one of the listed towers' footprints.</summary>
@@ -215,10 +233,8 @@ namespace AgeOfVillages.Sim
                 {
                     if (h.Stance != HeroStance.Bold && t.BlockedBy != 0)
                     {
-                        var escort = EscortFor(s, d, h, t.BlockedBy);
                         plan.Walk = true;
-                        plan.To = escort != null ? escort.Pos : Defence.HallCentre(s, d, h.Owner);
-                        plan.Follow = escort != null ? escort.Id : 0;
+                        plan.To = WaitPoint(s, d, h, hero, t.BlockedBy, out plan.Follow);
                         return score;
                     }
                     if (!t.Roams || RotateLane(s, d, h, hero, t, out _) >= 0) return -1;
@@ -349,6 +365,33 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[unguarded[i]];
                 if (InTowerRange(d, b, look)) { t.BlockedBy = b.Id; return; }
             }
+        }
+
+        // Integration pass: where a blocked hero waits. It follows its lane's creep nearest the tower when that creep is
+        // ahead of it (nearer the tower); otherwise it walks up the lane to just outside the tower's range and holds
+        // there for the wave to come up, stepping straight back out of the range when it finds itself inside.
+        static Vec2i WaitPoint(MatchState s, GameDefs d, HeroState h, Unit hero, int towerId, out int follow)
+        {
+            follow = 0;
+            Building tower = null;
+            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == towerId) { tower = s.Buildings[i]; break; }
+            if (tower == null) return hero.Pos;
+            var escort = EscortFor(s, d, h, towerId);
+            long heroDist = Geo.DistSq(MovementSystem.NearestPoint(d, tower, hero.Pos), hero.Pos);
+            if (escort != null && Geo.DistSq(MovementSystem.NearestPoint(d, tower, escort.Pos), escort.Pos) <= heroDist)
+            {
+                follow = escort.Id;
+                return escort.Pos;
+            }
+            long range = d.buildings[tower.Def].towerRange, wait = range + 2L * d.team.towerLookAhead;
+            if (heroDist > wait * wait) return WalkTarget(s, d, h, hero, h.Lane); // far back (a recall, a respawn): walk up
+            if (heroDist > range * range) return hero.Pos;
+            // Inside the range: step straight back out to the waiting distance.
+            var near = MovementSystem.NearestPoint(d, tower, hero.Pos);
+            long dx = hero.Pos.X - near.X, dy = hero.Pos.Y - near.Y, len = HeroRoute.Isqrt(dx * dx + dy * dy);
+            if (len == 0) return Defence.HallCentre(s, d, h.Owner);
+            long back = range + d.team.towerLookAhead;
+            return new Vec2i(near.X + (int)(dx * back / len), near.Y + (int)(dy * back / len));
         }
 
         // The own living creep of the hero's lane nearest the blocking tower (ties lowest id), or null.
