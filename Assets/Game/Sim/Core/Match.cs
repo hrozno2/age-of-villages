@@ -223,6 +223,7 @@ namespace AgeOfVillages.Sim
                 {
                     Id = s.NextEntityId++,
                     Owner = site.Owner,
+                    Lane = site.Lane,
                     Def = towerDef,
                     Origin = site.Origin,
                     Hp = td.hp,
@@ -337,6 +338,7 @@ namespace AgeOfVillages.Sim
                 h.Add(b.Origin.X); h.Add(b.Origin.Y);
                 h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
                 h.Add(b.Workers); h.Add(b.Assigned); h.Add(b.HandSet); h.Add(b.Opened); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
+                h.Add(b.Lane);
             }
 
             h.Add(s.Units.Count);
@@ -345,7 +347,7 @@ namespace AgeOfVillages.Sim
                 h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
-                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero);
+                h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero); h.Add(u.Lane);
             }
 
             h.Add(s.Points.Length);

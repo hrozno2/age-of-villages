@@ -128,6 +128,8 @@ namespace AgeOfVillages.Sim
         public int OutputRemainder;
         /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>
         public int BurnRemainder;
+        /// <summary>For a lane tower, the lane of its site; 0 for every other building.</summary>
+        public int Lane;
     }
 
     public sealed class Unit
@@ -140,6 +142,8 @@ namespace AgeOfVillages.Sim
         public int Blocker;
         /// <summary>True for a town's hero: Def and Slot are -1 and its stats come from <see cref="UnitStats"/>.</summary>
         public bool IsHero;
+        /// <summary>The lane the unit belongs to (see <see cref="Lanes.OfSlot"/>); 0 on maps without lanes and for heroes.</summary>
+        public int Lane;
     }
 
     public sealed class CapturePoint

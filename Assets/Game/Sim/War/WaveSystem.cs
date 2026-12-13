@@ -89,6 +89,7 @@ namespace AgeOfVillages.Sim
                     Owner = p,
                     Def = defIndex,
                     Slot = slot,
+                    Lane = Lanes.OfSlot(d, s.Map, slot),
                     Pos = Geo.TileCenter(tile),
                     Hp = maxHp,
                     MaxHp = maxHp,
