@@ -12,8 +12,10 @@ the shared shapes (round 0), then the Badlands map with the ending rule, the tea
 tech with star fusion and research.
 
 ## Next, in this order (already designed in the master design)
-0. Badlands camps and the Thunderbird boss (§4), and the Outlaw as a true jungler. Left out of the first cut
-   (designer's call, 2026-12-13) because neutral units touch every system; until then the Outlaw roams between lanes.
+0. DONE 2026-12-13 (prototype mode, not reviewed): Badlands camps, the Thunderbird boss and the Outlaw as a jungler.
+   Left out: team calls ("Take the Thunderbird"), the announcement line; camp rewards are hero xp and purse only
+   until gathering exists. To check in play: the Thunderbird buff may be too decisive (halls fall 5 to 10 minutes
+   after it is taken); only the Outlaw clears ordinary camps.
 1. The Hero Shop: recipes, queue, shelf, wish lists, serving order (§9).
 2. Gathering from the map: resource points, camps, haulers, Depot, raids (§7).
 3. Support buildings and team calls: Doc's Office, Training Yard, Stagecoach Station, Telegraph Office, Bank (§8, §5).
@@ -54,10 +56,8 @@ hero panel, roster column, Town Hall card open):
 - Earlier known items for the same pass: the Smithy card has seven buttons and may run off a short screen; star
   and pip symbols may not be in the font; the four new hero models have not been checked.
 
-## Save and load (asked for 2026-12-13, then put on hold by the owner the same day; not started)
+## Save, load and match logs: DONE 2026-12-13
 
-Purpose: stop a match and continue it another day, to spread out playtesting. Design agreed in outline:
-a save is a replay (match setup, seed, the player's commands with their ticks, the tick and checksum reached);
-loading re-runs the match to that tick and checks the checksum. F5 quick save, F9 quick load, an autosave every
-2 minutes and on quit, Save and Load entries in the existing HUD menu with no other visual change, saves kept in
-the app's own data folder. Known limit: a save stops matching once the rules or numbers change; the game says so.
+F5 quick save, F9 quick load, autosave every 2 match-minutes and on quit, Save/Load in the Esc menu. A save is a
+replay, so it stops loading when rules or numbers change. Logs: one JSON-lines file per match. Both under
+`~/Library/Application Support/DefaultCompany/age of villages/`. Report: `bash Tools/match-report.sh <.sav or .jsonl>`.

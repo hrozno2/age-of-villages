@@ -27,6 +27,9 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   Steady heroes above 60 percent hp act almost like Bold ones; taking a Smithy's workers away cancels its forge;
   Sundown counts raw structure health, so levelling the hall helps win it; nobody has looked at the Badlands view,
   the new hero models or the star and pip symbols on a real screen.
+- Added the same day after the owner's first playtest: save and load with match logs and `Tools/match-report.sh`;
+  neutral camps, the Thunderbird boss and the jungling Outlaw. Tests now: sim 491 passed, 3 ignored; PlayMode 42.
+  Bot versus bot, six 5v5 matches: five end with a hall destroyed (minutes 18 to 25), one at Sundown; seat 0 won four.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
