@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops and the end screen shows Victory,
     /// Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Resign, Quit. Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Resign, Quit. Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -19,7 +19,9 @@ namespace AgeOfVillages.View
         PlacementController placement;
         BoardPanel board;
         UIDocument document;
-        VisualElement endScreen, pauseMenu;
+        VisualElement endScreen, pauseMenu, column;
+        Label note;
+        float noteUntil;
         Label title, subtitle, length;
         bool endShown;
 
@@ -34,9 +36,66 @@ namespace AgeOfVillages.View
             board = GetComponent<BoardPanel>();
         }
 
-        void OnEnable() { if (runner != null) runner.MatchStarted += Bind; }
+        void OnEnable()
+        {
+            if (runner == null) return;
+            runner.MatchStarted += Bind;
+            runner.Notice += ShowNotice;
+        }
 
-        void OnDisable() { if (runner != null) runner.MatchStarted -= Bind; endScreen = null; }
+        void OnDisable()
+        {
+            if (runner != null) { runner.MatchStarted -= Bind; runner.Notice -= ShowNotice; }
+            endScreen = null;
+        }
+
+        /// <summary>The save and load line last shown, for tests.</summary>
+        public string NoticeText { get { return note != null ? note.text : ""; } }
+
+        void ShowNotice(string text)
+        {
+            if (note == null) return;
+            note.text = text;
+            note.RemoveFromClassList("hidden");
+            // A load in progress stays up until the next notice replaces it.
+            noteUntil = text.StartsWith("Loading") ? float.MaxValue : Time.unscaledTime + 4f;
+        }
+
+        void ShowMainButtons()
+        {
+            column.Clear();
+            column.Add(MenuButton("pause-resume", "Resume", Resume, true));
+            column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
+            column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
+            column.Add(MenuButton("pause-quit", "Quit", Quit, false));
+        }
+
+        void SaveQuick()
+        {
+            runner.Save(SaveSlots.Quick);
+        }
+
+        // The pause menu's buttons give way to one per save slot (map, match time, when saved) and Back.
+        void ShowLoadList()
+        {
+            column.Clear();
+            foreach (var slot in SaveSlots.All)
+            {
+                string text = SaveSlots.Describe(slot, out bool exists);
+                string pick = slot;
+                var b = MenuButton("load-" + slot, text, () => LoadSlot(pick), false);
+                b.SetEnabled(exists);
+                column.Add(b);
+            }
+            column.Add(MenuButton("load-back", "Back", ShowMainButtons, true));
+        }
+
+        void LoadSlot(string slot)
+        {
+            Resume();
+            runner.Load(slot);
+        }
 
         void Bind()
         {
@@ -65,12 +124,22 @@ namespace AgeOfVillages.View
             heading.AddToClassList("pause-card__title");
             menu.Add(heading);
             menu.Add(Rule());
-            var column = new VisualElement();
+            column = new VisualElement();
             column.AddToClassList("pause-card__buttons");
-            column.Add(MenuButton("pause-resume", "Resume", Resume, true));
-            column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
-            column.Add(MenuButton("pause-quit", "Quit", Quit, false));
             menu.Add(column);
+            ShowMainButtons();
+
+            // "Saved", "Loading... n%", "Loaded: minute 12" or why a load failed, under the resource bar in the toast look.
+            var top = root.Q("top");
+            if (note == null)
+            {
+                note = new Label { name = "save-note", pickingMode = PickingMode.Ignore };
+                note.AddToClassList("free-note");
+                note.AddToClassList("hero-toast");
+            }
+            var toast = top.Q("hero-toast");
+            if (note.parent != top) top.Insert(toast != null ? top.IndexOf(toast) + 1 : top.childCount, note);
+            if (noteUntil < Time.unscaledTime) note.AddToClassList("hidden");
 
             endScreen.AddToClassList("hidden");
             pauseMenu.AddToClassList("hidden");
@@ -116,6 +185,7 @@ namespace AgeOfVillages.View
         {
             if (endScreen == null) Bind();
             if (endScreen == null) return;
+            if (note != null && Time.unscaledTime > noteUntil && !note.ClassListContains("hidden")) note.AddToClassList("hidden");
             var s = runner.Match.State;
 
             if (s.Winner != Winner.None)
@@ -150,6 +220,7 @@ namespace AgeOfVillages.View
             MenuOpen = false;
             runner.Paused = false;
             pauseMenu.AddToClassList("hidden");
+            ShowMainButtons();
         }
 
         void ResignMatch()

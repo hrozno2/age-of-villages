@@ -1,20 +1,25 @@
 using System;
-using System.Collections.Generic;
+using System.Globalization;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
     /// Owns the running match: creates it, ticks it at 10 Hz from an accumulator, lets the bot play player 1, and
-    /// forwards the view's commands. Views read <see cref="Match"/>; nothing here writes to its state directly.
+    /// forwards the view's commands (recorded by the <see cref="MatchSession"/>). Saves and loads it: F5 quick save, F9
+    /// quick load, an autosave every two minutes of match time and on quit. Views read <see cref="Match"/>; nothing here writes to its state directly.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class MatchRunner : MonoBehaviour
     {
         public const float TickSeconds = 0.1f;
         const int MaxTicksPerFrame = 5;
-        const int BotThinkInterval = 10;
+        /// <summary>Autosave every two minutes of match time.</summary>
+        public const int AutosaveTicks = 1200;
+        // How long one frame may spend replaying a save before it shows progress and goes on next frame.
+        const float ReplaySecondsPerFrame = 0.05f;
 
         public int Seed = 1;
         public int HumanPlayer = 0;
@@ -31,7 +36,19 @@ namespace AgeOfVillages.View
         [Tooltip("DEBUG: a second bot also plays the human's side, to watch a whole match unattended.")]
         public bool DebugBotPlaysHuman;
 
-        public Match Match { get; private set; }
+        public Match Match { get { return Session != null ? Session.Match : null; } }
+
+        /// <summary>The match with its bots and the record of the human's commands (what a save holds).</summary>
+        public MatchSession Session { get; private set; }
+
+        /// <summary>True while a save is being replayed; the shown match is frozen meanwhile.</summary>
+        public bool IsLoading { get { return replay != null; } }
+
+        /// <summary>0..1 while loading.</summary>
+        public float LoadProgress { get { return replay != null ? replay.Progress : 0f; } }
+
+        /// <summary>A short line for the player: "Saved", "Loading... 40%", "Loaded: minute 12", or why a load failed.</summary>
+        public event Action<string> Notice;
 
         /// <summary>0..1: how far real time has advanced from the last tick towards the next.</summary>
         public float TickAlpha { get; private set; }
@@ -42,9 +59,9 @@ namespace AgeOfVillages.View
         /// <summary>Raised after every single tick, so views can sample state changes that last only one tick.</summary>
         public event Action Ticked;
 
-        readonly List<Command> botOutput = new List<Command>();
-        BotController bot, humanBot;
         GameDefs defs;
+        Replay replay;
+        string replaySlot;
         float accumulator;
 
         void Awake()
@@ -61,7 +78,7 @@ namespace AgeOfVillages.View
 
         public void Enqueue(Command c)
         {
-            if (Match != null) Match.Enqueue(c);
+            if (Session != null && replay == null) Session.Enqueue(c);
         }
 
         /// <summary>
@@ -70,6 +87,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public void Restart()
         {
+            replay = null;
             Seed++;
             CreateMatch();
             MatchStarted?.Invoke();
@@ -77,10 +95,13 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(Layout, Seed), Seed = Seed, TeamSize = Layout == MapLayout.Badlands ? 5 : 1 };
-            Match = new Match(setup, defs);
-            bot = new BotController(1 - HumanPlayer, Seed);
-            humanBot = new BotController(HumanPlayer, Seed + 7919);
+            UseSession(new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs));
+        }
+
+        void UseSession(MatchSession session)
+        {
+            Session = session;
+            Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
             TickAlpha = 0f;
             Paused = false;
@@ -89,6 +110,10 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
+            if (replay != null) { ContinueLoad(); return; }
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.f5Key.wasPressedThisFrame) Save(SaveSlots.Quick);
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame) { Load(SaveSlots.Quick); return; }
             if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;
@@ -112,21 +137,88 @@ namespace AgeOfVillages.View
 
         void StepOnce()
         {
-            if (Match.State.Tick % BotThinkInterval == 0)
-            {
-                Think(bot);
-                if (DebugBotPlaysHuman) Think(humanBot);
-            }
-            Match.Tick();
+            Session.BotPlaysHuman = DebugBotPlaysHuman;
+            Session.Step();
+            if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None) Save(SaveSlots.Auto, false);
             Ticked?.Invoke();
         }
 
-        void Think(BotController b)
+        void OnApplicationQuit()
         {
-            botOutput.Clear();
-            b.Think(Match, botOutput);
-            for (int i = 0; i < botOutput.Count; i++) Match.Enqueue(botOutput[i]);
+            // Also runs when Play mode stops in the editor.
+            if (Session != null && replay == null && Match.State.Tick > 0) Save(SaveSlots.Auto, false);
         }
+
+        // ---------------- Save and load ----------------
+
+        /// <summary>Writes the match to a slot (with the camera and speed as extras). False, with a notice, if it could not.</summary>
+        public bool Save(string slot, bool announce = true)
+        {
+            if (Session == null || replay != null) return false;
+            var save = SaveFile.From(Session);
+            save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
+            var cam = FindAnyObjectByType<RtsCamera>();
+            if (cam != null)
+                save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
+            try { SaveSlots.Write(slot, save); }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Save failed: " + e.Message);
+                if (announce) Notice?.Invoke("Could not save: " + e.Message);
+                return false;
+            }
+            if (announce) Notice?.Invoke("Saved");
+            return true;
+        }
+
+        /// <summary>
+        /// Starts loading a slot: the save is replayed over the next frames ("Loading... n%") while the current match stays
+        /// frozen; it is swapped in only if the replay lands on the saved checksum.
+        /// </summary>
+        public void Load(string slot)
+        {
+            if (replay != null || defs == null) return;
+            var save = SaveSlots.Read(slot, out var error);
+            if (save != null && save.Version != SaveFile.CurrentVersion) error = SaveFile.OlderVersionMessage;
+            if (error != null) { Notice?.Invoke(error); return; }
+            try { replay = new Replay(save, defs); }
+            catch (Exception) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
+            replaySlot = slot;
+            Notice?.Invoke("Loading...");
+        }
+
+        void ContinueLoad()
+        {
+            var r = replay;
+            float stop = Time.realtimeSinceStartup + ReplaySecondsPerFrame;
+            try
+            {
+                while (!r.Advance(200) && Time.realtimeSinceStartup < stop) { }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Replaying " + replaySlot + " failed: " + e.Message);
+                replay = null;
+                Notice?.Invoke(SaveFile.OlderVersionMessage);
+                return;
+            }
+            if (!r.Done) { Notice?.Invoke("Loading... " + Mathf.FloorToInt(r.Progress * 100f) + "%"); return; }
+            replay = null;
+            if (!r.Matches) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
+
+            UseSession(r.Session);
+            if (int.TryParse(r.Save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
+            MatchStarted?.Invoke();
+            var cam = FindAnyObjectByType<RtsCamera>();
+            var parts = r.Save.Extra("camera")?.Split(',');
+            if (cam != null && parts != null && parts.Length == 3 && TryF(parts[0], out var x) && TryF(parts[1], out var z) && TryF(parts[2], out var h))
+                cam.LookAt(new Vector3(x, 0f, z), h);
+            Notice?.Invoke("Loaded: minute " + (int)(Match.State.Tick * TickSeconds / 60f));
+        }
+
+        static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+        static bool TryF(string s, out float v) { return float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); }
 
         /// <summary>DEBUG: runs this many ticks at once (views catch up next frame). For screenshots and playtests.</summary>
         public void DebugFastForward(int tickCount)

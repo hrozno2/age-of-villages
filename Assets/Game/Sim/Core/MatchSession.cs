@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>A human-side command and the tick it was applied on. AfterBots: it came from the bot that may play the
+    /// human's side (DEBUG), so it was queued after the enemy bot's commands of that tick.</summary>
+    public struct RecordedCommand
+    {
+        public int Tick;
+        public bool AfterBots;
+        public Command Command;
+    }
+
+    /// <summary>
+    /// A match with its two bots: the enemy bot, and the one that may play the human's side (DEBUG). The single place
+    /// human commands enter, so every one is recorded with the tick it is applied on; a save is that record (see
+    /// <see cref="SaveFile"/>) and loading replays it (<see cref="Replay"/>).
+    /// </summary>
+    public sealed class MatchSession
+    {
+        public const int BotThinkInterval = 10;
+
+        public MapLayout Layout { get; }
+        public int Seed { get; }
+        public int TeamSize { get; }
+        public int HumanPlayer { get; }
+        public Match Match { get; }
+
+        /// <summary>Every human-side command so far, in the order queued.</summary>
+        public readonly List<RecordedCommand> Recorded = new List<RecordedCommand>();
+
+        /// <summary>DEBUG: the second bot plays the human's side; its commands are recorded like the human's.</summary>
+        public bool BotPlaysHuman;
+
+        /// <summary>Raised for every command queued, either side: the tick it applies on and the command.</summary>
+        public event Action<int, Command> CommandQueued;
+
+        readonly BotController bot, humanBot;
+        readonly List<Command> buffer = new List<Command>();
+
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs)
+        {
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer;
+            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize }, defs);
+            bot = new BotController(1 - humanPlayer, seed);
+            humanBot = new BotController(humanPlayer, seed + 7919);
+        }
+
+        /// <summary>Teams of five on Badlands, one elsewhere: what a new match in the game uses.</summary>
+        public static int DefaultTeamSize(MapLayout layout) { return layout == MapLayout.Badlands ? 5 : 1; }
+
+        /// <summary>Queues a human-side command; it is applied on the next tick, which is the tick recorded.</summary>
+        public void Enqueue(Command c) { Queue(c, false); }
+
+        void Queue(Command c, bool afterBots)
+        {
+            if (c == null || Match.State.Winner != Winner.None) return;
+            Recorded.Add(new RecordedCommand { Tick = Match.State.Tick, AfterBots = afterBots, Command = c });
+            Match.Enqueue(c);
+            CommandQueued?.Invoke(Match.State.Tick, c);
+        }
+
+        /// <summary>One tick: the bots think every BotThinkInterval ticks, then the match ticks.</summary>
+        public void Step()
+        {
+            if (Match.State.Winner != Winner.None) return;
+            Think(BotPlaysHuman, null);
+            Match.Tick();
+        }
+
+        // The bots' turn at the current tick. With replayAfter set, the recorded human-bot commands stand in for it.
+        internal void Think(bool humanBotOn, List<Command> replayAfter)
+        {
+            if (Match.State.Tick % BotThinkInterval == 0)
+            {
+                buffer.Clear();
+                bot.Think(Match, buffer);
+                for (int i = 0; i < buffer.Count; i++)
+                {
+                    Match.Enqueue(buffer[i]);
+                    CommandQueued?.Invoke(Match.State.Tick, buffer[i]);
+                }
+                if (humanBotOn && replayAfter == null)
+                {
+                    buffer.Clear();
+                    humanBot.Think(Match, buffer);
+                    for (int i = 0; i < buffer.Count; i++) Queue(buffer[i], true);
+                }
+            }
+            if (replayAfter != null)
+                for (int i = 0; i < replayAfter.Count; i++) Queue(replayAfter[i], true);
+        }
+
+        internal void QueueRecorded(Command c) { Queue(c, false); }
+    }
+
+    /// <summary>
+    /// A save: the match setup, the tick reached, the checksum there and every human-side command with its tick, plus
+    /// plain extras (camera, speed, log file) the view keeps. Small line-based text: "key=value" lines, then one
+    /// "cmd=tick b|a Type Field=value ..." line per command.
+    /// </summary>
+    public sealed class SaveFile
+    {
+        /// <summary>Raise when the format changes; older files are refused.</summary>
+        public const int CurrentVersion = 1;
+        public const string OlderVersionMessage = "This save was made with an older version of the game and can't be continued.";
+
+        public int Version = CurrentVersion;
+        public MapLayout Layout;
+        public int Seed, TeamSize, HumanPlayer, Tick;
+        public ulong Checksum;
+        public Winner Winner;
+        public List<RecordedCommand> Commands = new List<RecordedCommand>();
+        /// <summary>View-side values, written and read back as they are (keys without '=' or line breaks).</summary>
+        public Dictionary<string, string> Extras = new Dictionary<string, string>();
+
+        public static SaveFile From(MatchSession s)
+        {
+            return new SaveFile
+            {
+                Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner,
+                Commands = new List<RecordedCommand>(s.Recorded),
+            };
+        }
+
+        public string Extra(string key) { return Extras.TryGetValue(key, out var v) ? v : null; }
+
+        public string Write()
+        {
+            var sb = new StringBuilder();
+            Line(sb, "version", Version.ToString(CultureInfo.InvariantCulture));
+            Line(sb, "layout", Layout.ToString());
+            Line(sb, "seed", Num(Seed));
+            Line(sb, "teamSize", Num(TeamSize));
+            Line(sb, "human", Num(HumanPlayer));
+            Line(sb, "tick", Num(Tick));
+            Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
+            Line(sb, "winner", Winner.ToString());
+            foreach (var kv in Extras) Line(sb, "x." + kv.Key, kv.Value);
+            foreach (var c in Commands) Line(sb, "cmd", Num(c.Tick) + (c.AfterBots ? " a " : " b ") + CommandText.Write(c.Command));
+            return sb.ToString();
+        }
+
+        /// <summary>Reads a save; throws FormatException when it cannot.</summary>
+        public static SaveFile Parse(string text)
+        {
+            var f = new SaveFile { Version = 0 };
+            foreach (var raw in text.Split('\n'))
+            {
+                var line = raw.TrimEnd('\r');
+                if (line.Length == 0) continue;
+                int eq = line.IndexOf('=');
+                if (eq < 0) throw new FormatException("not a save line: " + line);
+                string key = line.Substring(0, eq), value = line.Substring(eq + 1);
+                switch (key)
+                {
+                    case "version": f.Version = Int(value); break;
+                    case "layout": f.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), value); break;
+                    case "seed": f.Seed = Int(value); break;
+                    case "teamSize": f.TeamSize = Int(value); break;
+                    case "human": f.HumanPlayer = Int(value); break;
+                    case "tick": f.Tick = Int(value); break;
+                    case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
+                    case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
+                    case "cmd":
+                    {
+                        var parts = value.Split(new[] { ' ' }, 3);
+                        if (parts.Length < 3) throw new FormatException("bad command: " + value);
+                        f.Commands.Add(new RecordedCommand { Tick = Int(parts[0]), AfterBots = parts[1] == "a", Command = CommandText.Parse(parts[2]) });
+                        break;
+                    }
+                    default:
+                        if (key.StartsWith("x.", StringComparison.Ordinal)) f.Extras[key.Substring(2)] = value;
+                        break;
+                }
+            }
+            if (f.Version == 0) throw new FormatException("no version line");
+            return f;
+        }
+
+        static void Line(StringBuilder sb, string key, string value) { sb.Append(key).Append('=').Append(value).Append('\n'); }
+        static string Num(int v) { return v.ToString(CultureInfo.InvariantCulture); }
+        static int Int(string v) { return int.Parse(v, NumberStyles.Integer, CultureInfo.InvariantCulture); }
+    }
+
+    /// <summary>Commands as "Type Field=value ...": ints, bools, enums and TilePos ("x,y") fields, by reflection.</summary>
+    public static class CommandText
+    {
+        public static string Write(Command c)
+        {
+            var sb = new StringBuilder(c.GetType().Name);
+            foreach (var f in Fields(c.GetType()))
+            {
+                sb.Append(' ').Append(f.Name).Append('=');
+                object v = f.GetValue(c);
+                if (v is TilePos t) sb.Append(t.X.ToString(CultureInfo.InvariantCulture)).Append(',').Append(t.Y.ToString(CultureInfo.InvariantCulture));
+                else if (v is int i) sb.Append(i.ToString(CultureInfo.InvariantCulture));
+                else sb.Append(v);
+            }
+            return sb.ToString();
+        }
+
+        public static Command Parse(string text)
+        {
+            var parts = text.Split(' ');
+            var type = typeof(Command).Assembly.GetType(typeof(Command).Namespace + "." + parts[0]);
+            if (type == null || !typeof(Command).IsAssignableFrom(type) || type.IsAbstract) throw new FormatException("unknown command " + parts[0]);
+            var c = (Command)Activator.CreateInstance(type);
+            for (int i = 1; i < parts.Length; i++)
+            {
+                int eq = parts[i].IndexOf('=');
+                if (eq < 0) throw new FormatException("bad field " + parts[i]);
+                var f = type.GetField(parts[i].Substring(0, eq), BindingFlags.Public | BindingFlags.Instance);
+                if (f == null) throw new FormatException("unknown field " + parts[i]);
+                string v = parts[i].Substring(eq + 1);
+                if (f.FieldType == typeof(TilePos))
+                {
+                    var xy = v.Split(',');
+                    f.SetValue(c, new TilePos(int.Parse(xy[0], CultureInfo.InvariantCulture), int.Parse(xy[1], CultureInfo.InvariantCulture)));
+                }
+                else if (f.FieldType == typeof(int)) f.SetValue(c, int.Parse(v, CultureInfo.InvariantCulture));
+                else if (f.FieldType == typeof(bool)) f.SetValue(c, bool.Parse(v));
+                else if (f.FieldType.IsEnum) f.SetValue(c, Enum.Parse(f.FieldType, v));
+                else throw new FormatException("unsupported field " + parts[i]);
+            }
+            return c;
+        }
+
+        static List<FieldInfo> Fields(Type t)
+        {
+            var list = new List<FieldInfo>(t.GetFields(BindingFlags.Public | BindingFlags.Instance));
+            list.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            return list;
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds a saved match: a new session from the save's setup, run to the saved tick with the recorded commands
+    /// fed on their ticks while the bots play as they did. Advance in slices to spread it over frames; then
+    /// <see cref="Matches"/> says whether the checksum agrees (if not, the save does not fit this build).
+    /// </summary>
+    public sealed class Replay
+    {
+        public SaveFile Save { get; }
+        public MatchSession Session { get; }
+        int next;
+        readonly List<Command> after = new List<Command>();
+
+        public Replay(SaveFile save, GameDefs defs)
+        {
+            Save = save;
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs);
+        }
+
+        public bool Done { get; private set; }
+
+        /// <summary>0..1.</summary>
+        public float Progress { get { return Save.Tick <= 0 ? 1f : Math.Min(1f, Session.Match.State.Tick / (float)Save.Tick); } }
+
+        /// <summary>Runs up to maxTicks more ticks; true once the saved tick is reached (or the match ended first).</summary>
+        public bool Advance(int maxTicks)
+        {
+            var s = Session.Match.State;
+            for (int n = 0; n < maxTicks && !Done; n++)
+            {
+                if (s.Tick >= Save.Tick || s.Winner != Winner.None) break;
+                QueueBefore(s.Tick);
+                after.Clear();
+                while (next < Save.Commands.Count && Save.Commands[next].Tick == s.Tick && Save.Commands[next].AfterBots)
+                    after.Add(Save.Commands[next++].Command);
+                // Interleaved b/a at one tick cannot happen live (b before the step, a inside it); take any b left too.
+                Session.Think(false, after);
+                QueueBefore(s.Tick);
+                Session.Match.Tick();
+            }
+            if (s.Tick >= Save.Tick || s.Winner != Winner.None)
+            {
+                // Commands queued after the last tick but before the save: back into the queue for the next tick.
+                QueueBefore(s.Tick);
+                Done = true;
+            }
+            return Done;
+        }
+
+        void QueueBefore(int tick)
+        {
+            while (next < Save.Commands.Count && Save.Commands[next].Tick == tick && !Save.Commands[next].AfterBots)
+                Session.QueueRecorded(Save.Commands[next++].Command);
+            // Skip anything recorded for a tick already gone (cannot happen with a well-formed save).
+            while (next < Save.Commands.Count && Save.Commands[next].Tick < tick) next++;
+        }
+
+        /// <summary>True when done at the saved tick with the saved checksum.</summary>
+        public bool Matches
+        {
+            get { return Done && Session.Match.State.Tick == Save.Tick && Session.Match.Checksum() == Save.Checksum; }
+        }
+
+        /// <summary>Replays the whole save at once. Null with a plain message when it does not fit this build.</summary>
+        public static MatchSession Run(SaveFile save, GameDefs defs, out string error)
+        {
+            error = null;
+            if (save.Version != SaveFile.CurrentVersion) { error = SaveFile.OlderVersionMessage; return null; }
+            try
+            {
+                var r = new Replay(save, defs);
+                r.Advance(int.MaxValue);
+                if (r.Matches) return r.Session;
+            }
+            catch (Exception) { }
+            error = SaveFile.OlderVersionMessage;
+            return null;
+        }
+    }
+}
