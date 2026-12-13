@@ -96,12 +96,24 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
+        /// What the ground texture marks beyond the tiles themselves: lane trails (pairs of points), each tile's town
+        /// zone owner (-1 for none), the arroyo, and the monster camps (x, z, radius).
+        /// </summary>
+        public sealed class GroundMarks
+        {
+            public Vector2[] Trails = new Vector2[0];
+            public sbyte[] ZoneOwner;
+            public bool Arroyo;
+            public Vector3[] Camps = new Vector3[0];
+        }
+
+        /// <summary>
         /// The whole ground as one texture: the map's tiles plus a border of open desert on every side. Each terrain
         /// gets its own grain (dusty dirt, dry grass, furrowed soil, flecked gold veins, needle-strewn forest floor);
-        /// edges between terrains are warped by noise so the grid never shows, and roads are worn in along the given
-        /// segments (tile coordinates, pairs of points).
+        /// edges between terrains are warped by noise so the grid never shows. On top: wagon-rut lane trails, the two
+        /// towns' packed ground with a team-coloured edge, the arroyo's dark bed and red banks, and trampled camps.
         /// </summary>
-        public static Texture2D Ground(MapDef map, int border, int size, Vector2[] roads)
+        public static Texture2D Ground(MapDef map, int border, int size, GroundMarks marks)
         {
             var px = new Color32[size * size];
             float span = map.Width + 2f * border;
@@ -111,7 +123,7 @@ namespace AgeOfVillages.View
                 {
                     float fx = -border + (col + 0.5f) / size * span;
                     float fy = -border + (row + 0.5f) / size * span;
-                    px[row * size + col] = GroundPixel(map, fx, fy, col, row, roads);
+                    px[row * size + col] = GroundPixel(map, fx, fy, col, row, marks);
                 }
             });
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
@@ -127,34 +139,107 @@ namespace AgeOfVillages.View
             return tex;
         }
 
-        static Color32 GroundPixel(MapDef map, float fx, float fy, int px, int py, Vector2[] roads)
+        /// <summary>
+        /// The arroyo's signed offset across its line, in x + y units (0 on the centre line); the generator's band is
+        /// |x + y - 127| on tile indices, which is fx + fy - 128 on continuous coordinates.
+        /// </summary>
+        public static float ArroyoAcross(float fx, float fy) { return fx + fy - 128f; }
+
+        /// <summary>Where the trickle of water wanders, as an offset in the same units, along u = fx - fy.</summary>
+        public static float ArroyoMeander(float u)
+        {
+            return Mathf.Sin(u * 0.13f) * 0.75f + Mathf.Sin(u * 0.37f + 1.3f) * 0.3f + (Noise.Value(u * 0.2f, 3.7f, 4501) - 0.5f) * 0.6f;
+        }
+
+        /// <summary>1 along the arroyo's length, fading out past its two ends at x = 8 and x = 119.</summary>
+        public static float ArroyoAlong(float fx)
+        {
+            return Mathf.Clamp01((fx - 6f) / 3f) * Mathf.Clamp01((122f - fx) / 3f);
+        }
+
+        static Color32 GroundPixel(MapDef map, float fx, float fy, int px, int py, GroundMarks marks)
         {
             // Two samples with differently warped lookups, averaged: borders between terrains come out ragged and soft.
             float wx = (Noise.Value(fx * 1.1f, fy * 1.1f, 101) - 0.5f) * 0.9f;
             float wy = (Noise.Value(fx * 1.1f, fy * 1.1f, 202) - 0.5f) * 0.9f;
             float vx = (Noise.Value(fx * 2.7f, fy * 2.7f, 303) - 0.5f) * 0.45f;
             float vy = (Noise.Value(fx * 2.7f, fy * 2.7f, 404) - 0.5f) * 0.45f;
-            var a = Sample(map, fx + wx, fy + wy, fx, fy, px, py);
-            var b = Sample(map, fx + vx, fy + vy, fx, fy, px, py);
+            var a = Sample(map, fx + wx, fy + wy, fx, fy, px, py, marks);
+            var b = Sample(map, fx + vx, fy + vy, fx, fy, px, py, marks);
             var c = Color.Lerp(a, b, 0.5f);
+            var here = TerrainAt(map, fx, fy);
+            bool open = here == Terrain.Grass || here == Terrain.Dirt || here == (Terrain)255;
 
-            if (roads != null)
+            // The towns: a thin team-coloured edge where the zone meets the wild.
+            if (marks.ZoneOwner != null)
             {
-                float d = float.MaxValue;
-                var p = new Vector2(fx, fy);
-                for (int i = 0; i + 1 < roads.Length; i += 2) d = Mathf.Min(d, SegmentDistance(p, roads[i], roads[i + 1]));
-                float width = 0.55f + (Noise.Value(fx * 0.4f, fy * 0.4f, 505) - 0.5f) * 0.5f;
-                float road = 1f - Mathf.SmoothStep(width - 0.35f, width + 0.15f, d);
-                if (road > 0f)
+                int owner = ZoneAt(map, marks, fx, fy);
+                if (owner >= 0)
                 {
-                    var t = TerrainAt(map, fx, fy);
-                    if (t == Terrain.Grass || t == Terrain.Dirt || t == (Terrain)255)
-                    {
-                        float rut = Mathf.Abs(d - width * 0.45f) < 0.07f ? 0.88f : 1f;
-                        var rc = Palette.Road * ((0.94f + Noise.Hash(px, py, 606) * 0.1f) * rut);
-                        c = Color.Lerp(c, rc, road * 0.85f);
-                    }
+                    float edge = ZoneEdgeDistance(map, marks, fx, fy, owner);
+                    float band = 1f - Mathf.SmoothStep(0.12f, 0.34f, edge);
+                    if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.35f), band * 0.75f);
                 }
+            }
+
+            // Lane trails: packed pale earth, two dark wagon ruts and a hoof-worn strip down the middle.
+            float d = float.MaxValue;
+            var p = new Vector2(fx, fy);
+            var trails = marks.Trails;
+            for (int i = 0; i + 1 < trails.Length; i += 2) d = Mathf.Min(d, SegmentDistance(p, trails[i], trails[i + 1]));
+            if (d < 2.6f && (open || d < 1.2f))
+            {
+                float half = 1.45f + (Noise.Value(fx * 0.35f, fy * 0.35f, 505) - 0.5f) * 0.35f;
+                float trail = 1f - Mathf.SmoothStep(half - 0.45f, half + 0.25f, d);
+                if (trail > 0f)
+                {
+                    float grain = 0.95f + Noise.Hash(px, py, 606) * 0.08f;
+                    var tc = Palette.Trail * grain;
+                    float rutOff = 0.62f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
+                    float rut = 1f - Mathf.SmoothStep(0.04f, 0.13f, Mathf.Abs(d - rutOff));
+                    tc = Color.Lerp(tc, Palette.TrailRut, rut * 0.75f);
+                    float hoof = 1f - Mathf.SmoothStep(0.12f, 0.3f, d);
+                    tc = Color.Lerp(tc, Palette.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
+                    c = Color.Lerp(c, tc, trail * 0.92f);
+                }
+            }
+
+            // The arroyo: a darker, cooler wash with wet sand along the trickle and red-rock banks.
+            if (marks.Arroyo)
+            {
+                float along = ArroyoAlong(fx);
+                float across = ArroyoAcross(fx, fy);
+                float off = Mathf.Abs(across);
+                if (along > 0f && off < 5.5f)
+                {
+                    float bed = (1f - Mathf.SmoothStep(2.0f, 3.6f, off + (Noise.Value(fx * 0.7f, fy * 0.7f, 4502) - 0.5f) * 0.8f)) * along;
+                    var bedColor = Color.Lerp(Palette.ArroyoBed, Palette.DirtDark, Noise.Value(fx * 1.3f, fy * 1.3f, 4503) * 0.35f);
+                    float fine = Noise.Hash(px, py, 4504);
+                    if (fine > 0.95f) bedColor = Palette.Rock * 0.9f;
+                    else if (fine < 0.04f) bedColor *= 0.8f;
+                    float wet = 1f - Mathf.SmoothStep(0.35f, 1.3f, Mathf.Abs(across - ArroyoMeander(fx - fy)));
+                    bedColor = Color.Lerp(bedColor, Palette.ArroyoWet, wet * 0.85f);
+                    c = Color.Lerp(c, bedColor, bed * 0.9f);
+                    float bank = (1f - Mathf.SmoothStep(0f, 0.9f, Mathf.Abs(off - 3.4f))) * along;
+                    float streak = Noise.Value(fx * 2.4f + fy * 0.3f, fy * 2.4f, 4505);
+                    if (bank > 0f) c = Color.Lerp(c, Palette.ArroyoBank * (0.85f + streak * 0.3f), bank * 0.55f);
+                }
+            }
+
+            // Monster camps: trampled dark earth with bones, inside a pale scuffed rim.
+            var camps = marks.Camps;
+            for (int i = 0; i < camps.Length; i++)
+            {
+                float dx = fx - camps[i].x, dz = fy - camps[i].y, r = camps[i].z;
+                float dist = Mathf.Sqrt(dx * dx + dz * dz) + (Noise.Value(fx * 1.4f, fy * 1.4f, 4600 + i) - 0.5f) * 0.6f;
+                if (dist > r + 0.8f) continue;
+                float inside = 1f - Mathf.SmoothStep(r - 0.6f, r, dist);
+                var cc = Palette.CampGround * (0.9f + Noise.Value(fx * 3f, fy * 3f, 4610) * 0.2f);
+                float f = Noise.Hash(px, py, 4611);
+                if (f > 0.985f) cc = Palette.Bone;
+                c = Color.Lerp(c, cc, inside * 0.85f);
+                float rim = 1f - Mathf.SmoothStep(0.05f, 0.35f, Mathf.Abs(dist - r - 0.15f));
+                c = Color.Lerp(c, Palette.Bone * 0.85f, rim * 0.35f);
             }
 
             // Broad sun-bleached and shaded patches, plus a barely-there per-tile tint: variation without a checkerboard.
@@ -165,6 +250,26 @@ namespace AgeOfVillages.View
             return c;
         }
 
+        static int ZoneAt(MapDef map, GroundMarks marks, float fx, float fy)
+        {
+            int tx = Mathf.FloorToInt(fx), ty = Mathf.FloorToInt(fy);
+            if (!map.InBounds(tx, ty)) return -1;
+            return marks.ZoneOwner[ty * map.Width + tx];
+        }
+
+        // How far a point inside a zone tile is from the nearest edge it shares with a tile outside that zone.
+        static float ZoneEdgeDistance(MapDef map, GroundMarks marks, float fx, float fy, int owner)
+        {
+            int tx = Mathf.FloorToInt(fx), ty = Mathf.FloorToInt(fy);
+            float lx = fx - tx, ly = fy - ty;
+            float d = 9f;
+            if (ZoneAt(map, marks, tx - 0.5f, fy) != owner) d = Mathf.Min(d, lx);
+            if (ZoneAt(map, marks, tx + 1.5f, fy) != owner) d = Mathf.Min(d, 1f - lx);
+            if (ZoneAt(map, marks, fx, ty - 0.5f) != owner) d = Mathf.Min(d, ly);
+            if (ZoneAt(map, marks, fx, ty + 1.5f) != owner) d = Mathf.Min(d, 1f - ly);
+            return d;
+        }
+
         // Terrain at a tile coordinate; 255 stands for open desert outside the map.
         static Terrain TerrainAt(MapDef map, float x, float y)
         {
@@ -173,15 +278,31 @@ namespace AgeOfVillages.View
             return map.At(tx, ty);
         }
 
-        static Color Sample(MapDef map, float sx, float sy, float fx, float fy, int px, int py)
+        static Color Sample(MapDef map, float sx, float sy, float fx, float fy, int px, int py, GroundMarks marks)
         {
             var t = TerrainAt(map, sx, sy);
-            if (t != (Terrain)255) return TerrainColor(t, fx, fy, px, py);
+            if (t != (Terrain)255)
+            {
+                // Inside a town zone open ground is the town's packed caliche.
+                if ((t == Terrain.Grass || t == Terrain.Dirt) && marks.ZoneOwner != null && ZoneAt(map, marks, sx, sy) >= 0)
+                    return TownColor(fx, fy, px, py);
+                return TerrainColor(t, fx, fy, px, py);
+            }
             // Outside the map: grass thins into desert over a few tiles.
             float ox = Mathf.Max(0f, Mathf.Max(-sx, sx - map.Width));
             float oy = Mathf.Max(0f, Mathf.Max(-sy, sy - map.Height));
             float out01 = Mathf.SmoothStep(0f, 7f, Mathf.Sqrt(ox * ox + oy * oy) + (Noise.Value(fx * 0.5f, fy * 0.5f, 808) - 0.5f) * 4f);
             return Color.Lerp(TerrainColor(Terrain.Grass, fx, fy, px, py), DesertColor(fx, fy, px, py), out01);
+        }
+
+        static Color TownColor(float fx, float fy, int px, int py)
+        {
+            var c = Color.Lerp(Palette.TownGround * 0.92f, Palette.TownGround, Noise.Value(fx * 0.6f, fy * 0.6f, 4701));
+            c *= 0.96f + Noise.Value(fx * 3.1f, fy * 3.1f, 4702) * 0.08f;
+            float fine = Noise.Hash(px, py, 4703);
+            if (fine > 0.975f) c *= 0.86f;
+            else if (fine < 0.02f) c = Color.Lerp(c, Palette.Tuft, 0.5f);
+            return c;
         }
 
         static Color DesertColor(float fx, float fy, int px, int py)
@@ -228,9 +349,11 @@ namespace AgeOfVillages.View
                 }
                 case Terrain.Forest:
                 {
-                    var c = Color.Lerp(Palette.ForestFloor * 0.85f, Palette.ForestFloor, large * 0.5f + mid * 0.5f);
+                    // Shaded needle litter: darker and greener than the open grass, so the jungle reads as its own place.
+                    var c = Color.Lerp(Palette.ForestFloor * 0.78f, Palette.ForestFloor, large * 0.5f + mid * 0.5f);
                     if (fine > 0.93f) c = Palette.Bark;
-                    else if (fine < 0.08f) c = Palette.GrassDark * 0.9f;
+                    else if (fine < 0.08f) c = Palette.Pine * 0.9f;
+                    else if (fine < 0.11f) c = Palette.Mesa * 0.7f;
                     return c;
                 }
                 default:

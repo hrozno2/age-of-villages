@@ -23,9 +23,23 @@ namespace AgeOfVillages.View
         public static readonly Color VeinRock = Hex(0x8C7D6C);
         public static readonly Color VeinRockDark = Hex(0x655749);
         public static readonly Color GoldFleck = Hex(0xF4C64E);
-        public static readonly Color ForestFloor = Hex(0x666238);
+        public static readonly Color ForestFloor = Hex(0x585A36);
         public static readonly Color Desert = Hex(0xC3A47C);
         public static readonly Color Road = Hex(0xC8AB82);
+        /// <summary>A lane trail's packed surface, its wagon ruts, and the hoof-worn strip between them.</summary>
+        public static readonly Color Trail = Hex(0xD6BC90);
+        public static readonly Color TrailRut = Hex(0x7E6146);
+        public static readonly Color TrailHoof = Hex(0xB99C74);
+        /// <summary>The arroyo: its dry bed, the wet sand along the trickle, its red-rock banks, and the water.</summary>
+        public static readonly Color ArroyoBed = Hex(0x8F6E50);
+        public static readonly Color ArroyoWet = Hex(0x5E4935);
+        public static readonly Color ArroyoBank = Hex(0xA4583A);
+        public static readonly Color Water = Hex(0x5E8C98);
+        /// <summary>A town's packed caliche ground inside its build zone.</summary>
+        public static readonly Color TownGround = Hex(0xCBB08C);
+        /// <summary>A monster camp's trampled earth and the bones scattered on it.</summary>
+        public static readonly Color CampGround = Hex(0x6F5A43);
+        public static readonly Color Bone = Hex(0xE9DFC6);
 
         // Timber, metal, masonry and cloth
         public static readonly Color Timber = Hex(0x8A5A36);
@@ -70,13 +84,17 @@ namespace AgeOfVillages.View
         public static readonly Color HardHat = Hex(0xD9A93A);
 
         // Accents
-        public static readonly Color TeamRed = Hex(0xC0392B);
-        public static readonly Color TeamRedDark = Hex(0x8A2A20);
-        public static readonly Color TeamBlue = Hex(0x2E6FB7);
-        public static readonly Color TeamBlueDark = Hex(0x214E83);
+        // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for player 0 and a
+        // cavalry blue for player 1 differ in hue for red-green and blue-yellow deficiencies and in lightness for all;
+        // neutrals are a pale sun-yellow, far lighter than either. Used on structure trim, unit accents, ground rings,
+        // health bars and minimap dots alike.
+        public static readonly Color TeamRed = Hex(0xE0592A);
+        public static readonly Color TeamRedDark = Hex(0x9E3B1C);
+        public static readonly Color TeamBlue = Hex(0x2C7BD8);
+        public static readonly Color TeamBlueDark = Hex(0x1D528F);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
-        public static readonly Color Wild = Hex(0xE8962A);
+        public static readonly Color Wild = Hex(0xF2D04E);
         /// <summary>
         /// The HDR colour the glow material is given so that, after the warm grade, ACES tonemapping and bloom, powered
         /// parts read on screen as <see cref="Electric"/> rather than washing out to white.
@@ -151,7 +169,7 @@ namespace AgeOfVillages.View
     {
         public const int Count = (int)Swatch.Electric + 1;
 
-        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : Swatch.Neutral; }
+        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
         public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : Swatch.Weathered; }
 
@@ -203,6 +221,7 @@ namespace AgeOfVillages.View
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
                 case Swatch.Electric: return Palette.Electric;
+                case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
         }

@@ -18,6 +18,19 @@ namespace AgeOfVillages.View
         const float HeroScale = 1.35f;
 
         static Mesh barBack, barFill;
+        static readonly System.Collections.Generic.Dictionary<int, Mesh> teamBarFills = new System.Collections.Generic.Dictionary<int, Mesh>();
+
+        /// <summary>The fill of a hero's health bar in its owner's team colour (see <see cref="HeroBarMesh"/>).</summary>
+        public static Mesh HeroBarFill(int owner)
+        {
+            if (teamBarFills.TryGetValue(owner, out var cached) && cached != null) return cached;
+            var k = new MeshKit();
+            const float h = 0.09f;
+            k.Quad(new Vector3(0, 0, -0.002f), new Vector3(0, h, -0.002f), new Vector3(1, h, -0.002f), new Vector3(1, 0, -0.002f), Swatches.Team(owner), 0.2f, 1f, true);
+            var mesh = k.ToMesh("Hero bar fill " + owner);
+            teamBarFills[owner] = mesh;
+            return mesh;
+        }
 
         static void Marshal(Swatch team)
         {

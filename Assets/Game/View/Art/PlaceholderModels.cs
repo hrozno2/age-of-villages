@@ -19,10 +19,11 @@ namespace AgeOfVillages.View
 
         sealed class Spec
         {
-            public Mesh Body, Glow, Scaffold;
+            public Mesh Body, Glow, Scaffold, Lit;
             public readonly List<SpinPart> Spinners = new List<SpinPart>();
             public readonly List<Vector3> Flags = new List<Vector3>();
             public readonly List<Vector3> Smoke = new List<Vector3>();
+            public readonly List<FlapPart> Flaps = new List<FlapPart>();
             public float Height = 1f;
             public Vector2 Footprint = Vector2.one;
         }
@@ -35,9 +36,17 @@ namespace AgeOfVillages.View
             public bool Glow;
         }
 
+        // A part that swings to and fro about its pivot (a wing): its mesh, its glowing edge, and which side it is on.
+        struct FlapPart
+        {
+            public Mesh Mesh, Glow;
+            public Vector3 Pivot;
+            public float Side;
+        }
+
         static readonly Dictionary<string, Spec> specs = new Dictionary<string, Spec>();
         static readonly Dictionary<int, Mesh> flagMeshes = new Dictionary<int, Mesh>();
-        static readonly MeshKit body = new MeshKit(), glow = new MeshKit(), part = new MeshKit();
+        static readonly MeshKit body = new MeshKit(), glow = new MeshKit(), part = new MeshKit(), lit = new MeshKit();
 
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
@@ -73,6 +82,13 @@ namespace AgeOfVillages.View
             var bodyGo = NewMeshObject("Body", root.transform, spec.Body, art.ModelMaterial, true);
             parts.Body = bodyGo.transform;
 
+            if (spec.Lit != null)
+            {
+                // Window panes on the shared lamp material: dark by day, glowing at dusk.
+                var windows = NewMeshObject("Windows", bodyGo.transform, spec.Lit, WindowGlow.Material, false);
+                windows.GetComponent<MeshRenderer>().receiveShadows = false;
+            }
+
             if (spec.Glow != null)
             {
                 parts.Glow = NewMeshObject("Glow", bodyGo.transform, spec.Glow, art.Glow, false);
@@ -92,6 +108,20 @@ namespace AgeOfVillages.View
                 parts.Spinners[i] = pivot.transform;
                 parts.SpinAxes[i] = sp.Axis;
                 parts.SpinSpeeds[i] = sp.Speed;
+            }
+
+            parts.Flaps = new Transform[spec.Flaps.Count];
+            parts.FlapSides = new float[spec.Flaps.Count];
+            for (int i = 0; i < spec.Flaps.Count; i++)
+            {
+                var fp = spec.Flaps[i];
+                var pivot = new GameObject("Flap");
+                pivot.transform.SetParent(bodyGo.transform, false);
+                pivot.transform.localPosition = fp.Pivot;
+                NewMeshObject("Wing", pivot.transform, fp.Mesh, art.ModelMaterial, true);
+                if (fp.Glow != null) NewMeshObject("Wing glow", pivot.transform, fp.Glow, art.Glow, false);
+                parts.Flaps[i] = pivot.transform;
+                parts.FlapSides[i] = fp.Side;
             }
 
             parts.Flags = new Transform[spec.Flags.Count];
@@ -261,6 +291,8 @@ namespace AgeOfVillages.View
         {
             s.Body = body.ToMesh(name);
             s.Glow = glow.VertexCount > 0 ? glow.ToMesh(name + " glow") : null;
+            s.Lit = lit.VertexCount > 0 ? lit.ToMesh(name + " windows") : null;
+            lit.Clear();
             s.Footprint = footprint;
             s.Height = height;
             if (building) s.Scaffold = Scaffolding(footprint, height);

@@ -1,0 +1,424 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// What heroes do, made visible: a distinct effect per ability kind when one is cast, a gold pillar on a level-up,
+    /// a pale one on a respawn, floating numbers for the damage and healing heroes take, a glowing team ring under
+    /// every hero, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
+    /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
+    /// </summary>
+    public sealed class HeroEffects : MonoBehaviour
+    {
+        const int NumberCapacity = 64;
+        static readonly Color Gold = new Color(1f, 0.82f, 0.36f);
+        static readonly Color Hymn = new Color(1f, 0.9f, 0.55f);
+        static readonly Color Blast = new Color(1f, 0.55f, 0.18f);
+        static readonly Color Shadow = new Color(0.62f, 0.32f, 0.95f);
+        static readonly Color Respawn = new Color(0.85f, 0.92f, 1f);
+        static readonly Color Hurt = new Color(1f, 0.86f, 0.72f);
+        static readonly Color Healed = new Color(0.55f, 1f, 0.55f);
+
+        struct Number
+        {
+            public Vector3 At;
+            public int Value;
+            public float Born;
+            public Color32 Color;
+        }
+
+        MatchRunner runner;
+        UnitViews units;
+        CombatEffects effects;
+        QuadBatch glow, marks, text;
+        Material textMaterial;
+        Font font;
+        Camera cam;
+
+        int[] lastLevel = new int[0], lastCooldown = new int[0], lastUnit = new int[0], lastHp = new int[0];
+        int bossId = -1;
+        Vector3 bossAt;
+        readonly Number[] numbers = new Number[NumberCapacity];
+        int nextNumber, usedNumbers;
+        readonly int[] picked = new int[4];
+        readonly float[] pickedDist = new float[4];
+        readonly CharacterInfo[] glyphs = new CharacterInfo[12];
+        const string Glyphs = "0123456789+-";
+        readonly char[] digits = new char[12];
+
+        /// <summary>Number slots ever used (at most the fixed capacity).</summary>
+        public int NumberPoolSize { get { return usedNumbers; } }
+
+        public const int NumberPoolCapacity = NumberCapacity;
+
+        void Awake()
+        {
+            runner = GetComponent<MatchRunner>();
+            units = GetComponent<UnitViews>();
+            effects = GetComponent<CombatEffects>();
+            var art = ViewArt.Require();
+            glow = new QuadBatch("Hero rings", transform, art.OverlayGlow);
+            marks = new QuadBatch("Status marks", transform, art.SoftGlow);
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            textMaterial = new Material(font.material) { name = "Damage numbers", renderQueue = 3100 };
+            text = new QuadBatch("Damage numbers", transform, textMaterial);
+        }
+
+        void OnDestroy() { if (textMaterial != null) Destroy(textMaterial); }
+
+        void OnEnable()
+        {
+            runner.MatchStarted += Restart;
+            runner.Ticked += Sync;
+        }
+
+        void OnDisable()
+        {
+            runner.MatchStarted -= Restart;
+            runner.Ticked -= Sync;
+        }
+
+        void Restart()
+        {
+            lastLevel = new int[0];
+            usedNumbers = 0;
+            nextNumber = 0;
+            bossId = -1;
+        }
+
+        void Sync()
+        {
+            var m = runner.Match;
+            if (m == null || effects == null) return;
+            var s = m.State;
+            var d = m.Defs;
+            if (s.Heroes == null) return;
+            if (lastLevel.Length != s.Heroes.Length)
+            {
+                int n = s.Heroes.Length;
+                lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n];
+                for (int i = 0; i < n; i++)
+                {
+                    var h0 = s.Heroes[i];
+                    var u0 = HeroSystem.HeroUnit(s, h0);
+                    var t0 = TeamSystem.Of(s, h0);
+                    lastLevel[i] = h0.Level;
+                    lastCooldown[i] = t0 != null ? t0.AbilityCooldown : 0;
+                    lastUnit[i] = u0 != null ? u0.Id : 0;
+                    lastHp[i] = u0 != null ? u0.Hp : 0;
+                }
+            }
+
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                var h = s.Heroes[i];
+                var hu = HeroSystem.HeroUnit(s, h);
+                var t = TeamSystem.Of(s, h);
+                var at = Vector3.zero;
+                if (hu != null) at = units != null && units.TryGet(hu.Id, out var view) ? view.Current : WorldGround.On(WorldSpace.FromMilli(hu.Pos));
+
+                if (h.Level > lastLevel[i] && hu != null)
+                {
+                    effects.Pillar(at, 3.2f, Gold, 1.3f);
+                    effects.Ring(at, 1.6f, Gold, 0.7f);
+                    effects.Spark(at + Vector3.up * 1.6f, 0.8f, Gold);
+                }
+                lastLevel[i] = h.Level;
+
+                if (hu != null && lastUnit[i] != hu.Id)
+                {
+                    if (lastUnit[i] != 0 || s.Tick > 5)
+                    {
+                        effects.Pillar(at, 4f, Respawn, 1.2f);
+                        effects.Ring(at, 1.3f, Respawn, 0.8f);
+                        effects.Dust(at, 0.8f, 8);
+                    }
+                    lastHp[i] = hu.Hp;
+                }
+                lastUnit[i] = hu != null ? hu.Id : 0;
+
+                if (hu != null)
+                {
+                    int delta = hu.Hp - lastHp[i];
+                    if (delta <= -1) AddNumber(at + Vector3.up * 2.1f, -delta, Hurt);
+                    else if (delta >= 6) AddNumber(at + Vector3.up * 2.1f, delta, Healed);
+                    lastHp[i] = hu.Hp;
+                }
+
+                int cd = t != null ? t.AbilityCooldown : 0;
+                if (hu != null && cd > lastCooldown[i] && h.Def >= 0 && d.heroes != null && h.Def < d.heroes.Count && d.heroes[h.Def].ability != null)
+                    Cast(s, hu, at, d.heroes[h.Def].ability);
+                lastCooldown[i] = cd;
+            }
+
+            // The Thunderbird's fall: a thunderclap where it stood.
+            int boss = -1;
+            for (int i = 0; i < s.Units.Count; i++)
+                if (s.Units[i].Owner == Camps.Neutral && Camps.IsBossUnit(s, d, s.Units[i]))
+                {
+                    boss = s.Units[i].Id;
+                    bossAt = WorldGround.On(WorldSpace.FromMilli(s.Units[i].Pos));
+                    break;
+                }
+            if (bossId >= 0 && boss != bossId)
+            {
+                effects.Spark(bossAt + Vector3.up * 1.5f, 3f, Palette.Electric);
+                effects.Ring(bossAt, 6f, Palette.Electric, 1f);
+                effects.Ring(bossAt, 3.5f, Color.white, 0.7f, 0.15f);
+                effects.Pillar(bossAt, 7f, Palette.Electric, 1.2f);
+                effects.Debris(bossAt + Vector3.up, 1.2f, 30);
+                effects.Dust(bossAt, 1.6f, 20);
+            }
+            bossId = boss;
+        }
+
+        // A distinct look per ability kind: the Marshal's fan of shots, the Preacher's golden hymn, the Tinkerer's
+        // chained lightning, the Prospector's lobbed dynamite, the Outlaw's shadowed slash. Targets are the nearest
+        // enemies in reach, as the ability itself picks them.
+        void Cast(MatchState s, Unit hu, Vector3 at, AbilityDef a)
+        {
+            float range = Mathf.Max(1f, a.range / (float)Geo.Tile);
+            float radius = a.radius / (float)Geo.Tile;
+            var chest = at + Vector3.up * 1.1f;
+            switch (a.kind)
+            {
+                case "Burst":
+                {
+                    int n = Nearest(s, hu, at, range, Mathf.Clamp(a.targets, 1, picked.Length));
+                    for (int k = 0; k < n; k++)
+                    {
+                        var target = UnitPoint(s.Units[picked[k]]);
+                        for (int r = 0; r < 2; r++)
+                            effects.Shot(chest, target, CombatEffects.Kind.Bullet, Gold, k * 0.07f + r * 0.035f);
+                        effects.Spark(target, 0.45f, Gold, k * 0.07f + 0.1f);
+                    }
+                    effects.Spark(chest, 0.7f, Gold);
+                    break;
+                }
+                case "Hymn":
+                {
+                    effects.Ring(at, Mathf.Max(1f, radius), Hymn, 0.9f);
+                    effects.Ring(at, Mathf.Max(1f, radius) * 0.6f, Hymn, 0.7f, 0.12f);
+                    effects.Pillar(at, 2.6f, Hymn, 0.9f);
+                    for (int i = 0; i < s.Units.Count; i++)
+                    {
+                        var u = s.Units[i];
+                        if (u.Owner != hu.Owner || u.Id == hu.Id) continue;
+                        var p = UnitPoint(u);
+                        if ((p - at).sqrMagnitude > radius * radius) continue;
+                        effects.Spark(p + Vector3.up * 0.4f, 0.4f, Healed, Random.Range(0f, 0.25f));
+                    }
+                    break;
+                }
+                case "Chain":
+                {
+                    int n = Nearest(s, hu, at, range + radius, Mathf.Clamp(a.targets, 1, picked.Length));
+                    var from = chest + Vector3.up * 0.4f;
+                    for (int k = 0; k < n; k++)
+                    {
+                        var target = UnitPoint(s.Units[picked[k]]);
+                        effects.Shot(from, target, CombatEffects.Kind.Arc, Palette.Electric, k * 0.08f);
+                        effects.Spark(target, 0.7f, Palette.Electric, k * 0.08f);
+                        from = target;
+                    }
+                    break;
+                }
+                case "Stun":
+                {
+                    int n = Nearest(s, hu, at, range, 1);
+                    var target = n > 0 ? WorldGround.On(WorldSpace.FromMilli(s.Units[picked[0]].Pos)) : at;
+                    effects.Shot(chest, target, CombatEffects.Kind.Lob, Blast);
+                    float r = Mathf.Max(1f, radius);
+                    effects.Spark(target + Vector3.up * 0.4f, 1.6f, Blast, 0.42f);
+                    effects.Ring(target, r, Blast, 0.6f, 0.42f);
+                    effects.Ring(target, r * 0.6f, Color.white, 0.4f, 0.45f);
+                    effects.Dust(target, 1f, 10);
+                    break;
+                }
+                case "Ambush":
+                {
+                    int n = Nearest(s, hu, at, range + 0.5f, 1);
+                    var target = n > 0 ? UnitPoint(s.Units[picked[0]]) : chest;
+                    effects.Shot(at + Vector3.up * 0.3f, target, CombatEffects.Kind.Bullet, Shadow);
+                    effects.Slash(target, Shadow, 0.05f);
+                    effects.Spark(target, 0.9f, Shadow, 0.05f);
+                    effects.Dust(at, 0.6f, 6);
+                    break;
+                }
+                default:
+                    // A kind this view does not know yet still shows that something was cast.
+                    effects.Ring(at, Mathf.Max(1.2f, radius), Palette.Team(hu.Owner), 0.7f);
+                    effects.Spark(chest, 0.8f, Palette.Team(hu.Owner));
+                    break;
+            }
+        }
+
+        Vector3 UnitPoint(Unit u)
+        {
+            if (units != null && units.TryGet(u.Id, out var v)) return v.Current + Vector3.up * (v.Parts.Height * 0.55f);
+            return WorldGround.On(WorldSpace.FromMilli(u.Pos)) + Vector3.up * 0.6f;
+        }
+
+        // The up to count nearest enemies of the caster within range, into picked (nearest first); returns how many.
+        int Nearest(MatchState s, Unit caster, Vector3 at, float range, int count)
+        {
+            int n = 0;
+            float r2 = range * range;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Owner == caster.Owner || u.Hp <= 0) continue;
+                var p = WorldSpace.FromMilli(u.Pos);
+                float dx = p.x - at.x, dz = p.z - at.z, d2 = dx * dx + dz * dz;
+                if (d2 > r2) continue;
+                if (n == count && d2 >= pickedDist[n - 1]) continue;
+                int k = n < count ? n++ : n - 1;
+                while (k > 0 && pickedDist[k - 1] > d2)
+                {
+                    picked[k] = picked[k - 1];
+                    pickedDist[k] = pickedDist[k - 1];
+                    k--;
+                }
+                picked[k] = i;
+                pickedDist[k] = d2;
+            }
+            return n;
+        }
+
+        void AddNumber(Vector3 at, int value, Color color)
+        {
+            ref var n = ref numbers[nextNumber];
+            n.At = at + new Vector3(Random.Range(-0.25f, 0.25f), 0f, Random.Range(-0.25f, 0.25f));
+            n.Value = value;
+            n.Born = Time.time;
+            n.Color = color;
+            nextNumber = (nextNumber + 1) % NumberCapacity;
+            if (usedNumbers < NumberCapacity) usedNumbers++;
+        }
+
+        void LateUpdate()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            var s = m.State;
+            var right = cam.transform.right;
+            var up = cam.transform.up;
+            float now = Time.time;
+            glow.Begin();
+            marks.Begin();
+            text.Begin();
+
+            // A glowing team ring under every living hero; an electric aura on heroes under the Thunderbird's buff.
+            if (s.Heroes != null && units != null)
+                for (int i = 0; i < s.Heroes.Length; i++)
+                {
+                    var hu = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                    if (hu == null || !units.TryGet(hu.Id, out var v) || v.Dying) continue;
+                    var at = v.transform.position;
+                    var team = Palette.Team(hu.Owner);
+                    team.a = 0.9f;
+                    Ring(glow, at, 0.78f, 0.09f, team, 24);
+                    int owner = hu.Owner;
+                    bool buffed = s.Lane != null && s.Lane.BuffTicks != null && owner >= 0 && owner < s.Lane.BuffTicks.Length && s.Lane.BuffTicks[owner] > 0;
+                    if (!buffed) continue;
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(now * 5f + i);
+                    var e = Palette.Electric;
+                    e.a = 0.5f + 0.4f * pulse;
+                    Ring(glow, at, 1.0f + pulse * 0.15f, 0.07f, e, 24);
+                    Ring(glow, at, 1.25f + pulse * 0.2f, 0.04f, e, 24);
+                    // Crackles climbing the hero.
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float a = now * 2.4f + k * 2.1f + i;
+                        float rise = Mathf.Repeat(now * 0.8f + k * 0.33f, 1f);
+                        var p = at + new Vector3(Mathf.Cos(a) * 0.55f, 0.3f + rise * (v.Parts.Height + 0.3f), Mathf.Sin(a) * 0.55f);
+                        var col = (Color32)new Color(e.r, e.g, e.b, 1f - rise);
+                        marks.Billboard(p, right * 0.12f, up * 0.12f, col);
+                    }
+                }
+
+            // Stars circling stunned heads.
+            if (units != null)
+                for (int i = 0; i < s.Units.Count; i++)
+                {
+                    var u = s.Units[i];
+                    if (u.StunTicks <= 0 || !units.TryGet(u.Id, out var v) || v.Dying) continue;
+                    var head = v.transform.position + Vector3.up * (v.Parts.Height + 0.2f);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float a = now * 4f + k * (Mathf.PI * 2f / 3f);
+                        var p = head + new Vector3(Mathf.Cos(a) * 0.32f, Mathf.Sin(a * 2f) * 0.04f, Mathf.Sin(a) * 0.32f);
+                        var col = (Color32)new Color(1f, 0.92f, 0.35f, 1f);
+                        marks.Billboard(p, right * 0.13f, up * 0.04f, col);
+                        marks.Billboard(p, right * 0.04f, up * 0.13f, col);
+                        marks.Billboard(p, right * 0.07f, up * 0.07f, col);
+                    }
+                }
+
+            // Damage and healing numbers drift up and fade.
+            RefreshGlyphs();
+            for (int i = 0; i < usedNumbers; i++)
+            {
+                ref var n = ref numbers[i];
+                float age = (now - n.Born) / 1.1f;
+                if (age < 0f || age >= 1f) continue;
+                var p = n.At + Vector3.up * (age * 1.1f);
+                float size = 0.42f * (age < 0.12f ? 1f + (0.12f - age) * 4f : 1f);
+                var c = n.Color;
+                c.a = (byte)(255 * Mathf.Clamp01((1f - age) * 2.2f));
+                var shadow = new Color32(30, 18, 10, c.a);
+                DrawNumber(p - up * 0.03f + right * 0.03f, n.Value, size, shadow, right, up);
+                DrawNumber(p, n.Value, size, c, right, up);
+            }
+
+            glow.End();
+            marks.End();
+            text.End();
+        }
+
+        static void Ring(QuadBatch batch, Vector3 center, float radius, float width, Color color, int segments)
+        {
+            var col = (Color32)color;
+            float y = center.y + 0.05f;
+            float step = Mathf.PI * 2f / segments;
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = i * step, a1 = a0 + step;
+                batch.GroundLine(new Vector3(center.x + Mathf.Cos(a0) * radius, y, center.z + Mathf.Sin(a0) * radius),
+                    new Vector3(center.x + Mathf.Cos(a1) * radius, y, center.z + Mathf.Sin(a1) * radius), width, col);
+            }
+        }
+
+        void RefreshGlyphs()
+        {
+            // The font's texture is shared and may be rebuilt by other text; fetch the glyphs again every frame.
+            font.RequestCharactersInTexture(Glyphs, 48, FontStyle.Bold);
+            for (int i = 0; i < Glyphs.Length; i++) font.GetCharacterInfo(Glyphs[i], out glyphs[i], 48, FontStyle.Bold);
+        }
+
+        void DrawNumber(Vector3 center, int value, float size, Color32 col, Vector3 right, Vector3 up)
+        {
+            int count = 0;
+            if (value <= 0) digits[count++] = '0';
+            while (value > 0 && count < digits.Length) { digits[count++] = (char)('0' + value % 10); value /= 10; }
+            float scale = size / 48f;
+            float width = 0f;
+            for (int i = 0; i < count; i++) width += glyphs[digits[i] - '0'].advance * scale;
+            var pen = center - right * (width * 0.5f);
+            for (int i = count - 1; i >= 0; i--)
+            {
+                var g = glyphs[digits[i] - '0'];
+                var bl = pen + right * (g.minX * scale) + up * (g.minY * scale);
+                var tl = pen + right * (g.minX * scale) + up * (g.maxY * scale);
+                var tr = pen + right * (g.maxX * scale) + up * (g.maxY * scale);
+                var br = pen + right * (g.maxX * scale) + up * (g.minY * scale);
+                text.QuadUv(bl, tl, tr, br, col, g.uvBottomLeft, g.uvTopLeft, g.uvTopRight, g.uvBottomRight);
+                pen += right * (g.advance * scale);
+            }
+        }
+    }
+}

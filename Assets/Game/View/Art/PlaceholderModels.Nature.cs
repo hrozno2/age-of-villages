@@ -97,5 +97,46 @@ namespace AgeOfVillages.View
             }
             k.Pop();
         }
+
+        /// <summary>A trail marker: a weathered post with a small plank sign, set beside a lane.</summary>
+        public static void TrailPost(MeshKit k, Vector3 at, float yaw, int seed)
+        {
+            k.Push(at, yaw, 1f);
+            k.Beam(Vector3.zero, new Vector3(0, 0.62f, 0), 0.07f, Swatch.TimberDark);
+            k.Block(new Vector3(0.1f, 0.42f, 0), new Vector3(0.3f, 0.12f, 0.03f), Swatch.Weathered);
+            k.Blob(new Vector3(0, 0.02f, 0), new Vector3(0.12f, 0.06f, 0.12f), 5, 2, Swatch.RockDark, 0.2f, seed);
+            k.Pop();
+        }
+
+        /// <summary>A sun-bleached cattle skull on a stake: the sign of a monster camp.</summary>
+        public static void SkullPost(MeshKit k, Vector3 at, float yaw, float scale)
+        {
+            k.Push(at, yaw, scale);
+            k.Beam(Vector3.zero, new Vector3(0, 0.75f, 0), 0.06f, Swatch.Bark);
+            k.Blob(new Vector3(0, 0.78f, 0.03f), new Vector3(0.1f, 0.08f, 0.12f), 6, 3, Swatch.Canvas);
+            k.Beam(new Vector3(-0.08f, 0.82f, 0.02f), new Vector3(-0.26f, 0.95f, 0.0f), 0.035f, Swatch.Canvas);
+            k.Beam(new Vector3(0.08f, 0.82f, 0.02f), new Vector3(0.26f, 0.95f, 0.0f), 0.035f, Swatch.Canvas);
+            k.Pop();
+        }
+
+        /// <summary>A lightning-struck dead tree: a bare split trunk with two crooked limbs.</summary>
+        public static void DeadTree(MeshKit k, Vector3 at, float yaw, float scale, int seed)
+        {
+            k.Push(at, yaw, scale);
+            k.Cylinder(Vector3.zero, 0.12f, 0.07f, 1.3f, 6, Swatch.FeltBlack, Swatch.Bark);
+            k.Beam(new Vector3(0, 0.9f, 0), new Vector3(0.45f, 1.45f, 0.1f), 0.05f, Swatch.Bark);
+            k.Beam(new Vector3(0, 1.05f, 0), new Vector3(-0.35f, 1.6f, -0.12f), 0.04f, Swatch.FeltBlack);
+            k.Beam(new Vector3(0.3f, 1.25f, 0.06f), new Vector3(0.5f, 1.2f, 0.32f), 0.03f, Swatch.Bark);
+            k.Pop();
+        }
+
+        /// <summary>A red-rock boulder from the arroyo's banks.</summary>
+        public static void RedBoulder(MeshKit k, Vector3 at, float yaw, float scale, int seed)
+        {
+            k.Push(at, yaw, scale);
+            float w = 0.3f + Noise.Hash(seed, 2, 17) * 0.2f;
+            k.Blob(new Vector3(0, -0.05f, 0), new Vector3(w, 0.24f, w * 0.75f), 6, 3, Noise.Hash(seed, 3, 17) > 0.5f ? Swatch.Mesa : Swatch.MesaLight, 0.22f, seed);
+            k.Pop();
+        }
     }
 }

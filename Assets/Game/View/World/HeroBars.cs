@@ -25,11 +25,11 @@ namespace AgeOfVillages.View
             var go = new GameObject("Hero bars");
             go.transform.SetParent(view.transform, false);
             var bars = go.AddComponent<HeroBars>();
-            bars.Build(view.Parts.Height);
+            bars.Build(view.Parts.Height, view.Owner);
             return bars;
         }
 
-        void Build(float height)
+        void Build(float height, int owner)
         {
             var material = ViewArt.Require().ModelMaterial;
             bars = new GameObject("Bar").transform;
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
             bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f, 0f);
             bars.localScale = new Vector3(BarWidth, 1f, 1f);
             AddMesh("Back", bars, PlaceholderModels.HeroBarMesh(0), material);
-            fill = AddMesh("Fill", bars, PlaceholderModels.HeroBarMesh(1), material);
+            fill = AddMesh("Fill", bars, PlaceholderModels.HeroBarFill(owner), material);
 
             var labelGo = new GameObject("Level");
             labelGo.transform.SetParent(transform, false);

@@ -139,11 +139,19 @@ namespace AgeOfVillages.View
             if (views.TryGetValue(u.TargetEntityId, out var tv)) target = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f);
             else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv)) target = bv.SurfaceToward(view.Current);
             else return;
-            view.Attacked(target);
+            bool melee = def.range <= MeleeRange && def.splashRadius <= 0;
+            view.Attacked(target, melee);
             if (effects == null) return;
             var from = view.Current + Vector3.up * (view.Parts.Height * 0.55f);
-            if (def.splashRadius > 0) effects.Shot(from + Vector3.up * 0.2f, target, CombatEffects.Kind.Arc, Palette.Electric);
-            else if (def.range <= MeleeRange) effects.Shot(from, target, CombatEffects.Kind.Melee, Palette.Flash);
+            if (def.splashRadius > 0)
+            {
+                // Splash: the bolt, and the area it hits marked on the ground.
+                effects.Shot(from + Vector3.up * 0.2f, target, CombatEffects.Kind.Arc, Palette.Electric);
+                var ground = target;
+                ground.y = WorldGround.Height(ground.x, ground.z);
+                effects.Ring(ground, def.splashRadius / (float)Geo.Tile, Palette.Electric, 0.4f);
+            }
+            else if (melee) effects.Shot(from, target, CombatEffects.Kind.Melee, Palette.Flash);
             else effects.Shot(from, target, CombatEffects.Kind.Bullet, Palette.Flash);
         }
 

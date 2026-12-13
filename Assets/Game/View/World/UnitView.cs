@@ -23,12 +23,14 @@ namespace AgeOfVillages.View
         /// <summary>Set by the "working" builder: swings its hammer instead of walking.</summary>
         public bool Working;
 
-        float yaw, phase, attackUntil, dyingSince = -1f;
+        float yaw, phase, attackUntil, attackAt = -10f, dyingSince = -1f;
+        bool attackMelee;
         Vector3 faceTarget;
 
         public void Init(int id, int owner, int def, ModelParts parts, Vector3 at, int cooldown)
         {
             EntityId = id; Owner = owner; Def = def; Parts = parts;
+            at = WorldGround.On(at);
             Previous = Current = at;
             LastCooldown = cooldown;
             phase = (id * 0.618f) % 1f * 10f;
@@ -42,13 +44,18 @@ namespace AgeOfVillages.View
         public void Step(Vector3 at)
         {
             Previous = Current;
-            Current = at;
+            Current = WorldGround.On(at);
         }
 
-        public void Attacked(Vector3 target)
+        public void Attacked(Vector3 target) { Attacked(target, false); }
+
+        /// <summary>Turns to the target and leans into the blow (melee) or rocks back from the recoil (ranged).</summary>
+        public void Attacked(Vector3 target, bool melee)
         {
             faceTarget = target;
             attackUntil = Time.time + 0.6f;
+            attackAt = Time.time;
+            attackMelee = melee;
         }
 
         public bool Dying { get { return dyingSince >= 0f; } }
@@ -66,10 +73,12 @@ namespace AgeOfVillages.View
             {
                 float t = Time.time - dyingSince;
                 if (t > 1.9f) { Destroy(gameObject); return; }
-                // Topple sideways, then sink into the dust.
+                // Topple sideways, then sink and shrink away into the dust.
                 float fall = Mathf.Clamp01(t / 0.35f);
+                float gone = Mathf.Clamp01((t - 1.1f) / 0.8f);
                 Parts.Body.localRotation = Quaternion.Euler(0f, 0f, 88f * fall * fall);
-                Parts.Body.localPosition = new Vector3(0f, -Mathf.Clamp01((t - 1.1f) / 0.8f) * 0.6f, 0f);
+                Parts.Body.localPosition = new Vector3(0f, -gone * 0.6f, 0f);
+                Parts.Body.localScale = Vector3.one * (1f - gone * 0.7f);
                 return;
             }
 
@@ -91,9 +100,20 @@ namespace AgeOfVillages.View
             float breathe = moving ? 1f : 1f + Mathf.Sin(phase) * 0.012f;
             transform.localPosition = pos;
             transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            Parts.Body.localPosition = new Vector3(0f, bob, 0f);
-            Parts.Body.localRotation = Working ? Quaternion.Euler(lean, 0f, 0f) : Quaternion.Euler(0f, 0f, lean);
+            // The blow: a quick lean forward into a melee swing, a sharp rock back from a shot's recoil.
+            float since = Time.time - attackAt;
+            float strike = since < 0.3f ? Mathf.Sin(Mathf.Clamp01(since / 0.3f) * Mathf.PI) : 0f;
+            float pitch = Working ? lean : strike * (attackMelee ? 18f : -9f);
+            Parts.Body.localPosition = new Vector3(0f, bob, strike * (attackMelee ? 0.12f : -0.05f));
+            Parts.Body.localRotation = Quaternion.Euler(pitch, 0f, Working ? 0f : lean);
             Parts.Body.localScale = new Vector3(1f, breathe, 1f);
+            if (Parts.Flaps != null)
+                for (int i = 0; i < Parts.Flaps.Length; i++)
+                {
+                    // Slow great beats, faster when it strikes.
+                    float beat = Mathf.Sin(Time.time * (strike > 0f ? 9f : 3.2f) + EntityId) * (strike > 0f ? 40f : 22f);
+                    Parts.Flaps[i].localRotation = Quaternion.Euler(0f, 0f, beat * Parts.FlapSides[i]);
+                }
         }
     }
 }

@@ -177,6 +177,19 @@ namespace AgeOfVillages.View
                 Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up);
             }
 
+            // Tower reach: shown while selected, and for a few seconds after every shot, fading.
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (def.towerDamage <= 0 || def.towerRange <= 0 || !b.Complete) continue;
+                bool selected = b.Id == SelectedBuildingId;
+                float since = buildings.TryGet(b.Id, out var tv) ? Time.time - tv.LastShot : 99f;
+                float alpha = selected ? 0.85f : since < 3f ? 0.6f * (1f - since / 3f) : 0f;
+                if (alpha <= 0.01f) continue;
+                RangeRing(b.Origin, def.width, def.height, def.towerRange / (float)Geo.Tile, WithAlpha(Palette.Team(b.Owner), alpha), selected);
+            }
+
             if (SelectedBuildingId != 0)
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
@@ -216,6 +229,35 @@ namespace AgeOfVillages.View
                 var p1 = center + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * radius;
                 overlay.GroundLine(p0, p1, width, col);
             }
+        }
+
+        // A tower shoots whatever comes within range of the nearest point of its footprint: a rounded square.
+        void RangeRing(TilePos origin, int w, int h, float range, Color color, bool fill)
+        {
+            const float y = 0.06f;
+            const int cornerSegments = 8;
+            var col = (Color32)color;
+            float x0 = origin.X, z0 = origin.Y, x1 = origin.X + w, z1 = origin.Y + h;
+            overlay.GroundLine(new Vector3(x0, y, z0 - range), new Vector3(x1, y, z0 - range), 0.14f, col);
+            overlay.GroundLine(new Vector3(x1 + range, y, z0), new Vector3(x1 + range, y, z1), 0.14f, col);
+            overlay.GroundLine(new Vector3(x1, y, z1 + range), new Vector3(x0, y, z1 + range), 0.14f, col);
+            overlay.GroundLine(new Vector3(x0 - range, y, z1), new Vector3(x0 - range, y, z0), 0.14f, col);
+            for (int c = 0; c < 4; c++)
+            {
+                var corner = new Vector3(c == 0 || c == 3 ? x0 : x1, y, c < 2 ? z0 : z1);
+                float start = c == 0 ? Mathf.PI : c == 1 ? Mathf.PI * 1.5f : c == 2 ? 0f : Mathf.PI * 0.5f;
+                for (int i = 0; i < cornerSegments; i++)
+                {
+                    float a0 = start + i * Mathf.PI * 0.5f / cornerSegments, a1 = a0 + Mathf.PI * 0.5f / cornerSegments;
+                    overlay.GroundLine(corner + new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * range,
+                        corner + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * range, 0.14f, col);
+                }
+            }
+            if (!fill) return;
+            var f = (Color32)WithAlpha(color, color.a * 0.12f);
+            overlay.Quad(new Vector3(x0 - range, y, z0), new Vector3(x0 - range, y, z1), new Vector3(x1 + range, y, z1), new Vector3(x1 + range, y, z0), f);
+            overlay.Quad(new Vector3(x0, y, z0 - range), new Vector3(x0, y, z0), new Vector3(x1, y, z0), new Vector3(x1, y, z0 - range), f);
+            overlay.Quad(new Vector3(x0, y, z1), new Vector3(x0, y, z1 + range), new Vector3(x1, y, z1 + range), new Vector3(x1, y, z1), f);
         }
 
         // Power reaches every tile within powerRadius of the footprint along both axes: a square around it.
