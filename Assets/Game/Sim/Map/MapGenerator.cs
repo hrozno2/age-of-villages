@@ -3,6 +3,7 @@ namespace AgeOfVillages.Sim
     public static class MapGenerator
     {
         public const int DuelSize = 96;
+        public const int BadlandsSize = 128;
         const int ZoneRadius = 14;
         static readonly TilePos Hall0 = new TilePos(12, 12);
         static readonly TilePos Hall1 = new TilePos(81, 81);
@@ -14,11 +15,12 @@ namespace AgeOfVillages.Sim
         const int PlazaRadius = 3;
 
         /// <summary>
-        /// A 96x96 two-player map of the given layout, point-symmetric about its centre and the same for the same
+        /// A two-player map (96x96, Badlands 128x128) of the given layout, point-symmetric about its centre and the same for the same
         /// seed. Both layouts have the same town zones (so town tuning carries over); they differ outside them.
         /// </summary>
         public static MapDef Create(MapLayout layout, int seed)
         {
+            if (layout == MapLayout.Badlands) return CreateBadlands(seed);
             return layout == MapLayout.OneLane ? CreateOneLane(seed) : CreateThreeLanes(seed);
         }
 
@@ -59,6 +61,7 @@ namespace AgeOfVillages.Sim
                 TownHalls = new[] { Hall0, Hall1 },
                 Points = new[] { new TilePos(48, 48), new TilePos(24, 72), new TilePos(72, 24) },
                 LaneTowers = new LaneTowerSite[0],
+                Lanes = new LaneDef[0],
             };
         }
 
@@ -109,19 +112,101 @@ namespace AgeOfVillages.Sim
                 TownHalls = new[] { Hall0, Hall1 },
                 Points = new TilePos[0],
                 LaneTowers = towers,
+                Lanes = new LaneDef[0],
             };
         }
 
+        // Badlands lane geometry (tile coordinates). Hall 0 at (12,12), hall 1 at (113,113); the map turns half a circle
+        // about (63.5,63.5), so a tile (x,y) pairs with (127-x,127-y) and a 2x2 origin o with 126-o.
+        const int B = BadlandsSize - 1, BadlandsHall1 = B - 14;
+        // Lane 0 corner (12,115) and lane 2 corner (115,12); the straight lane between (16,16) and (111,111).
+        static readonly TilePos[] NorthTrail = { new TilePos(12, 16), new TilePos(12, 115), new TilePos(111, 115) };
+        static readonly TilePos[] MainStreet = { new TilePos(16, 16), new TilePos(111, 111) };
+        static readonly TilePos[] SouthTrail = { new TilePos(16, 12), new TilePos(115, 12), new TilePos(115, 111) };
+        // Player 0's towers per lane, outer then inner, beside the dirt: the inner where the lane leaves the build
+        // zone, the outer about a third of the way to the far hall. Player 1's are their point mirror on lane 2 - i.
+        static readonly TilePos[][] BadlandsTowers =
+        {
+            new[] { new TilePos(16, 82), new TilePos(16, 27) },
+            new[] { new TilePos(44, 48), new TilePos(22, 26) },
+            new[] { new TilePos(82, 16), new TilePos(27, 16) },
+        };
+
+        /// <summary>
+        /// The 128x128 Badlands skeleton: both base zones, three dirt lanes (north trail, main street, south trail) and
+        /// twelve lane towers, all grass elsewhere. The map is the same for every seed. Stream A adds the rest.
+        /// </summary>
+        static MapDef CreateBadlands(int seed)
+        {
+            const int n = BadlandsSize;
+            var tiles = new Terrain[n * n];
+            int half = n * n / 2;
+            for (int i = 0; i < half; i++)
+            {
+                int x = i % n, y = i / n;
+                tiles[i] = OnBadlandsLane(x, y) ? Terrain.Dirt : Terrain.Grass;
+            }
+
+            // The first gold vein moves off the main street's dirt; the zone is otherwise the other layouts'.
+            AuthorZone(tiles, n, new TilePos(19, 15));
+            Mirror(tiles);
+
+            var towers = new LaneTowerSite[12];
+            for (int owner = 0; owner < 2; owner++)
+                for (int lane = 0; lane < 3; lane++)
+                    for (int tier = 1; tier <= 2; tier++)
+                    {
+                        var o = BadlandsTowers[owner == 0 ? lane : 2 - lane][tier - 1];
+                        if (owner == 1) o = new TilePos(B - 1 - o.X, B - 1 - o.Y);
+                        towers[owner * 6 + lane * 2 + tier - 1] = new LaneTowerSite { Owner = owner, Lane = lane, Tier = tier, Origin = o };
+                    }
+
+            return new MapDef
+            {
+                Layout = MapLayout.Badlands,
+                Width = n,
+                Height = n,
+                Tiles = tiles,
+                TownHalls = new[] { Hall0, new TilePos(BadlandsHall1, BadlandsHall1) },
+                Points = new TilePos[0],
+                LaneTowers = towers,
+                Lanes = new[]
+                {
+                    new LaneDef { Waypoints = (TilePos[])NorthTrail.Clone() },
+                    new LaneDef { Waypoints = (TilePos[])MainStreet.Clone() },
+                    new LaneDef { Waypoints = (TilePos[])SouthTrail.Clone() },
+                },
+            };
+        }
+
+        // Dirt of the three lanes, LaneHalfWidth either side of each centre line. The set is its own point mirror: the
+        // two trails swap and the main street turns onto itself.
+        static bool OnBadlandsLane(int x, int y)
+        {
+            int w = LaneHalfWidth;
+            // North trail: up x = 12 from y = 16, then along y = 115 to x = 111.
+            if (x >= 12 - w && x <= 12 + w && y >= 16 && y <= 115) return true;
+            if (y >= 115 - w && y <= 115 + w && x >= 12 && x <= 111) return true;
+            // South trail: along y = 12 from x = 16, then up x = 115 to y = 111.
+            if (y >= 12 - w && y <= 12 + w && x >= 16 && x <= 115) return true;
+            if (x >= 115 - w && x <= 115 + w && y >= 12 && y <= 111) return true;
+            // Main street: the diagonal between (16,16) and (111,111).
+            int off = x > y ? x - y : y - x;
+            return off <= w && x >= 16 && x <= 111 && y >= 16 && y <= 111;
+        }
+
         // The first player's zone: the hall's dirt footprint and ring, a forest, fertile soil and two gold veins.
-        static void AuthorZone(Terrain[] tiles)
+        static void AuthorZone(Terrain[] tiles) { AuthorZone(tiles, DuelSize, new TilePos(18, 18)); }
+
+        static void AuthorZone(Terrain[] tiles, int n, TilePos vein)
         {
             // Hall footprint and a one-tile ring around it.
-            Fill(tiles, Hall0.X - 1, Hall0.Y - 1, 5, 5, Terrain.Dirt);
+            Fill(tiles, n, Hall0.X - 1, Hall0.Y - 1, 5, 5, Terrain.Dirt);
             // 8x4 = 32 forest tiles, 5x4 = 20 fertile tiles, two 2x2 gold veins (8 tiles).
-            Fill(tiles, 17, 6, 8, 4, Terrain.Forest);
-            Fill(tiles, 4, 17, 5, 4, Terrain.Fertile);
-            Fill(tiles, 18, 18, 2, 2, Terrain.GoldVein);
-            Fill(tiles, 22, 16, 2, 2, Terrain.GoldVein);
+            Fill(tiles, n, 17, 6, 8, 4, Terrain.Forest);
+            Fill(tiles, n, 4, 17, 5, 4, Terrain.Fertile);
+            Fill(tiles, n, vein.X, vein.Y, 2, 2, Terrain.GoldVein);
+            Fill(tiles, n, 22, 16, 2, 2, Terrain.GoldVein);
         }
 
         // Copies the first half onto the second, turned half a circle about the map centre.
@@ -152,11 +237,11 @@ namespace AgeOfVillages.Sim
             return dx * dx + dy * dy <= (ZoneRadius + 1) * (ZoneRadius + 1);
         }
 
-        static void Fill(Terrain[] tiles, int x0, int y0, int w, int h, Terrain t)
+        static void Fill(Terrain[] tiles, int n, int x0, int y0, int w, int h, Terrain t)
         {
             for (int y = y0; y < y0 + h; y++)
                 for (int x = x0; x < x0 + w; x++)
-                    tiles[y * DuelSize + x] = t;
+                    tiles[y * n + x] = t;
         }
     }
 }

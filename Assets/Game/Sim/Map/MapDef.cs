@@ -2,14 +2,25 @@ namespace AgeOfVillages.Sim
 {
     public enum Terrain : byte { Dirt, Grass, Forest, Fertile, GoldVein }
 
-    /// <summary>OneLane: one road between the towns with two lane towers a side and no points. ThreeLanes: the original open map.</summary>
-    public enum MapLayout : byte { OneLane, ThreeLanes }
+    /// <summary>
+    /// OneLane: one road between the towns with two lane towers a side and no points. ThreeLanes: the original open
+    /// map. Badlands: a 128x128 map with three lanes (north trail, main street, south trail).
+    /// </summary>
+    public enum MapLayout : byte { OneLane, ThreeLanes, Badlands }
 
-    /// <summary>A lane tower placed complete at match start: its owner, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
+    /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
     public struct LaneTowerSite
     {
         public int Owner, Tier;
+        /// <summary>Index into <see cref="MapDef.Lanes"/>; 0 on OneLane, which has no lane list.</summary>
+        public int Lane;
         public TilePos Origin;
+    }
+
+    /// <summary>One lane: tile centres from player 0's hall plaza to player 1's, in walking order.</summary>
+    public sealed class LaneDef
+    {
+        public TilePos[] Waypoints;
     }
 
     /// <summary>Static terrain and landmark layout of a match. Tiles are row-major: index = y * Width + x.</summary>
@@ -21,8 +32,10 @@ namespace AgeOfVillages.Sim
         /// <summary>Origin tile of each 3x3 town hall.</summary>
         public TilePos[] TownHalls;
         public TilePos[] Points;
-        /// <summary>Lane towers built at match start; never null. Order: player 0 outer, inner, then player 1 outer, inner.</summary>
+        /// <summary>Lane towers built at match start; never null. Order: owner, then lane, then outer before inner.</summary>
         public LaneTowerSite[] LaneTowers;
+        /// <summary>The lanes, hall to hall; never null. Empty on OneLane and ThreeLanes. Badlands: 0 north trail, 1 main street, 2 south trail.</summary>
+        public LaneDef[] Lanes;
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 
