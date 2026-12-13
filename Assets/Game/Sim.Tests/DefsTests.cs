@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheMarshalIsDefined()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(1, d.heroes.Count);
+            Assert.AreEqual(5, d.heroes.Count);
             var h = d.heroes[0];
             Assert.AreEqual("marshal", h.id);
             Assert.AreEqual("The Marshal", h.name);

@@ -62,6 +62,7 @@ namespace AgeOfVillages.Sim
             var u = s.Units[index];
             if (u.Hp <= 0) return;
             if (u.Cooldown > 0) u.Cooldown--;
+            if (u.StunTicks > 0) { u.TargetEntityId = 0; return; }
             var def = UnitStats.Of(s, d, u);
             long reach = (long)def.range + d.rules.aggroExtraRange;
             // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
@@ -89,8 +90,10 @@ namespace AgeOfVillages.Sim
             damage = LaneSystem.CreepDamage(s, d, u, damage);
             //
             // Stream B: bond bonus scales damage here
+            damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
+            if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
         }
@@ -103,7 +106,12 @@ namespace AgeOfVillages.Sim
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
             var h = Teams.Of(s, u);
-            if (h.Mode == HeroMode.Retreat) return false;
+            if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall) return false;
+            if (h.Mode == HeroMode.Heal)
+            {
+                targetUnit = PickUnit(s, d, u, def, def.range, false, null, false);
+                return targetUnit >= 0;
+            }
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
             if (careful) reach = def.range;
@@ -184,7 +192,7 @@ namespace AgeOfVillages.Sim
         // town, it is marked for those towers for rules.towerAggroTicks ticks (HeroState.AggroTicks, counted down by
         // HeroSystem). The mark belongs to the hero who struck, not its team-mates, so every lane tower with it in
         // range prefers it while it lasts.
-        static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
+        internal static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
             {

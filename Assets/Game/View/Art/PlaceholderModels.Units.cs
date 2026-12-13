@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
             var s = new Spec();
             var team = Swatches.Team(owner);
             float ring = 0.27f;
-            bool hero = id == MarshalId;
+            bool hero = IsHeroId(id);
             body.Push(Vector3.zero, 0f, hero ? FigureScale * HeroScale : FigureScale);
             switch (id)
             {
@@ -23,6 +23,10 @@ namespace AgeOfVillages.View
                 case "rider": Rider(team); ring = 0.36f; break;
                 case "sparker": Sparker(team); break;
                 case MarshalId: Marshal(team); ring = 0.42f; break;
+                case PreacherId: Preacher(team); ring = 0.42f; break;
+                case TinkererId: Tinkerer(team); ring = 0.42f; break;
+                case ProspectorId: Prospector(team); ring = 0.42f; break;
+                case OutlawId: Outlaw(team); ring = 0.42f; break;
                 case BuilderId: Builder(team); break;
                 default: Deputy(team); break;
             }

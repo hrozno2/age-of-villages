@@ -166,6 +166,7 @@ namespace AgeOfVillages.View
                 new EndingClock(),
                 // end stream A
                 // stream B (hero team) adds its parts here
+                new RosterStrip(),
                 // end stream B
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),

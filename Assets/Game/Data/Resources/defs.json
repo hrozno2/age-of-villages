@@ -691,7 +691,35 @@
       "towerPrefersHeroes": true
     }
   ],
-  "team": {},
+  "team": {
+    "badlandsRoster": [
+      { "hero": "marshal", "lane": 2, "roams": false },
+      { "hero": "preacher", "lane": 2, "roams": false },
+      { "hero": "tinkerer", "lane": 1, "roams": false },
+      { "hero": "prospector", "lane": 0, "roams": false },
+      { "hero": "outlaw", "lane": 1, "roams": true }
+    ],
+    "bondDamagePercent": 20,
+    "bondRadius": 8000,
+    "recallChannelTicks": 40,
+    "recallQuietTicks": 20,
+    "recallSafeRange": 7000,
+    "plazaRadius": 7,
+    "plazaHealPercentPerMinute": 180,
+    "plazaHealPauseTicks": 30,
+    "threatRange": 12000,
+    "rotateRange": 45000,
+    "rotateMinNeedRoamer": 3,
+    "rotateMinNeedLaner": 6,
+    "huntSeekRange": 30000,
+    "defendReachTiles": 30,
+    "towerLookAhead": 1500,
+    "walkLookAhead": 3000,
+    "followGap": 1500,
+    "optionScores": [100, 600, 900, 800, 0, 950, 850, 400, 300],
+    "rotateNeedScore": 10,
+    "rotateScoreCap": 599
+  },
   "units": [
     {
       "id": "deputy",
@@ -841,6 +869,7 @@
     {
       "id": "marshal",
       "name": "The Marshal",
+      "role": "carry",
       "unit": {
         "id": "marshal",
         "name": "The Marshal",
@@ -855,7 +884,149 @@
         "targeting": "Nearest",
         "preferredRow": "Front",
         "traits": []
-      }
+      },
+      "ability": {
+        "id": "fan_hammer",
+        "name": "Fan the hammer",
+        "kind": "Burst",
+        "cooldownTicks": 80,
+        "range": 4000,
+        "targets": 3,
+        "damage": 45,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Trait", "id": "lawman" }
+    },
+    {
+      "id": "preacher",
+      "name": "The Preacher",
+      "role": "support",
+      "unit": {
+        "id": "preacher",
+        "name": "The Preacher",
+        "hp": 850,
+        "damage": 18,
+        "range": 3500,
+        "cooldownTicks": 10,
+        "speed": 230,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "hymn",
+        "name": "Hymn",
+        "kind": "Hymn",
+        "cooldownTicks": 120,
+        "radius": 4000,
+        "heal": 90,
+        "belowPercent": 75,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Row", "id": "Front" }
+    },
+    {
+      "id": "tinkerer",
+      "name": "The Tinkerer",
+      "role": "mage",
+      "unit": {
+        "id": "tinkerer",
+        "name": "The Tinkerer",
+        "hp": 700,
+        "damage": 26,
+        "range": 4500,
+        "cooldownTicks": 12,
+        "speed": 230,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "chain_lightning",
+        "name": "Chain lightning",
+        "kind": "Chain",
+        "cooldownTicks": 100,
+        "range": 5000,
+        "radius": 3000,
+        "targets": 3,
+        "damage": 60,
+        "bondExtraTargets": 1,
+        "bondCap": 3
+      },
+      "bond": { "kind": "Unit", "id": "sparker" }
+    },
+    {
+      "id": "prospector",
+      "name": "The Prospector",
+      "role": "tank",
+      "unit": {
+        "id": "prospector",
+        "name": "The Prospector",
+        "hp": 1300,
+        "damage": 22,
+        "range": 1500,
+        "cooldownTicks": 9,
+        "speed": 220,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "dynamite",
+        "name": "Dynamite",
+        "kind": "Stun",
+        "cooldownTicks": 140,
+        "range": 4500,
+        "radius": 2000,
+        "damage": 40,
+        "stunTicks": 20,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Trait", "id": "sharpshooter" }
+    },
+    {
+      "id": "outlaw",
+      "name": "The Outlaw",
+      "role": "roamer",
+      "unit": {
+        "id": "outlaw",
+        "name": "The Outlaw",
+        "hp": 850,
+        "damage": 30,
+        "range": 1500,
+        "cooldownTicks": 7,
+        "speed": 270,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "BackLine",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "ambush",
+        "name": "Ambush",
+        "kind": "Ambush",
+        "cooldownTicks": 120,
+        "range": 2000,
+        "damage": 200,
+        "quietTicks": 30,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Unit", "id": "rider" }
     }
   ]
 }

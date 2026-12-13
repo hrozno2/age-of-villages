@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     public enum Resource : byte { None, Food, Wood, Gold }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
     public enum Winner : byte { None, Player0, Player1, Draw }
-    public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead }
+    public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group }
     public enum HeroStance : byte { Bold, Steady, Careful }
     public enum HeroFocus : byte { Push, Hunt, Points, Guard }
 
@@ -165,6 +165,8 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public int Lane;
         // Stream B fields
+        /// <summary>Ticks the unit can neither move nor attack.</summary>
+        public int StunTicks;
         // end stream B
         // Stream C fields
         /// <summary>A creep's max hp and damage before research (checksummed by TechSystem); 0 for a hero, and for a

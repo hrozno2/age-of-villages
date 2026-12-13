@@ -6,6 +6,13 @@ namespace AgeOfVillages.View
     {
         /// <summary>The def id of the first hero, whose model is <see cref="Marshal"/>.</summary>
         public const string MarshalId = "marshal";
+        public const string PreacherId = "preacher", TinkererId = "tinkerer", ProspectorId = "prospector", OutlawId = "outlaw";
+
+        /// <summary>Whether the id is one of the five heroes' (drawn at hero scale).</summary>
+        public static bool IsHeroId(string id)
+        {
+            return id == MarshalId || id == PreacherId || id == TinkererId || id == ProspectorId || id == OutlawId;
+        }
 
         /// <summary>Heroes are drawn a third bigger than the other figures.</summary>
         const float HeroScale = 1.35f;
@@ -36,6 +43,77 @@ namespace AgeOfVillages.View
             body.Push(Matrix4x4.TRS(new Vector3(0, 0.84f, 0.083f), Quaternion.Euler(0, 180, 0), Vector3.one));
             Star(body, Vector3.zero, 0.035f, 0.01f, Swatch.Brass);
             body.Pop();
+        }
+
+        static void Preacher(Swatch team)
+        {
+            // The Preacher: a black frock coat to the knees, a white collar, a wide flat-brimmed hat, a book held out.
+            Legs(0.055f, 0.3f, 0.07f, Swatch.FeltBlack, Swatch.FeltBlack);
+            Torso(0.3f, 0.27f, new Vector2(0.24f, 0.16f), new Vector2(0.28f, 0.18f), Swatch.FeltBlack);
+            body.Taper(new Vector3(0, 0.12f, -0.01f), new Vector2(0.34f, 0.22f), new Vector2(0.28f, 0.19f), 0.46f, Swatch.FeltBlack, Swatch.FeltBlack);
+            body.Block(new Vector3(0, 0.57f, 0.07f), new Vector3(0.1f, 0.04f, 0.04f), Swatch.Canvas);
+            Arm(new Vector3(-0.17f, 0.56f, 0), new Vector3(-0.2f, 0.32f, 0.04f), 0.065f, Swatch.FeltBlack);
+            Arm(new Vector3(0.17f, 0.56f, 0), new Vector3(0.14f, 0.52f, 0.3f), 0.065f, Swatch.FeltBlack);
+            body.Block(new Vector3(0.14f, 0.53f, 0.33f), new Vector3(0.14f, 0.03f, 0.1f), Swatch.Leather);
+            body.Block(new Vector3(0.14f, 0.56f, 0.33f), new Vector3(0.12f, 0.012f, 0.09f), Swatch.Canvas);
+            Bandana(0.62f, 0.08f, team);
+            Head(0.71f, 0.08f);
+            Hat(0.77f, 0.27f, 0.07f, 0.08f, Swatch.FeltBlack, false);
+        }
+
+        static void Tinkerer(Swatch team)
+        {
+            // The Tinkerer: short, a leather apron, brass goggles on the hat, a coil on its back with a glowing tip.
+            Legs(0.06f, 0.2f, 0.07f, Swatch.Denim, Swatch.Leather);
+            Torso(0.2f, 0.24f, new Vector2(0.26f, 0.18f), new Vector2(0.28f, 0.19f), Swatch.Shirt);
+            body.Block(new Vector3(0, 0.1f, 0.09f), new Vector3(0.24f, 0.32f, 0.03f), Swatch.Leather);
+            Arm(new Vector3(-0.17f, 0.42f, 0), new Vector3(-0.2f, 0.24f, 0.1f), 0.065f, Swatch.Shirt);
+            Arm(new Vector3(0.17f, 0.42f, 0), new Vector3(0.2f, 0.3f, 0.18f), 0.065f, Swatch.Shirt);
+            body.Beam(new Vector3(0.2f, 0.3f, 0.18f), new Vector3(0.2f, 0.22f, 0.3f), 0.03f, Swatch.Iron);
+            // The coil: a brass drum on the back and a copper rod up to the glowing tip.
+            body.Cylinder(new Vector3(0, 0.24f, -0.17f), 0.09f, 0.09f, 0.2f, 8, Swatch.Brass, Swatch.Copper);
+            body.Beam(new Vector3(0, 0.44f, -0.17f), new Vector3(0, 0.82f, -0.17f), 0.025f, Swatch.Copper);
+            glow.Blob(new Vector3(0, 0.86f, -0.17f), Vector3.one * 0.06f, 7, 4, Swatch.Electric);
+            Bandana(0.47f, 0.08f, team);
+            Head(0.56f, 0.085f);
+            Hat(0.62f, 0.15f, 0.09f, 0.085f, Swatch.Felt);
+            body.Block(new Vector3(-0.045f, 0.66f, 0.075f), new Vector3(0.06f, 0.04f, 0.03f), Swatch.Brass);
+            body.Block(new Vector3(0.045f, 0.66f, 0.075f), new Vector3(0.06f, 0.04f, 0.03f), Swatch.Brass);
+        }
+
+        static void Prospector(Swatch team)
+        {
+            // The Prospector: broad and bearded under a round-crowned hat, a pickaxe over the shoulder, a lantern at
+            // the belt.
+            Legs(0.08f, 0.27f, 0.085f, Swatch.Denim, Swatch.Leather);
+            Torso(0.27f, 0.28f, new Vector2(0.36f, 0.24f), new Vector2(0.4f, 0.25f), Swatch.Shirt);
+            body.Block(new Vector3(0, 0.3f, 0.12f), new Vector3(0.32f, 0.04f, 0.02f), Swatch.Leather);
+            Arm(new Vector3(-0.23f, 0.52f, 0), new Vector3(-0.25f, 0.3f, 0.05f), 0.08f, Swatch.Shirt);
+            Arm(new Vector3(0.23f, 0.52f, 0), new Vector3(0.2f, 0.62f, 0.05f), 0.08f, Swatch.Shirt);
+            body.Beam(new Vector3(0.24f, 0.4f, 0.12f), new Vector3(0.16f, 0.9f, -0.12f), 0.035f, Swatch.Timber);
+            body.Beam(new Vector3(0.02f, 0.86f, -0.16f), new Vector3(0.3f, 0.92f, -0.08f), 0.03f, Swatch.Iron);
+            body.Cylinder(new Vector3(-0.2f, 0.16f, 0.1f), 0.04f, 0.04f, 0.08f, 6, Swatch.Iron, Swatch.Iron);
+            glow.Blob(new Vector3(-0.2f, 0.2f, 0.1f), Vector3.one * 0.03f, 5, 3, Swatch.Hay);
+            Bandana(0.58f, 0.1f, team);
+            Head(0.67f, 0.095f);
+            body.Blob(new Vector3(0, 0.6f, 0.07f), new Vector3(0.09f, 0.08f, 0.05f), 6, 3, Swatch.Weathered);
+            Hat(0.74f, 0.17f, 0.1f, 0.1f, Swatch.Felt, false);
+            body.Blob(new Vector3(0, 0.86f, 0), new Vector3(0.1f, 0.05f, 0.1f), 7, 3, Swatch.Felt);
+        }
+
+        static void Outlaw(Swatch team)
+        {
+            // The Outlaw: lean in a long poncho and a low wide hat, the bandana up over the face, two pistols.
+            Legs(0.05f, 0.34f, 0.06f, Swatch.Leather, Swatch.FeltBlack);
+            Torso(0.34f, 0.24f, new Vector2(0.2f, 0.14f), new Vector2(0.22f, 0.15f), Swatch.Shirt);
+            body.Taper(new Vector3(0, 0.3f, 0), new Vector2(0.4f, 0.3f), new Vector2(0.16f, 0.14f), 0.32f, Swatch.Canvas, Swatch.Canvas);
+            Arm(new Vector3(-0.12f, 0.52f, 0), new Vector3(-0.22f, 0.36f, 0.16f), 0.055f, Swatch.Canvas);
+            Arm(new Vector3(0.12f, 0.52f, 0), new Vector3(0.22f, 0.36f, 0.16f), 0.055f, Swatch.Canvas);
+            body.Beam(new Vector3(-0.22f, 0.36f, 0.16f), new Vector3(-0.22f, 0.38f, 0.3f), 0.03f, Swatch.Iron);
+            body.Beam(new Vector3(0.22f, 0.36f, 0.16f), new Vector3(0.22f, 0.38f, 0.3f), 0.03f, Swatch.Iron);
+            Head(0.71f, 0.075f);
+            body.Cylinder(new Vector3(0, 0.63f, 0), 0.082f, 0.08f, 0.08f, 8, team, team);
+            Hat(0.77f, 0.24f, 0.06f, 0.075f, Swatch.Leather);
         }
 
         /// <summary>

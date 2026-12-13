@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(Layout, Seed), Seed = Seed };
+            var setup = new MatchSetup { Map = MapGenerator.Create(Layout, Seed), Seed = Seed, TeamSize = Layout == MapLayout.Badlands ? 5 : 1 };
             Match = new Match(setup, defs);
             bot = new BotController(1 - HumanPlayer, Seed);
             humanBot = new BotController(HumanPlayer, Seed + 7919);

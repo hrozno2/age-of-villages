@@ -89,6 +89,7 @@ namespace AgeOfVillages.Sim
                 {
                     var hero = Teams.At(s, c.Player, hf.Hero);
                     if (hero == null || hf.Focus > HeroFocus.Guard) return;
+                    if (hf.Focus == HeroFocus.Points && s.Points.Length == 0) return;
                     hero.Focus = hf.Focus;
                     break;
                 }

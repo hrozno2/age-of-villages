@@ -1534,6 +1534,66 @@
 }
 /* end stream A */
 /* Stream B */
+/* Roster strip: the human's heroes, a column beside the hero panel. */
+.roster-strip {
+    position: absolute;
+    left: 212px;
+    top: 214px;
+    width: 120px;
+}
+
+.roster-tile {
+    width: 120px;
+    margin: 0 0 4px 0;
+    padding: 2px 4px 3px 4px;
+    background-color: rgba(38, 24, 14, 0.88);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 3px;
+}
+
+.roster-tile:hover { border-color: var(--brass-light); }
+.roster-tile.selected { border-width: 2px; border-color: var(--brass-light); background-color: rgba(70, 44, 22, 0.94); }
+.roster-tile.dead { opacity: 0.55; }
+
+.roster-tile__head {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.roster-tile__name {
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+}
+
+.roster-tile__level, .roster-tile__lane, .roster-tile__purse, .roster-tile__intent {
+    font-size: var(--size-caption);
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.roster-tile__lane, .roster-tile__intent { color: var(--text-dim); }
+
+.roster-tile__bar {
+    height: 6px;
+    margin: 2px 0;
+    background-color: rgba(20, 12, 7, 0.9);
+}
+
+.roster-tile__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: #4E8A2A;
+}
+
+.roster-tile__fill.low { background-color: #C8632A; }
 /* end stream B */
 /* Stream C */
 /* Buy section on the info card: the trade-button look, with the effect and reason under the title. */
