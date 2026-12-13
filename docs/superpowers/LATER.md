@@ -11,6 +11,26 @@ The destination is `specs/2026-12-13-builder-behind-the-team-master-design.md`. 
 the shared shapes (round 0), then the Badlands map with the ending rule, the team of five heroes, and town
 tech with star fusion and research.
 
+## North star (owner, 2026-12-13)
+
+"Ultimately everything should be in service of the hero. The waves set up to support his abilities, the economy
+funnelled into items for his build, the defence structures and mana pools and various buildings to help the
+heroes win."
+
+Use this to judge every system: if a building, unit or number does not visibly help a hero win, it does not earn
+its place. What it implies for what exists and what is planned (none of it started; each is a later round):
+- **Waves serve abilities.** The army board should be chosen for what it sets up for the heroes (creeps that
+  hold enemies in place for a stun, soak tower shots for a dive, group enemies for a splash), and the game should
+  show which hero a wave composition helps. Today the board only decides lane strength.
+- **Economy funnels into the build.** The Hero Shop is the main sink for resources; town buildings matter because
+  they unlock or cheapen items. The player should see each hero's build path and what it still needs.
+- **Buildings help heroes directly.** Defence structures protect heroes and give them somewhere to fight from;
+  support buildings (Doc's Office, Training Yard, Stagecoach, Telegraph, Bank) are judged by what they do for a hero.
+- **Mana pools.** Hero mana ("grit") moves from "parked" to wanted: abilities cost it, and town buildings or map
+  points refill it. Needs a design.
+- Open question for the owner: "the hero" in the singular. Is one hero the star the player builds around (a carry,
+  with the other four supporting), or does it mean all five equally?
+
 ## Next, in this order (already designed in the master design)
 0. DONE 2026-12-13 (prototype mode, not reviewed): Badlands camps, the Thunderbird boss and the Outlaw as a jungler.
    Left out: team calls ("Take the Thunderbird"), the announcement line; camp rewards are hero xp and purse only
@@ -32,7 +52,7 @@ tech with star fusion and research.
 - Walls, gates, traps, defence doctrines, tower ammunition (older base-defence design).
 - Shop-keeping: price-setting, haggling, goodwill, credit, item quality, wear and repair, the peddler.
 - Water and irrigation; hall abilities (bell, volley); districts, roads and the layout overlay.
-- Hero mana ("grit").
+- Hero mana ("grit"): now wanted, see the north star above.
 - Several builders per side, and multiplayer.
 
 ## Playtest notes, 2026-12-13 (owner played the first cut; notes only, nothing changed)
