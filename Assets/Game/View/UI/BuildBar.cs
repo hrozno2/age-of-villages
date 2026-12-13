@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
             {
                 var bd = d.buildings[i];
                 int t = IndexOf(categories, bd.category);
-                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || t < 0) continue;
+                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             SelectTab(0);
