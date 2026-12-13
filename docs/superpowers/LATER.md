@@ -53,3 +53,11 @@ hero panel, roster column, Town Hall card open):
   (colours, opacity, type sizes, spacing) applied to all of them. A proper HUD layout pass, with a mockup first.
 - Earlier known items for the same pass: the Smithy card has seven buttons and may run off a short screen; star
   and pip symbols may not be in the font; the four new hero models have not been checked.
+
+## Save and load (asked for 2026-12-13, then put on hold by the owner the same day; not started)
+
+Purpose: stop a match and continue it another day, to spread out playtesting. Design agreed in outline:
+a save is a replay (match setup, seed, the player's commands with their ticks, the tick and checksum reached);
+loading re-runs the match to that tick and checks the checksum. F5 quick save, F9 quick load, an autosave every
+2 minutes and on quit, Save and Load entries in the existing HUD menu with no other visual change, saves kept in
+the app's own data folder. Known limit: a save stops matching once the rules or numbers change; the game says so.
