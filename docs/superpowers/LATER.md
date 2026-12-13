@@ -32,3 +32,24 @@ tech with star fusion and research.
 - Water and irrigation; hall abilities (bell, volley); districts, roads and the layout overlay.
 - Hero mana ("grit").
 - Several builders per side, and multiplayer.
+
+## Playtest notes, 2026-12-13 (owner played the first cut; notes only, nothing changed)
+
+Owner's verdict on the screen: "this visually is incoherent." From the owner's screenshot (top left of the HUD,
+hero panel, roster column, Town Hall card open):
+
+- **Panels overlap.** The roster column of five hero tiles sits on top of the building info card: it covers the
+  card's right half, hiding the values for Health, Workers, Housing and Power and the end of the subtitle line.
+  The info card itself starts under the hero panel and runs beneath the roster.
+- **Three different panel looks in one corner.** The hero panel is dark wood with gold text; the roster tiles are
+  dark, semi-transparent and flat; the info card is pale, translucent and washed out. They do not read as one HUD.
+- **Text is clipped or collides.** "Lv 2" runs off the selected roster tile; "Waiting for the creeps" is cut at the
+  tile edge; lane name and gold touch with no gap ("Main street320 gold"); the Buy row "Become a Town — 200 wood,
+  250 go…" is cut off; a red "Busy: …" note overlaps the row's right edge.
+- **Buy section is hard to read.** Disabled rows are pale grey on a pale card; the progress line ("Becoming a
+  Town — 28%") repeats the row beneath it; "Reinforced lane towers" is listed although it needs Town.
+- **No layout plan for the left side.** Hero panel, roster, info card and Buy section all want the same corner.
+  Needs one decision: where each lives, what collapses when another opens, and a single panel style
+  (colours, opacity, type sizes, spacing) applied to all of them. A proper HUD layout pass, with a mockup first.
+- Earlier known items for the same pass: the Smithy card has seven buttons and may run off a short screen; star
+  and pip symbols may not be in the font; the four new hero models have not been checked.
