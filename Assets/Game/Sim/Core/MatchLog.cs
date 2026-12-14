@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
-        int highNoon, lastUnitId, shopEvents;
+        int highNoon, lastUnitId, shopEvents, trainEvents;
         bool ended;
 
         public MatchLog(MatchSession session, Action<string> sink)
@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
             lastUnitId = s.NextEntityId - 1;
             shopEvents = s.Shop != null ? s.Shop.Events.Count : 0;
+            trainEvents = s.Lane.Train.Events.Count;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
@@ -168,6 +169,29 @@ namespace AgeOfVillages.Sim
                         Emit(HeroLine(e.Tick, "went_without", Teams.At(s, e.Player, e.Hero), d).S("item", item)); break;
                 }
             }
+
+            // The Badlands train: warnings, runs, and each tick's hits with their victims (no one is credited).
+            var trainLog = s.Lane.Train.Events;
+            StringBuilder victims = null;
+            int hitTick = -1;
+            for (; trainEvents < trainLog.Count; trainEvents++)
+            {
+                var e = trainLog[trainEvents];
+                if (e.Kind == TrainEventKind.Warning) Emit(new Line(e.Tick, "train_warning").N("dir", e.Dir).N("runAt", s.Lane.Train.NextRun));
+                else if (e.Kind == TrainEventKind.Run) Emit(new Line(e.Tick, "train_run").N("dir", e.Dir));
+                else if (e.Kind == TrainEventKind.Hit)
+                {
+                    if (victims == null) victims = new StringBuilder("[");
+                    else victims.Append(',');
+                    hitTick = e.Tick;
+                    var hs = e.HeroIndex >= 0 && e.HeroIndex < s.Heroes.Length ? s.Heroes[e.HeroIndex] : null;
+                    var v = new Line(-1, null).N("p", e.Owner).N("id", e.UnitId).N("hero", hs != null ? hs.Slot : -1)
+                        .N("dmg", e.Damage).N("killed", e.Killed ? 1 : 0);
+                    if (hs != null) v.S("name", d.heroes != null && hs.Def < d.heroes.Count ? d.heroes[hs.Def].name : "");
+                    victims.Append(v.ToString());
+                }
+            }
+            if (victims != null) Emit(new Line(hitTick, "train_hit").Raw("victims", victims.Append(']').ToString()));
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }

@@ -21,7 +21,13 @@ namespace AgeOfVillages.Sim
 
         public static void Step(MatchState s, GameDefs d)
         {
-            for (int i = 0; i < s.Units.Count; i++) Move(s, d, s.Units[i]);
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                var was = u.Pos;
+                Move(s, d, u);
+                TrainSystem.Hold(s, d, u, was);
+            }
             Separate(s);
         }
 
@@ -320,6 +326,12 @@ namespace AgeOfVillages.Sim
                 u.TargetEntityId = 0;
                 t.RecallArrive = false;
                 t.RecallTicks = 0;
+                return true;
+            }
+            // Badlands railway: off the track before the train comes, whatever the hero was doing.
+            if (TrainSystem.Dodge(s, d, u, out var away))
+            {
+                Chase(s, u, away, def.speed, 0);
                 return true;
             }
             switch (h.Mode)
