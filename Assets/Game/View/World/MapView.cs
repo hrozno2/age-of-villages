@@ -61,10 +61,13 @@ namespace AgeOfVillages.View
             var map = m.State.Map;
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = RoadLines(map);
+            WorldGround.Use(map);
             var art = ViewArt.Require();
-            BuildGround(map, art);
+            BuildGround(m, art);
+            BuildStream(map, art);
             BuildHills(map, art);
             BuildScenery(m, art);
+            BuildLandmarks(m, art);
         }
 
         void Clear()
@@ -113,24 +116,203 @@ namespace AgeOfVillages.View
             return list.ToArray();
         }
 
-        void BuildGround(MapDef map, ViewArt art)
+        void BuildGround(Match m, ViewArt art)
         {
-            var tex = PlaceholderTextures.Ground(map, Border, GroundTextureSize, Roads);
+            var map = m.State.Map;
+            var tex = PlaceholderTextures.Ground(map, Border, GroundTextureSize, Marks(m));
             var mat = new Material(art.Ground) { name = "Ground (runtime)" };
             mat.SetTexture("_BaseMap", tex);
             owned.Add(tex);
             owned.Add(mat);
 
-            float x0 = -Border, z0 = -Border, x1 = map.Width + Border, z1 = map.Height + Border;
-            var mesh = new Mesh { name = "Ground" };
-            mesh.SetVertices(new List<Vector3> { new Vector3(x0, 0, z0), new Vector3(x0, 0, z1), new Vector3(x1, 0, z1), new Vector3(x1, 0, z0) });
-            mesh.SetNormals(new List<Vector3> { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
-            mesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) });
-            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            // A grid one tile to a cell, so the arroyo can be cut into it; flat everywhere else.
+            float x0 = -Border, z0 = -Border;
+            int n = map.Width + 2 * Border, nz = map.Height + 2 * Border;
+            var verts = new List<Vector3>((n + 1) * (nz + 1));
+            var uvs = new List<Vector2>((n + 1) * (nz + 1));
+            for (int j = 0; j <= nz; j++)
+                for (int i = 0; i <= n; i++)
+                {
+                    float x = x0 + i, z = z0 + j;
+                    verts.Add(new Vector3(x, WorldGround.Height(x, z), z));
+                    uvs.Add(new Vector2(i / (float)n, j / (float)nz));
+                }
+            var tris = new List<int>(n * nz * 6);
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    int a = j * (n + 1) + i, b = a + n + 1;
+                    tris.Add(a); tris.Add(b); tris.Add(b + 1);
+                    tris.Add(a); tris.Add(b + 1); tris.Add(a + 1);
+                }
+            var mesh = new Mesh { name = "Ground", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             owned.Add(mesh);
             var go = MeshObject("Ground", mesh, mat, ShadowCastingMode.Off);
             go.layer = gameObject.layer;
+        }
+
+        // What the ground texture marks: the lane trails, both towns' zones, the arroyo and the camps.
+        PlaceholderTextures.GroundMarks Marks(Match m)
+        {
+            var s = m.State;
+            var map = s.Map;
+            var marks = new PlaceholderTextures.GroundMarks
+            {
+                Trails = Roads,
+                Arroyo = map.Arroyo != null && map.Arroyo.Length >= 2,
+                ZoneOwner = new sbyte[map.Width * map.Height],
+            };
+            for (int i = 0; i < marks.ZoneOwner.Length; i++) marks.ZoneOwner[i] = -1;
+            for (int p = 0; p < s.Players.Length && p < 2; p++)
+                for (int y = 0; y < map.Height; y++)
+                    for (int x = 0; x < map.Width; x++)
+                        if (Placement.InZone(s, m.Defs, p, new TilePos(x, y))) marks.ZoneOwner[y * map.Width + x] = (sbyte)p;
+            if (map.Camps != null)
+            {
+                marks.Camps = new Vector3[map.Camps.Length];
+                for (int i = 0; i < map.Camps.Length; i++)
+                    marks.Camps[i] = new Vector3(map.Camps[i].Pos.X + 0.5f, map.Camps[i].Pos.Y + 0.5f, CampRadius(map.Camps[i].Kind));
+            }
+            return marks;
+        }
+
+        static float CampRadius(string kind)
+        {
+            return kind == "thunderbird" ? 3.6f : kind == "large" ? 2.7f : 2.1f;
+        }
+
+        // The arroyo's trickle: a thin glinting ribbon wandering down the middle of the wash.
+        void BuildStream(MapDef map, ViewArt art)
+        {
+            if (map.Arroyo == null || map.Arroyo.Length < 2) return;
+            var water = new Material(art.Ground) { name = "Water (runtime)" };
+            water.SetColor("_BaseColor", Palette.Water);
+            water.SetFloat("_Smoothness", 0.9f);
+            owned.Add(water);
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var across = new Vector2(1f, 1f).normalized;
+            const float step = 0.5f;
+            float y = -WorldGround.ArroyoDepth + 0.025f;
+            // u = fx - fy runs from -111 to 111 along the wash; the centre line is fx + fy = 128.
+            for (float u = -116f; u <= 116f; u += step)
+            {
+                float fx = (128f + u) * 0.5f, fy = (128f - u) * 0.5f;
+                float along = PlaceholderTextures.ArroyoAlong(fx);
+                float off = PlaceholderTextures.ArroyoMeander(u) / Mathf.Sqrt(2f);
+                float half = (0.16f + Noise.Value(u * 0.15f, 1f, 4801) * 0.2f) * along;
+                var c = new Vector2(fx, fy) + across * off;
+                var l = c - across * half; var r = c + across * half;
+                verts.Add(new Vector3(l.x, y, l.y)); verts.Add(new Vector3(r.x, y, r.y));
+                normals.Add(Vector3.up); normals.Add(Vector3.up);
+                uvs.Add(new Vector2(0, u)); uvs.Add(new Vector2(1, u));
+                int k = verts.Count - 4;
+                if (k >= 0) { tris.Add(k); tris.Add(k + 2); tris.Add(k + 3); tris.Add(k); tris.Add(k + 3); tris.Add(k + 1); }
+            }
+            var mesh = new Mesh { name = "Stream" };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            owned.Add(mesh);
+            MeshObject("Stream", mesh, water, ShadowCastingMode.Off);
+        }
+
+        // Camp markers (a ring of stones, a skull post; the Thunderbird's nest of standing rocks round a dead tree),
+        // trail posts along the lanes, and red boulders on the arroyo's banks. One merged mesh.
+        void BuildLandmarks(Match m, ViewArt art)
+        {
+            var map = m.State.Map;
+            var k = new MeshKit();
+            if (map.Camps != null)
+                for (int i = 0; i < map.Camps.Length; i++)
+                {
+                    var c = map.Camps[i];
+                    var at = new Vector3(c.Pos.X + 0.5f, 0, c.Pos.Y + 0.5f);
+                    float r = CampRadius(c.Kind);
+                    bool boss = c.Kind == "thunderbird";
+                    int stones = boss ? 9 : 7;
+                    for (int j = 0; j < stones; j++)
+                    {
+                        float a = (j + Noise.Hash(i, j, 4901) * 0.4f) * Mathf.PI * 2f / stones;
+                        var p = at + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (r + 0.15f);
+                        p.y = WorldGround.Height(p.x, p.z);
+                        if (boss) PlaceholderModels.RedBoulder(k, p, a * 57f, 1.1f + Noise.Hash(i, j, 4902) * 0.6f, i * 31 + j);
+                        else PlaceholderModels.Rock(k, p, a * 57f, 0.8f + Noise.Hash(i, j, 4902) * 0.4f, i * 31 + j);
+                    }
+                    var post = at + new Vector3(r * 0.7f, 0, -r * 0.7f);
+                    post.y = WorldGround.Height(post.x, post.z);
+                    if (boss) PlaceholderModels.DeadTree(k, post, 30f, 1.4f, i);
+                    else PlaceholderModels.SkullPost(k, post, 200f + i * 40f, c.Kind == "large" ? 1.25f : 1f);
+                }
+
+            if (map.Lanes != null)
+                for (int l = 0; l < map.Lanes.Length; l++)
+                {
+                    var w = map.Lanes[l].Waypoints;
+                    float carry = 6f;
+                    int side = 1;
+                    for (int i = 0; i + 1 < w.Length; i++)
+                    {
+                        var a = new Vector2(w[i].X + 0.5f, w[i].Y + 0.5f);
+                        var b = new Vector2(w[i + 1].X + 0.5f, w[i + 1].Y + 0.5f);
+                        float len = (b - a).magnitude;
+                        if (len < 1e-3f) continue;
+                        var dir = (b - a) / len;
+                        var normal = new Vector2(-dir.y, dir.x);
+                        for (float t = carry; t < len; t += 11f)
+                        {
+                            var p = a + dir * t + normal * (2.7f * side);
+                            side = -side;
+                            if (!FreeForPost(m, p)) continue;
+                            var at = new Vector3(p.x, 0, p.y);
+                            at.y = WorldGround.Height(at.x, at.z);
+                            PlaceholderModels.TrailPost(k, at, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg + 90f, l * 100 + i);
+                        }
+                        carry = Mathf.Repeat(carry - len, 11f);
+                    }
+                }
+
+            if (map.Arroyo != null && map.Arroyo.Length >= 2)
+                for (float u = -110f; u <= 110f; u += 2.3f)
+                    for (int bankSide = -1; bankSide <= 1; bankSide += 2)
+                    {
+                        float roll = Noise.Hash(Mathf.RoundToInt(u * 10f), bankSide, 4903);
+                        if (roll > 0.42f) continue;
+                        float fx = (128f + u) * 0.5f, fy = (128f - u) * 0.5f;
+                        var across = new Vector2(1f, 1f).normalized * (bankSide * (2.5f + roll * 1.6f));
+                        var p = new Vector2(fx, fy) + across;
+                        if (NearRoad(p, 2.2f) || !map.InBounds((int)p.x, (int)p.y)) continue;
+                        var at = new Vector3(p.x, 0, p.y);
+                        at.y = WorldGround.Height(at.x, at.z);
+                        PlaceholderModels.RedBoulder(k, at, roll * 900f, 0.7f + roll, Mathf.RoundToInt(u * 7f) + bankSide);
+                    }
+
+            if (k.VertexCount == 0) return;
+            var mesh = k.ToMesh("Landmarks");
+            owned.Add(mesh);
+            MeshObject("Landmarks", mesh, art.ModelMaterial, ShadowCastingMode.On);
+        }
+
+        bool FreeForPost(Match m, Vector2 p)
+        {
+            var map = m.State.Map;
+            int tx = Mathf.FloorToInt(p.x), ty = Mathf.FloorToInt(p.y);
+            if (!map.InBounds(tx, ty) || map.At(tx, ty) == Terrain.Forest) return false;
+            if (NearRoad(p, 2.0f)) return false;
+            for (int i = 0; i < map.TownHalls.Length; i++)
+                if ((p - new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f)).sqrMagnitude < 100f) return false;
+            for (int i = 0; i < map.LaneTowers.Length; i++)
+                if ((p - new Vector2(map.LaneTowers[i].Origin.X + 1f, map.LaneTowers[i].Origin.Y + 1f)).sqrMagnitude < 9f) return false;
+            return Mathf.Abs(PlaceholderTextures.ArroyoAcross(p.x, p.y)) > 5f || map.Arroyo == null || map.Arroyo.Length < 2;
         }
 
         void BuildHills(MapDef map, ViewArt art)
@@ -151,7 +333,8 @@ namespace AgeOfVillages.View
                     float dz = Mathf.Max(0f, Mathf.Max(-inner - z, z - (map.Height + inner)));
                     float d = Mathf.Sqrt(dx * dx + dz * dz);
                     float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 2f) / 40f));
-                    float y = d <= 0f ? -0.08f : rise * (3f + Noise.Value(x * 0.05f, z * 0.05f, 4242) * 9f + Noise.Value(x * 0.15f, z * 0.15f, 4343) * 2.5f);
+                    float inside = Mathf.Max(0f, Mathf.Min(Mathf.Min(x + inner, map.Width + inner - x), Mathf.Min(z + inner, map.Height + inner - z)));
+                    float y = d <= 0f ? (inside > cell * 1.5f ? -1.5f : -0.08f) : rise * (3f + Noise.Value(x * 0.05f, z * 0.05f, 4242) * 9f + Noise.Value(x * 0.15f, z * 0.15f, 4343) * 2.5f);
                     verts.Add(new Vector3(x, y, z));
                     uvs.Add(new Vector2(x / 8f, z / 8f));
                 }
@@ -286,6 +469,13 @@ namespace AgeOfVillages.View
                 else if (roll < 0.12f) PlaceholderModels.DryBush(props, pos, yawP, sc, id);
                 else if (roll < 0.15f) PlaceholderModels.Tuft(props, pos, yawP, sc, id);
                 else if (roll < 0.16f) PlaceholderModels.Juniper(trees, pos, yawP, sc * 0.8f, id);
+                return;
+            }
+            if (t == Terrain.Dirt && map.Arroyo != null && map.Arroyo.Length >= 2 && Mathf.Abs(PlaceholderTextures.ArroyoAcross(pos.x, pos.z)) < 4.6f)
+            {
+                // The wash: only pebbles and the odd rock, sitting on its sunken bed.
+                pos.y = WorldGround.Height(pos.x, pos.z);
+                if (roll < 0.07f) PlaceholderModels.Rock(props, pos, yawP, sc * 0.7f, id);
                 return;
             }
             if (t == Terrain.Dirt)

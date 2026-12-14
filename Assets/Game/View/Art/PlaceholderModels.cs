@@ -19,10 +19,11 @@ namespace AgeOfVillages.View
 
         sealed class Spec
         {
-            public Mesh Body, Glow, Scaffold;
+            public Mesh Body, Glow, Scaffold, Lit;
             public readonly List<SpinPart> Spinners = new List<SpinPart>();
             public readonly List<Vector3> Flags = new List<Vector3>();
             public readonly List<Vector3> Smoke = new List<Vector3>();
+            public readonly List<FlapPart> Flaps = new List<FlapPart>();
             public float Height = 1f;
             public Vector2 Footprint = Vector2.one;
         }
@@ -35,9 +36,17 @@ namespace AgeOfVillages.View
             public bool Glow;
         }
 
+        // A part that swings to and fro about its pivot (a wing): its mesh, its glowing edge, and which side it is on.
+        struct FlapPart
+        {
+            public Mesh Mesh, Glow;
+            public Vector3 Pivot;
+            public float Side;
+        }
+
         static readonly Dictionary<string, Spec> specs = new Dictionary<string, Spec>();
         static readonly Dictionary<int, Mesh> flagMeshes = new Dictionary<int, Mesh>();
-        static readonly MeshKit body = new MeshKit(), glow = new MeshKit(), part = new MeshKit();
+        static readonly MeshKit body = new MeshKit(), glow = new MeshKit(), part = new MeshKit(), lit = new MeshKit();
 
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
@@ -51,7 +60,7 @@ namespace AgeOfVillages.View
         public static GameObject Unit(string id, int owner)
         {
             var spec = SpecFor("u:" + id + ":" + owner, () => BuildUnit(id, owner));
-            return Assemble(spec, "Unit " + id, owner, false);
+            return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
         }
 
         static Spec SpecFor(string key, System.Func<Spec> build)
@@ -62,7 +71,7 @@ namespace AgeOfVillages.View
             return s;
         }
 
-        static GameObject Assemble(Spec spec, string name, int owner, bool building)
+        static GameObject Assemble(Spec spec, string name, int owner, bool building, bool hero = false)
         {
             var art = ViewArt.Require();
             var root = new GameObject(name);
@@ -72,6 +81,13 @@ namespace AgeOfVillages.View
 
             var bodyGo = NewMeshObject("Body", root.transform, spec.Body, art.ModelMaterial, true);
             parts.Body = bodyGo.transform;
+
+            if (spec.Lit != null)
+            {
+                // Window panes on the shared lamp material: dark by day, glowing at dusk.
+                var windows = NewMeshObject("Windows", bodyGo.transform, spec.Lit, WindowGlow.Material, false);
+                windows.GetComponent<MeshRenderer>().receiveShadows = false;
+            }
 
             if (spec.Glow != null)
             {
@@ -94,6 +110,20 @@ namespace AgeOfVillages.View
                 parts.SpinSpeeds[i] = sp.Speed;
             }
 
+            parts.Flaps = new Transform[spec.Flaps.Count];
+            parts.FlapSides = new float[spec.Flaps.Count];
+            for (int i = 0; i < spec.Flaps.Count; i++)
+            {
+                var fp = spec.Flaps[i];
+                var pivot = new GameObject("Flap");
+                pivot.transform.SetParent(bodyGo.transform, false);
+                pivot.transform.localPosition = fp.Pivot;
+                NewMeshObject("Wing", pivot.transform, fp.Mesh, art.ModelMaterial, true);
+                if (fp.Glow != null) NewMeshObject("Wing glow", pivot.transform, fp.Glow, art.Glow, false);
+                parts.Flaps[i] = pivot.transform;
+                parts.FlapSides[i] = fp.Side;
+            }
+
             parts.Flags = new Transform[spec.Flags.Count];
             for (int i = 0; i < spec.Flags.Count; i++)
             {
@@ -105,6 +135,13 @@ namespace AgeOfVillages.View
             parts.Smoke = new ParticleSystem[spec.Smoke.Count];
             for (int i = 0; i < spec.Smoke.Count; i++)
                 parts.Smoke[i] = SmokeEmitter(bodyGo.transform, spec.Smoke[i], art.Soft);
+
+            if (!building && owner >= 0)
+            {
+                // The team marker on the ground under every unit, so sides read by shape as well as colour.
+                var marker = NewMeshObject("Marker", root.transform, TeamMarker(owner, spec.Height, hero), art.Overlay, false);
+                marker.GetComponent<MeshRenderer>().receiveShadows = false;
+            }
 
             if (building)
             {
@@ -130,6 +167,60 @@ namespace AgeOfVillages.View
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             return go;
+        }
+
+        static readonly Dictionary<int, Mesh> markerMeshes = new Dictionary<int, Mesh>();
+
+        /// <summary>
+        /// A flat outline on the ground in the owner's colour: a circle for player 0, a square for player 1, a
+        /// diamond for neutral monsters, with a faint fill. Big figures (the Thunderbird, heroes) get a wider one.
+        /// </summary>
+        static Mesh TeamMarker(int owner, float height, bool hero)
+        {
+            int sizeKey = height > 2.2f ? 2 : hero || height > 1.25f ? 1 : 0;
+            int key = owner * 4 + sizeKey;
+            if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            float r = sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f;
+            float w = sizeKey == 1 ? 0.12f : 0.09f;
+            const float y = 0.035f;
+            var col = Palette.Team(owner);
+            var line = new Color(col.r, col.g, col.b, 0.95f);
+            var fill = new Color(col.r, col.g, col.b, 0.22f);
+            // The outline as a closed polygon: many points for the circle, four for the square and diamond.
+            int sides = owner == 0 ? 20 : 4;
+            float turn = owner == 1 ? 45f : 0f;
+            float outer = owner == 0 ? r : owner == 1 ? r * 1.32f : r * 1.38f;
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            verts.Add(new Vector3(0, y, 0)); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+            for (int i = 0; i < sides; i++)
+            {
+                float a = (turn + i * 360f / sides) * Mathf.Deg2Rad;
+                var d = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
+                verts.Add(d * outer + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
+                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int a = 1 + i * 3, b = 1 + ((i + 1) % sides) * 3;
+                // The band: inner and outer edge of this side.
+                tris.Add(a); tris.Add(a + 1); tris.Add(b + 1);
+                tris.Add(a); tris.Add(b + 1); tris.Add(b);
+                // The fill: a fan from the centre.
+                tris.Add(0); tris.Add(a + 2); tris.Add(b + 2);
+            }
+            mesh = new Mesh { name = "Marker " + key };
+            mesh.SetVertices(verts);
+            mesh.SetColors(colors);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            markerMeshes[key] = mesh;
+            return mesh;
         }
 
         static readonly Dictionary<Vector2, Mesh> contactMeshes = new Dictionary<Vector2, Mesh>();
@@ -261,6 +352,8 @@ namespace AgeOfVillages.View
         {
             s.Body = body.ToMesh(name);
             s.Glow = glow.VertexCount > 0 ? glow.ToMesh(name + " glow") : null;
+            s.Lit = lit.VertexCount > 0 ? lit.ToMesh(name + " windows") : null;
+            lit.Clear();
             s.Footprint = footprint;
             s.Height = height;
             if (building) s.Scaffold = Scaffolding(footprint, height);

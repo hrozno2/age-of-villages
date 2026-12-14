@@ -28,7 +28,13 @@ namespace AgeOfVillages.View
                 Mathf.Clamp(from.z, c.z - hz, c.z + hz));
         }
 
+        /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
+        public int Level = 1;
+
         float shownProgress = -1f;
+        int shownLevel = -1;
+        CombatEffects effects;
+        int collapseStep;
         bool shownComplete, shownPowered, initialised;
         int lastCooldown;
         float collapseStart = -1f;
@@ -52,11 +58,13 @@ namespace AgeOfVillages.View
                 Parts.SetSmoking(b.Complete);
                 shownComplete = b.Complete;
             }
-            if (!Mathf.Approximately(progress, shownProgress))
+            if (!Mathf.Approximately(progress, shownProgress) || Level != shownLevel)
             {
                 // Rises out of its foundation inside the scaffolding as the builder works.
-                Parts.Body.localScale = new Vector3(1f, Mathf.Lerp(0.06f, 1f, progress), 1f);
+                float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+                Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.06f, 1f, progress) * grow, grow);
                 shownProgress = progress;
+                shownLevel = Level;
             }
             bool glow = b.Complete && b.Powered;
             if (!initialised || glow != shownPowered)
@@ -73,13 +81,28 @@ namespace AgeOfVillages.View
         {
             bool fired = b.Cooldown > lastCooldown;
             lastCooldown = b.Cooldown;
+            if (fired) LastShot = Time.time;
             return fired;
         }
 
-        /// <summary>Starts the fall: the building tilts and sinks into its own dust, then removes itself.</summary>
-        public void Collapse()
+        /// <summary>When this tower last fired (Time.time), or -1: its range ring shows for a while after.</summary>
+        public float LastShot { get; private set; } = -100f;
+
+        /// <summary>Starts the fall: the building shudders, tilts and sinks into its own dust, throwing up debris.</summary>
+        public void Collapse() { Collapse(null); }
+
+        public void Collapse(CombatEffects fx)
         {
+            effects = fx;
             collapseStart = Time.time;
+            collapseStep = 0;
+            if (effects != null)
+            {
+                float size = Mathf.Max(Parts.Footprint.x, Parts.Footprint.y);
+                effects.Dust(transform.position, 1.1f * size, 10 + (int)(size * 6f));
+                effects.Debris(transform.position + Vector3.up * Parts.Height * 0.5f, size, 10 + (int)(size * 8f));
+                effects.Ring(transform.position, size * 1.4f, Palette.Dust, 0.8f);
+            }
             Parts.SetSmoking(false);
             Parts.Spinning = false;
             if (Parts.Glow != null) Parts.Glow.SetActive(false);
@@ -89,10 +112,19 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (collapseStart < 0f) return;
-            float t = (Time.time - collapseStart) / 1.4f;
+            float t = (Time.time - collapseStart) / 1.6f;
             if (t >= 1f) { Destroy(gameObject); return; }
-            Parts.Body.localPosition = new Vector3(0f, -t * t * Parts.Height, 0f);
-            Parts.Body.localRotation = Quaternion.Euler(t * 9f, 0f, t * 6f);
+            // Two more billows of dust as it goes down.
+            if (effects != null && collapseStep < 2 && t > 0.3f + collapseStep * 0.3f)
+            {
+                collapseStep++;
+                float size = Mathf.Max(Parts.Footprint.x, Parts.Footprint.y);
+                effects.Dust(transform.position + Vector3.up * 0.3f, 1.3f * size, 8 + (int)(size * 4f));
+            }
+            float shake = t < 0.35f ? Mathf.Sin(Time.time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
+            float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
+            Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
+            Parts.Body.localRotation = Quaternion.Euler(sink * 11f, 0f, sink * 7f);
         }
     }
 }
