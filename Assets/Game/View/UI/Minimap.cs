@@ -5,6 +5,11 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
+    /// HUD v2: the map sits bottom left; heroes are 14 px heads (a ring for your side, a square for theirs, hidden while
+    /// dead), lane towers 12 px glyphs that grey out with a cross when they fall, camps a tent with a bone ring filling
+    /// while they respawn, the Thunderbird pit a bird (brass while up) with its timer; team calls are pins with the
+    /// call's glyph and one expanding ring; Alt+click raises <see cref="AltClicked"/> (a call there); the camera frame
+    /// is cream. Colours follow <see cref="HudArt"/> (yours orange, theirs sky blue, neutral bone).
     /// The minimap in the HUD's top-left corner (Hud.uxml "minimap"). A terrain layer (ground, forest, fertile soil,
     /// gold veins, the roads, both build zones outlined) is a texture made once per map; over it, redrawn a few times
     /// a second from the match state, buildings as team-coloured squares (town halls larger), units as dots, capture
@@ -35,6 +40,21 @@ namespace AgeOfVillages.View
         readonly Vector3[] pingAt = new Vector3[MaxPings];
         readonly float[] pingTime = new float[MaxPings];
         int pingNext;
+        const float CallSeconds = 4f;
+        readonly Vector3[] callAt = new Vector3[MaxPings];
+        readonly float[] callTime = new float[MaxPings];
+        readonly VisualElement[] callPins = new VisualElement[MaxPings];
+        readonly string[] callGlyph = new string[MaxPings];
+        int callNext;
+        readonly System.Collections.Generic.List<VisualElement> heads = new System.Collections.Generic.List<VisualElement>();
+        readonly System.Collections.Generic.List<string> headFace = new System.Collections.Generic.List<string>();
+        readonly System.Collections.Generic.List<VisualElement> towerMarks = new System.Collections.Generic.List<VisualElement>();
+        readonly System.Collections.Generic.List<VisualElement> campMarks = new System.Collections.Generic.List<VisualElement>();
+        Label bossTime;
+        VisualElement glyphs;
+
+        /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
+        public event System.Action<Vector3> AltClicked;
 
         public Minimap(VisualElement frame, MatchRunner runner)
         {
@@ -57,9 +77,20 @@ namespace AgeOfVillages.View
             {
                 var hall = new VisualElement { name = "minimap-hall-" + i, pickingMode = PickingMode.Ignore };
                 hall.AddToClassList("minimap__hall");
-                hall.style.backgroundColor = Palette.Team(i);
+                hall.style.backgroundColor = HudArt.Side(i, runner.HumanPlayer);
                 map.Add(hall);
                 hallMarks[i] = hall;
+            }
+            glyphs = new VisualElement { name = "minimap-glyphs", pickingMode = PickingMode.Ignore };
+            glyphs.AddToClassList("minimap__layer");
+            map.Add(glyphs);
+            for (int i = 0; i < MaxPings; i++)
+            {
+                var pin = new VisualElement { pickingMode = PickingMode.Ignore };
+                pin.AddToClassList("minimap__pin");
+                pin.AddToClassList("hidden");
+                glyphs.Add(pin);
+                callPins[i] = pin;
             }
 
             map.RegisterCallback<PointerDownEvent>(OnDown);
@@ -86,6 +117,20 @@ namespace AgeOfVillages.View
             pingNext = (pingNext + 1) % MaxPings;
         }
 
+        /// <summary>A team call: a pin with the call's glyph and one expanding ring, for 4 s.</summary>
+        public void PingCall(Vector3 world, string glyphClass)
+        {
+            int i = callNext;
+            callNext = (callNext + 1) % MaxPings;
+            callAt[i] = world;
+            callTime[i] = Time.unscaledTime;
+            if (callGlyph[i] != null) callPins[i].RemoveFromClassList(callGlyph[i]);
+            callGlyph[i] = glyphClass;
+            callPins[i].AddToClassList(glyphClass);
+            callPins[i].RemoveFromClassList("hidden");
+            marksAt = -1f;
+        }
+
         public void Update(Match m, Camera camera)
         {
             var s = m.State;
@@ -99,6 +144,7 @@ namespace AgeOfVillages.View
                 marksAt = Time.unscaledTime;
                 marks.MarkDirtyRepaint();
                 PlaceHalls(m, size);
+                PlaceGlyphs(m, size);
             }
             if (cam != null && (cam.transform.position != shownCamPos || cam.transform.rotation != shownCamRot || size != shownSize))
             {
@@ -132,6 +178,12 @@ namespace AgeOfVillages.View
         void OnDown(PointerDownEvent e)
         {
             if (e.button != 0) return;
+            if (e.altKey)
+            {
+                if (AltClicked != null && runner.Match != null) AltClicked(ToWorld(e.localPosition));
+                e.StopPropagation();
+                return;
+            }
             dragPointer = e.pointerId;
             map.CapturePointer(e.pointerId);
             LookAt(e.localPosition);
@@ -185,7 +237,7 @@ namespace AgeOfVillages.View
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             for (int player = 0; player < m.State.Players.Length; player++)
             {
-                var edge = (Color32)Color.Lerp(Palette.Team(player), Color.white, 0.35f);
+                var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
                 for (int ty = 0; ty < mapDef.Height; ty++)
                     for (int tx = 0; tx < mapDef.Width; tx++)
                     {
@@ -265,6 +317,119 @@ namespace AgeOfVillages.View
             }
         }
 
+        // Heads, tower and camp glyphs, the boss pit and the call pins: small elements over the painted marks.
+        void PlaceGlyphs(Match m, float size)
+        {
+            var s = m.State;
+            var d = m.Defs;
+            int me = runner.HumanPlayer;
+            // Heroes: one head per hero, the silhouette in a ring (yours) or a square (theirs); hidden while dead.
+            while (heads.Count < s.Heroes.Length)
+            {
+                var head = new VisualElement { pickingMode = PickingMode.Ignore };
+                head.AddToClassList("minimap__head");
+                head.Add(HudArt.Icon(null, "minimap__face"));
+                glyphs.Add(head);
+                heads.Add(head);
+                headFace.Add(null);
+            }
+            for (int i = 0; i < heads.Count; i++)
+            {
+                var h = i < s.Heroes.Length ? s.Heroes[i] : null;
+                var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
+                heads[i].EnableInClassList("hidden", u == null);
+                if (u == null) continue;
+                string face = HudArt.Portrait(d, h.Def);
+                if (face != headFace[i])
+                {
+                    var f = heads[i][0];
+                    if (headFace[i] != null) f.RemoveFromClassList(headFace[i]);
+                    f.AddToClassList(face);
+                    headFace[i] = face;
+                }
+                heads[i].EnableInClassList("ally", h.Owner == me);
+                heads[i].EnableInClassList("enemy", h.Owner != me);
+                Put(heads[i], ToMinimap(WorldSpace.FromMilli(u.Pos)), 14f);
+            }
+
+            // Lane towers, standing or fallen (a fallen tower stays on the map, grey with a cross).
+            var ev = MatchEvents.Current;
+            int nTowers = ev != null ? ev.Towers.Count : 0;
+            while (towerMarks.Count < nTowers)
+            {
+                var t = HudArt.Icon("icon-i-tower", "minimap__tower");
+                var cross = HudArt.Icon("icon-i-x", "minimap__cross");
+                t.Add(cross);
+                glyphs.Insert(0, t);
+                towerMarks.Add(t);
+            }
+            for (int i = 0; i < towerMarks.Count; i++)
+            {
+                bool shown = i < nTowers;
+                towerMarks[i].EnableInClassList("hidden", !shown);
+                if (!shown) continue;
+                var tm = ev.Towers[i];
+                towerMarks[i].EnableInClassList("fallen", !tm.Standing);
+                towerMarks[i].style.unityBackgroundImageTintColor = tm.Standing ? HudArt.Side(tm.Owner, me) : HudArt.Fallen;
+                Put(towerMarks[i], ToMinimap(tm.At), 12f);
+            }
+
+            // Camps: a tent; the Thunderbird's pit a bird, grey with the time under it, brass while it is up.
+            int nCamps = s.Lane != null ? s.Lane.Camps.Length : 0;
+            while (campMarks.Count < nCamps)
+            {
+                var c = HudArt.Icon(null, "minimap__camp");
+                glyphs.Insert(0, c);
+                campMarks.Add(c);
+            }
+            for (int i = 0; i < campMarks.Count; i++)
+            {
+                bool shown = i < nCamps;
+                campMarks[i].EnableInClassList("hidden", !shown);
+                if (!shown) continue;
+                var camp = s.Lane.Camps[i];
+                bool boss = Camps.IsBoss(s, d, i);
+                campMarks[i].EnableInClassList("icon-i-boss", boss);
+                campMarks[i].EnableInClassList("icon-i-camp", !boss);
+                campMarks[i].EnableInClassList("minimap__boss", boss);
+                campMarks[i].EnableInClassList("up", camp.Up);
+                var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
+                Put(campMarks[i], at, boss ? 16f : 12f);
+                if (!boss) continue;
+                if (bossTime == null)
+                {
+                    bossTime = new Label { name = "minimap-boss-time", pickingMode = PickingMode.Ignore };
+                    bossTime.AddToClassList("minimap__boss-time");
+                    glyphs.Add(bossTime);
+                }
+                bossTime.EnableInClassList("hidden", camp.Up);
+                if (!camp.Up)
+                {
+                    bossTime.text = HudArt.Clock(HudArt.Seconds(camp.RespawnTicks));
+                    bossTime.style.left = at.x - 20f;
+                    bossTime.style.top = at.y + 8f;
+                }
+            }
+            if (bossTime != null && nCamps == 0) bossTime.AddToClassList("hidden");
+
+            // Call pins: up for 4 s.
+            float now = Time.unscaledTime;
+            for (int i = 0; i < MaxPings; i++)
+            {
+                bool live = callTime[i] > 0f && now - callTime[i] <= CallSeconds;
+                callPins[i].EnableInClassList("hidden", !live);
+                if (live) Put(callPins[i], ToMinimap(callAt[i]) + new Vector2(0f, -8f), 16f);
+            }
+        }
+
+        static void Put(VisualElement e, Vector2 at, float side)
+        {
+            e.style.left = at.x - side * 0.5f;
+            e.style.top = at.y - side * 0.5f;
+            e.style.width = side;
+            e.style.height = side;
+        }
+
         void DrawMarks(MeshGenerationContext ctx)
         {
             var m = runner.Match;
@@ -282,7 +447,7 @@ namespace AgeOfVillages.View
             {
                 var c = s.Points[i];
                 var at = ToMinimap(WorldSpace.TileCenter(c.Pos));
-                var colour = c.Owner >= 0 ? Palette.Team(c.Owner) : new Color(0.82f, 0.8f, 0.76f);
+                var colour = c.Owner >= 0 ? HudArt.Side(c.Owner, runner.HumanPlayer) : new Color(0.82f, 0.8f, 0.76f);
                 p.fillColor = new Color(colour.r, colour.g, colour.b, 0.3f);
                 p.strokeColor = colour;
                 p.lineWidth = 2f;
@@ -298,7 +463,8 @@ namespace AgeOfVillages.View
                 var b = s.Buildings[i];
                 if (b.Def == hallDef || b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
-                var colour = Palette.Team(b.Owner);
+                if (def.laneTier > 0) continue; // a tower glyph of its own
+                var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
                 if (!b.Complete) colour = Color.Lerp(colour, Color.white, 0.45f);
                 p.fillColor = colour;
                 var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
@@ -312,35 +478,37 @@ namespace AgeOfVillages.View
                 if (u.Hp <= 0 || u.IsHero) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
-                if (Camps.IsBossUnit(s, d, u))
+                if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
+                var team = HudArt.Side(u.Owner, runner.HumanPlayer);
+                if (u.Owner == runner.HumanPlayer)
                 {
-                    // The Thunderbird: a big amber square.
-                    Rect(p, at.x - 4.5f, at.y - 4.5f, 9f, 9f);
-                    p.fillColor = Palette.Team(u.Owner);
-                    Rect(p, at.x - 3.4f, at.y - 3.4f, 6.8f, 6.8f);
+                    // Your creeps are round, theirs square (team never depends on hue alone).
+                    p.BeginPath(); p.Arc(at, 2.4f, 0f, 360f); p.Fill();
+                    p.fillColor = team;
+                    p.BeginPath(); p.Arc(at, 1.6f, 0f, 360f); p.Fill();
                     continue;
                 }
                 Rect(p, at.x - 2.2f, at.y - 2.2f, 4.4f, 4.4f);
-                p.fillColor = Palette.Team(u.Owner);
+                p.fillColor = team;
                 Rect(p, at.x - 1.4f, at.y - 1.4f, 2.8f, 2.8f);
             }
 
-            // Heroes on top: a larger dot with a ring in the owner's colour.
-            for (int i = 0; i < s.Units.Count; i++)
-            {
-                var u = s.Units[i];
-                if (u.Hp <= 0 || !u.IsHero) continue;
-                var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
-                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
-                Rect(p, at.x - 3.6f, at.y - 3.6f, 7.2f, 7.2f);
-                p.fillColor = Palette.Team(u.Owner);
-                Rect(p, at.x - 2.6f, at.y - 2.6f, 5.2f, 5.2f);
-                p.strokeColor = Color.Lerp(Palette.Team(u.Owner), Color.white, 0.2f);
-                p.lineWidth = 1.8f;
-                p.BeginPath();
-                p.Arc(at, 6.5f, 0f, 360f);
-                p.Stroke();
-            }
+            // Camps respawning: a bone ring that fills as they come back.
+            if (s.Lane != null)
+                for (int i = 0; i < s.Lane.Camps.Length; i++)
+                {
+                    var camp = s.Lane.Camps[i];
+                    if (camp.Up || Camps.IsBoss(s, d, i)) continue;
+                    var kind = d.lane.campKinds[camp.Kind];
+                    float full = Mathf.Max(1, kind.respawnTicks);
+                    float done = Mathf.Clamp01(1f - camp.RespawnTicks / full);
+                    var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
+                    p.strokeColor = HudArt.Neutral;
+                    p.lineWidth = 1.6f;
+                    p.BeginPath();
+                    p.Arc(at, 7.5f, -90f, -90f + 360f * done);
+                    p.Stroke();
+                }
 
             DrawTarget(m, p, px);
             DrawPings(p, px);
@@ -367,7 +535,7 @@ namespace AgeOfVillages.View
                 world = WorldSpace.FootprintCenter(s.Map.TownHalls[hallOf], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 2.5f;
             }
-            p.strokeColor = Color.Lerp(Palette.Team(player), Color.white, 0.25f);
+            p.strokeColor = Color.Lerp(HudArt.Side(player, player), Color.white, 0.25f);
             p.lineWidth = 2f;
             p.BeginPath();
             p.Arc(ToMinimap(world), radius * px, 0f, 360f);
@@ -386,6 +554,17 @@ namespace AgeOfVillages.View
                 p.lineWidth = 2.5f;
                 p.BeginPath();
                 p.Arc(ToMinimap(pingAt[i]), (2f + f * 7f) * px, 0f, 360f);
+                p.Stroke();
+            }
+            for (int i = 0; i < MaxPings; i++)
+            {
+                float age = now - callTime[i];
+                if (callTime[i] <= 0f || age < 0f || age > CallSeconds) continue;
+                float f = Mathf.Repeat(age, 1.3f) / 1.3f;
+                p.strokeColor = new Color(HudArt.Ally.r, HudArt.Ally.g, HudArt.Ally.b, 1f - f);
+                p.lineWidth = 2f;
+                p.BeginPath();
+                p.Arc(ToMinimap(callAt[i]), 5f + f * 12f, 0f, 360f);
                 p.Stroke();
             }
         }
@@ -415,7 +594,7 @@ namespace AgeOfVillages.View
                 viewCorners[i] = ToMinimap(ray.GetPoint(Mathf.Min(dist, cam.farClipPlane)));
             }
             var p = ctx.painter2D;
-            p.strokeColor = new Color(1f, 1f, 1f, 0.95f);
+            p.strokeColor = new Color(0.96f, 0.91f, 0.79f, 0.95f); // cream
             p.lineWidth = 1.6f;
             p.BeginPath();
             p.MoveTo(viewCorners[0]);

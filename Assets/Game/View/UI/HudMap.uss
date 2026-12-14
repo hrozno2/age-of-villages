@@ -1,0 +1,97 @@
+/* HUD v2, chunk C (map): minimap heads, tower and camp glyphs, the boss pit, call pins; the team-call buttons. */
+
+.minimap__head {
+    position: absolute;
+    background-color: var(--wood-900);
+    border-width: 1.5px;
+    align-items: center;
+    justify-content: center;
+}
+
+.minimap__head.ally { border-color: var(--ally); border-radius: 50%; }
+.minimap__head.enemy { border-color: var(--enemy); border-radius: 2px; }
+
+.minimap__face {
+    width: 100%;
+    height: 100%;
+    -unity-background-image-tint-color: #F4E7CA;
+}
+
+.minimap__tower {
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+}
+
+.minimap__cross {
+    width: 100%;
+    height: 100%;
+    display: none;
+    -unity-background-image-tint-color: #F4E7CA;
+}
+
+.minimap__tower.fallen .minimap__cross { display: flex; }
+
+.minimap__camp {
+    position: absolute;
+    -unity-background-image-tint-color: var(--neutral);
+    opacity: 0.55;
+}
+
+.minimap__camp.up { opacity: 1; }
+.minimap__boss { -unity-background-image-tint-color: #9C958A; opacity: 1; }
+.minimap__boss.up { -unity-background-image-tint-color: var(--brass-light); }
+
+.minimap__boss-time {
+    position: absolute;
+    width: 40px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    text-shadow: 0 1px 0 #000;
+}
+
+.minimap__pin {
+    position: absolute;
+    background-color: var(--ally-ink);
+    border-width: 1px;
+    border-color: #FFF1DC;
+    border-radius: 50%;
+    -unity-background-image-tint-color: #FFF1DC;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ---------- Team calls ---------- */
+
+#team-calls {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.call-button {
+    width: 28px;
+    height: 28px;
+    margin: 0 0 6px 0;
+    padding: 0;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-top-color: var(--brass);
+    border-radius: 4px;
+    align-items: center;
+    justify-content: center;
+}
+
+.call-button:hover { border-color: var(--brass-light); background-color: rgba(78, 50, 26, 0.96); }
+.call-button:active { translate: 0 1px; }
+
+.call-button__icon {
+    width: 18px;
+    height: 18px;
+    -unity-background-image-tint-color: var(--ally-light);
+}
+
+.team-call-slot { flex-direction: column; }
