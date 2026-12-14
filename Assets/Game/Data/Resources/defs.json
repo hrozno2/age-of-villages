@@ -1267,5 +1267,21 @@
       { "role": "tank", "items": ["dustercoat", "blastingcaps", "horseshoe", "buffalocoat", "dynamite", "nitrocrate"] },
       { "role": "roamer", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] }
     ]
+  },
+  "train": {
+    "enabled": true,
+    "firstRunTicks": 2400,
+    "intervalTicks": 1800,
+    "warningTicks": 100,
+    "speed": 600,
+    "length": 20000,
+    "halfWidth": 3000,
+    "damageFlat": 150,
+    "damagePercent": 30,
+    "killsHeroes": true,
+    "pushMargin": 1000,
+    "dodgeLeadTicks": 60,
+    "dodgeMargin": 1000,
+    "trestleHalfLength": 9000
   }
 }

@@ -27,13 +27,14 @@ namespace AgeOfVillages.Sim.Tests
             public int Paid0, Paid1, Crafted0, Crafted1; // Hero Shop: gold paid to each town, items crafted
             public int[] Bought, TripTicks, Trips, PurseEnd; // per hero
             public int OutlawLaneSwaps, OutlawModeSwitches, FocusCommands; // QA fixes I2, I3, I7
+            public int TrainRuns, TrainHits, TrainHeroHits, TrainHeroDeaths, TrainCreeps0, TrainCreeps1, TrainSwing; // the railway
             public string Text;
         }
 
-        public static Report Run(int seed, int bot0Seed, int bot1Seed, bool gather = true)
+        public static Report Run(int seed, int bot0Seed, int bot1Seed, bool gather = true, GameDefs defs = null)
         {
             var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
-            var defs = TestWorld.LoadDefs();
+            defs = defs ?? TestWorld.LoadDefs();
             if (!gather) defs.gather = null; // the old zone producers, for comparison
             var m = new Match(setup, defs);
             var bots = new[] { new BotController(0, bot0Seed), new BotController(1, bot1Seed) };
@@ -162,6 +163,24 @@ namespace AgeOfVillages.Sim.Tests
                 + "; depots lost p0 " + r.DepotsLost[0] + " p1 " + r.DepotsLost[1] + "\n");
             sb.Append("  hall tier 2 at minute p0 " + Minute(r.Tier2[0]) + " p1 " + Minute(r.Tier2[1])
                 + "; tier 3 p0 " + Minute(r.Tier3[0]) + " p1 " + Minute(r.Tier3[1]) + "\n  stock wood/gold p0 p1:" + r.Stock + "\n");
+            // The railway: hits per run, heroes hit and killed, creeps killed per side, and the swing (per run, how many
+            // more creeps of one side than of the other it killed).
+            var train = m.State.Lane.Train;
+            r.TrainRuns = train.Runs;
+            int run0 = 0, run1 = 0;
+            foreach (var e in train.Events)
+            {
+                if (e.Kind == TrainEventKind.Run) { r.TrainSwing += System.Math.Abs(run0 - run1); run0 = run1 = 0; }
+                if (e.Kind != TrainEventKind.Hit) continue;
+                r.TrainHits++;
+                if (e.HeroIndex >= 0) { r.TrainHeroHits++; if (e.Killed) r.TrainHeroDeaths++; }
+                else if (e.Killed && e.Owner == 0) { r.TrainCreeps0++; run0++; }
+                else if (e.Killed && e.Owner == 1) { r.TrainCreeps1++; run1++; }
+            }
+            r.TrainSwing += System.Math.Abs(run0 - run1);
+            if (r.TrainRuns > 0)
+                sb.Append("  train: runs " + r.TrainRuns + ", hits " + r.TrainHits + " (" + r.TrainHits * 10 / r.TrainRuns / 10.0 + "/run), heroes hit " + r.TrainHeroHits
+                    + ", heroes killed " + r.TrainHeroDeaths + ", creeps killed p0 " + r.TrainCreeps0 + " p1 " + r.TrainCreeps1 + ", swing " + r.TrainSwing + "\n");
             r.Text = sb.ToString();
             return r;
         }

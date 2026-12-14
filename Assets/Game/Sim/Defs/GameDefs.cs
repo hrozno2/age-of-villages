@@ -23,6 +23,8 @@ namespace AgeOfVillages.Sim
         public GatherRules gather;
         /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
         public ShopRules shop;
+        /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
+        public TrainRules train;
     }
 
     [Serializable]

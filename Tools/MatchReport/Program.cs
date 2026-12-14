@@ -171,6 +171,25 @@ static class Program
             }
         }
 
+        var runs = ev.Where(e => S(e, "e") == "train_run").ToList();
+        if (runs.Count > 0)
+        {
+            // The Badlands train: each run's victims (no one is credited for them).
+            Console.WriteLine();
+            Console.WriteLine("== Train (runs, hits per run, heroes hit and killed, creeps killed per side)");
+            var hits = ev.Where(e => S(e, "e") == "train_hit").SelectMany(e => e.GetProperty("victims").EnumerateArray().Select(v => (t: I(e, "t"), v))).ToList();
+            for (int i = 0; i < runs.Count; i++)
+            {
+                int from = I(runs[i], "t"), to = i + 1 < runs.Count ? I(runs[i + 1], "t") : int.MaxValue;
+                var mine = hits.Where(h => h.t >= from && h.t < to).Select(h => h.v).ToList();
+                var heroes = mine.Where(v => I(v, "hero") >= 0).Select(v => "p" + I(v, "p") + " " + S(v, "name") + (I(v, "killed") == 1 ? " (killed)" : " -" + I(v, "dmg"))).ToList();
+                Console.WriteLine("  " + Clock(from).PadLeft(6) + "  run " + (i + 1) + (I(runs[i], "dir") > 0 ? " west to east" : " east to west") + ": " + mine.Count + " hit; creeps killed p0 "
+                    + mine.Count(v => I(v, "hero") < 0 && I(v, "p") == 0 && I(v, "killed") == 1) + " p1 " + mine.Count(v => I(v, "hero") < 0 && I(v, "p") == 1 && I(v, "killed") == 1)
+                    + (heroes.Count > 0 ? "; heroes: " + string.Join(", ", heroes) : ""));
+            }
+            Console.WriteLine("  total: " + hits.Count + " hit in " + runs.Count + " runs, heroes killed " + hits.Count(h => I(h.v, "hero") >= 0 && I(h.v, "killed") == 1));
+        }
+
         Console.WriteLine();
         int fell0 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 0), fell1 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 1);
         Console.WriteLine("== Towers lost: p0 " + fell0 + ", p1 " + fell1 + ". Waves sent: p0 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 0) +

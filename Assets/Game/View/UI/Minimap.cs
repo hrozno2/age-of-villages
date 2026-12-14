@@ -509,6 +509,20 @@ namespace AgeOfVillages.View
                     p.Arc(at, 7.5f, -90f, -90f + 360f * done);
                     p.Stroke();
                 }
+            // The Badlands train while it runs: a dark bar with a hot core along the track it covers.
+            if (TrainSystem.Body(s, d, out long trainLo, out long trainHi))
+            {
+                long len = TrainSystem.Length(s);
+                var a = ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, System.Math.Max(0, trainLo), 0)));
+                var b = ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, System.Math.Min(len, trainHi), 0)));
+                p.lineCap = LineCap.Round;
+                p.strokeColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+                p.lineWidth = 6f;
+                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+                p.strokeColor = new Color(1f, 0.78f, 0.3f);
+                p.lineWidth = 3f;
+                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+            }
 
             DrawTarget(m, p, px);
             DrawPings(p, px);
