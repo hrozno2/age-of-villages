@@ -909,6 +909,7 @@
     "optionScores": [100, 600, 900, 800, 0, 950, 850, 400, 300, 380],
     "rotateNeedScore": 10,
     "rotateScoreCap": 599,
+    "modeDwellTicks": 30,
     "diveHeroes": 1,
     "diveReach": 3000,
     "diveHpPercent": 60

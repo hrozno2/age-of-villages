@@ -187,8 +187,19 @@ namespace AgeOfVillages.Sim
                 int score = Evaluate(s, d, h, hero, t, option, out var p);
                 if (score > bestScore) { best = option; bestScore = score; plan = p; }
             }
+            // On Badlands a hero stays team.modeDwellTicks in a calm mode before it turns to another calm mode; it keeps
+            // the mode's plan while that holds, else last tick's walk. Urgent modes (and Group on a block) switch at once.
+            if (s.Map.Layout == MapLayout.Badlands && best != h.Mode && Calm(best) && Calm(h.Mode)
+                && !(best == HeroMode.Group && t.BlockedBy != 0) && t.ModeTicks < d.team.modeDwellTicks)
+            {
+                if (Evaluate(s, d, h, hero, t, h.Mode, out var keep) < 0)
+                    keep = new Plan { Walk = t.HasWalk, To = t.WalkTo, Follow = t.FollowId, Lane = -1 };
+                best = h.Mode;
+                plan = keep;
+            }
             // Support round: a team call the hero answers steers it, unless the scorer picked something more urgent.
             if (TeamCalls.Steer(s, d, h, hero, best, out var called, out var callTo)) { best = called; plan = new Plan { Walk = true, To = callTo, Lane = -1 }; }
+            if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
             {
                 t.RecallTicks = d.team.recallChannelTicks;
@@ -200,6 +211,11 @@ namespace AgeOfVillages.Sim
             if (t.Roams && plan.Lane >= 0) { h.Lane = plan.Lane; hero.Lane = plan.Lane; }
             h.Mode = best;
             h.Goal = GoalFor(s, d, h);
+        }
+
+        static bool Calm(HeroMode m)
+        {
+            return m == HeroMode.Lane || m == HeroMode.Rotate || m == HeroMode.Group || m == HeroMode.Jungle;
         }
 
         // -1 when the option's condition fails, else its score and plan.
