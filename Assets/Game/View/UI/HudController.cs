@@ -63,7 +63,12 @@ namespace AgeOfVillages.View
         // The parts the work streams own, built in one place (CreateParts) and refreshed with the HUD.
         IHudPart[] parts = new IHudPart[0];
 
-        /// <summary>The minimap in the top-left corner.</summary>
+        readonly HudState state = new HudState();
+
+        /// <summary>The HUD's modes (builder collapsed, Hero Shop, scoreboard, what the selection slot shows).</summary>
+        public HudState State { get { return state; } }
+
+        /// <summary>The minimap (bottom left in HUD v2).</summary>
         public Minimap Minimap { get { return minimap; } }
 
         // World labels.
@@ -145,6 +150,7 @@ namespace AgeOfVillages.View
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
+            state.Bind(root);
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
 
@@ -162,6 +168,10 @@ namespace AgeOfVillages.View
         {
             return new IHudPart[]
             {
+                // HUD v2: the match diff first (the feed and banner listen to it), the score header before the clock
+                new MatchEvents(), new ScoreHeader(), new EventFeed(), new Announcer(), new Scoreboard(),
+                new CompReadout(), new EnemyRoster(), new TeamCalls(),
+                // end HUD v2
                 // stream A (map and lanes) adds its parts here
                 new EndingClock(),
                 // end stream A
@@ -345,6 +355,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) cam = Camera.main;
 
+            state.Update(runner, Placement);
             buildMenu.ReadHotkeys();
             UpdateResources(m);
             buildMenu.Update(m.State.Players[runner.HumanPlayer], m.Defs);

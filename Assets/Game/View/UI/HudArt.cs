@@ -1,0 +1,146 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The HUD v2 look shared by every chunk: team colours (ally rust orange, enemy sky blue, neutral bone), the side
+    /// names, and which icon class (HudIcons.uss) stands for a hero, its ability, an item family or a building
+    /// category. Team never depends on hue alone: allies are round, enemies square (the "ally"/"enemy" classes).
+    /// </summary>
+    public static class HudArt
+    {
+        public static readonly Color Ally = Hex(0xE0702E), AllyLight = Hex(0xF5A266), AllyDark = Hex(0x8C3E17);
+        public static readonly Color Enemy = Hex(0x3D86D6), EnemyLight = Hex(0x9CC4F0), EnemyDark = Hex(0x1F4E86);
+        public static readonly Color Neutral = Hex(0xD9C9A0), NeutralDark = Hex(0x8A7A55);
+        public static readonly Color Cream = Hex(0xF4E7CA), Brass = Hex(0xC9A043), Noon = Hex(0xE8A33A);
+        public static readonly Color Fallen = new Color(0.55f, 0.52f, 0.48f, 1f);
+
+        /// <summary>The colour of a side as the human sees it: its own side is the ally colour, whoever it plays.</summary>
+        public static Color Side(int owner, int viewer)
+        {
+            if (owner == viewer) return Ally;
+            if (owner == 0 || owner == 1) return Enemy;
+            return Neutral;
+        }
+
+        public static Color SideLight(int owner, int viewer)
+        {
+            if (owner == viewer) return AllyLight;
+            if (owner == 0 || owner == 1) return EnemyLight;
+            return Neutral;
+        }
+
+        /// <summary>The side's name in the HUD: the Posse is yours, the Ambush theirs.</summary>
+        public static string SideName(int owner, int viewer) { return owner == viewer ? "Posse" : "Ambush"; }
+
+        /// <summary>"ally" or "enemy", the class that sets ring or square frames and the side colour.</summary>
+        public static string SideClass(int owner, int viewer) { return owner == viewer ? "ally" : "enemy"; }
+
+        public static string Portrait(GameDefs d, int heroDef)
+        {
+            var id = HeroId(d, heroDef);
+            switch (id)
+            {
+                case "marshal": case "preacher": case "tinkerer": case "prospector": case "outlaw": return "icon-p-" + id;
+                default: return "icon-i-people";
+            }
+        }
+
+        public static string Ability(GameDefs d, int heroDef)
+        {
+            switch (HeroId(d, heroDef))
+            {
+                case "marshal": return "icon-ab-fan";
+                case "preacher": return "icon-ab-hymn";
+                case "tinkerer": return "icon-ab-chain";
+                case "prospector": return "icon-ab-dyn";
+                case "outlaw": return "icon-ab-ambush";
+                default: return "icon-i-sun";
+            }
+        }
+
+        /// <summary>The item's icon by family (tier is the slot frame, not the icon).</summary>
+        public static string Item(ShopItemDef it)
+        {
+            switch (it != null ? it.family : "")
+            {
+                case "weapon": return it.tier >= 3 ? "icon-t-rifle" : "icon-t-knife";
+                case "coat": return it.tier >= 3 ? "icon-t-vest" : "icon-t-coat";
+                case "horse": return "icon-t-spur";
+                case "sight": return "icon-t-canteen";
+                case "trinket": return "icon-t-bag";
+                case "powder": return "icon-t-box";
+                case "gadget": return "icon-t-coil";
+                default: return "icon-t-tonic";
+            }
+        }
+
+        public static string Category(string category)
+        {
+            switch (category)
+            {
+                case "Economy": return "icon-c-eco";
+                case "Military": return "icon-c-mil";
+                case "Defence": return "icon-f-def";
+                case "Support": return "icon-c-sup";
+                case "Shop": return "icon-c-shop";
+                default: return "icon-i-hall";
+            }
+        }
+
+        public static string ShortName(string heroName)
+        {
+            if (string.IsNullOrEmpty(heroName)) return "";
+            return heroName.StartsWith("The ") ? heroName.Substring(4) : heroName;
+        }
+
+        static string HeroId(GameDefs d, int heroDef)
+        {
+            return d != null && d.heroes != null && heroDef >= 0 && heroDef < d.heroes.Count ? d.heroes[heroDef].id : "";
+        }
+
+        /// <summary>A plain element with an icon class, ignoring the pointer.</summary>
+        public static VisualElement Icon(string iconClass, string extraClass = null)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.AddToClassList("icon");
+            if (!string.IsNullOrEmpty(iconClass)) e.AddToClassList(iconClass);
+            if (!string.IsNullOrEmpty(extraClass)) e.AddToClassList(extraClass);
+            return e;
+        }
+
+        public static Label Text(string text, string cls, VisualElement parent = null, string name = null)
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            if (name != null) l.name = name;
+            if (!string.IsNullOrEmpty(cls)) foreach (var c in cls.Split(' ')) l.AddToClassList(c);
+            if (parent != null) parent.Add(l);
+            return l;
+        }
+
+        public static VisualElement Box(string cls, VisualElement parent = null, string name = null)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (name != null) e.name = name;
+            if (!string.IsNullOrEmpty(cls)) foreach (var c in cls.Split(' ')) e.AddToClassList(c);
+            if (parent != null) parent.Add(e);
+            return e;
+        }
+
+        /// <summary>Seconds as m:ss.</summary>
+        public static string Clock(int seconds)
+        {
+            if (seconds < 0) seconds = 0;
+            return (seconds / 60) + ":" + (seconds % 60).ToString("00");
+        }
+
+        public static int Seconds(int ticks) { return (ticks + 9) / 10; }
+
+        static Color Hex(int rgb)
+        {
+            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
+        }
+    }
+}
