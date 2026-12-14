@@ -31,8 +31,9 @@ namespace AgeOfVillages.View
             Directory.CreateDirectory(Folder);
             string path = PathOf(slot), temp = path + ".tmp";
             File.WriteAllText(temp, save.Write());
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(temp, path);
+            // Replace swaps the files in one step, so a crash never leaves the slot without a save.
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
         }
 
         /// <summary>The save in this slot, or null with a plain message.</summary>

@@ -26,5 +26,19 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(before, File.ReadAllText(SaveSlots.PathOf(SaveSlots.Auto)), "autosave untouched");
             runner.Match.State.Winner = Winner.None;
         }
+
+        // M1: a save over an existing slot replaces it and leaves no temporary file.
+        [Test]
+        public void ASaveReplacesTheSlot()
+        {
+            var defs = DefsLoader.Load();
+            var session = new MatchSession(MapLayout.OneLane, 1, 1, 0, defs);
+            SaveSlots.Write("qa-replace", SaveFile.From(session));
+            session.Step();
+            SaveSlots.Write("qa-replace", SaveFile.From(session));
+            Assert.AreEqual(1, SaveFile.Parse(File.ReadAllText(SaveSlots.PathOf("qa-replace"))).Tick);
+            Assert.IsFalse(File.Exists(SaveSlots.PathOf("qa-replace") + ".tmp"));
+            File.Delete(SaveSlots.PathOf("qa-replace"));
+        }
     }
 }
