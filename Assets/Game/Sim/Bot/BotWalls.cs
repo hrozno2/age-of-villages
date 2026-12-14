@@ -106,6 +106,17 @@ namespace AgeOfVillages.Sim
                 spentWood += price.Wood; spentGold += price.Gold;
                 return;
             }
+            // The next hall tier, counted against the wood budget only: wood is what a ring costs, and bot towns sit on
+            // unspent gold (the plan's gold alone never reaches a tier's price).
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok)
+            {
+                var price = TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1);
+                if (price.Wood <= wood + 20 && p.Wood >= price.Wood * 1000L && p.Gold >= price.Gold * 1000L)
+                {
+                    output.Add(new BuyHallTier { Player = player });
+                    spentWood += price.Wood; spentGold += price.Gold;
+                }
+            }
         }
 
         // A living enemy unit (neutral monsters aside) within this many tiles of the tile's centre.
@@ -145,9 +156,31 @@ namespace AgeOfVillages.Sim
             int lx = lowX + hall.width - 1 + r.botRingGap, ly = lowY + hall.height - 1 + r.botRingGap, c = r.botChamfer;
 
             var ring = new List<TilePos>();
-            for (int x = 0; x <= lx - c; x++) AddUnique(ring, new TilePos(x, ly));
+            // Forest cannot be built on but lets units through, so each leg steps around it: per tile the nearest
+            // non-forest offset across the leg (inward first), joined to the previous one so the line stays closed.
+            int prev = 0;
+            for (int x = 0; x <= lx - c; x++)
+            {
+                int off = Around(map, far, x, ly, false, lowY + hall.height);
+                for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
+                {
+                    if (prev != off && x > 0) AddUnique(ring, new TilePos(x - 1, ly + k)); // the join, on both columns
+                    AddUnique(ring, new TilePos(x, ly + k));
+                }
+                prev = off;
+            }
             for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(lx - c + k, ly - k));
-            for (int y = ly - c; y >= 0; y--) AddUnique(ring, new TilePos(lx, y));
+            prev = 0;
+            for (int y = ly - c; y >= 0; y--)
+            {
+                int off = Around(map, far, lx, y, true, lowX + hall.width);
+                for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
+                {
+                    if (prev != off) AddUnique(ring, new TilePos(lx + k, y + 1)); // the join, on both rows
+                    AddUnique(ring, new TilePos(lx + k, y));
+                }
+                prev = off;
+            }
             for (int i = 0; i < ring.Count; i++) ring[i] = far ? new TilePos(map.Width - 1 - ring[i].X, map.Height - 1 - ring[i].Y) : ring[i];
 
             int wallDef = Walls.WallDef(s), gateDef = Walls.GateDef(s), towerDef = DefIndex.Building(d, "watchtower");
@@ -234,6 +267,24 @@ namespace AgeOfVillages.Sim
                 }
             }
             return best;
+        }
+
+        // The offset across a ring leg (negative is toward the hall) of the nearest non-forest tile to the side-frame
+        // tile (fx, fy), within 6 tiles, inward first, never nearer the hall than one tile beyond `hallEdge`; 0 for none.
+        static int Around(MapDef map, bool far, int fx, int fy, bool vertical, int hallEdge)
+        {
+            for (int k = 0; k <= 6; k++)
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    int off = k * sign;
+                    int x = vertical ? fx + off : fx, y = vertical ? fy : fy + off;
+                    if ((vertical ? x : y) <= hallEdge) continue;
+                    int mx = far ? map.Width - 1 - x : x, my = far ? map.Height - 1 - y : y;
+                    if (!map.InBounds(mx, my)) continue;
+                    if (map.At(mx, my) != Terrain.Forest) return off;
+                    if (k == 0) break;
+                }
+            return 0;
         }
 
         static int Cheb(TilePos a, TilePos b) { return System.Math.Max(System.Math.Abs(a.X - b.X), System.Math.Abs(a.Y - b.Y)); }

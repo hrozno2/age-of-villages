@@ -1077,7 +1077,7 @@
     "botRingGap": 4,
     "botChamfer": 2,
     "botTowersPerGate": 1,
-    "botReserveWood": 60,
+    "botReserveWood": 30,
     "botReserveGold": 60,
     "botPiecesPerThink": 3
   },

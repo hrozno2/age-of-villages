@@ -9,7 +9,9 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match NewBadlands()
         {
-            return TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 1);
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 1);
+            m.Tick(); // the first step places the Hero Shops; the tests build after it
+            return m;
         }
 
         // Builds the plan's pieces (and, with towers, its watchtowers) for the player, complete; skips tiles already built on.
