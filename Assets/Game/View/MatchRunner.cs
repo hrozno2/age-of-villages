@@ -103,9 +103,13 @@ namespace AgeOfVillages.View
             MatchStarted?.Invoke();
         }
 
+        /// <summary>The notice when an order is given while a load is in progress (the order is dropped).</summary>
+        public const string DroppedWhileLoading = "Still loading: that order was not given.";
+
         public void Enqueue(Command c)
         {
             if (Session != null && replay == null) Session.Enqueue(c);
+            else if (replay != null) Notice?.Invoke(DroppedWhileLoading);
         }
 
         /// <summary>
@@ -182,7 +186,8 @@ namespace AgeOfVillages.View
         void OnApplicationQuit()
         {
             // Also runs when Play mode stops in the editor.
-            if (Session != null && replay == null && Match.State.Tick > 0) Save(SaveSlots.Auto, false);
+            if (Session != null && replay == null && Match.State.Tick > 0 && Match.State.Winner == Winner.None)
+                Save(SaveSlots.Auto, false);
             if (logFile != null) logFile.Flush();
         }
 
