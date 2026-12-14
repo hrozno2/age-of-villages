@@ -159,6 +159,7 @@ namespace AgeOfVillages.EditorTools
             foreach (var s in EditorBuildSettings.scenes)
                 if (s.path != ScenePath) scenes.Add(s);
             EditorBuildSettings.scenes = scenes.ToArray();
+            MenuSceneBuilder.PutFirstInBuild(); // the main menu stays the first scene
         }
 
         static Texture2D SaveTexture(Texture2D tex, string name, TextureWrapMode wrap, bool alpha)
