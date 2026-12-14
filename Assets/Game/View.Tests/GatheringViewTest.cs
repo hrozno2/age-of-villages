@@ -32,6 +32,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(view, "the HUD adds the gathering view");
             yield return null;
             Assert.IsTrue(view.ShowsPoints, "resource points are drawn");
+            var bar = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.IsNotNull(bar.Q<Button>("build-mine"), "the camps are on the build bar");
+            Assert.IsNull(bar.Q<Button>("build-farm"), "the replaced producers are not");
 
             int mineDef = DefIndex.Building(m.Defs, "mine");
             m.State.Players[0].Wood += 200000;

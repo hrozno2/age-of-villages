@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
             worldLabels = root.Q("world-labels");
             buildBar = root.Q("build-bar");
 
-            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement);
+            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement, runner.Match.State);
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
             reasonLabel = NewWorldLabel("reason");
