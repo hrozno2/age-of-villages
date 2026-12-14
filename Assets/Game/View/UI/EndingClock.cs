@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The ending clock at the top centre: the time to High noon, then High noon's damage bonus and the time to Sundown.
+    /// The ending clock in the score header (HUD v2), under the match clock: the time to High noon, then High noon's damage bonus and the time to Sundown.
     /// Hidden on maps without lanes, where neither rule applies. The text is rebuilt only when the second shown changes.
     /// </summary>
     public sealed class EndingClock : IHudPart
@@ -26,8 +26,10 @@ namespace AgeOfVillages.View
             label = new Label { name = "ending-clock", pickingMode = PickingMode.Ignore };
             label.AddToClassList("caption");
             label.AddToClassList("ending-clock");
-            // Under the resource bar, centred by the top column, so it never covers the stock readouts.
-            (root.Q("top") ?? root).Add(label);
+            // HUD v2: in the score header, under the match clock (ScoreHeader builds "score-timers" first).
+            var timers = root.Q("score-timers");
+            if (timers != null) timers.Insert(0, label);
+            else (root.Q("top") ?? root).Add(label);
             shownSeconds = -1;
             shownSteps = -1;
             shownVisible = true;

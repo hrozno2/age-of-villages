@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The wanted-poster banner under the score header (Hud.uxml "announce"): one at a time, 3 seconds each, the rest
+    /// queue; the queue waits while the scoreboard is held. Kinds: Tower destroyed / Tower lost, the Thunderbird has
+    /// risen / is taken, High noon, Sundown, Town under attack. The ink follows who the news is good for (your side,
+    /// theirs, neutral, or the noon tint). Takes over v1's town-alert label and hero toast, which stay in the
+    /// document (hidden) for the code and tests that read them. Fed by <see cref="MatchEvents"/>.
+    /// </summary>
+    public sealed class Announcer : IHudPart
+    {
+        public const float ShowSeconds = 3f;
+        const int MaxQueue = 4;
+
+        MatchRunner runner;
+        VisualElement region, poster, hud;
+        Label title, sub;
+        VisualElement icon;
+        string iconClass;
+        MatchEvents events;
+        readonly Queue<MatchEvent> queue = new Queue<MatchEvent>();
+        float shownUntil = -1f;
+
+        /// <summary>The poster's title now, or "" when none shows (for tests).</summary>
+        public string Showing { get { return poster != null && !poster.ClassListContains("hidden") ? title.text : ""; } }
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.runner = runner;
+            hud = root.Q("hud") ?? root;
+            region = root.Q("announce");
+            var old = region.Q("poster");
+            if (old != null) old.RemoveFromHierarchy();
+            poster = HudArt.Box("poster hidden", region, "poster");
+            icon = HudArt.Icon(null, "poster__icon");
+            poster.Add(icon);
+            var words = HudArt.Box("poster__words", poster);
+            title = HudArt.Text("", "poster__title", words, "poster-title");
+            sub = HudArt.Text("", "poster__sub", words);
+            queue.Clear();
+            shownUntil = -1f;
+            if (events != null) events.Raised -= OnEvent;
+            events = MatchEvents.Current;
+            if (events != null) events.Raised += OnEvent;
+        }
+
+        void OnEvent(MatchEvent e)
+        {
+            switch (e.Kind)
+            {
+                case MatchEventKind.TowerFell: case MatchEventKind.BossRisen: case MatchEventKind.BossTaken:
+                case MatchEventKind.HighNoon: case MatchEventKind.Sundown: case MatchEventKind.TownAttack:
+                    if (queue.Count < MaxQueue) queue.Enqueue(e);
+                    break;
+            }
+        }
+
+        public void Refresh()
+        {
+            if (poster == null) return;
+            if (events != MatchEvents.Current)
+            {
+                if (events != null) events.Raised -= OnEvent;
+                events = MatchEvents.Current;
+                if (events != null) events.Raised += OnEvent;
+            }
+            if (hud.ClassListContains("hud--scoreboard")) { if (shownUntil > 0f) shownUntil += Time.unscaledDeltaTime; return; }
+            float now = Time.unscaledTime;
+            if (shownUntil > 0f && now < shownUntil) return;
+            if (queue.Count == 0)
+            {
+                if (shownUntil > 0f) { poster.AddToClassList("hidden"); shownUntil = -1f; }
+                return;
+            }
+            Show(queue.Dequeue());
+            shownUntil = now + ShowSeconds;
+        }
+
+        void Show(MatchEvent e)
+        {
+            int viewer = runner != null ? runner.HumanPlayer : 0;
+            string ink, glyph;
+            switch (e.Kind)
+            {
+                case MatchEventKind.TowerFell:
+                    ink = e.Side == viewer ? "poster--enemy" : "poster--ally"; glyph = "icon-i-tower"; break;
+                case MatchEventKind.BossTaken:
+                    ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-boss"; break;
+                case MatchEventKind.BossRisen: ink = "poster--neutral"; glyph = "icon-i-boss"; break;
+                case MatchEventKind.HighNoon: case MatchEventKind.Sundown: ink = "poster--noon"; glyph = "icon-i-sun"; break;
+                default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
+            }
+            poster.RemoveFromClassList("poster--ally"); poster.RemoveFromClassList("poster--enemy");
+            poster.RemoveFromClassList("poster--neutral"); poster.RemoveFromClassList("poster--noon");
+            poster.AddToClassList(ink);
+            if (iconClass != null) icon.RemoveFromClassList(iconClass);
+            iconClass = glyph;
+            icon.AddToClassList(glyph);
+            title.text = e.Text.ToUpperInvariant();
+            sub.text = e.Sub ?? "";
+            sub.EnableInClassList("hidden", string.IsNullOrEmpty(e.Sub));
+            poster.RemoveFromClassList("hidden");
+        }
+    }
+}
