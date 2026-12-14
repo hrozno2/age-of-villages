@@ -27,6 +27,7 @@ namespace AgeOfVillages.Sim
         public TechState Tech;
         /// <summary>Support round: support buildings, grit and team calls; never null.</summary>
         public SupportState Support;
+        public ShopState Shop;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
@@ -117,6 +118,8 @@ namespace AgeOfVillages.Sim
         public HeroMode Mode;
         public HeroStance Stance = HeroStance.Steady;
         public HeroFocus Focus;
+        /// <summary>Hero Shop: the items the hero owns (indexes into shop.items), in order bought; checksummed by ShopSystem.</summary>
+        public List<int> Items = new List<int>();
     }
 
     public sealed class Building

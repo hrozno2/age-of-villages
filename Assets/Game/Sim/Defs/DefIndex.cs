@@ -124,6 +124,7 @@ namespace AgeOfVillages.Sim
             if (defs.lane != null) LaneSystem.Validate(defs, errors);
             if (defs.team != null) TeamSystem.Validate(defs, errors);
             if (defs.tech != null) TechSystem.Validate(defs, errors);
+            if (defs.shop != null) ShopSystem.Validate(defs, errors);
             return errors;
         }
 

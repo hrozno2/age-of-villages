@@ -33,6 +33,9 @@ namespace AgeOfVillages.Sim
     /// II, Coats II, Weapons III, Coats III at its first complete Smithy; a level on a military building (lowest
     /// level first, then earliest built). A purchase must leave <see cref="TechReserveWood"/> wood and
     /// <see cref="TechReserveGold"/> gold. It buys no other research, no other levels and no tower upgrades.
+    ///
+    /// Hero Shop (where the map has one): it turns on "Craft what the team wants" and staffs the shop once it has
+    /// enough people (see UseShop).
     /// </summary>
     public sealed partial class BotController
     {
@@ -98,6 +101,19 @@ namespace AgeOfVillages.Sim
             SetHero(s, d, output);
             BuyTech(s, d, output);
             Support(s, d, output); // support round (BotSupport.cs)
+            UseShop(s, d, output);
+        }
+
+        // Hero Shop (where the map has one): "Craft what the team wants" on from the start, and the shop staffed (left
+        // to fill itself, like the bot's other buildings) once the town has shop.botStaffPopulation people.
+        void UseShop(MatchState s, GameDefs d, List<Command> output)
+        {
+            var sp = ShopSystem.Of(s, player);
+            var b = ShopSystem.BuildingOf(s, player);
+            if (sp == null || b == null || d.shop == null) return;
+            if (!sp.Auto) output.Add(new SetShopAuto { Player = player, On = true });
+            if (b.HandSet && b.Assigned == 0 && s.Players[player].Population >= d.shop.botStaffPopulation)
+                output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
         }
 
         /// <summary>Whether this bot buys tech on this match: <see cref="BuysTech"/>, else when the map has lanes.</summary>

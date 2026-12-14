@@ -13,6 +13,7 @@ namespace AgeOfVillages.Sim
         // Galloping copies of the hero defs, rebuilt from GallopPercent; derived, left out of the checksum.
         internal UnitDef[] GallopDefs = new UnitDef[0];
         internal int[] GallopDefPercent = new int[0];
+        internal UnitDef[] GallopBase = new UnitDef[0];
         // Per player and support id (SupportSystem.Ids): active level and depth percent, refreshed at the start of each
         // Step; derived, left out of the checksum.
         internal int[] Level = new int[0], DepthPct = new int[0];
@@ -54,15 +55,22 @@ namespace AgeOfVillages.Sim
         /// <summary>Chapel: grit per minute to heroes in the own build zone, per level; pool percent per level above 1.</summary>
         public List<int> chapelGritPerMinute;
         public int chapelPoolPercentPerLevel;
+        /// <summary>Chapel: grit regeneration everywhere raised by this many percent points, per level.</summary>
+        public List<int> chapelRegenPercent;
         /// <summary>Doc's Office: extra respawn countdown, percent per tick, per level.</summary>
         public List<int> docRespawnSpeedPercent;
+        /// <summary>Doc's Office: extra hp regeneration in the field (percent of max hp a minute), per level.</summary>
+        public List<int> docFieldRegenPercentPerMinute;
         /// <summary>Training Yard: xp per minute for heroes behind the team's best level, and for the rest, per level.</summary>
         public List<int> trainingBehindXpPerMinute, trainingAllXpPerMinute;
         /// <summary>Stagecoach: speed percent per level, kept this many ticks after leaving the build zone.</summary>
         public List<int> stagecoachSpeedPercent;
         public int stagecoachGallopTicks;
-        /// <summary>Bank: interest percent of stored gold each minute, capped (whole gold), and xp per camp cleared to heroes in the jungle.</summary>
-        public List<int> bankInterestPercent, bankInterestCapGold, bankCampXp;
+        /// <summary>
+        /// Bank: each minute every hero's purse earns this percent (capped per hero, whole gold), so heroes reach their
+        /// Hero Shop items sooner; and per camp the side clears, gold into the purse of each of its heroes in the jungle.
+        /// </summary>
+        public List<int> bankPurseInterestPercent, bankPurseInterestCapGold, bankCampPurse;
         /// <summary>Each other active support building of the same focus makes a perk this much stronger.</summary>
         public int focusDepthPercent;
         /// <summary>Team calls, indexed by <see cref="TeamCallKind"/>: how long they last and their cooldowns.</summary>
@@ -263,7 +271,8 @@ namespace AgeOfVillages.Sim
             var a = h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def].ability : null;
             int cooldown = a != null && a.cooldownTicks > 0 ? a.cooldownTicks : TicksPerMinute;
             long divisor = 100L * cooldown * TicksPerMinute;
-            long numerator = (long)r.gritCost * 1000 * r.gritRegenPercent * TicksPerMinute;
+            int regen = r.gritRegenPercent + CPerk(s, h.Owner, Chap, r.chapelRegenPercent);
+            long numerator = (long)r.gritCost * 1000 * regen * TicksPerMinute;
             int chapel = Defence.InZone(s, d, h.Owner, hero.Pos) ? CPerk(s, h.Owner, Chap, r.chapelGritPerMinute) : 0;
             numerator += (long)chapel * 1000 * 100 * cooldown;
             numerator += g.GritRemainder;
@@ -338,8 +347,8 @@ namespace AgeOfVillages.Sim
             if (xp > 0) HeroRewards.AddXp(s, d, h, xp);
         }
 
-        // Bank: once a minute, interest on the stored gold (capped); for every camp the side clears, xp for its heroes
-        // in the jungle.
+        // Bank: for every camp the side clears, gold into the purses of its heroes in the jungle; once a minute, interest
+        // on each hero's purse (capped per hero).
         static void BankStep(MatchState s, GameDefs d, int p)
         {
             var r = Rules(d);
@@ -348,45 +357,59 @@ namespace AgeOfVillages.Sim
             int now = cleared != null && p < cleared.Length ? cleared[p] : 0;
             int newCamps = now - side.CampsSeen;
             side.CampsSeen = now;
-            if (CLevel(s, p, BankK) <= 0) return;
+            int level = CLevel(s, p, BankK);
+            if (level <= 0) return;
+            int first = Teams.First(s, p);
             if (newCamps > 0)
             {
-                int xp = CPerk(s, p, BankK, r.bankCampXp) * newCamps;
-                int first = Teams.First(s, p);
+                long bounty = (long)CPerk(s, p, BankK, r.bankCampPurse) * 1000 * newCamps;
                 for (int slot = 0; slot < s.TeamSize; slot++)
                 {
                     var h = s.Heroes[first + slot];
-                    if (h.Mode == HeroMode.Jungle && HeroSystem.HeroUnit(s, h) != null) HeroRewards.AddXp(s, d, h, xp);
+                    if (h.Mode == HeroMode.Jungle && HeroSystem.HeroUnit(s, h) != null) h.Purse += (int)bounty;
                 }
             }
             if (s.Tick <= 0 || s.Tick % TicksPerMinute != 0) return;
-            var pl = s.Players[p];
-            long interest = (long)pl.Gold * CPerk(s, p, BankK, r.bankInterestPercent) / 100;
-            int level = CLevel(s, p, BankK);
-            var caps = r.bankInterestCapGold;
+            int pct = CPerk(s, p, BankK, r.bankPurseInterestPercent);
+            var caps = r.bankPurseInterestCapGold;
             long cap = caps == null || caps.Count == 0 ? 0 : caps[Math.Min(level, caps.Count) - 1] * 1000L;
-            if (interest > cap) interest = cap;
-            if (interest > 0) pl.Gold += (int)interest;
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = s.Heroes[first + slot];
+                long interest = Math.Min(cap, (long)h.Purse * pct / 100);
+                if (interest > 0) h.Purse += (int)interest;
+            }
         }
 
         /// <summary>
-        /// The def a hero moves and fights with: its hero def's unit, or while it gallops a copy at the Stagecoach's
-        /// speed.
+        /// Doc's Office: extra hp regeneration (percent of max hp a minute) for a hero outside its build zone. Read by
+        /// HeroSystem before this step runs, so it uses the levels cached on the previous tick.
         /// </summary>
-        public static UnitDef HeroDef(MatchState s, GameDefs d, HeroState h)
+        public static int FieldRegenPercent(MatchState s, GameDefs d, HeroState h, bool inZone)
         {
-            var plain = d.heroes[h.Def].unit;
+            if (inZone || s.Support == null || s.Support.Level.Length != s.Players.Length * Ids.Length) return 0;
+            return CPerk(s, h.Owner, Doc, Rules(d).docFieldRegenPercentPerMinute);
+        }
+
+        /// <summary>
+        /// The def a hero moves and fights with: the given def (its hero def with its items), or while it gallops a
+        /// copy at the Stagecoach's speed.
+        /// </summary>
+        public static UnitDef HeroDef(MatchState s, GameDefs d, HeroState h, UnitDef plain)
+        {
             var g = Of(s, h);
             if (g == null || g.GallopPercent <= 0) return plain;
             var st = s.Support;
-            if (st.GallopDefs.Length != d.heroes.Count)
+            if (st.GallopDefs.Length != s.Heroes.Length)
             {
-                st.GallopDefs = new UnitDef[d.heroes.Count];
-                st.GallopDefPercent = new int[d.heroes.Count];
+                st.GallopDefs = new UnitDef[s.Heroes.Length];
+                st.GallopDefPercent = new int[s.Heroes.Length];
+                st.GallopBase = new UnitDef[s.Heroes.Length];
             }
-            if (st.GallopDefs[h.Def] == null || st.GallopDefPercent[h.Def] != g.GallopPercent)
+            int i = h.Index;
+            if (st.GallopDefs[i] == null || st.GallopDefPercent[i] != g.GallopPercent || st.GallopBase[i] != plain)
             {
-                st.GallopDefs[h.Def] = new UnitDef
+                st.GallopDefs[i] = new UnitDef
                 {
                     id = plain.id, name = plain.name, hp = plain.hp, damage = plain.damage, range = plain.range,
                     cooldownTicks = plain.cooldownTicks,
@@ -394,9 +417,10 @@ namespace AgeOfVillages.Sim
                     splashRadius = plain.splashRadius, costFood = plain.costFood, costGold = plain.costGold,
                     targeting = plain.targeting, preferredRow = plain.preferredRow, traits = plain.traits,
                 };
-                st.GallopDefPercent[h.Def] = g.GallopPercent;
+                st.GallopDefPercent[i] = g.GallopPercent;
+                st.GallopBase[i] = plain;
             }
-            return st.GallopDefs[h.Def];
+            return st.GallopDefs[i];
         }
 
         /// <summary>Applies a team call if the command is one; false for any other command.</summary>

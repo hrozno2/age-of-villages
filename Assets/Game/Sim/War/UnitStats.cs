@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
         public static UnitDef Of(MatchState s, GameDefs d, Unit u)
         {
             if (u.Owner == Camps.Neutral) return Camps.DefOf(d, u);
-            return u.IsHero ? SupportSystem.HeroDef(s, d, Teams.Of(s, u)) : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
+            return u.IsHero ? SupportSystem.HeroDef(s, d, Teams.Of(s, u), ShopSystem.MovingDef(s, d, Teams.Of(s, u))) : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
         }
     }
 }

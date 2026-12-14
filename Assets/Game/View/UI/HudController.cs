@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
             worldLabels = root.Q("world-labels");
             buildBar = root.Q("build-bar");
 
-            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement);
+            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement, runner.Match.State.Map.Layout == MapLayout.Badlands); // support round: Support tab on Badlands
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
             reasonLabel = NewWorldLabel("reason");
@@ -172,6 +172,9 @@ namespace AgeOfVillages.View
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new TeamCallBar(), new GritBars(), new SupportCard(), // support round
+                // Hero Shop
+                new ShopPanel(),
+                // end Hero Shop
             };
         }
 

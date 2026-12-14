@@ -21,6 +21,8 @@ namespace AgeOfVillages.Sim
         public TechRules tech;
         /// <summary>Support round: support buildings, grit and team calls; a missing block loads with zeros (all off).</summary>
         public SupportRules support;
+        /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
+        public ShopRules shop;
     }
 
     [Serializable]
@@ -89,6 +91,8 @@ namespace AgeOfVillages.Sim
         public bool towerPrefersHeroes;
         /// <summary>Support round: the town focus a support building belongs to (healer, aggressive, jungle, defensive), or empty.</summary>
         public string focus;
+        /// <summary>Hero Shop: a building the match puts down itself (the Hero Shop); the player never places one.</summary>
+        public bool prebuilt;
     }
 
     /// <summary>

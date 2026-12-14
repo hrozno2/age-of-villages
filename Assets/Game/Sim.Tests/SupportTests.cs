@@ -52,8 +52,8 @@ namespace AgeOfVillages.Sim.Tests
             var h = Teams.At(m.State, 0, Marshal);
             Kill(m, h, 1000);
             TestWorld.Run(m, 100);
-            // 100 ticks plus docRespawnSpeedPercent[0] (60%) of them.
-            Assert.AreEqual(1000 - 160, h.RespawnTicks);
+            // 100 ticks plus docRespawnSpeedPercent[0] percent of them.
+            Assert.AreEqual(1000 - 100 - m.Defs.support.docRespawnSpeedPercent[0], h.RespawnTicks);
             Unstaff(doc);
             m.Tick();
             int before = h.RespawnTicks;
@@ -75,12 +75,13 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(with, 60);
             TestWorld.Run(without, 60);
             int gainWith = SupportSystem.Of(with.State, hw).Grit, gainWithout = SupportSystem.Of(without.State, ho).Grit;
-            // The Chapel adds chapelGritPerMinute[0] = 300 a minute: 30 grit in 60 ticks, on top of regeneration.
-            Assert.AreEqual(30000, gainWith - gainWithout, 1, "the Chapel's refill at home");
+            // The Chapel adds chapelGritPerMinute[0] a minute at home, plus its regeneration bonus everywhere.
+            Assert.Greater(gainWith - gainWithout, m0(with) * 1000 / 10 - 1, "the Chapel's refill at home");
             Assert.Greater(gainWithout, 0, "grit regenerates without a Chapel too");
 
             Assert.AreEqual(100000, SupportSystem.GritMax(with.State, with.Defs, hw));
             TestWorld.Give(with, 0, 1000, 1000, 1000);
+            with.State.Tech.Players[0].HallTier = 2; // direct test write: levels above 1 need the hall tier
             with.Enqueue(new BuyLevel { Player = 0, BuildingId = chapel.Id });
             TestWorld.Run(with, 400);
             Assert.AreEqual(2, TownTech.Level(with.State, chapel), "the Chapel reached level 2");
@@ -89,6 +90,32 @@ namespace AgeOfVillages.Sim.Tests
             Unstaff(chapel);
             TestWorld.Run(with, 2);
             Assert.AreEqual(100000, SupportSystem.GritMax(with.State, with.Defs, hw), "the pool falls back without the Chapel");
+        }
+
+        static int m0(Match m) { return m.Defs.support.chapelGritPerMinute[0]; }
+
+        [Test]
+        public void DocsOfficeHealsHeroesInTheField()
+        {
+            long Gain(bool doc)
+            {
+                var m = Badlands(still: true);
+                if (doc) Support(m, 0, SupportSystem.DocsOffice);
+                else m.Tick();
+                // The Marshal on the middle lane, out of town, hurt but not enough to go home.
+                var h = Teams.At(m.State, 0, Marshal);
+                var u = HeroSystem.HeroUnit(m.State, h);
+                u.Pos = TeamSystem.FightAt(m.State, 0, 1);
+                Assert.IsFalse(Defence.InZone(m.State, m.Defs, 0, u.Pos));
+                u.Hp = u.MaxHp * 7 / 10;
+                int before = u.Hp;
+                TestWorld.Run(m, 200);
+                Assert.AreNotEqual(HeroMode.Recall, h.Mode);
+                return u.Hp - before;
+            }
+            long with = Gain(true), without = Gain(false);
+            TestContext.Out.WriteLine("hp regained in the field in a minute: " + with + " with a Doc's Office, " + without + " without");
+            Assert.Greater(with, without * 2, "the Doc's Office more than doubles field regeneration");
         }
 
         [Test]
@@ -150,17 +177,24 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void BankPaysCappedInterestEachMinute()
+        public void BankPaysCappedInterestOnHeroPursesEachMinute()
         {
             var with = Badlands(still: true);
             var without = Badlands(still: true);
+            with.State.Tech.Players[0].HallTier = 2; // direct test write: the Bank is a tier II building
             Support(with, 0, SupportSystem.Bank);
             without.Tick();
-            TestWorld.Give(with, 0, 500, 500, 2000);
-            TestWorld.Give(without, 0, 500, 500, 2000);
-            while (with.State.Tick < 600) { with.Tick(); without.Tick(); }
-            // 3% of 2000 is 60, capped at bankInterestCapGold[0] = 30.
-            Assert.AreEqual(30000, with.State.Players[0].Gold - without.State.Players[0].Gold);
+            var hw = Teams.At(with.State, 0, Marshal);
+            var ho = Teams.At(without.State, 0, Marshal);
+            var pw = Teams.At(with.State, 0, Preacher);
+            var po = Teams.At(without.State, 0, Preacher);
+            hw.Purse = ho.Purse = 1000 * 1000; // a big purse: capped
+            pw.Purse = po.Purse = 100 * 1000;  // a small one: the percent
+            while (with.State.Tick <= 600) { with.Tick(); without.Tick(); }
+            var r = with.Defs.support;
+            Assert.AreEqual(r.bankPurseInterestCapGold[0] * 1000, hw.Purse - ho.Purse, "capped per hero");
+            Assert.AreEqual((long)po.Purse * r.bankPurseInterestPercent[0] / 100, pw.Purse - po.Purse, "percent of the purse");
+            Assert.AreEqual(without.State.Players[0].Gold, with.State.Players[0].Gold, "the town's own gold earns nothing");
         }
 
         [Test]

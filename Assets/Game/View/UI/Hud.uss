@@ -1780,3 +1780,61 @@
     margin: 0;
 }
 /* end support round */
+/* Hero Shop */
+/* One panel in the middle of the screen, clear of the hero panel and roster column (left), the building card
+   (bottom left), the build bar (bottom) and the top bars. */
+.shop-panel {
+    position: absolute;
+    left: 50%;
+    margin-left: -310px;
+    width: 620px;
+    top: 96px;
+    bottom: 140px;
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-4);
+}
+
+.shop-panel__head, .shop-panel__hero-line {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.shop-panel__columns {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.shop-panel__recipes {
+    width: 300px;
+    margin-right: var(--space-3);
+    flex-shrink: 0;
+}
+
+.shop-panel__side {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.shop-panel__caption {
+    margin-top: var(--space-2);
+}
+
+.shop-panel__small {
+    min-height: 20px;
+    margin: 0 0 0 3px;
+    padding: 0 6px;
+}
+
+.shop-panel__hero-buttons {
+    flex-direction: row;
+}
+
+.shop-panel__hero {
+    margin-bottom: var(--space-1);
+}
+
+.trade-button.current {
+    background-color: rgba(78, 138, 42, 0.35);
+}
+/* end Hero Shop */

@@ -72,9 +72,12 @@ namespace AgeOfVillages.View
             int Perk(System.Collections.Generic.List<int> list) { return SupportSystem.Perk(s, d, b.Owner, def.id, list); }
             switch (def.id)
             {
-                case SupportSystem.DocsOffice: return "Dead heroes respawn " + Perk(r.docRespawnSpeedPercent) + "% faster" + bonus;
+                case SupportSystem.DocsOffice:
+                    return "Dead heroes respawn " + Perk(r.docRespawnSpeedPercent) + "% faster; +" + Perk(r.docFieldRegenPercentPerMinute)
+                        + "% hp/min in the field" + bonus;
                 case SupportSystem.Chapel:
-                    return "Heroes in town regain " + Perk(r.chapelGritPerMinute) + " grit/min; pool "
+                    return "Heroes in town regain " + Perk(r.chapelGritPerMinute) + " grit/min, +" + Perk(r.chapelRegenPercent)
+                        + "% grit regen everywhere; pool "
                         + SupportSystem.GritMax(s, d, s.Heroes[s.TeamSize * b.Owner]) / 1000 + bonus;
                 case SupportSystem.TrainingYard:
                     return "Heroes behind the best gain " + Perk(r.trainingBehindXpPerMinute) + " xp/min, the rest "
@@ -83,8 +86,8 @@ namespace AgeOfVillages.View
                     return "Heroes leave town " + Perk(r.stagecoachSpeedPercent) + "% faster for " + r.stagecoachGallopTicks / 10 + " s" + bonus;
                 case SupportSystem.Telegraph: return "Unlocks team calls; shows the Thunderbird's timer";
                 case SupportSystem.Bank:
-                    return Perk(r.bankInterestPercent) + "% interest a minute on stored gold; " + Perk(r.bankCampXp)
-                        + " xp per camp to heroes in the jungle" + bonus;
+                    return "Heroes' purses earn " + Perk(r.bankPurseInterestPercent) + "% a minute for the Hero Shop; "
+                        + Perk(r.bankCampPurse) + " gold per camp to heroes in the jungle" + bonus;
                 default: return "";
             }
         }

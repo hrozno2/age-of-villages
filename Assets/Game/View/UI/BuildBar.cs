@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
 
-        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement)
+        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, bool supportTab = true)
         {
             this.bar = bar;
             this.placement = placement;
@@ -38,7 +38,9 @@ namespace AgeOfVillages.View
             bar.Add(buttonRow);
 
             var categories = DefIndex.Categories;
-            for (int t = 0; t < categories.Count; t++)
+            // Support round: the Support tab (the last category) only where support buildings work (Badlands).
+            int shownTabs = supportTab ? categories.Count : categories.Count - 1;
+            for (int t = 0; t < shownTabs; t++)
             {
                 int index = t;
                 var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
@@ -58,7 +60,7 @@ namespace AgeOfVillages.View
             {
                 var bd = d.buildings[i];
                 int t = IndexOf(categories, bd.category);
-                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || t < 0) continue;
+                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             SelectTab(0);
@@ -202,12 +204,12 @@ namespace AgeOfVillages.View
                 case "watchtower": return "Shoots enemy units";
                 case "market": return "Trades wood or food for gold";
                 // support round
-                case "docsoffice": return "Healer: heroes respawn faster";
-                case "chapel": return "Healer: refills hero grit in town";
+                case "docsoffice": return "Healer: faster respawn, field healing";
+                case "chapel": return "Healer: more grit, refilled in town";
                 case "trainingyard": return "Aggressive: xp for lagging heroes";
                 case "stagecoach": return "Aggressive: heroes gallop to lane";
                 case "telegraph": return "Jungle: team calls, boss timer";
-                case "bank": return "Jungle: gold interest, camp xp";
+                case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";
             }
         }

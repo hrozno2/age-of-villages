@@ -85,6 +85,7 @@ namespace AgeOfVillages.Sim
                 }
 
             if (wantWood > p.Wood) placing |= WoodForGold(s, d, output, placing);
+            if (!placing) placing = HouseForStaff(s, d, output, plan);
 
             if (!placing && d.tech != null)
                 for (int level = 1; level < d.tech.maxLevel && !placing; level++)
@@ -125,6 +126,27 @@ namespace AgeOfVillages.Sim
             if (p.Wood < d.buildings[market].costWood * 1000L || p.Gold < d.buildings[market].costGold * 1000L) return false;
             if (FindSite(s, d, market, out var origin)) { output.Add(new PlaceBuilding { Player = player, Def = market, Origin = origin }); return true; }
             noSiteVersion[market] = s.Occupancy.Version;
+            return false;
+        }
+
+        // A support building of the plan short of workers at the population cap: one more house, even when food is
+        // short (the bot's own house rule waits for food), so the plan's buildings are staffed. True when it placed one.
+        bool HouseForStaff(MatchState s, GameDefs d, List<Command> output, string[] plan)
+        {
+            var p = s.Players[player];
+            int house = DefIndex.Building(d, BotBuildOrders.House);
+            if (house < 0 || p.Population < p.PopulationCap || s.Builders[player].Queue.Count > 0 || !MaySite(s, house)) return false;
+            if (p.Wood < (d.buildings[house].costWood + d.support.botReserveWood) * 1000L) return false;
+            bool short_ = false;
+            for (int i = 0; i < s.Buildings.Count && !short_; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == player && b.Complete && System.Array.IndexOf(plan, d.buildings[b.Def].id) >= 0 && b.Workers < d.buildings[b.Def].workers)
+                    short_ = true;
+            }
+            if (!short_) return false;
+            if (FindSite(s, d, house, out var origin)) { output.Add(new PlaceBuilding { Player = player, Def = house, Origin = origin }); return true; }
+            noSiteVersion[house] = s.Occupancy.Version;
             return false;
         }
 
