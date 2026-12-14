@@ -182,7 +182,8 @@ namespace AgeOfVillages.View
         void OnApplicationQuit()
         {
             // Also runs when Play mode stops in the editor.
-            if (Session != null && replay == null && Match.State.Tick > 0) Save(SaveSlots.Auto, false);
+            if (Session != null && replay == null && Match.State.Tick > 0 && Match.State.Winner == Winner.None)
+                Save(SaveSlots.Auto, false);
             if (logFile != null) logFile.Flush();
         }
 
