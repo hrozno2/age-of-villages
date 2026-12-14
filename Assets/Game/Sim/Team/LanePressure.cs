@@ -38,7 +38,8 @@ namespace AgeOfVillages.Sim
                         if (u.Owner == owner) { if (u.IsHero) need -= 3; continue; }
                         var h = Teams.Of(s, u);
                         int unitLane = h != null ? h.Lane : u.Lane;
-                        if (unitLane != lane) continue;
+                        // On Badlands an enemy hero counts where it stands: a roamer's lane setting changes every tick.
+                        if (unitLane != lane && !(h != null && s.Map.Layout == MapLayout.Badlands)) continue;
                         need += u.IsHero ? 3 : 1;
                         if (nearest >= 0 && (dist > nearestDist || (dist == nearestDist && u.Id > s.Units[nearest].Id))) continue;
                         nearest = i; nearestDist = dist;

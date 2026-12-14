@@ -187,7 +187,11 @@ namespace AgeOfVillages.Sim
                 int score = Evaluate(s, d, h, hero, t, option, out var p);
                 if (score > bestScore) { best = option; bestScore = score; plan = p; }
             }
-            if (best == HeroMode.Recall && t.RecallTicks <= 0) t.RecallTicks = d.team.recallChannelTicks;
+            if (best == HeroMode.Recall && t.RecallTicks <= 0)
+            {
+                t.RecallTicks = d.team.recallChannelTicks;
+                ShopSystem.NoteRecall(s, h, !Withdrawing(d, h, hero));
+            }
             t.HasWalk = plan.Walk;
             t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
             t.FollowId = plan.Follow;
@@ -206,7 +210,8 @@ namespace AgeOfVillages.Sim
             {
                 case HeroMode.Recall:
                     if (t.RecallTicks > 0) return score;
-                    return Withdrawing(d, h, hero) && Safe(s, d, h, hero, t) && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
+                    return (Withdrawing(d, h, hero) || ShopSystem.WantsTrip(s, d, h)) && Safe(s, d, h, hero, t)
+                        && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Retreat:
                     return Withdrawing(d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Heal:
@@ -317,6 +322,8 @@ namespace AgeOfVillages.Sim
             for (int lane = 0; lane < lanes; lane++)
             {
                 int n = TeamSystem.LaneNeed(s, h.Owner, lane);
+                // On Badlands the hero does not cancel the need it came to answer: its own -3 is added back.
+                if (s.Map.Layout == MapLayout.Badlands && Covers(s, d, h.Owner, lane, hero.Pos)) n += 3;
                 if (t.Roams ? n < team.rotateMinNeedRoamer : lane == h.Lane || n < team.rotateMinNeedLaner || own > 0) continue;
                 if (best >= 0 && n <= need) continue;
                 var at = TeamSystem.FightAt(s, h.Owner, lane);
@@ -329,6 +336,14 @@ namespace AgeOfVillages.Sim
                 best = lane; need = n;
             }
             return best;
+        }
+
+        // Whether LanePressure counts a hero of the owner at p on this lane (within threatRange of the lane's front).
+        static bool Covers(MatchState s, GameDefs d, int owner, int lane, Vec2i p)
+        {
+            var front = Lanes.NextEnemyStructure(s, d, 1 - owner, lane);
+            long r = d.team.threatRange;
+            return front != null && Geo.DistSq(MovementSystem.NearestPoint(d, front, p), p) <= r * r;
         }
 
         // Where the lane walk heads: on Hunt the nearest enemy hero within huntSeekRange (not under an unguarded

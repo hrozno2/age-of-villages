@@ -282,6 +282,26 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void TheCompsItemsLeadEveryHerosWishList()
+        {
+            var m = Pinned("powdergang", TeamComps.Classic);
+            var d = m.Defs;
+            int caps = ShopSystem.ItemIndex(d, "blastingcaps"), dynamite = ShopSystem.ItemIndex(d, "dynamite");
+            for (int slot = 0; slot < 5; slot++)
+                Assert.AreEqual(caps, ShopSystem.NextWanted(m.State, d, Teams.At(m.State, 0, slot), false), HeroId(m, 0, slot) + " wants caps first");
+            var h = Teams.At(m.State, 0, 0);
+            h.Items.Add(caps);
+            Assert.AreEqual(dynamite, ShopSystem.NextWanted(m.State, d, h, false), "then dynamite");
+            h.Items.Add(dynamite);
+            var role = d.shop.wishLists.Find(w => w.role == d.heroes[h.Def].role);
+            int expect = role.items.ConvertAll(x => ShopSystem.ItemIndex(d, x)).Find(x => !h.Items.Contains(x));
+            Assert.AreEqual(expect, ShopSystem.NextWanted(m.State, d, h, false), "then its role's list");
+
+            var classic = Teams.At(m.State, 1, 0);
+            Assert.AreEqual(ShopSystem.ItemIndex(d, "trailknife"), ShopSystem.NextWanted(m.State, d, classic, false), "no comp: the role's list");
+        }
+
+        [Test]
         public void TwoRunsAndASaveReplayAgree()
         {
             var defs = TestWorld.LoadDefs();

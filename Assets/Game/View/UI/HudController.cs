@@ -171,6 +171,9 @@ namespace AgeOfVillages.View
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
+                // Hero Shop
+                new ShopPanel(),
+                // end Hero Shop
             };
         }
 

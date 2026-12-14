@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
         public List<CompFit> fit;
         /// <summary>Extra bonuses while the town's focus is the comp's best.</summary>
         public List<CompBonus> signature;
-        /// <summary>Item stat preferences for the Hero Shop: damage, hp, attack speed, move speed, regen, cooldown, tower damage.</summary>
+        /// <summary>Hero Shop item ids every hero of this comp wants first, ahead of its role's wish list.</summary>
         public List<string> items;
     }
 

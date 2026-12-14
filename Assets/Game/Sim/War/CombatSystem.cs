@@ -97,6 +97,7 @@ namespace AgeOfVillages.Sim
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
             damage = TeamComps.AttackDamage(s, u, damage, targetUnit < 0);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
+            if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);

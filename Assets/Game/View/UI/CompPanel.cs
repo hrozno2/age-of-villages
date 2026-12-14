@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     {
         MatchRunner runner;
         VisualElement panel, body;
-        Label header, identity, towns, focusNow, bonus, enemy;
+        Label header, identity, towns, focusNow, bonus, items, enemy;
         readonly Label[] wants = new Label[8];
         bool open = true;
         string shown;
@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
             focusNow = Line(body, "comp-focus", "comp-panel__focus");
             for (int i = 0; i < wants.Length; i++) wants[i] = Line(body, "comp-want-" + i, "comp-panel__want");
             bonus = Line(body, "comp-bonus", "comp-panel__dim");
+            items = Line(body, "comp-items", "comp-panel__dim");
             enemy = Line(body, "comp-enemy", "comp-panel__enemy");
             panel.Add(body);
             root.Add(panel);
@@ -114,6 +115,14 @@ namespace AgeOfVillages.View
             give.Append(" (x" + TeamComps.Fit(comp, bestFocus.id) + "% for this team)");
             if (comp.signature != null) foreach (var b in comp.signature) give.Append("; plus: ").Append(b.text);
             bonus.text = give.ToString();
+
+            var want = new StringBuilder("Heroes buy first: ");
+            for (int i = 0; comp.items != null && i < comp.items.Count; i++)
+            {
+                int it = ShopSystem.ItemIndex(d, comp.items[i]);
+                want.Append(i == 0 ? "" : ", ").Append(it >= 0 ? d.shop.items[it].name : comp.items[i]);
+            }
+            items.text = comp.items == null || comp.items.Count == 0 ? "" : want.ToString();
 
             var enemyComp = TeamComps.CompOf(s, d, 1 - me);
             var enemyFocus = TeamComps.FocusOf(s, d, 1 - me);

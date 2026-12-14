@@ -1,0 +1,277 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    // The Hero Shop on Badlands: crafting, the shelf, buying, the serving order, item stats, gating, determinism, saves.
+    public class ShopTests
+    {
+        // A Badlands match of five a side with no waves, one tick in (the shops are down).
+        static Match Quiet()
+        {
+            var defs = TestWorld.LoadDefs();
+            defs.rules.waveIntervalTicks = 1000000;
+            var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5);
+            m.Tick();
+            return m;
+        }
+
+        static int Item(Match m, string id) { return ShopSystem.ItemIndex(m.Defs, id); }
+
+        static void Staff(Match m, int count)
+        {
+            m.Enqueue(new SetWorkers { Player = 0, BuildingId = ShopSystem.Of(m.State, 0).BuildingId, Count = count });
+            m.Tick();
+        }
+
+        [Test]
+        public void EachTownGetsAShopBesideItsHallOnBadlandsOnly()
+        {
+            var m = Quiet();
+            for (int p = 0; p < 2; p++)
+            {
+                var b = ShopSystem.BuildingOf(m.State, p);
+                Assert.IsNotNull(b, "player " + p + " has a shop");
+                Assert.IsTrue(Placement.InZone(m.State, m.Defs, p, b.Origin), "inside the build zone");
+                Assert.AreEqual(0, b.Workers, "unstaffed until the player staffs it");
+            }
+            var three = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
+            three.Tick();
+            Assert.IsNull(ShopSystem.Of(three.State, 0));
+            Assert.AreEqual(PlacementResult.UnknownBuilding,
+                Placement.Validate(m.State, m.Defs, 0, DefIndex.Building(m.Defs, ShopSystem.ShopId), new TilePos(20, 20)), "never placed by hand");
+        }
+
+        [Test]
+        public void ACraftTakesItsCostOnceAndLandsOnTheShelf()
+        {
+            var m = Quiet();
+            Staff(m, 1);
+            TestWorld.Give(m, 0, 500, 500, 500);
+            int horseshoe = Item(m, "horseshoe");
+            var it = m.Defs.shop.items[horseshoe];
+            m.Enqueue(new QueueCraft { Player = 0, Item = horseshoe });
+            m.Tick();
+            var p = m.State.Players[0];
+            var sp = ShopSystem.Of(m.State, 0);
+            Assert.AreEqual((500 - it.costWood) * 1000, p.Wood);
+            Assert.AreEqual(1, sp.Queue.Count);
+            TestWorld.Run(m, it.ticks + 5);
+            CollectionAssert.AreEqual(new[] { horseshoe }, sp.Shelf);
+            Assert.AreEqual(0, sp.Queue.Count);
+            Assert.AreEqual((500 - it.costWood) * 1000, p.Wood, "paid once");
+        }
+
+        [Test]
+        public void AnUnstaffedShopDoesNotWorkAndAFullShelfHoldsTheFinishedCraft()
+        {
+            var m = Quiet();
+            TestWorld.Give(m, 0, 500, 500, 500);
+            int caps = Item(m, "blastingcaps");
+            var sp = ShopSystem.Of(m.State, 0);
+            m.Enqueue(new QueueCraft { Player = 0, Item = caps });
+            TestWorld.Run(m, 300);
+            Assert.AreEqual(0, sp.Progress, "no crafters, no work");
+
+            for (int i = 0; i < m.Defs.shop.shelfSlots; i++) sp.Shelf.Add(Item(m, "horseshoe")); // direct test write: a full shelf
+            Staff(m, 3);
+            TestWorld.Run(m, 300);
+            Assert.AreEqual(1, sp.Queue.Count, "finished, but held at the head of the queue");
+            Assert.AreEqual(m.Defs.shop.items[caps].ticks * 100, sp.Progress);
+            sp.Shelf.RemoveAt(0);
+            m.Tick();
+            Assert.AreEqual(0, sp.Queue.Count);
+            Assert.Contains(caps, sp.Shelf);
+        }
+
+        [Test]
+        public void AHeroAtHomeBuysOnlyWhenItsPurseCoversThePriceAndTheTownGetsTheGold()
+        {
+            var m = Quiet();
+            var sp = ShopSystem.Of(m.State, 0);
+            int knife = Item(m, "trailknife");
+            int price = m.Defs.shop.items[knife].price;
+            var marshal = Teams.At(m.State, 0, 0);
+            Assert.AreEqual(knife, ShopSystem.NextWanted(m.State, m.Defs, marshal, false), "the carry wants a knife first");
+            sp.Shelf.Add(knife); // direct test write: crafted
+            marshal.Purse = (price - 1) * 1000;
+            m.Tick();
+            Assert.AreEqual(0, marshal.Items.Count, "one gold short");
+            Assert.AreEqual(1, sp.Shelf.Count);
+
+            marshal.Purse = price * 1000 + 500;
+            int gold = m.State.Players[0].Gold;
+            m.Tick();
+            CollectionAssert.AreEqual(new[] { knife }, marshal.Items);
+            Assert.AreEqual(0, sp.Shelf.Count);
+            Assert.Less(marshal.Purse, 1000, "paid the price");
+            Assert.AreEqual(gold + price * 1000, m.State.Players[0].Gold, "the town got it");
+        }
+
+        [Test]
+        public void TheServingOrderDecidesWhoGetsAContestedItem()
+        {
+            var m = Quiet();
+            var sp = ShopSystem.Of(m.State, 0);
+            int knife = Item(m, "trailknife");
+            var marshal = Teams.At(m.State, 0, 0);
+            var tinkerer = Teams.At(m.State, 0, 2);
+            // Direct test writes: the tinkerer already has its first two items, so it wants the knife next too.
+            tinkerer.Items.Add(Item(m, "spyglass"));
+            tinkerer.Items.Add(Item(m, "horseshoe"));
+            Assert.AreEqual(knife, ShopSystem.NextWanted(m.State, m.Defs, tinkerer, false));
+            marshal.Purse = tinkerer.Purse = 1000 * 1000;
+
+            m.Enqueue(new MoveServing { Player = 0, Hero = 2, Up = true });
+            m.Enqueue(new MoveServing { Player = 0, Hero = 2, Up = true });
+            m.Tick();
+            CollectionAssert.AreEqual(new[] { 2, 0, 1, 3, 4 }, sp.Serving);
+
+            sp.Shelf.Add(knife);
+            m.Tick();
+            Assert.Contains(knife, tinkerer.Items, "first in the serving order");
+            Assert.IsFalse(marshal.Items.Contains(knife));
+        }
+
+        [Test]
+        public void ItemStatsApplyAndSurviveDeathAndRespawn()
+        {
+            var m = Quiet();
+            var s = m.State;
+            var marshal = Teams.At(s, 0, 0);
+            var u = HeroSystem.HeroUnit(s, marshal);
+            int hp = u.MaxHp, damage = u.Damage, cooldown = u.CooldownTicks, speed = UnitStats.Of(s, m.Defs, u).speed;
+            var sp = ShopSystem.Of(s, 0);
+            marshal.Purse = 1000 * 1000;
+            foreach (var id in new[] { "trailknife", "spyglass", "dustercoat" })
+            {
+                sp.Shelf.Add(Item(m, id)); // direct test write: crafted
+                m.Tick();
+            }
+            Assert.AreEqual(3, marshal.Items.Count);
+            Assert.AreEqual(hp + 110, u.MaxHp);
+            Assert.AreEqual(damage + 5, u.Damage);
+            Assert.AreEqual(cooldown * 100 / 112, u.CooldownTicks);
+            marshal.Items.Add(Item(m, "spurs")); // direct test write: the speed item
+            Assert.AreEqual(speed + 20, UnitStats.Of(s, m.Defs, u).speed);
+
+            u.Hp = 0;
+            m.Tick();
+            Assert.AreEqual(HeroMode.Dead, marshal.Mode);
+            marshal.RespawnTicks = 1;
+            m.Tick();
+            var again = HeroSystem.HeroUnit(s, marshal);
+            Assert.IsNotNull(again);
+            Assert.AreEqual(hp + 110, again.MaxHp);
+            Assert.AreEqual(again.MaxHp, again.Hp);
+            Assert.AreEqual(damage + 5, again.Damage);
+            Assert.AreEqual(cooldown * 100 / 112, again.CooldownTicks);
+            Assert.AreEqual(speed + 20, UnitStats.Of(s, m.Defs, again).speed);
+        }
+
+        [Test]
+        public void HallTierAndTheFamilysBuildingGateRecipes()
+        {
+            var m = Quiet();
+            TestWorld.Give(m, 0, 1000, 1000, 1000);
+            var s = m.State;
+            Assert.AreEqual(ShopResult.NeedsBuilding, ShopSystem.CheckCraft(s, m.Defs, 0, Item(m, "trailknife")), "weapons need a Smithy");
+            Assert.AreEqual(ShopResult.Ok, ShopSystem.CheckCraft(s, m.Defs, 0, Item(m, "blastingcaps")));
+            int dynamite = Item(m, "dynamite");
+            Assert.AreEqual(ShopResult.NeedsTier, ShopSystem.CheckCraft(s, m.Defs, 0, dynamite));
+            s.Tech.Players[0].HallTier = 2; // direct test write: the town is a Town
+            Assert.AreEqual(ShopResult.NeedsParts, ShopSystem.CheckCraft(s, m.Defs, 0, dynamite));
+            m.Enqueue(new QueueCraft { Player = 0, Item = dynamite });
+            m.Tick();
+            Assert.AreEqual(0, ShopSystem.Of(s, 0).Queue.Count, "refused without its parts");
+            Assert.AreEqual(ShopResult.NeedsTier, ShopSystem.CheckCraft(s, m.Defs, 0, Item(m, "nitrocrate")), "big items need a Boomtown");
+        }
+
+        [Test]
+        public void WithNothingCraftedHeroStatsAreTheirDefs()
+        {
+            var m = Quiet();
+            TestWorld.Run(m, 200);
+            foreach (var h in m.State.Heroes)
+            {
+                var u = HeroSystem.HeroUnit(m.State, h);
+                if (u == null) continue;
+                var def = m.Defs.heroes[h.Def].unit;
+                Assert.AreSame(def, UnitStats.Of(m.State, m.Defs, u));
+                Assert.AreEqual(def.cooldownTicks, u.CooldownTicks);
+                Assert.AreEqual((int)((long)def.damage * (100 + m.Defs.rules.heroDamagePerLevelPercent * (h.Level - 1)) / 100), u.Damage);
+            }
+        }
+
+        static ulong BotMatch(int ticks, out Match m)
+        {
+            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 4), Seed = 4, TeamSize = 5 };
+            m = new Match(setup, TestWorld.LoadDefs());
+            var bots = new[] { new BotController(0, 4), new BotController(1, 5) };
+            var buffer = new List<Command>();
+            for (int t = 0; t < ticks; t++)
+            {
+                if (m.State.Tick % 10 == 0)
+                    foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                m.Tick();
+            }
+            return m.Checksum();
+        }
+
+        [Test]
+        public void BotsUseTheShopAndTheSameSeedGivesTheSameChecksum()
+        {
+            ulong a = BotMatch(6000, out var m1);
+            ulong b = BotMatch(6000, out _);
+            Assert.AreEqual(a, b);
+            for (int p = 0; p < 2; p++)
+            {
+                var sp = ShopSystem.Of(m1.State, p);
+                Assert.IsTrue(sp.Auto, "craft what the team wants is on");
+                Assert.Greater(ShopSystem.BuildingOf(m1.State, p).Workers, 0, "staffed");
+                Assert.Greater(sp.Sold, 0, "heroes bought items");
+            }
+            ShopSystem.Of(m1.State, 0).Shelf.Add(0);
+            Assert.AreNotEqual(a, m1.Checksum(), "the shelf is in the checksum");
+            Teams.At(m1.State, 1, 0).Items.Add(0);
+            ShopSystem.Of(m1.State, 0).Shelf.RemoveAt(ShopSystem.Of(m1.State, 0).Shelf.Count - 1);
+            Assert.AreNotEqual(a, m1.Checksum(), "a hero's items are in the checksum");
+        }
+
+        [Test]
+        public void TheMatchLogRecordsCraftsAndBuys()
+        {
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var lines = new List<string>();
+            new MatchLog(session, lines.Add);
+            for (int i = 0; i < 6000; i++) session.Step();
+            string all = string.Join("\n", lines);
+            StringAssert.Contains("\"e\":\"craft_queued\"", all);
+            StringAssert.Contains("\"e\":\"craft_finished\"", all);
+            StringAssert.Contains("\"e\":\"item_bought\"", all);
+            StringAssert.Contains("\"price\":", all);
+        }
+
+        [Test]
+        public void ASaveWithShopCommandsReplaysToTheSameState()
+        {
+            var defs = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs);
+            for (int i = 0; i < 2500; i++)
+            {
+                int t = live.Match.State.Tick;
+                var sp = ShopSystem.Of(live.Match.State, 0);
+                if (t == 3) live.Enqueue(new SetWorkers { Player = 0, BuildingId = sp.BuildingId, Count = 2 });
+                if (t == 4) live.Enqueue(new QueueCraft { Player = 0, Item = ShopSystem.ItemIndex(defs, "horseshoe") });
+                if (t == 5) live.Enqueue(new MoveServing { Player = 0, Hero = 3, Up = true });
+                if (t == 900) live.Enqueue(new SetShopAuto { Player = 0, On = true });
+                live.Step();
+            }
+            Assert.Greater(live.Match.State.Shop.Events.Count, 0);
+            var loaded = Replay.Run(SaveFile.Parse(SaveFile.From(live).Write()), defs, out var error);
+            Assert.IsNull(error, error);
+            Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
+            CollectionAssert.AreEqual(ShopSystem.Of(live.Match.State, 0).Serving, ShopSystem.Of(loaded.Match.State, 0).Serving);
+        }
+    }
+}

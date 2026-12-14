@@ -1246,7 +1246,7 @@
         "best": "jungle", "worst": "defensive",
         "fit": [ { "focus": "jungle", "percent": 150 }, { "focus": "siege", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "defensive", "percent": 25 } ],
         "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
-        "items": ["damage", "move speed", "attack speed"]
+        "items": ["spurs", "trailknife", "saddle"]
       },
       {
         "id": "powdergang", "name": "The Powder Gang",
@@ -1262,7 +1262,7 @@
         "best": "siege", "worst": "jungle",
         "fit": [ { "focus": "siege", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "jungle", "percent": 25 } ],
         "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 50, "text": "Gunslingers +50% more to structures" } ],
-        "items": ["tower damage", "damage", "cooldown"]
+        "items": ["blastingcaps", "dynamite"]
       },
       {
         "id": "revival", "name": "The Revival",
@@ -1278,8 +1278,88 @@
         "best": "sustain", "worst": "siege",
         "fit": [ { "focus": "sustain", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "jungle", "percent": 100 }, { "focus": "siege", "percent": 25 } ],
         "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
-        "items": ["hp", "regen", "cooldown"]
+        "items": ["horseshoe", "dustercoat", "buffalocoat"]
       }
+    ]
+  },
+  "shop": {
+    "building": {
+      "id": "heroshop",
+      "name": "Hero Shop",
+      "category": "Town",
+      "width": 2,
+      "height": 2,
+      "costWood": 0,
+      "costGold": 0,
+      "buildTicks": 1,
+      "hp": 1500,
+      "workers": 3,
+      "housing": 0,
+      "requiresTerrain": "",
+      "produces": "",
+      "outputPerMinute": 0,
+      "woodBurnPerMinute": 0,
+      "powerRadius": 0,
+      "growthPoints": 0,
+      "unlocksUnit": "",
+      "isIndustry": false,
+      "requiresPower": false,
+      "towerRange": 0,
+      "towerDamage": 0,
+      "towerCooldownTicks": 0,
+      "modifiers": [],
+      "prebuilt": true
+    },
+    "siteOffsetX": -4,
+    "siteOffsetY": 0,
+    "craftSpeedPercent": [0, 100, 150, 200],
+    "queueSlots": 4,
+    "shelfSlots": 5,
+    "heroSlots": 6,
+    "autoQueueLimit": 2,
+    "autoReserveWood": 50,
+    "autoReserveGold": 80,
+    "maxCooldownPercent": 50,
+    "shopTrips": true,
+    "tripMinPrice": 0,
+    "botStaffPopulation": 12,
+    "families": [
+      { "id": "weapon", "building": "smithy" },
+      { "id": "coat", "building": "smithy" },
+      { "id": "sight", "building": "range" },
+      { "id": "horse", "building": "stable" },
+      { "id": "gadget", "building": "teslaworkshop" },
+      { "id": "trinket", "building": "" },
+      { "id": "powder", "building": "" }
+    ],
+    "items": [
+      { "id": "trailknife", "name": "Trail Knife", "tier": 1, "family": "weapon", "costWood": 20, "costGold": 40, "ticks": 300, "price": 70, "parts": [], "damage": 5 },
+      { "id": "dustercoat", "name": "Duster Coat", "tier": 1, "family": "coat", "costWood": 30, "costGold": 30, "ticks": 300, "price": 70, "parts": [], "hp": 110 },
+      { "id": "spurs", "name": "Silver Spurs", "tier": 1, "family": "horse", "costWood": 30, "costGold": 30, "ticks": 300, "price": 70, "parts": [], "speed": 20 },
+      { "id": "spyglass", "name": "Brass Spyglass", "tier": 1, "family": "sight", "costWood": 20, "costGold": 40, "ticks": 300, "price": 70, "parts": [], "attackSpeedPercent": 12 },
+      { "id": "horseshoe", "name": "Lucky Horseshoe", "tier": 1, "family": "trinket", "costWood": 10, "costGold": 40, "ticks": 250, "price": 60, "parts": [], "regenPercent": 3 },
+      { "id": "blastingcaps", "name": "Blasting Caps", "tier": 1, "family": "powder", "costWood": 20, "costGold": 30, "ticks": 250, "price": 60, "parts": [], "towerDamagePercent": 25 },
+      { "id": "pearlgrips", "name": "Pearl-Handled Iron", "tier": 2, "family": "weapon", "costWood": 30, "costGold": 70, "ticks": 450, "price": 250, "parts": ["trailknife", "spyglass"], "damage": 12, "attackSpeedPercent": 8 },
+      { "id": "buffalocoat", "name": "Buffalo Hide Coat", "tier": 2, "family": "coat", "costWood": 40, "costGold": 60, "ticks": 450, "price": 240, "parts": ["dustercoat", "horseshoe"], "hp": 300, "regenPercent": 2 },
+      { "id": "saddle", "name": "Cavalry Saddle", "tier": 2, "family": "horse", "costWood": 40, "costGold": 60, "ticks": 450, "price": 250, "parts": ["spurs", "dustercoat"], "speed": 35, "hp": 120 },
+      { "id": "scope", "name": "Marksman's Scope", "tier": 2, "family": "sight", "costWood": 30, "costGold": 70, "ticks": 450, "price": 240, "parts": ["spyglass", "horseshoe"], "attackSpeedPercent": 22 },
+      { "id": "telegraphkey", "name": "Telegraph Key", "tier": 2, "family": "gadget", "costWood": 30, "costGold": 80, "ticks": 450, "price": 250, "parts": ["blastingcaps", "spyglass"], "cooldownPercent": 20, "damage": 4 },
+      { "id": "dynamite", "name": "Dynamite Bundle", "tier": 2, "family": "powder", "costWood": 30, "costGold": 60, "ticks": 450, "price": 230, "parts": ["blastingcaps", "trailknife"], "towerDamagePercent": 60, "damage": 6 },
+      { "id": "hangmanrifle", "name": "Hangman's Rifle", "tier": 3, "family": "weapon", "costWood": 80, "costGold": 200, "ticks": 700, "price": 790, "parts": ["pearlgrips", "scope"], "damage": 28, "attackSpeedPercent": 15 },
+      { "id": "ironclad", "name": "Ironclad Duster", "tier": 3, "family": "coat", "costWood": 100, "costGold": 180, "ticks": 700, "price": 620, "parts": ["buffalocoat", "dustercoat"], "hp": 750, "regenPercent": 3 },
+      { "id": "lightningcoil", "name": "Lightning Coil", "tier": 3, "family": "gadget", "costWood": 80, "costGold": 180, "ticks": 700, "price": 610, "parts": ["telegraphkey", "trailknife"], "cooldownPercent": 35, "damage": 10 },
+      { "id": "ponyexpress", "name": "Pony Express Saddle", "tier": 3, "family": "horse", "costWood": 80, "costGold": 180, "ticks": 700, "price": 610, "parts": ["saddle", "spurs"], "speed": 55, "hp": 250, "attackSpeedPercent": 10 },
+      { "id": "nitrocrate", "name": "Nitro Crate", "tier": 3, "family": "powder", "costWood": 80, "costGold": 160, "ticks": 700, "price": 720, "parts": ["dynamite", "buffalocoat"], "towerDamagePercent": 120, "hp": 200 }
+    ],
+    "wishLists": [
+      { "role": "carry", "items": ["trailknife", "spyglass", "dustercoat", "pearlgrips", "scope", "hangmanrifle"] },
+      { "role": "support", "items": ["horseshoe", "dustercoat", "spurs", "buffalocoat", "telegraphkey", "ironclad"] },
+      { "role": "mage", "items": ["spyglass", "horseshoe", "trailknife", "telegraphkey", "pearlgrips", "lightningcoil"] },
+      { "role": "tank", "items": ["dustercoat", "blastingcaps", "horseshoe", "buffalocoat", "dynamite", "nitrocrate"] },
+      { "role": "roamer", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] },
+      { "role": "diver", "items": ["spurs", "dustercoat", "trailknife", "saddle", "buffalocoat", "ponyexpress"] },
+      { "role": "siege", "items": ["blastingcaps", "dustercoat", "dynamite", "buffalocoat", "horseshoe", "nitrocrate"] },
+      { "role": "healer", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] }
     ]
   }
 }
