@@ -114,4 +114,25 @@ namespace AgeOfVillages.Sim
         public int From, To;
     }
     // end stream C
+
+    // Hero Shop
+    /// <summary>Queues a craft of Item (an index into shop.items) at the player's Hero Shop (see <see cref="ShopSystem.CheckCraft"/>).</summary>
+    public sealed class QueueCraft : Command
+    {
+        public int Item;
+    }
+
+    /// <summary>Turns the player's "Craft what the team wants" toggle on or off.</summary>
+    public sealed class SetShopAuto : Command
+    {
+        public bool On;
+    }
+
+    /// <summary>Moves the hero in team slot Hero one place up (first served sooner) or down the shop's serving order.</summary>
+    public sealed class MoveServing : Command
+    {
+        public int Hero;
+        public bool Up;
+    }
+    // end Hero Shop
 }

@@ -24,6 +24,9 @@ namespace AgeOfVillages.Sim.Tests
             public int[] CampsLost = new int[2], DepotsLost = new int[2], CampsBuilt = new int[2]; // camps and Depots destroyed, camps placed
             public string Stock = ""; // wood/gold in stock every three minutes
             public int[] Tier2 = { -1, -1 }, Tier3 = { -1, -1 }; // tick each hall reached tier 2 and 3, -1 never
+            public int Paid0, Paid1, Crafted0, Crafted1; // Hero Shop: gold paid to each town, items crafted
+            public int[] Bought, TripTicks, Trips, PurseEnd; // per hero
+            public int OutlawLaneSwaps, OutlawModeSwitches, FocusCommands; // QA fixes I2, I3, I7
             public string Text;
         }
 
@@ -48,8 +51,11 @@ namespace AgeOfVillages.Sim.Tests
                     {
                         buffer.Clear();
                         bot.Think(m, buffer);
-                        foreach (var c in buffer) m.Enqueue(c);
+                        foreach (var c in buffer) { m.Enqueue(c); if (c is SetHeroFocus) r.FocusCommands++; }
                     }
+                var outlawLane = new int[heroes];
+                var outlawMode = new HeroMode[heroes];
+                for (int i = 0; i < heroes; i++) { outlawLane[i] = m.State.Heroes[i].Lane; outlawMode[i] = m.State.Heroes[i].Mode; }
                 int before0 = Towers(m, 0), before1 = Towers(m, 1);
                 SampleIncome(m, r);
                 SampleCamps(m, r, before: true);
@@ -71,6 +77,11 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     var h = m.State.Heroes[i];
                     r.Modes[i, (int)h.Mode]++;
+                    if (m.Defs.heroes[h.Def].id == "outlaw")
+                    {
+                        if (h.Lane != outlawLane[i]) r.OutlawLaneSwaps++;
+                        if (h.Mode != outlawMode[i]) r.OutlawModeSwitches++;
+                    }
                     var hu = HeroSystem.HeroUnit(m.State, h);
                     if (h.Mode == HeroMode.Group && hu != null && Defence.InZone(m.State, m.Defs, h.Owner, hu.Pos)) r.GroupHome[i]++;
                     bool dead = h.Mode == HeroMode.Dead;
@@ -94,8 +105,26 @@ namespace AgeOfVillages.Sim.Tests
                 + r.Winner + (r.Sundown ? " by Sundown" : " hall destroyed") + "; towers lost p0 " + r.Lost0 + " p1 " + r.Lost1
                 + "; hero deaths p0 " + r.Deaths0 + " p1 " + r.Deaths1
                 + "; camps p0 " + r.Camps0 + " p1 " + r.Camps1 + "; thunderbird p0 " + r.Boss0 + " p1 " + r.Boss1
-                + "; outlaw jungle " + r.OutlawJungle + "%\n"
+                + "; outlaw jungle " + r.OutlawJungle + "%"
+                + "; outlaw lane swaps/min " + r.OutlawLaneSwaps * 6000 / System.Math.Max(1, r.Tick * 2) / 10.0
+                + ", mode switches/min " + r.OutlawModeSwitches * 6000 / System.Math.Max(1, r.Tick * 2) / 10.0
+                + "; focus commands " + r.FocusCommands + "\n"
                 + "  towers fell (minute):" + falls + "; hall hp left p0 " + HallHp(m, 0) + " p1 " + HallHp(m, 1) + "\n");
+            r.Bought = new int[heroes]; r.TripTicks = new int[heroes]; r.Trips = new int[heroes]; r.PurseEnd = new int[heroes];
+            var shop = m.State.Shop;
+            foreach (var e in shop.Events)
+                if (e.Kind == ShopEventKind.Finished) { if (e.Player == 0) r.Crafted0++; else r.Crafted1++; }
+            for (int i = 0; i < heroes; i++)
+            {
+                var h = m.State.Heroes[i];
+                var sp = ShopSystem.Of(m.State, h.Owner);
+                r.Bought[i] = h.Items.Count;
+                r.PurseEnd[i] = h.Purse / 1000;
+                if (sp != null) { r.TripTicks[i] = sp.TripTicks[h.Slot]; r.Trips[i] = sp.Trips[h.Slot]; }
+            }
+            var s0 = ShopSystem.Of(m.State, 0); var s1 = ShopSystem.Of(m.State, 1);
+            r.Paid0 = s0 == null ? 0 : s0.Paid / 1000; r.Paid1 = s1 == null ? 0 : s1.Paid / 1000;
+            sb.Append("  shop: crafted p0 " + r.Crafted0 + " p1 " + r.Crafted1 + "; gold paid to town p0 " + r.Paid0 + " p1 " + r.Paid1 + "\n");
             for (int i = 0; i < heroes; i++)
             {
                 var h = m.State.Heroes[i];
@@ -105,7 +134,8 @@ namespace AgeOfVillages.Sim.Tests
                     int pct = r.Modes[i, mode] * 100 / System.Math.Max(1, r.Tick);
                     if (pct > 0) sb.Append(" " + (HeroMode)mode + " " + pct + "%");
                 }
-                sb.Append(" (Group at home " + r.GroupHome[i] * 100 / System.Math.Max(1, r.Tick) + "%)\n");
+                sb.Append(" (Group at home " + r.GroupHome[i] * 100 / System.Math.Max(1, r.Tick) + "%)");
+                sb.Append(" items " + r.Bought[i] + ", shop recalls " + r.Trips[i] + " (" + r.TripTicks[i] * 1000 / System.Math.Max(1, r.Tick) / 10.0 + "% of the match), purse left " + r.PurseEnd[i] + "\n");
             }
             sb.Append("  income/min food wood gold, first 10 min | whole match:");
             for (int p = 0; p < 2; p++)

@@ -172,6 +172,9 @@ namespace AgeOfVillages.View
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new GatherHud(), // gathering round
+                // Hero Shop
+                new ShopPanel(),
+                // end Hero Shop
             };
         }
 

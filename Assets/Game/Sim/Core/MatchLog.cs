@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
-        int highNoon, lastUnitId;
+        int highNoon, lastUnitId, shopEvents;
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
 
@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < countdown.Length; p++) countdown[p] = s.Players[p].WaveCountdown;
             foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
             lastUnitId = s.NextEntityId - 1;
+            shopEvents = s.Shop != null ? s.Shop.Events.Count : 0;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
@@ -151,6 +152,25 @@ namespace AgeOfVillages.Sim
             lastUnitId = s.NextEntityId - 1;
 
             gatherLog.Step(s, d, t, Emit);
+            // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
+            var shopLog = s.Shop != null ? s.Shop.Events : null;
+            for (; shopLog != null && shopEvents < shopLog.Count; shopEvents++)
+            {
+                var e = shopLog[shopEvents];
+                string item = d.shop != null && d.shop.items != null && e.Item >= 0 && e.Item < d.shop.items.Count ? d.shop.items[e.Item].id : "";
+                switch (e.Kind)
+                {
+                    case ShopEventKind.Queued:
+                        Emit(new Line(e.Tick, "craft_queued").N("p", e.Player).S("item", item).N("auto", e.Auto ? 1 : 0)); break;
+                    case ShopEventKind.Finished:
+                        Emit(new Line(e.Tick, "craft_finished").N("p", e.Player).S("item", item)); break;
+                    case ShopEventKind.Bought:
+                        Emit(HeroLine(e.Tick, "item_bought", Teams.At(s, e.Player, e.Hero), d).S("item", item).N("price", e.Gold)); break;
+                    default:
+                        Emit(HeroLine(e.Tick, "went_without", Teams.At(s, e.Player, e.Hero), d).S("item", item)); break;
+                }
+            }
+
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 
@@ -232,6 +252,7 @@ namespace AgeOfVillages.Sim
                 share.Append('}');
                 var o = new Line(-1, null).N("p", h.Owner).N("hero", h.Slot).S("name", d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "")
                     .N("level", h.Level).N("hp", u != null ? u.Hp : 0).N("gold", h.Purse / 1000).N("lane", h.Lane).S("mode", h.Mode.ToString())
+                    .N("items", h.Items.Count)
                     .Raw("modeShare", share.ToString()).N("dealt", dealt - dealtAtSnapshot[i]);
                 dealtAtSnapshot[i] = dealt;
                 if (i > 0) heroes.Append(',');

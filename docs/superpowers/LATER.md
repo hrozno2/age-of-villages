@@ -33,6 +33,12 @@ its place. What it implies for what exists and what is planned (none of it start
 - **The owner named this the core loop** (2026-12-13): read your team's comp, build the town that serves it, watch
   the heroes win or lose because of it, adjust. It is named, not yet built or played: the prototype's job now is
   to prove this loop is fun, so it goes ahead of everything else on the "Next" list after the Hero Shop.
+- **Town focuses** (owner, 2026-12-13): "you can choose to build a defensive town and then turrets and jungle
+  might suffer, or you can choose to build a more aggressive town to focus on towers, or a healer focused town
+  that focuses on keeping champs alive, or a town focused on jungle bonuses to get items quicker to win." A town
+  is a specialisation with a price: Defensive, Aggressive, Healer, Jungle (and more later). Going deep on one
+  must cost the others. Also from the owner: walls, gates and layout pieces, because "the town layout should be
+  really important for the hero and defenses against the enemy team. That could change the end game."
 - **Team comps.** A side's five heroes form a composition with an identity (for example dive, siege, sustain,
   pick-off), drawn or chosen before the match from a roster larger than five. Bonds already hint at this; a comp
   should name what the team is good at, what it lacks, and when in the match it is strongest.

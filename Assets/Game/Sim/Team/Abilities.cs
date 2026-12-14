@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
                 }
                 if (sc.HitCount == 0 && dealt == 0 && !HealedAny(sc, a)) continue;
                 any = true;
-                t.AbilityCooldown = a.cooldownTicks;
+                t.AbilityCooldown = ShopSystem.AbilityCooldown(d, h, a.cooldownTicks);
                 TeamSystem.NoteDealt(s, hu, dealt);
                 for (int k = 0; k < sc.HitCount; k++)
                 {
