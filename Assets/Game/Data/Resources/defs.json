@@ -857,6 +857,8 @@
     "rotateNeedScore": 10,
     "rotateScoreCap": 599,
     "modeDwellTicks": 30,
+    "botGuardHeroes": 2,
+    "botFocusHoldTicks": 60,
     "diveHeroes": 1,
     "diveReach": 3000,
     "diveHpPercent": 60

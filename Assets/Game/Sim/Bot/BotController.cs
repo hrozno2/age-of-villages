@@ -70,6 +70,8 @@ namespace AgeOfVillages.Sim
         int[] noSiteVersion;
         readonly List<Candidate> candidates = new List<Candidate>();
         bool[] slotTaken;
+        // Badlands: per hero slot, the tick of the bot's last focus command for it.
+        int[] focusSetTick;
 
         public BotController(int player, int seed)
         {
@@ -451,14 +453,71 @@ namespace AgeOfVillages.Sim
         {
             if (s.Heroes == null) return;
             Vec2i at;
-            var focus = Defence.EnemyInZone(s, d, player, out at) ? HeroFocus.Guard : HeroFocus.Push;
+            bool intruder = Defence.EnemyInZone(s, d, player, out at);
+            var focus = intruder ? HeroFocus.Guard : HeroFocus.Push;
+            // Badlands (QA I7): only the botGuardHeroes living heroes nearest the intruder guard (ties to the lower
+            // slot), and a hero's focus is not changed again within botFocusHoldTicks of the bot's last change.
+            bool few = s.Map.Layout == MapLayout.Badlands && d.team != null && d.team.botGuardHeroes > 0;
+            if (few && (focusSetTick == null || focusSetTick.Length != s.TeamSize))
+            {
+                focusSetTick = new int[s.TeamSize];
+                for (int i = 0; i < focusSetTick.Length; i++) focusSetTick[i] = int.MinValue / 2;
+            }
+            if (few) FocusNearest(s, d, intruder, at, output);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var hero = Teams.At(s, player, slot);
                 if (hero == null) return;
-                if (focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = focus });
+                if (!few && focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = focus });
                 if (hero.Stance != HeroStance.Steady) output.Add(new SetHeroStance { Player = player, Hero = slot, Stance = HeroStance.Steady });
             }
+        }
+
+        // Badlands (QA I7): only the botGuardHeroes living heroes nearest the intruder guard (ties to the lower slot), a
+        // hero's focus is not changed again within botFocusHoldTicks of the bot's last change, and a hero still held on
+        // Guard counts toward botGuardHeroes, so no more than that many guard at once.
+        void FocusNearest(MatchState s, GameDefs d, bool intruder, Vec2i at, List<Command> output)
+        {
+            int n = s.TeamSize, guarding = 0;
+            var want = new HeroFocus[n];
+            var free = new bool[n];
+            for (int slot = 0; slot < n; slot++)
+            {
+                var hero = Teams.At(s, player, slot);
+                var unit = hero == null ? null : HeroSystem.HeroUnit(s, hero);
+                if (hero == null) continue;
+                // A dead hero on Guard still counts (it comes back on Guard) and goes back to Push like any other.
+                if (hero.Focus == HeroFocus.Guard) guarding++;
+                free[slot] = s.Tick - focusSetTick[slot] >= d.team.botFocusHoldTicks;
+                want[slot] = HeroFocus.Push;
+                if (!intruder || unit == null) continue;
+                long dist = Geo.DistSq(unit.Pos, at);
+                int closer = 0;
+                for (int other = 0; other < n; other++)
+                {
+                    if (other == slot) continue;
+                    var oh = Teams.At(s, player, other);
+                    var ou = oh == null ? null : HeroSystem.HeroUnit(s, oh);
+                    if (ou == null) continue;
+                    long od = Geo.DistSq(ou.Pos, at);
+                    if (od < dist || (od == dist && other < slot)) closer++;
+                }
+                if (closer < d.team.botGuardHeroes) want[slot] = HeroFocus.Guard;
+            }
+            // Releases first, so their places can go to the new nearest in the same think.
+            for (int pass = 0; pass < 2; pass++)
+                for (int slot = 0; slot < n; slot++)
+                {
+                    var hero = Teams.At(s, player, slot);
+                    if (hero == null || !free[slot] || want[slot] == hero.Focus) continue;
+                    bool toGuard = want[slot] == HeroFocus.Guard;
+                    if (toGuard != (pass == 1)) continue;
+                    if (toGuard && guarding >= d.team.botGuardHeroes) continue;
+                    if (hero.Focus == HeroFocus.Guard) guarding--;
+                    if (toGuard) guarding++;
+                    output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = want[slot] });
+                    focusSetTick[slot] = s.Tick;
+                }
         }
 
         // ---- Target ----
