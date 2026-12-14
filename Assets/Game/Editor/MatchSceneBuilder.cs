@@ -108,6 +108,9 @@ namespace AgeOfVillages.EditorTools
             match.AddComponent<BuildingViews>();
             match.AddComponent<UnitViews>();
             match.AddComponent<OverlayView>();
+            match.AddComponent<HeroEffects>();
+            match.AddComponent<Atmosphere>();
+            match.AddComponent<AmbientLife>();
             var placement = match.AddComponent<PlacementController>();
 
             var hud = new GameObject("HUD");

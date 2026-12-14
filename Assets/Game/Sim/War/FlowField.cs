@@ -203,7 +203,9 @@ namespace AgeOfVillages.Sim
             {
                 var building = s.Buildings[b];
                 var def = d.buildings[building.Def];
-                int value = building.Owner == player ? Impassable : enemyCost;
+                // Walls round: the player's own gate keeps its terrain cost; a wall piece costs an enemy its own rate.
+                if (building.Owner == player && Walls.IsGateDef(s, building.Def)) continue;
+                int value = building.Owner == player ? Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
                 for (int y = building.Origin.Y; y < building.Origin.Y + def.height; y++)
                     for (int x = building.Origin.X; x < building.Origin.X + def.width; x++)
                     {

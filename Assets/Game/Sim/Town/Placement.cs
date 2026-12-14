@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -39,6 +39,8 @@ namespace AgeOfVillages.Sim
             for (int y = site.Y; y < site.Y + site.H; y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) return PlacementResult.Occupied;
+            var wallCheck = Walls.CheckPlace(s, d, def, origin);
+            if (wallCheck != PlacementResult.Ok) return wallCheck;
 
             bool needsTerrain = !string.IsNullOrEmpty(b.requiresTerrain);
             Terrain required = Terrain.Dirt;
@@ -53,8 +55,10 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return PlacementResult.CannotAfford;
 
-            if (SealsHall(s, zone, site)) return PlacementResult.BlocksTownHall;
-            if (StrandsBuilder(s, d, player, zone, site)) return PlacementResult.Unreachable;
+            // Walls round: a gate site is open to its own side, so it seals and strands nothing.
+            var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
+            if (SealsHall(s, d, player, zone, blocked)) return PlacementResult.BlocksTownHall;
+            if (StrandsBuilder(s, d, player, zone, site, blocked)) return PlacementResult.Unreachable;
             return PlacementResult.Ok;
         }
 
@@ -68,7 +72,7 @@ namespace AgeOfVillages.Sim
         /// <summary>On the map and not covered by any building.</summary>
         internal static bool Walkable(MatchState s, int x, int y)
         {
-            return s.Map.InBounds(x, y) && s.Occupancy.BuildingAt(new TilePos(x, y)) == 0;
+            return s.Map.InBounds(x, y) && (s.Occupancy.BuildingAt(new TilePos(x, y)) == 0 || Walls.IsGateAt(s, x, y));
         }
 
         /// <summary>Shares an edge with the footprint at origin with the def's size (and is not inside it).</summary>
@@ -78,7 +82,7 @@ namespace AgeOfVillages.Sim
         }
 
         // After the site is filled, no walkable tile beside the hall connects to a tile outside the zone.
-        static bool SealsHall(MatchState s, Zone zone, Rect site)
+        static bool SealsHall(MatchState s, GameDefs d, int player, Zone zone, Rect site)
         {
             var map = s.Map;
             var sources = new List<int>();
@@ -88,14 +92,14 @@ namespace AgeOfVillages.Sim
 
             var reached = Flood(s, site, sources);
             for (int i = 0; i < reached.Length; i++)
-                if (reached[i] && !zone.Contains(i % map.Width, i / map.Width)) return false;
+                if (reached[i] && !zone.Contains(i % map.Width, i / map.Width) && Walls.Far(s, d, player, i % map.Width, i / map.Width)) return false;
             return true;
         }
 
         // After the site is filled, the builder cannot reach a free tile beside the site,
         // or beside any site already in its queue (so a placement can never strand an earlier order),
         // or is shut in a pocket with no way out of the zone (it stays where it finishes, so it would be stuck there).
-        static bool StrandsBuilder(MatchState s, GameDefs d, int player, Zone zone, Rect site)
+        static bool StrandsBuilder(MatchState s, GameDefs d, int player, Zone zone, Rect site, Rect blocked)
         {
             var map = s.Map;
             var builder = s.Builders[player];
@@ -103,16 +107,16 @@ namespace AgeOfVillages.Sim
             var sources = new List<int>();
             if (map.InBounds(bx, by)) sources.Add(by * map.Width + bx);
 
-            var reached = Flood(s, site, sources);
-            if (!Reaches(s, site, reached, site)) return true;
+            var reached = Flood(s, blocked, sources);
+            if (!Reaches(s, blocked, reached, site)) return true;
             bool wayOut = false;
             for (int i = 0; i < reached.Length && !wayOut; i++)
-                wayOut = reached[i] && !zone.Contains(i % map.Width, i / map.Width);
+                wayOut = reached[i] && !zone.Contains(i % map.Width, i / map.Width) && Walls.Far(s, d, player, i % map.Width, i / map.Width);
             if (!wayOut) return true;
             for (int i = 0; i < builder.Queue.Count; i++)
             {
                 var o = builder.Queue[i];
-                if (!Reaches(s, site, reached, new Rect(o.Origin, d.buildings[o.Def]))) return true;
+                if (!Reaches(s, blocked, reached, new Rect(o.Origin, d.buildings[o.Def]))) return true;
             }
             return false;
         }

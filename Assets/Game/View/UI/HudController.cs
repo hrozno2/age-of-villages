@@ -519,6 +519,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.PointTaken: return "That point is already claimed";
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
+                case PlacementResult.UnitInTheWay: return "Someone is standing there";
                 default: return "Can't build that";
             }
         }

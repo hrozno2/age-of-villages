@@ -8,13 +8,14 @@ namespace AgeOfVillages.View
         {
             body.Clear();
             glow.Clear();
+            lit.Clear();
             var s = new Spec();
             var team = Swatches.Team(owner);
             var roof = Swatches.TeamDark(owner);
             switch (id)
             {
                 case "townhall": TownHall(s, team); return Finish(s, id, new Vector2(3, 3), 4.1f, true);
-                case "house": House(roof); return Finish(s, id, new Vector2(2, 2), 2.3f, true);
+                case "house": House(s, roof); return Finish(s, id, new Vector2(2, 2), 2.3f, true);
                 case "farm": Farm(team); return Finish(s, id, new Vector2(2, 2), 0.9f, true);
                 case "windmill": Windmill(s, team); return Finish(s, id, new Vector2(1, 1), 3.7f, true);
                 case "sawmill": Sawmill(s, roof); return Finish(s, id, new Vector2(2, 2), 1.5f, true);
@@ -32,6 +33,8 @@ namespace AgeOfVillages.View
                 case "outertower": LaneTower(s, team, roof, 2.7f); return Finish(s, id, new Vector2(2, 2), 3.6f, true);
                 case "innertower": LaneTower(s, team, roof, 3.2f); return Finish(s, id, new Vector2(2, 2), 4.3f, true);
                 case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
+                case "wall": WallPiece(team); return Finish(s, id, new Vector2(1, 1), 1.2f, true);
+                case "gate": GatePiece(team, roof); return Finish(s, id, new Vector2(1, 1), 1.5f, true);
                 // Gathering round: camps on resource points reuse the old producers' looks; the Depot is a stacked shed.
                 case "homestead": Farm(team); return Finish(s, id, new Vector2(2, 2), 0.9f, true);
                 case "lumbercamp": Sawmill(s, roof); return Finish(s, id, new Vector2(2, 2), 1.5f, true);
@@ -43,11 +46,27 @@ namespace AgeOfVillages.View
                     body.Block(new Vector3(0.25f, 0.1f, 0.6f), new Vector3(0.45f, 0.35f, 0.45f), Swatch.Hay);
                     return Finish(s, id, new Vector2(2, 2), 1.2f, true);
                 default:
-                    // An unknown id still gets something readable rather than nothing.
-                    Foundation(1.6f, 1.6f);
-                    body.Block(new Vector3(0, 0.1f, 0), new Vector3(1.4f, 1f, 1.4f), Swatch.Weathered, roof);
-                    return Finish(s, id, new Vector2(2, 2), 1.2f, true);
+                    // An unknown id (a building added on another branch) still gets a readable frontier building: a
+                    // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
+                    DefaultBuilding(s, team);
+                    return Finish(s, id, new Vector2(2, 2), 1.3f, true);
             }
+        }
+
+        static void DefaultBuilding(Spec s, Swatch team)
+        {
+            Foundation(1.7f, 1.6f);
+            const float b = 0.1f;
+            body.Block(new Vector3(0, b, 0.05f), new Vector3(1.5f, 1.05f, 1.3f), Swatch.Adobe, Swatch.Adobe);
+            // A stepped parapet and the ends of the roof beams poking out of the walls.
+            body.Block(new Vector3(0, b + 1.05f, 0.05f), new Vector3(1.56f, 0.12f, 1.36f), Swatch.Adobe, Swatch.Stone);
+            for (int i = 0; i < 4; i++)
+                body.Beam(new Vector3(-0.54f + i * 0.36f, b + 0.92f, -0.55f), new Vector3(-0.54f + i * 0.36f, b + 0.92f, -0.82f), 0.06f, Swatch.TimberDark);
+            Opening(-0.3f, b, -0.6f, 0.36f, 0.62f, Swatch.TimberDark, Swatch.Timber);
+            Opening(0.38f, b + 0.42f, -0.6f, 0.3f, 0.26f);
+            Awning(new Vector3(-0.3f, b + 0.82f, -0.62f), 0.62f, 0.32f, 0.1f, team, 3);
+            Barrel(new Vector3(0.62f, 0.02f, -0.72f), 0.8f);
+            FlagPole(s, new Vector3(0.55f, b + 1.17f, 0.45f), 0.6f);
         }
 
         // ---------------------------------------------------------------- shared details
@@ -62,6 +81,8 @@ namespace AgeOfVillages.View
         {
             body.Block(new Vector3(x, y - 0.03f, z - 0.01f), new Vector3(w + 0.07f, h + 0.06f, 0.03f), frame);
             body.Block(new Vector3(x, y, z - 0.03f), new Vector3(w, h, 0.03f), pane);
+            // Glass panes get a lamp-lit copy just in front, which lights up at dusk.
+            if (pane == Swatch.Window) lit.Block(new Vector3(x, y + 0.02f, z - 0.055f), new Vector3(w - 0.04f, h - 0.04f, 0.012f), Swatch.Hay);
         }
 
         static void Barrel(Vector3 at, float scale = 1f)
@@ -208,7 +229,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(1.22f, 0, -0.45f), new Vector3(0.22f, 0.2f, 0.55f), Swatch.TimberDark, Swatch.Denim);
         }
 
-        static void House(Swatch roof)
+        static void House(Spec s, Swatch roof)
         {
             Foundation(1.7f, 1.6f);
             body.Block(new Vector3(0, 0.1f, 0.1f), new Vector3(1.45f, 0.95f, 1.25f), Swatch.Timber, Swatch.Timber);
@@ -216,6 +237,7 @@ namespace AgeOfVillages.View
             body.Gable(new Vector3(0, 1.05f, 0.1f), 1.45f, 1.25f, 0.72f, 0.15f, roof, Swatch.Plank, false);
             body.Taper(new Vector3(0.42f, 0.9f, 0.35f), new Vector2(0.28f, 0.28f), new Vector2(0.22f, 0.22f), 1.15f, Swatch.Stone, Swatch.Brick);
             body.Block(new Vector3(0.42f, 2.05f, 0.35f), new Vector3(0.27f, 0.06f, 0.27f), Swatch.Brick);
+            s.Smoke.Add(new Vector3(0.42f, 2.12f, 0.35f));
             Opening(-0.28f, 0.1f, -0.53f, 0.3f, 0.58f, Swatch.TimberDark, Swatch.Paint);
             Opening(0.3f, 0.45f, -0.53f, 0.32f, 0.28f);
             // Little door canopy and a rain barrel.

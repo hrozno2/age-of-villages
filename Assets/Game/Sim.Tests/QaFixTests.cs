@@ -89,5 +89,28 @@ namespace AgeOfVillages.Sim.Tests
             });
             Assert.LessOrEqual(quick, 2, "calm-to-calm mode switches of both Outlaws within 30 ticks of the last, ticks 1400..5200");
         }
+
+        // I7: the bot sent all five heroes to Guard on any intruder and back, about 100 to 200 focus commands a match.
+        [Test]
+        public void TheBotGuardsWithItsNearestHeroesOnly()
+        {
+            var m = NewBadlands(1);
+            BotController a = new BotController(0, 1), b = new BotController(1, 2);
+            var issued = new List<Command>();
+            int mostGuarding = 0;
+            Play(m, a, b, 12000, () =>
+            {
+                for (int p = 0; p < 2; p++)
+                {
+                    int guarding = 0;
+                    foreach (var h in m.State.Heroes) if (h.Owner == p && h.Focus == HeroFocus.Guard) guarding++;
+                    if (guarding > mostGuarding) mostGuarding = guarding;
+                }
+            }, issued);
+            int focus = 0;
+            foreach (var c in issued) if (c is SetHeroFocus) focus++;
+            Assert.LessOrEqual(mostGuarding, 3, "most heroes of one side on Guard at once");
+            Assert.LessOrEqual(focus, 40, "focus commands of both bots in 20 minutes");
+        }
     }
 }

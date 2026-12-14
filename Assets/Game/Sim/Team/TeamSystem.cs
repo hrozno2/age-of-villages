@@ -46,6 +46,9 @@ namespace AgeOfVillages.Sim
         public int rotateNeedScore, rotateScoreCap;
         /// <summary>Badlands: ticks a hero stays in a calm mode (Lane, Rotate, Group, Jungle) before another calm one; 0: off.</summary>
         public int modeDwellTicks;
+        /// <summary>Badlands bot: the nearest this many heroes guard an intruder (0: all, as before); a hero's focus then
+        /// stays botFocusHoldTicks before the bot changes it again.</summary>
+        public int botGuardHeroes, botFocusHoldTicks;
         /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
         public int diveHeroes, diveReach, diveHpPercent;
     }

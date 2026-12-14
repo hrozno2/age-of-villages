@@ -4,8 +4,10 @@ using UnityEngine.InputSystem;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Angled top-down RTS camera: WASD / arrow keys and screen-edge pan, scroll-wheel zoom between MinHeight and
-    /// MaxHeight, clamped to the map, starting over the human's town hall. Input comes through Input System actions.
+    /// Angled top-down RTS camera: WASD / arrow keys and screen-edge pan that eases in and out, scroll-wheel zoom
+    /// between MinHeight and MaxHeight with easing, clamped to the map, starting over the human's town hall. F toggles
+    /// watch mode, which follows the hero selected in the hero panel until the player pans. Input comes through Input
+    /// System actions.
     /// </summary>
     public sealed class RtsCamera : MonoBehaviour
     {
@@ -20,8 +22,18 @@ namespace AgeOfVillages.View
         [Tooltip("The point on the ground the camera looks at.")]
         public Vector3 Focus = new Vector3(14f, 0f, 14f);
 
+        [Tooltip("How quickly panning speeds up and slows down (higher is snappier).")]
+        public float PanEase = 9f;
+        [Tooltip("How quickly watch mode catches up with the hero it follows.")]
+        public float FollowEase = 3.5f;
+
+        /// <summary>True while the camera follows the selected hero (F toggles; panning ends it).</summary>
+        public bool Watching { get; private set; }
+
         MatchRunner runner;
-        InputAction pan, zoom, point;
+        HeroPanel heroPanel;
+        InputAction pan, zoom, point, watch;
+        Vector2 panVelocity;
         float targetHeight;
         Vector2 firstPointer;
         bool pointerSeen, pointerRead;
@@ -36,24 +48,25 @@ namespace AgeOfVillages.View
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");
             point = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
+            watch = new InputAction("Watch", InputActionType.Button, "<Keyboard>/f");
         }
 
         void OnEnable()
         {
-            pan.Enable(); zoom.Enable(); point.Enable();
+            pan.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
             if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
             if (runner != null) runner.MatchStarted += FocusOnHome;
         }
 
         void OnDisable()
         {
-            pan.Disable(); zoom.Disable(); point.Disable();
+            pan.Disable(); zoom.Disable(); point.Disable(); watch.Disable();
             if (runner != null) runner.MatchStarted -= FocusOnHome;
         }
 
         void OnDestroy()
         {
-            pan.Dispose(); zoom.Dispose(); point.Dispose();
+            pan.Dispose(); zoom.Dispose(); point.Dispose(); watch.Dispose();
         }
 
         void Start()
@@ -78,8 +91,12 @@ namespace AgeOfVillages.View
         {
             Focus = new Vector3(ground.x, 0f, ground.z);
             Height = targetHeight = Mathf.Clamp(height, MinHeight, MaxHeight);
+            panVelocity = Vector2.zero;
             Apply();
         }
+
+        /// <summary>Starts or stops following the hero selected in the hero panel.</summary>
+        public void SetWatching(bool on) { Watching = on; }
 
         void LateUpdate()
         {
@@ -98,14 +115,35 @@ namespace AgeOfVillages.View
                 }
             }
             if (move.sqrMagnitude > 1f) move.Normalize();
+            if (watch.WasPressedThisFrame()) Watching = !Watching;
+            if (move.sqrMagnitude > 0.01f) Watching = false;
             float speed = PanSpeed * (Height / 24f);
-            Focus += new Vector3(move.x, 0f, move.y) * (speed * dt);
+            // Eased: the view gathers speed and glides to a stop instead of starting and stopping dead.
+            panVelocity = Vector2.Lerp(panVelocity, move * speed, 1f - Mathf.Exp(-dt * PanEase));
+            if (move.sqrMagnitude < 0.01f && panVelocity.sqrMagnitude < 0.0004f) panVelocity = Vector2.zero;
+            Focus += new Vector3(panVelocity.x, 0f, panVelocity.y) * dt;
+            if (Watching && TryWatched(out var hero))
+                Focus = Vector3.Lerp(Focus, hero, 1f - Mathf.Exp(-dt * FollowEase));
 
             float scroll = zoom.ReadValue<float>();
             if (Mathf.Abs(scroll) > 0.01f) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
             targetHeight = Mathf.Clamp(targetHeight, MinHeight, MaxHeight);
             Height = Mathf.Lerp(Height, targetHeight, 1f - Mathf.Exp(-dt * 10f));
             Apply();
+        }
+
+        // The selected hero's position, while it lives.
+        bool TryWatched(out Vector3 at)
+        {
+            at = Focus;
+            if (runner == null || runner.Match == null) return false;
+            if (heroPanel == null) heroPanel = FindAnyObjectByType<HeroPanel>();
+            var s = runner.Match.State;
+            int slot = heroPanel != null ? heroPanel.Slot : 0;
+            var hero = AgeOfVillages.Sim.HeroSystem.HeroUnit(s, AgeOfVillages.Sim.Teams.At(s, runner.HumanPlayer, slot));
+            if (hero == null) return false;
+            at = WorldSpace.FromMilli(hero.Pos);
+            return true;
         }
 
         void Apply()

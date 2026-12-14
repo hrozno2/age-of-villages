@@ -465,6 +465,7 @@ namespace AgeOfVillages.View
                 var def = d.buildings[b.Def];
                 if (def.laneTier > 0) continue; // a tower glyph of its own
                 var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
+                if (Sim.Walls.IsPieceDef(s, b.Def)) colour = Color.Lerp(colour, Palette.Stone, 0.5f); // walls round: stone-tinted line
                 if (!b.Complete) colour = Color.Lerp(colour, Color.white, 0.45f);
                 p.fillColor = colour;
                 var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
