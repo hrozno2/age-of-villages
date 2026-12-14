@@ -1183,6 +1183,7 @@
     "raidReach": 10000,
     "botFreeWorkers": 2,
     "botDepotTiles": 20,
-    "botSafeTiles": 10
+    "botSafeTiles": 10,
+    "botSaveTierTicks": [0, 3000, 8400]
   }
 }

@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Bot: it puts a Depot by a camp whose nearest drop-off is further than this many tiles.</summary>
         public int botDepotTiles;
         public int botSafeTiles;  // the bot builds no camp or Depot with an enemy within this many tiles of the point
+        /// <summary>Bot: from tick [t - 1] on it saves for hall tier t (the build order, research and levels keep its price in stock); 0 or missing: never.</summary>
+        public List<int> botSaveTierTicks;
     }
 
     [Serializable]

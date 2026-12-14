@@ -40,9 +40,7 @@ namespace AgeOfVillages.Sim
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
-            var first = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted ? Resource.Food
-                : EconomySystem.OutputPerMinute(s, d, player, "Wood") <= EconomySystem.OutputPerMinute(s, d, player, "Gold") ? Resource.Wood
-                : Resource.Gold;
+            var first = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted ? Resource.Food : Needed(s, d, player);
             for (int k = 0; k < 3; k++)
             {
                 var kind = (Resource)(((int)first - 1 + k) % 3 + 1);
@@ -51,6 +49,37 @@ namespace AgeOfVillages.Sim
                 if (Claim(s, d, player, def, kind, output)) return true;
             }
             return false;
+        }
+
+        // Wood or gold, whichever the bot would take longer to stock for the next hall tier (price plus the tech
+        // reserve) at its current income; with no tier left, whichever comes in slower (wood on a tie).
+        static Resource Needed(MatchState s, GameDefs d, int player)
+        {
+            var p = s.Players[player];
+            long woodRate = EconomySystem.OutputPerMinute(s, d, player, "Wood"), goldRate = EconomySystem.OutputPerMinute(s, d, player, "Gold");
+            int tier = TownTech.HallTier(s, player);
+            if (tier >= TownTech.MaxTier(d)) return woodRate <= goldRate ? Resource.Wood : Resource.Gold;
+            var price = TownTech.TierPrice(d, tier + 1);
+            long woodShort = (price.Wood + BotController.TechReserveWood) * 1000L - p.Wood;
+            long goldShort = (price.Gold + BotController.TechReserveGold) * 1000L - p.Gold;
+            // Minutes to go, compared as woodShort / woodRate against goldShort / goldRate without dividing.
+            if (woodShort <= 0 && goldShort <= 0) return woodRate <= goldRate ? Resource.Wood : Resource.Gold;
+            if (woodShort <= 0) return Resource.Gold;
+            if (goldShort <= 0) return Resource.Wood;
+            return woodShort * System.Math.Max(1, goldRate) >= goldShort * System.Math.Max(1, woodRate) ? Resource.Wood : Resource.Gold;
+        }
+
+        /// <summary>
+        /// What the bot keeps in stock for its next hall tier, in whole units: that tier's price from
+        /// gather.botSaveTierTicks on (on a map with resource points only), else nothing.
+        /// </summary>
+        public static TechPrice Saving(MatchState s, GameDefs d, int player)
+        {
+            if (!Gathering.Active(s, d) || d.gather.botSaveTierTicks == null) return new TechPrice();
+            int next = TownTech.HallTier(s, player) + 1;
+            var from = d.gather.botSaveTierTicks;
+            if (next > TownTech.MaxTier(d) || next - 1 >= from.Count || from[next - 1] <= 0 || s.Tick < from[next - 1]) return new TechPrice();
+            return TownTech.TierPrice(d, next);
         }
 
         static bool Affords(PlayerState p, BuildingDef b)

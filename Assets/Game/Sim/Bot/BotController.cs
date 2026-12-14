@@ -117,7 +117,8 @@ namespace AgeOfVillages.Sim
 
             var b = d.buildings[def];
             var p = s.Players[player];
-            if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return; // wait for it
+            var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
+            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -379,6 +380,8 @@ namespace AgeOfVillages.Sim
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
+            var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
+            if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
 
             var smithy = FirstComplete(s, d, Fusion.SmithyId);
             if (smithy != null)
