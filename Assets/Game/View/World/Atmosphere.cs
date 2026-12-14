@@ -14,13 +14,13 @@ namespace AgeOfVillages.View
     public sealed class Atmosphere : MonoBehaviour
     {
         static readonly Color NoonSun = new Color(1f, 0.78f, 0.5f);
-        static readonly Color DuskSun = new Color(1f, 0.46f, 0.3f);
+        static readonly Color DuskSun = new Color(1f, 0.6f, 0.4f);
         static readonly Color NoonHaze = new Color(0.9f, 0.72f, 0.5f);
-        static readonly Color DuskHaze = new Color(0.78f, 0.47f, 0.36f);
-        static readonly Color DuskSky = new Color(0.5f, 0.45f, 0.6f);
-        static readonly Color DuskEquator = new Color(0.7f, 0.46f, 0.38f);
+        static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
+        static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
+        static readonly Color DuskEquator = new Color(0.72f, 0.55f, 0.46f);
         static readonly Color NoonFilter = new Color(1f, 0.93f, 0.83f);
-        static readonly Color DuskFilter = new Color(1f, 0.8f, 0.7f);
+        static readonly Color DuskFilter = new Color(1f, 0.88f, 0.8f);
 
         MatchRunner runner;
         Light sun;
@@ -100,10 +100,10 @@ namespace AgeOfVillages.View
             if (sun != null)
             {
                 sun.color = Color.Lerp(Color.Lerp(baseSun, NoonSun, noon), DuskSun, dusk);
-                sun.intensity = Mathf.Lerp(Mathf.Lerp(baseIntensity, baseIntensity * 1.12f, noon), baseIntensity * 0.72f, dusk);
+                sun.intensity = Mathf.Lerp(Mathf.Lerp(baseIntensity, baseIntensity * 1.12f, noon), baseIntensity * 0.85f, dusk);
                 // Higher at noon, low in the west at Sundown, so shadows shorten then stretch.
                 var e = baseRotation.eulerAngles;
-                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, 52f, noon), 15f, dusk);
+                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, 52f, noon), 22f, dusk);
                 sun.transform.rotation = Quaternion.Euler(pitch, Mathf.Lerp(e.y, e.y + 18f, dusk), e.z);
             }
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(baseHaze, NoonHaze, noon * 0.6f), DuskHaze, dusk);
@@ -115,7 +115,7 @@ namespace AgeOfVillages.View
             float w = Mathf.Max(0.001f, volume.weight);
             grade.colorFilter.value = Color.Lerp(Color.white, Color.Lerp(NoonFilter, DuskFilter, dusk), Mathf.Max(noon, dusk) / w);
             grade.postExposure.value = Mathf.Lerp(0.42f, 0.2f, dusk);
-            balance.temperature.value = Mathf.Lerp(12f, 22f, dusk);
+            balance.temperature.value = Mathf.Lerp(10f, 16f, dusk);
             WindowGlow.Level = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk));
         }
     }

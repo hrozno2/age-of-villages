@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
         public static readonly Color ArroyoBank = Hex(0xA4583A);
         public static readonly Color Water = Hex(0x5E8C98);
         /// <summary>A town's packed caliche ground inside its build zone.</summary>
-        public static readonly Color TownGround = Hex(0xCBB08C);
+        public static readonly Color TownGround = Hex(0xB9A88E);
         /// <summary>A monster camp's trampled earth and the bones scattered on it.</summary>
         public static readonly Color CampGround = Hex(0x6F5A43);
         public static readonly Color Bone = Hex(0xE9DFC6);

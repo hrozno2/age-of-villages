@@ -6,8 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What heroes do, made visible: a distinct effect per ability kind when one is cast, a gold pillar on a level-up,
-    /// a pale one on a respawn, floating numbers for the damage and healing heroes take, a glowing team ring under
-    /// every hero, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
+    /// a pale one on a respawn, floating numbers for the damage and healing heroes take, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
     /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
     /// </summary>
     public sealed class HeroEffects : MonoBehaviour
@@ -312,31 +311,30 @@ namespace AgeOfVillages.View
             marks.Begin();
             text.Begin();
 
-            // A glowing team ring under every living hero; an electric aura on heroes under the Thunderbird's buff.
+            // An electric aura on heroes under the Thunderbird's buff.
             if (s.Heroes != null && units != null)
                 for (int i = 0; i < s.Heroes.Length; i++)
                 {
                     var hu = HeroSystem.HeroUnit(s, s.Heroes[i]);
                     if (hu == null || !units.TryGet(hu.Id, out var v) || v.Dying) continue;
                     var at = v.transform.position;
-                    var team = Palette.Team(hu.Owner);
-                    team.a = 0.9f;
-                    Ring(glow, at, 0.78f, 0.09f, team, 24);
+                    // The team itself shows in the shaped marker under every unit; this is only the Thunderbird's buff.
                     int owner = hu.Owner;
                     bool buffed = s.Lane != null && s.Lane.BuffTicks != null && owner >= 0 && owner < s.Lane.BuffTicks.Length && s.Lane.BuffTicks[owner] > 0;
                     if (!buffed) continue;
                     float pulse = 0.5f + 0.5f * Mathf.Sin(now * 5f + i);
                     var e = Palette.Electric;
                     e.a = 0.5f + 0.4f * pulse;
-                    Ring(glow, at, 1.0f + pulse * 0.15f, 0.07f, e, 24);
-                    Ring(glow, at, 1.25f + pulse * 0.2f, 0.04f, e, 24);
+                    // Dimmed before the additive glow material brightens it, so it stays blue instead of blooming white.
+                    e = new Color(e.r * 0.35f, e.g * 0.35f, e.b * 0.35f, e.a * 0.6f);
+                    Ring(glow, at, 0.85f + pulse * 0.1f, 0.04f, e, 24);
                     // Crackles climbing the hero.
                     for (int k = 0; k < 3; k++)
                     {
                         float a = now * 2.4f + k * 2.1f + i;
                         float rise = Mathf.Repeat(now * 0.8f + k * 0.33f, 1f);
                         var p = at + new Vector3(Mathf.Cos(a) * 0.55f, 0.3f + rise * (v.Parts.Height + 0.3f), Mathf.Sin(a) * 0.55f);
-                        var col = (Color32)new Color(e.r, e.g, e.b, 1f - rise);
+                        var col = (Color32)new Color(Palette.Electric.r, Palette.Electric.g, Palette.Electric.b, 1f - rise);
                         marks.Billboard(p, right * 0.12f, up * 0.12f, col);
                     }
                 }

@@ -64,6 +64,8 @@ namespace AgeOfVillages.View
         {
             dyingSince = Time.time;
             if (Bars != null) Bars.gameObject.SetActive(false);
+            var marker = transform.Find("Marker");
+            if (marker != null) marker.gameObject.SetActive(false);
         }
 
         /// <summary>Per frame: interpolate, turn, bob. alpha is the runner's TickAlpha.</summary>

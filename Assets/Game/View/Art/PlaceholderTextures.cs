@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
                 {
                     float edge = ZoneEdgeDistance(map, marks, fx, fy, owner);
                     float band = 1f - Mathf.SmoothStep(0.12f, 0.34f, edge);
-                    if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.35f), band * 0.75f);
+                    if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.45f), band * 0.4f);
                 }
             }
 
@@ -195,9 +195,9 @@ namespace AgeOfVillages.View
                 {
                     float grain = 0.95f + Noise.Hash(px, py, 606) * 0.08f;
                     var tc = Palette.Trail * grain;
-                    float rutOff = 0.62f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
-                    float rut = 1f - Mathf.SmoothStep(0.04f, 0.13f, Mathf.Abs(d - rutOff));
-                    tc = Color.Lerp(tc, Palette.TrailRut, rut * 0.75f);
+                    float rutOff = 0.7f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
+                    float rut = 1f - Mathf.SmoothStep(0.1f, 0.26f, Mathf.Abs(d - rutOff));
+                    tc = Color.Lerp(tc, Palette.TrailRut, rut * 0.9f);
                     float hoof = 1f - Mathf.SmoothStep(0.12f, 0.3f, d);
                     tc = Color.Lerp(tc, Palette.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
                     c = Color.Lerp(c, tc, trail * 0.92f);
@@ -285,7 +285,7 @@ namespace AgeOfVillages.View
             {
                 // Inside a town zone open ground is the town's packed caliche.
                 if ((t == Terrain.Grass || t == Terrain.Dirt) && marks.ZoneOwner != null && ZoneAt(map, marks, sx, sy) >= 0)
-                    return TownColor(fx, fy, px, py);
+                    return Color.Lerp(TerrainColor(t, fx, fy, px, py), TownColor(fx, fy, px, py), 0.55f);
                 return TerrainColor(t, fx, fy, px, py);
             }
             // Outside the map: grass thins into desert over a few tiles.
