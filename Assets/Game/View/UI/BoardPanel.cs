@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The formation board, docked right and toggled with Tab: the rows x cols slot grid (Front, Middle, Back), the tray
+    /// The formation board, under the army header (HUD v2) and toggled with B: the rows x cols slot grid (Front, Middle, Back), the tray
     /// of recruits (one stack per unit type the town trains, placed / owned), the trait list with each trait's count,
     /// thresholds and active bonus, and what the next wave costs.
     ///
@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
             var header = Row("board__header");
             var title = new Label("FORMATION") { pickingMode = PickingMode.Ignore };
             title.AddToClassList("board__title");
-            var key = new Label("Tab") { pickingMode = PickingMode.Ignore };
+            var key = new Label("B") { pickingMode = PickingMode.Ignore };
             key.AddToClassList("key-badge");
             header.Add(title); header.Add(key);
             panel.Add(header);
@@ -610,7 +610,13 @@ namespace AgeOfVillages.View
             var keyboard = Keyboard.current;
             bool blocked = placement != null && placement.InputBlocked;
             if (keyboard == null || blocked) return;
-            if (keyboard.tabKey.wasPressedThisFrame) Toggle();
+            // HUD v2: B (Tab is the scoreboard now). Opening the board closes the Hero Shop.
+            if (keyboard.bKey.wasPressedThisFrame)
+            {
+                Toggle();
+                var shop = runner.Match != null ? ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) : null;
+                if (Open && shop != null && placement != null && placement.SelectedBuildingId == shop.Id) placement.Select(0);
+            }
             if (keyboard.escapeKey.wasPressedThisFrame && (placement == null || placement.EscapeUsedFrame != Time.frameCount))
             {
                 if (HeldUnit >= 0) { CancelPick(); EscapeUsedFrame = Time.frameCount; }
