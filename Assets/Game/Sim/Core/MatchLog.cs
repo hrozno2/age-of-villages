@@ -106,6 +106,8 @@ namespace AgeOfVillages.Sim
                     Emit(new Line(t, "destroyed").N("p", b.Owner).S("def", def.id).N("id", id));
             }
 
+            WallEvents(s, d, t);
+
             // Heroes.
             for (int i = 0; i < s.Heroes.Length; i++)
             {
@@ -208,6 +210,20 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).
+        readonly bool[] ringClosed = new bool[2];
+
+        void WallEvents(MatchState s, GameDefs d, int t)
+        {
+            if (!Walls.Active(s)) return;
+            for (int p = 0; p < ringClosed.Length && p < s.Players.Length; p++)
+            {
+                bool now = Walls.Enclosed(s, d, p);
+                if (now != ringClosed[p]) Emit(new Line(t, now ? "sealed" : "breach").N("p", p));
+                ringClosed[p] = now;
+            }
         }
 
         static Line HeroLine(int t, string kind, HeroState h, GameDefs d)

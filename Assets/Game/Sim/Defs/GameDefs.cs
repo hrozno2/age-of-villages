@@ -25,6 +25,8 @@ namespace AgeOfVillages.Sim
         public ShopRules shop;
         /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
         public TrainRules train;
+        /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
+        public WallRules walls;
     }
 
     [Serializable]

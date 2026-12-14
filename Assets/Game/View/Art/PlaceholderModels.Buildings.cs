@@ -33,6 +33,8 @@ namespace AgeOfVillages.View
                 case "outertower": LaneTower(s, team, roof, 2.7f); return Finish(s, id, new Vector2(2, 2), 3.6f, true);
                 case "innertower": LaneTower(s, team, roof, 3.2f); return Finish(s, id, new Vector2(2, 2), 4.3f, true);
                 case "market": Market(team); return Finish(s, id, new Vector2(2, 2), 2.0f, true);
+                case "wall": WallPiece(team); return Finish(s, id, new Vector2(1, 1), 1.2f, true);
+                case "gate": GatePiece(team, roof); return Finish(s, id, new Vector2(1, 1), 1.5f, true);
                 // Gathering round: camps on resource points reuse the old producers' looks; the Depot is a stacked shed.
                 case "homestead": Farm(team); return Finish(s, id, new Vector2(2, 2), 0.9f, true);
                 case "lumbercamp": Sawmill(s, roof); return Finish(s, id, new Vector2(2, 2), 1.5f, true);
