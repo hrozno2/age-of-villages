@@ -40,5 +40,24 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(File.Exists(SaveSlots.PathOf("qa-replace") + ".tmp"));
             File.Delete(SaveSlots.PathOf("qa-replace"));
         }
+
+        // M5: an order given while a load is in progress was dropped without a word.
+        [UnityTest]
+        public IEnumerator AnOrderDuringALoadSaysItWasDropped()
+        {
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 5);
+            Assert.IsTrue(runner.Save(SaveSlots.Quick, false));
+            runner.Load(SaveSlots.Quick);
+            Assert.IsTrue(runner.IsLoading);
+            string notice = null;
+            runner.Notice += n => notice = n;
+            runner.Enqueue(new SetTarget { Player = 0, TargetId = 0 });
+            Assert.AreEqual(MatchRunner.DroppedWhileLoading, notice);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
+        }
     }
 }

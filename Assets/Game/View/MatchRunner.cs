@@ -103,9 +103,13 @@ namespace AgeOfVillages.View
             MatchStarted?.Invoke();
         }
 
+        /// <summary>The notice when an order is given while a load is in progress (the order is dropped).</summary>
+        public const string DroppedWhileLoading = "Still loading: that order was not given.";
+
         public void Enqueue(Command c)
         {
             if (Session != null && replay == null) Session.Enqueue(c);
+            else if (replay != null) Notice?.Invoke(DroppedWhileLoading);
         }
 
         /// <summary>
