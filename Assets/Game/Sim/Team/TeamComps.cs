@@ -9,6 +9,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>A focus is the town's when it has at least focusMinPoints parts done and leads the next by focusLead.</summary>
         public int focusMinPoints, focusLead;
+        /// <summary>Wood and gold a focus bot keeps in stock after buying its focus's tech.</summary>
+        public int botReserveWood, botReserveGold;
         public List<FocusDef> focuses;
         public List<CompDef> comps;
     }

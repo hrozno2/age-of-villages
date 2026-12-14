@@ -1155,6 +1155,8 @@
   "comps": {
     "focusMinPoints": 3,
     "focusLead": 1,
+    "botReserveWood": 20,
+    "botReserveGold": 60,
     "focuses": [
       {
         "id": "defensive", "name": "Defensive",
@@ -1180,14 +1182,14 @@
         "parts": [
           { "kind": "Tokens", "id": "gunslinger", "count": 6, "text": "6 Gunslingers on the board" },
           { "kind": "Research", "id": "longbarrels", "text": "Long barrels" },
-          { "kind": "Research", "id": "weapons1", "text": "Weapons I" },
-          { "kind": "Research", "id": "weapons2", "text": "Weapons II" }
+          { "kind": "Building", "ids": ["smithy"], "count": 1, "text": "A Smithy" },
+          { "kind": "Building", "ids": ["range"], "count": 2, "text": "2 Shooting ranges" }
         ],
         "bonuses": [
           { "kind": "CreepStructure", "percent": 60, "text": "creeps +60% to structures" },
           { "kind": "HeroStructure", "percent": 40, "text": "heroes +40% to structures" }
         ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "sawmill", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
         "botResearch": ["longbarrels", "weapons1", "weapons2", "weapons3", "coats1"],
         "botUpgrade": "",
         "noFuse": ["gunslinger"]
@@ -1199,13 +1201,13 @@
           { "kind": "Building", "ids": ["saloon"], "count": 1, "text": "A Saloon" },
           { "kind": "Tokens", "id": "deputy", "count": 6, "text": "6 Deputies on the board (unfused)" },
           { "kind": "Research", "id": "tinstars", "text": "Tin stars" },
-          { "kind": "Research", "id": "coats1", "text": "Coats I" }
+          { "kind": "Building", "ids": ["sheriff"], "count": 2, "text": "2 Sheriff's offices" }
         ],
         "bonuses": [
           { "kind": "HeroHp", "percent": 15, "text": "heroes +15% health" },
           { "kind": "AbilityPower", "percent": 30, "text": "heals and stuns +30%" }
         ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "saloon", "sheriff", "smithy", "house", "windmill", "farm", "range", "house", "watchtower", "farm", "house", "generator", "watchtower", "market"],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "saloon", "sheriff", "sawmill", "smithy", "house", "windmill", "farm", "range", "house", "watchtower", "farm", "house", "generator", "watchtower", "market"],
         "botResearch": ["tinstars", "coats1", "coats2", "weapons1", "coats3"],
         "botUpgrade": "",
         "noFuse": ["deputy"]

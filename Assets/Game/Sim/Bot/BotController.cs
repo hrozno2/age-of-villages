@@ -452,7 +452,7 @@ namespace AgeOfVillages.Sim
                     if (research < 0) continue;
                     var at = FirstComplete(s, d, d.tech.research[research].building);
                     if (at == null || TownTech.CheckResearch(s, d, player, at.Id, research) != TechResult.Ok) continue;
-                    if (!KeepsReserve(p, TownTech.ResearchPrice(d, research))) continue;
+                    if (!FocusReserve(d, p, TownTech.ResearchPrice(d, research))) continue;
                     output.Add(new StartResearch { Player = player, BuildingId = at.Id, Research = research });
                     return true;
                 }
@@ -462,7 +462,7 @@ namespace AgeOfVillages.Sim
                 {
                     var b = s.Buildings[i];
                     if (b.Owner != player || TownTech.CheckUpgrade(s, d, player, b.Id, into) != TechResult.Ok) continue;
-                    if (!KeepsReserve(p, TownTech.UpgradePrice(d, into))) continue;
+                    if (!FocusReserve(d, p, TownTech.UpgradePrice(d, into))) continue;
                     output.Add(new UpgradeTower { Player = player, BuildingId = b.Id, Into = into });
                     return true;
                 }
@@ -472,11 +472,17 @@ namespace AgeOfVillages.Sim
                     var b = s.Buildings[i];
                     if (b.Owner != player || !b.Complete || d.buildings[b.Def].id != focus.botLevel) continue;
                     if (TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
-                    if (!KeepsReserve(p, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1))) continue;
+                    if (!FocusReserve(d, p, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1))) continue;
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     return true;
                 }
             return false;
+        }
+
+        // A focus bot's purchases keep the smaller reserve from comps.botReserveWood/Gold.
+        static bool FocusReserve(GameDefs d, PlayerState p, TechPrice price)
+        {
+            return p.Wood >= (price.Wood + d.comps.botReserveWood) * 1000L && p.Gold >= (price.Gold + d.comps.botReserveGold) * 1000L;
         }
 
         // Whether paying this price leaves the reserve in stock (the price is in whole units, the stock in milli-units).

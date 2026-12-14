@@ -140,7 +140,10 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(TeamComps.FocusOf(m.State, d, 0));
             Assert.AreEqual(0, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure));
 
-            foreach (var r in new[] { "longbarrels", "weapons1", "weapons2" }) SetResearch(m, 0, r, true);
+            SetResearch(m, 0, "longbarrels", true);
+            TestWorld.CompleteBuilding(m, 0, "smithy", 26, 16);
+            TestWorld.CompleteBuilding(m, 0, "range", 14, 16);
+            TestWorld.CompleteBuilding(m, 0, "range", 20, 16);
             TestWorld.Run(m, 1);
             Assert.AreEqual("siege", TeamComps.FocusOf(m.State, d, 0).id);
             int gunslinger = DefIndex.Unit(d, "gunslinger"), deputy = DefIndex.Unit(d, "deputy");
@@ -174,11 +177,12 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(d.heroes[Teams.At(m.State, 0, 0).Def].unit.hp, plain, "base health without a focus");
             TestWorld.CompleteBuilding(m, 0, "saloon", 10, 10);
             SetResearch(m, 0, "tinstars", true);
-            SetResearch(m, 0, "coats1", true);
+            TestWorld.CompleteBuilding(m, 0, "sheriff", 14, 16);
+            var second = TestWorld.CompleteBuilding(m, 0, "sheriff", 20, 16);
             TestWorld.Run(m, 1);
             Assert.AreEqual("sustain", TeamComps.FocusOf(m.State, d, 0).id);
             Assert.AreEqual(plain * (100 + 15 * 150 / 100) / 100, u.MaxHp);
-            SetResearch(m, 0, "coats1", false);
+            m.State.Buildings.Remove(second);
             TestWorld.Run(m, 1);
             Assert.AreEqual(plain, u.MaxHp, "back to base when the focus is lost");
         }
