@@ -162,7 +162,7 @@ namespace AgeOfVillages.View
                 if (!units.TryGet(u.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.25f);
                 bool boss = Camps.IsBossUnit(s, d, u);
-                Bar(top, boss ? 1.2f : 0.32f, boss ? 0.1f : 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up);
+                Bar(top, boss ? 1.2f : 0.32f, boss ? 0.1f : 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up, boss ? u.MaxHp : 0);
             }
 
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -174,7 +174,7 @@ namespace AgeOfVillages.View
                 if (b.Hp >= full || b.Hp <= 0) continue;
                 if (!buildings.TryGet(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
-                Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up);
+                Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up, full);
             }
 
             if (SelectedBuildingId != 0)
@@ -193,13 +193,18 @@ namespace AgeOfVillages.View
             overlay.End();
         }
 
-        void Bar(Vector3 at, float halfWidth, float halfHeight, float fill, int owner, Vector3 right, Vector3 up)
+        void Bar(Vector3 at, float halfWidth, float halfHeight, float fill, int owner, Vector3 right, Vector3 up, int maxHp = 0)
         {
             fill = Mathf.Clamp01(fill);
             var toCam = (cam.transform.position - at).normalized * 0.02f;
             overlay.Billboard(at, right * (halfWidth + 0.03f), up * (halfHeight + 0.03f), WithAlpha(Palette.BarBack, 0.85f));
             var left = at - right * halfWidth;
             overlay.Billboard(left + right * (halfWidth * fill) + toCam, right * (halfWidth * fill), up * halfHeight, Palette.Team(owner));
+            // HUD v2 segmented bars: a dark tick every 1000 hp on structures and the Thunderbird.
+            if (maxHp <= 1000) return;
+            var tick = WithAlpha(Palette.BarBack, 0.9f);
+            for (int hp = 1000; hp < maxHp && hp < 40000; hp += 1000)
+                overlay.Billboard(left + right * (2f * halfWidth * hp / maxHp) + toCam * 2f, right * 0.012f, up * halfHeight, tick);
         }
 
         void Arc(Vector3 center, float radius, float fraction, float width, Color color)

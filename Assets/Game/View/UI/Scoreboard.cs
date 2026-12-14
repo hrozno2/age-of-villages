@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The scoreboard shown while Tab is held (Hud.uxml "scoreboard", over the world box only): per side a header
+    /// with kills and towers standing, then one row per hero with portrait, name and role, lane, level, deaths,
+    /// purse, the six item slots and the respawn count. Assists and creep score wait until the Sim counts them.
+    /// Rows are made once per match and refreshed only while the board is open.
+    /// </summary>
+    public sealed class Scoreboard : IHudPart
+    {
+        const int ItemSlots = 6;
+
+        sealed class Row
+        {
+            public int Hero;
+            public HeroPortrait Portrait;
+            public Label Lane, Level, Deaths, Gold, Respawn;
+            public VisualElement[] Slots;
+            public int[] SlotItem;
+        }
+
+        MatchRunner runner;
+        VisualElement board, hud;
+        Match boundTo;
+        readonly List<Row> rows = new List<Row>();
+        readonly Label[] sideLines = new Label[2];
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.runner = runner;
+            hud = root.Q("hud") ?? root;
+            board = root.Q("scoreboard");
+            board.Clear();
+            rows.Clear();
+            boundTo = null;
+        }
+
+        void Make(Match m)
+        {
+            board.Clear();
+            rows.Clear();
+            boundTo = m;
+            var s = m.State;
+            var d = m.Defs;
+            int me = runner.HumanPlayer;
+            var title = HudArt.Box("scoreboard__title", board);
+            HudArt.Text("SCOREBOARD", "scoreboard__heading", title);
+            HudArt.Text("hold Tab", "scoreboard__hint", title);
+            for (int k = 0; k < 2; k++)
+            {
+                int side = k == 0 ? me : 1 - me;
+                var head = HudArt.Box("scoreboard__side " + (side == me ? "scoreboard__side--ally" : "scoreboard__side--enemy"), board);
+                head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
+                sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
+                var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
+                foreach (var c in new[] { "HERO|sb-hero", "LANE|sb-lane", "LV|sb-num", "DEATHS|sb-num", "GOLD|sb-gold", "ITEMS|sb-items", "RESPAWN|sb-num" })
+                {
+                    var parts = c.Split('|');
+                    HudArt.Text(parts[0], "caption " + parts[1], cols);
+                }
+                for (int i = 0; i < s.Heroes.Length; i++)
+                {
+                    var h = s.Heroes[i];
+                    if (h.Owner != side) continue;
+                    var r = new Row { Hero = i, Slots = new VisualElement[ItemSlots], SlotItem = new int[ItemSlots] };
+                    var line = HudArt.Box("scoreboard__row", board, "scoreboard-row-" + i);
+                    var who = HudArt.Box("sb-hero sb-who", line);
+                    r.Portrait = new HeroPortrait(side == me, "portrait--small");
+                    who.Add(r.Portrait.Root);
+                    var names = HudArt.Box("sb-names", who);
+                    HudArt.Text(MatchEvents.HeroName(d, h.Def), "sb-name", names);
+                    HudArt.Text(h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def].role : "", "sb-role", names);
+                    r.Lane = HudArt.Text("", "sb-lane", line);
+                    r.Level = HudArt.Text("", "sb-num", line);
+                    r.Deaths = HudArt.Text("", "sb-num", line);
+                    r.Gold = HudArt.Text("", "sb-gold", line);
+                    var items = HudArt.Box("sb-items", line);
+                    for (int j = 0; j < ItemSlots; j++) { r.Slots[j] = HudArt.Box("item-slot item-slot--small", items); r.SlotItem[j] = -2; }
+                    r.Respawn = HudArt.Text("", "sb-num sb-respawn", line);
+                    rows.Add(r);
+                }
+            }
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || board == null) return;
+            if (!hud.ClassListContains("hud--scoreboard")) return;
+            if (boundTo != m) Make(m);
+            var s = m.State;
+            var d = m.Defs;
+            var ev = MatchEvents.Current;
+            int me = runner.HumanPlayer;
+            for (int k = 0; k < 2; k++)
+            {
+                int side = k == 0 ? me : 1 - me;
+                int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
+                sideLines[k].text = HudArt.SideName(side, me) + "  ·  " + kills + " kills  ·  " + towers + " towers";
+            }
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                if (r.Hero >= s.Heroes.Length) continue;
+                var h = s.Heroes[r.Hero];
+                bool alive = HeroSystem.HeroUnit(s, h) != null;
+                r.Portrait.Show(d, h, alive);
+                var plan = TeamSystem.Of(s, h);
+                r.Lane.text = HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+                r.Level.text = h.Level.ToString();
+                r.Deaths.text = (ev != null ? ev.Deaths(r.Hero) : 0).ToString();
+                r.Gold.text = (h.Purse / 1000).ToString();
+                r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
+                r.Respawn.EnableInClassList("dead", !alive);
+                ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);
+            }
+        }
+    }
+
+    /// <summary>Fills a row of item slots with a hero's items (icon by family, frame by tier).</summary>
+    public static class ItemSlotsView
+    {
+        public static void Show(GameDefs d, HeroState h, VisualElement[] slots, int[] shown)
+        {
+            for (int j = 0; j < slots.Length; j++)
+            {
+                int item = h.Items != null && j < h.Items.Count ? h.Items[j] : -1;
+                if (item == shown[j]) continue;
+                shown[j] = item;
+                var slot = slots[j];
+                slot.Clear();
+                slot.RemoveFromClassList("tier-1"); slot.RemoveFromClassList("tier-2"); slot.RemoveFromClassList("tier-3");
+                if (item < 0 || d.shop == null || item >= d.shop.items.Count) continue;
+                var it = d.shop.items[item];
+                slot.AddToClassList("tier-" + Mathf.Clamp(it.tier, 1, 3));
+                slot.Add(HudArt.Icon(HudArt.Item(it), "item-slot__icon"));
+                slot.tooltip = it.name;
+            }
+        }
+    }
+}

@@ -7,6 +7,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
+    /// HUD v2: the shop takes the right column under the army header (Hud.uxml "shop-slot"), one scrolling column:
+    /// crafters (− / +), the toggle, the craft queue and shelf, then the catalogue and the serving order. G opens it.
     /// The Hero Shop screen: one panel in the middle of the screen, clear of the hero panel and roster column on the
     /// left and the building card under them. It shows while the human's own shop is selected (click the shop; the
     /// building card keeps its workers row for staffing) and closes with its Close button or Esc (which clears the
@@ -68,6 +70,11 @@ namespace AgeOfVillages.View
             title.AddToClassList("info-card__name");
             head.Add(title);
             var close = SmallButton("shop-close", "Close", () => { if (placement != null) placement.Select(0); });
+            var crafters = new VisualElement();
+            crafters.AddToClassList("shop-panel__hero-buttons");
+            crafters.Add(SmallButton("shop-crafters-down", "−", () => Staff(-1)));
+            crafters.Add(SmallButton("shop-crafters-up", "+", () => Staff(1)));
+            head.Add(crafters);
             head.Add(close);
             panel.Add(head);
             status = new Label { name = "shop-status", pickingMode = PickingMode.Ignore };
@@ -77,11 +84,12 @@ namespace AgeOfVillages.View
             rule.AddToClassList("info-card__rule");
             panel.Add(rule);
 
-            var columns = new VisualElement();
+            var columns = new ScrollView(ScrollViewMode.Vertical);
+            columns.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             columns.AddToClassList("shop-panel__columns");
             panel.Add(columns);
 
-            var left = new ScrollView(ScrollViewMode.Vertical);
+            var left = new VisualElement();
             left.AddToClassList("shop-panel__recipes");
             columns.Add(left);
             left.Add(Caption("RECIPES"));
@@ -91,7 +99,7 @@ namespace AgeOfVillages.View
 
             var right = new VisualElement();
             right.AddToClassList("shop-panel__side");
-            columns.Add(right);
+            columns.Insert(0, right);
             auto = new Button(ToggleAuto) { name = "shop-auto", focusable = false };
             auto.ClearClassList();
             auto.AddToClassList("trade-button");
@@ -118,7 +126,20 @@ namespace AgeOfVillages.View
             int team = runner.Match.State.TeamSize;
             for (int k = 0; k < team; k++) AddHeroRow(k);
 
-            hud.Add(panel);
+            (root.Q("shop-slot") ?? hud).Add(panel);
+        }
+
+        // Crafters up or down by one, as the building card's workers row would.
+        void Staff(int delta)
+        {
+            if (Blocked) return;
+            var b = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer);
+            if (b == null) return;
+            int max = runner.Match.Defs.buildings[b.Def].workers;
+            int count = Mathf.Clamp(b.Assigned + delta, 0, max);
+            if (count == b.Assigned) return;
+            runner.Enqueue(new SetWorkers { Player = runner.HumanPlayer, BuildingId = b.Id, Count = count });
+            shownTick = int.MinValue;
         }
 
         static Label Caption(string text)
@@ -240,7 +261,7 @@ namespace AgeOfVillages.View
             int speed = ShopSystem.SpeedPercent(d, b.Workers);
             status.text = b.Workers > 0
                 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
-                : "No crafters: put workers on the shop (its card, bottom left) to craft";
+                : "No crafters: press + above to put workers on the shop";
             auto.Q<Label>().text = "Craft what the team wants: " + (sp.Auto ? "ON" : "OFF");
             auto.EnableInClassList("current", sp.Auto);
 

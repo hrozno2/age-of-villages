@@ -15,7 +15,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class BuildBar
     {
-        const float ButtonWidth = 214f;
+        const float ButtonWidth = 178f; // HUD v2: five to a tab across the 936 px dock
 
         readonly VisualElement bar, tabRow, buttonRow;
         readonly PlacementController placement;
@@ -48,6 +48,7 @@ namespace AgeOfVillages.View
                 text.AddToClassList("build-tab__name");
                 var key = new Label("F" + (t + 1)) { pickingMode = PickingMode.Ignore };
                 key.AddToClassList("build-tab__key");
+                b.Add(HudArt.Icon(HudArt.Category(categories[t]), "build-tab__icon"));
                 b.Add(text); b.Add(key);
                 tabRow.Add(b);
                 tabs.Add(b);

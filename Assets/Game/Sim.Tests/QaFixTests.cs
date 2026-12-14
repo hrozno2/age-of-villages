@@ -59,5 +59,35 @@ namespace AgeOfVillages.Sim.Tests
             });
             Assert.LessOrEqual(swaps, 6, "lane swaps of both Outlaws in ticks 2600..3200");
         }
+
+        static bool Calm(HeroMode x)
+        {
+            return x == HeroMode.Lane || x == HeroMode.Rotate || x == HeroMode.Group || x == HeroMode.Jungle;
+        }
+
+        // I3: seed 8 with bots 8/9 had the Outlaws switch between Rotate and Jungle within a few ticks, about ten times by tick 5200.
+        [Test]
+        public void TheOutlawDoesNotFlickerBetweenCalmModes()
+        {
+            var m = NewBadlands(8);
+            BotController a = new BotController(0, 8), b = new BotController(1, 9);
+            var last = new HeroMode[2];
+            var since = new int[2];
+            int quick = 0;
+            Play(m, a, b, 1400);
+            for (int p = 0; p < 2; p++) last[p] = Outlaw(m, p).Mode;
+            Play(m, a, b, 5200, () =>
+            {
+                for (int p = 0; p < 2; p++)
+                {
+                    var mode = Outlaw(m, p).Mode;
+                    if (mode == last[p]) continue;
+                    if (Calm(mode) && Calm(last[p]) && m.State.Tick - since[p] < 30) quick++;
+                    last[p] = mode;
+                    since[p] = m.State.Tick;
+                }
+            });
+            Assert.LessOrEqual(quick, 2, "calm-to-calm mode switches of both Outlaws within 30 ticks of the last, ticks 1400..5200");
+        }
     }
 }

@@ -1,0 +1,214 @@
+/* HUD v2 layout (docs/superpowers/mockups/hud-layout-v2-notes.md). Every region's box is here and nowhere else;
+   the chunk sheets (HudMatch, HudTeam, HudMap, HudBuilder) only style what is inside a region.
+   Reference pixels (1600 x 900). 8 px gutter everywhere. Right-hand regions hang from the right edge and the
+   centre regions stretch between the side columns, so a wider screen widens the world box, never overlaps. */
+
+:root {
+    --ally: #E0702E;
+    --ally-light: #F5A266;
+    --ally-dark: #8C3E17;
+    --ally-ink: #A84A12;
+    --enemy: #3D86D6;
+    --enemy-light: #9CC4F0;
+    --enemy-dark: #1F4E86;
+    --enemy-ink: #1F4E86;
+    --neutral: #D9C9A0;
+    --neutral-dark: #8A7A55;
+    --grit: #F0C24A;
+    --paper: #EADBB8;
+    --paper-dark: #CDB98E;
+    --ink: #2E2015;
+    --ink-dim: #6B5440;
+    --noon: #E8A33A;
+    --wood-900: #1C120B;
+    --wood-800: #2A1B10;
+    --wood-700: #3A2718;
+    --star: #F4C64E;
+    /* v1's team red becomes the ally orange (red against green bars and red "bad" text was not colour-blind safe). */
+    --team: #E0702E;
+    --team-dark: #8C3E17;
+}
+
+/* ---------- Regions ---------- */
+
+.region {
+    position: absolute;
+}
+
+/* Top left: comp read-out and roster. */
+.region.team-column {
+    left: 8px;
+    top: 8px;
+    width: 248px;
+    max-height: 508px;
+    overflow: hidden;
+}
+
+/* Left, under the team column. */
+.region.event-feed {
+    left: 8px;
+    top: 524px;
+    width: 248px;
+    height: 144px;
+    overflow: hidden;
+}
+
+/* Bottom left: the minimap, 216 square with a 200 map inside. */
+.region.minimap {
+    left: 8px;
+    top: auto;
+    bottom: 8px;
+    width: 216px;
+    height: 216px;
+    padding: 6px;
+}
+
+.region.minimap .minimap__map {
+    width: 200px;
+    height: 200px;
+}
+
+/* Beside the minimap: the call buttons. */
+.region.team-calls {
+    left: 228px;
+    bottom: 8px;
+    width: 28px;
+    height: 216px;
+}
+
+/* Top centre. */
+.region.score-header {
+    left: 50%;
+    margin-left: -320px;
+    top: 8px;
+    width: 640px;
+    height: 68px;
+}
+
+/* Under it, between the side columns. */
+.region.announce {
+    left: 264px;
+    right: 400px;
+    top: 84px;
+    height: 64px;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Top right: army header, then the board. */
+.region.army-column {
+    right: 8px;
+    top: 8px;
+    width: 384px;
+    max-height: 456px;
+}
+
+.army-header {
+    max-height: 142px;
+    overflow: hidden;
+}
+
+.board-mount {
+    margin-top: 8px;
+    max-height: 330px;
+}
+
+/* Bottom right: the selection, anchored to the bottom edge, never above y 472. */
+.region.selection-slot {
+    right: 8px;
+    bottom: 8px;
+    width: 384px;
+    max-height: 420px;
+    justify-content: flex-end;
+}
+
+/* The right column below the army header: the Hero Shop. */
+.region.shop-slot {
+    right: 8px;
+    top: 158px;
+    bottom: 8px;
+    width: 384px;
+    display: none;
+}
+
+/* Spectating only: the enemy five. */
+.region.enemy-column {
+    right: 8px;
+    top: 56px;
+    width: 248px;
+    max-height: 400px;
+    display: none;
+}
+
+/* Bottom centre: resource strip (36) + 4 + build bar (128). */
+.region.build-dock {
+    left: 264px;
+    right: 400px;
+    bottom: 8px;
+    height: 168px;
+    justify-content: flex-end;
+}
+
+/* Held Tab: covers the world box only. */
+.region.scoreboard {
+    left: 264px;
+    right: 400px;
+    top: 88px;
+    max-height: 624px;
+    display: none;
+}
+
+/* ---------- Moved v1 elements: drop their old absolute positions ---------- */
+
+#selection-slot > .hero-panel,
+#selection-slot > .info-card,
+#board-mount > .board-panel,
+#build-dock > .build-bar,
+#roster-mount > .roster-strip,
+#shop-slot > .shop-panel {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    margin-left: 0;
+    width: auto;
+}
+
+#army-header > .top-row {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin-top: 0;
+}
+
+#top-row > .wave-timer {
+    width: auto;
+}
+
+/* ---------- States (HudState puts these classes on #hud) ---------- */
+
+/* A building selected: its card replaces the hero panel. */
+.hud--building #hero-panel { display: none; }
+
+/* Hero Shop open (G): it takes the right column; the board and the selection give way. */
+.hud--shop #shop-slot { display: flex; }
+.hud--shop #selection-slot,
+.hud--shop #board-mount { display: none; }
+
+/* Builder collapsed (`): one-line comp and army header, the dock becomes the resource strip, the enemy five show. */
+.hud--collapsed #build-bar,
+.hud--collapsed #board-mount,
+.hud--collapsed #target-bar,
+.hud--collapsed #wave-sets-up { display: none; }
+.hud--collapsed #enemy-column { display: flex; }
+/* The army header's one line: caption, timer and bar side by side. */
+.hud--collapsed #wave-timer { flex-direction: row; align-items: center; }
+.hud--collapsed #wave-timer > .wave-timer__head { flex-grow: 0; }
+.hud--collapsed #wave-timer > .wave-timer__row { margin: 0 8px; }
+.hud--collapsed #wave-timer > .wave-timer__track { flex-grow: 1; margin-top: 0; }
+.hud--collapsed #builder-toggle { display: flex; }
+
+/* Scoreboard held (Tab): the banner queue pauses under it. */
+.hud--scoreboard #scoreboard { display: flex; }
+.hud--scoreboard #announce { display: none; }
