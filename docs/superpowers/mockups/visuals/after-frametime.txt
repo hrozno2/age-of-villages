@@ -1,0 +1,1 @@
+frame ms at tick 3014: mean 3.78, p95 4.34, units 26, buildings 25
