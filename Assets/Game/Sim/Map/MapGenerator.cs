@@ -170,6 +170,8 @@ namespace AgeOfVillages.Sim
                         if (tiles[y * n + x] == Terrain.Forest) tiles[y * n + x] = Terrain.Grass;
 
             var towers = sites;
+            // Gathering round: the resource points, with their claim areas dressed (the radius matches gather.claimRadius).
+            var resourcePoints = ResourcePointLayout.Badlands(tiles, n, 2);
 
             return new MapDef
             {
@@ -188,6 +190,7 @@ namespace AgeOfVillages.Sim
                 },
                 Arroyo = new[] { new TilePos(8, 119), new TilePos(119, 8) },
                 Camps = camps,
+                ResourcePoints = resourcePoints,
             };
         }
 

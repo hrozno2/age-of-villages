@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
-            Build(s, d, output);
+            if (!Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);
             Retarget(s, d, output);
@@ -133,7 +133,8 @@ namespace AgeOfVillages.Sim
 
             var b = d.buildings[def];
             var p = s.Players[player];
-            if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return; // wait for it
+            var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
+            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -308,6 +309,15 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
+        // ---- Gathering (Badlands) ----
+
+        // Camps on resource points and Depots, ahead of the build order (see BotGathering); true when it placed one or
+        // is saving up for a first camp, and the build order waits.
+        bool Gather(MatchState s, GameDefs d, List<Command> output)
+        {
+            return BotGathering.Think(s, d, player, FoodMarginPercent, output);
+        }
+
         // ---- Market ----
 
         // One trade per think, at the first of its marketplaces that can make it.
@@ -386,6 +396,8 @@ namespace AgeOfVillages.Sim
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
+            var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
+            if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
 
             var smithy = FirstComplete(s, d, Fusion.SmithyId);
             if (smithy != null)

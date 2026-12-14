@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             ShopSystem.Step(s, Defs);
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
+            GatherSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
             LaneSystem.Step(s, Defs);
@@ -409,6 +410,7 @@ namespace AgeOfVillages.Sim
             LaneSystem.Checksum(s, ref h);
             TeamSystem.Checksum(s, ref h);
             TechSystem.Checksum(s, ref h);
+            GatherSystem.Checksum(s, ref h);
             ShopSystem.Checksum(s, ref h);
             return h.Value;
         }

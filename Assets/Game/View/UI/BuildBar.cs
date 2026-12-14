@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
 
-        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement)
+        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, MatchState s = null)
         {
             this.bar = bar;
             this.placement = placement;
@@ -59,6 +59,8 @@ namespace AgeOfVillages.View
                 var bd = d.buildings[i];
                 int t = IndexOf(categories, bd.category);
                 if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0) continue;
+                // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
+                if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             SelectTab(0);

@@ -29,6 +29,7 @@ namespace AgeOfVillages.Sim
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents;
         bool ended;
+        readonly GatherLog gatherLog = new GatherLog();
 
         public MatchLog(MatchSession session, Action<string> sink)
         {
@@ -150,6 +151,7 @@ namespace AgeOfVillages.Sim
             }
             lastUnitId = s.NextEntityId - 1;
 
+            gatherLog.Step(s, d, t, Emit);
             // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
             var shopLog = s.Shop != null ? s.Shop.Events : null;
             for (; shopLog != null && shopEvents < shopLog.Count; shopEvents++)
