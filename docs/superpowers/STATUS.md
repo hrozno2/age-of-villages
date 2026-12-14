@@ -30,6 +30,27 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
 - Added the same day after the owner's first playtest: save and load with match logs and `Tools/match-report.sh`;
   neutral camps, the Thunderbird boss and the jungling Outlaw. Tests now: sim 491 passed, 3 ignored; PlayMode 42.
   Bot versus bot, six 5v5 matches: five end with a hall destroyed (minutes 18 to 25), one at Sundown; seat 0 won four.
+- **PAUSED 2026-12-13 evening by the owner ("have to go now so pause to resume later"). All agents stopped.**
+  Merged and tested on `feature/first-cut`: save/load and logs, camps and the Thunderbird, the Hero Shop
+  (sim 502 passed, 3 ignored at the shop merge). Also committed here since: QA findings
+  (`qa-2026-12-13.md`), one QA fix (rotating heroes, I2) and a harness addition; the sim suite has NOT been
+  run since those two commits, and the Unity suites have not been run since the shop merge.
+  Unfinished work is saved as one "WIP" commit on each branch, none of it tested as a whole:
+  - `feature/team-comps` (.worktrees/stream-b): 3 new heroes, 3 comps, town focuses, read-out. EditMode had just
+    passed (501); PlayMode and the harness matrix were running.
+  - `feature/support` (.worktrees/support): walls, gates, town layout. Mid-way, waiting on a test run.
+  - `feature/chat` (.worktrees/chat): support buildings, team calls, grit. Built; third tuning round, full suites,
+    Unity run (.meta files missing) and smoke tests still owed. Healer plan was too weak (3 of 12 wins).
+  - `feature/gathering` (.worktrees/stream-c): gathering from the map. Mid-way, waiting on a test run.
+  - `feature/visuals` (.worktrees/visuals): world visuals pass. Mid-way; was about to take screenshots.
+  - `wip/qa-fixes`: QA fix I3 (mode dwell) half done, with a scratch test file to delete. Still to do from the
+    list: I3, I7, I8, M1, M5. Balance items I1, I4, I5, I6, I9 wait for one tuning pass after all merges.
+  To resume: for each branch start a fresh agent in its worktree with the round's brief (the swarm layout and
+  each round's scope are in `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md`, section SWARM; the
+  owner's direction is in `LATER.md`, "North star"), telling it to continue from the WIP commit: read the diff,
+  finish, run all suites, commit. Then merge one at a time (comps, support buildings, walls, gathering, visuals),
+  link items/buildings/walls to comp focus tags, fix the bot's wood shortage (never reaches hall tier 2), one
+  balance pass, then build the HUD from `mockups/hud-layout-v2.*` once the owner approves it.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 

@@ -23,6 +23,8 @@ namespace AgeOfVillages.Sim
         public int AbilityCooldown, RecallTicks, LastHp, QuietTicks, PlazaRemainder, PlazaPause, FollowId, Dealt;
         /// <summary>The unguarded enemy tower that blocked the hero's lane walk (0 for none); it stays until guarded.</summary>
         public int BlockedBy;
+        /// <summary>Ticks since the hero's mode last changed (scorer, Badlands dwell), capped at 10000.</summary>
+        public int ModeTicks;
         public bool RecallArrive, HasWalk, Roams;
         public Vec2i WalkTo;
     }
@@ -42,6 +44,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Score of each <see cref="HeroMode"/>, indexed by its number.</summary>
         public List<int> optionScores;
         public int rotateNeedScore, rotateScoreCap;
+        /// <summary>Badlands: ticks a hero stays in a calm mode (Lane, Rotate, Group, Jungle) before another calm one; 0: off.</summary>
+        public int modeDwellTicks;
         /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
         public int diveHeroes, diveReach, diveHpPercent;
     }
@@ -91,7 +95,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < all.Length; i++)
             {
                 var h = s.Heroes[i];
-                var t = all[i] = new TeamHero();
+                var t = all[i] = new TeamHero { ModeTicks = 10000 };
                 var unit = HeroSystem.HeroUnit(s, h);
                 if (table)
                 {
@@ -237,6 +241,7 @@ namespace AgeOfVillages.Sim
             {
                 h.Add(t.AbilityCooldown); h.Add(t.RecallTicks); h.Add(t.LastHp); h.Add(t.QuietTicks);
                 h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt); h.Add(t.BlockedBy);
+                h.Add(t.ModeTicks);
                 h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
             }

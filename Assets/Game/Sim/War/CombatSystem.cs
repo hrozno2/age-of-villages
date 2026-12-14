@@ -94,6 +94,7 @@ namespace AgeOfVillages.Sim
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
+            if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += damage;
             else scratch.BuildingDamage[targetBuilding] += damage;
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);

@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Age of Villages — HUD layout v2 (lane-game language, Western dress)</title>
+<style>
+:root{
+  /* ---------- style tokens (UI Toolkit reference px, canvas 1600 x 900) ---------- */
+  --wood-900:#1C120B; --wood-800:#2A1B10; --wood-700:#3A2718; --wood-600:#5A3A22;
+  --brass:#C9A043; --brass-light:#EBCB74; --brass-dark:#7A5A22;
+  --parch:#F4E7CA; --parch-dim:#C2AC8A; --parch-mute:#8F7A5E;
+  --paper:#EADBB8; --paper-dark:#CDB98E; --ink:#2E2015; --ink-dim:#6B5440;
+  --ally:#E0702E; --ally-light:#F5A266; --ally-dark:#8C3E17; --ally-ink:#A84A12;
+  --enemy:#3D86D6; --enemy-light:#9CC4F0; --enemy-dark:#1F4E86; --enemy-ink:#1F4E86;
+  --neutral:#D9C9A0; --neutral-dark:#8A7A55;
+  --good:#8EE06B; --bad:#FF6A50; --noon:#E8A33A; --grit:#F0C24A; --star:#FFD75E;
+  --panel-alpha:0.94; --scrim:rgba(14,8,4,0.62);
+  --u:8px; --u-half:4px;
+  --t-caption:13px; --t-body:15px; --t-title:18px; --t-value:24px; --t-display:36px;
+  --radius:4px; --radius-inner:2px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#16110c;color:#e9e1d2;font-family:Verdana,"DejaVu Sans",sans-serif}
+.page{max-width:2000px;margin:0 auto;padding:24px 24px 80px}
+.page>h1{font-size:22px;margin:0 0 4px;color:#EBCB74}
+.lead{margin:0 0 12px;color:#C2AC8A;font-size:13px;line-height:1.5;max-width:1250px}
+.toggles{position:sticky;top:0;z-index:50;background:#16110cee;padding:8px 0;font-size:13px;color:#C2AC8A;display:flex;gap:24px;align-items:center}
+.toggles label{cursor:pointer}
+#report{font:bold 12px Verdana;padding:2px 8px;border-radius:2px}
+#report.ok{background:#21401a;color:#9fe07f} #report.fail{background:#5a1a12;color:#ffb3a3}
+h2.ft{font-size:16px;color:#EBCB74;margin:36px 0 4px}
+p.fn{font-size:12.5px;color:#C2AC8A;margin:0 0 10px;max-width:1350px;line-height:1.5}
+.chk{font:11px Verdana;color:#7f9a75;margin-top:4px} .chk.bad{color:#ff9d8a}
+
+.viewport{position:relative;overflow:hidden;background:#C9AE77;box-shadow:0 0 0 1px #000,0 6px 24px #0008}
+.ref{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;font-size:var(--t-body);color:var(--parch);line-height:1.25}
+.ref>svg.world{position:absolute;left:0;top:0}
+
+/* ---------- one panel style ---------- */
+.p{position:absolute;background-color:rgba(58,39,24,var(--panel-alpha));
+   background-image:repeating-linear-gradient(90deg,rgba(0,0,0,0.05) 0 2px,rgba(255,255,255,0.015) 2px 7px,rgba(0,0,0,0.03) 7px 11px);
+   border:2px solid var(--brass);border-top-color:var(--brass-light);border-bottom-color:var(--brass-dark);
+   border-radius:var(--radius);padding:var(--u);color:var(--parch)}
+.p.st{position:relative}
+.well{background:var(--wood-800);border:1px solid var(--brass-dark);border-radius:var(--radius-inner)}
+.cap{white-space:nowrap;font-size:var(--t-caption);font-weight:bold;letter-spacing:1.5px;color:var(--parch-dim);text-transform:uppercase;line-height:16px}
+.title{font-size:var(--t-title);font-weight:bold;color:var(--brass-light);line-height:22px;white-space:nowrap}
+.sm{font-size:var(--t-caption);line-height:16px}
+.val{font-size:var(--t-value);font-weight:bold;line-height:28px}
+.dim{color:var(--parch-dim)} .mute{color:var(--parch-mute)} .good{color:var(--good)} .bad{color:var(--bad)} .noon{color:var(--noon)}
+.al{color:var(--ally-light)} .en{color:var(--enemy-light)} .bl{color:var(--brass-light)}
+.row{display:flex;flex-direction:row;align-items:center} .col{display:flex;flex-direction:column}
+.btw{justify-content:space-between} .g4>*+*{margin-left:4px} .g8>*+*{margin-left:8px}
+.v4>*+*{margin-top:4px} .v8>*+*{margin-top:8px}
+.grow{flex-grow:1;min-width:0} .nw{white-space:nowrap}
+.rule{height:1px;background:rgba(122,90,34,0.8);margin:8px 0}
+.key{display:inline-block;min-width:18px;height:18px;line-height:16px;padding:0 4px;font-size:var(--t-caption);font-weight:bold;text-align:center;
+     background:var(--brass);color:var(--wood-900);border:1px solid var(--brass-dark);border-radius:var(--radius-inner);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 6px;font-size:var(--t-caption);font-weight:bold;color:var(--parch);
+     background:var(--wood-800);border:1px solid var(--brass-dark);border-radius:var(--radius-inner);white-space:nowrap}
+.btn>*+*{margin-left:4px}
+.btn.cur{background:var(--brass);color:var(--wood-900);border-color:var(--brass-light)}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 6px;font-size:var(--t-caption);line-height:18px;background:var(--wood-800);
+      border:1px solid var(--brass-dark);border-radius:var(--radius-inner);white-space:nowrap;color:var(--parch);margin:0 4px 4px 0}
+.chip>*+*{margin-left:4px}
+.chip.done{border-color:var(--good);color:var(--good)} .chip.enemy{border-color:var(--enemy);color:var(--enemy-light)}
+.ic{display:inline-block;flex-shrink:0;vertical-align:middle;fill:currentColor}
+.por svg,.head svg,.ab svg.sym,.slot svg,.sheet svg{fill:currentColor}
+.bar{position:relative;height:8px;background:var(--wood-900);border:1px solid #000;border-radius:1px;overflow:hidden}
+.bar>i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f)*100%);background:var(--ally)}
+.bar.en>i{background:var(--enemy)} .bar.grit{height:5px} .bar.grit>i{background:var(--grit)}
+.bar.job>i{background:var(--brass)} .bar.neu>i{background:var(--neutral)}
+.bar.seg{background-image:none}
+.bar.seg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--seg) - 1px),rgba(0,0,0,0.75) calc(var(--seg) - 1px) var(--seg))}
+.bar.low{box-shadow:0 0 0 1px #fff}
+.coin{display:inline-block;width:12px;height:12px;border-radius:6px;border:1px solid var(--wood-900);vertical-align:-1px;background:#F4C64E}
+.cost{display:inline-flex;align-items:center;font-size:var(--t-caption);white-space:nowrap}
+.cost>*+*{margin-left:3px}
+.cost i{display:inline-block;width:10px;height:10px;border-radius:5px;border:1px solid var(--wood-900)}
+.cost i.w{background:#A8714A} .cost i.g{background:#F4C64E} .cost i.f{background:#D7B45E}
+.cost+.cost{margin-left:6px}
+.stars{display:inline-flex} .stars i{width:7px;height:7px;background:var(--star);transform:rotate(45deg);display:block;margin:0 1px}
+
+/* ---------- portraits ---------- */
+.por{position:relative;flex-shrink:0;width:44px;height:44px;border-radius:22px;background:var(--wood-900);border:2px solid var(--ally);color:#F1E3C2;display:flex;align-items:center;justify-content:center}
+.por.en{border-radius:8px;border-color:var(--enemy)}
+.por svg{width:36px;height:36px}
+.por .lv{position:absolute;left:-4px;bottom:-4px;width:20px;height:18px;border-radius:2px;background:var(--wood-900);border:1px solid var(--brass);
+         color:var(--brass-light);font-size:var(--t-caption);font-weight:bold;line-height:16px;text-align:center}
+.por.en .lv{left:auto;right:-4px}
+.por.dead{border-color:var(--parch-mute);color:#6d5f4a}
+.por .resp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:var(--t-title);font-weight:bold;color:var(--parch);
+           background:rgba(20,12,7,0.55);border-radius:inherit}
+.head{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:var(--wood-900);border:2px solid var(--ally);color:#F1E3C2;flex-shrink:0;vertical-align:middle}
+.head.en{border-radius:4px;border-color:var(--enemy)}
+.head svg{width:16px;height:16px}
+
+/* ability with radial cooldown */
+.ab{position:relative;overflow:hidden;width:28px;height:28px;flex-shrink:0;border-radius:3px;background:var(--wood-800);border:1px solid var(--brass);color:var(--brass-light);display:flex;align-items:center;justify-content:center}
+.ab.ready{border-color:var(--brass-light);box-shadow:0 0 0 1px rgba(235,203,116,0.45)}
+.ab>svg.sym{width:20px;height:20px}
+.ab>svg.sweep{position:absolute;inset:0;width:100%;height:100%}
+.ab>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:var(--t-caption);color:var(--parch);text-shadow:0 0 3px #000,0 0 2px #000}
+.ab.big{width:44px;height:44px} .ab.big>svg.sym{width:32px;height:32px}
+
+/* ---------- team column ---------- */
+.teamcol{position:absolute;left:8px;top:8px;width:248px}
+.teamcol>*+*{margin-top:8px}
+.focus{display:flex}
+.focus>.fc{width:25%;display:flex;flex-direction:column;align-items:center;padding:4px 0 2px;border:1px solid transparent;border-radius:2px}
+.focus>.fc+.fc{margin-left:2px}
+.focus>.fc.lead{border-color:var(--brass);background:rgba(201,160,67,0.16)}
+.focus .pp{display:flex;margin-top:3px} .focus .pp i{width:6px;height:6px;border:1px solid var(--brass);margin:0 1px} .focus .pp i.on{background:var(--brass-light)}
+.focus .fn{font-size:var(--t-caption);line-height:15px;color:var(--parch-dim)}
+.focus .lead .fn{color:var(--brass-light);font-weight:bold}
+.tile{display:flex;align-items:center;height:60px;padding:4px 4px 4px 6px;border-top:1px solid rgba(122,90,34,0.7)}
+.tile:first-of-type{border-top:none}
+.tile.sel{background:rgba(201,160,67,0.18);box-shadow:inset 3px 0 0 var(--brass-light)}
+.tile .mid{flex-grow:1;min-width:0;margin:0 6px 0 8px}
+.tile .nm{font-weight:bold;color:var(--brass-light);white-space:nowrap;line-height:18px}
+.tile .bar{margin-top:2px} .tile .bar.grit{margin-top:2px}
+.tile .it{font-size:var(--t-caption);line-height:16px;color:var(--parch-dim);white-space:nowrap;margin-top:1px}
+.tile.dead .nm{color:var(--parch-mute)} .tile.dead .it{color:var(--bad)}
+.tile .ord{width:18px;font-size:var(--t-title);font-weight:bold;color:var(--brass-light);text-align:center;flex-shrink:0;margin-right:4px}
+.tile .arr{display:flex;flex-direction:column;flex-shrink:0}
+.tile .arr span{width:22px;height:18px;line-height:16px;text-align:center;font-size:11px;background:var(--wood-800);border:1px solid var(--brass-dark);border-radius:2px;color:var(--brass-light)}
+.tile .arr span+span{margin-top:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--good);margin-left:4px}
+.encol{position:absolute;right:8px;top:56px;width:248px}
+.encol .tile{flex-direction:row-reverse;padding:4px 6px 4px 4px}
+.encol .tile .mid{text-align:right}
+
+/* feed: telegraph tape */
+.feed{position:absolute;left:8px;top:524px;width:248px;height:144px;display:flex;flex-direction:column}
+.tape{position:relative;display:flex;align-items:center;height:22px;padding:0 10px 0 8px;margin-bottom:2px;align-self:flex-start;max-width:248px;
+      background:var(--paper);color:var(--ink);font:bold 12.5px/22px "Courier New",Courier,monospace;letter-spacing:0.5px;text-transform:uppercase;white-space:nowrap;
+      clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%,4px 50%);
+      background-image:repeating-linear-gradient(90deg,transparent 0 9px,rgba(46,32,21,0.06) 9px 10px)}
+.tape>*+*{margin-left:5px}
+.tape .a{color:var(--ally-ink)} .tape .e{color:var(--enemy-ink)}
+.tape .head{width:18px;height:18px} .tape .head svg{width:14px;height:14px}
+.tape .ic{color:var(--ink)}
+
+/* ---------- score header ---------- */
+.score{left:480px;top:8px;width:640px;height:68px;padding:0;display:flex;align-items:stretch}
+.score .side{flex-grow:1;display:flex;align-items:center;padding:0 10px}
+.score .side.r{flex-direction:row-reverse}
+.score .side>*+*{margin-left:10px} .score .side.r>*+*{margin-left:0;margin-right:10px}
+.score .emb{width:40px;height:40px;border-radius:20px;background:var(--ally-dark);border:2px solid var(--ally);display:flex;align-items:center;justify-content:center;color:#FBE2C8}
+.score .side.r .emb{border-radius:8px;background:var(--enemy-dark);border-color:var(--enemy);color:#D8E8FA}
+.score .kills{font-size:var(--t-display);font-weight:bold;line-height:40px;font-family:Georgia,"Times New Roman",serif}
+.score .stat{display:flex;flex-direction:column;align-items:center}
+.score .stat b{font-size:var(--t-title);line-height:20px}
+.score .mid{width:150px;flex-shrink:0;background:rgba(28,18,11,0.75);border-left:1px solid var(--brass-dark);border-right:1px solid var(--brass-dark);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score .clock{font-size:var(--t-value);font-weight:bold;line-height:26px;font-family:Georgia,serif;color:var(--parch)}
+.score .mid .row>*+*{margin-left:8px}
+
+/* announcements */
+.ann{position:absolute;left:264px;top:84px;width:936px;height:64px;display:flex;align-items:center;justify-content:center}
+.poster{position:relative;height:64px;padding:0 24px;display:flex;align-items:center;background:var(--paper);color:var(--ink);
+        border:2px solid var(--ink-dim);box-shadow:0 3px 0 rgba(0,0,0,0.35);
+        clip-path:polygon(0 6%,3% 0,30% 4%,62% 0,97% 3%,100% 0,99% 50%,100% 96%,70% 100%,35% 96%,4% 100%,0 94%,1% 50%)}
+.poster>*+*{margin-left:14px}
+.poster .big{font:bold var(--t-display)/38px Georgia,"Times New Roman",serif;letter-spacing:2px;text-transform:uppercase;white-space:nowrap}
+.poster .sub{font-size:var(--t-caption);line-height:16px;color:var(--ink-dim);white-space:nowrap}
+.poster.ally{border-color:var(--ally-ink)} .poster.ally .big{color:var(--ally-ink)}
+.poster.neu .big{color:var(--ink)} .poster.noon{background:#F2D9A0} .poster.noon .big{color:#8A4E0A}
+
+/* ---------- army header and board ---------- */
+.army{left:1208px;top:8px;width:384px}
+.tok{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:2px;background:var(--ally-dark);border:1px solid var(--ally);
+     font-weight:bold;font-size:var(--t-caption);color:#FBE2C8;flex-shrink:0}
+.tok .stars{position:absolute;top:-4px;left:0;right:0;justify-content:center}
+.tok.empty{background:var(--wood-800);border:1px dashed var(--brass-dark)}
+.tokrow>*+*{margin-left:4px}
+.board{left:1208px;top:158px;width:384px}
+.trait{display:flex;align-items:center;justify-content:space-between;font-size:var(--t-caption);line-height:20px}
+
+/* ---------- selection slot and shop ---------- */
+.slotp{left:1208px;bottom:8px;width:384px;max-height:420px}
+.shop{left:1208px;top:158px;width:384px}
+.slot{position:relative;width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--parch)}
+.slot svg{width:30px;height:30px}
+.slot.empty{border-style:dashed;color:var(--parch-mute)}
+.slot.mid{border-color:var(--brass)} .slot.big{border:2px solid var(--brass-light)}
+.slot .pr{position:absolute;bottom:0;right:2px;font-size:11px;line-height:13px}
+.items{display:flex;flex-wrap:wrap;width:148px}
+.items .slot{margin:0 4px 4px 0}
+.stat4{display:flex} .stat4>div{width:25%;padding:2px 4px} .stat4 .k{font-size:var(--t-caption);color:var(--parch-dim);line-height:16px} .stat4 .v{font-weight:bold;line-height:18px}
+.trade{display:flex;align-items:center;padding:4px 6px;margin-top:4px}
+.trade.on{border-color:var(--brass)}
+.trade .nm{font-weight:bold;white-space:nowrap}
+.cat{display:flex;flex-wrap:wrap}
+.cat .citem{width:56px;margin:0 4px 4px 0;display:flex;flex-direction:column;align-items:center}
+.cat .citem:nth-child(6n){margin-right:0}
+.cat .citem .slot{width:56px;height:48px}
+.cat .citem .p2{font-size:var(--t-caption);line-height:16px}
+.rec{display:flex}
+.rec>.rc{width:25%;padding:4px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.rec>.rc+.rc{margin-left:4px}
+.rc .n{font-size:var(--t-caption);line-height:15px;height:30px;overflow:hidden}
+.path{display:flex;align-items:center}
+.path .pcol{display:flex;flex-direction:column;align-items:center}
+.path .pcol>*+*{margin-top:4px}
+.path .arrow{flex-grow:1;height:2px;background:var(--brass);margin:0 4px;position:relative}
+.path .arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:6px solid var(--brass);border-right:none}
+.tabs .btn{height:24px}
+
+/* ---------- build dock ---------- */
+.dock{position:absolute;left:264px;bottom:8px;width:936px}
+.res{position:relative;height:36px;padding:0 10px;display:flex;align-items:center}
+.res .stat{display:flex;align-items:center;margin-right:18px;white-space:nowrap}
+.res .stat>*+*{margin-left:5px}
+.res .stat b{font-size:var(--t-title)}
+.res .notice{margin-left:auto}
+.bb{position:relative;margin-top:4px;height:128px;padding:6px 8px}
+.bb .tabs{display:flex;align-items:center;height:26px}
+.bb .tabs .btn{height:26px}
+.bb .tabs .btn+.btn{margin-left:4px}
+.bbtns{display:flex;margin-top:6px}
+.bbtn{flex-grow:1;flex-basis:0;min-width:0;height:80px;padding:4px 6px;display:flex;flex-direction:column;position:relative}
+.bbtn+.bbtn{margin-left:4px}
+.bbtn .top{display:flex;align-items:center}
+.bbtn .top>*+*{margin-left:5px}
+.bbtn .nm{font-weight:bold;white-space:nowrap;font-size:14px;line-height:18px}
+.bbtn .ds{font-size:var(--t-caption);line-height:15px;height:30px;color:var(--parch-dim)}
+
+.bbtn.want{border-color:var(--brass-light);box-shadow:inset 0 0 0 1px rgba(235,203,116,0.4)}
+.bbtn.plan{border-style:dashed}
+.tag{display:inline-flex;align-items:center;font-size:var(--t-caption);line-height:15px;color:var(--brass-light)}
+.tag>*+*{margin-left:3px}
+
+/* minimap and calls */
+.mm{left:8px;top:676px;width:216px;height:216px;padding:6px}
+.calls{position:absolute;left:228px;top:676px;width:28px;height:216px;display:flex;flex-direction:column}
+.calls .cb{width:28px;height:28px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;color:var(--brass-light)}
+.calls .cb svg{width:20px;height:20px}
+.calls .k{font-size:11px;color:var(--parch-dim);text-align:center;line-height:13px;margin-top:2px}
+
+/* scoreboard */
+.sb{left:264px;top:88px;width:936px}
+.sbrow{display:flex;align-items:center;height:38px;padding:0 6px;border-top:1px solid rgba(122,90,34,0.55)}
+.sbrow>div{flex-shrink:0}
+.sbrow .c-nm{width:176px;margin-left:8px} .sbrow .c-ln{width:112px} .sbrow .c-kda{width:92px;text-align:center} .sbrow .c-cs{width:52px;text-align:center}
+.sbrow .c-g{width:70px;text-align:right} .sbrow .c-it{width:204px;display:flex;margin-left:20px} .sbrow .c-rs{width:70px;text-align:right}
+.sbrow .c-it .slot{width:30px;height:30px;margin-right:4px} .sbrow .c-it .slot svg{width:22px;height:22px}
+.sbrow .por{width:32px;height:32px} .sbrow .por svg{width:26px;height:26px} .sbrow .por .lv{width:18px;height:16px;line-height:14px;font-size:12px}
+.sbhd{display:flex;align-items:center;height:34px;padding:0 6px}
+.sbhd>*+*{margin-left:10px}
+.sbcols{display:flex;height:18px;padding:0 6px;font-size:var(--t-caption);color:var(--parch-dim)}
+
+/* mockup annotation layer (not HUD) */
+.ann-l{position:absolute;z-index:20;font:bold 11px/14px Verdana,sans-serif;color:#fff;background:#0E7C86;padding:1px 6px;border-radius:2px;white-space:nowrap;pointer-events:none}
+body.noann .ann-l{display:none}
+body.regions [data-region]{outline:2px dashed #0E7C86;outline-offset:0}
+
+/* sheet blocks */
+.sheet{display:flex;flex-wrap:wrap;background:#241910;border:1px solid #4a3622;padding:12px;border-radius:4px}
+.sheet .sw{width:230px;display:flex;align-items:center;margin:4px 8px 4px 0;font-size:12px;color:#C2AC8A}
+.sheet .sw i{width:28px;height:28px;border-radius:3px;margin-right:8px;border:1px solid #000;flex-shrink:0}
+.sheet .icn{width:112px;display:flex;flex-direction:column;align-items:center;margin:4px;font-size:11px;color:#C2AC8A;text-align:center}
+.sheet .icn .box{width:48px;height:48px;background:#3A2718;border:1px solid #7A5A22;border-radius:3px;display:flex;align-items:center;justify-content:center;color:#F1E3C2;margin-bottom:3px}
+.sheet .icn .box svg{width:32px;height:32px}
+.sheet h3{width:100%;margin:8px 0 4px;font-size:13px;color:#EBCB74}
+</style></head>
+<body>
+<!-- ======================= icon set: all original, simple shapes, currentColor ======================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <!-- portraits, viewBox 40 -->
+ <symbol id="p-marshal" viewBox="0 0 40 40"><path d="M12 14Q13 5 20 5Q27 5 28 14Z"/><path d="M3 15Q20 22 37 15Q31 19 20 19Q9 19 3 15Z"/><circle cx="20" cy="25" r="6.5"/><path d="M7 40Q9 32 20 32Q31 32 33 40Z"/><path fill="#E0B341" d="M26 33l1.2 2.4 2.6.2-2 1.7.7 2.6-2.5-1.4-2.5 1.4.7-2.6-2-1.7 2.6-.2z"/></symbol>
+ <symbol id="p-preacher" viewBox="0 0 40 40"><rect x="13" y="7" width="14" height="8" rx="1"/><ellipse cx="20" cy="15.5" rx="16" ry="2.6"/><circle cx="20" cy="25" r="6.5"/><path d="M7 40Q9 32 20 32Q31 32 33 40Z"/><rect fill="#F4E7CA" x="17.5" y="32" width="5" height="3"/></symbol>
+ <symbol id="p-tinkerer" viewBox="0 0 40 40"><path d="M13 14Q13 8 20 8Q27 8 27 14Z"/><rect x="10" y="13.5" width="20" height="2.5" rx="1"/><circle cx="20" cy="25" r="6.5"/><circle fill="#9CC4F0" stroke="#1C120B" stroke-width="1" cx="16.6" cy="23" r="2.6"/><circle fill="#9CC4F0" stroke="#1C120B" stroke-width="1" cx="23.4" cy="23" r="2.6"/><path d="M7 40Q9 32 20 32Q31 32 33 40Z"/></symbol>
+ <symbol id="p-prospector" viewBox="0 0 40 40"><path d="M10 17Q10 6 20 6Q30 6 30 17Z"/><circle fill="#F0C24A" cx="20" cy="11" r="2.4"/><circle cx="20" cy="24" r="6.5"/><path d="M13 25Q20 36 27 25L25 29Q20 33 15 29Z"/><path d="M7 40Q9 32 20 32Q31 32 33 40Z"/></symbol>
+ <symbol id="p-outlaw" viewBox="0 0 40 40"><path d="M12 13Q14 5 20 6Q26 5 28 13Z"/><path d="M4 14Q20 20 36 14Q30 18 20 18Q10 18 4 14Z"/><circle cx="20" cy="24" r="6.5"/><path fill="#B8452B" d="M12.5 24L27.5 24L20 32Z"/><path d="M7 40Q9 32 20 32Q31 32 33 40Z"/></symbol>
+ <!-- abilities, viewBox 24 -->
+ <symbol id="ab-fan" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 .01 0zM12 4.5a2.2 2.2 0 1 0 .01 0zM12 15.3a2.2 2.2 0 1 0 .01 0zM7.3 7.2a2.2 2.2 0 1 0 .01 0zM16.7 7.2a2.2 2.2 0 1 0 .01 0zM7.3 12.6a2.2 2.2 0 1 0 .01 0zM16.7 12.6a2.2 2.2 0 1 0 .01 0zM12 10.4a1.6 1.6 0 1 0 .01 0z"/></symbol>
+ <symbol id="ab-hymn" viewBox="0 0 24 24"><path d="M12 2a1.6 1.6 0 0 1 1.6 1.6v.6Q19 6 19 13v3l2 2.5H3L5 16v-3Q5 6 10.4 4.2v-.6A1.6 1.6 0 0 1 12 2z"/><circle cx="12" cy="21" r="2"/></symbol>
+ <symbol id="ab-chain" viewBox="0 0 24 24"><path d="M14 1L4 13.5h6.5L8 23 20 9.5h-6.8z"/></symbol>
+ <symbol id="ab-dyn" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="9" rx="1.5" transform="rotate(-30 12 13.5)"/><path d="M17 6Q19 3 21.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle fill="#F0C24A" cx="21.5" cy="3.5" r="1.8"/></symbol>
+ <symbol id="ab-ambush" viewBox="0 0 24 24"><path d="M21 2L9.5 13.5l1 1L22 4z"/><path d="M8.8 12.8l2.4 2.4-1.2 1.2-2.4-2.4z"/><path d="M8 15.2l1.2 1.2L4 21.6 2.4 20z"/></symbol>
+ <!-- resources -->
+ <symbol id="i-food" viewBox="0 0 24 24"><path d="M11.2 22V9h1.6v13z"/><ellipse cx="12" cy="5" rx="2" ry="3.2"/><ellipse cx="8.6" cy="9.5" rx="1.8" ry="3" transform="rotate(-35 8.6 9.5)"/><ellipse cx="15.4" cy="9.5" rx="1.8" ry="3" transform="rotate(35 15.4 9.5)"/><ellipse cx="8.6" cy="14.5" rx="1.8" ry="3" transform="rotate(-35 8.6 14.5)"/><ellipse cx="15.4" cy="14.5" rx="1.8" ry="3" transform="rotate(35 15.4 14.5)"/></symbol>
+ <symbol id="i-wood" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 3a9 9 0 1 0 .01 0zM12 6a6 6 0 1 0 .01 0zM12 8a4 4 0 1 0 .01 0zM12 10.6a1.4 1.4 0 1 0 .01 0z"/></symbol>
+ <symbol id="i-gold" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 .01 0zM12 5.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.3l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></symbol>
+ <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="3.5"/><path d="M4.5 21q0-8 7.5-8t7.5 8z"/></symbol>
+ <symbol id="i-enlisted" viewBox="0 0 24 24"><path d="M4 4l8 4 8-4v4l-8 4-8-4zM4 11l8 4 8-4v4l-8 4-8-4z"/></symbol>
+ <!-- score and match -->
+ <symbol id="i-kills" viewBox="0 0 24 24"><path d="M3 5.5L5 3.5l11 11-2 2zM14 17.5l3.5 3.5 2-2L16 15.5z"/><path d="M21 5.5L19 3.5 8 14.5l2 2zM10 17.5L6.5 21l-2-2L8 15.5z"/></symbol>
+ <symbol id="i-death" viewBox="0 0 24 24"><path d="M6 22V10a6 6 0 0 1 12 0v12zM11 8v2.2H9v1.6h2V16h2v-4.2h2v-1.6h-2V8z" fill-rule="evenodd"/><rect x="3" y="21" width="18" height="2"/></symbol>
+ <symbol id="i-assist" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 3a7 5.5 0 1 0 .01 0zM11 5.5a4.4 3 0 1 0 .01 0z"/><path d="M15.5 12.5Q18 17 21.5 21l-1.4 1.2Q16.4 18 14 13.4z"/></symbol>
+ <symbol id="i-cs" viewBox="0 0 24 24"><rect x="3" y="4" width="2.2" height="16"/><rect x="7.5" y="4" width="2.2" height="16"/><rect x="12" y="4" width="2.2" height="16"/><rect x="16.5" y="4" width="2.2" height="16"/><path d="M1.5 15.5l20-8 .8 2-20 8z"/></symbol>
+ <symbol id="i-tower" viewBox="0 0 24 24"><path d="M6 3h3v2h2V3h2v2h2V3h3v5l-2 1.5V20h2v2H5v-2h2V9.5L5 8z"/><rect fill="#1C120B" x="10.5" y="11" width="3" height="4" rx="1.5"/></symbol>
+ <symbol id="i-boss" viewBox="0 0 24 24"><path d="M12 7.5l2 2.2 9-5.2-3.5 6.5 2.5-.2L16.5 15l1.5 1-4 .5L12 21l-2-4.5-4-.5 1.5-1L2 10.8l2.5.2L1 4.5l9 5.2z"/><path fill="#1C120B" d="M11.2 10.5h1.6v1.6h-1.6z"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.5 1h3v2.1A9 9 0 1 1 10.5 3.1zM12 5.5a7 7 0 1 0 .01 0zM11.2 8h1.6v4.4l3 1.8-.8 1.4-3.8-2.2z"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></symbol>
+ <symbol id="i-lead" viewBox="0 0 24 24"><ellipse cx="12" cy="18" rx="8" ry="3"/><ellipse cx="12" cy="13.5" rx="8" ry="3"/><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M12 1l4 4h-2.5v2h-3V5H8z"/></symbol>
+ <symbol id="i-respawn" viewBox="0 0 24 24"><path d="M5 2h14v2h-1.5Q17 9 13.5 12q3.5 3 4 8H19v2H5v-2h1.5q.5-5 4-8Q7 9 6.5 4H5zM8.6 4q.5 4 3.4 6.4Q14.9 8 15.4 4z"/></symbol>
+ <!-- pings / team calls -->
+ <symbol id="g-push" viewBox="0 0 24 24"><path d="M3 4h5l7 8-7 8H3l7-8zM11 4h5l7 8-7 8h-5l7-8z"/></symbol>
+ <symbol id="g-back" viewBox="0 0 24 24"><path d="M21 4h-5l-7 8 7 8h5l-7-8zM13 4H8l-7 8 7 8h5l-7-8z"/></symbol>
+ <symbol id="g-boss" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1a11 11 0 1 0 .01 0zM12 3.2a8.8 8.8 0 1 0 .01 0z"/><path d="M12 8.5l1.4 1.6 6-3.4-2.4 4.4 1.6-.1-3 3.2 1 .7-2.7.3L12 18.5l-1.9-3.3-2.7-.3 1-.7-3-3.2 1.6.1-2.4-4.4 6 3.4z"/></symbol>
+ <symbol id="g-guard" viewBox="0 0 24 24"><path d="M12 1.5l2.5 6.2 6.7.3-5.2 4.3 1.8 6.5L12 15.1l-5.8 3.7L8 12.3 2.8 8l6.7-.3z"/><circle cx="12" cy="1.8" r="1.6"/><circle cx="21.6" cy="8" r="1.6"/><circle cx="2.4" cy="8" r="1.6"/><circle cx="18.2" cy="19.5" r="1.6"/><circle cx="5.8" cy="19.5" r="1.6"/></symbol>
+ <!-- town focuses -->
+ <symbol id="f-def" viewBox="0 0 24 24"><path d="M3 8l2-3 2 3v14H3zM8 6l2-3 2 3v16H8zM13 6l2-3 2 3v16h-4zM18 8l2-3 2 3v14h-4z"/><rect x="2" y="11" width="21" height="2"/></symbol>
+ <symbol id="f-agg" viewBox="0 0 24 24"><path d="M21 3l-2 8-2.3-2.3-9.5 9.5L9 20l-6 1 1-6 1.8 1.8 9.5-9.5L13 5z"/></symbol>
+ <symbol id="f-heal" viewBox="0 0 24 24"><rect x="9" y="1.5" width="6" height="3" rx="1"/><path d="M10 4.5h4v3.2Q19 9.5 19 14v6.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V14q0-4.5 5-6.3z"/><rect fill="#1C120B" x="7.5" y="13" width="9" height="5.5" rx="1"/></symbol>
+ <symbol id="f-jungle" viewBox="0 0 24 24"><ellipse cx="12" cy="16.5" rx="5.5" ry="4.5"/><ellipse cx="5" cy="10" rx="2.2" ry="2.8"/><ellipse cx="9.3" cy="5.8" rx="2.2" ry="2.8"/><ellipse cx="14.7" cy="5.8" rx="2.2" ry="2.8"/><ellipse cx="19" cy="10" rx="2.2" ry="2.8"/></symbol>
+ <!-- build categories -->
+ <symbol id="c-eco" viewBox="0 0 24 24"><path d="M8 2h8l-2 3.5Q20 9 20 15q0 7-8 7t-8-7q0-6 6-9.5z"/><path fill="#1C120B" d="M11 9h2v1.4q2 .4 2.2 2.1h-1.8q-.2-.8-1.4-.8-1.4 0-1.4.9 0 .7 1.6 1 3.2.6 3.2 2.6 0 1.6-2.4 2v1.4h-2v-1.4q-2.3-.4-2.5-2.3h1.9q.2 1 1.6 1 1.5 0 1.5-.9 0-.7-1.7-1-3-.6-3-2.5 0-1.6 2.2-2.1z"/></symbol>
+ <symbol id="c-mil" viewBox="0 0 24 24"><path d="M2 20l1-3h16l2-3 1.5 1-2.5 4H5l-1 1zM3.5 16L16 9l1 1.6L4.5 18z"/><rect x="15" y="4" width="2.5" height="7" transform="rotate(-30 16 7.5)"/></symbol>
+ <symbol id="c-sup" viewBox="0 0 24 24"><path d="M9 2h6v2h1.5v3h-9V4H9z"/><path d="M7 8h10l1.5 11a2 2 0 0 1-2 2.5h-9a2 2 0 0 1-2-2.5z"/><path fill="#F0C24A" d="M12 11q2.5 3 2.5 5a2.5 2.5 0 0 1-5 0q0-2 2.5-5z"/></symbol>
+ <symbol id="c-shop" viewBox="0 0 24 24"><path d="M2 9l2-6h16l2 6q0 2.4-2.5 2.4T17 9q0 2.4-2.5 2.4T12 9q0 2.4-2.5 2.4T7 9q0 2.4-2.5 2.4T2 9z"/><path d="M4 12.6h1.5V20h5v-5h3v5h5v-7.4H20V22H4z"/></symbol>
+ <symbol id="c-wall" viewBox="0 0 24 24"><path d="M2 9l2-4 2 4v12H2zM7 8l2-4 2 4v13H7zM12 8l2-4 2 4v13h-4zM17 9l2-4 2 4v12h-4z"/><rect x="1" y="11" width="22" height="2"/><rect x="1" y="17" width="22" height="2"/></symbol>
+ <symbol id="c-gate" viewBox="0 0 24 24"><path d="M1 8l2-4 2 4v14H1zM19 8l2-4 2 4v14h-4z"/><path d="M5 9h14v13h-5.5v-6a1.5 1.5 0 0 0-3 0v6H5z"/><rect fill="#1C120B" x="5" y="13" width="14" height="1.2"/></symbol>
+ <!-- items -->
+ <symbol id="t-knife" viewBox="0 0 24 24"><path d="M3 21l7.5-7.5 1.6 1.6L4.6 22.6z"/><path d="M11 12l9.5-9.5Q22 6 14 14.5z"/><rect x="9" y="11" width="5" height="1.6" transform="rotate(45 11.5 11.8)"/></symbol>
+ <symbol id="t-coat" viewBox="0 0 24 24"><path d="M8 2h8l1 3 4 3-1.5 14H15l-1-9-2 3-2-3-1 9H4.5L3 8l4-3z"/><path fill="#1C120B" d="M10 2l2 5 2-5z"/></symbol>
+ <symbol id="t-box" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4v10l-9 4-9-4z"/><path fill="#1C120B" d="M12 12v9.5l-1-.4V12.4L3.6 9 4 8.2zM12 12l8.4-3.8.6.8-9 4z"/><rect fill="#F0C24A" x="14" y="13" width="1.6" height="4"/><rect fill="#F0C24A" x="17" y="12" width="1.6" height="4"/></symbol>
+ <symbol id="t-rifle" viewBox="0 0 24 24"><path d="M1 15.5l4.5-1.8 13.5-8.5 1 1.6L7.5 15.5l.5 2.5-2 .8-.8-2L2 18z"/><path d="M18 4.8l3.5-2.2.8 1.3-3.5 2.2z"/><path d="M8.5 16q1 2 2.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+ <symbol id="t-vest" viewBox="0 0 24 24"><path d="M7 2l2 3h6l2-3 4 3v15l-2 2h-6v-9h-2v9H5l-2-2V5z"/><circle fill="#1C120B" cx="9" cy="14" r="1"/><circle fill="#1C120B" cx="9" cy="18" r="1"/><circle fill="#1C120B" cx="15" cy="14" r="1"/><circle fill="#1C120B" cx="15" cy="18" r="1"/></symbol>
+ <symbol id="t-tonic" viewBox="0 0 24 24"><rect x="10" y="1" width="4" height="3"/><path d="M10.5 4h3v4Q18 10 18 15v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-5q0-5 4.5-7z"/><path fill="#1C120B" d="M8 14h8v4H8z"/></symbol>
+ <symbol id="t-coil" viewBox="0 0 24 24"><rect x="4" y="19" width="16" height="3"/><rect x="11" y="3" width="2" height="16"/><path d="M6 6h12v2H6zM6 10h12v2H6zM6 14h12v2H6z"/><circle fill="#F0C24A" cx="12" cy="3" r="2"/></symbol>
+ <symbol id="t-canteen" viewBox="0 0 24 24"><rect x="10" y="1" width="4" height="3.5"/><path fill-rule="evenodd" d="M12 4.5a8.5 8.5 0 1 0 .01 0zM12 8a5 5 0 1 0 .01 0z"/></symbol>
+ <symbol id="t-spur" viewBox="0 0 24 24"><path d="M2 8h3q1 5 6 5h1v2h-1Q4 15 2 8z"/><path d="M18 9l1 3 3 .5-2.5 1.5 1 3-2.5-2-2.5 2 1-3-2.5-1.5 3-.5z"/></symbol>
+ <symbol id="t-bag" viewBox="0 0 24 24"><path d="M8 4a4 4 0 0 1 8 0v2h-2V4a2 2 0 0 0-4 0v2H8z"/><path d="M3 7h18l-1 13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><rect fill="#1C120B" x="10.5" y="11" width="3" height="7"/><rect fill="#1C120B" x="8.5" y="13" width="7" height="3"/></symbol>
+ <!-- misc -->
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M2.5 12.5L5 10l4.5 4.5L19 5l2.5 2.5-12 12z"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M4.5 2.5L12 10l7.5-7.5 2 2L14 12l7.5 7.5-2 2L12 14l-7.5 7.5-2-2L10 12 2.5 4.5z"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zM9.5 10h5V7a2.5 2.5 0 0 0-5 0z"/></symbol>
+ <symbol id="i-camp" viewBox="0 0 24 24"><path d="M12 2l10 19H2zM12 9l-4.5 10h9z" fill-rule="evenodd"/><path d="M12 12l3 7H9z"/></symbol>
+ <symbol id="i-hall" viewBox="0 0 24 24"><path d="M2 10L12 3l10 7v2H2z"/><path d="M4 12.5h16V22h-6v-5h-4v5H4z"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5L23 21.5H1zM10.8 8h2.4l-.4 7h-1.6zM12 16.5a1.4 1.4 0 1 0 .01 0z"/></symbol>
+</defs>
+</svg>
+
+<div class="page">
+<h1>Age of Villages — HUD layout v2: the lane-game language in Western dress</h1>
+<p class="lead">Eight frames of the same HUD over a drawn stand-in of the Badlands (sand, three trails, the arroyo, a 5-on-5 fight at the Main street crossing). Your side, the <b style="color:#F5A266">Posse</b>, is rust orange with round frames; the enemy, the <b style="color:#9CC4F0">Ambush</b>, is sky blue with square frames, so team never depends on colour alone. All sizes are UI Toolkit reference pixels (1600 × 900). Every frame is checked by the script at the bottom of this page: docked regions must not overlap and nothing may spill out of its box; the result shows next to the toggles.</p>
+<div class="toggles"><label><input type="checkbox" id="t-ann" checked> Labels</label><label><input type="checkbox" id="t-rg"> Region boxes</label><span id="report">checking…</span></div>
+
+<h2 class="ft">Style tokens, icon set and map language</h2>
+<div id="sheet"></div>
+<div id="frames"></div>
+</div>
+
+<script>
+/* ============================ data (names from defs.json; items are placeholder recipe names) ============================ */
+const ALLY=[
+ {id:'marshal',nm:'The Marshal',sh:'Marshal',role:'carry',lane:'South trail',lv:7,hp:[1110,1260],gr:[60,100],k:4,d:1,a:6,cs:82,g:2140,purse:340,it:'Pushing the lane',ab:'ab-fan',abn:'Fan the hammer',cd:0,items:['t-knife','t-coat','t-box'],next:['Repeater rifle',450],nextShelf:false},
+ {id:'preacher',nm:'The Preacher',sh:'Preacher',role:'support',lane:'South trail',lv:6,hp:[640,1150],gr:[22,100],k:0,d:2,a:9,cs:21,g:1310,purse:210,it:'Healing Marshal',ab:'ab-hymn',abn:'Hymn',cd:0.55,cds:9,items:['t-tonic','t-canteen'],next:['Snake-oil tonic',150],nextShelf:false},
+ {id:'tinkerer',nm:'The Tinkerer',sh:'Tinkerer',role:'mage',lane:'Main street',lv:5,hp:[230,880],gr:[80,100],k:3,d:2,a:3,cs:64,g:1580,purse:95,it:'Home to heal',ab:'ab-chain',abn:'Chain lightning',cd:0.3,cds:4,items:['t-coil'],next:['Copper coil',260],low:true},
+ {id:'prospector',nm:'The Prospector',sh:'Prospector',role:'tank',lane:'North trail',lv:6,hp:[0,1450],gr:[0,100],k:1,d:3,a:5,cs:40,g:1220,purse:410,it:'Respawning',ab:'ab-dyn',abn:'Dynamite',cd:0,dead:23,items:['t-coat','t-vest'],next:['Steel-plate vest',380],nextShelf:true},
+ {id:'outlaw',nm:'The Outlaw',sh:'Outlaw',role:'roamer',lane:'Roaming',lv:7,hp:[850,1000],gr:[45,100],k:6,d:1,a:2,cs:58,g:2360,purse:520,it:'Clearing a camp',ab:'ab-ambush',abn:'Ambush',cd:0.8,cds:13,items:['t-knife','t-spur','t-box'],next:['Bowie knife',120],nextShelf:true},
+];
+const ENEMY=[
+ {id:'marshal',nm:'The Marshal',sh:'Marshal',role:'carry',lane:'North trail',lv:6,hp:[760,1180],gr:[30,100],k:3,d:3,a:2,cs:77,g:1880,it:'At the crossing',ab:'ab-fan',cd:0.7,cds:6,items:['t-rifle','t-box']},
+ {id:'preacher',nm:'The Preacher',sh:'Preacher',role:'support',lane:'North trail',lv:5,hp:[900,1100],gr:[70,100],k:0,d:2,a:5,cs:18,g:1040,it:'At the crossing',ab:'ab-hymn',cd:0,items:['t-tonic']},
+ {id:'tinkerer',nm:'The Tinkerer',sh:'Tinkerer',role:'mage',lane:'Main street',lv:6,hp:[0,900],gr:[0,100],k:2,d:4,a:3,cs:70,g:1500,it:'Respawning',ab:'ab-chain',cd:0,dead:31,items:['t-coil','t-bag']},
+ {id:'prospector',nm:'The Prospector',sh:'Prospector',role:'tank',lane:'South trail',lv:6,hp:[1180,1400],gr:[55,100],k:1,d:1,a:4,cs:52,g:1370,it:'At the crossing',ab:'ab-dyn',cd:0.15,cds:3,items:['t-vest','t-coat','t-canteen']},
+ {id:'outlaw',nm:'The Outlaw',sh:'Outlaw',role:'roamer',lane:'Roaming',lv:7,hp:[420,980],gr:[10,100],k:3,d:4,a:1,cs:44,g:1690,it:'Diving Preacher',ab:'ab-ambush',cd:0.9,cds:15,items:['t-knife','t-spur']},
+];
+const LANEW={'South trail':'S. trail','North trail':'N. trail','Main street':'Main st.','Roaming':'Roaming'};
+
+/* ============================ helpers ============================ */
+const ic=(id,s=16,st='')=>`<svg class="ic" width="${s}" height="${s}" style="${st}"><use href="#${id}"/></svg>`;
+const bar=(f,cls='',seg=0)=>`<div class="bar ${cls}${seg?' seg':''}" style="--f:${f};${seg?`--seg:${seg}px`:''}"><i></i></div>`;
+const cost=(w,g,f)=>(w?`<span class="cost"><i class="w"></i><span>${w}</span></span>`:'')+(g?`<span class="cost"><i class="g"></i><span>${g}</span></span>`:'')+(f?`<span class="cost"><i class="f"></i><span>${f}</span></span>`:'');
+function sweep(f){ if(!f) return ''; const a=2*Math.PI*f, R=21; const x=(14+R*Math.sin(a)).toFixed(2), y=(14-R*Math.cos(a)).toFixed(2); return `<svg class="sweep" viewBox="0 0 28 28"><path d="M14 14 L14 ${14-R} A${R} ${R} 0 ${f>0.5?1:0} 1 ${x} ${y} Z" fill="rgba(14,8,4,0.72)"/><path d="M14 14 L${x} ${y}" stroke="#EBCB74" stroke-width="1.2"/></svg>`; }
+function abil(h,big){ const ready=!h.cd&&!h.dead; return `<div class="ab${big?' big':''}${ready?' ready':''}"><svg class="sym"><use href="#${h.ab}"/></svg>${sweep(h.cd)}${h.cd&&h.cds?`<b>${h.cds}</b>`:''}</div>`; }
+function por(h,en,extra=''){ return `<div class="por${en?' en':''}${h.dead?' dead':''}" ${extra}><svg><use href="#p-${h.id}"/></svg><span class="lv">${h.lv}</span>${h.dead?`<span class="resp">${h.dead}</span>`:''}</div>`; }
+const head=(id,en)=>`<span class="head${en?' en':''}"><svg><use href="#p-${id}"/></svg></span>`;
+const hpseg=h=>Math.max(3,Math.round(100/h.hp[1]*144));  // one tick per 100 health on a 144 px bar
+function L(x,y,t,right){ return `<span class="ann-l" style="${right?`right:${1600-x}px`:`left:${x}px`};top:${y}px">${t}</span>`; }
+function RG(x,y,w,h,t){ return `<div class="rg" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`; }
+
+/* ============================ world stand-in ============================ */
+function rnd(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+function hbar(x,y,w,h,f,team,segHp,maxHp,lv){
+  const col=team==='a'?'#E0702E':team==='e'?'#3D86D6':'#D9C9A0';
+  let s=`<rect x="${x-1}" y="${y-1}" width="${w+2}" height="${h+2}" fill="#1C120B"/><rect x="${x}" y="${y}" width="${(w*f).toFixed(1)}" height="${h}" fill="${col}"/>`;
+  if(segHp){ const n=Math.floor(maxHp/segHp); for(let i=1;i<n;i++){ const xx=x+w*i*segHp/maxHp; const heavy=(i*segHp)%(segHp*5)===0; s+=`<rect x="${xx.toFixed(1)}" y="${y}" width="${heavy?1.6:0.9}" height="${heavy?h:h*0.6}" fill="#1C120B"/>`; } }
+  if(lv!==undefined){ const lx=x-15,ly=y+h/2;
+    s+= team==='a' ? `<circle cx="${lx+6}" cy="${ly}" r="7.5" fill="#1C120B" stroke="#E0702E" stroke-width="1.6"/>` : `<rect x="${lx-1.5}" y="${ly-7.5}" width="15" height="15" rx="2" fill="#1C120B" stroke="#3D86D6" stroke-width="1.6"/>`;
+    s+=`<text x="${lx+6}" y="${ly+4}" font-size="11" font-weight="bold" fill="#EBCB74" text-anchor="middle" font-family="Verdana">${lv}</text>`; }
+  return s;
+}
+function heroTok(x,y,id,team,f,lv,g){
+  const col=team==='a'?'#E0702E':'#3D86D6';
+  const ring= team==='a' ? `<circle cx="${x}" cy="${y}" r="17" fill="#2A1B10" stroke="${col}" stroke-width="3"/>` : `<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="6" fill="#2A1B10" stroke="${col}" stroke-width="3"/>`;
+  return `<ellipse cx="${x}" cy="${y+16}" rx="16" ry="5" fill="rgba(60,40,20,0.35)"/>`+ring+`<use href="#p-${id}" x="${x-14}" y="${y-14}" width="28" height="28" fill="#F1E3C2"/>`+
+    hbar(x-30,y-34,64,7,f,team,100,1000,lv)+`<rect x="${x-30}" y="${y-25}" width="64" height="2.5" fill="#1C120B"/><rect x="${x-30}" y="${y-25}" width="${64*g}" height="2.5" fill="#F0C24A"/>`;
+}
+function creep(x,y,team,f){ const col=team==='a'?'#E0702E':'#3D86D6';
+  const body= team==='a'?`<circle cx="${x}" cy="${y}" r="7" fill="${col}" stroke="#1C120B" stroke-width="1.5"/>`:`<rect x="${x-6.5}" y="${y-6.5}" width="13" height="13" rx="2" fill="${col}" stroke="#1C120B" stroke-width="1.5"/>`;
+  return body+hbar(x-12,y-15,24,3,f,team); }
+function world(v={}){
+  const R=rnd(7); let s=`<svg class="world" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs><radialGradient id="sand" cx="45%" cy="50%" r="75%"><stop offset="0" stop-color="#D8BE86"/><stop offset="1" stop-color="#C4A56C"/></radialGradient></defs>
+  <rect width="1600" height="900" fill="url(#sand)"/>`;
+  for(let i=0;i<260;i++){ s+=`<circle cx="${(R()*1600).toFixed(0)}" cy="${(R()*900).toFixed(0)}" r="${(1+R()*2.5).toFixed(1)}" fill="rgba(120,90,50,${(0.12+R()*0.18).toFixed(2)})"/>`; }
+  // trails
+  const trail=(d,w)=>`<path d="${d}" fill="none" stroke="#B89660" stroke-width="${w+10}" stroke-linecap="round" opacity="0.55"/><path d="${d}" fill="none" stroke="#D9C08E" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(120,90,50,0.25)" stroke-width="3" stroke-dasharray="40 18" transform="translate(-14,-8)"/><path d="${d}" fill="none" stroke="rgba(120,90,50,0.25)" stroke-width="3" stroke-dasharray="36 22" transform="translate(14,8)"/>`;
+  s+=trail('M-60 520 Q250 300 480 120 T760 -60',80);          // North trail
+  s+=trail('M-60 1010 Q400 700 800 450 T1660 -110',120);       // Main street
+  s+=trail('M840 960 Q1150 760 1300 600 T1660 380',80);        // South trail
+  // arroyo
+  s+=`<path d="M120 -40 Q330 160 520 250 Q700 330 790 440 Q900 560 1080 640 Q1260 720 1450 940" fill="none" stroke="#9C7A48" stroke-width="150" stroke-linecap="round" opacity="0.55"/>
+      <path d="M120 -40 Q330 160 520 250 Q700 330 790 440 Q900 560 1080 640 Q1260 720 1450 940" fill="none" stroke="#B08B57" stroke-width="104" stroke-linecap="round"/>
+      <path d="M120 -40 Q330 160 520 250 Q700 330 790 440 Q900 560 1080 640 Q1260 720 1450 940" fill="none" stroke="#C49F69" stroke-width="40" stroke-linecap="round" stroke-dasharray="70 30"/>`;
+  for(let i=0;i<40;i++){ const t=R(); const x=120+t*1330, y=-40+t*980+(R()-0.5)*70; s+=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(3+R()*6).toFixed(1)}" ry="${(2+R()*4).toFixed(1)}" fill="#8E6E40" opacity="0.6"/>`; }
+  // bridge at the crossing
+  s+=`<g transform="translate(790 448) rotate(-32)"><rect x="-80" y="-34" width="160" height="68" fill="#7A5232" stroke="#4A2E18" stroke-width="3"/>`;
+  for(let i=-72;i<80;i+=16) s+=`<rect x="${i}" y="-34" width="3" height="68" fill="#4A2E18" opacity="0.6"/>`;
+  s+=`</g>`;
+  // cacti and rocks
+  const cactus=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="26" rx="18" ry="5" fill="rgba(60,40,20,0.3)"/><rect x="-6" y="-24" width="12" height="50" rx="6" fill="#5E7A3A"/><rect x="-20" y="-6" width="10" height="20" rx="5" fill="#5E7A3A"/><rect x="10" y="-14" width="10" height="20" rx="5" fill="#5E7A3A"/><rect x="-14" y="8" width="10" height="6" fill="#5E7A3A"/><rect x="4" y="0" width="10" height="6" fill="#5E7A3A"/></g>`;
+  const rock=(x,y,w)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w*0.6}" fill="#9A8466" stroke="#6E5A40" stroke-width="2"/>`;
+  s+=cactus(420,560)+cactus(1110,250,0.8)+cactus(600,780,0.9)+cactus(1380,520)+cactus(260,250,0.7)+cactus(960,760,0.8);
+  s+=rock(560,620,22)+rock(1040,330,18)+rock(330,420,14)+rock(1230,820,20)+rock(700,170,16);
+  // towers: ally outer (lower left on Main street), enemy outer (upper right)
+  const tower=(x,y,team,f,dead)=>{ const col=team==='a'?'#E0702E':'#3D86D6';
+    let t=`<ellipse cx="${x}" cy="${y+30}" rx="40" ry="10" fill="rgba(60,40,20,0.35)"/>`;
+    if(dead){ t+=`<path d="M${x-30} ${y+30} l10 -20 12 6 10 -14 14 12 8 16z" fill="#6E5A40"/><path d="M${x-18} ${y+18} l40 -8" stroke="#3A2718" stroke-width="5"/>`; return t; }
+    t+=(team==='a'?`<circle cx="${x}" cy="${y}" r="30" fill="#5A3A22" stroke="${col}" stroke-width="5"/>`:`<rect x="${x-30}" y="${y-30}" width="60" height="60" rx="6" fill="#5A3A22" stroke="${col}" stroke-width="5"/>`)+`<use href="#i-tower" x="${x-20}" y="${y-22}" width="40" height="40" fill="#E9D7B0"/>`;
+    t+=hbar(x-60,y-50,120,8,f,team,1000,5000); return t; };
+  if(v.towerFall) s+=tower(1210,290,'e',0,true); else s+=tower(1210,290,'e',0.62);
+  s+=tower(330,760,'a',0.9);
+  // boss in the arroyo
+  if(v.boss){ s+=`<ellipse cx="470" cy="236" rx="80" ry="22" fill="rgba(60,40,20,0.3)"/><circle cx="470" cy="210" r="46" fill="#4B3A5E" stroke="#D9C9A0" stroke-width="4"/><use href="#i-boss" x="434" y="174" width="72" height="72" fill="#EFE3C3"/>`+
+     `<text x="470" y="138" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="15" fill="#2E2015" letter-spacing="1">THE THUNDERBIRD</text>`+hbar(390,146,160,10,1,'n',1000,8000); }
+  // the fight at the crossing
+  const a=[[705,480],[660,545],[628,445]], e=[[935,352],[880,452],[1000,420]];
+  const ac=[[770,440],[792,478],[760,505],[812,450],[735,420],[800,510]], ec=[[850,400],[862,430],[838,470],[880,500],[900,420],[920,470]];
+  ac.forEach((p,i)=>s+=creep(p[0],p[1],'a',[1,.7,.5,.9,.3,.8][i])); ec.forEach((p,i)=>s+=creep(p[0],p[1],'e',[.6,1,.4,.8,.9,.2][i]));
+  // tracers and effects
+  s+=`<path d="M712 472 L876 452" stroke="#FFE7A8" stroke-width="2" opacity="0.8"/><path d="M935 356 L668 538" stroke="#BFE0FF" stroke-width="2" opacity="0.7"/>`;
+  s+=`<path d="M995 418 l-24 6 14 8 -26 6 16 10 -28 4" fill="none" stroke="#BFE0FF" stroke-width="3" opacity="${v.boss?0:0.9}"/>`;
+  s+=`<circle cx="880" cy="456" r="38" fill="none" stroke="#F0C24A" stroke-width="3" stroke-dasharray="6 5" opacity="0.9"/>`;
+  s+=heroTok(a[0][0],a[0][1],'marshal','a',0.88,7,0.6)+heroTok(a[1][0],a[1][1],'preacher','a',0.56,6,0.22)+heroTok(a[2][0],a[2][1],'outlaw','a',0.85,7,0.45);
+  s+=heroTok(e[0][0],e[0][1],'marshal','e',0.64,6,0.3)+heroTok(e[1][0],e[1][1],'prospector','e',0.84,6,0.55)+heroTok(e[2][0],e[2][1],'outlaw','e',0.43,7,0.1);
+  // ping in the world
+  if(v.wping){ s+=`<circle cx="${v.wping[0]}" cy="${v.wping[1]}" r="26" fill="none" stroke="#F5A266" stroke-width="3"/><circle cx="${v.wping[0]}" cy="${v.wping[1]}" r="40" fill="none" stroke="#F5A266" stroke-width="2" opacity="0.5"/><use href="#${v.wping[2]}" x="${v.wping[0]-14}" y="${v.wping[1]-14}" width="28" height="28" fill="#F5A266"/>`; }
+  return s+`</svg>`;
+}
+
+/* ============================ minimap ============================ */
+function minimap(v={}){
+  const tw=(x,y,t,dead)=>{ const c=dead?'#8F7A5E':t==='a'?'#E0702E':'#3D86D6'; return `<use href="#i-tower" x="${x-6}" y="${y-6}" width="12" height="12" fill="${c}"/>`+(dead?`<use href="#i-x" x="${x-5}" y="${y-5}" width="10" height="10" fill="#1C120B"/>`:''); };
+  const hd=(x,y,id,t,dead)=>{ if(dead) return ''; const c=t==='a'?'#E0702E':'#3D86D6'; return (t==='a'?`<circle cx="${x}" cy="${y}" r="7" fill="#2A1B10" stroke="${c}" stroke-width="2"/>`:`<rect x="${x-7}" y="${y-7}" width="14" height="14" rx="2.5" fill="#2A1B10" stroke="${c}" stroke-width="2"/>`)+`<use href="#p-${id}" x="${x-6}" y="${y-6}" width="12" height="12" fill="#F1E3C2"/>`; };
+  const camp=(x,y,f)=>`<circle cx="${x}" cy="${y}" r="6" fill="#2A1B10" stroke="#5a4a30" stroke-width="2"/>`+(f<1?`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#D9C9A0" stroke-width="2" stroke-dasharray="${(f*37.7).toFixed(1)} 37.7" transform="rotate(-90 ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#D9C9A0" stroke-width="2"/>`)+`<use href="#i-camp" x="${x-4}" y="${y-4}" width="8" height="8" fill="${f<1?'#8F7A5E':'#D9C9A0'}"/>`;
+  const ping=(x,y,g)=>`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#F5A266" stroke-width="1.5" opacity="0.6"/><circle cx="${x}" cy="${y}" r="7.5" fill="#1C120B" stroke="#F5A266" stroke-width="1.5"/><use href="#${g}" x="${x-5}" y="${y-5}" width="10" height="10" fill="#F5A266"/>`;
+  let s=`<svg width="200" height="200" viewBox="0 0 200 200" style="display:block"><rect width="200" height="200" fill="#C9AE77"/>
+   <path d="M22 178 Q22 100 24 24 Q100 22 178 22" fill="none" stroke="#E2CC9A" stroke-width="7"/>
+   <path d="M22 178 L178 22" fill="none" stroke="#E2CC9A" stroke-width="8"/>
+   <path d="M22 178 Q100 178 176 176 Q178 100 178 22" fill="none" stroke="#E2CC9A" stroke-width="7"/>
+   <path d="M36 30 Q70 70 98 100 Q130 132 170 168" fill="none" stroke="#A8854F" stroke-width="12" stroke-linecap="round"/>
+   <path d="M9 160h26v30H9z" fill="rgba(224,112,46,0.22)"/><path d="M165 10h26v30h-26z" fill="rgba(61,134,214,0.22)"/>
+   <use href="#i-hall" x="12" y="166" width="22" height="22" fill="#E0702E"/>
+   <rect x="166" y="12" width="22" height="22" rx="3" fill="none" stroke="#3D86D6" stroke-width="2"/><use href="#i-hall" x="168" y="14" width="18" height="18" fill="#3D86D6"/>`;
+  s+=tw(24,150,'a')+tw(24,110,'a')+tw(50,150,'a')+tw(75,125,'a')+tw(50,176,'a')+tw(90,176,'a');
+  s+=tw(150,26,'e')+tw(110,26,'e')+tw(150,50,'e')+tw(125,75,'e',v.towerFall)+tw(176,50,'e')+tw(176,90,'e');
+  s+=camp(62,128,1)+camp(96,150,0.4)+camp(126,128,1)+camp(74,72,1)+camp(104,50,0.7)+camp(138,72,1);
+  // boss pit on the arroyo
+  s+=`<circle cx="56" cy="50" r="10" fill="#2A1B10" stroke="${v.boss?'#EBCB74':'#8F7A5E'}" stroke-width="2"/><use href="#i-boss" x="48" y="42" width="16" height="16" fill="${v.boss?'#EBCB74':'#8F7A5E'}"/>`;
+  if(!v.boss) s+=`<text x="56" y="76" text-anchor="middle" font-size="13" font-weight="bold" fill="#1C120B" font-family="Verdana">1:45</text>`;
+  // heroes
+  s+=hd(92,112,'marshal','a')+hd(86,121,'preacher','a')+hd(80,107,'outlaw','a')+hd(48,166,'tinkerer','a')+hd(0,0,'prospector','a',true);
+  s+=hd(108,97,'marshal','e')+hd(106,108,'prospector','e')+hd(116,102,'outlaw','e')+hd(156,40,'preacher','e')+hd(0,0,'tinkerer','e',true);
+  (v.pings||[]).forEach(p=>s+=ping(p[0],p[1],p[2]));
+  // camera frame
+  s+=`<rect x="75" y="88" width="50" height="28" fill="none" stroke="#FFF6E0" stroke-width="1.6"/>`;
+  return `<div class="p mm" data-region="minimap">${s}</svg></div>`;
+}
+function calls(){
+  const c=[['g-push','Push here'],['g-back','Fall back'],['g-boss','Take the boss'],['g-guard','Guard here']];
+  return `<div class="calls" data-region="calls">${c.map(x=>`<div class="cb well" title="${x[1]}">${ic(x[0],20)}</div>`).join('')}<div class="k">Alt<br>+<br>click</div></div>`;
+}
+
+/* ============================ team column ============================ */
+function comp(collapsed,shop){
+  if(collapsed||shop) return `<div class="p st" style="padding:6px 8px"><div class="row btw"><span class="nw"><span class="cap al">Posse</span> <span class="bl" style="font-weight:bold">front-line brawl</span></span><span class="tag" title="Town focus: Aggressive">${ic('f-agg',16)}</span></div></div>`;
+  const F=[['f-def','Defend',1],['f-agg','Attack',4],['f-heal','Heal',2],['f-jungle','Jungle',1]];
+  return `<div class="p st">
+   <div class="cap al">Your comp · Posse</div>
+   <div class="title">Front-line brawl</div>
+   <div class="sm dim nw">peaks mid game · weak to dives</div>
+   <div class="focus" style="margin-top:6px">${F.map((f,i)=>`<div class="fc${i===1?' lead':''}">${ic(f[0],18,i===1?'color:#EBCB74':'color:#C2AC8A')}<span class="fn">${f[1]}</span><span class="pp">${[0,1,2,3,4].map(j=>`<i class="${j<f[2]?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>
+   <div class="sm nw" style="margin-top:4px"><span class="cap">Wants</span> Coats II · Doc's Office</div>
+   <div class="sm en nw">vs Ambush (dive) → Watchtower</div>
+  </div>`;
+}
+function tile(h,st,en){
+  const serving=st.select==='shop'&&!en;
+  if(serving){ const i=ALLY.indexOf(h); const ok=h.purse>=h.next[1];
+    return `<div class="tile"><span class="ord">${i+1}</span>${por(h,false)}<div class="mid"><div class="nm">${h.sh}</div><div class="it"><span style="color:${ok?'#8EE06B':'#C2AC8A'}">${h.next[0]}</span>${h.nextShelf?'<span class="dot"></span>':''}</div><div class="it">${h.purse} / ${h.next[1]} <span class="coin"></span></div></div><div class="arr"><span>▲</span><span>▼</span></div></div>`; }
+  const sel=st.select==='hero'&&st.hero===h.id&&!en;
+  return `<div class="tile${sel?' sel':''}${h.dead?' dead':''}">${por(h,en)}<div class="mid"><div class="nm">${h.sh}</div>${bar(h.hp[0]/h.hp[1],(en?'en':'')+(h.low?' low':''),hpseg(h))}${bar(h.gr[0]/h.gr[1],'grit')}<div class="it">${h.dead?`Respawning in ${h.dead} s`:h.it}</div></div>${abil(h)}</div>`;
+}
+function teamcol(st){
+  return `<div class="teamcol" data-region="team">${comp(st.collapsed,st.select==='shop')}
+   <div class="p st" style="padding:4px 4px 2px">
+     <div class="row btw" style="padding:0 4px 2px"><span class="cap al">${st.select==='shop'?'Serving order':'Posse'}</span><span class="sm dim">${st.select==='shop'?'top serves first':'Space: next hero'}</span></div>
+     ${ALLY.map(h=>tile(h,st)).join('')}
+   </div></div>`;
+}
+function encol(st){
+  return `<div class="encol" data-region="enemy"><div class="p st" style="padding:4px 4px 2px"><div class="row btw" style="padding:0 4px 2px"><span class="sm dim">Defensive town</span><span class="cap en">Ambush</span></div>${ENEMY.map(h=>tile(h,st,true)).join('')}</div></div>`;
+}
+function feed(lines){
+  return `<div class="feed" data-region="feed">${lines.map((l,i)=>`<div class="tape" style="opacity:${[1,1,0.85,0.6,0.38,0.2][i]}">${l}</div>`).join('')}</div>`;
+}
+const K=(a,ai,b,bi)=>`${head(a,ai)}<span class="${ai?'e':'a'}">${a}</span>${ic('i-kills',14)}${head(b,bi)}<span class="${bi?'e':'a'}">${b}</span>`;
+const FEED_DEFAULT=[K('outlaw',0,'tinkerer',1),K('outlaw',1,'prospector',0),`${ic('g-boss',14,'color:#A84A12')}<span class="a">You: take the boss</span>`,K('marshal',0,'marshal',1)];
+
+/* ============================ top centre ============================ */
+function score(st){
+  const tf=st.towerFall;
+  return `<div class="p score" data-region="score">
+   <div class="side"><div class="emb">${ic('g-guard',24)}</div><div class="col"><span class="cap al">Posse</span><span class="sm dim nw">${ic('i-lead',13,'color:#F4C64E')} +1.2k gold</span></div><span class="grow"></span>
+     <div class="stat">${ic('i-tower',18,'color:#F5A266')}<b>${tf?7:7}</b></div><span class="kills al">${tf?16:14}</span></div>
+   <div class="mid"><span class="clock">${tf?'14:51':'14:32'}</span><div class="row"><span class="sm noon nw">${ic('i-sun',13)} 5:28</span><span class="sm nw" style="color:#D9C9A0">${ic('i-boss',13)} ${st.boss?'up':'1:45'}</span></div></div>
+   <div class="side r"><div class="emb">${ic('ab-ambush',22)}</div><div class="col" style="align-items:flex-end"><span class="cap en">Ambush</span><span class="sm dim nw">Cutter's Bend</span></div><span class="grow"></span>
+     <div class="stat">${ic('i-tower',18,'color:#9CC4F0')}<b>${tf?5:6}</b></div><span class="kills en">9</span></div>
+  </div>`;
+}
+function announce(a){
+  if(!a) return '';
+  return `<div class="ann" data-region="announce"><div class="poster ${a.cls}">${ic(a.icon,34,a.cls==='ally'?'color:#A84A12':a.cls==='noon'?'color:#8A4E0A':'color:#2E2015')}<div class="col"><span class="big">${a.big}</span><span class="sub">${a.sub}</span></div></div></div>`;
+}
+
+/* ============================ army ============================ */
+function tok(l,s,empty){ return empty?`<span class="tok empty"></span>`:`<span class="tok">${s?`<span class="stars">${'<i></i>'.repeat(s)}</span>`:''}${l}</span>`; }
+function army(st){
+  if(st.collapsed) return `<div class="p army" data-region="army" style="padding:6px 8px"><div class="row btw"><span class="cap">Next wave</span><span class="grow" style="margin:0 8px">${bar(0.7,'')}</span><b class="nw">0:18</b><span class="key" style="margin-left:8px">B</span></div></div>`;
+  return `<div class="p army" data-region="army">
+   <div class="row btw" style="height:22px"><span class="cap">Next wave · 6 units</span><span class="row g8">${cost(0,72,24)}<b style="font-size:18px;line-height:22px">0:18</b></span></div>
+   <div style="margin-top:4px">${bar(0.7,'')}</div>
+   <div class="row btw" style="margin-top:6px"><span class="row tokrow">${tok('D',2)}${tok('D',1)}${tok('D')}${tok('R',1)}${tok('G')}${tok('S')}</span><span class="sm dim">Main street</span></div>
+   <div class="sm" style="margin-top:4px"><span class="dim">Sets up:</span> <span class="bl">Dynamite stun</span> <span class="dim">(Prospector)</span></div>
+   <div class="row" style="margin-top:6px"><span class="cap" style="margin-right:6px">March</span><span class="btn">Defend <span class="key">H</span></span><span class="btn cur" style="margin-left:4px">Push North</span><span class="grow"></span><span class="btn${st.board?' cur':''}">Board <span class="key">B</span></span></div>
+  </div>`;
+}
+function board(){
+  const R=(lbl,t)=>`<div class="row" style="margin-top:6px"><span class="cap" style="width:96px;flex-shrink:0">${lbl}</span><span class="row tokrow">${t}</span></div>`;
+  return `<div class="p board" data-region="board">
+   <div class="row btw"><span class="title">Army board</span><span class="sm dim">drag to rearrange</span></div>
+   ${R('Front',tok('D',2)+tok('D',1)+tok('D')+tok('R',1)+tok('',0,1)+tok('',0,1))}
+   ${R('Middle',tok('G',1)+`<span class="key" style="height:30px;line-height:28px">Fuse</span>`+tok('G')+tok('G')+tok('S')+tok('',0,1))}
+   ${R('Back',tok('G')+tok('S',1)+tok('',0,1)+tok('',0,1)+tok('',0,1)+tok('',0,1))}
+   <div class="rule"></div>
+   <div class="row"><span class="cap" style="width:96px;flex-shrink:0">Recruits</span><span class="chip">Deputy ×2</span><span class="chip">Rider ×1</span><span class="chip">Sparker ×1</span></div>
+   <div class="rule" style="margin-top:4px"></div>
+   <div class="trait"><span><b>Lawman</b> 5 <span class="dim">(2 / 4)</span></span><span class="good">+35% hp · Marshal bond</span></div>
+   <div class="trait"><span><b>Sharpshooter</b> 6 <span class="dim">(2 / 4)</span></span><span class="good">+35% damage</span></div>
+   <div class="trait"><span><b>Maverick</b> 3 <span class="dim">(2 / 4)</span></span><span class="good">+15% attack speed</span></div>
+  </div>`;
+}
+
+/* ============================ selection: hero, building, shop ============================ */
+function heroPanel(){
+  const h=ALLY[0];
+  const slots=h.items.map(i=>`<div class="slot well">${ic(i,30)}</div>`).join('')+`<div class="slot well mid" style="color:#8F7A5E">${ic('t-rifle',30)}<span class="pr">next</span></div>`+'<div class="slot well empty"></div>'.repeat(2);
+  return `<div class="p slotp" data-region="selection">
+   <div class="row">${por(h,false,'style="width:56px;height:56px;border-radius:28px"')}<div class="grow" style="margin-left:10px">
+     <div class="row btw"><span class="title">The Marshal</span><span class="sm nw">${ic('i-kills',13)} 4 / ${ic('i-death',13)} 1 / ${ic('i-assist',13)} 6</span></div>
+     <div class="row btw"><span class="sm dim">carry · South trail · Level 7</span><span class="sm nw">${ic('i-cs',13)} 82</span></div>
+     <div style="margin-top:4px">${bar(0.88,'',Math.round(100/1260*290))}</div>
+     <div class="row btw sm" style="margin-top:2px"><span>1,110 / 1,260</span><span style="color:#F0C24A">grit 60 / 100</span></div>
+     ${bar(0.6,'grit')}
+   </div></div>
+   <div class="stat4 well" style="margin-top:8px"><div><div class="k">Damage</div><div class="v">41</div></div><div><div class="k">Range</div><div class="v">40</div></div><div><div class="k">Coats</div><div class="v">12</div></div><div><div class="k">Purse</div><div class="v">340 <span class="coin"></span></div></div></div>
+   <div class="row" style="margin-top:8px;align-items:flex-start">${abil(h,true)}<div class="grow" style="margin-left:8px"><div class="row btw"><b class="bl">Fan the hammer</b><span class="sm good">ready</span></div><div class="sm dim">Hits 3 targets for 45 · 30 grit · 10 s</div><div class="sm dim">Bond: +10% per Lawman creep near (5)</div></div></div>
+   <div class="row" style="margin-top:8px;align-items:flex-start"><div class="items">${slots}</div><div class="grow" style="margin-left:8px">
+     <div class="cap">Next item</div><div class="sm"><b>Repeater rifle</b></div><div class="sm dim">crafting · 340 / 450 <span class="coin"></span></div>
+     <div class="cap" style="margin-top:6px">Doing</div><div class="sm">Pushing the lane</div></div></div>
+   <div class="cap" style="margin-top:6px">Stance</div>
+   <div class="row g4" style="margin-top:2px"><span class="btn cur">Bold</span><span class="btn">Steady</span><span class="btn">Careful</span></div>
+   <div class="cap" style="margin-top:6px">Focus</div>
+   <div class="row g4" style="margin-top:2px"><span class="btn cur">Push</span><span class="btn">Hunt</span><span class="btn">Take points</span><span class="btn">Guard</span></div>
+  </div>`;
+}
+function buildingCard(){
+  return `<div class="p slotp" data-region="selection">
+   <div class="row btw"><span class="title">Smithy</span><span class="sm dim">Level 2 · Town</span></div>
+   <div class="sm dim">Boosts the military buildings beside it</div>
+   <div class="row sm" style="margin-top:2px"><span class="tag">${ic('f-agg',13)}<span>Attack +1</span></span><span class="dim" style="margin-left:8px">Posse wants Coats II</span></div>
+   <div style="margin-top:6px">${bar(1,'',12)}</div>
+   <div class="row btw sm" style="margin-top:4px"><span><span class="dim">Health</span> 500 / 500</span><span><span class="dim">Workers</span> 2 / 2</span><span><span class="dim">Boost</span> +20% to 2</span></div>
+   <div class="rule"></div>
+   <div class="row btw"><span class="cap">Buy</span><span class="sm dim">one job at a time</span></div>
+   <div class="trade well on" style="flex-direction:column;align-items:stretch"><div class="row btw"><span class="nm">Researching Coats II</span><span class="sm">32 s</span></div><div style="margin-top:4px">${bar(0.28,'job')}</div><div class="sm dim" style="margin-top:2px">+15% creep hp</div></div>
+   <div class="trade well on"><div class="grow"><div class="nm">Level 3</div><div class="sm dim">+30% hp, +1 recruit token</div></div>${cost(125,100)}</div>
+   <div class="trade well" style="flex-direction:column;align-items:stretch"><div class="row btw"><span class="nm mute">Weapons II</span><span class="row">${cost(100,160)}</span></div><div class="sm dim">+15% creep damage</div><div class="sm" style="color:#FF8D78">Waits for Coats II to finish</div></div>
+   <div class="sm good" style="margin-top:6px">${ic('i-check',12)} Done: Weapons I, Coats I</div>
+   <div class="sm mute">${ic('i-lock',12)} Needs Boomtown: Weapons III, Coats III</div>
+  </div>`;
+}
+function shop(){
+  const rec=[['t-rifle','Repeater rifle','marshal',450],['t-vest','Steel-plate vest','prospector',380],['t-tonic','Snake-oil tonic','preacher',150],['t-coil','Copper coil','tinkerer',260]];
+  const cat=[['t-knife',120,'w'],['t-box',60,''],['t-coat',90,'s'],['t-tonic',80,'w'],['t-coil',100,'w'],['t-canteen',50,'']];
+  return `<div class="p shop" data-region="shop">
+   <div class="row btw"><span class="title">Hero Shop</span><span class="row g8"><span class="sm dim">2 of 3 workers</span><span class="key">G</span></span></div>
+   <div class="row sm" style="margin-top:4px"><span class="btn cur" style="height:22px">${ic('i-check',12)}</span><span style="margin-left:6px">Craft what the team wants</span></div>
+   <div class="rule"></div>
+   <div class="row btw"><span class="cap">For your comp</span><span class="sm dim">Posse · front-line brawl</span></div>
+   <div class="rec" style="margin-top:4px">${rec.map(r=>`<div class="rc well"><div class="slot" style="width:40px;height:40px">${ic(r[0],30)}</div><span class="n">${r[1]}</span><span class="row" style="margin-top:2px">${head(r[2],0)}<span class="sm" style="margin-left:4px">${r[3]}</span></span></div>`).join('')}</div>
+   <div class="rule"></div>
+   <div class="row btw"><span class="cap">Build path</span><span class="sm dim">for the Marshal</span></div>
+   <div class="path" style="margin-top:6px">
+     <div class="pcol"><div class="slot well">${ic('t-box',30)}<span class="pr">60</span></div><div class="slot well">${ic('t-knife',30)}<span class="pr">120</span></div><span class="sm dim">basic</span></div>
+     <div class="arrow"></div>
+     <div class="pcol"><div class="slot well mid">${ic('t-rifle',30)}<span class="pr">450</span></div><span class="sm bl">Repeater rifle</span><span class="sm dim">crafting</span></div>
+     <div class="arrow"></div>
+     <div class="pcol"><div class="slot well big" style="color:#8F7A5E">${ic('t-rifle',30)}</div><span class="sm">Buffalo gun</span><span class="sm mute nw">${ic('i-lock',12)} Boomtown</span></div>
+   </div>
+   <div class="rule"></div>
+   <div class="row btw"><span class="cap">Catalogue</span><span class="row tabs g4"><span class="btn cur">Basic</span><span class="btn">Mid</span><span class="btn">Big</span></span></div>
+   <div class="cat" style="margin-top:6px">${cat.map(c=>`<div class="citem"><div class="slot well"${c[2]==='w'?' style="border-color:#EBCB74"':''}>${ic(c[0],28)}${c[2]==='s'?`<span class="pr good">${ic('i-check',10)}</span>`:''}</div><span class="p2">${c[1]}</span></div>`).join('')}</div>
+   <div class="sm dim">Brass edge: someone wants it · ${ic('i-check',10,'color:#8EE06B')} on the shelf</div>
+   <div class="rule"></div>
+   <div class="row btw"><span class="cap">Crafting 2 of 3</span></div>
+   <div class="row" style="margin-top:4px"><span class="sm grow">Repeater rifle → Marshal</span><span style="width:110px">${bar(0.62,'job')}</span></div>
+   <div class="row" style="margin-top:4px"><span class="sm grow">Snake-oil tonic → Preacher</span><span style="width:110px">${bar(0.1,'job')}</span></div>
+   <div class="row btw" style="margin-top:8px"><span class="cap">Shelf 3 of 6</span><span class="sm dim">held: Prospector, Outlaw</span></div>
+   <div class="row g4" style="margin-top:4px"><div class="slot well">${ic('t-vest',30)}</div><div class="slot well">${ic('t-knife',30)}</div><div class="slot well">${ic('t-canteen',30)}</div><div class="slot well empty"></div><div class="slot well empty"></div><div class="slot well empty"></div></div>
+  </div>`;
+}
+
+/* ============================ build dock ============================ */
+function dock(st){
+  const res=`<div class="p res"><span class="stat">${ic('i-food',18,'color:#D7B45E')}<b>342</b><span class="sm good">+38</span></span><span class="stat">${ic('i-wood',18,'color:#C08A5E')}<b>515</b><span class="sm good">+30</span></span><span class="stat">${ic('i-gold',18,'color:#F4C64E')}<b>1,284</b><span class="sm good">+96</span></span><span class="stat">${ic('i-people',18,'color:#E3D3B0')}<b>22/25</b><span class="sm dim">2 free</span></span><span class="stat">${ic('i-enlisted',18,'color:#F5A266')}<b>6</b><span class="sm dim">enlisted</span></span>
+     ${st.collapsed?`<span class="notice btn">Builder panels <span class="key">\`</span></span>`:`<span class="notice sm dim nw">Town · Level 2</span>`}</div>`;
+  if(st.collapsed) return `<div class="dock" data-region="dock">${res}</div>`;
+  const tabs=[['c-eco','Economy','F1'],['c-mil','Military','F2'],['c-wall','Defence','F3'],['c-sup','Support','F4'],['c-shop','Shop','G']];
+  const T=st.tab||'Defence';
+  const SETS={
+   Defence:[['c-wall','Wall',10,0,'Blocks a path; heroes fight behind it','f-def','plan'],['c-gate','Gate',30,20,'Your side walks through, theirs breaks it','f-def','plan'],['i-tower','Watchtower',60,120,'Sees and shoots near the town','f-def','want'],['i-tower','Gatling tower',80,150,'Fast fire, short range','f-def'],['i-tower','Sharpshooter tower',80,180,'Long range, slow; needs Town','f-agg']],
+   Military:[['c-mil',"Sheriff's Office",100,60,'Trains Deputies (Lawman)','f-agg','want'],['c-mil','Shooting Range',100,80,'Trains Gunslingers','f-agg'],['c-mil','Stable',120,100,'Trains Riders','f-jungle'],['c-mil','Tesla Workshop',120,180,'Trains Sparkers; needs power','f-agg'],['c-mil','Smithy',100,80,'Boosts adjacent military','f-agg']]
+  };
+  const btns=SETS[T].map((b,i)=>`<div class="bbtn well${b[6]==='want'?' want':''}${b[6]==='plan'?' plan':''}"><span class="nm">${b[1]}</span><div class="row" style="margin-top:3px">${cost(b[2],b[3])}<span class="grow"></span>${ic(b[5],14,'color:#C2AC8A')}<span class="key" style="margin-left:4px">${i+1}</span></div><div class="ds" style="margin-top:3px">${b[4]}</div></div>`).join('');
+  return `<div class="dock" data-region="dock">${res}<div class="p bb"><div class="tabs">${tabs.map(t=>`<span class="btn${t[1]===T?' cur':''}">${ic(t[0],14)}<span>${t[1]}</span><span class="key" style="${t[1]===T?'background:#1C120B;color:#EBCB74':''}">${t[2]}</span></span>`).join('')}<span class="grow"></span><span class="sm dim nw">Brass edge: your comp wants it · <span class="key">\`</span> hide</span></div><div class="bbtns">${btns}</div></div></div>`;
+}
+
+/* ============================ scoreboard ============================ */
+function scoreboard(){
+  const row=(h,en)=>`<div class="sbrow">${por(h,en)}<div class="c-nm"><b class="${en?'en':'al'}">${h.nm}</b><div class="sm dim">${h.role}</div></div><div class="c-ln sm">${h.lane}</div><div class="c-kda"><b>${h.k} / ${h.d} / ${h.a}</b></div><div class="c-cs">${h.cs}</div><div class="c-g">${h.g.toLocaleString('en')}</div><div class="c-it">${[0,1,2,3,4,5].map(i=>h.items[i]?`<div class="slot well">${ic(h.items[i],22)}</div>`:'<div class="slot well empty"></div>').join('')}</div><div class="c-rs">${h.dead?`<span class="bad">${ic('i-respawn',13)} ${h.dead} s</span>`:'<span class="dim">—</span>'}</div></div>`;
+  const cols=`<div class="sbcols"><span style="width:216px">Hero</span><span style="width:112px">Lane</span><span style="width:92px;text-align:center">K / D / A</span><span style="width:52px;text-align:center">CS</span><span style="width:70px;text-align:right">Gold</span><span style="width:204px;margin-left:20px">Items</span><span style="width:70px;text-align:right">Respawn</span></div>`;
+  const tf=(lead)=>['f-def','f-agg','f-heal','f-jungle'].map(f=>`<span class="chip${f===lead?' done':''}" style="margin:0 0 0 4px${f===lead?';border-color:#EBCB74;color:#EBCB74':''}">${ic(f,13)}</span>`).join('');
+  return `<div class="p sb" data-region="scoreboard">
+   <div class="row btw" style="padding:0 6px"><span class="title">Scoreboard</span><span class="sm dim">hold <span class="key">Tab</span></span></div>
+   <div class="sbhd"><div class="emb" style="width:28px;height:28px;border-radius:14px;background:#8C3E17;border:2px solid #E0702E;display:flex;align-items:center;justify-content:center">${ic('g-guard',16,'color:#FBE2C8')}</div><b class="al">Posse · 14 kills · 7 towers</b><span class="sm dim">comp: front-line brawl, peaks mid game</span><span class="grow"></span><span class="sm dim">Town: Aggressive</span>${tf('f-agg')}</div>
+   ${cols}${ALLY.map(h=>row(h,false)).join('')}
+   <div class="sbhd" style="margin-top:8px"><div style="width:28px;height:28px;border-radius:6px;background:#1F4E86;border:2px solid #3D86D6;display:flex;align-items:center;justify-content:center">${ic('ab-ambush',16,'color:#D8E8FA')}</div><b class="en">Ambush · 9 kills · 6 towers</b><span class="sm dim">comp: dive, peaks early</span><span class="grow"></span><span class="sm dim">Town: Defensive</span>${tf('f-def')}</div>
+   ${cols}${ENEMY.map(h=>row(h,true)).join('')}
+  </div>`;
+}
+
+/* ============================ frames ============================ */
+function hud(st){
+  let s='';
+  s+=teamcol(st)+feed(st.feed||FEED_DEFAULT)+minimap(st.map||{})+calls()+score(st)+announce(st.announce)+army(st)+dock(st);
+  if(st.collapsed) s+=encol(st);
+  if(st.board) s+=board();
+  if(st.select==='hero') s+=heroPanel();
+  if(st.select==='building') s+=buildingCard();
+  if(st.select==='shop') s+=shop();
+  if(st.scoreboard) s+=scoreboard();
+  return s;
+}
+const FRAMES=[
+ {t:'1. Default play — 1920 × 1080',n:'Nothing selected, Defence tab open (walls and gates are planned pieces, dashed). The score header owns the top centre; the comp read-out tops the team column; the telegraph-tape feed sits under the roster; resources moved down onto the build bar. Middle of the screen holds no panel.',st:{},
+  labels:[[8,0,'Team: comp + roster'],[8,516,'Feed (tape)'],[8,668,'Minimap'],[500,0,'Score header'],[1208,0,'Army header'],[264,716,'Build dock: resources + build bar']]},
+ {t:'2. Spectating a fight, builder panels collapsed (`) — 1920 × 1080',n:'One key folds the builder: comp to one line, army to one line, the build bar to a resource strip. The freed right side shows the enemy five, mirrored (square frames), so both teams read like a broadcast. A Thunderbird announcement is up and the boss sits in the arroyo with a wide neutral bar. Pings on the minimap and in the world show the team calls.',
+  st:{collapsed:true,boss:true,announce:{cls:'neu',icon:'i-boss',big:'The Thunderbird has risen',sub:'Its pit in the arroyo · the side that takes it hits harder for 3 minutes'},map:{boss:true,pings:[[56,62,'g-boss'],[114,96,'g-push']]},wping:null,
+   feed:[`${ic('g-boss',14,'color:#A84A12')}<span class="a">You: take the boss</span>`,`${ic('g-push',14,'color:#A84A12')}<span class="a">You: push here</span>`,K('marshal',0,'marshal',1),K('outlaw',1,'prospector',0)]},
+  labels:[[1344,48,'Enemy five (spectator)'],[500,76,'Announcement'],[264,848,'Builder strip']]},
+ {t:'3. Hero selected (The Marshal) — 1920 × 1080',n:'The tile gets the brass edge; the panel in the selection slot holds the detail: portrait and level, kills/deaths/assists and creep score, segmented health, grit, four stats, the ability with its cooldown sweep and grit cost, six item slots (2 × 3) with the next item ghosted in, stance and focus.',
+  st:{select:'hero',hero:'marshal'},labels:[[1208,464,'Selection: hero panel']]},
+ {t:'4. Building selected (Smithy) with Buy list, army board open — 1920 × 1080',n:'v1’s worst case, kept: the running job replaces its row, done and locked research fold to one line each, a refusal reason sits on its own line. The card says which town focus the building feeds and what the comp wants from it. The board (B) hangs from the army header and stops above the selection slot.',
+  st:{select:'building',board:true,tab:'Military'},labels:[[1440,158,'Army board (B)'],[1208,464,'Selection: building card']]},
+ {t:'5. Hero Shop open (G) — 1920 × 1080',n:'The shop is the one panel that takes the whole right column below the army header (the board closes). Recommended-for-your-comp row, the selected hero’s build path (basic → mid → big), a six-item catalogue per tier with no search, the crafting queue and the shelf. The serving order lives on the roster, which switches mode: order number, next item against the purse, a green dot when it is already on the shelf.',
+  st:{select:'shop'},labels:[[1208,132,'Hero Shop (right column)'],[8,0,'Roster in serving-order mode']]},
+ {t:'6. Scoreboard held (Tab) — 1920 × 1080',n:'Held, not toggled. It covers only the world box between the docks (264–1200 × 88–712), so the score header, team column, minimap, army header and build dock all stay visible around it. Both towns’ focus and comp head their halves.',
+  st:{scoreboard:true},labels:[[264,80,'Scoreboard (Tab held)']]},
+ {t:'7. A tower falls — 1920 × 1080',n:'The enemy Main street outer tower is rubble in the world, crossed out on the minimap, and the header count drops from 6 to 5. The wanted-poster announcement is in your colour; the tape feed prints the event at the top and older lines fade.',
+  st:{towerFall:true,announce:{cls:'ally',icon:'i-tower',big:'Tower destroyed',sub:'Posse took the Ambush Main street outer tower · +150 gold to each hero'},map:{towerFall:true,pings:[[140,60,'g-push']]},
+   feed:[`${ic('i-tower',14,'color:#1F4E86')}<span class="e">Main st. outer tower</span><span>fell</span>`,K('marshal',0,'outlaw',1),K('outlaw',0,'tinkerer',1),K('outlaw',1,'prospector',0),`${ic('g-boss',14,'color:#A84A12')}<span class="a">You: take the boss</span>`]},
+  labels:[[500,76,'Announcement (poster)']]},
+ {t:'8. Default play at 1366 × 768 (shown at real size when the page is wide enough)',n:'Same reference layout × 0.854. The smallest text (13 px reference) lands at 11.1 px. Nothing moves.',st:{},real:1366,labels:[]},
+];
+
+function render(){
+  // sheet
+  const sw=[['--wood-900','#1C120B','outlines, bar tracks'],['--wood-800','#2A1B10','wells: rows, slots, buttons'],['--wood-700','#3A2718','panel fill at 94%'],['--brass','#C9A043','panel border, current'],['--brass-light','#EBCB74','names, titles, top edge'],['--brass-dark','#7A5A22','inner borders'],['--parch','#F4E7CA','body text'],['--parch-dim','#C2AC8A','captions'],['--parch-mute','#8F7A5E','disabled'],['--paper','#EADBB8','tape and poster paper'],['--ink','#2E2015','ink on paper'],['--ally','#E0702E','Posse: bars, rings (text #F5A266, ink #A84A12)'],['--enemy','#3D86D6','Ambush: bars, rings (text #9CC4F0, ink #1F4E86)'],['--neutral','#D9C9A0','camps, boss'],['--grit','#F0C24A','grit bar'],['--good','#8EE06B','ready, done, income'],['--bad','#FF6A50','refused, dead'],['--noon','#E8A33A','High noon']];
+  const icons=[['p-marshal','The Marshal'],['p-preacher','The Preacher'],['p-tinkerer','The Tinkerer'],['p-prospector','The Prospector'],['p-outlaw','The Outlaw'],['ab-fan','Fan the hammer'],['ab-hymn','Hymn'],['ab-chain','Chain lightning'],['ab-dyn','Dynamite'],['ab-ambush','Ambush'],
+   ['i-food','Food'],['i-wood','Wood'],['i-gold','Gold'],['i-people','People'],['i-enlisted','Enlisted'],['i-kills','Kills'],['i-death','Deaths'],['i-assist','Assists (lasso)'],['i-cs','Creep score (notches)'],['i-tower','Tower'],['i-boss','Thunderbird'],['i-camp','Camp'],['i-hall','Town Hall'],['i-clock','Match clock'],['i-sun','High noon'],['i-lead','Gold lead'],['i-respawn','Respawn'],
+   ['g-push','Ping: push here'],['g-back','Ping: fall back'],['g-boss','Ping: take the boss'],['g-guard','Ping: guard here'],['f-def','Focus: Defensive'],['f-agg','Focus: Aggressive'],['f-heal','Focus: Healer'],['f-jungle','Focus: Jungle'],
+   ['c-eco','Cat: Economy'],['c-mil','Cat: Military'],['c-wall','Cat: Defence / Wall'],['c-gate','Gate'],['c-sup','Cat: Support'],['c-shop','Cat: Shop'],
+   ['t-knife','Bowie knife'],['t-coat','Leather duster'],['t-box','Box of cartridges'],['t-rifle','Repeater rifle / Buffalo gun'],['t-vest','Steel-plate vest'],['t-tonic','Snake-oil tonic'],['t-coil','Copper coil'],['t-canteen','Tin canteen'],['t-spur','Spurs'],['t-bag',"Doc's satchel"],
+   ['i-check','Done / on shelf'],['i-x','Destroyed'],['i-lock','Locked'],['i-alert','Town under attack']];
+  let sh=`<div class="sheet"><h3>Colour tokens</h3>${sw.map(s=>`<div class="sw"><i style="background:${s[1]}"></i><span><b style="color:#F4E7CA">${s[0]}</b> ${s[1]}<br>${s[2]}</span></div>`).join('')}
+   <h3>Type: caption 13 bold caps · body 15 · title 18 · value 24 · display 36 (Georgia stand-in) · tape 12.5 mono caps on paper. Spacing 4 / 8 / 16 / 24. Radius 4 panels, 2 inside.</h3>
+   <h3>Icon set (all drawn here, original, one colour via currentColor)</h3>${icons.map(i=>`<div class="icn"><div class="box"><svg><use href="#${i[0]}"/></svg></div>${i[1]}</div>`).join('')}
+   <h3>Map language: bars over units, heads, pings</h3>
+   <div style="width:100%"><svg width="1100" height="120" viewBox="0 0 1100 120" style="background:#D2B67E;border-radius:3px">
+     ${hbar(40,30,64,7,0.8,'a',100,1000,7)}<rect x="40" y="39" width="64" height="2.5" fill="#1C120B"/><rect x="40" y="39" width="40" height="2.5" fill="#F0C24A"/><text x="20" y="70" font-size="11" fill="#2E2015" font-family="Verdana">ally hero: level ring, tick / 100 hp</text>
+     ${hbar(260,30,64,7,0.5,'e',100,1000,6)}<rect x="260" y="39" width="64" height="2.5" fill="#1C120B"/><rect x="260" y="39" width="12" height="2.5" fill="#F0C24A"/><text x="240" y="70" font-size="11" fill="#2E2015" font-family="Verdana">enemy hero: level square</text>
+     ${hbar(440,34,24,3,0.7,'a')}${hbar(480,34,24,3,0.4,'e')}<text x="430" y="70" font-size="11" fill="#2E2015" font-family="Verdana">creeps: 24 × 3, no ticks</text>
+     ${hbar(600,30,120,8,0.62,'e',1000,5000)}<text x="600" y="70" font-size="11" fill="#2E2015" font-family="Verdana">tower: 120 × 8, tick / 1000</text>
+     ${hbar(780,28,160,10,1,'n',1000,8000)}<text x="780" y="70" font-size="11" fill="#2E2015" font-family="Verdana">boss: 160 × 10, name above</text>
+     <circle cx="990" cy="34" r="7" fill="#2A1B10" stroke="#E0702E" stroke-width="2"/><use href="#p-marshal" x="984" y="28" width="12" height="12" fill="#F1E3C2"/>
+     <rect x="1013" y="27" width="14" height="14" rx="2.5" fill="#2A1B10" stroke="#3D86D6" stroke-width="2"/><use href="#p-marshal" x="1014" y="28" width="12" height="12" fill="#F1E3C2"/>
+     <text x="965" y="70" font-size="11" fill="#2E2015" font-family="Verdana">minimap heads</text>
+     ${[['g-push',40],['g-back',140],['g-boss',240],['g-guard',340]].map(p=>`<circle cx="${p[1]}" cy="100" r="11" fill="#1C120B" stroke="#F5A266" stroke-width="1.5"/><use href="#${p[0]}" x="${p[1]-7}" y="93" width="14" height="14" fill="#F5A266"/>`).join('')}
+     <text x="400" y="104" font-size="11" fill="#2E2015" font-family="Verdana">pings (your team's calls, ally ink): push here · fall back · take the boss · guard here. Camp timer = ring that fills as it respawns.</text>
+   </svg></div></div>`;
+  document.getElementById('sheet').innerHTML=sh;
+  // frames
+  document.getElementById('frames').innerHTML=FRAMES.map((f,i)=>`<h2 class="ft">${f.t}</h2><p class="fn">${f.n}</p><div class="viewport" data-real="${f.real||''}"><div class="ref">${world({boss:f.st.boss,towerFall:f.st.towerFall,wping:f.st.wping===null?null:(f.st.towerFall?[1150,250,'g-push']:f.st.boss?[470,300,'g-boss']:null)})}${hud(f.st)}${f.labels.map(l=>L(l[0],Math.max(0,l[1]),l[2])).join('')}</div></div><div class="chk" id="chk${i}"></div>`).join('');
+}
+function fit(){
+  document.querySelectorAll('.viewport').forEach(v=>{
+    const cw=v.parentElement.clientWidth; const real=+v.dataset.real; const w=real?Math.min(real,cw):cw;
+    v.style.width=w+'px'; v.style.height=(w*9/16)+'px'; v.firstElementChild.style.transform=`scale(${w/1600})`;
+  });
+}
+/* ---------- self-check: no overlaps between docked regions; nothing spills out of its region or the screen ---------- */
+function check(){
+  let total=0;
+  document.querySelectorAll('.viewport').forEach((v,fi)=>{
+    const ref=v.firstElementChild; const s=v.clientWidth/1600; const out=[];
+    const box=e=>{const r=e.getBoundingClientRect(),o=ref.getBoundingClientRect();return{x:(r.left-o.left)/s,y:(r.top-o.top)/s,w:r.width/s,h:r.height/s,r:(r.right-o.left)/s,b:(r.bottom-o.top)/s};};
+    const regs=[...ref.querySelectorAll('[data-region]')];
+    const B=regs.map(e=>({n:e.dataset.region,e,b:box(e)}));
+    const modal=['scoreboard']; // the held scoreboard may cover the feed? no: checked like the rest
+    for(let i=0;i<B.length;i++){ const a=B[i].b;
+      if(a.x<-0.5||a.y<-0.5||a.r>1600.5||a.b>900.5) out.push(B[i].n+' leaves the screen');
+      for(let j=i+1;j<B.length;j++){ const c=B[j].b; const ix=Math.min(a.r,c.r)-Math.max(a.x,c.x), iy=Math.min(a.b,c.b)-Math.max(a.y,c.y);
+        if(ix>0.5&&iy>0.5) out.push(B[i].n+' overlaps '+B[j].n+` (${ix.toFixed(0)}×${iy.toFixed(0)})`); }
+      // gutters: at least 6 px between regions (8 nominal)
+      // spill: every descendant must sit inside its region's box
+      B[i].e.querySelectorAll('*').forEach(d=>{ if(d.closest('svg')&&d.tagName!=='svg') return; const q=box(d); if(q.w===0||q.h===0) return;
+        if(q.x<a.x-1||q.y<a.y-1||q.r>a.r+1||q.b>a.b+1){ out.push(`${B[i].n}: <${d.tagName.toLowerCase()} class="${d.className.baseVal!==undefined?d.className.baseVal:d.className}"> spills ${Math.max(a.x-q.x,q.r-a.r,a.y-q.y,q.b-a.b).toFixed(0)} px`); } });
+      // text clipping: elements that hide overflow and are narrower than their content
+      B[i].e.querySelectorAll('*').forEach(d=>{ if(d.namespaceURI!=='http://www.w3.org/1999/xhtml') return; const cs=getComputedStyle(d); if(cs.display==='inline'||d.clientWidth===0||d.matches('.bar,.por,.ab,.tok,.slot,.arrow')) return; if(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+2) out.push(`${B[i].n}: "${d.textContent.trim().slice(0,30)}" ${cs.overflow==='hidden'?'clipped':'overflows its box'}`); });
+    }
+    const uniq=[...new Set(out)]; total+=uniq.length;
+    const el=document.getElementById('chk'+fi);
+    el.textContent= uniq.length? 'Check: '+uniq.slice(0,12).join(' · ') : `Check: ${B.length} regions, no overlap, nothing spills or clips.`;
+    el.className='chk'+(uniq.length?' bad':'');
+  });
+  const r=document.getElementById('report'); r.textContent= total? `${total} layout problem(s), see frame notes` : 'All frames: no overlap, no spill, no clipping'; r.className= total?'fail':'ok';
+  window.__layoutProblems=total;
+}
+render(); fit(); check();
+window.addEventListener('resize',()=>{fit();check();});
+document.getElementById('t-ann').onchange=e=>document.body.classList.toggle('noann',!e.target.checked);
+document.getElementById('t-rg').onchange=e=>document.body.classList.toggle('regions',e.target.checked);
+</script>
+</body></html>

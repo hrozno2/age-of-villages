@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
+        public ShopRules shop;
     }
 
     [Serializable]
@@ -85,6 +87,8 @@ namespace AgeOfVillages.Sim
         public int towerCreepBonusPercent, towerHeroBonusPercent;
         /// <summary>Stream C: the tower shoots any hero in range before any creep.</summary>
         public bool towerPrefersHeroes;
+        /// <summary>Hero Shop: a building the match puts down itself (the Hero Shop); the player never places one.</summary>
+        public bool prebuilt;
     }
 
     /// <summary>

@@ -187,13 +187,33 @@ namespace AgeOfVillages.Sim
                 int score = Evaluate(s, d, h, hero, t, option, out var p);
                 if (score > bestScore) { best = option; bestScore = score; plan = p; }
             }
-            if (best == HeroMode.Recall && t.RecallTicks <= 0) t.RecallTicks = d.team.recallChannelTicks;
+            // On Badlands a hero stays team.modeDwellTicks in a calm mode before it turns to another calm mode; it keeps
+            // the mode's plan while that holds, else last tick's walk. Urgent modes (and Group on a block) switch at once.
+            if (s.Map.Layout == MapLayout.Badlands && best != h.Mode && Calm(best) && Calm(h.Mode)
+                && !(best == HeroMode.Group && t.BlockedBy != 0) && t.ModeTicks < d.team.modeDwellTicks)
+            {
+                if (Evaluate(s, d, h, hero, t, h.Mode, out var keep) < 0)
+                    keep = new Plan { Walk = t.HasWalk, To = t.WalkTo, Follow = t.FollowId, Lane = -1 };
+                best = h.Mode;
+                plan = keep;
+            }
+            if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
+            if (best == HeroMode.Recall && t.RecallTicks <= 0)
+            {
+                t.RecallTicks = d.team.recallChannelTicks;
+                ShopSystem.NoteRecall(s, h, !Withdrawing(d, h, hero));
+            }
             t.HasWalk = plan.Walk;
             t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
             t.FollowId = plan.Follow;
             if (t.Roams && plan.Lane >= 0) { h.Lane = plan.Lane; hero.Lane = plan.Lane; }
             h.Mode = best;
             h.Goal = GoalFor(s, d, h);
+        }
+
+        static bool Calm(HeroMode m)
+        {
+            return m == HeroMode.Lane || m == HeroMode.Rotate || m == HeroMode.Group || m == HeroMode.Jungle;
         }
 
         // -1 when the option's condition fails, else its score and plan.
@@ -206,7 +226,8 @@ namespace AgeOfVillages.Sim
             {
                 case HeroMode.Recall:
                     if (t.RecallTicks > 0) return score;
-                    return Withdrawing(d, h, hero) && Safe(s, d, h, hero, t) && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
+                    return (Withdrawing(d, h, hero) || ShopSystem.WantsTrip(s, d, h)) && Safe(s, d, h, hero, t)
+                        && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Retreat:
                     return Withdrawing(d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Heal:
@@ -317,6 +338,8 @@ namespace AgeOfVillages.Sim
             for (int lane = 0; lane < lanes; lane++)
             {
                 int n = TeamSystem.LaneNeed(s, h.Owner, lane);
+                // On Badlands the hero does not cancel the need it came to answer: its own -3 is added back.
+                if (s.Map.Layout == MapLayout.Badlands && Covers(s, d, h.Owner, lane, hero.Pos)) n += 3;
                 if (t.Roams ? n < team.rotateMinNeedRoamer : lane == h.Lane || n < team.rotateMinNeedLaner || own > 0) continue;
                 if (best >= 0 && n <= need) continue;
                 var at = TeamSystem.FightAt(s, h.Owner, lane);
@@ -329,6 +352,14 @@ namespace AgeOfVillages.Sim
                 best = lane; need = n;
             }
             return best;
+        }
+
+        // Whether LanePressure counts a hero of the owner at p on this lane (within threatRange of the lane's front).
+        static bool Covers(MatchState s, GameDefs d, int owner, int lane, Vec2i p)
+        {
+            var front = Lanes.NextEnemyStructure(s, d, 1 - owner, lane);
+            long r = d.team.threatRange;
+            return front != null && Geo.DistSq(MovementSystem.NearestPoint(d, front, p), p) <= r * r;
         }
 
         // Where the lane walk heads: on Hunt the nearest enemy hero within huntSeekRange (not under an unguarded

@@ -45,13 +45,18 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        /// <summary>Sets the unit's max hp and damage for the hero's level, from the def's base. Hp is left alone.</summary>
+        /// <summary>Sets the unit's max hp and damage for the hero's level, from the def's base, plus its shop items. Hp is left alone.</summary>
         internal static void ApplyLevel(GameDefs d, HeroState h, Unit u)
         {
             var def = d.heroes[h.Def].unit;
             int up = h.Level - 1;
             u.MaxHp = (int)((long)def.hp * (100 + d.rules.heroHpPerLevelPercent * up) / 100);
             u.Damage = (int)((long)def.damage * (100 + d.rules.heroDamagePerLevelPercent * up) / 100);
+            // Hero Shop: the items' flat hp and damage and their attack speed (nothing changes for a hero with none).
+            if (h.Items.Count == 0) return;
+            u.MaxHp += ShopSystem.HpBonus(d, h);
+            u.Damage += ShopSystem.DamageBonus(d, h);
+            if (ShopSystem.AttackSpeedPercent(d, h) > 0) u.CooldownTicks = ShopSystem.AttackCooldown(d, h, def.cooldownTicks);
         }
 
         // A dead hero's wait runs down; at 0 it comes back (see Spawn).
@@ -138,6 +143,7 @@ namespace AgeOfVillages.Sim
             int percent = Defence.InZone(s, d, h.Owner, hero.Pos)
                 ? d.rules.heroRegenZonePercentPerMinute
                 : d.rules.heroRegenFieldPercentPerMinute;
+            percent += ShopSystem.RegenPercent(d, h);
             long numerator = (long)hero.MaxHp * percent + h.RegenRemainder;
             long divisor = 100 * TicksPerMinute;
             long hp = hero.Hp + numerator / divisor;
