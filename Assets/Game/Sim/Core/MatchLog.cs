@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
-        int highNoon, lastUnitId, shopEvents;
+        int highNoon, lastUnitId, shopEvents, chatEvents;
         bool ended;
 
         public MatchLog(MatchSession session, Action<string> sink)
@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
             lastUnitId = s.NextEntityId - 1;
             shopEvents = s.Shop != null ? s.Shop.Events.Count : 0;
+            chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
@@ -169,6 +170,17 @@ namespace AgeOfVillages.Sim
                 }
             }
 
+            // Morale: every chat line, with what it was about and the hero's morale after it.
+            var chat = s.Morale != null ? s.Morale.Chat : null;
+            for (; chat != null && chatEvents < chat.Count; chatEvents++)
+            {
+                var e = chat[chatEvents];
+                var h = Teams.At(s, e.Player, e.Hero);
+                var mh = MoraleSystem.Of(s, h);
+                Emit(HeroLine(e.Tick, "chat", h, d).S("event", e.Event.ToString()).N("morale", mh != null ? mh.Morale : 0)
+                    .S("text", ScriptedChatVoice.Instance.Text(s, d, e)));
+            }
+
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 
@@ -251,6 +263,11 @@ namespace AgeOfVillages.Sim
                 var o = new Line(-1, null).N("p", h.Owner).N("hero", h.Slot).S("name", d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "")
                     .N("level", h.Level).N("hp", u != null ? u.Hp : 0).N("gold", h.Purse / 1000).N("lane", h.Lane).S("mode", h.Mode.ToString())
                     .N("items", h.Items.Count)
+                    .N("morale", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Morale : 0)
+                    .S("personality", MoraleSystem.PersonalityOf(s, d, h) != null ? MoraleSystem.PersonalityOf(s, d, h).name : "")
+                    .N("asked", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Asked : 0)
+                    .N("met", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Met : 0)
+                    .N("ignored", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Ignored : 0)
                     .Raw("modeShare", share.ToString()).N("dealt", dealt - dealtAtSnapshot[i]);
                 dealtAtSnapshot[i] = dealt;
                 if (i > 0) heroes.Append(',');

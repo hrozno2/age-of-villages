@@ -47,6 +47,7 @@ namespace AgeOfVillages.Sim
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
             LaneSystem.Step(s, Defs);
+            MoraleSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
             s.Tick++;
         }
@@ -99,7 +100,7 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
-                    if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
+                    if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
                     break;
             }
         }
@@ -182,6 +183,7 @@ namespace AgeOfVillages.Sim
                 Team = new TeamState(),
                 Tech = new TechState(),
                 Shop = new ShopState(),
+                Morale = new MoraleState(),
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -284,6 +286,7 @@ namespace AgeOfVillages.Sim
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
             ShopSystem.Init(s, defs);
+            MoraleSystem.Init(s, defs);
             return s;
         }
 
@@ -410,6 +413,7 @@ namespace AgeOfVillages.Sim
             TeamSystem.Checksum(s, ref h);
             TechSystem.Checksum(s, ref h);
             ShopSystem.Checksum(s, ref h);
+            MoraleSystem.Checksum(s, ref h);
             return h.Value;
         }
 

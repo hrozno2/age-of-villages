@@ -21,6 +21,8 @@ namespace AgeOfVillages.Sim
         public TechRules tech;
         /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
         public ShopRules shop;
+        /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
+        public MoraleRules morale;
     }
 
     [Serializable]

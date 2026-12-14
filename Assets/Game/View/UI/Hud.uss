@@ -1763,3 +1763,45 @@
     background-color: rgba(78, 138, 42, 0.35);
 }
 /* end Hero Shop */
+
+/* Morale */
+/* The heroes' chat, right side under the top bars: clear of the resource bar and top row, the minimap and the board. */
+.chat-strip {
+    position: absolute;
+    right: var(--space-3);
+    top: 140px;
+    width: 290px;
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-2);
+}
+
+.chat-strip__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.chat-strip__morale {
+    flex-grow: 1;
+}
+
+.chat-strip__morale--low { color: #E0896A; }
+.chat-strip__morale--high { color: #A9D18E; }
+
+.chat-strip__button {
+    font-size: 10px;
+    height: 18px;
+    padding: 0 6px;
+    margin: 0 0 0 4px;
+}
+
+.chat-line {
+    font-size: 11px;
+    white-space: normal;
+    margin: 1px 0;
+    -unity-text-align: upper-left;
+    color: #F1E4C8;
+}
+
+.chat-line--enemy { color: #9FB8D8; }
+.chat-line--ask { -unity-font-style: bold; }
+/* end Morale */

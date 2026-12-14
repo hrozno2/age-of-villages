@@ -1,0 +1,56 @@
+using System.Collections;
+using AgeOfVillages.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    // The heroes' chat strip on Badlands (morale round): shown clear of the other panels, fills with lines, and the
+    // Praise button lifts the team's morale.
+    public class ChatStripTest
+    {
+        [UnitySetUp]
+        public IEnumerator WaitForStartupSignIn()
+        {
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ChatShowsLinesStaysClearAndPraiseLiftsMorale()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var strip = root.Q("chat-strip");
+            Assert.IsNotNull(strip);
+            Assert.AreEqual(DisplayStyle.Flex, strip.resolvedStyle.display);
+
+            foreach (var h in runner.Match.State.Heroes) h.Purse = 900 * 1000; // direct test write: purses to ask with
+            yield return SimWait.Ticks(runner, 60);
+            Assert.Greater(root.Q("chat-lines").childCount, 0, "heroes have said something");
+
+            var rect = strip.worldBound;
+            foreach (var other in new[] { "minimap", "resource-bar", "top-row", "board-panel", "hero-panel", "roster-strip", "ending-clock" })
+            {
+                var e = root.Q(other);
+                if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
+                Assert.IsFalse(rect.Overlaps(e.worldBound), "the chat strip " + rect + " stays clear of " + other + " " + e.worldBound);
+            }
+
+            int before = MoraleSystem.TeamMorale(runner.Match.State, runner.HumanPlayer);
+            var praise = root.Q<Button>("chat-praise");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = praise; praise.SendEvent(submit); }
+            yield return SimWait.Ticks(runner, 3);
+            Assert.Greater(MoraleSystem.TeamMorale(runner.Match.State, runner.HumanPlayer), before);
+
+            runner.Layout = MapLayout.OneLane; runner.Restart();
+            yield return SimWait.Ticks(runner);
+            Assert.AreEqual(DisplayStyle.None, root.Q("chat-strip").resolvedStyle.display, "no chat off Badlands");
+            LogAssert.NoUnexpectedReceived();
+        }
+    }
+}

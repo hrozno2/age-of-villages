@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim
         public TeamState Team;
         public TechState Tech;
         public ShopState Shop;
+        /// <summary>Personalities, morale and chat; empty off Badlands.</summary>
+        public MoraleState Morale;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
