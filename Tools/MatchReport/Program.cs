@@ -151,6 +151,27 @@ static class Program
             }
         }
 
+        var bought = ev.Where(e => S(e, "e") == "item_bought").ToList();
+        if (ev.Any(e => S(e, "e") == "craft_queued") || bought.Count > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("== Items (Hero Shop: crafted, sold to heroes, gold paid to the town; each hero's buys and the times it went without)");
+            for (int p = 0; p < 2; p++)
+            {
+                int queued = ev.Count(e => S(e, "e") == "craft_queued" && I(e, "p") == p);
+                int auto = ev.Count(e => S(e, "e") == "craft_queued" && I(e, "p") == p && I(e, "auto") == 1);
+                int done = ev.Count(e => S(e, "e") == "craft_finished" && I(e, "p") == p);
+                var mine = bought.Where(e => I(e, "p") == p).ToList();
+                Console.WriteLine("  p" + p + ": queued " + queued + " (" + auto + " by the toggle), crafted " + done + ", sold " + mine.Count + " for " + mine.Sum(e => I(e, "price")) + " gold");
+                foreach (var g in mine.GroupBy(e => I(e, "hero")).OrderBy(g => g.Key))
+                {
+                    int without = ev.Count(e => S(e, "e") == "went_without" && I(e, "p") == p && I(e, "hero") == g.Key);
+                    Console.WriteLine($"    {S(g.First(), "name"),-15} " + string.Join(", ", g.Select(e => S(e, "item") + " " + I(e, "price") + "g @" + Clock(I(e, "t")))) +
+                        (without > 0 ? "; went without " + without + "x" : ""));
+                }
+            }
+        }
+
         Console.WriteLine();
         Console.WriteLine("== Defence (walls and gates: pieces finished and lost, ring closed and breached)");
         for (int p = 0; p < 2; p++)
