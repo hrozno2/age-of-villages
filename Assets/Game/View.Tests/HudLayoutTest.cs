@@ -1,0 +1,233 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using AgeOfVillages.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    // HUD v2 (docs/superpowers/mockups/hud-layout-v2-notes.md): in every state, at 1920 x 1080 and 1366 x 768, no
+    // two docked regions overlap, nothing spills out of its region, and nothing leaves the screen. The panel renders
+    // into a texture of each size, so the check does not depend on the test runner's window. With AOV_HUD_SHOTS=1 it
+    // also writes each state, world and HUD together, to docs/superpowers/mockups/hud-built/.
+    public class HudLayoutTest
+    {
+        static readonly string[] Regions =
+        {
+            "team-column", "event-feed", "minimap", "team-calls", "score-header", "announce", "army-column",
+            "selection-slot", "shop-slot", "enemy-column", "build-dock", "scoreboard",
+        };
+
+        PanelSettings settings;
+        readonly List<string> problems = new List<string>();
+
+        void Check(bool ok, string what)
+        {
+            if (!ok && problems.Count < 40) problems.Add(what);
+        }
+        RenderTexture shownInto;
+
+        [UnitySetUp]
+        public IEnumerator WaitForStartupSignIn()
+        {
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+        }
+
+        [TearDown]
+        public void PutThePanelBack()
+        {
+            if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
+            if (shownInto != null) { shownInto.Release(); Object.Destroy(shownInto); }
+            settings = null; shownInto = null;
+        }
+
+        [UnityTest]
+        public IEnumerator NoRegionOverlapsAnotherInAnyStateAtEitherSize()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var board = Object.FindAnyObjectByType<BoardPanel>();
+            var doc = hud.GetComponent<UIDocument>();
+            settings = doc.panelSettings;
+            var root = hud.Root;
+
+            // A few minutes in, so heroes are out, some items bought, the feed has lines.
+            runner.DebugFastForward(1500);
+            yield return SimWait.Ticks(runner, 2);
+            var cam = Camera.main;
+            var rts = cam.GetComponent<RtsCamera>();
+            var s = runner.Match.State;
+            if (rts != null) rts.LookAt(new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f), rts.Height);
+            var ev = MatchEvents.Current;
+            Assert.IsNotNull(ev, "the HUD has its match diff");
+
+            bool shots = System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1";
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768) })
+            {
+                shownInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+                settings.targetTexture = shownInto;
+                settings.clearColor = true;
+                settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
+
+                for (int state = 0; state < 7; state++)
+                {
+                    placement.Select(0);
+                    board.SetOpen(false);
+                    hud.State.SetCollapsed(false);
+                    hud.State.ForceScoreboard = false;
+                    string name;
+                    switch (state)
+                    {
+                        case 0: name = "1-default"; break;
+                        case 1: name = "2-collapsed"; hud.State.SetCollapsed(true); break;
+                        case 2:
+                            name = "3-hero-selected";
+                            root.Q<Button>("roster-tile-0"); // the selected hero shows by default
+                            break;
+                        case 3:
+                            name = "4-building-and-board";
+                            placement.Select(HallId(s));
+                            board.SetOpen(true);
+                            break;
+                        case 4:
+                            name = "5-hero-shop";
+                            var shop = ShopSystem.BuildingOf(s, 0);
+                            Assert.IsNotNull(shop);
+                            placement.Select(shop.Id);
+                            break;
+                        case 5: name = "6-scoreboard"; hud.State.ForceScoreboard = true; break;
+                        default:
+                            name = "7-tower-falls";
+                            ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
+                            for (int i = 0; i < 7; i++)
+                                ev.Post(new MatchEvent { Kind = MatchEventKind.HeroDied, Side = i % 2, HeroDef = i % 5, Text = MatchEvents.HeroName(runner.Match.Defs, i % 5) + " fell", Sub = "" });
+                            break;
+                    }
+                    for (int f = 0; f < 4; f++) yield return null;
+                    CheckLayout(root, name + " at " + size.x);
+                    if (state == 6) Assert.IsNotEmpty(root.Q<Label>("poster-title").text, "a banner shows");
+                    if (shots) Shoot(cam, shownInto, name + "-" + size.x);
+                }
+                placement.Select(0);
+                board.SetOpen(false);
+                hud.State.ForceScoreboard = false;
+                settings.targetTexture = null;
+                yield return null;
+                shownInto.Release();
+                Object.Destroy(shownInto);
+                shownInto = null;
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        static int HallId(MatchState s)
+        {
+            return s.Occupancy.BuildingAt(s.Map.TownHalls[0]);
+        }
+
+        static bool Shown(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.parent)
+                if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden) return false;
+            return true;
+        }
+
+        void CheckLayout(VisualElement root, string where)
+        {
+            var screen = root.panel.visualTree.layout;
+            var shown = new List<VisualElement>();
+            foreach (var name in Regions)
+            {
+                var e = root.Q(name);
+                Assert.IsNotNull(e, name);
+                if (!Shown(e) || e.worldBound.width < 1f || e.worldBound.height < 1f) continue;
+                // An empty banner region holds nothing on screen.
+                if (name == "announce" && e.Q("poster") != null && !Shown(e.Q("poster"))) continue;
+                shown.Add(e);
+                var r = e.worldBound;
+                Check(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f,
+                    where + ": " + name + " " + r + " is on the screen " + screen.size);
+                Spill(e, r, name, where);
+            }
+            for (int i = 0; i < shown.Count; i++)
+                for (int j = i + 1; j < shown.Count; j++)
+                {
+                    var a = Shrink(shown[i].worldBound);
+                    var b = Shrink(shown[j].worldBound);
+                    Check(!a.Overlaps(b), where + ": " + shown[i].name + " " + shown[i].worldBound + " overlaps " + shown[j].name + " " + shown[j].worldBound);
+                }
+        }
+
+        // Every shown descendant stays inside its region (scroll views clip theirs, so their content is skipped).
+        void Spill(VisualElement e, Rect region, string name, string where)
+        {
+            foreach (var child in e.Children())
+            {
+                if (child.resolvedStyle.display == DisplayStyle.None) continue;
+                var r = child.worldBound;
+                if (r.width >= 1f && r.height >= 1f)
+                    Check(r.xMin >= region.xMin - 1f && r.yMin >= region.yMin - 1f && r.xMax <= region.xMax + 1f && r.yMax <= region.yMax + 1f,
+                        where + ": in " + name + ", " + Describe(child) + " " + r + " spills out of " + region);
+                if (child is ScrollView) continue; // its content scrolls under its own clip
+                if (child.ClassListContains("portrait") || child.ClassListContains("minimap__map")) continue; // badges hang over the frame by design
+                Spill(child, region, name, where);
+            }
+        }
+
+        static string Describe(VisualElement e)
+        {
+            string text = e is Label l ? " \"" + l.text + "\"" : "";
+            return (string.IsNullOrEmpty(e.name) ? e.GetType().Name : e.name) + "." + string.Join(".", e.GetClasses()) + text;
+        }
+
+        static Rect Shrink(Rect r) { return new Rect(r.x + 0.5f, r.y + 0.5f, r.width - 1f, r.height - 1f); }
+
+        static void Shoot(Camera cam, RenderTexture ui, string name)
+        {
+            int w = ui.width, h = ui.height;
+            var world = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            var before = cam.targetTexture;
+            cam.targetTexture = world;
+            cam.Render();
+            cam.targetTexture = before;
+            var a = Read(world, w, h);
+            var b = Read(ui, w, h);
+            var pa = a.GetPixels32();
+            var pb = b.GetPixels32();
+            for (int i = 0; i < pa.Length; i++)
+            {
+                float k = pb[i].a / 255f;
+                pa[i] = new Color32(
+                    (byte)Mathf.Clamp(pb[i].r + pa[i].r * (1f - k), 0, 255),
+                    (byte)Mathf.Clamp(pb[i].g + pa[i].g * (1f - k), 0, 255),
+                    (byte)Mathf.Clamp(pb[i].b + pa[i].b * (1f - k), 0, 255), 255);
+            }
+            a.SetPixels32(pa);
+            a.Apply();
+            var folder = Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "hud-built");
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), a.EncodeToPNG());
+            Object.Destroy(a); Object.Destroy(b);
+            world.Release(); Object.Destroy(world);
+        }
+
+        static Texture2D Read(RenderTexture rt, int w, int h)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            return t;
+        }
+    }
+}
