@@ -6,7 +6,9 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The hero panel (Hud.uxml "hero-panel", under the minimap): the human's hero by name, level, health, purse and
+    /// HUD v2: the panel fills the bottom-right selection slot and adds the portrait, role and lane, health ticks,
+    /// damage, range and deaths, the ability with its cooldown sweep, six item slots and the next item wanted.
+    /// The hero panel (Hud.uxml "hero-panel"): the human's hero by name, level, health, purse and
     /// what it is doing in words, with a button per stance and per focus. A click only enqueues
     /// <see cref="SetHeroStance"/> / <see cref="SetHeroFocus"/>; the hero is never ordered directly. Space jumps the
     /// camera to the hero. A short toast says when the hero dies or reaches a level (Hud.uxml "hero-toast").
@@ -37,6 +39,14 @@ namespace AgeOfVillages.View
         bool lastAlive = true, toastReady;
         float toastUntil;
         bool shownLaneWord;
+        HeroPortrait portrait;
+        Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityText, abilityState;
+        VisualElement hpTicks, abilityIcon;
+        RadialCooldown abilitySweep;
+        readonly VisualElement[] itemSlots = new VisualElement[6];
+        readonly int[] itemShown = new int[6];
+        string shownAbilityClass, shownRole = "", shownNext = "";
+        int shownTicksMax = -1, shownDamage = -1, shownRange = -1, shownDeaths = -1, shownAbilityDef = -1;
 
         /// <summary>The team slot of the hero the panel shows and the buttons command (stream B).</summary>
         public int Slot { get; private set; }
@@ -120,6 +130,29 @@ namespace AgeOfVillages.View
             toast = doc.Q<Label>("hero-toast");
             toast.pickingMode = PickingMode.Ignore;
             toast.AddToClassList("hidden");
+
+            var portraitMount = doc.Q("hero-portrait");
+            portraitMount.Clear();
+            portrait = new HeroPortrait(true, "portrait--panel");
+            portraitMount.Add(portrait.Root);
+            roleLabel = doc.Q<Label>("hero-role");
+            hpTicks = doc.Q("hero-hp-ticks");
+            damageLabel = doc.Q<Label>("hero-damage"); rangeLabel = doc.Q<Label>("hero-range");
+            deathsLabel = doc.Q<Label>("hero-deaths"); nextLabel = doc.Q<Label>("hero-next-item");
+            var ability = doc.Q("hero-ability"); ability.Clear();
+            abilityIcon = HudArt.Icon(null, "hero-ability__icon");
+            abilitySweep = new RadialCooldown();
+            abilityIcon.Add(abilitySweep);
+            ability.Add(abilityIcon);
+            var words = HudArt.Box("hero-ability__words", ability);
+            var line = HudArt.Box("hero-ability__line", words);
+            abilityName = HudArt.Text("", "hero-ability__name", line, "hero-ability-name");
+            abilityState = HudArt.Text("", "hero-ability__state", line, "hero-ability-state");
+            abilityText = HudArt.Text("", "hero-ability__text", words);
+            var items = doc.Q("hero-items"); items.Clear();
+            for (int i = 0; i < itemSlots.Length; i++) { itemSlots[i] = HudArt.Box("item-slot", items, "hero-item-" + i); itemShown[i] = -2; }
+            shownAbilityClass = null; shownRole = shownNext = "";
+            shownTicksMax = shownDamage = shownRange = shownDeaths = shownAbilityDef = -1;
 
             var stances = doc.Q("hero-stances"); stances.Clear();
             for (int i = 0; i < stanceButtons.Length; i++)
@@ -231,7 +264,61 @@ namespace AgeOfVillages.View
                 shownLaneWord = laneWord;
             }
 
+            UpdateV2(s, runner.Match.Defs, h, unit, alive, max);
             UpdateToast(h, alive);
+        }
+
+        void UpdateV2(MatchState s, GameDefs d, HeroState h, Unit unit, bool alive, int max)
+        {
+            var def = d.heroes[h.Def];
+            portrait.Show(d, h, alive);
+            var plan = TeamSystem.Of(s, h);
+            string role = def.role + "  ·  " + HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+            SetText(roleLabel, role, ref shownRole);
+            if (max != shownTicksMax) { HealthTicks.Draw(hpTicks, max); shownTicksMax = max; }
+            int damage = alive ? unit.Damage : def.unit.damage + ShopSystem.DamageBonus(d, h);
+            if (damage != shownDamage) { damageLabel.text = damage.ToString(); shownDamage = damage; }
+            int range = def.unit.range / 1000;
+            if (range != shownRange) { rangeLabel.text = range.ToString(); shownRange = range; }
+            var ev = MatchEvents.Current;
+            int deaths = ev != null ? ev.Deaths(h.Index) : 0;
+            if (deaths != shownDeaths) { deathsLabel.text = deaths.ToString(); shownDeaths = deaths; }
+
+            var ab = def.ability;
+            if (h.Def != shownAbilityDef)
+            {
+                if (shownAbilityClass != null) abilityIcon.RemoveFromClassList(shownAbilityClass);
+                shownAbilityClass = HudArt.Ability(d, h.Def);
+                abilityIcon.AddToClassList(shownAbilityClass);
+                abilityName.text = ab != null ? ab.name : "";
+                abilityText.text = ab != null ? AbilityText(ab) : "";
+                shownAbilityDef = h.Def;
+            }
+            if (ab != null && plan != null)
+            {
+                int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, ab.cooldownTicks));
+                int left = alive ? plan.AbilityCooldown : full;
+                abilitySweep.SetRemaining(left / (float)full);
+                abilityState.text = !alive ? "" : left <= 0 ? "ready" : HudArt.Seconds(left) + " s";
+                abilityState.EnableInClassList("ready", alive && left <= 0);
+            }
+            ItemSlotsView.Show(d, h, itemSlots, itemShown);
+            int next = ShopSystem.NextWanted(s, d, h, false);
+            string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
+                ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + d.shop.items[next].price
+                : "nothing wanted";
+            SetText(nextLabel, nextText, ref shownNext);
+        }
+
+        static string AbilityText(AbilityDef a)
+        {
+            string text = "";
+            if (a.damage > 0) text = a.damage + " damage" + (a.targets > 1 ? " to " + a.targets : "");
+            if (a.heal > 0) text += (text.Length > 0 ? ", " : "") + "heals " + a.heal;
+            if (a.stunTicks > 0) text += (text.Length > 0 ? ", " : "") + "stuns " + (a.stunTicks / 10f).ToString("0.#") + " s";
+            text += (text.Length > 0 ? "  ·  " : "") + "every " + (a.cooldownTicks / 10) + " s";
+            if (a.bondPercent > 0) text += "  ·  bond +" + a.bondPercent + "%";
+            return text;
         }
 
         void UpdateToast(HeroState h, bool alive)
