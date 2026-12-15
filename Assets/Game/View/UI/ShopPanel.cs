@@ -205,7 +205,7 @@ namespace AgeOfVillages.View
             var words = HudArt.Box("shop-item__words", r.Cell);
             r.Name = HudArt.Text(it.name, "shop-item__name", words);
             r.Cost = HudArt.Text("", "shop-item__cost", words);
-            r.Wants = HudArt.Box("shop-item__wants", r.Cell);
+            r.Wants = HudArt.Box("shop-item__wants", words);
             // The full lines stay on the button, hidden: the hover card and the tests read them.
             r.Text = new Label { pickingMode = PickingMode.Ignore };
             r.Text.AddToClassList("trade-button__text");

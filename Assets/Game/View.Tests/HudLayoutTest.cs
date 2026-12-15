@@ -19,6 +19,8 @@ namespace AgeOfVillages.View.Tests
         {
             "team-column", "event-feed", "minimap", "team-calls", "score-header", "announce", "army-column",
             "selection-slot", "shop-slot", "enemy-column", "build-dock", "scoreboard",
+            // Hero-first round: the you-against-them strip and the one warning line.
+            "compare-strip", "resource-warning",
         };
 
         PanelSettings settings;
@@ -76,16 +78,21 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 8; state++)
+                for (int state = 0; state < 11; state++)
                 {
                     placement.Select(0);
                     board.SetOpen(false);
                     hud.State.SetCollapsed(false);
                     hud.State.ForceScoreboard = false;
+                    HoverCard.Hide();
                     string name;
                     switch (state)
                     {
-                        case 0: name = "1-default"; break;
+                        case 0:
+                            name = "1-default";
+                            // Hero-first round: a refused purchase names what is missing over the resource bar.
+                            ResourceWarning.Report("the hall upgrade", 9000, 0, 9000);
+                            break;
                         case 1: name = "2-collapsed"; hud.State.SetCollapsed(true); break;
                         case 2:
                             name = "3-hero-selected";
@@ -108,6 +115,18 @@ namespace AgeOfVillages.View.Tests
                             name = "8-fight";
                             if (rts != null) rts.LookAt(FightSpot(s), 20f);
                             break;
+                        case 8:
+                            // Hero-first round: the building panel's action row with a hover card open on it.
+                            name = "9-action-hover";
+                            placement.Select(HallId(s));
+                            break;
+                        case 9:
+                            name = "10-shop-by-item";
+                            placement.Select(ShopSystem.BuildingOf(s, 0).Id);
+                            break;
+                        case 10:
+                            name = "11-build-hover";
+                            break;
                         default:
                             name = "7-tower-falls";
                             ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
@@ -116,13 +135,39 @@ namespace AgeOfVillages.View.Tests
                             break;
                     }
                     for (int f = 0; f < 4; f++) yield return null;
+                    if (state == 8)
+                    {
+                        var cell = root.Q("cell-buy-tier");
+                        Assert.IsNotNull(cell, "the hall shows its tier action");
+                        HoverCard.Show(cell, () => GameCards.ForTier(s, runner.Match.Defs, 0));
+                    }
+                    if (state == 9) { InfoCardControlsTest.Submit(root.Q<Button>("shop-view-item")); }
+                    if (state == 10)
+                    {
+                        var card = root.Q<Button>(className: "build-button");
+                        int def = DefIndex.Building(runner.Match.Defs, "house");
+                        HoverCard.Show(card, () => GameCards.ForBuilding(s, runner.Match.Defs, 0, def));
+                    }
+                    for (int f = 0; f < 3; f++) yield return null;
                     CheckLayout(root, name + " at " + size.x);
+                    if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
+                    if (state == 8 || state == 10)
+                    {
+                        var card = HoverCard.Card;
+                        var r = card.worldBound;
+                        var screen = root.panel.visualTree.layout;
+                        Check(Shown(card) && r.xMin >= 0 && r.yMin >= 0 && r.xMax <= screen.width && r.yMax <= screen.height,
+                            name + ": the hover card " + r + " is on the screen at " + size.x);
+                    }
                     if (state == 6) Assert.IsNotEmpty(root.Q<Label>("poster-title").text, "a banner shows");
                     if (shots) Shoot(cam, shownInto, name + "-" + size.x);
                 }
                 placement.Select(0);
                 board.SetOpen(false);
                 hud.State.ForceScoreboard = false;
+                HoverCard.Hide();
+                var byHero = root.Q<Button>("shop-view-hero");
+                if (byHero != null) InfoCardControlsTest.Submit(byHero);
                 settings.targetTexture = null;
                 yield return null;
                 shownInto.Release();

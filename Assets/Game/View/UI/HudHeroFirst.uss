@@ -239,7 +239,7 @@
     height: 15px;
     margin: 2px 0 0 0;
     padding: 0;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--ink, #2A1B10);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -264,7 +264,7 @@
 .shop-tabs { flex-direction: row; margin-bottom: 4px; }
 .shop-tabs > .trade-button { flex-grow: 1; margin-right: 4px; }
 .shop-tabs > .trade-button.current { border-color: var(--brass-light); background-color: rgba(78, 50, 26, 0.96); }
-.shop-tabs > .trade-button.current .trade-button__text { color: var(--brass-light); }
+.shop-tabs > .trade-button.current .trade-button__text { color: #2A1B10; -unity-font-style: bold; }
 
 #shop-slot .shop-panel__hero { flex-direction: row; align-items: flex-start; margin: 0 0 4px 0; padding: 3px 4px; border-width: 1px; border-color: rgba(122, 90, 34, 0.5); border-radius: 3px; }
 #shop-slot .shop-panel__hero.lit { border-color: var(--brass-light); background-color: rgba(201, 160, 67, 0.18); }
@@ -291,7 +291,7 @@
 
 .shop-tree { flex-direction: row; align-items: flex-start; }
 .shop-tree__col { width: 33.3%; flex-shrink: 1; min-width: 0; padding-right: 4px; }
-.shop-item { flex-direction: row; align-items: center; height: 34px; margin-bottom: 3px; padding: 1px 2px; border-width: 1px; border-color: rgba(122, 90, 34, 0.4); border-radius: 3px; overflow: hidden; }
+.shop-item { flex-direction: row; align-items: center; height: 42px; margin-bottom: 3px; padding: 1px 2px; border-width: 1px; border-color: rgba(122, 90, 34, 0.4); border-radius: 3px; overflow: hidden; }
 .shop-item.lit { border-color: var(--brass-light); background-color: rgba(201, 160, 67, 0.25); }
 .shop-item.dim { opacity: 0.4; }
 .shop-item--shelf { border-color: var(--good); }
@@ -304,7 +304,7 @@
 .shop-item__name { margin: 0; padding: 0; font-size: 11.5px; -unity-font-style: bold; color: var(--ink, #2A1B10); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-item__cost { margin: 0; padding: 0; font-size: 10.5px; color: rgba(42, 27, 16, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-item--blocked .shop-item__cost { color: #9A3A22; }
-.shop-item__wants { flex-direction: row; flex-shrink: 0; position: absolute; right: 1px; top: 1px; }
+.shop-item__wants { flex-direction: row; height: 12px; overflow: hidden; }
 .portrait--badge { width: 12px; height: 12px; margin-left: 1px; }
 .portrait--badge .portrait__level, .portrait--badge .portrait__respawn { display: none; }
 

@@ -153,8 +153,8 @@ namespace AgeOfVillages.View
             if (key != t.NeedKey)
             {
                 // The old need was met: flash it ticked off (Open keeps it until the flash ends).
-                // (A need that only flickered, under 5 s, is not worth a flash.)
-                if (t.NeedKey > 0 && s.Tick - t.NeedSince >= 50 && Met(s, d, h, t.Open))
+                // (A need that only flickered, under 5 s, or one from the opening seconds while the town sets up, is not worth a flash.)
+                if (t.NeedKey > 0 && t.NeedSince >= 30 && s.Tick - t.NeedSince >= 50 && Met(s, d, h, t.Open))
                     t.MetUntil = s.Tick + (hr != null && hr.metFlashSeconds > 0 ? hr.metFlashSeconds : 3) * 10;
                 else t.Open = n;
                 t.NeedKey = key;
