@@ -59,8 +59,6 @@ namespace AgeOfVillages.Sim
             if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
             var into = s.HeroAvoid;
             into.Clear();
-            // Carrying the Thunderbird's buff, a side's heroes fear no tower.
-            if (Camps.Buffed(s, player)) return into;
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
             int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)

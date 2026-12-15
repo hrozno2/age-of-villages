@@ -147,11 +147,12 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 1);
             Assert.AreEqual("siege", TeamComps.FocusOf(m.State, d, 0).id);
             int gunslinger = DefIndex.Unit(d, "gunslinger"), deputy = DefIndex.Unit(d, "deputy");
-            // 60% x the 150% fit, plus the Powder Gang's 50% for Gunslingers.
-            Assert.AreEqual(90, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, deputy));
-            Assert.AreEqual(140, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
+            // 60% x the Powder Gang's siege fit, plus its 50% for Gunslingers.
+            int siege = 60 * TeamComps.Fit(d.comps.comps.Find(c => c.id == "powdergang"), "siege") / 100;
+            Assert.AreEqual(siege, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, deputy));
+            Assert.AreEqual(siege + 50, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
             var creep = new Unit { Owner = 0, Def = deputy };
-            Assert.AreEqual(190, TeamComps.AttackDamage(m.State, creep, 100, true));
+            Assert.AreEqual(100 + siege, TeamComps.AttackDamage(m.State, creep, 100, true));
             Assert.AreEqual(100, TeamComps.AttackDamage(m.State, creep, 100, false), "only against structures");
             Assert.AreEqual(0, TeamComps.Percent(m.State, 1, TeamComps.CreepStructure), "the enemy gets none of it");
 
@@ -181,7 +182,7 @@ namespace AgeOfVillages.Sim.Tests
             var second = TestWorld.CompleteBuilding(m, 0, "sheriff", 20, 16);
             TestWorld.Run(m, 1);
             Assert.AreEqual("sustain", TeamComps.FocusOf(m.State, d, 0).id);
-            Assert.AreEqual(plain * (100 + 15 * 150 / 100) / 100, u.MaxHp);
+            Assert.AreEqual(plain * (100 + 15 * TeamComps.Fit(d.comps.comps.Find(c => c.id == "revival"), "sustain") / 100) / 100, u.MaxHp);
             m.State.Buildings.Remove(second);
             TestWorld.Run(m, 1);
             Assert.AreEqual(plain, u.MaxHp, "back to base when the focus is lost");

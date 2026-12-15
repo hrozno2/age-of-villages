@@ -160,6 +160,7 @@ namespace AgeOfVillages.Sim.Tests
             hero.Pos = Geo.TileCenter(new TilePos(30, 60));
             var t = TeamSystem.Of(s, h);
             t.RecallTicks = 0; t.RecallArrive = false;
+            t.ModeTicks = m.Defs.team.modeDwellTicks; // past the calm-mode dwell, whatever the jungle run's timing
             m.Tick();
             Assert.AreEqual(HeroMode.Rotate, h.Mode, "a fight beats the jungle");
         }

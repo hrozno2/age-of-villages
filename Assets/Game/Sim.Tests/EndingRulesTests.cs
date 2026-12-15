@@ -88,8 +88,8 @@ namespace AgeOfVillages.Sim.Tests
             u.Blocker = target.Id;
             int before = target.Hp, loss = 0;
             for (int t = 0; t < 40 && loss == 0; t++) { m.Tick(); loss = before - target.Hp; }
-            // Integration pass: 125 at the first step, 45% through the shield, then lane.structureDamagePercent 150.
-            Assert.AreEqual(125 * 45 / 100 * 150 / 100, loss);
+            // Integration pass: 125 at the first step, 45% through the shield, then lane.structureDamagePercent.
+            Assert.AreEqual(125 * 45 / 100 * m.Defs.lane.structureDamagePercent / 100, loss);
         }
 
         static Match ShortDay(int sundown)

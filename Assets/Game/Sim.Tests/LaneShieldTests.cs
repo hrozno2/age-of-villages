@@ -87,12 +87,13 @@ namespace AgeOfVillages.Sim.Tests
             var open = Badlands();
             Assert.Less(open.State.Tick, 12000, "before High noon (minute 20)");
             Fell(open, Tower(open, 1, 0, 1));
-            // Integration pass: lane towers take lane.structureDamagePercent (150) of every hit on Badlands.
-            Assert.AreEqual(150, OneHit(open, Tower(open, 1, 0, 2)), "lane 0 inner has no outer: the full hit");
+            // Integration pass: lane towers take lane.structureDamagePercent of every hit on Badlands.
+            int structure = open.Defs.lane.structureDamagePercent;
+            Assert.AreEqual(structure, OneHit(open, Tower(open, 1, 0, 2)), "lane 0 inner has no outer: the full hit");
 
             var shielded = Badlands();
             Fell(shielded, Tower(shielded, 1, 0, 1));
-            Assert.AreEqual(100 * 25 / 100 * 150 / 100, OneHit(shielded, Tower(shielded, 1, 1, 2)), "lane 1 inner still has its outer: a quarter");
+            Assert.AreEqual(100 * 25 / 100 * structure / 100, OneHit(shielded, Tower(shielded, 1, 1, 2)), "lane 1 inner still has its outer: a quarter");
         }
     }
 }
