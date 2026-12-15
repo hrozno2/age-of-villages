@@ -10,8 +10,7 @@ namespace AgeOfVillages.View
     /// The UI's own font sheet. Without one, UI Toolkit borrows a system font through a 1024 x 1024 glyph sheet sampled at
     /// 90 points, which the game's own character set fills to about four fifths; once it overflows, every text in every
     /// panel turns to scrambled fragments (or goes blank) until the editor restarts. This sheet is four times the area at
-    /// about half the glyph size, filled with the usual characters up front, so it never runs out. Glyphs are plain
-    /// smoothed bitmaps: a distance-field sheet made at run time drew no text at all on Metal (every label blank).
+    /// about half the glyph size, filled with the usual characters up front, so it never runs out.
     /// </summary>
     public static class GameFont
     {
@@ -26,7 +25,7 @@ namespace AgeOfVillages.View
             {
                 if (asset != null) return asset;
                 var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                asset = FontAsset.CreateFontAsset(font, PointSize, Padding, GlyphRenderMode.SMOOTH, SheetSize, SheetSize,
+                asset = FontAsset.CreateFontAsset(font, PointSize, Padding, GlyphRenderMode.SDFAA, SheetSize, SheetSize,
                     AtlasPopulationMode.Dynamic, false);
                 asset.name = "Game font";
                 var usual = new System.Text.StringBuilder();
