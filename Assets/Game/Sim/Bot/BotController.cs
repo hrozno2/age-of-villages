@@ -113,6 +113,7 @@ namespace AgeOfVillages.Sim
             bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
+            MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);

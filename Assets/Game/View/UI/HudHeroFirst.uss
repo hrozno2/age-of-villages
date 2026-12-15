@@ -1,0 +1,108 @@
+/* Hero-first round: the market on the resource bar, the blocked-resource line, the comparison strip, the hero
+   cards' needs, the building panel's action row, the Hero Shop views and the one hover card. */
+
+/* ---------- Drawn icons ---------- */
+
+.drawn-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* ---------- Market on the resource bar ---------- */
+
+.bar-trade { flex-direction: row; align-items: center; margin-left: 4px; flex-shrink: 0; }
+
+.bar-trade__button {
+    height: 20px;
+    margin: 0 0 0 2px;
+    padding: 0 5px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: var(--brass);
+    background-color: rgba(201, 160, 67, 0.28);
+    flex-shrink: 0;
+}
+
+.bar-trade__button:hover { background-color: rgba(201, 160, 67, 0.55); border-color: var(--brass-light); }
+.bar-trade__button--sell { background-color: rgba(30, 19, 11, 0.6); border-color: var(--brass-dark); }
+.bar-trade__button.greyed { opacity: 0.45; }
+.bar-trade--none .bar-trade__button--sell { display: none; }
+
+.bar-trade__text {
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* ---------- The hover card ---------- */
+
+.hover-card {
+    position: absolute;
+    width: 290px;
+    padding: 8px 10px 8px 10px;
+    background-color: rgba(34, 22, 13, 0.97);
+}
+
+.hover-card__head { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.hover-card__icon, .hover-card__image { width: 24px; height: 24px; margin-right: 6px; flex-shrink: 0; }
+.hover-card__image { -unity-background-image-tint-color: var(--brass-light); }
+
+.hover-card__title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    white-space: normal;
+    flex-shrink: 1;
+    padding: 0;
+    margin: 0;
+}
+
+.hover-card__effects, .hover-card__needs, .hover-card__wanted { margin: 2px 0 0 0; }
+
+.hover-card__effect, .hover-card__need, .hover-card__want, .hover-card__cost, .hover-card__blocked, .hover-card__hint {
+    font-size: 13px;
+    white-space: normal;
+    padding: 0;
+    margin: 1px 0 0 0;
+    color: var(--text);
+}
+
+.hover-card__effect { color: var(--good); -unity-font-style: bold; }
+.hover-card__cost { color: var(--text); margin-top: 4px; }
+.hover-card__need { color: var(--text-dim); }
+.hover-card__want { color: #F5A266; -unity-font-style: bold; }
+.hover-card__blocked { color: var(--bad); -unity-font-style: bold; margin-top: 4px; }
+.hover-card__hint { color: var(--text-dim); -unity-font-style: italic; margin-top: 4px; }
+
+/* ---------- The warning line ---------- */
+
+.resource-warning { align-items: center; justify-content: center; }
+
+.resource-warning__line {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    max-width: 100%;
+    padding: 0 6px 0 6px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--noon);
+    border-radius: 4px;
+}
+
+.resource-warning__line > .drawn-icon { width: 16px; height: 16px; margin-right: 6px; }
+
+.resource-warning__text {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.resource-warning__fix { margin-left: 8px; }

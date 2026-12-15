@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>What a hover card says: a name, the effect in numbers, cost and time, what it needs, who wants it.</summary>
+    public sealed class CardInfo
+    {
+        public string Title = "", Icon, IconClass;
+        public readonly List<string> Effects = new List<string>();
+        public int Wood, Gold, Food, Ticks;
+        public string CostNote;
+        public readonly List<string> Needs = new List<string>();
+        public readonly List<string> WantedBy = new List<string>();
+        /// <summary>Why it cannot be done now; empty when it can.</summary>
+        public string Blocked = "";
+        public string Hint;
+
+        /// <summary>Every line of the card as plain text, for tests.</summary>
+        public string AllText()
+        {
+            var parts = new List<string> { Title };
+            parts.AddRange(Effects);
+            parts.Add(CostLine());
+            parts.AddRange(Needs);
+            parts.AddRange(WantedBy);
+            if (!string.IsNullOrEmpty(Blocked)) parts.Add(Blocked);
+            if (!string.IsNullOrEmpty(Hint)) parts.Add(Hint);
+            return string.Join("\n", parts);
+        }
+
+        public string CostLine()
+        {
+            var c = new List<string>();
+            if (Wood > 0) c.Add(Wood + " wood");
+            if (Food > 0) c.Add(Food + " food");
+            if (Gold > 0) c.Add(Gold + " gold");
+            string cost = c.Count > 0 ? "Cost: " + string.Join(", ", c) : (CostNote ?? "");
+            if (Ticks > 0) cost += (cost.Length > 0 ? "  ·  " : "") + "Time: " + Time(Ticks);
+            return cost;
+        }
+
+        public static string Time(int ticks)
+        {
+            int secs = (ticks + 9) / 10;
+            return secs >= 60 && secs % 60 == 0 ? secs / 60 + " min" : secs >= 60 ? secs / 60 + " min " + secs % 60 + " s" : secs + " s";
+        }
+    }
+
+    /// <summary>
+    /// The one hover card of the HUD. Any element can carry one (<see cref="Attach"/>): on pointer enter the card fills
+    /// from the element's provider and shows beside it, kept inside the panel at any size (it flips above or left
+    /// when there is no room). One card per root, on top of everything, never taking the pointer.
+    /// </summary>
+    public static class HoverCard
+    {
+        const float Gap = 8f, Margin = 6f;
+
+        static VisualElement card, root;
+        static Label title, cost, blocked, hint;
+        static VisualElement effects, needs, wanted;
+        static DrawnIcon icon;
+        static VisualElement iconImage;
+        static VisualElement anchor;
+        static Func<CardInfo> provider;
+        static CardInfo lastInfo;
+
+        /// <summary>The card element (for tests), or null before the first Bind.</summary>
+        public static VisualElement Card { get { return card; } }
+
+        /// <summary>The last info shown, for tests.</summary>
+        public static CardInfo Shown { get { return lastInfo; } }
+
+        /// <summary>Whether the card is showing.</summary>
+        public static bool Open { get { return card != null && !card.ClassListContains("hidden"); } }
+
+        /// <summary>Makes (or remakes) the card under this root. Called by the HUD on every bind.</summary>
+        public static void Bind(VisualElement hudRoot)
+        {
+            var old = hudRoot.Q("hover-card");
+            if (old != null) old.RemoveFromHierarchy();
+            root = hudRoot;
+            card = HudArt.Box("hover-card panel-wood hidden", null, "hover-card");
+            card.pickingMode = PickingMode.Ignore;
+            card.style.position = Position.Absolute;
+            var head = HudArt.Box("hover-card__head", card);
+            icon = new DrawnIcon("building");
+            icon.AddToClassList("hover-card__icon");
+            head.Add(icon);
+            iconImage = HudArt.Icon(null, "hover-card__image hidden");
+            head.Add(iconImage);
+            title = HudArt.Text("", "hover-card__title", head, "hover-card-title");
+            effects = HudArt.Box("hover-card__effects", card, "hover-card-effects");
+            cost = HudArt.Text("", "hover-card__cost", card, "hover-card-cost");
+            needs = HudArt.Box("hover-card__needs", card, "hover-card-needs");
+            wanted = HudArt.Box("hover-card__wanted", card, "hover-card-wanted");
+            blocked = HudArt.Text("", "hover-card__blocked", card, "hover-card-blocked");
+            hint = HudArt.Text("", "hover-card__hint", card, "hover-card-hint");
+            (hudRoot.Q("hud") ?? hudRoot).Add(card);
+            card.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            anchor = null; provider = null;
+        }
+
+        /// <summary>Gives the element a hover card filled by the provider each time it shows.</summary>
+        public static void Attach(VisualElement target, Func<CardInfo> info)
+        {
+            target.RegisterCallback<PointerEnterEvent>(_ => Show(target, info));
+            target.RegisterCallback<PointerLeaveEvent>(_ => { if (anchor == target) Hide(); });
+            target.RegisterCallback<DetachFromPanelEvent>(_ => { if (anchor == target) Hide(); });
+        }
+
+        /// <summary>Shows the card for this element now (the pointer's enter does the same).</summary>
+        public static void Show(VisualElement target, Func<CardInfo> info)
+        {
+            if (card == null || info == null) return;
+            var i = info();
+            if (i == null) { Hide(); return; }
+            anchor = target; provider = info;
+            Fill(i);
+            card.RemoveFromClassList("hidden");
+            card.BringToFront();
+            Place();
+        }
+
+        public static void Hide()
+        {
+            anchor = null; provider = null;
+            if (card != null) card.AddToClassList("hidden");
+        }
+
+        /// <summary>Refills the open card (numbers change as the match runs).</summary>
+        public static void Refresh()
+        {
+            if (!Open || provider == null) return;
+            if (anchor == null || anchor.panel == null || !Visible(anchor)) { Hide(); return; }
+            var i = provider();
+            if (i != null && i.AllText() != (lastInfo != null ? lastInfo.AllText() : null)) Fill(i);
+        }
+
+        static bool Visible(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.parent) if (p.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
+
+        static void Fill(CardInfo i)
+        {
+            lastInfo = i;
+            title.text = i.Title;
+            bool image = !string.IsNullOrEmpty(i.IconClass);
+            iconImage.ClearClassList();
+            iconImage.AddToClassList("icon");
+            iconImage.AddToClassList("hover-card__image");
+            if (image) iconImage.AddToClassList(i.IconClass);
+            iconImage.EnableInClassList("hidden", !image);
+            icon.EnableInClassList("hidden", image);
+            if (!image) icon.Set(i.Icon ?? "building");
+            Lines(effects, i.Effects, "hover-card__effect");
+            string c = i.CostLine();
+            cost.text = c;
+            cost.EnableInClassList("hidden", c.Length == 0);
+            Lines(needs, i.Needs, "hover-card__need");
+            Lines(wanted, i.WantedBy, "hover-card__want");
+            blocked.text = i.Blocked ?? "";
+            blocked.EnableInClassList("hidden", string.IsNullOrEmpty(i.Blocked));
+            hint.text = i.Hint ?? "";
+            hint.EnableInClassList("hidden", string.IsNullOrEmpty(i.Hint));
+        }
+
+        static void Lines(VisualElement box, List<string> lines, string cls)
+        {
+            box.Clear();
+            foreach (var l in lines) HudArt.Text(l, cls, box);
+            box.EnableInClassList("hidden", lines.Count == 0);
+        }
+
+        // Beside the anchor: above it when it sits low on the screen, else below; then clamped inside the panel.
+        static void Place()
+        {
+            if (anchor == null || card == null || card.parent == null || card.ClassListContains("hidden")) return;
+            var screen = card.parent.layout;
+            var a = card.parent.WorldToLocal(anchor.worldBound);
+            float w = card.layout.width, h = card.layout.height;
+            if (float.IsNaN(w) || float.IsNaN(h) || w < 1f) return;
+            float x = a.center.x - w * 0.5f;
+            float y = a.yMin - Gap - h;
+            if (y < Margin) y = a.yMax + Gap;
+            if (y + h > screen.height - Margin)
+            {
+                // No room above or below: to the side.
+                y = Mathf.Clamp(a.center.y - h * 0.5f, Margin, screen.height - Margin - h);
+                x = a.xMin - Gap - w;
+                if (x < Margin) x = a.xMax + Gap;
+            }
+            x = Mathf.Clamp(x, Margin, Mathf.Max(Margin, screen.width - Margin - w));
+            y = Mathf.Clamp(y, Margin, Mathf.Max(Margin, screen.height - Margin - h));
+            if (Mathf.Abs(card.resolvedStyle.left - x) > 0.5f) card.style.left = x;
+            if (Mathf.Abs(card.resolvedStyle.top - y) > 0.5f) card.style.top = y;
+        }
+    }
+}

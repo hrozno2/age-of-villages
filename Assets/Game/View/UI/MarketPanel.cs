@@ -78,7 +78,8 @@ namespace AgeOfVillages.View
             if (id != marketId) root.EnableInClassList("hidden", !visible);
             marketId = id;
             if (!visible) return;
-            if (!labelled) Label(d.rules);
+            if (MarketSystem.Live(s, d)) LiveLabel(s, d);
+            else if (!labelled) Label(d.rules);
 
             bool blocked = placement == null || placement.InputBlocked;
             TradeResult shared = TradeResult.Ok;
@@ -93,12 +94,29 @@ namespace AgeOfVillages.View
                 if (result != TradeResult.Ok && result != TradeResult.CannotAfford) shared = result;
             }
 
-            int total = d.rules.marketCooldownTicks;
+            int total = MarketSystem.Live(s, d) ? 0 : d.rules.marketCooldownTicks;
             float ready = total > 0 ? 1f - b.Cooldown / (float)total : 1f;
             fill.style.width = Length.Percent(ready * 100f);
             string text = StatusText(shared, b);
             if (status.text != text) status.text = text;
             status.EnableInClassList("hidden", text.Length == 0);
+        }
+
+        // Market round: the live prices, which move with every trade.
+        void LiveLabel(MatchState s, GameDefs d)
+        {
+            int lot = MarketSystem.Lot(s, d);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                bool selling = Gets[i] == Resource.Gold;
+                var good = selling ? Gives[i] : Gets[i];
+                int give = selling ? lot : MarketSystem.BuyPrice(s, d, runner.HumanPlayer, good);
+                int get = selling ? MarketSystem.SellPrice(s, d, runner.HumanPlayer, good) : lot;
+                string text = give + " " + Word(Gives[i]) + " → " + get + " " + Word(Gets[i]);
+                var l = buttons[i].Q<Label>(className: "trade-button__text");
+                if (l.text != text) l.text = text;
+            }
+            labelled = false;
         }
 
         void Label(RulesDef r)

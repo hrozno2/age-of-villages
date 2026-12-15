@@ -32,6 +32,9 @@ namespace AgeOfVillages.Sim
         public WallRules walls;
         /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
         public MoraleRules morale;
+        // Market round: the live market's prices (MarketSystem) and the HUD's tunables (View/UI).
+        public MarketRules market;
+        public HudRules hud;
     }
 
     [Serializable]

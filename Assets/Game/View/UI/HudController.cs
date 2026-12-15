@@ -151,6 +151,7 @@ namespace AgeOfVillages.View
             minimap = new Minimap(root.Q("minimap"), runner);
 
             state.Bind(root);
+            HoverCard.Bind(root); // hero-first round: the one hover card, before the parts attach theirs
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
 
@@ -189,6 +190,9 @@ namespace AgeOfVillages.View
                 // Morale
                 new ChatStrip(),
                 // end Morale
+                // Hero-first HUD: the market on the bar
+                new MarketBar(),
+                // end hero-first HUD
             };
         }
 
@@ -321,7 +325,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Trades";
-                infoOutput.text = "one every " + (d.rules.marketCooldownTicks / 10) + " s";
+                infoOutput.text = MarketSystem.Live(s, d) ? "on the resource bar, at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -373,6 +377,7 @@ namespace AgeOfVillages.View
             }
             minimap.Update(m, cam);
             for (int i = 0; i < parts.Length; i++) parts[i].Refresh();
+            HoverCard.Refresh();
         }
 
         void UpdatePlacementLabels(Match m)

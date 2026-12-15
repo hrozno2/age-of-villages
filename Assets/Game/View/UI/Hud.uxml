@@ -8,6 +8,7 @@
     <ui:Style src="HudTeam.uss" />
     <ui:Style src="HudMap.uss" />
     <ui:Style src="HudBuilder.uss" />
+    <ui:Style src="HudHeroFirst.uss" />
     <!-- The pause menu's settings, the loading card and the tutorial overlay (Menu/). -->
     <ui:Style src="../Menu/Menu.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">

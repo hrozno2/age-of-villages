@@ -1,0 +1,294 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Action and building icons drawn in code with Painter2D (no image files): one simple Western glyph per key, in
+    /// one tint. <see cref="Keys"/> lists every key; an unknown key draws a plain brass star. Used by the building
+    /// panel's action row, the hover cards, the hero cards' needs and the market buttons on the resource bar.
+    /// </summary>
+    public sealed class DrawnIcon : VisualElement
+    {
+        public static readonly string[] Keys =
+        {
+            "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
+            "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
+            "workers", "building",
+        };
+
+        string key;
+        Color tint;
+
+        public DrawnIcon(string key, Color? tint = null)
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("drawn-icon");
+            this.key = key;
+            this.tint = tint ?? HudArt.Cream;
+            generateVisualContent += Draw;
+        }
+
+        public string Key { get { return key; } }
+
+        public void Set(string newKey, Color? newTint = null)
+        {
+            var t = newTint ?? tint;
+            if (newKey == key && t == tint) return;
+            key = newKey; tint = t;
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>Whether a key has its own drawing (else the star).</summary>
+        public static bool Known(string key) { return System.Array.IndexOf(Keys, key) >= 0; }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var r = contentRect;
+            if (r.width <= 1f || r.height <= 1f) return;
+            float s = Mathf.Min(r.width, r.height);
+            var o = new Vector2(r.x + (r.width - s) * 0.5f, r.y + (r.height - s) * 0.5f);
+            var p = ctx.painter2D;
+            p.strokeColor = tint;
+            p.fillColor = tint;
+            p.lineWidth = Mathf.Max(1.2f, s * 0.085f);
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            System.Func<float, float, Vector2> P = (x, y) => o + new Vector2(x * s, y * s);
+            switch (key)
+            {
+                case "level": // two chevrons up
+                    Line(p, P(0.22f, 0.55f), P(0.5f, 0.3f), P(0.78f, 0.55f));
+                    Line(p, P(0.22f, 0.78f), P(0.5f, 0.53f), P(0.78f, 0.78f));
+                    break;
+                case "tier": // the hall: roof, body, flag
+                    Poly(p, true, P(0.15f, 0.48f), P(0.5f, 0.22f), P(0.85f, 0.48f));
+                    Rect(p, 0.24f, 0.48f, 0.52f, 0.36f, P, false);
+                    Line(p, P(0.5f, 0.22f), P(0.5f, 0.06f));
+                    Poly(p, true, P(0.5f, 0.06f), P(0.7f, 0.11f), P(0.5f, 0.16f));
+                    break;
+                case "research": // a flask
+                    Line(p, P(0.4f, 0.12f), P(0.6f, 0.12f));
+                    Poly(p, false, P(0.43f, 0.12f), P(0.43f, 0.4f), P(0.2f, 0.85f), P(0.8f, 0.85f), P(0.57f, 0.4f), P(0.57f, 0.12f));
+                    Poly(p, true, P(0.3f, 0.66f), P(0.7f, 0.66f), P(0.78f, 0.82f), P(0.22f, 0.82f));
+                    break;
+                case "upgrade": // a tower with an arrow up
+                    Rect(p, 0.18f, 0.4f, 0.36f, 0.48f, P, false);
+                    Line(p, P(0.18f, 0.4f), P(0.18f, 0.3f), P(0.27f, 0.3f), P(0.27f, 0.4f), P(0.36f, 0.4f), P(0.36f, 0.3f), P(0.45f, 0.3f), P(0.45f, 0.4f), P(0.54f, 0.4f), P(0.54f, 0.3f));
+                    Line(p, P(0.76f, 0.85f), P(0.76f, 0.15f));
+                    Line(p, P(0.62f, 0.3f), P(0.76f, 0.15f), P(0.9f, 0.3f));
+                    break;
+                case "repair": // a hammer
+                    Line(p, P(0.25f, 0.85f), P(0.62f, 0.38f));
+                    Poly(p, true, P(0.45f, 0.22f), P(0.7f, 0.08f), P(0.9f, 0.32f), P(0.66f, 0.48f));
+                    break;
+                case "wall": // palisade stakes
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = 0.14f + i * 0.19f;
+                        Poly(p, true, P(x, 0.88f), P(x, 0.35f), P(x + 0.07f, 0.18f), P(x + 0.14f, 0.35f), P(x + 0.14f, 0.88f));
+                    }
+                    break;
+                case "fortify": // a shield with a bar
+                    Poly(p, false, P(0.5f, 0.1f), P(0.85f, 0.22f), P(0.8f, 0.58f), P(0.5f, 0.9f), P(0.2f, 0.58f), P(0.15f, 0.22f));
+                    Line(p, P(0.5f, 0.25f), P(0.5f, 0.75f));
+                    Line(p, P(0.3f, 0.42f), P(0.7f, 0.42f));
+                    break;
+                case "outpost": // a flag beside a tent
+                    Line(p, P(0.25f, 0.9f), P(0.25f, 0.1f));
+                    Poly(p, true, P(0.25f, 0.1f), P(0.55f, 0.2f), P(0.25f, 0.3f));
+                    Poly(p, false, P(0.42f, 0.9f), P(0.66f, 0.5f), P(0.9f, 0.9f));
+                    Line(p, P(0.66f, 0.9f), P(0.66f, 0.68f));
+                    break;
+                case "escort": // a wagon with a guard star
+                    Rect(p, 0.12f, 0.38f, 0.62f, 0.26f, P, false);
+                    Circle(p, P(0.28f, 0.76f), 0.1f * s, false);
+                    Circle(p, P(0.6f, 0.76f), 0.1f * s, false);
+                    Star(p, P(0.82f, 0.26f), 0.14f * s);
+                    break;
+                case "buy": // coin with a plus
+                case "sell": // coin with a minus
+                    Circle(p, P(0.5f, 0.5f), 0.36f * s, false);
+                    Line(p, P(0.32f, 0.5f), P(0.68f, 0.5f));
+                    if (key == "buy") Line(p, P(0.5f, 0.32f), P(0.5f, 0.68f));
+                    break;
+                case "craft": // an anvil
+                    Poly(p, true, P(0.1f, 0.32f), P(0.78f, 0.32f), P(0.9f, 0.42f), P(0.62f, 0.5f), P(0.6f, 0.66f), P(0.74f, 0.82f), P(0.26f, 0.82f), P(0.4f, 0.66f), P(0.38f, 0.5f), P(0.22f, 0.46f));
+                    break;
+                case "board": // three columns of tokens
+                    for (int c = 0; c < 3; c++) for (int row = 0; row < 3; row++) Circle(p, P(0.22f + c * 0.28f, 0.22f + row * 0.28f), 0.08f * s, row == 1);
+                    break;
+                case "boon": // a choice of three stars
+                    Star(p, P(0.5f, 0.3f), 0.2f * s);
+                    Star(p, P(0.24f, 0.72f), 0.15f * s);
+                    Star(p, P(0.76f, 0.72f), 0.15f * s);
+                    break;
+                case "docsoffice": // a doctor's cross in a ring
+                    Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
+                    Rect(p, 0.42f, 0.25f, 0.16f, 0.5f, P, true);
+                    Rect(p, 0.25f, 0.42f, 0.5f, 0.16f, P, true);
+                    break;
+                case "chapel": // a steeple with a cross
+                    Poly(p, false, P(0.25f, 0.9f), P(0.25f, 0.5f), P(0.5f, 0.28f), P(0.75f, 0.5f), P(0.75f, 0.9f));
+                    Line(p, P(0.5f, 0.28f), P(0.5f, 0.06f));
+                    Line(p, P(0.4f, 0.14f), P(0.6f, 0.14f));
+                    Rect(p, 0.42f, 0.62f, 0.16f, 0.28f, P, true);
+                    break;
+                case "trainingyard": // a target
+                    Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
+                    Circle(p, P(0.5f, 0.5f), 0.22f * s, false);
+                    Circle(p, P(0.5f, 0.5f), 0.07f * s, true);
+                    break;
+                case "stagecoach": // a spoked wheel
+                    Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a = i * Mathf.PI / 4f;
+                        var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.38f * s;
+                        Line(p, P(0.5f, 0.5f) - d, P(0.5f, 0.5f) + d);
+                    }
+                    break;
+                case "telegraph": // a pole with a wire spark
+                    Line(p, P(0.4f, 0.9f), P(0.4f, 0.12f));
+                    Line(p, P(0.18f, 0.24f), P(0.62f, 0.24f));
+                    Line(p, P(0.62f, 0.38f), P(0.82f, 0.5f), P(0.66f, 0.6f), P(0.88f, 0.76f));
+                    break;
+                case "bank": // a safe with a dial
+                    Rect(p, 0.14f, 0.16f, 0.72f, 0.66f, P, false);
+                    Circle(p, P(0.5f, 0.49f), 0.15f * s, false);
+                    Line(p, P(0.5f, 0.49f), P(0.6f, 0.4f));
+                    Line(p, P(0.24f, 0.82f), P(0.24f, 0.9f));
+                    Line(p, P(0.76f, 0.82f), P(0.76f, 0.9f));
+                    break;
+                case "trade": // two arrows
+                    Line(p, P(0.15f, 0.36f), P(0.82f, 0.36f));
+                    Line(p, P(0.66f, 0.22f), P(0.82f, 0.36f), P(0.66f, 0.5f));
+                    Line(p, P(0.85f, 0.66f), P(0.18f, 0.66f));
+                    Line(p, P(0.34f, 0.52f), P(0.18f, 0.66f), P(0.34f, 0.8f));
+                    break;
+                case "workers": // a figure
+                    Circle(p, P(0.5f, 0.28f), 0.14f * s, true);
+                    Poly(p, true, P(0.24f, 0.88f), P(0.3f, 0.52f), P(0.7f, 0.52f), P(0.76f, 0.88f));
+                    break;
+                case "building": // a false-front store
+                    Poly(p, false, P(0.14f, 0.88f), P(0.14f, 0.3f), P(0.32f, 0.3f), P(0.32f, 0.16f), P(0.68f, 0.16f), P(0.68f, 0.3f), P(0.86f, 0.3f), P(0.86f, 0.88f));
+                    Rect(p, 0.42f, 0.56f, 0.16f, 0.32f, P, true);
+                    break;
+                default:
+                    Star(p, P(0.5f, 0.52f), 0.4f * s);
+                    break;
+            }
+        }
+
+        static void Line(Painter2D p, params Vector2[] pts)
+        {
+            p.BeginPath();
+            p.MoveTo(pts[0]);
+            for (int i = 1; i < pts.Length; i++) p.LineTo(pts[i]);
+            p.Stroke();
+        }
+
+        static void Poly(Painter2D p, bool fill, params Vector2[] pts)
+        {
+            p.BeginPath();
+            p.MoveTo(pts[0]);
+            for (int i = 1; i < pts.Length; i++) p.LineTo(pts[i]);
+            p.ClosePath();
+            if (fill) p.Fill(); else p.Stroke();
+        }
+
+        static void Rect(Painter2D p, float x, float y, float w, float h, System.Func<float, float, Vector2> P, bool fill)
+        {
+            Poly(p, fill, P(x, y), P(x + w, y), P(x + w, y + h), P(x, y + h));
+        }
+
+        static void Circle(Painter2D p, Vector2 c, float radius, bool fill)
+        {
+            p.BeginPath();
+            p.Arc(c, radius, 0f, 360f);
+            p.ClosePath();
+            if (fill) p.Fill(); else p.Stroke();
+        }
+
+        static void Star(Painter2D p, Vector2 c, float radius)
+        {
+            p.BeginPath();
+            for (int i = 0; i < 10; i++)
+            {
+                float a = -Mathf.PI / 2f + i * Mathf.PI / 5f;
+                float rr = i % 2 == 0 ? radius : radius * 0.45f;
+                var pt = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
+                if (i == 0) p.MoveTo(pt); else p.LineTo(pt);
+            }
+            p.ClosePath();
+            p.Fill();
+        }
+    }
+
+    /// <summary>A ring that fills clockwise from twelve o'clock as a job runs (the action row's progress ring).</summary>
+    public sealed class ProgressRing : VisualElement
+    {
+        float fraction = -1f;
+
+        public ProgressRing()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("progress-ring");
+            generateVisualContent += Draw;
+        }
+
+        /// <summary>0..1 while a job runs; below 0 hides the ring.</summary>
+        public void Set(float f)
+        {
+            f = f < 0f ? -1f : Mathf.Round(Mathf.Clamp01(f) * 60f) / 60f;
+            if (Mathf.Approximately(f, fraction)) return;
+            fraction = f;
+            MarkDirtyRepaint();
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            if (fraction < 0f) return;
+            var r = contentRect;
+            float radius = Mathf.Min(r.width, r.height) * 0.5f - 2f;
+            if (radius <= 1f) return;
+            var p = ctx.painter2D;
+            p.lineWidth = 3f;
+            p.strokeColor = new Color(0f, 0f, 0f, 0.45f);
+            p.BeginPath(); p.Arc(r.center, radius, 0f, 360f); p.Stroke();
+            if (fraction <= 0f) return;
+            p.strokeColor = HudArt.Brass;
+            p.BeginPath(); p.Arc(r.center, radius, -90f, -90f + 360f * fraction); p.Stroke();
+        }
+    }
+
+    /// <summary>The icon for a building def: its own drawn glyph when it has one (the support buildings, the market,
+    /// the Smithy, towers, walls), else its category's icon from the shared set.</summary>
+    public static class BuildingIcons
+    {
+        public static string Key(GameDefs d, int def)
+        {
+            if (def < 0 || def >= d.buildings.Count) return "building";
+            var b = d.buildings[def];
+            if (DrawnIcon.Known(b.id)) return b.id;
+            if (b.id == MarketSystem.MarketId) return "trade";
+            if (b.id == "smithy" || (d.shop != null && d.shop.building != null && b.id == d.shop.building.id)) return "craft";
+            if (b.id == Sim.Placement.TownHallId) return "tier";
+            if (b.towerDamage > 0) return "upgrade";
+            if (b.id == "wall" || b.id == "gate") return "wall";
+            if (!string.IsNullOrEmpty(b.unlocksUnit)) return "board";
+            if (b.housing > 0) return "workers";
+            return "building";
+        }
+
+        /// <summary>A small element showing the building's icon.</summary>
+        public static VisualElement Make(GameDefs d, int def, string cls)
+        {
+            var icon = new DrawnIcon(Key(d, def));
+            if (!string.IsNullOrEmpty(cls)) icon.AddToClassList(cls);
+            return icon;
+        }
+    }
+}

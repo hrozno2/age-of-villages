@@ -116,6 +116,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 if (b.Owner != player || d.buildings[b.Def].id != MarketSystem.MarketId) continue;
                 hasMarket = true;
+                if (MarketSystem.Live(s, d)) return false; // market round: MarketSystem.BotThink buys instead
                 if (p.Gold < (long)System.Math.Max(r.botTradeAboveGold, d.rules.marketBuyGold) * 1000L) return false;
                 if (MarketSystem.Check(s, d, player, b.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) continue;
                 output.Add(new Trade { Player = player, MarketId = b.Id, Give = Resource.Gold, Get = Resource.Wood });

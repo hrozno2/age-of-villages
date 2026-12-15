@@ -1839,5 +1839,14 @@
       {"event": "Flamed", "personality": "veteran", "when": "", "lines": ["Noted. Let's keep our heads."]},
       {"event": "Flamed", "personality": "troll", "when": "", "lines": ["Rude. Accurate, but rude."]}
     ]
+  },
+  "market": {
+    "badlandsOnly": true, "lot": 100, "bulkLots": 5, "buyWoodGold": 60, "buyFoodGold": 45, "sellWoodGold": 20, "sellFoodGold": 20,
+    "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false,
+    "botBuyAboveGold": 600, "botBuyBelowStock": 150, "botMaxPercent": 60, "botKeepGold": 300
+  },
+  "hud": {
+    "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
+    "metFlashSeconds": 3
   }
 }
