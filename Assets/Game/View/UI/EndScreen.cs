@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         PlacementController placement;
         BoardPanel board;
+        LoadingCard loading;
         UIDocument document;
         VisualElement endScreen, pauseMenu, column;
         Label note;
@@ -206,7 +207,21 @@ namespace AgeOfVillages.View
 
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
-            int frame = Time.frameCount;
+            Escape(Time.frameCount);
+        }
+
+        // QA 2 I3: the load card ("Loading" or "This save no longer loads") owns the screen: Esc does nothing then.
+        bool CardUp()
+        {
+            if (loading == null) loading = GetComponent<LoadingCard>();
+            return loading != null && loading.Shown;
+        }
+
+        /// <summary>Esc in the match on this frame: closes the pause menu, else opens it, unless placing, the board or
+        /// the load card used it.</summary>
+        public void Escape(int frame)
+        {
+            if (CardUp()) return;
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
@@ -216,7 +231,7 @@ namespace AgeOfVillages.View
         /// <summary>Opens the pause menu and pauses the match.</summary>
         public void OpenMenu()
         {
-            if (endScreen == null || runner.Match.State.Winner != Winner.None) return;
+            if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = true;
             runner.Paused = true;
             pauseMenu.RemoveFromClassList("hidden");
@@ -227,7 +242,7 @@ namespace AgeOfVillages.View
         {
             if (!MenuOpen) return;
             MenuOpen = false;
-            runner.Paused = false;
+            if (!CardUp()) runner.Paused = false;
             pauseMenu.AddToClassList("hidden");
             ShowMainButtons();
         }

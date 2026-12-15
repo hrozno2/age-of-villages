@@ -1,0 +1,84 @@
+using System.Collections;
+using System.IO;
+using AgeOfVillages.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    // Regression tests for the view findings of the second QA pass (docs/superpowers/qa-2026-12-15.md).
+    public class Qa2FixViewTest
+    {
+        [UnitySetUp]
+        public IEnumerator WaitForStartupSignIn()
+        {
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+        }
+
+        static void Submit(VisualElement target)
+        {
+            using (var e = NavigationSubmitEvent.GetPooled())
+            {
+                e.target = target;
+                target.SendEvent(e);
+            }
+        }
+
+        // I3: while the load card is up, Esc does not open the pause menu (nor unpause the match under it).
+        [UnityTest]
+        public IEnumerator EscDoesNothingWhileTheLoadCardIsUp()
+        {
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(6000);
+            yield return SimWait.Ticks(runner, 2);
+            runner.Save(SaveSlots.Quick);
+            MatchLaunch.StartLoad(SaveSlots.Quick);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            LoadingCard card = null;
+            while (Time.realtimeSinceStartup < giveUp)
+            {
+                runner = Object.FindAnyObjectByType<MatchRunner>();
+                card = Object.FindAnyObjectByType<LoadingCard>();
+                if (runner != null && card != null && card.Shown && SceneManager.GetActiveScene().name == MatchLaunch.MatchSceneName) break;
+                yield return null;
+            }
+            Assert.IsTrue(card != null && card.Shown, "the load card is up");
+            var screen = Object.FindAnyObjectByType<EndScreen>();
+            screen.Escape(Time.frameCount);
+            Assert.IsFalse(screen.MenuOpen, "Esc does not open the pause menu over the card");
+            screen.OpenMenu();
+            Assert.IsFalse(screen.MenuOpen, "nor does anything else");
+            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
+            File.Delete(SaveSlots.PathOf(SaveSlots.Quick));
+        }
+
+        // I4: Esc on the main menu goes back one screen.
+        [UnityTest]
+        public IEnumerator EscOnTheMainMenuGoesBackAScreen()
+        {
+            yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.ShowLoad();
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "Load -> title");
+            menu.ShowSettings();
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "Settings -> title");
+            menu.ShowMaps();
+            menu.ShowTeam();
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "posse -> map picker");
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "map picker -> title");
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "the title stays");
+        }
+    }
+}
