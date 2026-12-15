@@ -32,6 +32,8 @@ namespace AgeOfVillages.Sim
         public ShopState Shop;
         /// <summary>Personalities, morale and chat; empty off Badlands.</summary>
         public MoraleState Morale;
+        /// <summary>Town-wall round: Town Walls, fortified camps, outposts' alerts and escorts; empty off Badlands.</summary>
+        public FortState Fort = new FortState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

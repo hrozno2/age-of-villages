@@ -9,13 +9,13 @@ namespace AgeOfVillages.Sim
     public enum BotWallMode : byte { Default, Off, Ring, Spend }
 
     /// <summary>
-    /// The bot's town wall (walls round). Ring: from walls.botStartTicks, while its builder has nothing queued, it places up to walls.botPiecesPerThink pieces of its plan it can afford above the
-    /// reserve and with no enemy within walls.botSafeTiles of it, in plan order: a gate where each lane crosses the ring, the wall pieces nearest the gates first, then
-    /// walls.botTowersPerGate watchtowers inside each gate beside the wall. A piece destroyed later is placed again the
-    /// same way. The ring runs walls.botRingGap tiles out from the hall's far edges, square to the map edges behind the
-    /// hall, with the corner toward the map centre cut by walls.botChamfer tiles; both seats lay it out mirrored.
-    /// Spend: from the same tick, it banks the plan's price and spends it on watchtower upgrades and military levels
-    /// (see <see cref="SpendThink"/>), the trade a walled town gives up. Commands only; it never writes the state.
+    /// The bot's Town Wall (town-wall round). Ring: it buys the Town Wall (FortSystem) from fort.botWallStartTicks, a town
+    /// building the fort.botFocus focus at any hall tier and any other once its hall reaches fort.botOtherTier, and
+    /// upgrades it to fort.botFocusLevel (that focus) or keeps level 1; it repairs once a fifth of the ring's health is
+    /// gone. It keeps fort.botWallReserveWood / Gold in stock. Default: the botFocus town always walls, any other only
+    /// when its roll (from the bot's seed) is under fort.botOtherPercent. Spend: from the same tick it banks the price
+    /// and spends it on watchtower upgrades and military levels instead (see <see cref="SpendThink"/>). Commands only.
+    /// The standard ring (<see cref="StandardPlan"/>) is the one the Town Wall raises.
     /// </summary>
     public sealed class BotWalls
     {
@@ -25,10 +25,14 @@ namespace AgeOfVillages.Sim
         /// <summary>Balance 2: the focus the bot builds (set by BotController each think), null for the generic way.</summary>
         public string Focus;
 
+        /// <summary>0..99 from the bot's seed: under fort.botOtherPercent, a town without the wall focus walls too.</summary>
+        public int Roll;
+
         struct Piece { public int Def; public TilePos At; }
 
         List<Piece> plan;
         int planWood, planGold, spentWood, spentGold;
+        bool budgeted;
 
         /// <summary>The tiles of the plan, in placement order (for tests and the view); empty before the first think.</summary>
         public List<TilePos> PlanTiles()
@@ -41,41 +45,56 @@ namespace AgeOfVillages.Sim
         /// <summary>The mode this bot plays in this match.</summary>
         public BotWallMode ModeIn(MatchState s, GameDefs d)
         {
-            if (!Walls.Active(s) || d.walls == null) return BotWallMode.Off;
+            if (!FortSystem.Active(s, d) || d.walls == null) return BotWallMode.Off;
             if (Mode != BotWallMode.Default) return Mode;
-            return d.walls.botWalls ? BotWallMode.Ring : BotWallMode.Off;
+            if (!d.walls.botWalls) return BotWallMode.Off;
+            return WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
+
+        bool WallFocus(GameDefs d) { return !string.IsNullOrEmpty(Focus) && Focus == d.fort.botFocus; }
+
+        /// <summary>The Town Wall level this bot builds up to.</summary>
+        public int TargetLevel(GameDefs d) { return WallFocus(d) ? d.fort.botFocusLevel : 1; }
 
         public void Think(int player, Match m, List<Command> output)
         {
             var s = m.State;
             var d = m.Defs;
             var mode = ModeIn(s, d);
-            if (mode == BotWallMode.Off || s.Tick < d.walls.botStartTicks) return;
-            // Balance 2: the town walls (or banks the ring's price, on Spend) only once its hall reaches botStartTier, so
-            // the ring's wood does not come out of the opening's houses and camps.
-            int tier = !string.IsNullOrEmpty(Focus) && Focus == d.walls.botFocus ? d.walls.botFocusTier : d.walls.botStartTier;
-            if (TownTech.HallTier(s, player) < tier) return;
-            if (plan == null) plan = MakePlan(s, d, player, out planWood, out planGold);
-            if (mode == BotWallMode.Spend) { SpendThink(s, d, player, output); return; }
-            if (s.Builders[player].Queue.Count > 0) return;
-            var p = s.Players[player];
-            long wood = p.Wood, gold = p.Gold;
-            int placed = 0;
-            foreach (var piece in plan)
+            if (mode == BotWallMode.Off || s.Tick < d.fort.botWallStartTicks) return;
+            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
+            if (mode == BotWallMode.Spend)
             {
-                if (placed >= d.walls.botPiecesPerThink) break;
-                if (s.Occupancy.BuildingAt(piece.At) != 0) continue; // built, or another building closes the tile
-                if (EnemyNear(s, player, piece.At, d.walls.botSafeTiles)) continue;
-                var b = d.buildings[piece.Def];
-                if (wood < (b.costWood + d.walls.botReserveWood) * 1000L || gold < (b.costGold + d.walls.botReserveGold) * 1000L) break;
-                if (Placement.Validate(s, d, player, piece.Def, piece.At) != PlacementResult.Ok) continue;
-                output.Add(new PlaceBuilding { Player = player, Def = piece.Def, Origin = piece.At });
-                wood -= b.costWood * 1000L; gold -= b.costGold * 1000L;
-                placed++;
-                // Validate sees the state before these commands, so place only pieces that cannot conflict: one gate a
-                // think (a later wall must not count it as open yet), and nothing after it.
-                if (piece.Def == Walls.GateDef(s)) break;
+                if (!budgeted)
+                {
+                    budgeted = true;
+                    for (int l = 1; l <= TargetLevel(d); l++) { var lp = FortSystem.LevelPrice(d, l); planWood += lp.Wood; planGold += lp.Gold; }
+                }
+                SpendThink(s, d, player, output);
+                return;
+            }
+            var f = FortSystem.Side(s, player);
+            var p = s.Players[player];
+            long wood = p.Wood - d.fort.botWallReserveWood * 1000L, gold = p.Gold - d.fort.botWallReserveGold * 1000L;
+            if (f.Level == 0)
+            {
+                var price = FortSystem.LevelPrice(d, 1);
+                if (FortSystem.CheckBuy(s, d, player) == FortResult.Ok && wood >= price.Wood * 1000L && gold >= price.Gold * 1000L)
+                    output.Add(new BuyTownWall { Player = player });
+                return;
+            }
+            if (f.Level < TargetLevel(d) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
+            {
+                var price = FortSystem.LevelPrice(d, f.Level + 1);
+                if (wood >= price.Wood * 1000L && gold >= price.Gold * 1000L) { output.Add(new UpgradeTownWall { Player = player }); return; }
+            }
+            if (f.Raise >= f.Ring.Count && f.Ring.Count > 0)
+            {
+                long full = (long)f.Ring.Count * FortSystem.SectionHp(d, f.Level);
+                if (FortSystem.Missing(s, d, player, f) * 5 < full) return;
+                var price = FortSystem.RepairPrice(s, d, player);
+                if (FortSystem.CheckRepair(s, d, player) == FortResult.Ok && wood >= price.Wood * 1000L && gold >= price.Gold * 1000L)
+                    output.Add(new RepairTownWall { Player = player });
             }
         }
 
@@ -124,16 +143,6 @@ namespace AgeOfVillages.Sim
                     spentWood += price.Wood; spentGold += price.Gold;
                 }
             }
-        }
-
-        // A living enemy unit (neutral monsters aside) within this many tiles of the tile's centre.
-        static bool EnemyNear(MatchState s, int player, TilePos t, int tiles)
-        {
-            long r = (long)tiles * Geo.Tile;
-            var c = Geo.TileCenter(t);
-            foreach (var u in s.Units)
-                if (u.Owner != player && u.Owner != Camps.Neutral && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
-            return false;
         }
 
         static bool Fits(PlayerState p, TechPrice price, int wood, int gold)

@@ -30,6 +30,9 @@ namespace AgeOfVillages.Sim
         public TrainRules train;
         /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
         public WallRules walls;
+        /// <summary>Town-wall round: the Town Wall, the tower cap, fortify, outposts and escorts (see <see cref="FortSystem"/>).</summary>
+        public FortRules fort;
+        public MillRules mills; // windmills on fields (gathering maps; see Mills)
         /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
         public MoraleRules morale;
         // Market round: the live market's prices (MarketSystem) and the HUD's tunables (View/UI).

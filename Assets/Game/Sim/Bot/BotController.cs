@@ -60,6 +60,10 @@ namespace AgeOfVillages.Sim
 
         /// <summary>Walls round: the bot's town wall (see <see cref="BotWalls"/>); set Walls.Mode to force a mode.</summary>
         public readonly BotWalls Walls = new BotWalls();
+        /// <summary>Town-wall round: fortify, outposts and escorts for what the town gathers outside (see <see cref="BotHoldings"/>).</summary>
+        public readonly BotHoldings Holdings = new BotHoldings();
+        /// <summary>Town-wall round: whether the bot guards its outlying camps at all (the harness turns it off). On by default.</summary>
+        public bool GuardsHoldings = true;
         /// <summary>
         /// The town focus this bot builds: null (the default) builds its comp's best focus when it has a comp, else
         /// today's generic way; <see cref="Generic"/> always builds the generic way; a focus id builds that focus.
@@ -87,6 +91,7 @@ namespace AgeOfVillages.Sim
             var rng = new SimRandom(unchecked((uint)seed * 2654435761u + 12345u));
             OrderIndex = rng.Next(BotBuildOrders.All.Length);
             order = BotBuildOrders.All[OrderIndex];
+            Walls.Roll = (int)rng.Next(100); // town-wall round: whether a town without the wall focus walls too
         }
 
         public int Player { get { return player; } }
@@ -110,6 +115,7 @@ namespace AgeOfVillages.Sim
             if (!focusResolved) ResolveFocus(s, d);
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
+            if (GuardsHoldings) Holdings.Think(player, m, output);
             bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
@@ -343,6 +349,7 @@ namespace AgeOfVillages.Sim
         bool FindSite(MatchState s, GameDefs d, int def, out TilePos origin)
         {
             origin = default(TilePos);
+            if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, out origin); // D2: a windmill goes on a field
             var b = d.buildings[def];
             var map = s.Map;
             var hallOrigin = map.TownHalls[player];

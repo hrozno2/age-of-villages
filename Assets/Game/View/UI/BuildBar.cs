@@ -85,8 +85,11 @@ namespace AgeOfVillages.View
                 if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
                 // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
                 if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
+                // Town-wall round: on Badlands the wall comes whole from the Town Wall buttons, not piece by piece.
+                if (s != null && FortSystem.Active(s, d) && Walls.IsPieceDef(s, i)) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
+            if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, IndexOf(categories, "Defence"));
             SelectTab(0);
         }
 
@@ -113,6 +116,95 @@ namespace AgeOfVillages.View
             tab = index;
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
             for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
+            for (int i = 0; i < fortButtons.Count; i++) fortButtons[i].EnableInClassList("hidden", fortTab != tab);
+        }
+
+        // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
+
+        readonly List<Button> fortButtons = new List<Button>();
+        readonly List<Label> fortTitles = new List<Label>(), fortDescs = new List<Label>(), fortWood = new List<Label>(), fortGold = new List<Label>();
+        int fortTab = -1;
+        public const string WallButton = "build-townwall", RepairButton = "build-repairwall", EscortButton = "build-escorts", FortifyButton = "build-fortify";
+
+        void AddFortButtons(GameDefs d, int tabIndex)
+        {
+            fortTab = tabIndex;
+            AddFortButton(WallButton, () => Send(m => FortSystem.WallLevel(m.State, Human(m)) == 0 ? (Command)new BuyTownWall() : new UpgradeTownWall()));
+            AddFortButton(RepairButton, () => Send(m => new RepairTownWall()));
+            AddFortButton(EscortButton, () => Send(m => new SetHaulerEscort { On = !FortSystem.Side(m.State, Human(m)).Escorts }));
+            AddFortButton(FortifyButton, () => Send(m => new FortifyBuilding { BuildingId = placement.SelectedBuildingId }));
+        }
+
+        void AddFortButton(string name, System.Action click)
+        {
+            var button = new Button(() => { if (placement != null && !placement.InputBlocked) click(); }) { name = name, focusable = false };
+            button.ClearClassList();
+            button.AddToClassList("build-button");
+            button.style.borderLeftColor = Palette.Stone;
+            button.style.width = ButtonWidth;
+            var title = new Label("");
+            title.AddToClassList("build-button__name");
+            var cost = new VisualElement();
+            cost.AddToClassList("build-button__cost");
+            var wood = CostLabel(cost, 0, "cost--wood");
+            var gold = CostLabel(cost, 0, "cost--gold");
+            var desc = new Label("");
+            desc.AddToClassList("build-button__desc");
+            button.Add(title); button.Add(cost); button.Add(desc);
+            buttonRow.Add(button);
+            fortButtons.Add(button); fortTitles.Add(title); fortDescs.Add(desc); fortWood.Add(wood); fortGold.Add(gold);
+            button.EnableInClassList("hidden", fortTab != tab);
+        }
+
+        int Human(Match m) { return placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0; }
+
+        void Send(System.Func<Match, Command> make)
+        {
+            var runner = placement != null ? placement.Runner : null;
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var c = make(m);
+            c.Player = runner.HumanPlayer;
+            runner.Enqueue(c);
+        }
+
+        // The four buttons' text, cost and whether they can be used now.
+        void UpdateFort()
+        {
+            if (fortButtons.Count == 0) return;
+            var runner = placement != null ? placement.Runner : null;
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var s = m.State; var d = m.Defs; int p = runner.HumanPlayer;
+            var f = FortSystem.Side(s, p);
+            if (f == null) return;
+            int max = FortSystem.MaxLevel(d);
+            // The Town Wall: buy, then each level; while a level is building it shows the time left.
+            if (f.Level == 0) SetFort(0, "Town Wall: " + d.fort.wallLevels[0].name, d.fort.wallLevels[0].text, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
+            else if (f.Pending != 0) SetFort(0, "Building " + d.fort.wallLevels[f.Pending - 1].name, (f.JobTicks / 10) + " s left", new TechPrice(), FortResult.Busy);
+            else if (f.Level >= max) SetFort(0, d.fort.wallLevels[f.Level - 1].name, "The Town Wall is at its best", new TechPrice(), FortResult.MaxLevel);
+            else SetFort(0, "Upgrade: " + d.fort.wallLevels[f.Level].name, d.fort.wallLevels[f.Level].text, FortSystem.LevelPrice(d, f.Level + 1), FortSystem.CheckUpgrade(s, d, p));
+            string up = f.Level > 0 && f.Raise < f.Ring.Count ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section";
+            SetFort(1, "Repair wall", up, FortSystem.RepairPrice(s, d, p), FortSystem.CheckRepair(s, d, p));
+            SetFort(2, f.Escorts ? "Escorts: on" : "Escorts: off", "A deputy rides with haulers, " + d.fort.escortGoldPerMinute + " gold/min",
+                new TechPrice(), f.Escorts ? FortResult.Ok : FortSystem.CheckEscort(s, d, p, true));
+            int sel = placement.SelectedBuildingId;
+            var r = FortSystem.CheckFortify(s, d, p, sel);
+            SetFort(3, "Fortify camp", r == FortResult.Ok || r == FortResult.CannotAfford ? "More health and a guard post" : "Select a camp or Depot first",
+                new TechPrice { Wood = d.fort.fortifyCostWood, Gold = d.fort.fortifyCostGold }, r);
+        }
+
+        void SetFort(int i, string title, string desc, TechPrice price, FortResult r)
+        {
+            if (fortTitles[i].text != title) fortTitles[i].text = title;
+            if (fortDescs[i].text != desc) fortDescs[i].text = desc;
+            fortWood[i].text = price.Wood.ToString();
+            fortGold[i].text = price.Gold.ToString();
+            fortWood[i].parent.EnableInClassList("hidden", price.Wood <= 0);
+            fortGold[i].parent.EnableInClassList("hidden", price.Gold <= 0);
+            bool on = r == FortResult.Ok;
+            if (fortButtons[i].enabledSelf != on) fortButtons[i].SetEnabled(on);
+            fortButtons[i].tooltip = on ? desc : r.ToString();
         }
 
         /// <summary>wiring: opens the tab with this building's button and flashes the button; false when it has none.</summary>
@@ -232,6 +324,7 @@ namespace AgeOfVillages.View
                 woodCosts[i].EnableInClassList("short", woodShort);
                 goldCosts[i].EnableInClassList("short", goldShort);
             }
+            UpdateFort();
             int placing = placement != null && placement.Active ? placement.Def : -1;
             if (placing == shownPlacingDef) return;
             for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("selected", buttonDefs[i] == placing);
@@ -244,7 +337,7 @@ namespace AgeOfVillages.View
             {
                 case "house": return "Houses more people";
                 case "farm": return "Food; only on fertile soil";
-                case "windmill": return "Boosts farms beside it";
+                case "windmill": return "Boosts the farm or field it stands on";
                 case "sawmill": return "Wood; likes forest nearby";
                 case "goldmine": return "Gold; only on a gold vein";
                 case "saloon": return "Houses nearby grow faster";
@@ -254,7 +347,8 @@ namespace AgeOfVillages.View
                 case "range": return "Trains Gunslingers";
                 case "stable": return "Trains Riders";
                 case "teslaworkshop": return "Trains Sparkers; needs power";
-                case "watchtower": return "Shoots enemy units";
+                case "watchtower": return "Shoots enemy units; few per town";
+                case "outpost": return "Watch post by resource points; warns of raiders";
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Your side passes; needs a keeper";

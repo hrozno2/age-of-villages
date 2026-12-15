@@ -113,7 +113,7 @@ namespace AgeOfVillages.Sim
             AbilityPower = 6, AbilityHaste = 7, CampReward = 8, TowerSoak = 9, Pin = 10;
         static readonly string[] Kinds = { "TowerDamage", "HeroHp", "HeroDamage", "HeroStructure", "CreepDamage", "CreepStructure",
             "AbilityPower", "AbilityHaste", "CampReward", "TowerSoak", "Pin" };
-        static readonly string[] PartKinds = { "Building", "Research", "Tokens" };
+        static readonly string[] PartKinds = { "Building", "Research", "Tokens", "TownWall" };
 
         static CompState State(MatchState s) { return s.Team == null ? null : s.Team.Comp; }
 
@@ -277,6 +277,8 @@ namespace AgeOfVillages.Sim
                 }
                 case "Research":
                     return TownTech.Done(s, p, TownTech.ResearchIndex(d, part.id));
+                case "TownWall": // town-wall round: the bought ring at this level or higher
+                    return FortSystem.WallLevel(s, p) >= Math.Max(1, part.level);
                 case "Tokens":
                 {
                     int unit = DefIndex.Unit(d, part.id), n = 0;
