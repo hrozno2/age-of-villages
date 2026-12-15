@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops and the end screen shows Victory,
     /// Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Resign, Quit. Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -67,8 +67,16 @@ namespace AgeOfVillages.View
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
             column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
-            column.Add(MenuButton("pause-quit", "Quit", Quit, false));
+            column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
+        }
+
+        /// <summary>The pause menu's buttons give way to the settings rows and Back.</summary>
+        public void ShowSettings()
+        {
+            column.Clear();
+            SettingsPanel.Build(column, ShowMainButtons);
         }
 
         void SaveQuick()
@@ -114,6 +122,7 @@ namespace AgeOfVillages.View
             card.Add(title); card.Add(subtitle); card.Add(Rule()); card.Add(length);
             var buttons = Buttons(card);
             buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
+            buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
             buttons.Add(MenuButton("end-quit", "Quit", Quit, false));
 
             pauseMenu = root.Q("pause-menu");

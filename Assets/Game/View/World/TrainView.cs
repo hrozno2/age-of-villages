@@ -29,6 +29,7 @@ namespace AgeOfVillages.View
         QuadBatch glow;
         Camera cam;
         int builtSeed = int.MinValue;
+        MapDef builtMap; // a load can swap in another map on the same seed
         TrainPhase shownPhase;
         Label toast;
         float toastUntil;
@@ -77,9 +78,10 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return;
-            if (builtSeed == runner.Seed && built.Count > 0) return;
+            if (builtSeed == runner.Seed && builtMap == m.State.Map && built.Count > 0) return;
             Clear();
             builtSeed = runner.Seed;
+            builtMap = m.State.Map;
             shownPhase = m.State.Lane.Train.Phase;
             if (!TrainSystem.Active(m.State, m.Defs)) return;
             var art = ViewArt.Require();
@@ -282,7 +284,7 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return;
-            if (builtSeed != runner.Seed) Rebuild();
+            if (builtSeed != runner.Seed || builtMap != m.State.Map) Rebuild();
             var s = m.State; var d = m.Defs;
             var t = s.Lane.Train;
             UpdateToast(t.Phase);

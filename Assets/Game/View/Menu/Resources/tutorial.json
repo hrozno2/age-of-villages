@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "id": "intro",
+      "title": "You are the town",
+      "body": "Five heroes fight for you, and you do not steer them. You build the town that arms them, heals them and sends waves behind them.",
+      "target": "team-column",
+      "done": "ack"
+    },
+    {
+      "id": "build",
+      "title": "Raise a building",
+      "body": "Pick a House or an Economy building on the build bar, then click open ground in your town to place it. The builder walks over and puts it up.",
+      "target": "build-bar",
+      "done": "command:PlaceBuilding"
+    },
+    {
+      "id": "staff",
+      "title": "Put people to work",
+      "body": "A building without workers makes nothing. Click one of your buildings, then add workers on its card (or let it fill itself).",
+      "target": "info-workers-panel|build-dock",
+      "done": "command:SetWorkers|command:AutoWorkers"
+    },
+    {
+      "id": "wave",
+      "title": "The next wave",
+      "body": "This clock counts down to your next wave. When it hits zero, the soldiers on your board march down the trail. Press B to set up the board, or wait for the wave to march.",
+      "target": "army-column",
+      "done": "wave|command:SetBoardSlot|command:SetTarget"
+    },
+    {
+      "id": "hero",
+      "title": "Read a hero",
+      "body": "Each tile shows health, level, purse and what the hero is doing. Click one: the panel shows the next item on that hero's wish list.",
+      "target": "roster-mount",
+      "done": "click:roster-mount|hero"
+    },
+    {
+      "id": "shop",
+      "title": "Craft for the posse",
+      "body": "Press G to open the Hero Shop and queue an item a hero wishes for. Heroes ride home and buy what is on the shelf.",
+      "target": "shop-slot|build-dock",
+      "done": "command:QueueCraft"
+    },
+    {
+      "id": "keys",
+      "title": "Keep score",
+      "body": "Hold Tab for the scoreboard. Press ` (the key under Esc) to fold the builder panels away and watch the fight.",
+      "target": "score-header",
+      "done": "hud:scoreboard|hud:collapsed"
+    },
+    {
+      "id": "yours",
+      "title": "The town is yours",
+      "body": "That is the whole job: build, staff, arm the heroes. Esc pauses and saves. Good luck out there.",
+      "target": "",
+      "done": "ack"
+    }
+  ]
+}

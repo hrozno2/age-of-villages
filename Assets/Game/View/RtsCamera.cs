@@ -42,7 +42,8 @@ namespace AgeOfVillages.View
         void Awake()
         {
             targetHeight = Height;
-            pan = new InputAction("Pan", InputActionType.Value);
+            EdgePan = GameSettings.EdgePan;
+            pan =new InputAction("Pan", InputActionType.Value);
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");

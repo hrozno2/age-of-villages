@@ -28,6 +28,9 @@ namespace AgeOfVillages.View
 
         /// <summary>If set, the next runner to wake uses this layout instead of its own and clears it (tests pick a map this way).</summary>
         public static MapLayout? StartLayout;
+
+        /// <summary>If set, the next runner to wake uses this seed and clears it (the menu's map picker).</summary>
+        public static int? StartSeed;
         public bool Paused;
 
         [Header("Debug")]
@@ -95,12 +98,17 @@ namespace AgeOfVillages.View
         {
             defs = DefsLoader.Load();
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
+            if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             CreateMatch();
         }
 
         void Start()
         {
             MatchStarted?.Invoke();
+            // The main menu's Continue and Load: the save replays behind the loading card.
+            var pending = MatchLaunch.PendingLoad;
+            MatchLaunch.PendingLoad = null;
+            if (pending != null) Load(pending);
         }
 
         /// <summary>The notice when an order is given while a load is in progress (the order is dropped).</summary>
