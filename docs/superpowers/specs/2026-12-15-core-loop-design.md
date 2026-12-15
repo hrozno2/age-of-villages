@@ -1,6 +1,6 @@
 # Core loop, refined after the first playtest (2026-12-15)
 
-Status: proposed, waiting for the owner's approval. Applies on Badlands.
+Status: approved by the owner on 2026-12-15 ("Yes, build it"). Applies on Badlands.
 
 ## Why
 
