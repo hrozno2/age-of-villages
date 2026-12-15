@@ -1690,6 +1690,8 @@
     "autoReserveWood": 50,
     "autoReserveGold": 80,
     "maxCooldownPercent": 50,
+    "scrapTicks": 1800,
+    "scrapRefundPercent": 50,
     "shopTrips": true,
     "tripMinPrice": 0,
     "botStaffPopulation": 12,
@@ -1753,7 +1755,7 @@
     "mateDeath": -3, "towerTaken": 8, "towerLost": -10, "bossTaken": 15, "bossLost": -12, "itemDelivered": 10, "itemDeliveredTeam": 2, "wentWithout": -8,
     "askMet": 12, "askIgnored": -10, "praise": 15, "praiseTeam": 6, "flame": -15, "flameTeam": -6, "askCheckTicks": 50, "askPatienceTicks": 1500,
     "askCooldownTicks": 600, "laneCallNeed": 8, "laneCallTicks": 900, "chatGapTicks": 50, "heroChatGapTicks": 350, "cheerCooldownTicks": 300,
-    "sideChatGapTicks": 270, "botAnswerFromTicks": 3000,
+    "sideChatGapTicks": 270, "botAnswerFromTicks": 3000, "askRepeatLimit": 3,
     "laneNames": ["north trail", "main street", "south trail"],
     "personalities": [
       {"id": "tryhard", "name": "Tryhard", "retreatShift": 0, "rotateNeedShift": -3, "gainPercent": 110, "lossPercent": 90, "flamePercent": -40, "patiencePercent": 70, "chatGapPercent": 90},

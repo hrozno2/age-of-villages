@@ -223,6 +223,8 @@ namespace AgeOfVillages.Sim
                         Emit(new Line(e.Tick, "craft_queued").N("p", e.Player).S("item", item).N("auto", e.Auto ? 1 : 0)); break;
                     case ShopEventKind.Finished:
                         Emit(new Line(e.Tick, "craft_finished").N("p", e.Player).S("item", item)); break;
+                    case ShopEventKind.Scrapped:
+                        Emit(new Line(e.Tick, "craft_scrapped").N("p", e.Player).S("item", item)); break;
                     case ShopEventKind.Bought:
                         Emit(HeroLine(e.Tick, "item_bought", Teams.At(s, e.Player, e.Hero), d).S("item", item).N("price", e.Gold)); break;
                     default:

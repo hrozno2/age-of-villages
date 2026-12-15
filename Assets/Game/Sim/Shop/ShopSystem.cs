@@ -32,6 +32,10 @@ namespace AgeOfVillages.Sim
         public int Progress;
         /// <summary>Finished items waiting for a hero, at most shelfSlots.</summary>
         public List<int> Shelf = new List<int>();
+        /// <summary>QA 2 C1: per shelf item, ticks it has sat with no hero wanting it (scrapped at shop.scrapTicks).</summary>
+        public List<int> ShelfIdle = new List<int>();
+        /// <summary>Items finished and items scrapped (the event list keeps only the recent ones).</summary>
+        public int Finished, Scrapped;
         /// <summary>"Craft what the team wants": the shop queues the heroes' next wanted items by itself.</summary>
         public bool Auto;
         /// <summary>Team slots, first served first.</summary>
@@ -49,7 +53,7 @@ namespace AgeOfVillages.Sim
         public int[] Reserved = new int[0];
     }
 
-    public enum ShopEventKind : byte { Queued, Finished, Bought, WentWithout }
+    public enum ShopEventKind : byte { Queued, Finished, Bought, WentWithout, Scrapped }
 
     public struct ShopEvent
     {
@@ -105,6 +109,9 @@ namespace AgeOfVillages.Sim
         /// <summary>The toggle queues only while the queue is shorter than this and the town keeps the reserve after paying.</summary>
         public int autoQueueLimit, autoReserveWood, autoReserveGold;
         public int maxCooldownPercent;
+        /// <summary>QA 2 C1: a shelf item no hero wants for scrapTicks is scrapped, the town getting scrapRefundPercent of
+        /// its wood and gold back (0 ticks: never).</summary>
+        public int scrapTicks, scrapRefundPercent;
         /// <summary>Heroes recall home to buy (else they buy only when they are home anyway); only for items of tripMinPrice or more.</summary>
         public bool shopTrips;
         public int tripMinPrice;
@@ -319,9 +326,26 @@ namespace AgeOfVillages.Sim
             p.Wood -= it.costWood * 1000;
             p.Gold -= it.costGold * 1000;
             if (it.parts != null)
-                for (int i = 0; i < it.parts.Count; i++) sp.Shelf.Remove(ItemIndex(d, it.parts[i]));
+                for (int i = 0; i < it.parts.Count; i++) Take(sp, ItemIndex(d, it.parts[i]));
             sp.Queue.Add(item);
             s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
+        }
+
+        // Takes one copy of the item off the shelf, with its idle count.
+        static void Take(ShopPlayer sp, int item)
+        {
+            SyncIdle(sp);
+            int at = sp.Shelf.IndexOf(item);
+            if (at < 0) return;
+            sp.Shelf.RemoveAt(at);
+            sp.ShelfIdle.RemoveAt(at);
+        }
+
+        // The idle counts follow the shelf (a test or an old path may have written the shelf alone).
+        static void SyncIdle(ShopPlayer sp)
+        {
+            while (sp.ShelfIdle.Count < sp.Shelf.Count) sp.ShelfIdle.Add(0);
+            if (sp.ShelfIdle.Count > sp.Shelf.Count) sp.ShelfIdle.RemoveRange(sp.Shelf.Count, sp.ShelfIdle.Count - sp.Shelf.Count);
         }
 
         // ---------------- Step ----------------
@@ -346,7 +370,9 @@ namespace AgeOfVillages.Sim
                     if (sp.Trip[slot]) sp.TripTicks[slot]++;
                 }
                 if (b == null) { for (int i = 0; i < sp.Reserved.Length; i++) sp.Reserved[i] = -1; continue; }
+                SyncIdle(sp);
                 Craft(s, d, p, sp, b);
+                Scrap(s, d, p, sp);
                 if (sp.Auto) AutoQueue(s, d, p, sp);
                 Serve(s, d, p, sp);
             }
@@ -367,8 +393,55 @@ namespace AgeOfVillages.Sim
             int item = sp.Queue[0];
             sp.Queue.RemoveAt(0);
             sp.Shelf.Add(item);
+            sp.ShelfIdle.Add(0);
             sp.Progress = 0;
+            sp.Finished++;
             s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Finished, Player = player, Hero = -1, Item = item });
+        }
+
+        // A shelf item no hero is buying now (nor needs as a part of what it is buying) ages; one that has sat unwanted
+        // for scrapTicks is scrapped for part of its cost, so a stale shelf never blocks the queue.
+        static void Scrap(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            if (d.shop.scrapTicks <= 0 || sp.Shelf.Count == 0) return;
+            var want = s.Shop.Count;
+            Array.Clear(want, 0, want.Length);
+            for (int k = 0; k < sp.Serving.Length; k++)
+            {
+                int next = NextBuy(s, d, Teams.At(s, player, sp.Serving[k]));
+                if (next >= 0) MarkWanted(d, want, next, 0);
+            }
+            int scrap = -1;
+            for (int i = 0; i < sp.Shelf.Count; i++)
+            {
+                int item = sp.Shelf[i];
+                if (want[item] > 0) { want[item]--; sp.ShelfIdle[i] = 0; continue; }
+                sp.ShelfIdle[i]++;
+                if (scrap < 0 && sp.ShelfIdle[i] >= d.shop.scrapTicks) scrap = i;
+            }
+            if (scrap < 0) return;
+            int it = sp.Shelf[scrap];
+            var def = d.shop.items[it];
+            sp.Shelf.RemoveAt(scrap);
+            sp.ShelfIdle.RemoveAt(scrap);
+            sp.Scrapped++;
+            var p = s.Players[player];
+            p.Wood += def.costWood * 10 * d.shop.scrapRefundPercent;
+            p.Gold += def.costGold * 10 * d.shop.scrapRefundPercent;
+            s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it });
+        }
+
+        // The item and, below it, the parts it is made of (each copy counted).
+        static void MarkWanted(GameDefs d, int[] want, int item, int depth)
+        {
+            want[item]++;
+            var it = d.shop.items[item];
+            if (it.parts == null || depth > 2) return;
+            for (int i = 0; i < it.parts.Count; i++)
+            {
+                int part = ItemIndex(d, it.parts[i]);
+                if (part >= 0) MarkWanted(d, want, part, depth + 1);
+            }
         }
 
         /// <summary>Percent-ticks of craft work a tick with this many crafters.</summary>
@@ -379,9 +452,9 @@ namespace AgeOfVillages.Sim
             return list[Math.Min(workers, list.Count - 1)];
         }
 
-        // "Craft what the team wants": in serving order, the first hero whose next wanted item is neither on the shelf
-        // nor queued (each counted once per hero) gets it queued, or its first missing part; one craft a tick, and only
-        // while the queue is short and the town keeps its reserve.
+        // "Craft what the team wants": in serving order, the first hero whose item to buy (NextBuy, the same rule serving
+        // uses) is neither on the shelf nor queued (each counted once per hero) gets it queued, or its first missing part;
+        // one craft a tick, and only while the queue is short and the town keeps its reserve.
         static void AutoQueue(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
             var r = d.shop;
@@ -393,7 +466,7 @@ namespace AgeOfVillages.Sim
             for (int k = 0; k < sp.Serving.Length; k++)
             {
                 var h = Teams.At(s, player, sp.Serving[k]);
-                int next = NextWanted(s, d, h, true);
+                int next = NextBuy(s, d, h);
                 if (next < 0) continue;
                 if (supply[next] > 0) { supply[next]--; continue; }
                 if (TryAuto(s, d, player, sp, next, supply, 0)) return;
@@ -434,7 +507,7 @@ namespace AgeOfVillages.Sim
                 int slot = sp.Serving[k];
                 sp.Reserved[slot] = -1;
                 var h = Teams.At(s, player, slot);
-                int next = NextWanted(s, d, h, false);
+                int next = NextBuy(s, d, h);
                 if (next < 0 || (long)h.Purse < d.shop.items[next].price * 1000L) continue;
                 int have = 0;
                 for (int i = 0; i < sp.Shelf.Count; i++) if (sp.Shelf[i] == next) have++;
@@ -450,7 +523,7 @@ namespace AgeOfVillages.Sim
                 if (u == null || !Defence.InZone(s, d, player, u.Pos)) continue;
                 int item = sp.Reserved[slot];
                 if (item >= 0) { Buy(s, d, player, sp, h, u, item); continue; }
-                int next = NextWanted(s, d, h, false);
+                int next = NextBuy(s, d, h);
                 if (next < 0 || (long)h.Purse < d.shop.items[next].price * 1000L || sp.WentWithout[slot] == next + 1) continue;
                 sp.WentWithout[slot] = next + 1;
                 s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
@@ -460,7 +533,7 @@ namespace AgeOfVillages.Sim
         static void Buy(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, Unit u, int item)
         {
             int price = d.shop.items[item].price * 1000;
-            sp.Shelf.Remove(item);
+            Take(sp, item);
             sp.Reserved[h.Slot] = -1;
             h.Purse -= price;
             s.Players[player].Gold += price;
@@ -491,6 +564,63 @@ namespace AgeOfVillages.Sim
             int found = Wanted(s, d, h, sp, comp != null ? comp.items : null, unlockedOnly);
             if (found >= 0) return found;
             return list == null ? -1 : Wanted(s, d, h, sp, list.items, unlockedOnly);
+        }
+
+        /// <summary>
+        /// QA 2 C1: the one rule for what the shop crafts and a hero buys. The hero's next wanted item when the town can
+        /// make it (it and its parts unlocked) or has one on the shelf; else, in the meantime, the best such item on its
+        /// lists that it does not own (highest tier, then list order); -1 when there is none.
+        /// </summary>
+        public static int NextBuy(MatchState s, GameDefs d, HeroState h)
+        {
+            int next = NextWanted(s, d, h, false);
+            if (next < 0) return -1;
+            var sp = Of(s, h.Owner);
+            if (Available(s, d, h.Owner, sp, next)) return next;
+            string role = d.heroes[h.Def].role;
+            ShopWishList list = null;
+            for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
+            var comp = TeamComps.CompOf(s, d, h.Owner);
+            int best = Best(s, d, h, sp, comp != null ? comp.items : null, -1);
+            return Best(s, d, h, sp, list != null ? list.items : null, best);
+        }
+
+        static int Best(MatchState s, GameDefs d, HeroState h, ShopPlayer sp, List<string> items, int best)
+        {
+            if (items == null) return best;
+            for (int i = 0; i < items.Count; i++)
+            {
+                int item = ItemIndex(d, items[i]);
+                if (item < 0 || h.Items.Contains(item) || !Available(s, d, h.Owner, sp, item)) continue;
+                if (best < 0 || d.shop.items[item].tier > d.shop.items[best].tier) best = item;
+            }
+            return best;
+        }
+
+        static bool Available(MatchState s, GameDefs d, int player, ShopPlayer sp, int item)
+        {
+            return (sp != null && sp.Shelf.Contains(item)) || Blocker(s, d, player, item) < 0;
+        }
+
+        /// <summary>
+        /// The item that keeps the town from making this one: the item itself when it is locked (hall tier or workshop),
+        /// else the first locked part down its recipe; -1 when the town can make it all.
+        /// </summary>
+        public static int Blocker(MatchState s, GameDefs d, int player, int item) { return Blocker(s, d, player, item, 0); }
+
+        static int Blocker(MatchState s, GameDefs d, int player, int item, int depth)
+        {
+            if (Locked(s, d, player, item) != ShopResult.Ok) return item;
+            var it = d.shop.items[item];
+            if (it.parts == null || depth > 2) return -1;
+            for (int i = 0; i < it.parts.Count; i++)
+            {
+                int part = ItemIndex(d, it.parts[i]);
+                if (part < 0) continue;
+                int b = Blocker(s, d, player, part, depth + 1);
+                if (b >= 0) return b;
+            }
+            return -1;
         }
 
         static int Wanted(MatchState s, GameDefs d, HeroState h, ShopPlayer sp, List<string> items, bool unlockedOnly)
@@ -619,6 +749,8 @@ namespace AgeOfVillages.Sim
                 h.Add(p.BuildingId); h.Add(p.Progress); h.Add(p.Auto); h.Add(p.Paid); h.Add(p.Sold);
                 h.Add(p.Queue.Count); foreach (var x in p.Queue) h.Add(x);
                 h.Add(p.Shelf.Count); foreach (var x in p.Shelf) h.Add(x);
+                h.Add(p.ShelfIdle.Count); foreach (var x in p.ShelfIdle) h.Add(x);
+                h.Add(p.Finished); h.Add(p.Scrapped);
                 h.Add(p.Serving.Length);
                 for (int i = 0; i < p.Serving.Length; i++)
                 {

@@ -27,6 +27,7 @@ namespace AgeOfVillages.Sim.Tests
             public int FocusShare0, FocusShare1; // % of ticks the side's town had the focus its bot aimed for
             public string Focus0, Focus1; // the town focus at the end
             public int Paid0, Paid1, Crafted0, Crafted1; // Hero Shop: gold paid to each town, items crafted
+            public int Repeats; // the most times one hero made one request
             public int[] Bought, TripTicks, Trips, PurseEnd; // per hero
             public int OutlawLaneSwaps, OutlawModeSwitches, FocusCommands; // QA fixes I2, I3, I7
             public int TrainRuns, TrainHits, TrainHeroHits, TrainHeroDeaths, TrainCreeps0, TrainCreeps1, TrainSwing; // the railway
@@ -139,6 +140,17 @@ namespace AgeOfVillages.Sim.Tests
                 r.Bought[i] = h.Items.Count;
                 r.PurseEnd[i] = h.Purse / 1000;
                 if (sp != null) { r.TripTicks[i] = sp.TripTicks[h.Slot]; r.Trips[i] = sp.Trips[h.Slot]; }
+            }
+            var asks = new Dictionary<string, int>();
+            foreach (var c in m.State.Morale.Chat)
+            {
+                // Asks, complaints and "went without" lines about one thing, per hero.
+                if (c.Event != ChatEvent.AskItem && c.Event != ChatEvent.AskBuilding && c.Event != ChatEvent.AskTier && c.Event != ChatEvent.AskBond
+                    && c.Event != ChatEvent.Complain && c.Event != ChatEvent.WentWithout) continue;
+                string key = c.Player + "/" + c.Hero + "/" + c.Item + "/" + c.Building + "/" + c.Unit;
+                asks.TryGetValue(key, out int n);
+                asks[key] = ++n;
+                if (n > r.Repeats) r.Repeats = n;
             }
             var s0 = ShopSystem.Of(m.State, 0); var s1 = ShopSystem.Of(m.State, 1);
             r.Paid0 = s0 == null ? 0 : s0.Paid / 1000; r.Paid1 = s1 == null ? 0 : s1.Paid / 1000;
@@ -272,6 +284,19 @@ namespace AgeOfVillages.Sim.Tests
                 var r = Run(seed, a, b);
                 TestContext.Out.Write(r.Text);
                 Assert.AreNotEqual(Winner.None, r.Winner, "seed " + seed + " did not finish");
+            }
+        }
+
+        // QA 2 C1: the Hero Shop's flow on three seeds: crafts per side, items per hero, purse at the end, and the most
+        // times one hero made the same request.
+        [Test, Explicit("measuring harness: the Hero Shop's flow")]
+        public void ShopFlowIsMeasured()
+        {
+            foreach (var (seed, a, b) in new[] { (1, 1, 2), (7, 7, 8), (15, 15, 16) })
+            {
+                var r = Run(seed, a, b);
+                TestContext.Out.WriteLine("seed " + seed + ": min " + r.Tick / 600 + " crafted p0 " + r.Crafted0 + " p1 " + r.Crafted1
+                    + "; items " + string.Join(",", r.Bought) + "; purse " + string.Join(",", r.PurseEnd) + "; most repeats of one request " + r.Repeats);
             }
         }
 

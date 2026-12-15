@@ -45,6 +45,10 @@ namespace AgeOfVillages.Sim
         public int ChatCooldown, LastLine = -1;
         /// <summary>Requests made, met and complained about (for the report).</summary>
         public int Asked, Met, Ignored;
+        /// <summary>QA 2 C1: the last few distinct requests made (see MoraleSystem.AskKey) and how often each was made
+        /// since it was last met; a ring, the next entry to replace at AskNext.</summary>
+        public int[] AskKeys = { -1, -1, -1, -1 }, AskCounts = new int[4];
+        public int AskNext;
     }
 
     /// <summary>
@@ -95,6 +99,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Every askCheckTicks a hero looks at what it needs; it complains after askPatienceTicks unanswered and
         /// waits askCooldownTicks after an ask ends before the next one.</summary>
         public int askCheckTicks, askPatienceTicks, askCooldownTicks;
+        /// <summary>QA 2 C1: a hero makes the same request at most this many times in a row (0: no limit).</summary>
+        public int askRepeatLimit;
         /// <summary>A lane with at least laneCallNeed (see LanePressure) is called out, at most once per laneCallTicks.</summary>
         public int laneCallNeed, laneCallTicks;
         /// <summary>Gaps: between any two lines of a side, between two lines of one hero; the praise/flame cooldown.</summary>
@@ -386,6 +392,7 @@ namespace AgeOfVillages.Sim
             }
             if (m.AskCooldown > 0 || !CanSpeak(s, d, h, false)) return;
             if (!FindNeed(s, d, h, m)) return;
+            Remember(m, AskKey(m.Ask, m.AskSubject, m.AskItem));
             m.Asked++;
             m.AskAge = 0;
             ChatEvent e = m.Ask == AskKind.Item ? ChatEvent.AskItem : m.Ask == AskKind.Building ? ChatEvent.AskBuilding
@@ -405,6 +412,7 @@ namespace AgeOfVillages.Sim
         static void MetAsk(MatchState s, GameDefs d, HeroState h, MoraleHero m)
         {
             m.Met++;
+            Forget(m, AskKey(m.Ask, m.AskSubject, m.AskItem));
             Change(s, d, h, d.morale.askMet);
             int item = m.Ask == AskKind.Item ? m.AskSubject : m.AskItem;
             int building = m.Ask == AskKind.Building ? m.AskSubject : -1;
@@ -422,7 +430,8 @@ namespace AgeOfVillages.Sim
         }
 
         // The first thing the hero is missing that the player can give it: the next item on its wish list (when its
-        // purse covers it and the town has none made or coming), what unlocks that item, then its bonded creeps.
+        // purse covers it and the town has none made or coming), what unlocks that item (or the part of its recipe that
+        // is locked), then its bonded creeps. A request already made askRepeatLimit times in a row is passed over.
         static bool FindNeed(MatchState s, GameDefs d, HeroState h, MoraleHero m)
         {
             int next = ShopSystem.NextWanted(s, d, h, false);
@@ -430,17 +439,18 @@ namespace AgeOfVillages.Sim
             if (next >= 0 && sp != null && ShopSystem.BuildingOf(s, h.Owner) != null)
             {
                 var it = d.shop.items[next];
-                var locked = ShopSystem.Locked(s, d, h.Owner, next);
+                int blocker = sp.Shelf.Contains(next) ? -1 : ShopSystem.Blocker(s, d, h.Owner, next);
+                var locked = blocker < 0 ? ShopResult.Ok : ShopSystem.Locked(s, d, h.Owner, blocker);
                 if (locked == ShopResult.NeedsBuilding)
                 {
-                    int b = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, it.family));
-                    if (b >= 0 && !Placed(s, h.Owner, b)) { Set(m, AskKind.Building, b, next, -1); return true; }
+                    int b = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, d.shop.items[blocker].family));
+                    if (b >= 0 && !Placed(s, h.Owner, b) && Fresh(d, m, AskKind.Building, b, next)) { Set(m, AskKind.Building, b, next, -1); return true; }
                 }
                 else if (locked == ShopResult.NeedsTier)
                 {
-                    if ((long)h.Purse >= it.price * 1000L) { Set(m, AskKind.Tier, next, next, -1); return true; }
+                    if ((long)h.Purse >= it.price * 1000L && Fresh(d, m, AskKind.Tier, blocker, next)) { Set(m, AskKind.Tier, blocker, next, -1); return true; }
                 }
-                else if ((long)h.Purse >= it.price * 1000L && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next))
+                else if ((long)h.Purse >= it.price * 1000L && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next) && Fresh(d, m, AskKind.Item, next, -1))
                 {
                     Set(m, AskKind.Item, next, -1, -1); return true;
                 }
@@ -449,10 +459,41 @@ namespace AgeOfVillages.Sim
             int lane = Roams(s, h) ? -1 : h.Lane;
             int unit = BondUnit(s, d, h, out bool owned);
             if (unit < 0) return false;
-            if (owned) { Set(m, AskKind.Bond, unit, -1, lane); return true; }
+            if (owned) { if (!Fresh(d, m, AskKind.Bond, unit, -1)) return false; Set(m, AskKind.Bond, unit, -1, lane); return true; }
             int maker = Unlocks(d, d.units[unit].id);
-            if (maker >= 0 && !Placed(s, h.Owner, maker)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
+            if (maker >= 0 && !Placed(s, h.Owner, maker) && Fresh(d, m, AskKind.Building, maker, -1)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
             return false;
+        }
+
+        // False when the hero has already made this request askRepeatLimit times without it being met.
+        static bool Fresh(GameDefs d, MoraleHero m, AskKind kind, int subject, int item)
+        {
+            int limit = d.morale.askRepeatLimit;
+            if (limit <= 0) return true;
+            int at = Array.IndexOf(m.AskKeys, AskKey(kind, subject, item));
+            return at < 0 || m.AskCounts[at] < limit;
+        }
+
+        /// <summary>One number for a request: its kind, subject and item.</summary>
+        public static int AskKey(AskKind kind, int subject, int item) { return ((int)kind << 24) | ((subject + 1) & 0xFFF) << 12 | ((item + 1) & 0xFFF); }
+
+        static void Remember(MoraleHero m, int key)
+        {
+            int at = Array.IndexOf(m.AskKeys, key);
+            if (at < 0)
+            {
+                at = m.AskNext;
+                m.AskNext = (m.AskNext + 1) % m.AskKeys.Length;
+                m.AskKeys[at] = key;
+                m.AskCounts[at] = 0;
+            }
+            m.AskCounts[at]++;
+        }
+
+        static void Forget(MoraleHero m, int key)
+        {
+            int at = Array.IndexOf(m.AskKeys, key);
+            if (at >= 0) { m.AskKeys[at] = -1; m.AskCounts[at] = 0; }
         }
 
         static void Set(MoraleHero m, AskKind kind, int subject, int item, int lane)
@@ -479,7 +520,7 @@ namespace AgeOfVillages.Sim
             switch (m.Ask)
             {
                 case AskKind.Item: return next == m.AskSubject;
-                case AskKind.Tier: return next == m.AskSubject;
+                case AskKind.Tier: return next == m.AskItem;
                 case AskKind.Building: return m.AskItem < 0 || next == m.AskItem;
                 case AskKind.Bond: return Roams(s, h) ? m.AskLane < 0 : m.AskLane == h.Lane;
                 default: return false;
@@ -702,6 +743,8 @@ namespace AgeOfVillages.Sim
                 h.Add(m.Personality); h.Add(m.Morale); h.Add(m.DecayRemainder); h.Add((int)m.LastMode);
                 h.Add((int)m.Ask); h.Add(m.AskSubject); h.Add(m.AskItem); h.Add(m.AskLane); h.Add(m.AskAge); h.Add(m.AskCooldown);
                 h.Add(m.ChatCooldown); h.Add(m.LastLine); h.Add(m.Asked); h.Add(m.Met); h.Add(m.Ignored);
+                for (int k = 0; k < m.AskKeys.Length; k++) { h.Add(m.AskKeys[k]); h.Add(m.AskCounts[k]); }
+                h.Add(m.AskNext);
             }
             foreach (var v in st.Towers) h.Add(v);
             foreach (var v in st.Bosses) h.Add(v);
