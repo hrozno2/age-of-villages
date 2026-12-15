@@ -99,6 +99,10 @@ namespace AgeOfVillages.Sim
         public int laneCallNeed, laneCallTicks;
         /// <summary>Gaps: between any two lines of a side, between two lines of one hero; the praise/flame cooldown.</summary>
         public int chatGapTicks, heroChatGapTicks, cheerCooldownTicks;
+        /// <summary>wiring: after a non-urgent line the side stays quiet this long (urgent lines keep chatGapTicks).</summary>
+        public int sideChatGapTicks;
+        /// <summary>wiring: from this tick a bot holds its build order to save for a building its heroes ask for.</summary>
+        public int botAnswerFromTicks;
         public List<string> laneNames;
         public List<PersonalityDef> personalities;
         public List<ChatLineGroup> lines;
@@ -629,7 +633,12 @@ namespace AgeOfVillages.Sim
         {
             var m = Of(s, h);
             // Urgent lines (deaths, towers, the Thunderbird, thanks, answers to the player) skip both gaps.
-            return m != null && (urgent || (s.Morale.SideChat[h.Owner] <= 0 && m.ChatCooldown <= 0));
+            if (m == null) return false;
+            if (urgent) return true;
+            // wiring: a hero's first request waits only the short side gap, never the longer sideChatGapTicks.
+            int side = s.Morale.SideChat[h.Owner];
+            if (m.Asked == 0) side -= Math.Max(0, d.morale.sideChatGapTicks - d.morale.chatGapTicks);
+            return side <= 0 && m.ChatCooldown <= 0;
         }
 
         // A living hero of the side other than `except` (by hero index), picked by the hash of `salt`; null if none.
@@ -656,7 +665,7 @@ namespace AgeOfVillages.Sim
             var r = d.morale;
             m.LastLine = group * 256 + line;
             m.ChatCooldown = r.heroChatGapTicks * (p != null ? p.chatGapPercent : 100) / 100;
-            s.Morale.SideChat[h.Owner] = r.chatGapTicks;
+            s.Morale.SideChat[h.Owner] = urgent ? r.chatGapTicks : Math.Max(r.chatGapTicks, r.sideChatGapTicks);
             s.Morale.Chat.Add(new ChatEntry
             {
                 Tick = s.Tick, Player = h.Owner, Hero = h.Slot, Event = e, Group = group, Line = line,

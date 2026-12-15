@@ -161,7 +161,13 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 if (h.Mode != mode[i])
                 {
-                    if (h.Mode == HeroMode.Dead) Emit(HeroLine(t, "hero_died", h, d));
+                    if (h.Mode == HeroMode.Dead)
+                    {
+                        // wiring: the hero index credited with the kill (-1: none, e.g. the train).
+                        var credit = TeamSystem.Of(s, h);
+                        int killer = credit != null ? credit.LastKiller : -1;
+                        Emit(HeroLine(t, "hero_died", h, d).N("killer", killer));
+                    }
                     else if (mode[i] == HeroMode.Dead) Emit(HeroLine(t, "hero_respawned", h, d));
                     if (h.Mode == HeroMode.Recall) Emit(HeroLine(t, "hero_recalled", h, d));
                     mode[i] = h.Mode;

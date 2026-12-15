@@ -36,12 +36,15 @@ namespace AgeOfVillages.Sim.Tests
             int asked = 0, met = 0, ignored = 0;
             foreach (var h in m.State.Morale.Heroes) { asked += h.Asked; met += h.Met; ignored += h.Ignored; }
             var counts = new int[2];
-            foreach (var e in m.State.Morale.Chat) counts[e.Player]++;
+            var kinds = new Dictionary<ChatEvent, int>();
+            foreach (var e in m.State.Morale.Chat) { counts[e.Player]++; kinds[e.Event] = (kinds.TryGetValue(e.Event, out int k) ? k : 0) + 1; }
             float minutes = m.State.Tick / 600f;
             sb.Append(" | lines/min p0 ").Append((counts[0] / minutes).ToString("0.0")).Append(" p1 ").Append((counts[1] / minutes).ToString("0.0"))
               .Append(" | asks ").Append(asked).Append(" met ").Append(met).Append(" complaints ").Append(ignored)
               .Append(" | team morale range ").Append(lo).Append("..").Append(hi)
-              .Append(" end p0 ").Append(MoraleSystem.TeamMorale(m.State, 0)).Append(" p1 ").Append(MoraleSystem.TeamMorale(m.State, 1));
+              .Append(" end p0 ").Append(MoraleSystem.TeamMorale(m.State, 0)).Append(" p1 ").Append(MoraleSystem.TeamMorale(m.State, 1))
+              .Append(" | lines");
+            foreach (var kv in kinds) sb.Append(' ').Append(kv.Key).Append('=').Append(kv.Value);
             return sb.ToString();
         }
 

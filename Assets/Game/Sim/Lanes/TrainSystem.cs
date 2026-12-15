@@ -308,6 +308,7 @@ namespace AgeOfVillages.Sim
                         own.Mode = HeroMode.Dead;
                         own.UnitId = 0;
                         own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+                        var credit = TeamSystem.Of(s, own); if (credit != null) credit.LastKiller = -1; // wiring: the train credits nobody
                         TeamSystem.HeroDied(s, own);
                     }
                     continue;

@@ -109,14 +109,106 @@ namespace AgeOfVillages.Sim
 
             Walls.Think(player, m, output);
             if (!focusResolved) ResolveFocus(s, d);
-            if (!Gather(s, d, output)) Build(s, d, output);
+            bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);
+            if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
             BuyTech(s, d, output);
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
+        }
+
+        /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
+        public bool AnswersAsks = true;
+
+        // wiring: a hero asking for an item, a hall tier or a building gets it as soon as the town can pay: the item is
+        // queued at the shop, the tier bought, the building placed ahead of the build order. True when it placed one or,
+        // after morale.botAnswerFromTicks, is saving for one: the build order waits this think.
+        bool AnswerAsks(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (!MoraleSystem.Active(s) || s.Heroes == null) return false;
+            var p = s.Players[player];
+            var sp = ShopSystem.Of(s, player);
+            bool tier = false, placed = false;
+            long wood = p.Wood, gold = p.Gold;
+            int first = Teams.First(s, player);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = s.Heroes[first + slot];
+                var m = MoraleSystem.Of(s, h);
+                if (m == null) continue;
+                switch (m.Ask)
+                {
+                    case AskKind.Item:
+                        if (sp == null || sp.Queue.Contains(m.AskSubject) || sp.Shelf.Contains(m.AskSubject)) break;
+                        if (ShopSystem.CheckCraft(s, d, player, m.AskSubject) != ShopResult.Ok) break;
+                        var it = d.shop.items[m.AskSubject];
+                        if (wood < it.costWood * 1000L || gold < it.costGold * 1000L) break;
+                        wood -= it.costWood * 1000L; gold -= it.costGold * 1000L;
+                        output.Add(new QueueCraft { Player = player, Item = m.AskSubject });
+                        break;
+                    case AskKind.Tier:
+                        if (tier || TownTech.CheckTier(s, d, player) != TechResult.Ok) break;
+                        tier = true;
+                        output.Add(new BuyHallTier { Player = player });
+                        break;
+                    case AskKind.Building:
+                        // The opening's build order comes first: a town that spends its first wood on a workshop starves.
+                        if (placed || s.Tick < d.morale.botAnswerFromTicks || s.Builders[player].Queue.Count > 0 || HasBuilding(s, m.AskSubject)) break;
+                        var b = d.buildings[m.AskSubject];
+                        if (wood < b.costWood * 1000L || gold < b.costGold * 1000L)
+                        {
+                            // Past the opening, the build order waits while the town saves up for the first asked building.
+                            if (noSiteVersion[m.AskSubject] != s.Occupancy.Version) placed = true;
+                            break;
+                        }
+                        if (noSiteVersion[m.AskSubject] == s.Occupancy.Version) break;
+                        if (FindSite(s, d, m.AskSubject, out TilePos origin))
+                        {
+                            output.Add(new PlaceBuilding { Player = player, Def = m.AskSubject, Origin = origin });
+                            wood -= b.costWood * 1000L; gold -= b.costGold * 1000L;
+                            placed = true;
+                        }
+                        else noSiteVersion[m.AskSubject] = s.Occupancy.Version;
+                        break;
+                }
+            }
+            return placed;
+        }
+
+        // A hero asking for its bonded creeps in its lane: a token of that unit from another lane's column moves into the
+        // hero's lane (an empty slot there first, else the lowest one holding another unit).
+        void AnswerBondAsks(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (!MoraleSystem.Active(s) || s.Heroes == null || s.Map.Lanes.Length == 0) return;
+            var board = s.Players[player].BoardSlots;
+            int first = Teams.First(s, player);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = MoraleSystem.Of(s, s.Heroes[first + slot]);
+                if (m == null || m.Ask != AskKind.Bond || m.AskLane < 0) continue;
+                int unit = m.AskSubject, from = -1, to = -1, toBusy = -1;
+                for (int i = 0; i < board.Length; i++)
+                {
+                    bool inLane = Lanes.OfSlot(d, s.Map, i) == m.AskLane;
+                    if (!inLane && from < 0 && board[i] == unit) from = i;
+                    if (inLane && to < 0 && board[i] == -1) to = i;
+                    if (inLane && toBusy < 0 && board[i] != -1 && board[i] != unit) toBusy = i;
+                }
+                if (to < 0) to = toBusy;
+                if (from < 0 || to < 0) continue;
+                output.Add(new MoveBoardToken { Player = player, From = from, To = to });
+                return; // one move a think: the board changes under the next ask
+            }
+        }
+
+        bool HasBuilding(MatchState s, int def)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++) { var b = s.Buildings[i]; if (b.Owner == player && b.Def == def && b.Hp > 0) return true; }
+            return false;
         }
 
         // Hero Shop (where the map has one): "Craft what the team wants" on from the start, and the shop staffed (left
@@ -578,6 +670,8 @@ namespace AgeOfVillages.Sim
                     if (od < dist || (od == dist && other < slot)) closer++;
                 }
                 if (closer < d.team.botGuardHeroes) want[slot] = HeroFocus.Guard;
+                // wiring: a living guard stays on while the intruder is there, not swapped as others walk nearer.
+                if (hero.Focus == HeroFocus.Guard) want[slot] = HeroFocus.Guard;
             }
             // Releases first, so their places can go to the new nearest in the same think.
             for (int pass = 0; pass < 2; pass++)
