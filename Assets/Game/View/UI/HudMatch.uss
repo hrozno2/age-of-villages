@@ -344,3 +344,16 @@
 .tape--link:hover .tape__speech { color: var(--ink); }
 
 .build-button--asked { border-color: var(--brass); background-color: rgba(201, 162, 39, 0.35); }
+
+/* QA 2: every tape on a solid parchment backing with the dark wood edge, like the other panels, so even the older
+   tapes read against bright ground. */
+.tape {
+    background-image: url("project://database/Assets/Game/View/Art/Generated/HudPaper.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    background-color: #E3D3B0;
+    border-color: #2A1B10;
+}
+.tape--ally { border-color: #2A1B10; border-left-color: var(--ally); }
+.tape--enemy { border-color: #2A1B10; border-left-color: var(--enemy); }
+.tape--chat { background-color: #E3D3B0; }
+.tape--link { border-right-color: var(--brass); }
