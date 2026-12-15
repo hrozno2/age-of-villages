@@ -144,5 +144,17 @@ namespace AgeOfVillages.View.Tests
             live.Build(root, runner);
             runner.Paused = false;
         }
+
+        // M6: the Wrangler, Sapper and Sawbones have their own portraits and ability icons.
+        [Test]
+        public void EveryHeroHasItsOwnPortraitAndAbilityIcon()
+        {
+            var defs = DefsLoader.Load();
+            for (int i = 0; i < defs.heroes.Count; i++)
+            {
+                Assert.AreNotEqual("icon-i-people", HudArt.Portrait(defs, i), defs.heroes[i].id + " portrait");
+                Assert.AreNotEqual("icon-i-sun", HudArt.Ability(defs, i), defs.heroes[i].id + " ability");
+            }
+        }
     }
 }

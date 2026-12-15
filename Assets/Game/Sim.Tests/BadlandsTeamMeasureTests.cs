@@ -56,6 +56,9 @@ namespace AgeOfVillages.Sim.Tests
             var buffer = new List<Command>();
             string falls = "";
             int sundown = m.Defs.lane.sundownTicks;
+            // The shop's and the train's event lists are bounded: copy each tick's new events out as they come.
+            var trainAll = new List<TrainEvent>();
+            int trainSeen = 0;
             while (m.State.Winner == Winner.None && m.State.Tick <= sundown + 10)
             {
                 if (m.State.Tick % ThinkInterval == 0)
@@ -72,6 +75,8 @@ namespace AgeOfVillages.Sim.Tests
                 SampleIncome(m, r);
                 SampleCamps(m, r, before: true);
                 m.Tick();
+                var tr = m.State.Lane.Train;
+                for (; trainSeen < tr.Total; trainSeen++) trainAll.Add(tr.Events[trainSeen - tr.Dropped]);
                 SampleCamps(m, r, before: false);
                 if (m.State.Tick == 6000) System.Array.Copy(m.State.Gather.Delivered, r.Delivered10, 6);
                 if (m.State.Tick % 1800 == 0 && m.State.Tick <= 14400)
@@ -131,8 +136,7 @@ namespace AgeOfVillages.Sim.Tests
                 + "  towers fell (minute):" + falls + "; hall hp left p0 " + HallHp(m, 0) + " p1 " + HallHp(m, 1) + "\n");
             r.Bought = new int[heroes]; r.TripTicks = new int[heroes]; r.Trips = new int[heroes]; r.PurseEnd = new int[heroes];
             var shop = m.State.Shop;
-            foreach (var e in shop.Events)
-                if (e.Kind == ShopEventKind.Finished) { if (e.Player == 0) r.Crafted0++; else r.Crafted1++; }
+            if (shop.Players.Length > 1) { r.Crafted0 = shop.Players[0].Finished; r.Crafted1 = shop.Players[1].Finished; }
             for (int i = 0; i < heroes; i++)
             {
                 var h = m.State.Heroes[i];
@@ -197,7 +201,7 @@ namespace AgeOfVillages.Sim.Tests
             var train = m.State.Lane.Train;
             r.TrainRuns = train.Runs;
             int run0 = 0, run1 = 0;
-            foreach (var e in train.Events)
+            foreach (var e in trainAll)
             {
                 if (e.Kind == TrainEventKind.Run) { r.TrainSwing += System.Math.Abs(run0 - run1); run0 = run1 = 0; }
                 if (e.Kind != TrainEventKind.Hit) continue;

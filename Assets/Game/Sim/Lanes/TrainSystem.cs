@@ -53,7 +53,22 @@ namespace AgeOfVillages.Sim
         public int Runs;
         /// <summary>Units already hit in this run.</summary>
         public List<int> HitThisRun = new List<int>();
+        /// <summary>
+        /// The train's recent events, in order. QA 2: bounded like ShopState.Events: event number n (counted from the
+        /// match start) is Events[n - Dropped] while n >= Dropped; the live list and Dropped are in the checksum.
+        /// </summary>
         public List<TrainEvent> Events = new List<TrainEvent>();
+        public int Dropped;
+        public const int Keep = 256;
+        public int Total => Dropped + Events.Count;
+
+        public void Add(TrainEvent e)
+        {
+            Events.Add(e);
+            if (Events.Count < 2 * Keep) return;
+            Events.RemoveRange(0, Events.Count - Keep);
+            Dropped += Keep;
+        }
     }
 
     /// <summary>
@@ -222,7 +237,7 @@ namespace AgeOfVillages.Sim
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
                         t.Phase = TrainPhase.Warning;
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }
                     break;
                 case TrainPhase.Warning:
@@ -231,7 +246,7 @@ namespace AgeOfVillages.Sim
                         t.Phase = TrainPhase.Running;
                         t.Front = 0;
                         t.HitThisRun.Clear();
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Run, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Run, Dir = t.Dir, HeroIndex = -1 });
                         Hit(s, d);
                     }
                     break;
@@ -245,7 +260,7 @@ namespace AgeOfVillages.Sim
                         t.Dir = -t.Dir;
                         t.HitThisRun.Clear();
                         t.NextRun += Math.Max(r.intervalTicks, r.warningTicks + 1 + (int)((Length(s) + r.length) / r.speed));
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.End, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.End, Dir = t.Dir, HeroIndex = -1 });
                     }
                     break;
             }
@@ -273,7 +288,7 @@ namespace AgeOfVillages.Sim
                 var push = PointAt(s, along, Side(s, d, u, across) * ((long)r.halfWidth + r.pushMargin));
                 if (Placeable(s, push)) u.Pos = push;
                 u.TargetEntityId = 0;
-                t.Events.Add(new TrainEvent
+                t.Add(new TrainEvent
                 {
                     Tick = s.Tick, Kind = TrainEventKind.Hit, UnitId = u.Id, Owner = u.Owner, HeroIndex = u.IsHero ? u.HeroIndex : -1,
                     Damage = (int)damage, Dir = t.Dir, Killed = u.Hp <= 0,
@@ -381,6 +396,7 @@ namespace AgeOfVillages.Sim
             h.Add((int)t.Phase); h.Add(t.NextRun); h.Add(t.Dir); h.Add(t.Front); h.Add(t.Runs);
             h.Add(t.HitThisRun.Count);
             for (int i = 0; i < t.HitThisRun.Count; i++) h.Add(t.HitThisRun[i]);
+            h.Add(t.Dropped);
             h.Add(t.Events.Count);
             foreach (var e in t.Events)
             {

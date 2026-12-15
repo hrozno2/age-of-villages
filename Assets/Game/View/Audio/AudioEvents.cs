@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
             highNoon = LaneSystem.HighNoonSteps(s, d);
             bossKills = BossKills(s);
             ended = s.Winner != Winner.None;
-            trainSeen = s.Lane.Train != null ? s.Lane.Train.Events.Count : 0;
+            trainSeen = s.Lane.Train != null ? s.Lane.Train.Total : 0;
             chatSeen = s.Morale != null ? s.Morale.Chat.Count : 0;
             sundown = s.Lane.Sundown;
             rumbleAt = int.MinValue;
@@ -228,9 +228,10 @@ namespace AgeOfVillages.View
             var train = s.Lane.Train;
             if (train != null)
             {
-                for (; trainSeen < train.Events.Count; trainSeen++)
-                    if (train.Events[trainSeen].Kind == TrainEventKind.Warning) Add(into, Sound.TrainWhistle, Vector3.zero, true, 1800 + trainSeen);
-                if (trainSeen > train.Events.Count) trainSeen = train.Events.Count;
+                if (trainSeen < train.Dropped) trainSeen = train.Dropped;
+                for (; trainSeen < train.Total; trainSeen++)
+                    if (train.Events[trainSeen - train.Dropped].Kind == TrainEventKind.Warning) Add(into, Sound.TrainWhistle, Vector3.zero, true, 1800 + trainSeen);
+                if (trainSeen > train.Total) trainSeen = train.Total;
                 if (train.Phase == TrainPhase.Running && s.Tick - rumbleAt >= RumbleEveryTicks)
                 {
                     rumbleAt = s.Tick;
