@@ -15,6 +15,19 @@ namespace AgeOfVillages.View.Tests
     // also writes each state, world and HUD together, to docs/superpowers/mockups/hud-built/.
     public class HudLayoutTest
     {
+        static Building MeetingHouse(Match m)
+        {
+            var s = m.State;
+            int def = SupportSystem.HouseDef(m.Defs);
+            Assert.GreaterOrEqual(def, 0, "Badlands has the Meeting House");
+            var spot = MatchSceneSmokeTest.FindValidSpot(m, 0, def);
+            var bd = m.Defs.buildings[def];
+            var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = def, Origin = spot, Hp = bd.hp, BuildProgress = bd.buildTicks, Complete = true, Assigned = 1, HandSet = true, Opened = true };
+            s.Buildings.Add(b);
+            s.Occupancy.Set(b, bd);
+            return b;
+        }
+
         static readonly string[] Regions =
         {
             "team-column", "event-feed", "minimap", "team-calls", "score-header", "announce", "army-column",
@@ -71,6 +84,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(ev, "the HUD has its match diff");
 
             bool shots = System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1";
+            // Meeting House round: a finished, staffed Meeting House with its first boon pick open (direct test write).
+            var mh = MeetingHouse(runner.Match);
             foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768) })
             {
                 shownInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
@@ -78,13 +93,14 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 11; state++)
+                for (int state = 0; state < 12; state++)
                 {
                     placement.Select(0);
                     board.SetOpen(false);
                     hud.State.SetCollapsed(false);
                     hud.State.ForceScoreboard = false;
                     HoverCard.Hide();
+                    if (state == 0 && rts != null) rts.LookAt(new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f), rts.Height);
                     string name;
                     switch (state)
                     {
@@ -127,6 +143,11 @@ namespace AgeOfVillages.View.Tests
                         case 10:
                             name = "11-build-hover";
                             break;
+                        case 11:
+                            name = "12-meeting-house-pick";
+                            placement.Select(mh.Id);
+                            if (rts != null) rts.LookAt(new Vector3(mh.Origin.X + 1.5f, 0f, mh.Origin.Y + 1.5f), 14f);
+                            break;
                         default:
                             name = "7-tower-falls";
                             ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
@@ -148,10 +169,16 @@ namespace AgeOfVillages.View.Tests
                         int def = DefIndex.Building(runner.Match.Defs, "house");
                         HoverCard.Show(card, () => GameCards.ForBuilding(s, runner.Match.Defs, 0, def));
                     }
+                    if (state == 11)
+                    {
+                        var cell = root.Q("cell-pick-boon-chapel");
+                        Assert.IsNotNull(cell, "the Meeting House offers its boons");
+                        HoverCard.Show(cell, () => BoonActions.Card(s, runner.Match.Defs, 0, mh, (int)Boon.Chapel, false));
+                    }
                     for (int f = 0; f < 3; f++) yield return null;
                     CheckLayout(root, name + " at " + size.x);
                     if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
-                    if (state == 8 || state == 10)
+                    if (state == 8 || state == 10 || state == 11)
                     {
                         var card = HoverCard.Card;
                         var r = card.worldBound;
