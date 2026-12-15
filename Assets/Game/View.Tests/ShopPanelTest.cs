@@ -17,8 +17,13 @@ namespace AgeOfVillages.View.Tests
             while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
         }
 
+        [TearDown]
+        public void Unpin() { MatchRunner.PinComps = null; }
+
         static IEnumerator Open(System.Action<MatchRunner, VisualElement> found)
         {
+            // Today's five heroes, as these tests were written for (no comp drawn).
+            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

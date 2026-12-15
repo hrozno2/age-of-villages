@@ -34,6 +34,12 @@ namespace AgeOfVillages.Sim
             public bool Jungle;
             public int[] Hit = new int[8];
             public int HitCount;
+            /// <summary>The caster's AbilityPower comp bonus, in percent (0 without a comp).</summary>
+            public int Power;
+            /// <summary>Lasso pulls (unit index, where to) and Demolish blasts (building index, damage), this tick.</summary>
+            public readonly System.Collections.Generic.List<int> PullIndex = new System.Collections.Generic.List<int>(),
+                BlastIndex = new System.Collections.Generic.List<int>(), BlastDamage = new System.Collections.Generic.List<int>();
+            public readonly System.Collections.Generic.List<Vec2i> PullTo = new System.Collections.Generic.List<Vec2i>();
         }
 
         internal static void Fire(MatchState s, GameDefs d)
@@ -55,6 +61,7 @@ namespace AgeOfVillages.Sim
                 sc.HitCount = 0;
                 sc.HealCast = false;
                 sc.Jungle = h.Mode == HeroMode.Jungle;
+                sc.Power = TeamComps.Percent(s, h.Owner, TeamComps.AbilityPower);
                 int dealt = 0;
                 switch (a.kind)
                 {
@@ -63,10 +70,12 @@ namespace AgeOfVillages.Sim
                     case "Chain": dealt = Chain(s, sc, hu, a, n); break;
                     case "Stun": dealt = StunBlast(s, sc, hu, a, n); break;
                     case "Ambush": dealt = Ambush(s, sc, hu, a, t, n); break;
+                    case "Lasso": dealt = Lasso(s, sc, hu, a, n); break;
+                    case "Demolish": dealt = Demolish(s, d, sc, hu, a, n); break;
                 }
                 if (sc.HitCount == 0 && dealt == 0 && !HealedAny(sc, a)) continue;
                 any = true;
-                t.AbilityCooldown = ShopSystem.AbilityCooldown(d, h, a.cooldownTicks);
+                t.AbilityCooldown = TeamComps.Cooldown(s, h.Owner, ShopSystem.AbilityCooldown(d, h, a.cooldownTicks));
                 SupportSystem.SpendGrit(s, d, h);
                 TeamSystem.NoteDealt(s, hu, dealt);
                 for (int k = 0; k < sc.HitCount; k++)
@@ -85,6 +94,17 @@ namespace AgeOfVillages.Sim
             }
             for (int i = 0; i < s.Units.Count; i++)
                 if (sc.Stun[i] > s.Units[i].StunTicks) s.Units[i].StunTicks = sc.Stun[i];
+            for (int k = 0; k < sc.PullIndex.Count; k++)
+                if (s.Units[sc.PullIndex[k]].Hp > 0) s.Units[sc.PullIndex[k]].Pos = sc.PullTo[k];
+            // Demolish: the struck structures take the blast as CombatSystem would deal it (lane shield, structure scaling);
+            // CombatSystem removes what falls this same tick.
+            for (int k = 0; k < sc.BlastIndex.Count; k++)
+            {
+                var b = s.Buildings[sc.BlastIndex[k]];
+                int dmg = sc.BlastDamage[k];
+                if (LaneShield.Shielded(s, d, b)) dmg = LaneShield.ShieldedDamage(s, d, dmg);
+                b.Hp -= LaneSystem.StructureDamage(s, d, b, dmg);
+            }
         }
 
         // A Hymn "fires" with no damage hit, so a cast counts when it was queued at all: Hymn sets Stamp-marked heal.
@@ -105,6 +125,7 @@ namespace AgeOfVillages.Sim
             System.Array.Clear(sc.Heal, 0, n);
             System.Array.Clear(sc.Stun, 0, n);
             sc.HealCast = false;
+            sc.PullIndex.Clear(); sc.PullTo.Clear(); sc.BlastIndex.Clear(); sc.BlastDamage.Clear();
             return sc;
         }
 
@@ -116,9 +137,11 @@ namespace AgeOfVillages.Sim
             return (int)((long)value * (100 + (long)bondPercent * n) / 100);
         }
 
+        static int Powered(Scratch sc, int value) { return sc.Power == 0 ? value : (int)((long)value * (100 + sc.Power) / 100); }
+
         static void Queue(MatchState s, Scratch sc, int index, int damage)
         {
-            sc.Damage[index] += damage;
+            sc.Damage[index] += Powered(sc, damage);
             if (sc.HitCount == sc.Hit.Length) System.Array.Resize(ref sc.Hit, sc.Hit.Length * 2);
             sc.Hit[sc.HitCount++] = index;
         }
@@ -187,7 +210,7 @@ namespace AgeOfVillages.Sim
                     && (long)u.Hp * 100 < (long)u.MaxHp * a.belowPercent;
             }
             if (!hurt) return 0;
-            int heal = Scaled(a.heal, a.bondPercent, n);
+            int heal = Powered(sc, Scaled(a.heal, a.bondPercent, n));
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -219,7 +242,7 @@ namespace AgeOfVillages.Sim
                 if (better) { centre = i; bestCount = count; bestDist = dist; }
             }
             if (centre < 0) return 0;
-            int damage = Scaled(a.damage, a.bondPercent, n), stun = Scaled(a.stunTicks, a.bondPercent, n), dealt = 0;
+            int damage = Scaled(a.damage, a.bondPercent, n), stun = Powered(sc, Scaled(a.stunTicks, a.bondPercent, n)), dealt = 0;
             var at = s.Units[centre].Pos;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -248,6 +271,67 @@ namespace AgeOfVillages.Sim
             if (pick < 0) return 0;
             int damage = Scaled(a.damage, a.bondPercent, n);
             Queue(s, sc, pick, damage);
+            return damage;
+        }
+
+        // Lasso: the weakest enemy hero in range takes the damage, is stunned and dragged to within radius of the caster
+        // (onto a walkable tile on the line between them; else onto the caster's own spot).
+        static int Lasso(MatchState s, Scratch sc, Unit hu, AbilityDef a, int n)
+        {
+            long rangeSq = (long)a.range * a.range;
+            int pick = -1;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var e = s.Units[i];
+                if (!e.IsHero || e.Owner == hu.Owner || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (pick < 0 || e.Hp < s.Units[pick].Hp || (e.Hp == s.Units[pick].Hp && e.Id < s.Units[pick].Id)) pick = i;
+            }
+            if (pick < 0) return 0;
+            int damage = Scaled(a.damage, a.bondPercent, n);
+            Queue(s, sc, pick, damage);
+            int stun = Powered(sc, Scaled(a.stunTicks, a.bondPercent, n));
+            if (stun > sc.Stun[pick]) sc.Stun[pick] = stun;
+            var v = s.Units[pick].Pos;
+            long dist = (long)System.Math.Sqrt((double)Geo.DistSq(hu.Pos, v));
+            if (dist > a.radius && dist > 0)
+            {
+                var to = new Vec2i(hu.Pos.X + (int)((v.X - hu.Pos.X) * (long)a.radius / dist), hu.Pos.Y + (int)((v.Y - hu.Pos.Y) * (long)a.radius / dist));
+                if (!Placement.Walkable(s, to.X / Geo.Tile, to.Y / Geo.Tile)) to = hu.Pos;
+                sc.PullIndex.Add(pick);
+                sc.PullTo.Add(to);
+            }
+            return Powered(sc, damage);
+        }
+
+        // Demolish: the nearest enemy tower or hall within range takes the damage; enemy units within radius of the
+        // point struck take splashDamage.
+        static int Demolish(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, int n)
+        {
+            long rangeSq = (long)a.range * a.range;
+            int hallDef = DefIndex.Building(d, Placement.TownHallId), pick = -1;
+            long best = 0;
+            Vec2i at = hu.Pos;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                if (d.buildings[b.Def].towerDamage <= 0 && b.Def != hallDef) continue;
+                var p = MovementSystem.NearestPoint(d, b, hu.Pos);
+                long dist = Geo.DistSq(hu.Pos, p);
+                if (dist > rangeSq || (pick >= 0 && (dist > best || (dist == best && b.Id > s.Buildings[pick].Id)))) continue;
+                pick = i; best = dist; at = p;
+            }
+            if (pick < 0) return 0;
+            int damage = Powered(sc, Scaled(a.damage, a.bondPercent, n));
+            sc.BlastIndex.Add(pick);
+            sc.BlastDamage.Add(damage);
+            long radiusSq = (long)a.radius * a.radius;
+            for (int i = 0; i < s.Units.Count && a.splashDamage > 0; i++)
+            {
+                var o = s.Units[i];
+                if (o.Owner == hu.Owner || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
+                Queue(s, sc, i, a.splashDamage);
+            }
             return damage;
         }
     }

@@ -27,6 +27,9 @@ namespace AgeOfVillages.View
                 case TinkererId: Tinkerer(team); ring = 0.42f; break;
                 case ProspectorId: Prospector(team); ring = 0.42f; break;
                 case OutlawId: Outlaw(team); ring = 0.42f; break;
+                case WranglerId: Wrangler(team); ring = 0.42f; break;
+                case SapperId: Sapper(team); ring = 0.42f; break;
+                case SawbonesId: Sawbones(team); ring = 0.42f; break;
                 case BuilderId: Builder(team); break;
                 case "coyote": Coyote(); ring = 0.3f; break;
                 case "grizzly": Grizzly(); ring = 0.45f; break;

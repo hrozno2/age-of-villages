@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
         public GatherRules gather;
         /// <summary>Support round: support buildings, grit and team calls; a missing block loads with zeros (all off).</summary>
         public SupportRules support;
+        public CompRules comps;
         /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
         public ShopRules shop;
         /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>

@@ -9,7 +9,9 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match NewBadlands(int seed)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
+            // Today's five (the Outlaw these fixes are about), as team comps pins for the tests written before it.
+            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5,
+                Comps = new[] { TeamComps.Classic, TeamComps.Classic } };
             return new Match(setup, TestWorld.LoadDefs());
         }
 

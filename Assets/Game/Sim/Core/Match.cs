@@ -288,6 +288,7 @@ namespace AgeOfVillages.Sim
                 }
 
             LaneSystem.Init(s, defs);
+            TeamComps.Init(s, defs, setup);
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);

@@ -247,8 +247,8 @@ namespace AgeOfVillages.Sim
                 if (h.Owner != side) continue;
                 var hu = HeroSystem.HeroUnit(s, h);
                 if (hu == null || hu.Hp <= 0 || (!kind.boss && Geo.DistSq(hu.Pos, dead.Pos) > rSq)) continue;
-                h.Purse += kind.purse * 1000;
-                HeroRewards.AddXp(s, d, h, kind.xp);
+                h.Purse += TeamComps.CampAmount(s, side, kind.purse) * 1000;
+                HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
             }
             if (!kind.boss) return;
             s.Lane.BossKills[side]++;

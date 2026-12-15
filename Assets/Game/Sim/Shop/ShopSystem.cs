@@ -485,11 +485,20 @@ namespace AgeOfVillages.Sim
             string role = d.heroes[h.Def].role;
             ShopWishList list = null;
             for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
-            if (list == null || list.items == null) return -1;
             var sp = Of(s, h.Owner);
-            for (int i = 0; i < list.items.Count; i++)
+            // Team comps: the comp's items come first for every hero in it, then the role's list.
+            var comp = TeamComps.CompOf(s, d, h.Owner);
+            int found = Wanted(s, d, h, sp, comp != null ? comp.items : null, unlockedOnly);
+            if (found >= 0) return found;
+            return list == null ? -1 : Wanted(s, d, h, sp, list.items, unlockedOnly);
+        }
+
+        static int Wanted(MatchState s, GameDefs d, HeroState h, ShopPlayer sp, List<string> items, bool unlockedOnly)
+        {
+            if (items == null) return -1;
+            for (int i = 0; i < items.Count; i++)
             {
-                int item = ItemIndex(d, list.items[i]);
+                int item = ItemIndex(d, items[i]);
                 if (item < 0 || h.Items.Contains(item)) continue;
                 if (!unlockedOnly || Locked(s, d, h.Owner, item) == ShopResult.Ok || (sp != null && sp.Shelf.Contains(item))) return item;
             }

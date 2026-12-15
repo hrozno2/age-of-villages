@@ -1371,6 +1371,104 @@
         "bondCap": 4
       },
       "bond": { "kind": "Unit", "id": "rider" }
+    },
+    {
+      "id": "wrangler",
+      "name": "The Wrangler",
+      "role": "diver",
+      "unit": {
+        "id": "wrangler",
+        "name": "The Wrangler",
+        "hp": 1150,
+        "damage": 24,
+        "range": 1500,
+        "cooldownTicks": 9,
+        "speed": 250,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "lasso",
+        "name": "Lasso",
+        "kind": "Lasso",
+        "cooldownTicks": 130,
+        "range": 5500,
+        "radius": 900,
+        "damage": 50,
+        "stunTicks": 15,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Unit", "id": "rider" }
+    },
+    {
+      "id": "sapper",
+      "name": "The Sapper",
+      "role": "siege",
+      "unit": {
+        "id": "sapper",
+        "name": "The Sapper",
+        "hp": 750,
+        "damage": 22,
+        "range": 3800,
+        "cooldownTicks": 11,
+        "speed": 220,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "powder_keg",
+        "name": "Powder keg",
+        "kind": "Demolish",
+        "cooldownTicks": 120,
+        "range": 5000,
+        "radius": 1500,
+        "damage": 260,
+        "splashDamage": 40,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Unit", "id": "gunslinger" }
+    },
+    {
+      "id": "sawbones",
+      "name": "The Sawbones",
+      "role": "healer",
+      "unit": {
+        "id": "sawbones",
+        "name": "The Sawbones",
+        "hp": 900,
+        "damage": 16,
+        "range": 3000,
+        "cooldownTicks": 10,
+        "speed": 230,
+        "splashRadius": 0,
+        "costFood": 0,
+        "costGold": 0,
+        "targeting": "Nearest",
+        "preferredRow": "Front",
+        "traits": []
+      },
+      "ability": {
+        "id": "field_surgery",
+        "name": "Field surgery",
+        "kind": "Hymn",
+        "cooldownTicks": 160,
+        "radius": 4500,
+        "heal": 150,
+        "belowPercent": 60,
+        "bondPercent": 10,
+        "bondCap": 4
+      },
+      "bond": { "kind": "Unit", "id": "deputy" }
     }
   ],
   "gather": {
@@ -1420,6 +1518,138 @@
     "botReserveWood": 30,
     "botReserveGold": 60,
     "botPiecesPerThink": 3
+  },
+  "comps": {
+    "focusMinPoints": 3,
+    "focusLead": 1,
+    "botReserveWood": 20,
+    "botReserveGold": 60,
+    "focuses": [
+      {
+        "id": "defensive", "name": "Defensive",
+        "line": "Turrets and lane towers hit hard; the town holds while the heroes regroup.",
+        "parts": [
+          { "kind": "Building", "ids": ["watchtower", "gatlingtower", "sharpshootertower"], "count": 3, "text": "3 turrets in town" },
+          { "kind": "Building", "ids": ["gatlingtower", "sharpshootertower"], "count": 1, "text": "An upgraded turret" },
+          { "kind": "Research", "id": "reinforcedtowers", "text": "Reinforced lane towers" },
+          { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" }
+        ],
+        "bonuses": [
+          { "kind": "TowerDamage", "percent": 40, "text": "towers +40% damage" },
+          { "kind": "HeroHp", "percent": 10, "text": "heroes +10% health" }
+        ],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "watchtower", "smithy", "watchtower", "house", "generator", "watchtower", "windmill", "range", "farm", "watchtower", "house", "sheriff", "watchtower", "market"],
+        "botResearch": ["reinforcedtowers", "coats1", "weapons1", "coats2", "weapons2"],
+        "botUpgrade": "gatlingtower",
+        "noFuse": []
+      },
+      {
+        "id": "siege", "name": "Aggressive",
+        "line": "Ranged creeps and heroes tear down towers; the push comes early and hard.",
+        "parts": [
+          { "kind": "Tokens", "id": "gunslinger", "count": 6, "text": "6 Gunslingers on the board" },
+          { "kind": "Research", "id": "longbarrels", "text": "Long barrels" },
+          { "kind": "Building", "ids": ["smithy"], "count": 1, "text": "A Smithy" },
+          { "kind": "Building", "ids": ["range"], "count": 2, "text": "2 Shooting ranges" }
+        ],
+        "bonuses": [
+          { "kind": "CreepStructure", "percent": 60, "text": "creeps +60% to structures" },
+          { "kind": "HeroStructure", "percent": 40, "text": "heroes +40% to structures" }
+        ],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "sawmill", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
+        "botResearch": ["longbarrels", "weapons1", "weapons2", "weapons3", "coats1"],
+        "botUpgrade": "",
+        "noFuse": ["gunslinger"]
+      },
+      {
+        "id": "sustain", "name": "Healer",
+        "line": "A Saloon and a wall of cheap Deputies keep the heroes alive and fighting.",
+        "parts": [
+          { "kind": "Building", "ids": ["saloon"], "count": 1, "text": "A Saloon" },
+          { "kind": "Tokens", "id": "deputy", "count": 6, "text": "6 Deputies on the board (unfused)" },
+          { "kind": "Research", "id": "tinstars", "text": "Tin stars" },
+          { "kind": "Building", "ids": ["sheriff"], "count": 2, "text": "2 Sheriff's offices" }
+        ],
+        "bonuses": [
+          { "kind": "HeroHp", "percent": 15, "text": "heroes +15% health" },
+          { "kind": "AbilityPower", "percent": 30, "text": "heals and stuns +30%" }
+        ],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "saloon", "sheriff", "sawmill", "smithy", "house", "windmill", "farm", "range", "house", "watchtower", "farm", "house", "generator", "watchtower", "market"],
+        "botResearch": ["tinstars", "coats1", "coats2", "weapons1", "coats3"],
+        "botUpgrade": "",
+        "noFuse": ["deputy"]
+      },
+      {
+        "id": "jungle", "name": "Jungle",
+        "line": "Riders and a Market feed the heroes from the camps; levels and gold come quicker.",
+        "parts": [
+          { "kind": "Tokens", "id": "rider", "count": 3, "text": "3 Riders on the board" },
+          { "kind": "Research", "id": "freshhorses", "text": "Fresh horses" },
+          { "kind": "Building", "ids": ["market"], "count": 1, "text": "A Market" },
+          { "kind": "Building", "ids": ["stable"], "count": 1, "level": 2, "text": "A level 2 Stable" }
+        ],
+        "bonuses": [
+          { "kind": "CampReward", "percent": 75, "text": "camp xp and gold +75%" },
+          { "kind": "AbilityHaste", "percent": 20, "text": "abilities 20% faster" },
+          { "kind": "HeroDamage", "percent": 10, "text": "hero attacks +10%" }
+        ],
+        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "stable", "house", "smithy", "market", "house", "windmill", "sheriff", "farm", "house", "watchtower", "range", "farm", "house", "watchtower"],
+        "botResearch": ["freshhorses", "weapons1", "coats1", "weapons2", "coats2"],
+        "botUpgrade": "",
+        "botLevel": "stable",
+        "noFuse": []
+      }
+    ],
+    "comps": [
+      {
+        "id": "hardriders", "name": "The Hard Riders",
+        "line": "Dive: catch heroes under their own towers and snowball early.",
+        "good": "picking off heroes, minutes 5 to 15", "lacks": "tearing down towers; fades late", "peak": "early",
+        "heroes": [
+          { "hero": "wrangler", "lane": 0, "roams": false },
+          { "hero": "outlaw", "lane": 1, "roams": true },
+          { "hero": "tinkerer", "lane": 1, "roams": false },
+          { "hero": "marshal", "lane": 2, "roams": false },
+          { "hero": "preacher", "lane": 2, "roams": false }
+        ],
+        "best": "jungle", "worst": "defensive",
+        "fit": [ { "focus": "jungle", "percent": 150 }, { "focus": "siege", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "defensive", "percent": 25 } ],
+        "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
+        "items": ["spurs", "trailknife", "saddle"]
+      },
+      {
+        "id": "powdergang", "name": "The Powder Gang",
+        "line": "Siege: blow the lane towers down and walk into the hall.",
+        "good": "taking towers, minutes 10 to 20", "lacks": "a jungler and hero kills", "peak": "mid",
+        "heroes": [
+          { "hero": "prospector", "lane": 0, "roams": false },
+          { "hero": "sapper", "lane": 1, "roams": false },
+          { "hero": "tinkerer", "lane": 1, "roams": false },
+          { "hero": "marshal", "lane": 2, "roams": false },
+          { "hero": "sawbones", "lane": 2, "roams": false }
+        ],
+        "best": "siege", "worst": "jungle",
+        "fit": [ { "focus": "siege", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "jungle", "percent": 25 } ],
+        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 50, "text": "Gunslingers +50% more to structures" } ],
+        "items": ["blastingcaps", "dynamite"]
+      },
+      {
+        "id": "revival", "name": "The Revival",
+        "line": "Sustain and teamfight: outlast every brawl, win the late game.",
+        "good": "long fights and holding, minute 20 on", "lacks": "early pressure and burst", "peak": "late",
+        "heroes": [
+          { "hero": "prospector", "lane": 0, "roams": false },
+          { "hero": "wrangler", "lane": 1, "roams": false },
+          { "hero": "outlaw", "lane": 1, "roams": true },
+          { "hero": "preacher", "lane": 2, "roams": false },
+          { "hero": "sawbones", "lane": 2, "roams": false }
+        ],
+        "best": "sustain", "worst": "siege",
+        "fit": [ { "focus": "sustain", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "jungle", "percent": 100 }, { "focus": "siege", "percent": 25 } ],
+        "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
+        "items": ["horseshoe", "dustercoat", "buffalocoat"]
+      }
+    ]
   },
   "shop": {
     "building": {
@@ -1495,7 +1725,10 @@
       { "role": "support", "items": ["horseshoe", "dustercoat", "spurs", "buffalocoat", "telegraphkey", "ironclad"] },
       { "role": "mage", "items": ["spyglass", "horseshoe", "trailknife", "telegraphkey", "pearlgrips", "lightningcoil"] },
       { "role": "tank", "items": ["dustercoat", "blastingcaps", "horseshoe", "buffalocoat", "dynamite", "nitrocrate"] },
-      { "role": "roamer", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] }
+      { "role": "roamer", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] },
+      { "role": "diver", "items": ["spurs", "dustercoat", "trailknife", "saddle", "buffalocoat", "ponyexpress"] },
+      { "role": "siege", "items": ["blastingcaps", "dustercoat", "dynamite", "buffalocoat", "horseshoe", "nitrocrate"] },
+      { "role": "healer", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] }
     ]
   },
   "train": {

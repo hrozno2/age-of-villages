@@ -25,7 +25,14 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>A new match with these defs on this layout, with teamSize heroes per player.</summary>
         public static Match NewMatch(GameDefs defs, MapLayout layout, int teamSize, int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize }, defs);
+            return NewMatch(defs, layout, teamSize, seed, TeamComps.Classic, TeamComps.Classic);
+        }
+
+        /// <summary>As NewMatch, with each side's comp pinned (null: drawn from the seed; TeamComps.Classic: today's five).</summary>
+        public static Match NewMatch(GameDefs defs, MapLayout layout, int teamSize, int seed, string comp0, string comp1)
+        {
+            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize,
+                Comps = new[] { comp0, comp1 } }, defs);
         }
 
         /// <summary>
