@@ -76,7 +76,7 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 7; state++)
+                for (int state = 0; state < 8; state++)
                 {
                     placement.Select(0);
                     board.SetOpen(false);
@@ -103,6 +103,11 @@ namespace AgeOfVillages.View.Tests
                             placement.Select(shop.Id);
                             break;
                         case 5: name = "6-scoreboard"; hud.State.ForceScoreboard = true; break;
+                        case 7:
+                            // wiring: the camera on a fight, so the shots show the world labels, numbers and ruts.
+                            name = "8-fight";
+                            if (rts != null) rts.LookAt(FightSpot(s), 20f);
+                            break;
                         default:
                             name = "7-tower-falls";
                             ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
@@ -126,6 +131,23 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // The living hero nearest an enemy hero (else the middle of the map).
+        static Vector3 FightSpot(MatchState s)
+        {
+            Vector3 best = new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f);
+            long bestD = long.MaxValue;
+            foreach (var a in s.Heroes)
+                foreach (var b in s.Heroes)
+                {
+                    if (a.Owner == b.Owner) continue;
+                    var ua = HeroSystem.HeroUnit(s, a); var ub = HeroSystem.HeroUnit(s, b);
+                    if (ua == null || ub == null) continue;
+                    long dd = Geo.DistSq(ua.Pos, ub.Pos);
+                    if (dd < bestD) { bestD = dd; best = (WorldSpace.FromMilli(ua.Pos) + WorldSpace.FromMilli(ub.Pos)) * 0.5f; }
+                }
+            return best;
         }
 
         static int HallId(MatchState s)

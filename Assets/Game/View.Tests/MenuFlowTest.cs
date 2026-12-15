@@ -303,6 +303,7 @@ namespace AgeOfVillages.View.Tests
                         }
                         for (int f = 0; f < 4; f++) yield return null;
                         Check(root, name + " at " + size.x, problems);
+                        if (System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1") Shoot(rt, name + "-v" + variant + "-" + size.x);
                     }
                     settings.targetTexture = null;
                     yield return null;
@@ -312,6 +313,40 @@ namespace AgeOfVillages.View.Tests
             settings = null;
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // wiring: with AOV_HUD_SHOTS=1 each screen, the menu's camera under the UI, goes to docs/superpowers/mockups/menu/.
+        static void Shoot(RenderTexture ui, string name)
+        {
+            int w = ui.width, h = ui.height;
+            var cam = Camera.main;
+            var world = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            if (cam != null) { var before = cam.targetTexture; cam.targetTexture = world; cam.Render(); cam.targetTexture = before; }
+            var a = ReadBack(world, w, h);
+            var b = ReadBack(ui, w, h);
+            var pa = a.GetPixels32(); var pb = b.GetPixels32();
+            for (int i = 0; i < pa.Length; i++)
+            {
+                float k = pb[i].a / 255f;
+                pa[i] = new Color32((byte)Mathf.Clamp(pb[i].r + pa[i].r * (1f - k), 0, 255), (byte)Mathf.Clamp(pb[i].g + pa[i].g * (1f - k), 0, 255),
+                    (byte)Mathf.Clamp(pb[i].b + pa[i].b * (1f - k), 0, 255), 255);
+            }
+            a.SetPixels32(pa); a.Apply();
+            var folder = System.IO.Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "menu");
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "wired-" + name + ".png"), a.EncodeToPNG());
+            Object.Destroy(a); Object.Destroy(b); world.Release(); Object.Destroy(world);
+        }
+
+        static Texture2D ReadBack(RenderTexture rt, int w, int h)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            return t;
         }
 
         static bool Shown(VisualElement e)

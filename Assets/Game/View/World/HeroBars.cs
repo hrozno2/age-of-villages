@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
             label = labelGo.AddComponent<TextMesh>();
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.font = font;
-            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            label.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(font);
             label.anchor = TextAnchor.LowerCenter;
             label.alignment = TextAlignment.Center;
             label.characterSize = 0.07f;
@@ -53,6 +53,18 @@ namespace AgeOfVillages.View
             label.fontStyle = FontStyle.Bold;
             label.color = new Color(1f, 0.95f, 0.8f);
             label.text = "Lv 1";
+        }
+
+        static Material labelMaterial;
+
+        // wiring: the font's own material draws through hills, trees and buildings, so a hero out of sight left a stray
+        // "Lv 3" floating over the scene; this copy tests depth like the rest of the world.
+        static Material LabelMaterial(Font font)
+        {
+            if (labelMaterial != null) return labelMaterial;
+            labelMaterial = new Material(font.material) { name = "Hero level label" };
+            labelMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+            return labelMaterial;
         }
 
         static Transform AddMesh(string name, Transform parent, Mesh mesh, Material material)

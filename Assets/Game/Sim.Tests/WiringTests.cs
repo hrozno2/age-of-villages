@@ -1,0 +1,77 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    // Wiring round: the bot answers its heroes' chat requests, the side's chatter is rate limited, and heroes are
+    // credited with kills and assists.
+    public class WiringTests
+    {
+        static Match BotMatch(int seed, int ticks, bool answer, out List<int> deathsAt)
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, seed);
+            var bots = new[] { new BotController(0, seed * 3 + 1) { AnswersAsks = answer }, new BotController(1, seed * 5 + 2) { AnswersAsks = answer } };
+            var buffer = new List<Command>();
+            deathsAt = new List<int>();
+            var mode = new HeroMode[m.State.Heroes.Length];
+            while (m.State.Winner == Winner.None && m.State.Tick < ticks)
+            {
+                if (m.State.Tick % 10 == 0)
+                    foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                m.Tick();
+                for (int i = 0; i < mode.Length; i++)
+                {
+                    var h = m.State.Heroes[i];
+                    if (h.Mode == HeroMode.Dead && mode[i] != HeroMode.Dead) deathsAt.Add(m.State.Tick);
+                    mode[i] = h.Mode;
+                }
+            }
+            return m;
+        }
+
+        static void Asks(Match m, out int asked, out int met)
+        {
+            asked = met = 0;
+            foreach (var h in m.State.Morale.Heroes) { asked += h.Asked; met += h.Met; }
+        }
+
+        [Test]
+        public void ABotThatAnswersItsHeroesMeetsMoreOfTheirRequests()
+        {
+            var on = BotMatch(2, 9000, true, out _);
+            var off = BotMatch(2, 9000, false, out _);
+            Asks(on, out int askedOn, out int metOn);
+            Asks(off, out int askedOff, out int metOff);
+            Assert.Greater(askedOn, 0);
+            Assert.Greater(metOn * 100 / askedOn, metOff * 100 / System.Math.Max(1, askedOff), "answering raises the share of requests met");
+        }
+
+        [Test]
+        public void HeroChatterOutsideBigEventsStaysNearTwoLinesAMinuteASide()
+        {
+            var m = BotMatch(3, 9000, true, out _);
+            var quiet = new int[2];
+            foreach (var e in m.State.Morale.Chat)
+                if (e.Event == ChatEvent.AskItem || e.Event == ChatEvent.AskBuilding || e.Event == ChatEvent.AskTier || e.Event == ChatEvent.AskBond
+                    || e.Event == ChatEvent.Complain || e.Event == ChatEvent.LaneCall || e.Event == ChatEvent.WentWithout)
+                    quiet[e.Player]++;
+            float minutes = m.State.Tick / 600f;
+            for (int p = 0; p < 2; p++) Assert.LessOrEqual(quiet[p] / minutes, 2.5f, "player " + p + " requests and grumbles per minute");
+        }
+
+        [Test]
+        public void HeroKillsAndAssistsAreCreditedNoMoreThanTheDeaths()
+        {
+            var m = BotMatch(1, 12000, true, out var deaths);
+            int kills = 0, assists = 0;
+            foreach (var h in m.State.Heroes) { kills += KillCredit.Kills(m.State, h); assists += KillCredit.Assists(m.State, h); }
+            Assert.Greater(deaths.Count, 0, "heroes died");
+            Assert.Greater(kills, 0, "some deaths were kills by heroes");
+            Assert.LessOrEqual(kills, deaths.Count, "one kill at most per death");
+            Assert.GreaterOrEqual(assists, 0);
+            // Same seed, same credit: it is part of the deterministic state.
+            var again = BotMatch(1, 12000, true, out _);
+            Assert.AreEqual(m.Checksum(), again.Checksum());
+        }
+    }
+}

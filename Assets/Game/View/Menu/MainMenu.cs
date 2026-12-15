@@ -267,10 +267,14 @@ namespace AgeOfVillages.View
             Showing = Screen.Team;
             var card = OpenCenter("menu-team");
             MenuUi.Text("YOUR POSSE", "menu-heading menu-heading--ink", card);
-            MenuUi.Text(text.Map(layout).title + "  -  seed " + seed + "  -  the heroes fight on their own; the town is your job.", "menu-sub", card);
+            string sub = text.Map(layout).title + "  -  seed " + seed + "  -  the heroes fight on their own; the town is your job.";
+            if (layout == MapLayout.Badlands) sub += "  Mind the train on the arroyo; walls slow a push on your town.";
+            MenuUi.Text(sub, "menu-sub", card, "team-sub");
 
             List<int> ours = new List<int>(), theirs = new List<int>();
-            Draw(ours, theirs);
+            CompDef ourComp, theirComp;
+            Draw(ours, theirs, out ourComp, out theirComp);
+            if (ourComp != null) CompBlock(card, ourComp);
             var grid = MenuUi.Box("team-grid", card, "team-grid");
             for (int i = 0; i < ours.Count; i++) grid.Add(HeroCard(ours[i], i));
 
@@ -281,12 +285,49 @@ namespace AgeOfVillages.View
                 var enemy = MenuUi.Box("team-enemy", card);
                 MenuUi.Text("FACING YOU", "team-enemy__key", enemy);
                 var tip = text.Tip(defs.heroes[theirs[0]].id, defs.heroes[theirs[0]].role);
-                MenuUi.Text(string.Join(", ", names) + ".  " + tip.enemy, "team-enemy__line", enemy, "team-enemy-line");
+                string who = theirComp != null ? theirComp.name + ": " + string.Join(", ", names) + ".  " + theirComp.line + " Weak at " + theirComp.lacks + "."
+                    : string.Join(", ", names) + ".  " + tip.enemy;
+                MenuUi.Text(who, "team-enemy__line", enemy, "team-enemy-line");
             }
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(MenuUi.Button("team-back", "Back", ShowMaps, false));
             foot.Add(MenuUi.Button("team-continue", "Continue", StartMatch, true));
+        }
+
+        static string A(string word, bool capital)
+        {
+            bool vowel = !string.IsNullOrEmpty(word) && "AEIOUaeiou".IndexOf(word[0]) >= 0;
+            return (vowel ? (capital ? "An " : "an ") : (capital ? "A " : "a ")) + word;
+        }
+
+        // The drawn comp: its name and identity, and the town focus it wants (and the one that lets it down).
+        void CompBlock(VisualElement card, CompDef comp)
+        {
+            var box = MenuUi.Box("team-comp", card, "team-comp");
+            var left = MenuUi.Box("team-comp__who", box);
+            MenuUi.Text("YOUR COMP", "team-enemy__key team-comp__key", left);
+            MenuUi.Text(comp.name, "team-comp__name", left, "team-comp-name");
+            MenuUi.Text(comp.line + "  Good at " + comp.good + "; lacks " + comp.lacks + ".", "team-comp__line", box, "team-comp-line");
+            var best = Focus(comp.best);
+            var worst = Focus(comp.worst);
+            string wants = best != null ? "Build " + A(best.name, false) + " town: " + Parts(best) + "." : "";
+            if (worst != null) wants += "  " + A(worst.name, true) + " town lets it down.";
+            if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
+        }
+
+        FocusDef Focus(string id)
+        {
+            if (defs == null || defs.comps == null || defs.comps.focuses == null) return null;
+            foreach (var f in defs.comps.focuses) if (f.id == id) return f;
+            return null;
+        }
+
+        static string Parts(FocusDef f)
+        {
+            var list = new List<string>();
+            if (f.parts != null) foreach (var p in f.parts) if (!string.IsNullOrEmpty(p.text)) list.Add(p.text.ToLowerInvariant());
+            return list.Count > 0 ? string.Join(", ", list) : f.line;
         }
 
         /// <summary>The team screen's Continue: starts the match on the picked map and seed.</summary>
@@ -299,9 +340,10 @@ namespace AgeOfVillages.View
             if (newest != null) Leave(() => MatchLaunch.StartLoad(newest));
         }
 
-        // The heroes each side fields for this map and seed, read from a match created the way the game creates it.
-        void Draw(List<int> ours, List<int> theirs)
+        // The heroes and comp each side fields for this map and seed, read from a match created the way the game creates it.
+        void Draw(List<int> ours, List<int> theirs, out CompDef ourComp, out CompDef theirComp)
         {
+            ourComp = theirComp = null;
             if (defs == null || defs.heroes == null || defs.heroes.Count == 0) return;
             try
             {
@@ -312,6 +354,8 @@ namespace AgeOfVillages.View
                     var a = Teams.At(s, 0, slot); if (a != null) ours.Add(a.Def);
                     var b = Teams.At(s, 1, slot); if (b != null) theirs.Add(b.Def);
                 }
+                ourComp = TeamComps.CompOf(s, defs, 0);
+                theirComp = TeamComps.CompOf(s, defs, 1);
             }
             catch (System.Exception e)
             {

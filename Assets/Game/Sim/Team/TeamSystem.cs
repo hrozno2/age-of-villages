@@ -29,6 +29,10 @@ namespace AgeOfVillages.Sim
         public int ModeTicks;
         public bool RecallArrive, HasWalk, Roams;
         public Vec2i WalkTo;
+        /// <summary>wiring (see <see cref="KillCredit"/>): heroes killed and assisted, the hero index credited with its
+        /// last death (-1 none), and per enemy hero index the last tick it hit this hero (-1 never).</summary>
+        public int Kills, Assists, LastKiller = -1;
+        public int[] HitTick = new int[0];
     }
 
     /// <summary>The team stream's numbers, read from the "team" block of defs.json (stream B). A missing block loads as an empty object.</summary>
@@ -51,6 +55,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Badlands bot: the nearest this many heroes guard an intruder (0: all, as before); a hero's focus then
         /// stays botFocusHoldTicks before the bot changes it again.</summary>
         public int botGuardHeroes, botFocusHoldTicks;
+        /// <summary>wiring: a hero hit by an enemy hero within this many ticks before it dies credits that hero (see KillCredit).</summary>
+        public int assistWindowTicks;
         /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
         public int diveHeroes, diveReach, diveHpPercent;
     }
@@ -86,6 +92,7 @@ namespace AgeOfVillages.Sim
             t.BlockedBy = 0;
             t.PlazaPause = 0;
             t.LastHp = 0;
+            KillCredit.Forget(t); // wiring: a train death credits nobody; a fight death was credited first
         }
 
         /// <summary>Called at the end of <c>CreateState</c>, once the rest of the match exists.</summary>
@@ -250,6 +257,8 @@ namespace AgeOfVillages.Sim
                 h.Add(t.ModeTicks);
                 h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
+                h.Add(t.Kills); h.Add(t.Assists); h.Add(t.LastKiller);
+                h.Add(t.HitTick.Length); foreach (int k in t.HitTick) h.Add(k);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
             TeamComps.Checksum(s, ref h);

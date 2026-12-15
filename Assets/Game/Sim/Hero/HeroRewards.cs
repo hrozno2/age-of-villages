@@ -35,6 +35,7 @@ namespace AgeOfVillages.Sim
             own.Mode = HeroMode.Dead;
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+            KillCredit.Credit(s, d, own); // wiring
             TeamSystem.HeroDied(s, own);
         }
 

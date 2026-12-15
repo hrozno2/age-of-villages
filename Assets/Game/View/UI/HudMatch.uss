@@ -325,3 +325,22 @@
 .sb-respawn.dead { color: var(--bad); }
 .scoreboard__cols .caption { -unity-text-align: middle-left; }
 .scoreboard__cols .sb-num, .scoreboard__cols .sb-gold { -unity-text-align: middle-center; font-size: 13px; }
+
+/* wiring: the tapes sit on a dark wood edge so they read against the bright ground; requests can be clicked. */
+.tape {
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: var(--wood-800);
+    border-left-color: var(--neutral-dark);
+    background-color: var(--paper);
+}
+
+.tape--ally { border-color: var(--wood-800); border-left-color: var(--ally); }
+.tape--enemy { border-color: var(--wood-800); border-left-color: var(--enemy); }
+.tape--chat { background-color: #EFE4CA; }
+.tape--link { border-right-color: var(--brass); }
+.tape--link:hover { background-color: #FFF6DC; border-color: var(--brass); }
+.tape--link:hover .tape__speech { color: var(--ink); }
+
+.build-button--asked { border-color: var(--brass); background-color: rgba(201, 162, 39, 0.35); }

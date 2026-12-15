@@ -195,9 +195,10 @@ namespace AgeOfVillages.View
                 {
                     float grain = 0.95f + Noise.Hash(px, py, 606) * 0.08f;
                     var tc = Palette.Trail * grain;
-                    float rutOff = 0.7f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
-                    float rut = 1f - Mathf.SmoothStep(0.1f, 0.26f, Mathf.Abs(d - rutOff));
-                    tc = Color.Lerp(tc, Palette.TrailRut, rut * 0.9f);
+                    // wiring: ruts wide and dark enough to read from the game camera (they vanished into the band).
+                    float rutOff = 0.72f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
+                    float rut = 1f - Mathf.SmoothStep(0.16f, 0.36f, Mathf.Abs(d - rutOff));
+                    tc = Color.Lerp(tc, new Color(Palette.TrailRut.r * 0.82f, Palette.TrailRut.g * 0.82f, Palette.TrailRut.b * 0.82f, 1f), rut);
                     float hoof = 1f - Mathf.SmoothStep(0.12f, 0.3f, d);
                     tc = Color.Lerp(tc, Palette.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
                     c = Color.Lerp(c, tc, trail * 0.92f);

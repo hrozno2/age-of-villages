@@ -12,6 +12,8 @@ namespace AgeOfVillages.View
         BuildingPlaced, BuildingFinished, BuildingDestroyed, TowerFell,
         WaveHorn, ThunderbirdCry, Thunder, HighNoonBell, Sundown, UiClick,
         Wind, Music,
+        // wiring
+        TrainWhistle, TrainRumble, WinSting, LoseSting, ChatBlip,
     }
 
     /// <summary>Peak, RMS and length of a generated clip (mono samples).</summary>
@@ -80,6 +82,11 @@ namespace AgeOfVillages.View
                 case Sound.HighNoonBell: x = Bell(rate, 330f, 3f); break;
                 case Sound.Sundown: x = SundownSting(rate); break;
                 case Sound.UiClick: x = Click(rate); break;
+                case Sound.TrainWhistle: x = Whistle(rate); break;
+                case Sound.TrainRumble: x = Rumble(rate); break;
+                case Sound.WinSting: x = Sting(rate, 140, new[] { 196f, 246.94f, 293.66f, 392f }); break;
+                case Sound.LoseSting: x = Sting(rate, 150, new[] { 220f, 174.61f, 146.83f, 110f }); break;
+                case Sound.ChatBlip: x = Blip(rate); break;
                 case Sound.Wind: return Normalize(Wind(rate, 12f), BedPeak);
                 case Sound.Music: return Normalize(Music(rate), BedPeak);
                 default: throw new ArgumentOutOfRangeException(nameof(s));
@@ -459,6 +466,72 @@ namespace AgeOfVillages.View
                 float t = i / (float)rate;
                 float drone = (float)(Math.Sin(TwoPi * 73.42f * t) + 0.5 * Math.Sin(TwoPi * 110f * t));
                 x[i] += drone * 0.25f * Math.Min(1f, t / 0.8f) * Env(Math.Max(0f, t - 2f), 0.5f);
+            }
+            return x;
+        }
+
+        // wiring: a steam whistle, two reedy chords (the second a little lower), breath on top.
+        static float[] Whistle(int rate)
+        {
+            var x = Buf(rate, 1.6f);
+            var rng = new Rng(160);
+            float[] chord = { 523.25f, 622.25f, 783.99f };
+            float lp = 0f;
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = i / (float)rate;
+                float bend = t < 0.7f ? 1f : 0.94f;
+                float env = Math.Min(1f, t / 0.05f) * (t < 0.62f ? 1f : t < 0.72f ? 0.35f : 1f) * (t < 1.35f ? 1f : Env(t - 1.35f, 0.08f));
+                float v = 0f;
+                for (int k = 0; k < chord.Length; k++) v += (float)Math.Sin(TwoPi * chord[k] * bend * t + 0.3f * Math.Sin(TwoPi * 6f * t));
+                lp += (rng.Next() - lp) * Lp(3000f, rate);
+                x[i] = (v * 0.3f + lp * 0.35f) * env;
+            }
+            return x;
+        }
+
+        // wiring: a train going by: low rolling noise with a chuff on every beat and the clack of rail joints.
+        static float[] Rumble(int rate)
+        {
+            var x = Buf(rate, 3.2f);
+            var rng = new Rng(170);
+            float lp = 0f, lp2 = 0f;
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = i / (float)rate;
+                lp += (rng.Next() - lp) * Lp(140f, rate);
+                lp2 += (rng.Next() - lp2) * Lp(1400f, rate);
+                float chuff = Env(t % 0.36f, 0.06f);
+                float clack = Env((t + 0.1f) % 0.8f, 0.012f);
+                float swell = (float)Math.Sin(Math.PI * Math.Min(1f, t / 3.2f));
+                x[i] = (lp * 3f + lp2 * 0.5f * chuff + rng.Next() * 0.35f * clack) * swell;
+            }
+            return x;
+        }
+
+        // wiring: the end of a match: four plucks rising (a win) or falling (a loss) over a low drone.
+        static float[] Sting(int rate, int seed, float[] notes)
+        {
+            var x = Buf(rate, 3f);
+            var rng = new Rng(seed);
+            for (int n = 0; n < notes.Length; n++) Pluck(x, (int)(n * 0.32f * rate), rate, notes[n], 3f - n * 0.32f, 1f, 0.997f, ref rng);
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = i / (float)rate;
+                x[i] += (float)Math.Sin(TwoPi * notes[0] * 0.5f * t) * 0.2f * Math.Min(1f, t / 0.5f) * Env(Math.Max(0f, t - 1.8f), 0.4f);
+            }
+            return x;
+        }
+
+        // wiring: a soft two-note tick for a hero's chat line.
+        static float[] Blip(int rate)
+        {
+            var x = Buf(rate, 0.16f);
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = i / (float)rate;
+                float hz = t < 0.06f ? 880f : 1174.66f;
+                x[i] = (float)Math.Sin(TwoPi * hz * t) * Env(t < 0.06f ? t : t - 0.06f, 0.025f);
             }
             return x;
         }

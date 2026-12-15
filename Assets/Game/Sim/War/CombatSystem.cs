@@ -220,6 +220,7 @@ namespace AgeOfVillages.Sim
         // range prefers it while it lasts.
         internal static void MarkForTowers(MatchState s, GameDefs d, Unit attacker, Unit victim)
         {
+            KillCredit.NoteHit(s, attacker, victim); // wiring: kills and assists
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];

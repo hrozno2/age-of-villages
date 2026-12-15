@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
                 head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
-                foreach (var c in new[] { "HERO|sb-hero", "LANE|sb-lane", "LV|sb-num", "DEATHS|sb-num", "GOLD|sb-gold", "ITEMS|sb-items", "RESPAWN|sb-num" })
+                foreach (var c in new[] { "HERO|sb-hero", "LANE|sb-lane", "LV|sb-num", "K/D/A|sb-num", "GOLD|sb-gold", "ITEMS|sb-items", "RESPAWN|sb-num" })
                 {
                     var parts = c.Split('|');
                     HudArt.Text(parts[0], "caption " + parts[1], cols);
@@ -113,7 +113,8 @@ namespace AgeOfVillages.View
                 var plan = TeamSystem.Of(s, h);
                 r.Lane.text = HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
                 r.Level.text = h.Level.ToString();
-                r.Deaths.text = (ev != null ? ev.Deaths(r.Hero) : 0).ToString();
+                // wiring: kills and assists from the sim's kill credit; deaths as the HUD counted them.
+                r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
                 r.Gold.text = (h.Purse / 1000).ToString();
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
