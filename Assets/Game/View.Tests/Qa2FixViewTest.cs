@@ -80,5 +80,25 @@ namespace AgeOfVillages.View.Tests
             menu.Back();
             Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "the title stays");
         }
+
+        // M3: the pause menu's Load list shows a save that no longer loads as such and does not offer it.
+        [UnityTest]
+        public IEnumerator ThePauseMenuLoadListGreysOutABrokenSave()
+        {
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            Directory.CreateDirectory(SaveSlots.Folder);
+            File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), "not a save");
+            var screen = Object.FindAnyObjectByType<EndScreen>();
+            var root = screen.GetComponent<UIDocument>().rootVisualElement;
+            screen.OpenMenu();
+            Submit(root.Q<Button>("pause-load"));
+            var broken = root.Q<Button>("load-" + SaveSlots.Quick);
+            Assert.IsNotNull(broken);
+            Assert.IsFalse(broken.enabledSelf, "not clickable");
+            StringAssert.Contains("no longer loads", broken.text);
+            screen.Resume();
+            File.Delete(SaveSlots.PathOf(SaveSlots.Quick));
+        }
     }
 }

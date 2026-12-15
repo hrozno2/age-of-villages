@@ -91,10 +91,12 @@ namespace AgeOfVillages.View
             column.Clear();
             foreach (var slot in SaveSlots.All)
             {
-                string text = SaveSlots.Describe(slot, out bool exists);
+                // QA 2 M3: as on the main menu, a save from older rules shows as such and cannot be clicked.
+                var info = MatchLaunch.Describe(slot);
                 string pick = slot;
-                var b = MenuButton("load-" + slot, text, () => LoadSlot(pick), false);
-                b.SetEnabled(exists);
+                var b = MenuButton("load-" + slot, info.Text, () => LoadSlot(pick), false);
+                b.SetEnabled(info.Loads);
+                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
                 column.Add(b);
             }
             column.Add(MenuButton("load-back", "Back", ShowMainButtons, true));
