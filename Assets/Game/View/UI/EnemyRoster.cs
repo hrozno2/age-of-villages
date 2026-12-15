@@ -56,7 +56,7 @@ namespace AgeOfVillages.View
                 t.Portrait = new HeroPortrait(false);
                 box.Add(t.Portrait.Root);
                 var h = Teams.At(s, them, slot);
-                if (h != null) t.Name.text = MatchEvents.HeroName(m.Defs, h.Def);
+                if (h != null) { t.Name.text = MatchEvents.HeroName(m.Defs, h.Def); t.Name.EnableInClassList("roster-tile__name--long", t.Name.text.Length > 12); }
             }
         }
 

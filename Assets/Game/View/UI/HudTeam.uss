@@ -523,3 +523,6 @@
 #selection-slot .hero-panel__caption { width: 64px; }
 .enemy-column .roster-tile { width: auto; }
 .enemy-column .roster-tile__body { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+
+/* wiring: long hero names shrink instead of ending in an ellipsis. */
+#roster-mount .roster-tile__name--long, .enemy-column .roster-tile__name--long { font-size: 12px; }

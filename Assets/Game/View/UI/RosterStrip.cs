@@ -85,6 +85,7 @@ namespace AgeOfVillages.View
                 if (h.Def != t.Def && heroes != null && h.Def >= 0 && h.Def < heroes.Count)
                 {
                     t.Name.text = heroes[h.Def].name;
+                    t.Name.EnableInClassList("roster-tile__name--long", t.Name.text.Length > 12); // wiring: "The Prospector" fits
                     if (t.AbilityClass != null) t.Ability.RemoveFromClassList(t.AbilityClass);
                     t.AbilityClass = HudArt.Ability(m.Defs, h.Def);
                     t.Ability.AddToClassList(t.AbilityClass);
