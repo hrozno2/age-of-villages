@@ -51,6 +51,12 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   finish, run all suites, commit. Then merge one at a time (comps, support buildings, walls, gathering, visuals),
   link items/buildings/walls to comp focus tags, fix the bot's wood shortage (never reaches hall tier 2), one
   balance pass, then build the HUD from `mockups/hud-layout-v2.*` once the owner approves it.
+- **2026-12-15 01:50: stopped on the 5-hour usage limit.** Everything built overnight is combined on branch
+  `integration/night` (1d6eeb7) in `.worktrees/integration`: Hero Shop, gathering, sound, new HUD, train, visuals,
+  walls and gates, support buildings/team calls/grit, morale and chat, team comps (8 heroes), menus and tutorial,
+  QA fixes. Suites were green just before the last (clean) menu merge: sim 558/3/0, EditMode 558, PlayMode 61/61;
+  the menu merge itself is not yet tested as a whole. `feature/first-cut` in the main folder does NOT have this
+  yet. Not balanced: see the NEXT list at the end of `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md`.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
