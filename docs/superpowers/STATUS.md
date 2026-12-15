@@ -70,6 +70,13 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   of pushing); a walled town now loses to an open one (4 of 24); worst town not punishing for Powder Gang and
   Revival; fusion about even; 6-10k resources and about 1,750 hero gold unspent at the end; grit cuts ability
   use about 29% (try gritCost 40 -> 35). Never judged by a person yet: fun, sound by ear, the look in motion.
+- **2026-12-15 20:22: Sundown stalls and walls fixed, on `feature/first-cut` locally (NOT pushed; main is still
+  ee4da0b).** In the main folder: sim 573 passed / 3 ignored, EditMode 573 passed / 0 failed, PlayMode 74/74.
+  Over 24 bot matches: 22 end by a destroyed hall (was 19), mean 28.3 min (31.3); walled vs open town 14/24
+  (5); walls vs same wood elsewhere 10/24 (6); best towns 17, 19, 22 of 24. Heroes now siege a lane together
+  once two of its towers are down, from minute 14; bot towns wall only from hall tier 2 (Defensive: tier 3).
+  Still off: seat 0 wins 15/24 (10/24 on other seeds); two-hero tower dives near minute 3 in some matches;
+  Defensive-town walls only 13/24; Thunderbird last-kill side wins 73%; one 13.3-minute match.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
