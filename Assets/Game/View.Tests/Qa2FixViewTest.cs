@@ -100,5 +100,23 @@ namespace AgeOfVillages.View.Tests
             screen.Resume();
             File.Delete(SaveSlots.PathOf(SaveSlots.Quick));
         }
+
+        // M4: after Play again the tutorial overlay listens to the new session.
+        [UnityTest]
+        public IEnumerator TheTutorialListensToTheNewSessionAfterPlayAgain()
+        {
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var overlay = Object.FindAnyObjectByType<TutorialOverlay>();
+            Assert.IsNotNull(overlay);
+            overlay.Begin();
+            Assert.AreSame(runner.Session, overlay.ListeningTo);
+            runner.Restart();
+            yield return SimWait.Ticks(runner, 2);
+            yield return null;
+            Assert.AreSame(runner.Session, overlay.ListeningTo, "moved to the new session");
+            overlay.Finish();
+        }
     }
 }

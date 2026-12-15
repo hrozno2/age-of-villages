@@ -49,9 +49,24 @@ namespace AgeOfVillages.View
             heroPanel = GetComponent<HeroPanel>() ?? FindAnyObjectByType<HeroPanel>();
         }
 
-        void OnEnable() { if (runner != null && runner.Session != null) runner.Session.CommandQueued += OnCommand; }
+        MatchSession listening;
 
-        void OnDisable() { if (runner != null && runner.Session != null) runner.Session.CommandQueued -= OnCommand; Unwatch(); }
+        /// <summary>The session whose commands the overlay hears (for tests).</summary>
+        public MatchSession ListeningTo { get { return listening; } }
+
+        void OnEnable() { Listen(); }
+
+        void OnDisable() { if (listening != null) listening.CommandQueued -= OnCommand; listening = null; Unwatch(); }
+
+        // QA 2 M4: Play again and a load make a new session; the overlay moves its ear to it.
+        void Listen()
+        {
+            var now = runner != null ? runner.Session : null;
+            if (now == listening) return;
+            if (listening != null) listening.CommandQueued -= OnCommand;
+            listening = now;
+            if (listening != null) listening.CommandQueued += OnCommand;
+        }
 
         void OnCommand(int tick, Command c)
         {
@@ -88,11 +103,7 @@ namespace AgeOfVillages.View
             next = MenuUi.Button("tutorial-next", "Next", Advance, true, "menu-button--small");
             row.Add(skipStep); row.Add(next);
             active = true;
-            if (runner != null && runner.Session != null)
-            {
-                runner.Session.CommandQueued -= OnCommand;
-                runner.Session.CommandQueued += OnCommand;
-            }
+            Listen();
             index = -1;
             Advance();
         }
@@ -217,6 +228,7 @@ namespace AgeOfVillages.View
 
         void Update()
         {
+            Listen();
             if (!active || layer == null) return;
             int cd = Countdown();
             int tick = Tick();
