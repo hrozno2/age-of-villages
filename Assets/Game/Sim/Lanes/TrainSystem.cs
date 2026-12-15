@@ -315,7 +315,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The train's dead: a hero starts its respawn wait (nobody is paid), a creep frees its board slot, a monster
-        // counts toward its camp's clear as if it had fallen in a fight.
+        // counts toward its camp's clear but pays nobody.
         static void RemoveDead(MatchState s, GameDefs d)
         {
             int kept = 0;
@@ -323,7 +323,7 @@ namespace AgeOfVillages.Sim
             {
                 var u = s.Units[i];
                 if (u.Hp > 0) { s.Units[kept++] = u; continue; }
-                if (u.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, u); continue; }
+                if (u.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, u, false); continue; } // QA 2 M1: no reward
                 if (u.Owner < 0 || u.Owner >= s.Players.Length) continue;
                 if (u.IsHero)
                 {

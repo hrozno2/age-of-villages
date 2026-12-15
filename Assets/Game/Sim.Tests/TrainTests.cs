@@ -110,6 +110,35 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(enemy.Purse - purse, m.Defs.rules.heroPurseHero * 1000, "no bounty, only the passive purse");
         }
 
+        // QA 2 M1: a camp's last monster killed by the train clears the camp but pays the nearby hero nothing.
+        [Test]
+        public void ATrainKilledMonsterPaysNobody()
+        {
+            var m = Badlands();
+            var s = m.State;
+            int camp = -1;
+            for (int c = 0; c < s.Lane.Camps.Length && camp < 0; c++) if (!Camps.IsBoss(s, m.Defs, c)) camp = c;
+            Assert.GreaterOrEqual(camp, 0);
+            s.Units.RemoveAll(u => u.Owner == Camps.Neutral); // direct test writes: one monster of the camp, on the track
+            s.Lane.Camps[camp].Up = true;
+            var monster = Creep(m, Camps.Neutral, Crossing(m));
+            monster.Slot = camp;
+            monster.Lane = -1;
+            var hero = Teams.At(s, 0, 0);
+            var hu = HeroSystem.HeroUnit(s, hero);
+            hu.Pos = TrainSystem.PointAt(s, TrainSystem.Length(s) / 2, 4000);
+            hu.StunTicks = 100000;
+            int xp = hero.Xp, purse = hero.Purse;
+            RunIn(m, 2);
+            TestWorld.Run(m, 200);
+            Assert.AreEqual(1, Hits(m, monster.Id));
+            Assert.IsFalse(s.Units.Contains(monster), "the train killed it");
+            Assert.IsFalse(s.Lane.Camps[camp].Up, "the camp is cleared and will respawn");
+            Assert.AreEqual(0, s.Lane.CampsCleared[0] + s.Lane.CampsCleared[1], "nobody is credited");
+            Assert.AreEqual(xp, hero.Xp, "no xp");
+            Assert.Less(hero.Purse - purse, m.Defs.rules.heroPurseHero * 1000, "no camp bounty, only the passive purse");
+        }
+
         [Test]
         public void TheThunderbirdsHollowIsUnderTheTrestle()
         {
