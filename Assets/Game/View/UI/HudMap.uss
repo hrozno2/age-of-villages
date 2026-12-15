@@ -87,6 +87,9 @@
 
 .call-button:hover { border-color: var(--brass-light); background-color: rgba(78, 50, 26, 0.96); }
 .call-button:active { translate: 0 1px; }
+/* Support round: greyed while the sim call cannot be made (reason in the tooltip); ringed while it runs. */
+.call-button:disabled { opacity: 0.4; }
+.call-button.running { border-width: 2px; border-color: var(--star); }
 
 .call-button__icon {
     width: 18px;

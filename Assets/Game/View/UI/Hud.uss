@@ -1705,6 +1705,31 @@
     background-color: #FFD75E;
 }
 /* end stream C */
+/* Support round */
+/* Grit: a thin bar in the grit colour under the health bars (roster tiles; the hero panel's hero-grit slot). */
+.roster-grit {
+    height: 3px;
+    margin: 0 0 2px 0;
+    background-color: rgba(20, 12, 7, 0.9);
+}
+
+
+.grit-fill {
+    height: 100%;
+    width: 100%;
+    background-color: var(--grit);
+}
+
+.grit-fill.short { background-color: #7A6230; }
+
+.support-perk {
+    font-size: var(--size-small);
+    color: var(--paper-ink);
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+/* end support round */
 /* Hero Shop */
 /* One panel in the middle of the screen, clear of the hero panel and roster column (left), the building card
    (bottom left), the build bar (bottom) and the top bars. */

@@ -207,6 +207,18 @@ static class Program
         int fell0 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 0), fell1 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 1);
         Console.WriteLine("== Towers lost: p0 " + fell0 + ", p1 " + fell1 + ". Waves sent: p0 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 0) +
             ", p1 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 1) + ". Abilities fired: " + ev.Count(e => S(e, "e") == "ability") + ".");
+
+        Console.WriteLine();
+        Console.WriteLine("== Support (buildings by focus, team calls and who answered, grit refills)");
+        for (int p = 0; p < 2; p++)
+        {
+            int pp = p;
+            var built = ev.Where(e => S(e, "e") == "support_built" && I(e, "p") == pp).Select(e => S(e, "def") + " (" + S(e, "focus") + ") " + Clock(I(e, "t"))).ToList();
+            var calls = ev.Where(e => S(e, "e") == "call" && I(e, "p") == pp).ToList();
+            Console.WriteLine("  p" + p + " built: " + (built.Count > 0 ? string.Join(", ", built) : "none"));
+            Console.WriteLine("  p" + p + " calls: " + calls.Count + (calls.Count > 0 ? " — " + string.Join(", ", calls.Select(e => Clock(I(e, "t")) + " " + S(e, "call") + (S(e, "call") == "GroupUp" ? " lane " + I(e, "lane") : "") + " (" + I(e, "answered") + " answered)")) : ""));
+            Console.WriteLine("  p" + p + " grit refills: " + ev.Count(e => S(e, "e") == "grit_refill" && I(e, "p") == pp) + ", abilities fired: " + ev.Count(e => S(e, "e") == "ability" && I(e, "p") == pp));
+        }
     }
 
     // Gathering (Badlands): per minute what each side hauled in, loads and haulers hit, then camps and Depots.

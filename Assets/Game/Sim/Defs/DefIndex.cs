@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim
         static readonly string[] Targetings = { "Nearest", "BackLine" };
         static readonly string[] Rows = { "Front", "Middle", "Back" };
         /// <summary>The build bar's tabs, in order; every building's category is one of them.</summary>
-        public static readonly IReadOnlyList<string> Categories = Array.AsReadOnly(new[] { "Town", "Economy", "Military", "Defence" });
+        public static readonly IReadOnlyList<string> Categories = Array.AsReadOnly(new[] { "Town", "Economy", "Military", "Defence", "Support" });
         static readonly string[] TraitStats = { "Hp", "Damage", "AttackSpeed" };
         static readonly string[] Produced = { "Food", "Wood", "Gold" };
 

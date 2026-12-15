@@ -38,7 +38,10 @@ namespace AgeOfVillages.View
             bar.Add(buttonRow);
 
             var categories = DefIndex.Categories;
-            for (int t = 0; t < categories.Count; t++)
+            // Support round: the Support tab (the last category) only where support buildings work (Badlands).
+            bool supportTab = s == null || s.Map.Layout == MapLayout.Badlands;
+            int shownTabs = supportTab ? categories.Count : categories.Count - 1;
+            for (int t = 0; t < shownTabs; t++)
             {
                 int index = t;
                 var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
@@ -59,7 +62,7 @@ namespace AgeOfVillages.View
             {
                 var bd = d.buildings[i];
                 int t = IndexOf(categories, bd.category);
-                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0) continue;
+                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
                 // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
                 if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
                 AddButton(bd, i, t, perTab[t]++);
@@ -206,6 +209,13 @@ namespace AgeOfVillages.View
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Your side passes; needs a keeper";
+                // support round
+                case "docsoffice": return "Healer: faster respawn, field healing";
+                case "chapel": return "Healer: more grit, refilled in town";
+                case "trainingyard": return "Aggressive: xp for lagging heroes";
+                case "stagecoach": return "Aggressive: heroes gallop to lane";
+                case "telegraph": return "Jungle: team calls, boss timer";
+                case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";
             }
         }
@@ -229,6 +239,10 @@ namespace AgeOfVillages.View
                 case "watchtower": return Palette.Stone;
                 case "market": return Palette.Hay;
                 case "wall": case "gate": return Palette.Stone;
+                // support round: healer green, aggressive red, jungle gold
+                case "docsoffice": case "chapel": return Palette.Cactus;
+                case "trainingyard": case "stagecoach": return Palette.TeamRedDark;
+                case "telegraph": case "bank": return Palette.GoldFleck;
                 default: return Palette.Weathered;
             }
         }

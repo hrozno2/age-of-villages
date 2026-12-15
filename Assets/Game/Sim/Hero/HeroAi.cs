@@ -197,6 +197,8 @@ namespace AgeOfVillages.Sim
                 best = h.Mode;
                 plan = keep;
             }
+            // Support round: a team call the hero answers steers it, unless the scorer picked something more urgent.
+            if (TeamCalls.Steer(s, d, h, hero, best, out var called, out var callTo)) { best = called; plan = new Plan { Walk = true, To = callTo, Lane = -1 }; }
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
             {

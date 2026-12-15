@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsFileLoadsAndIsConsistent()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(23, d.buildings.Count);
+            Assert.AreEqual(29, d.buildings.Count); // gathering: four economy buildings; support round: six support buildings
             Assert.AreEqual(4, d.units.Count);
             Assert.AreEqual(3, d.traits.Count);
             CollectionAssert.IsEmpty(DefIndex.Validate(d));

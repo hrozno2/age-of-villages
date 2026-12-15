@@ -48,6 +48,7 @@ namespace AgeOfVillages.Sim
                 var hu = HeroSystem.HeroUnit(s, h);
                 if (t == null || hu == null || hu.Hp <= 0 || hu.StunTicks > 0 || t.AbilityCooldown > 0) continue;
                 if (!CanFireIn(h.Mode) || h.Def < 0 || h.Def >= d.heroes.Count) continue;
+                if (!SupportSystem.HasGrit(s, d, h)) continue; // support round: no grit, no ability
                 var a = d.heroes[h.Def].ability;
                 if (a == null) continue;
                 int n = a.bondCap > 0 ? Bonds.CountNear(s, d, h, hu, a.bondCap) : 0;
@@ -66,6 +67,7 @@ namespace AgeOfVillages.Sim
                 if (sc.HitCount == 0 && dealt == 0 && !HealedAny(sc, a)) continue;
                 any = true;
                 t.AbilityCooldown = ShopSystem.AbilityCooldown(d, h, a.cooldownTicks);
+                SupportSystem.SpendGrit(s, d, h);
                 TeamSystem.NoteDealt(s, hu, dealt);
                 for (int k = 0; k < sc.HitCount; k++)
                 {

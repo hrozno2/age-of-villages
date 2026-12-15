@@ -333,7 +333,8 @@
 .hero-panel__grit {
     height: 3px;
     margin-top: 2px;
-    background-color: var(--grit);
+    background-color: var(--wood-900);
+    overflow: hidden;
 }
 
 .hero-panel__stats {

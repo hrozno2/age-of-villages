@@ -182,6 +182,7 @@ namespace AgeOfVillages.View
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new GatherHud(), // gathering round
+                new GritBars(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop

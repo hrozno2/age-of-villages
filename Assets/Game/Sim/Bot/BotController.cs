@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim
     /// Hero Shop (where the map has one): it turns on "Craft what the team wants" and staffs the shop once it has
     /// enough people (see UseShop).
     /// </summary>
-    public sealed class BotController
+    public sealed partial class BotController
     {
         /// <summary>From this tick on the bot's waves march on the enemy town.</summary>
         public const int AttackTownTick = 9000;
@@ -106,6 +106,7 @@ namespace AgeOfVillages.Sim
             Retarget(s, d, output);
             SetHero(s, d, output);
             BuyTech(s, d, output);
+            Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
         }
 
