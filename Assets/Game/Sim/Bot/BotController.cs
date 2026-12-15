@@ -107,8 +107,9 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
-            Walls.Think(player, m, output);
             if (!focusResolved) ResolveFocus(s, d);
+            Walls.Focus = focus != null ? focus.id : null;
+            Walls.Think(player, m, output);
             bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);

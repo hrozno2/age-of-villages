@@ -29,6 +29,12 @@ namespace AgeOfVillages.Sim
         /// its corner cut by botChamfer, a gate where each lane crosses it and botTowersPerGate watchtowers inside each
         /// gate; it keeps botReserveWood / botReserveGold and places at most botPiecesPerThink pieces per think.</summary>
         public bool botWalls;
+        /// <summary>Balance 2: the bot walls only from this hall tier on (0 or 1: from botStartTicks alone).</summary>
+        public int botStartTier;
+        /// <summary>Balance 2: a bot building this focus walls from botFocusTier instead (the Defensive town walls once its
+        /// turrets are up).</summary>
+        public string botFocus;
+        public int botFocusTier;
         public int botStartTicks, botSafeTiles, botRingGap, botChamfer, botTowersPerGate, botReserveWood, botReserveGold, botPiecesPerThink;
     }
 

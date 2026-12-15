@@ -22,6 +22,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Set by the harness to force a mode; Default follows the defs.</summary>
         public BotWallMode Mode;
 
+        /// <summary>Balance 2: the focus the bot builds (set by BotController each think), null for the generic way.</summary>
+        public string Focus;
+
         struct Piece { public int Def; public TilePos At; }
 
         List<Piece> plan;
@@ -49,6 +52,10 @@ namespace AgeOfVillages.Sim
             var d = m.Defs;
             var mode = ModeIn(s, d);
             if (mode == BotWallMode.Off || s.Tick < d.walls.botStartTicks) return;
+            // Balance 2: the town walls (or banks the ring's price, on Spend) only once its hall reaches botStartTier, so
+            // the ring's wood does not come out of the opening's houses and camps.
+            int tier = !string.IsNullOrEmpty(Focus) && Focus == d.walls.botFocus ? d.walls.botFocusTier : d.walls.botStartTier;
+            if (TownTech.HallTier(s, player) < tier) return;
             if (plan == null) plan = MakePlan(s, d, player, out planWood, out planGold);
             if (mode == BotWallMode.Spend) { SpendThink(s, d, player, output); return; }
             if (s.Builders[player].Queue.Count > 0) return;

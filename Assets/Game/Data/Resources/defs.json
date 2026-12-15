@@ -1508,13 +1508,16 @@
     "creepDamagePercent": 100,
     "splashCreepDamagePercent": 300,
     "heroDamagePercent": 150,
-    "coverDamagePercent": 50,
+    "coverDamagePercent": 30,
     "coverMinRange": 2000,
     "towerRangeBonus": 2000,
     "holdBehindWalls": true,
     "openMarginTiles": 8,
     "botWalls": true,
     "botStartTicks": 4200,
+    "botStartTier": 2,
+    "botFocus": "defensive",
+    "botFocusTier": 3,
     "botSafeTiles": 6,
     "botRingGap": 4,
     "botChamfer": 2,
@@ -1536,7 +1539,8 @@
           { "kind": "Building", "ids": ["watchtower", "gatlingtower", "sharpshootertower"], "count": 3, "text": "3 turrets in town" },
           { "kind": "Building", "ids": ["gatlingtower", "sharpshootertower"], "count": 1, "text": "An upgraded turret" },
           { "kind": "Research", "id": "reinforcedtowers", "text": "Reinforced lane towers" },
-          { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" }
+          { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" },
+          { "kind": "Building", "count": 20, "text": "A walled town (20 wall pieces)" }
         ],
         "bonuses": [
           { "kind": "TowerDamage", "percent": 40, "text": "towers +40% damage" },

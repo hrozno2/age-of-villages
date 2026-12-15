@@ -265,7 +265,11 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs);
             live.BotPlaysHuman = true;
-            for (int i = 0; i < defs.walls.botStartTicks + 2400; i++) live.Step();
+            // Balance 2: the bots wall once their halls reach walls.botStartTier; run 2400 ticks past that.
+            int steps = 0;
+            while (live.Match.State.Tick < defs.walls.botStartTicks || TownTech.HallTier(live.Match.State, 0) < defs.walls.botStartTier
+                || TownTech.HallTier(live.Match.State, 1) < defs.walls.botStartTier) { live.Step(); steps++; Assert.Less(steps, 20000, "both halls reach the start tier"); }
+            for (int i = 0; i < 2400; i++) { live.Step(); steps++; }
             Assert.Greater(Pieces(live.Match, 0), 10, "the human-side bot walled its town");
             Assert.Greater(Pieces(live.Match, 1), 10, "the bot walled its town");
 
@@ -275,8 +279,35 @@ namespace AgeOfVillages.Sim.Tests
 
             var again = new MatchSession(MapLayout.Badlands, 2, 5, 0, TestWorld.LoadDefs());
             again.BotPlaysHuman = true;
-            for (int i = 0; i < defs.walls.botStartTicks + 2400; i++) again.Step();
+            for (int i = 0; i < steps; i++) again.Step();
             Assert.AreEqual(live.Match.Checksum(), again.Match.Checksum(), "same seed, same match");
+        }
+
+        [Test]
+        public void ABotWallsOnlyOnceItsHallReachesTheStartTier()
+        {
+            var m = NewBadlands();
+            var s = m.State;
+            var d = m.Defs;
+            Assert.AreEqual(2, d.walls.botStartTier);
+            Assert.AreEqual(3, d.walls.botFocusTier);
+            s.Tick = d.walls.botStartTicks;
+            TestWorld.Give(m, 0, 2000, 2000, 2000);
+            var output = new List<Command>();
+            var bot = new BotWalls { Mode = BotWallMode.Ring };
+            bot.Think(0, m, output);
+            Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "tier 1: no ring yet");
+            s.Tech.Players[0].HallTier = 2;
+            bot.Think(0, m, output);
+            Assert.IsTrue(output.Exists(c => c is PlaceBuilding pb && Walls.IsPieceDef(s, pb.Def)), "tier 2: the ring starts");
+
+            output.Clear();
+            var defensive = new BotWalls { Mode = BotWallMode.Ring, Focus = d.walls.botFocus };
+            defensive.Think(0, m, output);
+            Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "the Defensive town puts its turrets first");
+            s.Tech.Players[0].HallTier = 3;
+            defensive.Think(0, m, output);
+            Assert.IsTrue(output.Exists(c => c is PlaceBuilding pb && Walls.IsPieceDef(s, pb.Def)), "at tier 3 it walls");
         }
 
         static int Pieces(Match m, int player)
