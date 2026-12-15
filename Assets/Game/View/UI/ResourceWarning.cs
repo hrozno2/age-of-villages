@@ -1,0 +1,155 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Hero-first round: one plain line over the resource bar ("resource-warning") when the town is held up by a
+    /// resource, most important first: food run out; then the last thing the player tried that the stock could not pay
+    /// ("Out of wood: the hall upgrade needs 120.") until it is paid for or hud.blockedSeconds pass; then gold piling up
+    /// over hud.idleGold for hud.idleSeconds while wood or food is short. The line carries the fix as a button: buy
+    /// what is missing at the Marketplace (enough lots to cover it), or place a Marketplace when the town has none.
+    /// Any panel reports a refused purchase with <see cref="Report"/>.
+    /// </summary>
+    public sealed class ResourceWarning : IHudPart
+    {
+        public const string RegionName = "resource-warning";
+
+        static ResourceWarning current;
+
+        MatchRunner runner;
+        PlacementController placement;
+        VisualElement line;
+        Label text;
+        Button fix;
+        Label fixText;
+        string shownText = "", shownFix = "";
+        Resource fixGood = Resource.None;
+        int fixLots;
+        bool fixBuilds;
+
+        // The last refused purchase.
+        string blockedWhat;
+        int blockedWood, blockedFood, blockedGold, blockedTick = int.MinValue;
+        int idleSince = -1;
+
+        /// <summary>The line's text now, for tests ("" when hidden).</summary>
+        public static string Text { get { return current != null && current.line != null && !current.line.ClassListContains("hidden") ? current.text.text : ""; } }
+
+        /// <summary>Something the player tried could not be paid: what it was and its full price.</summary>
+        public static void Report(string what, int wood, int food, int gold)
+        {
+            var w = current;
+            if (w == null || w.runner == null || w.runner.Match == null) return;
+            w.blockedWhat = what; w.blockedWood = wood; w.blockedFood = food; w.blockedGold = gold;
+            w.blockedTick = w.runner.Match.State.Tick;
+            w.Refresh();
+        }
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            current = this;
+            this.runner = runner;
+            placement = Object.FindAnyObjectByType<PlacementController>();
+            var old = root.Q(RegionName);
+            if (old != null) old.RemoveFromHierarchy();
+            line = HudArt.Box("region resource-warning hidden", null, RegionName);
+            line.pickingMode = PickingMode.Ignore;
+            var inner = HudArt.Box("resource-warning__line", line);
+            inner.Add(new DrawnIcon("buy", HudArt.Noon) { name = "resource-warning-icon" });
+            text = HudArt.Text("", "resource-warning__text", inner, "resource-warning-text");
+            fix = new Button(OnFix) { name = "resource-warning-fix", focusable = false };
+            fix.ClearClassList();
+            fix.AddToClassList("bar-trade__button");
+            fix.AddToClassList("resource-warning__fix");
+            fixText = HudArt.Text("", "bar-trade__text", fix);
+            inner.Add(fix);
+            var hud = root.Q("hud") ?? root;
+            var dock = hud.Q("build-dock");
+            if (dock != null) hud.Insert(hud.IndexOf(dock) + 1, line); else hud.Add(line);
+            shownText = shownFix = "";
+            blockedTick = int.MinValue; idleSince = -1;
+        }
+
+        void OnFix()
+        {
+            if (fixBuilds)
+            {
+                int market = DefIndex.Building(runner.Match.Defs, MarketSystem.MarketId);
+                if (placement != null && market >= 0 && !placement.InputBlocked) placement.Begin(market);
+                return;
+            }
+            if (fixGood != Resource.None) MarketBar.Trade(runner, placement, fixGood, true, fixLots);
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || line == null) return;
+            var s = m.State; var d = m.Defs;
+            int player = runner.HumanPlayer;
+            var p = s.Players[player];
+            var hr = d.hud;
+            int lot = Mathf.Max(1, MarketSystem.Lot(s, d));
+            string msg = "";
+            Resource good = Resource.None;
+            int shortBy = 0;
+
+            // 1. Food run out.
+            if (p.Food < 1000 && p.Population > 0)
+            {
+                msg = "Out of food: your people are starving.";
+                good = Resource.Food; shortBy = lot;
+            }
+            // 2. The last refused purchase, while it is still short.
+            int blockedFor = (hr != null && hr.blockedSeconds > 0 ? hr.blockedSeconds : 12) * 10;
+            if (msg.Length == 0 && blockedWhat != null && s.Tick - blockedTick <= blockedFor && s.Tick >= blockedTick)
+            {
+                int w = blockedWood - p.Wood / 1000, f = blockedFood - p.Food / 1000, g = blockedGold - p.Gold / 1000;
+                if (w > 0) { msg = "Out of wood: " + blockedWhat + " needs " + blockedWood + "."; good = Resource.Wood; shortBy = w; }
+                else if (f > 0) { msg = "Out of food: " + blockedWhat + " needs " + blockedFood + "."; good = Resource.Food; shortBy = f; }
+                else if (g > 0) msg = "Out of gold: " + blockedWhat + " needs " + blockedGold + ".";
+                else blockedWhat = null;
+            }
+            // 3. Gold idle while wood or food is short.
+            int idleGold = hr != null && hr.idleGold > 0 ? hr.idleGold : 400;
+            int idleTicks = (hr != null && hr.idleSeconds > 0 ? hr.idleSeconds : 30) * 10;
+            bool woodShort = p.Wood < (hr != null && hr.shortWood > 0 ? hr.shortWood : 150) * 1000;
+            bool foodShort = p.Food < (hr != null && hr.shortFood > 0 ? hr.shortFood : 100) * 1000;
+            bool idle = p.Gold >= idleGold * 1000 && (woodShort || foodShort);
+            if (!idle) idleSince = -1;
+            else if (idleSince < 0 || idleSince > s.Tick) idleSince = s.Tick;
+            if (msg.Length == 0 && idle && s.Tick - idleSince >= idleTicks)
+            {
+                good = woodShort ? Resource.Wood : Resource.Food;
+                msg = (p.Gold / 1000) + " gold sits idle while " + (good == Resource.Wood ? "wood" : "food") + " is short.";
+                shortBy = lot * Mathf.Max(1, d.market != null && d.market.bulkLots > 0 ? d.market.bulkLots : 1);
+            }
+
+            // The fix.
+            string fixLabel = "";
+            fixBuilds = false; fixGood = Resource.None; fixLots = 0;
+            if (good != Resource.None)
+            {
+                if (MarketSystem.FirstMarket(s, d, player) != null)
+                {
+                    fixGood = good;
+                    int cap = d.market != null && d.market.bulkLots > 0 ? d.market.bulkLots * 2 : 2;
+                    fixLots = Mathf.Clamp((shortBy + lot - 1) / lot, 1, cap);
+                    fixLabel = "Buy " + (good == Resource.Wood ? "wood" : "food") + (fixLots > 1 ? " x" + fixLots : "");
+                }
+                else if (!MarketSystem.HasMarket(s, d, player))
+                {
+                    fixBuilds = true;
+                    fixLabel = "Build a Marketplace";
+                }
+                else fixLabel = "";
+            }
+            line.EnableInClassList("hidden", msg.Length == 0);
+            if (msg != shownText) { text.text = msg; shownText = msg; }
+            if (fixLabel != shownFix) { fixText.text = fixLabel; shownFix = fixLabel; }
+            fix.EnableInClassList("hidden", fixLabel.Length == 0);
+        }
+    }
+}

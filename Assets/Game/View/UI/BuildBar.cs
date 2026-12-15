@@ -19,6 +19,7 @@ namespace AgeOfVillages.View
 
         readonly VisualElement bar, tabRow, buttonRow;
         readonly PlacementController placement;
+        readonly GameDefs defs;
         readonly List<Button> tabs = new List<Button>();
         readonly List<Button> buttons = new List<Button>();
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
@@ -29,6 +30,7 @@ namespace AgeOfVillages.View
         {
             this.bar = bar;
             this.placement = placement;
+            defs = d;
             bar.Clear();
             tabRow = new VisualElement { name = "build-tabs" };
             tabRow.AddToClassList("build-tabs");
@@ -36,6 +38,12 @@ namespace AgeOfVillages.View
             buttonRow.AddToClassList("build-buttons");
             bar.Add(tabRow);
             bar.Add(buttonRow);
+            // Hero-first round: a click on a button the town cannot afford names what is missing over the resource bar.
+            buttonRow.RegisterCallback<PointerDownEvent>(e =>
+            {
+                for (int i = 0; i < buttons.Count; i++)
+                    if (!buttons[i].enabledSelf && buttons[i].worldBound.Contains(e.position)) { Refuse(i); Flash(buttons[i]); }
+            }, TrickleDown.TrickleDown);
 
             var categories = DefIndex.Categories;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
@@ -171,9 +179,16 @@ namespace AgeOfVillages.View
                 if (buttonTab[i] != tab || buttonSlot[i] >= 9) continue;
                 if (!keyboard[Key.Digit1 + buttonSlot[i]].wasPressedThisFrame) continue;
                 bool placingThis = placement.Active && placement.Def == buttonDefs[i];
-                if (!buttons[i].enabledSelf && !placingThis) { Flash(buttons[i]); continue; }
+                if (!buttons[i].enabledSelf && !placingThis) { Refuse(i); Flash(buttons[i]); continue; }
                 OnBuildClicked(buttonDefs[i]);
             }
+        }
+
+        void Refuse(int i)
+        {
+            if (defs == null) return;
+            var bd = defs.buildings[buttonDefs[i]];
+            ResourceWarning.Report("a " + bd.name, bd.costWood, 0, bd.costGold);
         }
 
         // Briefly marks a button the player tried to use but cannot.

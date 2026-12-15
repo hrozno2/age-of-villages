@@ -158,6 +158,16 @@
     display: none;
 }
 
+/* Hero-first round: the one warning line, just over the resource strip. */
+.region.resource-warning {
+    left: 264px;
+    right: 400px;
+    bottom: 180px;
+    height: 26px;
+}
+.hud--collapsed #resource-warning { bottom: 48px; }
+.hud--scoreboard #resource-warning { display: none; }
+
 /* ---------- Moved v1 elements: drop their old absolute positions ---------- */
 
 #selection-slot > .hero-panel,
