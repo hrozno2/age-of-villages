@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
         {
             "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
-            "workers", "building",
+            "workers", "building", "up", "down", "even", "check",
         };
 
         string key;
@@ -176,6 +176,10 @@ namespace AgeOfVillages.View
                     Poly(p, false, P(0.14f, 0.88f), P(0.14f, 0.3f), P(0.32f, 0.3f), P(0.32f, 0.16f), P(0.68f, 0.16f), P(0.68f, 0.3f), P(0.86f, 0.3f), P(0.86f, 0.88f));
                     Rect(p, 0.42f, 0.56f, 0.16f, 0.32f, P, true);
                     break;
+                case "up": Poly(p, true, P(0.5f, 0.2f), P(0.85f, 0.75f), P(0.15f, 0.75f)); break;
+                case "down": Poly(p, true, P(0.15f, 0.25f), P(0.85f, 0.25f), P(0.5f, 0.8f)); break;
+                case "even": Line(p, P(0.2f, 0.38f), P(0.8f, 0.38f)); Line(p, P(0.2f, 0.62f), P(0.8f, 0.62f)); break;
+                case "check": Line(p, P(0.15f, 0.52f), P(0.4f, 0.78f), P(0.86f, 0.24f)); break;
                 default:
                     Star(p, P(0.5f, 0.52f), 0.4f * s);
                     break;

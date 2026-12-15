@@ -238,6 +238,8 @@ namespace AgeOfVillages.Sim
         public int chatGapSeconds;
         /// <summary>The hint shows when your heroes trail by this many levels on average, or this many items in all.</summary>
         public int hintLevelsBehind, hintItemsBehind;
+        /// <summary>The building the level hint suggests (a def id) and what it says it does.</summary>
+        public string levelHelpBuilding, levelHelpText;
         /// <summary>A met hero need flashes on its card this long.</summary>
         public int metFlashSeconds;
     }

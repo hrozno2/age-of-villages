@@ -191,7 +191,7 @@ namespace AgeOfVillages.View
                 new ChatStrip(),
                 // end Morale
                 // Hero-first HUD: the market on the bar
-                new MarketBar(), new ResourceWarning(),
+                new MarketBar(), new ResourceWarning(), new CompareStrip(),
                 // end hero-first HUD
             };
         }
