@@ -118,5 +118,31 @@ namespace AgeOfVillages.View.Tests
             Assert.AreSame(runner.Session, overlay.ListeningTo, "moved to the new session");
             overlay.Finish();
         }
+
+        // M5: the scoreboard's deaths and kill totals come back after a load.
+        [UnityTest]
+        public IEnumerator ScoreboardDeathsSurviveALoad()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(20);
+            yield return SimWait.Ticks(runner, 2);
+            runner.Paused = true;
+            var s = runner.Match.State;
+            var h = Teams.At(s, 1, 0);
+            var t = TeamSystem.Of(s, h);
+            Assert.IsNotNull(t);
+            t.Deaths = 2; // direct test write: the sim's count, as a load rebuilds it
+            var live = MatchEvents.Current;
+            var root = Object.FindAnyObjectByType<HudController>().Root;
+            var fresh = new MatchEvents(); // as the HUD sees a loaded match: counts start from the sim
+            fresh.Build(root, runner);
+            fresh.Refresh();
+            Assert.AreEqual(2, fresh.Deaths(h.Index), "deaths from the sim");
+            Assert.AreEqual(2, fresh.Kills(0), "the other side's kills from them");
+            live.Build(root, runner);
+            runner.Paused = false;
+        }
     }
 }
