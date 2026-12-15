@@ -57,6 +57,12 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   QA fixes. Suites were green just before the last (clean) menu merge: sim 558/3/0, EditMode 558, PlayMode 61/61;
   the menu merge itself is not yet tested as a whole. `feature/first-cut` in the main folder does NOT have this
   yet. Not balanced: see the NEXT list at the end of `.superpowers/sdd/2026-12-13-round0-shared-shapes/progress.md`.
+- **2026-12-15 09:10: the overnight build is on `feature/first-cut` in the main folder and green there:** sim 570
+  passed / 3 ignored, EditMode 570 passed / 0 failed, PlayMode 74/74 (includes menu -> new game -> posse ->
+  match, the tutorial walk, and no-overlap checks at 1920x1080 and 1366x768). Open the project, load
+  `Assets/Scenes/MainMenu.unity`, press Play. Both QA passes are in `qa-2026-12-13.md` and `qa-2026-12-15.md`;
+  all findings fixed. Balance pass still running on `feature/balance` (3 rounds committed); push to main is
+  authorised by the owner once that has landed and tested.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
