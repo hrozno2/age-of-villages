@@ -58,8 +58,8 @@
     "highNoonShieldStepPercent": 20,
     "highNoonCreepDamageStepPercent": 25,
     "sundownTicks": 24000,
-    "structureDamagePercent": 150,
-    "hallDamagePercent": 1000,
+    "structureDamagePercent": 250,
+    "hallDamagePercent": 800,
     "campUnits": [
       { "id": "coyote", "name": "Coyote", "hp": 140, "damage": 9, "range": 1000, "cooldownTicks": 10, "speed": 160, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
       { "id": "grizzly", "name": "Grizzly", "hp": 360, "damage": 18, "range": 1100, "cooldownTicks": 12, "speed": 130, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
@@ -77,9 +77,9 @@
     "bossCallRange": 50000,
     "bossMinHeroes": 3,
     "bossScore": 450,
-    "bossBuffTicks": 1800,
+    "bossBuffTicks": 1500,
     "bossBuffDamagePercent": 40,
-    "bossBuffStructurePercent": 100
+    "bossBuffStructurePercent": 50
   },
   "buildings": [
     {
@@ -1027,9 +1027,9 @@
     "modeDwellTicks": 30,
     "botGuardHeroes": 2,
     "botFocusHoldTicks": 60,
-    "diveHeroes": 1,
+    "diveHeroes": 2,
     "diveReach": 3000,
-    "diveHpPercent": 60
+    "diveHpPercent": 30
   },
   "support": {
     "gritMax": 100,
@@ -1501,9 +1501,9 @@
     ],
     "wallPathCost": 40,
     "gatePathCost": 20,
-    "creepDamagePercent": 100,
+    "creepDamagePercent": 250,
     "splashCreepDamagePercent": 300,
-    "heroDamagePercent": 150,
+    "heroDamagePercent": 300,
     "coverDamagePercent": 50,
     "coverMinRange": 2000,
     "towerRangeBonus": 2000,
