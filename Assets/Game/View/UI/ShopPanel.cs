@@ -24,20 +24,34 @@ namespace AgeOfVillages.View
         {
             public int Item;
             public Button Button;
-            public Label Text, Effect, Reason;
+            public Label Text, Effect, Reason, Name, Cost;
+            public VisualElement Cell, Wants;
+            public int WantMask = -1;
+        }
+
+        sealed class PathStep
+        {
+            public VisualElement Box, Link, Icon;
+            public int Item = -2;
         }
 
         sealed class HeroRow
         {
-            public Label Name, Detail;
-            public Button Up, Down;
+            public Label Name, Detail, Gold, Next;
+            public Button Up, Down, Craft;
+            public HeroPortrait Portrait;
+            public VisualElement Path;
+            public readonly List<PathStep> Steps = new List<PathStep>();
+            public int NextItem = -1, Hero = -1;
         }
 
         MatchRunner runner;
         PlacementController placement;
-        VisualElement panel, queueRows, heroRows;
-        Label status, shelf, queueEmpty;
-        Button auto;
+        VisualElement panel, queueRows, heroRows, heroView, itemView;
+        Label status, shelf, queueEmpty, autoNext;
+        Button auto, byHeroTab, byItemTab;
+        bool byItem;
+        int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
         readonly List<HeroRow> heroes = new List<HeroRow>();
         readonly List<Label> queueLabels = new List<Label>();
@@ -84,47 +98,61 @@ namespace AgeOfVillages.View
             rule.AddToClassList("info-card__rule");
             panel.Add(rule);
 
+            // Hero-first round: the toggle with what it makes next, the queue and shelf, then the two views.
+            auto = new Button(ToggleAuto) { name = "shop-auto", focusable = false };
+            auto.ClearClassList();
+            auto.AddToClassList("trade-button");
+            auto.AddToClassList("shop-auto");
+            var autoText = new Label { pickingMode = PickingMode.Ignore };
+            autoText.AddToClassList("trade-button__text");
+            auto.Add(autoText);
+            panel.Add(auto);
+            autoNext = HudArt.Text("", "shop-auto__next", panel, "shop-auto-next");
+
+            var work = HudArt.Box("shop-work", panel);
+            var q = HudArt.Box("shop-work__cell", work);
+            q.Add(Caption("CRAFTING"));
+            queueRows = new VisualElement { name = "shop-queue" };
+            q.Add(queueRows);
+            queueEmpty = new Label("Nothing queued") { pickingMode = PickingMode.Ignore };
+            queueEmpty.AddToClassList("workers-hint");
+            queueRows.Add(queueEmpty);
+            var sh = HudArt.Box("shop-work__cell", work);
+            sh.Add(Caption("SHELF"));
+            shelf = new Label { name = "shop-shelf", pickingMode = PickingMode.Ignore };
+            shelf.AddToClassList("info-card__detail");
+            shelf.AddToClassList("shop-shelf");
+            sh.Add(shelf);
+
+            var tabs = HudArt.Box("shop-tabs", panel);
+            byHeroTab = SmallButton("shop-view-hero", "By hero", () => SetView(false));
+            byItemTab = SmallButton("shop-view-item", "By item", () => SetView(true));
+            tabs.Add(byHeroTab); tabs.Add(byItemTab);
+
             var columns = new ScrollView(ScrollViewMode.Vertical);
             columns.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             columns.AddToClassList("shop-panel__columns");
             panel.Add(columns);
 
-            var left = new VisualElement();
-            left.AddToClassList("shop-panel__recipes");
-            columns.Add(left);
-            left.Add(Caption("RECIPES"));
-            var d = runner.Match.Defs;
-            int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
-            for (int i = 0; i < count; i++) AddRecipe(left, i);
-
-            var right = new VisualElement();
-            right.AddToClassList("shop-panel__side");
-            columns.Insert(0, right);
-            auto = new Button(ToggleAuto) { name = "shop-auto", focusable = false };
-            auto.ClearClassList();
-            auto.AddToClassList("trade-button");
-            var autoText = new Label { pickingMode = PickingMode.Ignore };
-            autoText.AddToClassList("trade-button__text");
-            auto.Add(autoText);
-            right.Add(auto);
-
-            right.Add(Caption("CRAFTING"));
-            queueRows = new VisualElement { name = "shop-queue" };
-            right.Add(queueRows);
-            queueEmpty = new Label("Nothing queued") { pickingMode = PickingMode.Ignore };
-            queueEmpty.AddToClassList("workers-hint");
-            queueRows.Add(queueEmpty);
-
-            right.Add(Caption("SHELF"));
-            shelf = new Label { name = "shop-shelf", pickingMode = PickingMode.Ignore };
-            shelf.AddToClassList("info-card__detail");
-            right.Add(shelf);
-
-            right.Add(Caption("SERVING ORDER (first served first)"));
-            heroRows = new VisualElement();
-            right.Add(heroRows);
+            // BY HERO: one row per hero in serving order, its build as a path of item icons.
+            heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
+            heroRows = heroView;
             int team = runner.Match.State.TeamSize;
             for (int k = 0; k < team; k++) AddHeroRow(k);
+
+            // BY ITEM: the recipes as a small tree, basics left, what they build into right.
+            var d = runner.Match.Defs;
+            itemView = HudArt.Box("shop-by-item hidden", columns, "shop-by-item");
+            var tiers = HudArt.Box("shop-tree", itemView);
+            var cols = new VisualElement[3];
+            for (int t = 0; t < 3; t++)
+            {
+                cols[t] = HudArt.Box("shop-tree__col", tiers);
+                cols[t].Add(Caption(t == 0 ? "BASIC" : t == 1 ? "MID" : "BIG"));
+            }
+            int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
+            for (int i = 0; i < count; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
+            SetView(byItem);
 
             (root.Q("shop-slot") ?? hud).Add(panel);
         }
@@ -167,44 +195,157 @@ namespace AgeOfVillages.View
         {
             var r = new Recipe { Item = item };
             var it = runner.Match.Defs.shop.items[item];
+            r.Cell = HudArt.Box("shop-item", into, "shop-item-" + it.id);
+            r.Cell.pickingMode = PickingMode.Position;
             r.Button = new Button(() => Craft(r.Item)) { name = "shop-craft-" + it.id, focusable = false };
             r.Button.ClearClassList();
-            r.Button.AddToClassList("trade-button");
-            r.Button.AddToClassList("buy-button");
+            r.Button.AddToClassList("shop-item__button");
+            r.Button.Add(HudArt.Icon(HudArt.Item(it), "shop-item__icon"));
+            r.Cell.Add(r.Button);
+            var words = HudArt.Box("shop-item__words", r.Cell);
+            r.Name = HudArt.Text(it.name, "shop-item__name", words);
+            r.Cost = HudArt.Text("", "shop-item__cost", words);
+            r.Wants = HudArt.Box("shop-item__wants", r.Cell);
+            // The full lines stay on the button, hidden: the hover card and the tests read them.
             r.Text = new Label { pickingMode = PickingMode.Ignore };
             r.Text.AddToClassList("trade-button__text");
+            r.Text.AddToClassList("action-button__hidden");
             r.Effect = new Label { pickingMode = PickingMode.Ignore };
             r.Effect.AddToClassList("buy-effect");
+            r.Effect.AddToClassList("action-button__hidden");
             r.Reason = new Label { pickingMode = PickingMode.Ignore };
             r.Reason.AddToClassList("trade-button__short");
             r.Reason.AddToClassList("buy-reason");
+            r.Reason.AddToClassList("action-button__hidden");
             r.Button.Add(r.Text); r.Button.Add(r.Effect); r.Button.Add(r.Reason);
-            into.Add(r.Button);
+            int id = item;
+            Hover(r.Cell, id);
             recipes.Add(r);
         }
+
+        // Hovering an item anywhere lights it, its parts and what it builds into, and the heroes who want it.
+        void Hover(VisualElement target, int item)
+        {
+            HoverCard.Attach(target, () =>
+            {
+                var m = runner.Match;
+                return m != null ? GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, item) : null;
+            });
+            target.RegisterCallback<PointerEnterEvent>(_ => { hoverItem = item; Light(); });
+            target.RegisterCallback<PointerLeaveEvent>(_ => { if (hoverItem == item) { hoverItem = -1; Light(); } });
+        }
+
+        void Light()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var d = m.Defs;
+            bool any = hoverItem >= 0;
+            foreach (var r in recipes)
+            {
+                bool rel = any && (r.Item == hoverItem || HeroNeeds.PartOf(d, r.Item, hoverItem, 3) || HeroNeeds.PartOf(d, hoverItem, r.Item, 3));
+                r.Cell.EnableInClassList("lit", rel);
+                r.Cell.EnableInClassList("dim", any && !rel);
+            }
+            foreach (var row in heroes)
+            {
+                bool wants = false;
+                foreach (var st in row.Steps)
+                {
+                    bool rel = any && st.Item >= 0 && (st.Item == hoverItem || HeroNeeds.PartOf(d, st.Item, hoverItem, 3) || HeroNeeds.PartOf(d, hoverItem, st.Item, 3));
+                    st.Box.EnableInClassList("lit", rel);
+                    if (st.Item == hoverItem) wants = true;
+                }
+                row.Path.parent.parent.EnableInClassList("lit", wants);
+            }
+        }
+
+        void SetView(bool items)
+        {
+            byItem = items;
+            heroView.EnableInClassList("hidden", items);
+            itemView.EnableInClassList("hidden", !items);
+            byHeroTab.EnableInClassList("current", !items);
+            byItemTab.EnableInClassList("current", items);
+            shownTick = int.MinValue;
+        }
+
+        /// <summary>Switches between the by-hero view (false) and the by-item tree (true), for tests and the tabs.</summary>
+        public void ShowItems(bool items) { if (heroView != null) SetView(items); }
 
         void AddHeroRow(int position)
         {
             var row = new HeroRow();
             var box = new VisualElement { name = "shop-hero-" + position };
             box.AddToClassList("shop-panel__hero");
+            row.Portrait = new HeroPortrait(true, "portrait--small");
+            row.Portrait.Root.AddToClassList("shop-hero__portrait");
+            box.Add(row.Portrait.Root);
+            var body = HudArt.Box("shop-hero__body", box);
             var line = new VisualElement();
             line.AddToClassList("shop-panel__hero-line");
             row.Name = new Label { pickingMode = PickingMode.Ignore };
             row.Name.AddToClassList("info-row__value");
+            row.Name.AddToClassList("shop-hero__name");
             line.Add(row.Name);
+            row.Gold = HudArt.Text("", "shop-hero__gold", line);
             var buttons = new VisualElement();
             buttons.AddToClassList("shop-panel__hero-buttons");
             row.Up = SmallButton("shop-up-" + position, "▲", () => Move(position, true));
             row.Down = SmallButton("shop-down-" + position, "▼", () => Move(position, false));
             buttons.Add(row.Up); buttons.Add(row.Down);
             line.Add(buttons);
-            box.Add(line);
+            body.Add(line);
+            row.Path = HudArt.Box("shop-path", body, "shop-path-" + position);
+            var nextLine = HudArt.Box("shop-hero__next-line", body);
+            row.Next = HudArt.Text("", "shop-hero__next", nextLine, "shop-next-" + position);
+            row.Craft = SmallButton("shop-hero-craft-" + position, "Craft", () => CraftFor(row));
+            row.Craft.AddToClassList("shop-hero__craft");
+            nextLine.Add(row.Craft);
             row.Detail = new Label { pickingMode = PickingMode.Ignore };
             row.Detail.AddToClassList("info-card__detail");
-            box.Add(row.Detail);
+            row.Detail.AddToClassList("action-button__hidden");
+            body.Add(row.Detail);
             heroRows.Add(box);
             heroes.Add(row);
+        }
+
+        void CraftFor(HeroRow row)
+        {
+            if (Blocked || row.NextItem < 0) return;
+            var m = runner.Match;
+            int step = HeroNeeds.CraftStep(m.State, m.Defs, runner.HumanPlayer, row.NextItem);
+            if (step < 0) return;
+            var r = ShopSystem.CheckCraft(m.State, m.Defs, runner.HumanPlayer, step);
+            if (r == ShopResult.CannotAfford)
+            {
+                var it = m.Defs.shop.items[step];
+                ResourceWarning.Report("the " + it.name, it.costWood, 0, it.costGold);
+                return;
+            }
+            Craft(step);
+        }
+
+        /// <summary>A hero's build as the path shows it: its comp's items, then its role's list, each once.</summary>
+        public static List<int> BuildPath(MatchState s, GameDefs d, HeroState h)
+        {
+            var path = new List<int>();
+            if (h == null || d.shop == null || d.heroes == null || h.Def < 0 || h.Def >= d.heroes.Count) return path;
+            var comp = TeamComps.CompOf(s, d, h.Owner);
+            if (comp != null && comp.items != null) foreach (var id in comp.items) Push(d, path, id);
+            string role = d.heroes[h.Def].role;
+            if (d.shop.wishLists != null)
+                foreach (var wl in d.shop.wishLists)
+                    if (wl.role == role && wl.items != null) foreach (var id in wl.items) Push(d, path, id);
+            // Items owned that the lists do not name still show, first.
+            for (int i = h.Items.Count - 1; i >= 0; i--) if (!path.Contains(h.Items[i])) path.Insert(0, h.Items[i]);
+            return path;
+        }
+
+        static void Push(GameDefs d, List<int> path, string id)
+        {
+            int k = ShopSystem.ItemIndex(d, id);
+            if (k >= 0 && !path.Contains(k)) path.Add(k);
         }
 
         bool Blocked { get { return runner == null || runner.Match == null || placement == null || placement.InputBlocked; } }
@@ -278,7 +419,26 @@ namespace AgeOfVillages.View
                 r.Reason.EnableInClassList("hidden", why.Length == 0);
                 bool on = result == ShopResult.Ok && !blocked;
                 if (r.Button.enabledSelf != on) r.Button.SetEnabled(on);
+                r.Cost.text = why.Length > 0 && result != ShopResult.CannotAfford ? why : Cost(it).Replace(" wood", "w").Replace(" gold", "g");
+                r.Cell.EnableInClassList("shop-item--blocked", why.Length > 0);
+                r.Cell.EnableInClassList("shop-item--shelf", sp.Shelf.Contains(r.Item));
+                // Portrait badges for the heroes who want it next.
+                int mask = 0;
+                var wants = HeroNeeds.WantItem(s, d, player, r.Item);
+                foreach (var h in wants) mask |= 1 << h.Slot;
+                if (mask != r.WantMask)
+                {
+                    r.WantMask = mask;
+                    r.Wants.Clear();
+                    foreach (var h in wants)
+                    {
+                        var pt = new HeroPortrait(true, "portrait--badge");
+                        pt.Show(d, h, true);
+                        r.Wants.Add(pt.Root);
+                    }
+                }
             }
+            NextLine(s, d, player, sp);
 
             // Queue: one line per entry, the head with its progress bar.
             queueEmpty.EnableInClassList("hidden", sp.Queue.Count > 0);
@@ -321,25 +481,108 @@ namespace AgeOfVillages.View
                 var row = heroes[k];
                 var h = Teams.At(s, player, sp.Serving[k]);
                 string name = d.heroes != null && h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "Hero";
-                row.Name.text = (k + 1) + ". " + name + " — " + h.Purse / 1000 + " gold";
+                row.Name.text = (k + 1) + ". " + name;
+                row.Portrait.Show(d, h, HeroSystem.HeroUnit(s, h) != null);
                 int next = ShopSystem.NextWanted(s, d, h, false);
+                row.NextItem = next;
+                var path = BuildPath(s, d, h);
+                ShowPath(row, s, d, h, path, next);
+                string gold = h.Purse / 1000 + " gold";
+                if (next >= 0)
+                {
+                    var it = d.shop.items[next];
+                    bool afford = h.Purse >= it.price * 1000;
+                    row.Gold.text = gold + (afford ? "  ✔" : "");
+                    row.Gold.EnableInClassList("shop-hero__gold--ok", afford);
+                    var need = new HeroNeed { Kind = NeedKind.Item, Subject = next };
+                    string why = sp.Shelf.Contains(next) ? "" : HeroNeeds.Blocked(s, d, player, need);
+                    bool queued = sp.Queue.Contains(HeroNeeds.CraftStep(s, d, player, next));
+                    row.Next.text = sp.Shelf.Contains(next)
+                        ? it.name + " on the shelf" + (afford ? ", buying" : ", saving up (" + it.price + ")")
+                        : queued ? it.name + ": crafting" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + it.price + " gold";
+                    bool craftable = !sp.Shelf.Contains(next) && !queued && why.Length == 0;
+                    row.Craft.EnableInClassList("hidden", !craftable);
+                    row.Next.EnableInClassList("shop-hero__next--blocked", why.Length > 0);
+                }
+                else
+                {
+                    row.Gold.text = gold;
+                    row.Next.text = h.Items.Count >= d.shop.heroSlots ? "All " + d.shop.heroSlots + " slots full" : "Wants nothing more";
+                    row.Craft.EnableInClassList("hidden", true);
+                }
                 var detail = new StringBuilder("Owns: ");
                 if (h.Items.Count == 0) detail.Append("nothing");
                 for (int i = 0; i < h.Items.Count; i++) detail.Append(i > 0 ? ", " : "").Append(d.shop.items[h.Items[i]].name);
-                if (h.Items.Count > 0) detail.Append(" (").Append(HeroEffect(d, h)).Append(")");
-                detail.Append("\nWants: ");
-                if (next < 0) detail.Append(h.Items.Count >= d.shop.heroSlots ? "nothing, all " + d.shop.heroSlots + " slots full" : "nothing more");
-                else
-                {
-                    var it = d.shop.items[next];
-                    detail.Append(it.name).Append(" (").Append(it.price).Append(" gold)");
-                    if (sp.Shelf.Contains(next)) detail.Append(h.Purse >= it.price * 1000 ? ", on the shelf" : ", on the shelf, saving up");
-                }
                 row.Detail.text = detail.ToString();
                 bool upOn = !blocked && k > 0, downOn = !blocked && k < sp.Serving.Length - 1;
                 if (row.Up.enabledSelf != upOn) row.Up.SetEnabled(upOn);
                 if (row.Down.enabledSelf != downOn) row.Down.SetEnabled(downOn);
             }
+        }
+
+        const int PathMax = 7;
+
+        void ShowPath(HeroRow row, MatchState s, GameDefs d, HeroState h, List<int> path, int next)
+        {
+            while (row.Steps.Count < PathMax)
+            {
+                var st = new PathStep();
+                st.Box = HudArt.Box("shop-step", row.Path);
+                st.Link = HudArt.Box("shop-step__link", st.Box);
+                st.Icon = HudArt.Box("shop-step__icon", st.Box);
+                st.Box.pickingMode = PickingMode.Position;
+                var step = st;
+                HoverCard.Attach(st.Box, () =>
+                {
+                    var m = runner.Match;
+                    return m != null && step.Item >= 0 ? GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, step.Item) : null;
+                });
+                st.Box.RegisterCallback<PointerEnterEvent>(_ => { hoverItem = step.Item; Light(); });
+                st.Box.RegisterCallback<PointerLeaveEvent>(_ => { if (hoverItem == step.Item) { hoverItem = -1; Light(); } });
+                row.Steps.Add(st);
+            }
+            for (int i = 0; i < row.Steps.Count; i++)
+            {
+                var st = row.Steps[i];
+                int item = i < path.Count ? path[i] : -1;
+                st.Box.EnableInClassList("hidden", item < 0);
+                if (item < 0) { st.Item = -1; continue; }
+                if (item != st.Item)
+                {
+                    st.Item = item;
+                    st.Icon.Clear();
+                    st.Icon.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "shop-step__image"));
+                }
+                bool owned = h.Items.Contains(item);
+                st.Box.EnableInClassList("owned", owned);
+                st.Box.EnableInClassList("next", item == next);
+                st.Box.EnableInClassList("later", !owned && item != next);
+                // The link before an icon shows when the item is built from the one before it.
+                bool joins = i > 0 && HeroNeeds.PartOf(d, path[i - 1], item, 3);
+                st.Link.EnableInClassList("hidden", i == 0);
+                st.Link.EnableInClassList("joins", joins);
+            }
+        }
+
+        // The toggle's line: what the shop makes next on its own and for whom.
+        void NextLine(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            string text = "";
+            if (!sp.Auto) text = "Off: the shop crafts only what you queue";
+            else
+            {
+                for (int k = 0; k < sp.Serving.Length && text.Length == 0; k++)
+                {
+                    var h = Teams.At(s, player, sp.Serving[k]);
+                    int buy = ShopSystem.NextBuy(s, d, h);
+                    if (buy < 0 || sp.Shelf.Contains(buy)) continue;
+                    int step = HeroNeeds.CraftStep(s, d, player, buy);
+                    if (step < 0) continue;
+                    text = "Next: " + d.shop.items[step].name + " for " + d.heroes[h.Def].name;
+                }
+                if (text.Length == 0) text = "Nothing to make: every hero has what the town can craft";
+            }
+            if (autoNext.text != text) autoNext.text = text;
         }
 
         static string Cost(ShopItemDef it)
