@@ -1588,7 +1588,7 @@
           { "kind": "Tokens", "id": "rider", "count": 3, "text": "3 Riders on the board" },
           { "kind": "Research", "id": "freshhorses", "text": "Fresh horses" },
           { "kind": "Building", "ids": ["market"], "count": 1, "text": "A Market" },
-          { "kind": "Building", "ids": ["stable"], "count": 1, "level": 2, "text": "A level 2 Stable" }
+          { "kind": "Building", "ids": ["stable"], "count": 1, "level": 1, "text": "A Stable" }
         ],
         "bonuses": [
           { "kind": "CampReward", "percent": 75, "text": "camp xp and gold +75%" },
@@ -1615,7 +1615,7 @@
           { "hero": "preacher", "lane": 2, "roams": false }
         ],
         "best": "jungle", "worst": "defensive",
-        "fit": [ { "focus": "jungle", "percent": 150 }, { "focus": "siege", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "defensive", "percent": 25 } ],
+        "fit": [ { "focus": "jungle", "percent": 250 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
         "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
         "items": ["spurs", "trailknife", "saddle"]
       },
@@ -1631,7 +1631,7 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "siege", "worst": "jungle",
-        "fit": [ { "focus": "siege", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "sustain", "percent": 100 }, { "focus": "jungle", "percent": 25 } ],
+        "fit": [ { "focus": "siege", "percent": 200 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
         "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 50, "text": "Gunslingers +50% more to structures" } ],
         "items": ["blastingcaps", "dynamite"]
       },
@@ -1647,7 +1647,7 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "sustain", "worst": "siege",
-        "fit": [ { "focus": "sustain", "percent": 150 }, { "focus": "defensive", "percent": 100 }, { "focus": "jungle", "percent": 100 }, { "focus": "siege", "percent": 25 } ],
+        "fit": [ { "focus": "sustain", "percent": 250 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
         "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
         "items": ["horseshoe", "dustercoat", "buffalocoat"]
       }
