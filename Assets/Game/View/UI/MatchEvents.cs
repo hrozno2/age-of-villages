@@ -17,6 +17,10 @@ namespace AgeOfVillages.View
         public int HeroDef;
         public string Text, Sub;
         public Vector3 At;
+        /// <summary>wiring: a request to the viewer's own town, and what it names (-1 for none): the shop item, the
+        /// building, the unit for the board; Tier asks name the item that needs the next hall tier.</summary>
+        public bool Ask, AskTier;
+        public int AskItem, AskBuilding, AskUnit;
     }
 
     /// <summary>A lane tower as the HUD remembers it: where it stood and whether it still does.</summary>

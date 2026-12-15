@@ -161,7 +161,13 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 if (h.Mode != mode[i])
                 {
-                    if (h.Mode == HeroMode.Dead) Emit(HeroLine(t, "hero_died", h, d));
+                    if (h.Mode == HeroMode.Dead)
+                    {
+                        // wiring: the hero index credited with the kill (-1: none, e.g. the train).
+                        var credit = TeamSystem.Of(s, h);
+                        int killer = credit != null ? credit.LastKiller : -1;
+                        Emit(HeroLine(t, "hero_died", h, d).N("killer", killer));
+                    }
                     else if (mode[i] == HeroMode.Dead) Emit(HeroLine(t, "hero_respawned", h, d));
                     if (h.Mode == HeroMode.Recall) Emit(HeroLine(t, "hero_recalled", h, d));
                     mode[i] = h.Mode;
@@ -217,6 +223,8 @@ namespace AgeOfVillages.Sim
                         Emit(new Line(e.Tick, "craft_queued").N("p", e.Player).S("item", item).N("auto", e.Auto ? 1 : 0)); break;
                     case ShopEventKind.Finished:
                         Emit(new Line(e.Tick, "craft_finished").N("p", e.Player).S("item", item)); break;
+                    case ShopEventKind.Scrapped:
+                        Emit(new Line(e.Tick, "craft_scrapped").N("p", e.Player).S("item", item)); break;
                     case ShopEventKind.Bought:
                         Emit(HeroLine(e.Tick, "item_bought", Teams.At(s, e.Player, e.Hero), d).S("item", item).N("price", e.Gold)); break;
                     default:

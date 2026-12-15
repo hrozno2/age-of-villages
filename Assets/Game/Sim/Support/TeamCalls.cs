@@ -146,7 +146,10 @@ namespace AgeOfVillages.Sim
                     var front = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, h.Lane);
                     if (front == null) return false;
                     to = MovementSystem.NearestPoint(d, front, hero.Pos);
+                    // QA 2 I1: a hero already backing off walks all the way in to the hold range; one holding there backs
+                    // off again only once it has drifted backOffBufferRange beyond it (no flip-flop at the edge).
                     long hold = SupportSystem.Rules(d).backOffHoldRange;
+                    if (h.Mode != HeroMode.Retreat) hold += SupportSystem.Rules(d).backOffBufferRange;
                     mode = Geo.DistSq(to, hero.Pos) > hold * hold ? HeroMode.Retreat : HeroMode.Group;
                     return true;
                 }
@@ -159,6 +162,13 @@ namespace AgeOfVillages.Sim
                     return true;
                 }
             }
+        }
+
+        /// <summary>QA 2 I1: whether the hero is answering its side's Back off call now.</summary>
+        public static bool BackingOff(MatchState s, HeroState h)
+        {
+            var g = SupportSystem.Of(s, h);
+            return g != null && g.Answering && Running(s, h.Owner, out var kind) && kind == TeamCallKind.BackOff;
         }
 
         /// <summary>The standing Thunderbird camp's index, or -1.</summary>

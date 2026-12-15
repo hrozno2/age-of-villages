@@ -37,6 +37,9 @@ namespace AgeOfVillages.View
         Camera cam;
 
         int[] lastLevel = new int[0], lastCooldown = new int[0], lastUnit = new int[0], lastHp = new int[0];
+        // wiring: per hero, the number slot it last wrote (+1; 0 none), so hits close together add up in one number.
+        int[] lastNumber = new int[0];
+        const float MergeSeconds = 0.45f;
         int bossId = -1;
         Vector3 bossAt;
         readonly Number[] numbers = new Number[NumberCapacity];
@@ -82,6 +85,7 @@ namespace AgeOfVillages.View
         void Restart()
         {
             lastLevel = new int[0];
+            lastNumber = new int[0];
             usedNumbers = 0;
             nextNumber = 0;
             bossId = -1;
@@ -97,7 +101,7 @@ namespace AgeOfVillages.View
             if (lastLevel.Length != s.Heroes.Length)
             {
                 int n = s.Heroes.Length;
-                lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n];
+                lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n]; lastNumber = new int[n];
                 for (int i = 0; i < n; i++)
                 {
                     var h0 = s.Heroes[i];
@@ -141,8 +145,8 @@ namespace AgeOfVillages.View
                 if (hu != null)
                 {
                     int delta = hu.Hp - lastHp[i];
-                    if (delta <= -1) AddNumber(at + Vector3.up * 2.1f, -delta, Hurt);
-                    else if (delta >= 6) AddNumber(at + Vector3.up * 2.1f, delta, Healed);
+                    if (delta <= -1) AddNumber(i, at + Vector3.up * 2.1f, -delta, Hurt);
+                    else if (delta >= 6) AddNumber(i, at + Vector3.up * 2.1f, delta, Healed);
                     lastHp[i] = hu.Hp;
                 }
 
@@ -286,8 +290,20 @@ namespace AgeOfVillages.View
             return n;
         }
 
-        void AddNumber(Vector3 at, int value, Color color)
+        void AddNumber(int hero, Vector3 at, int value, Color color)
         {
+            Color32 c32 = color;
+            int last = hero >= 0 && hero < lastNumber.Length ? lastNumber[hero] - 1 : -1;
+            if (last >= 0)
+            {
+                ref var old = ref numbers[last];
+                if (old.Color.r == c32.r && old.Color.g == c32.g && Time.time - old.Born < MergeSeconds)
+                {
+                    old.Value += value;
+                    return;
+                }
+            }
+            if (hero >= 0 && hero < lastNumber.Length) lastNumber[hero] = nextNumber + 1;
             ref var n = ref numbers[nextNumber];
             n.At = at + new Vector3(Random.Range(-0.25f, 0.25f), 0f, Random.Range(-0.25f, 0.25f));
             n.Value = value;

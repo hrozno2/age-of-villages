@@ -95,6 +95,18 @@ namespace AgeOfVillages.View
             for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
         }
 
+        /// <summary>wiring: opens the tab with this building's button and flashes the button; false when it has none.</summary>
+        public bool Reveal(int defIndex)
+        {
+            int i = buttonDefs.IndexOf(defIndex);
+            if (i < 0) return false;
+            SelectTab(buttonTab[i]);
+            buttons[i].AddToClassList("build-button--asked");
+            var b = buttons[i];
+            b.schedule.Execute(() => b.RemoveFromClassList("build-button--asked")).StartingIn(3000);
+            return true;
+        }
+
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
         {
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };

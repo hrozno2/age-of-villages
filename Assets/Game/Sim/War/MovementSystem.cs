@@ -345,11 +345,17 @@ namespace AgeOfVillages.Sim
                 case HeroMode.Defend:
                     return HoldBehindWall(s, d, u, def);
                 case HeroMode.Retreat:
+                    // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
+                    // structure), not all the way home; any other retreat takes the field home.
+                    if (t == null || !t.HasWalk) return false;
+                    return WalkStraight(s, d, u, def, t.WalkTo, ref chase, ref defending);
                 case HeroMode.Fight:
                     return false;
             }
             if (t == null || !t.HasWalk) return false;
-            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            // QA 2 I1: holding at the front structure on Back off, the hero fights from there and does not chase out.
+            bool holding = h.Mode == HeroMode.Group && TeamCalls.BackingOff(s, h);
+            if (!holding && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
@@ -364,6 +370,19 @@ namespace AgeOfVillages.Sim
                 return false;
             }
             Chase(s, u, to, def.speed, gap);
+            return true;
+        }
+
+        // Straight toward the point while the way ahead is clear (true: moved); else false for one step of the field.
+        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i to, ref bool chase, ref bool defending)
+        {
+            long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
+            long dist = CeilSqrt(dx * dx + dy * dy);
+            if (dist == 0) return true;
+            long ahead = d.team != null ? d.team.walkLookAhead : 0;
+            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
+            if (!ClearApproach(s, u.Pos, look, 0, 0)) { chase = false; defending = false; return false; }
+            Chase(s, u, to, def.speed, 0);
             return true;
         }
 

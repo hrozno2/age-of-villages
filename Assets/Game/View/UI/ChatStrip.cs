@@ -87,6 +87,9 @@ namespace AgeOfVillages.View
                     Kind = MatchEventKind.Chat, Side = e.Player, HeroDef = h != null ? h.Def : -1,
                     Text = ScriptedChatVoice.HeroName(m.Defs, h) + ": " + ScriptedChatVoice.Instance.Text(s, m.Defs, e),
                     Sub = Request(e.Event) ? "ask" : "",
+                    Ask = e.Player == runner.HumanPlayer && Request(e.Event) && e.Event != ChatEvent.LaneCall,
+                    AskTier = e.Event == ChatEvent.AskTier,
+                    AskItem = e.Item, AskBuilding = e.Building, AskUnit = e.Unit,
                 });
             }
         }

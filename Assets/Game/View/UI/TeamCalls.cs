@@ -12,7 +12,8 @@ namespace AgeOfVillages.View
     /// Support round: where the match has team calls, the first three are also the sim's TeamCall commands (Push here
     /// is Group up on the lane nearest the ping, Fall back is Back off, Take the boss is Take the Thunderbird). Those
     /// are greyed, with the reason in the tooltip, while there is no staffed Telegraph Office, the call is cooling down
-    /// or the Thunderbird is not up; the one running is marked. Guard here has no sim call and only pings.
+    /// or the Thunderbird is not up; the one running is marked. Guard here (wiring) puts the two living heroes nearest
+    /// the ping on the Guard focus (they hold the town, as a bot's guards do); Push here sends guards back to the lane.
     /// </summary>
     public sealed class TeamCalls : IHudPart
     {
@@ -85,6 +86,7 @@ namespace AgeOfVillages.View
                 case CallResult.NoTelegraph: return tip + "\nNeeds a staffed Telegraph Office";
                 case CallResult.Cooldown: return tip + "\nCooling down";
                 case CallResult.NoBoss: return tip + "\nThe Thunderbird is not up";
+                case CallResult.NotHere: return call == GuardCall ? tip + "\nThe two heroes nearest the spot guard the town" : tip;
                 default: return tip;
             }
         }
@@ -122,11 +124,50 @@ namespace AgeOfVillages.View
                 if (result == CallResult.Ok)
                     runner.Enqueue(new TeamCall { Player = runner.HumanPlayer, Call = (TeamCallKind)SimCall[call], Lane = lane });
             }
+            if (m != null && call == GuardCall) Guard(m, world);
+            else if (m != null && call == 0) Unguard(m);
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
             if (hud != null && hud.Minimap != null) hud.Minimap.PingCall(world, Glyphs[call]);
             var ev = MatchEvents.Current;
             if (ev != null && runner != null)
                 ev.Post(new MatchEvent { Kind = MatchEventKind.Call, Side = runner.HumanPlayer, HeroDef = -1, Text = "You: " + Names[call].ToLowerInvariant(), Sub = Glyphs[call], At = world });
+        }
+
+        const int GuardCall = 3, Guards = 2;
+
+        // The Guards living heroes nearest the spot take the Guard focus (through the same command as the hero panel).
+        void Guard(Match m, Vector3 world)
+        {
+            var s = m.State;
+            var picked = new System.Collections.Generic.List<int>();
+            for (int k = 0; k < Guards; k++)
+            {
+                int best = -1;
+                float bestD = float.MaxValue;
+                for (int slot = 0; slot < s.TeamSize; slot++)
+                {
+                    if (picked.Contains(slot)) continue;
+                    var u = HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, slot));
+                    if (u == null) continue;
+                    float dd = (WorldSpace.FromMilli(u.Pos) - world).sqrMagnitude;
+                    if (dd < bestD) { bestD = dd; best = slot; }
+                }
+                if (best < 0) break;
+                picked.Add(best);
+                runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Hero = best, Focus = HeroFocus.Guard });
+            }
+        }
+
+        // Push here: heroes left on Guard go back to their lane.
+        void Unguard(Match m)
+        {
+            var s = m.State;
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = Teams.At(s, runner.HumanPlayer, slot);
+                if (h != null && h.Focus == HeroFocus.Guard)
+                    runner.Enqueue(new SetHeroFocus { Player = runner.HumanPlayer, Hero = slot, Focus = HeroFocus.Push });
+            }
         }
 
         /// <summary>The lane with a waypoint nearest the tile; 0 when the map has no lanes.</summary>

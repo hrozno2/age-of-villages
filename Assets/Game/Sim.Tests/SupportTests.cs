@@ -276,5 +276,59 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var b in session.Match.State.Buildings) if (SupportSystem.IsSupport(defs, b.Def)) built++;
             Assert.Greater(built, 0, "the bots built support buildings");
         }
+
+        // The point of the building's footprint nearest p.
+        static Vec2i Nearest(Match m, Building b, Vec2i p)
+        {
+            var def = m.Defs.buildings[b.Def];
+            int x0 = b.Origin.X * Geo.Tile, y0 = b.Origin.Y * Geo.Tile;
+            return new Vec2i(System.Math.Min(System.Math.Max(p.X, x0), x0 + def.width * Geo.Tile),
+                System.Math.Min(System.Math.Max(p.Y, y0), y0 + def.height * Geo.Tile));
+        }
+
+        static Vec2i Toward(Vec2i from, Vec2i to, long milli)
+        {
+            long dx = to.X - from.X, dy = to.Y - from.Y;
+            long len = (long)System.Math.Sqrt((double)(dx * dx + dy * dy));
+            return new Vec2i(from.X + (int)(dx * milli / len), from.Y + (int)(dy * milli / len));
+        }
+
+        // I1: a hero backing off with an enemy just outside the hold range flipped Group/Retreat every tick and froze.
+        [Test]
+        public void BackingOffAHeroHoldsAtItsTowerWithoutFlipping()
+        {
+            var defs = TestWorld.LoadDefs();
+            defs.rules.waveIntervalTicks = 1000000;
+            foreach (var ud in defs.units) ud.speed = 0;
+            var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5, 1, TeamComps.Classic, TeamComps.Classic);
+            var s = m.State;
+            Support(m, 0, SupportSystem.Telegraph);
+            var h = Teams.At(s, 0, 4);
+            var hu = HeroSystem.HeroUnit(s, h);
+            var front = Lanes.NextEnemyStructure(s, m.Defs, 1, h.Lane);
+            var enemyHall = Defence.HallCentre(s, m.Defs, 1);
+            var post = Nearest(m, front, enemyHall);
+            long hold = m.Defs.support.backOffHoldRange;
+            hu.Pos = Toward(post, enemyHall, hold * 3);
+            var creep = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(0, 0));
+            creep.Pos = Toward(post, enemyHall, hold + 2500); // stands just outside the hold range
+            creep.Hp = creep.MaxHp = 100000;
+            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.BackOff });
+            m.Tick();
+            Assert.IsTrue(SupportSystem.Of(s, h).Answering, "the Outlaw answers");
+            int flips = 0;
+            var last = h.Mode;
+            int ticks = m.Defs.support.callTicks[(int)TeamCallKind.BackOff] - 5;
+            for (int i = 0; i < ticks; i++)
+            {
+                m.Tick();
+                if (h.Mode != last && (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Group) && (last == HeroMode.Retreat || last == HeroMode.Group)) flips++;
+                last = h.Mode;
+            }
+            TestContext.Out.WriteLine("Group/Retreat flips during Back off: " + flips);
+            Assert.LessOrEqual(flips, 2, "it walks back once and holds");
+            long buffer = 2000;
+            Assert.LessOrEqual(Geo.DistSq(Nearest(m, front, hu.Pos), hu.Pos), (hold + buffer) * (hold + buffer), "it holds at its tower");
+        }
     }
 }

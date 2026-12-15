@@ -34,6 +34,27 @@
       "fights": "Rides between the lanes and jumps the back line; Ambush hits a lone target very hard.",
       "town": "Horses make the Outlaw: a Stable unlocks spurs and saddles. Smithy weapons come next.",
       "enemy": "Their Outlaw picks off stragglers: keep your fragile heroes next to a friend."
+    },
+    {
+      "id": "wrangler",
+      "role": "Diver - lasso",
+      "fights": "Rides straight at the enemy's back line and ropes a hero with the Lasso, holding it still for the posse.",
+      "town": "A Stable first: spurs and saddles get the Wrangler there before the target runs. A Smithy coat keeps it alive on the way out.",
+      "enemy": "Their Wrangler ropes whoever stands alone: keep your soft heroes inside a tower's reach."
+    },
+    {
+      "id": "sapper",
+      "role": "Siege - powder keg",
+      "fights": "Walks up to a tower and leaves a Powder keg under it; slow in a brawl, terrible for buildings.",
+      "town": "Powder needs no workshop, so Blasting Caps can go on the shelf at once; Gunslingers on its lane hit structures beside it.",
+      "enemy": "Their Sapper is after your towers, not your heroes: meet it before the keg goes down."
+    },
+    {
+      "id": "sawbones",
+      "role": "Healer - field surgery",
+      "fights": "Stays behind the line and patches up every badly hurt friend near it with Field surgery.",
+      "town": "A Doc's Office and a Chapel back the Sawbones at home; the horseshoe and the spyglass come first on its list.",
+      "enemy": "Their Sawbones mends whoever drops low: burst one hero down at once instead of spreading damage."
     }
   ],
   "fallback": {
@@ -47,20 +68,36 @@
     {
       "layout": "Badlands",
       "title": "Badlands",
-      "line": "Three trails across the badlands between two towns, five heroes a side.",
-      "special": ["3 lanes", "5 heroes a side", "Jungle camps", "Thunderbird", "Train on the arroyo"]
+      "line": "Three trails across the badlands between two towns, five heroes a side, and a railway down the arroyo.",
+      "special": [
+        "3 lanes",
+        "5 heroes a side",
+        "Team comps",
+        "Jungle camps",
+        "Thunderbird",
+        "Train on the arroyo",
+        "Town walls"
+      ]
     },
     {
       "layout": "ThreeLanes",
       "title": "Three Lanes",
       "line": "The original open range: many ways in and capture points to fight over.",
-      "special": ["Open range", "Capture points", "1 hero a side"]
+      "special": [
+        "Open range",
+        "Capture points",
+        "1 hero a side"
+      ]
     },
     {
       "layout": "OneLane",
       "title": "One Lane",
       "line": "One road, two towns, nowhere to hide: a short duel.",
-      "special": ["1 lane", "Lane towers", "1 hero a side"]
+      "special": [
+        "1 lane",
+        "Lane towers",
+        "1 hero a side"
+      ]
     }
   ]
 }

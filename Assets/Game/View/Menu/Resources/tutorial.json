@@ -3,7 +3,7 @@
     {
       "id": "intro",
       "title": "You are the town",
-      "body": "Five heroes fight for you, and you do not steer them. You build the town that arms them, heals them and sends waves behind them.",
+      "body": "Five heroes fight for you, and you do not steer them. You build the town that arms them, heals them and sends waves behind them. Your posse is a comp: the panel at the top says which town focus it wants (Defensive, Aggressive, Healer or Jungle) - build towards it.",
       "target": "team-column",
       "done": "ack"
     },
@@ -24,14 +24,14 @@
     {
       "id": "wave",
       "title": "The next wave",
-      "body": "This clock counts down to your next wave. When it hits zero, the soldiers on your board march down the trail. Press B to set up the board, or wait for the wave to march.",
+      "body": "This clock counts down to your next wave. When it hits zero, the soldiers on your board march down the trail. Press B to set up the board, or wait for the wave to march. Watch for the train on the arroyo: when its whistle blows, anything on the tracks gets hit.",
       "target": "army-column",
       "done": "wave|command:SetBoardSlot|command:SetTarget"
     },
     {
       "id": "hero",
       "title": "Read a hero",
-      "body": "Each tile shows health, level, purse and what the hero is doing. Click one: the panel shows the next item on that hero's wish list.",
+      "body": "Each tile shows health, level, purse and what the hero is doing. Click one: the panel shows the next item on that hero's wish list. When a hero asks the town for something, its line in the feed is marked: click it to jump to what it wants.",
       "target": "roster-mount",
       "done": "click:roster-mount|hero"
     },
