@@ -11,6 +11,8 @@ namespace AgeOfVillages.Sim
     {
         public static int Kills(MatchState s, HeroState h) { var t = TeamSystem.Of(s, h); return t != null ? t.Kills : 0; }
         public static int Assists(MatchState s, HeroState h) { var t = TeamSystem.Of(s, h); return t != null ? t.Assists : 0; }
+        /// <summary>QA 2 M5: the hero's deaths so far (0 on a map without the team round).</summary>
+        public static int Deaths(MatchState s, HeroState h) { var t = TeamSystem.Of(s, h); return t != null ? t.Deaths : 0; }
 
         internal static void NoteHit(MatchState s, Unit attacker, Unit victim)
         {

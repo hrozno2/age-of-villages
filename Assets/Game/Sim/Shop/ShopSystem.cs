@@ -10,10 +10,26 @@ namespace AgeOfVillages.Sim
         /// <summary>The shops have been put down (on the match's first step).</summary>
         public bool Placed;
         /// <summary>
-        /// Everything the shop did, in order, for the match log. Append-only history written by the same deterministic
-        /// steps as the rest of the state, so it is left out of the checksum.
+        /// What the shop did lately, in order, for the match log and morale. Written by the same deterministic steps as
+        /// the rest of the state, so it is left out of the checksum (Dropped is in it). QA 2: bounded; the oldest are
+        /// dropped once it holds 2 x <see cref="Keep"/>, so event number n (counted from the match start) is
+        /// Events[n - Dropped] while n >= Dropped; readers keep counts of events, not indices.
         /// </summary>
         public List<ShopEvent> Events = new List<ShopEvent>();
+        /// <summary>Events dropped from the front of Events so far.</summary>
+        public int Dropped;
+        /// <summary>Events kept after a trim.</summary>
+        public const int Keep = 256;
+        /// <summary>Events written since the match started (Dropped + Events.Count).</summary>
+        public int Total => Dropped + Events.Count;
+
+        public void Add(ShopEvent e)
+        {
+            Events.Add(e);
+            if (Events.Count < 2 * Keep) return;
+            Events.RemoveRange(0, Events.Count - Keep);
+            Dropped += Keep;
+        }
         // Per-item counts the shop reuses each step; rewritten before use, so left out of the checksum.
         internal int[] Count, Claimed;
         // Per hero index: a copy of the hero's unit def with its item speed, and the item count it was made for.
@@ -328,7 +344,7 @@ namespace AgeOfVillages.Sim
             if (it.parts != null)
                 for (int i = 0; i < it.parts.Count; i++) Take(sp, ItemIndex(d, it.parts[i]));
             sp.Queue.Add(item);
-            s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
+            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
         }
 
         // Takes one copy of the item off the shelf, with its idle count.
@@ -396,7 +412,7 @@ namespace AgeOfVillages.Sim
             sp.ShelfIdle.Add(0);
             sp.Progress = 0;
             sp.Finished++;
-            s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Finished, Player = player, Hero = -1, Item = item });
+            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Finished, Player = player, Hero = -1, Item = item });
         }
 
         // A shelf item no hero is buying now (nor needs as a part of what it is buying) ages; one that has sat unwanted
@@ -428,7 +444,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             p.Wood += def.costWood * 10 * d.shop.scrapRefundPercent;
             p.Gold += def.costGold * 10 * d.shop.scrapRefundPercent;
-            s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it });
+            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it });
         }
 
         // The item and, below it, the parts it is made of (each copy counted).
@@ -526,7 +542,7 @@ namespace AgeOfVillages.Sim
                 int next = NextBuy(s, d, h);
                 if (next < 0 || (long)h.Purse < d.shop.items[next].price * 1000L || sp.WentWithout[slot] == next + 1) continue;
                 sp.WentWithout[slot] = next + 1;
-                s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
+                s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
             }
         }
 
@@ -544,7 +560,7 @@ namespace AgeOfVillages.Sim
             h.Items.Add(item);
             HeroSystem.ApplyLevel(d, h, u);
             if (u.MaxHp > before) u.Hp += u.MaxHp - before;
-            s.Shop.Events.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Bought, Player = player, Hero = h.Slot, Item = item, Gold = price / 1000 });
+            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Bought, Player = player, Hero = h.Slot, Item = item, Gold = price / 1000 });
         }
 
         /// <summary>
@@ -743,6 +759,7 @@ namespace AgeOfVillages.Sim
         {
             var all = s.Shop.Players;
             h.Add(s.Shop.Placed);
+            h.Add(s.Shop.Dropped);
             h.Add(all.Length);
             foreach (var p in all)
             {

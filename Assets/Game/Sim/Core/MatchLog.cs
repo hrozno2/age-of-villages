@@ -44,8 +44,8 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < countdown.Length; p++) countdown[p] = s.Players[p].WaveCountdown;
             foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
             lastUnitId = s.NextEntityId - 1;
-            shopEvents = s.Shop != null ? s.Shop.Events.Count : 0;
-            trainEvents = s.Lane.Train.Events.Count;
+            shopEvents = s.Shop != null ? s.Shop.Total : 0;
+            trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
@@ -213,9 +213,10 @@ namespace AgeOfVillages.Sim
             CompEvents(s, d, t);
             // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
             var shopLog = s.Shop != null ? s.Shop.Events : null;
-            for (; shopLog != null && shopEvents < shopLog.Count; shopEvents++)
+            if (shopLog != null && shopEvents < s.Shop.Dropped) shopEvents = s.Shop.Dropped;
+            for (; shopLog != null && shopEvents < s.Shop.Total; shopEvents++)
             {
-                var e = shopLog[shopEvents];
+                var e = shopLog[shopEvents - s.Shop.Dropped];
                 string item = d.shop != null && d.shop.items != null && e.Item >= 0 && e.Item < d.shop.items.Count ? d.shop.items[e.Item].id : "";
                 switch (e.Kind)
                 {
@@ -233,12 +234,14 @@ namespace AgeOfVillages.Sim
             }
 
             // The Badlands train: warnings, runs, and each tick's hits with their victims (no one is credited).
-            var trainLog = s.Lane.Train.Events;
+            var train = s.Lane.Train;
+            var trainLog = train.Events;
             StringBuilder victims = null;
             int hitTick = -1;
-            for (; trainEvents < trainLog.Count; trainEvents++)
+            if (trainEvents < train.Dropped) trainEvents = train.Dropped;
+            for (; trainEvents < train.Total; trainEvents++)
             {
-                var e = trainLog[trainEvents];
+                var e = trainLog[trainEvents - train.Dropped];
                 if (e.Kind == TrainEventKind.Warning) Emit(new Line(e.Tick, "train_warning").N("dir", e.Dir).N("runAt", s.Lane.Train.NextRun));
                 else if (e.Kind == TrainEventKind.Run) Emit(new Line(e.Tick, "train_run").N("dir", e.Dir));
                 else if (e.Kind == TrainEventKind.Hit)

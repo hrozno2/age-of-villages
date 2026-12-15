@@ -12,7 +12,11 @@ namespace AgeOfVillages.View
 
         Transform bars, fill;
         TextMesh label;
-        float lastFill = -1f;
+        float lastFill = -1f, height;
+        int stack;
+
+        /// <summary>How many rows the marks are lifted to clear other heroes' marks (0: in place).</summary>
+        public int StackRow { get { return stack; } }
 
         /// <summary>What the label says, e.g. "Lv 3".</summary>
         public string LevelText { get { return label != null ? label.text : ""; } }
@@ -31,6 +35,7 @@ namespace AgeOfVillages.View
 
         void Build(float height, int owner)
         {
+            this.height = height;
             var material = ViewArt.Require().ModelMaterial;
             bars = new GameObject("Bar").transform;
             bars.SetParent(transform, false);
@@ -89,6 +94,18 @@ namespace AgeOfVillages.View
             lastFill = Fill;
             fill.localScale = new Vector3(Mathf.Max(Fill, 0.0001f), 1f, 1f);
         }
+
+        /// <summary>QA 2: lifts the bar and label by rows so stacked heroes' marks do not overlap.</summary>
+        public void Stack(int row)
+        {
+            if (row == stack || bars == null) return;
+            stack = row;
+            float lift = row * StackStep;
+            bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f + lift, 0f);
+            label.transform.localPosition = new Vector3(0f, height + 0.8f + lift, 0f);
+        }
+
+        const float StackStep = 0.55f;
 
         void LateUpdate()
         {

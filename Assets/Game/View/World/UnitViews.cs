@@ -99,7 +99,11 @@ namespace AgeOfVillages.View
                 }
                 view.Step(at);
                 var hero = view.Bars != null ? Teams.Of(s, u) : null;
-                if (hero != null) view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
+                if (hero != null)
+                {
+                    view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
+                    view.Bars.Stack(StackOf(s, i));
+                }
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
@@ -119,6 +123,22 @@ namespace AgeOfVillages.View
                 views.Remove(id);
                 seenAt.Remove(id);
             }
+        }
+
+        // QA 2: heroes standing together each get their level label and bar a row higher than the hero before them
+        // (in unit order) within StackRange, so the labels never sit on top of each other in a fight.
+        const long StackRange = 1500;
+
+        static int StackOf(MatchState s, int index)
+        {
+            var u = s.Units[index];
+            int k = 0;
+            for (int j = 0; j < index; j++)
+            {
+                var o = s.Units[j];
+                if (o.IsHero && o.Hp > 0 && Geo.DistSq(o.Pos, u.Pos) <= StackRange * StackRange) k++;
+            }
+            return k;
         }
 
         UnitView Create(Unit u, string defId, Vector3 at)

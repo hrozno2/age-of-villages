@@ -275,7 +275,8 @@ namespace AgeOfVillages.Sim
         }
 
         // Lasso: the weakest enemy hero in range takes the damage, is stunned and dragged to within radius of the caster
-        // (onto a walkable tile on the line between them; else onto the caster's own spot).
+        // (onto a walkable tile on the line between them; else onto the caster's own spot), unless a building or wall
+        // stands on the way.
         static int Lasso(MatchState s, Scratch sc, Unit hu, AbilityDef a, int n)
         {
             long rangeSq = (long)a.range * a.range;
@@ -297,8 +298,12 @@ namespace AgeOfVillages.Sim
             {
                 var to = new Vec2i(hu.Pos.X + (int)((v.X - hu.Pos.X) * (long)a.radius / dist), hu.Pos.Y + (int)((v.Y - hu.Pos.Y) * (long)a.radius / dist));
                 if (!Placement.Walkable(s, to.X / Geo.Tile, to.Y / Geo.Tile)) to = hu.Pos;
-                sc.PullIndex.Add(pick);
-                sc.PullTo.Add(to);
+                // QA 2 M2: the rope does not drag across a wall or a building: no pull when the line is blocked.
+                if (MovementSystem.ClearApproach(s, v, to, 0, 0))
+                {
+                    sc.PullIndex.Add(pick);
+                    sc.PullTo.Add(to);
+                }
             }
             return Powered(sc, damage);
         }

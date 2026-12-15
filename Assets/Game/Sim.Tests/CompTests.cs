@@ -230,6 +230,23 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(130, TeamSystem.Of(m.State, Teams.At(m.State, 0, 0)).AbilityCooldown);
         }
 
+        // QA 2 M2: a wall between the Wrangler and its mark stops the pull (the rope still hurts and stuns).
+        [Test]
+        public void TheLassoDoesNotDragAcrossAWall()
+        {
+            var m = Calm("hardriders", new[] { 0 }, TeamComps.Classic, new[] { 0 });
+            var enemy = Hero(m, 1, 0);
+            var at = new Vec2i(Spot.X + 4500, Spot.Y);
+            enemy.Pos = at;
+            var tile = new TilePos(Spot.X / Geo.Tile + 2, Spot.Y / Geo.Tile);
+            for (int dy = -3; dy <= 3; dy++) TestWorld.CompleteBuilding(m, 1, "wall", tile.X, tile.Y + dy);
+            int hp = enemy.Hp;
+            TestWorld.Run(m, 1);
+            Assert.Greater(enemy.StunTicks, 0, "the rope still lands");
+            Assert.AreEqual(50, hp - enemy.Hp);
+            Assert.AreEqual(at.X, enemy.Pos.X, "not dragged through the wall");
+        }
+
         [Test]
         public void ThePowderKegHitsTheNearestEnemyTower()
         {

@@ -43,7 +43,8 @@ namespace AgeOfVillages.View
             var id = HeroId(d, heroDef);
             switch (id)
             {
-                case "marshal": case "preacher": case "tinkerer": case "prospector": case "outlaw": return "icon-p-" + id;
+                case "marshal": case "preacher": case "tinkerer": case "prospector": case "outlaw":
+                case "wrangler": case "sapper": case "sawbones": return "icon-p-" + id;
                 default: return "icon-i-people";
             }
         }
@@ -57,6 +58,9 @@ namespace AgeOfVillages.View
                 case "tinkerer": return "icon-ab-chain";
                 case "prospector": return "icon-ab-dyn";
                 case "outlaw": return "icon-ab-ambush";
+                case "wrangler": return "icon-ab-lasso";
+                case "sapper": return "icon-ab-keg";
+                case "sawbones": return "icon-ab-surgery";
                 default: return "icon-i-sun";
             }
         }

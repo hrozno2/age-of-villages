@@ -231,6 +231,28 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // QA 2 M6: the shop's and the train's event lists stay bounded over a long match; readers keep their place.
+        [Test]
+        public void TheShopAndTrainEventListsStayBounded()
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5);
+            var shop = m.State.Shop;
+            var train = m.State.Lane.Train;
+            for (int i = 0; i < 1000; i++) shop.Add(new ShopEvent { Tick = i, Kind = ShopEventKind.Queued, Player = 0, Hero = -1, Item = 0 });
+            for (int i = 0; i < 1000; i++) train.Add(new TrainEvent { Tick = i, Kind = TrainEventKind.End, HeroIndex = -1 });
+            Assert.Less(shop.Events.Count, 2 * ShopState.Keep);
+            Assert.Less(train.Events.Count, 2 * TrainState.Keep);
+            Assert.AreEqual(1000, shop.Total);
+            Assert.AreEqual(1000, train.Total);
+            Assert.AreEqual(999, shop.Events[shop.Events.Count - 1].Tick, "the newest kept");
+            Assert.AreEqual(shop.Dropped, shop.Events[0].Tick, "event n is Events[n - Dropped]");
+            ulong before = m.Checksum();
+            TestWorld.Run(m, 50);
+            Assert.AreNotEqual(before, m.Checksum());
+            Assert.GreaterOrEqual(m.State.Morale.ShopCursor, shop.Dropped, "morale reads on from where the list starts");
+            Assert.LessOrEqual(m.State.Morale.ShopCursor, shop.Total);
+        }
+
         [Test]
         public void AShelfItemNobodyWantsIsScrappedForPartOfItsCost()
         {

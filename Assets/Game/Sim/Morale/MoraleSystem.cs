@@ -179,7 +179,7 @@ namespace AgeOfVillages.Sim
             st.LaneCall = new int[players * lanes];
             for (int p = 0; p < players; p++)
                 for (int lane = 0; lane < lanes; lane++) st.Towers[p * lanes + lane] = Towers(s, d, p, lane);
-            st.ShopCursor = s.Shop != null ? s.Shop.Events.Count : 0;
+            st.ShopCursor = s.Shop != null ? s.Shop.Total : 0;
         }
 
         // ---------------- Effects on play ----------------
@@ -345,11 +345,13 @@ namespace AgeOfVillages.Sim
         {
             var st = s.Morale;
             var r = d.morale;
-            var events = s.Shop != null ? s.Shop.Events : null;
-            if (events == null) return;
-            for (; st.ShopCursor < events.Count; st.ShopCursor++)
+            var shop = s.Shop;
+            if (shop == null) return;
+            var events = shop.Events;
+            if (st.ShopCursor < shop.Dropped) st.ShopCursor = shop.Dropped;
+            for (; st.ShopCursor < shop.Total; st.ShopCursor++)
             {
-                var e = events[st.ShopCursor];
+                var e = events[st.ShopCursor - shop.Dropped];
                 if (e.Kind != ShopEventKind.Bought && e.Kind != ShopEventKind.WentWithout) continue;
                 var h = Teams.At(s, e.Player, e.Hero);
                 var m = Of(s, h);

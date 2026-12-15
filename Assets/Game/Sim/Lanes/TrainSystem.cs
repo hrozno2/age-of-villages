@@ -53,7 +53,22 @@ namespace AgeOfVillages.Sim
         public int Runs;
         /// <summary>Units already hit in this run.</summary>
         public List<int> HitThisRun = new List<int>();
+        /// <summary>
+        /// The train's recent events, in order. QA 2: bounded like ShopState.Events: event number n (counted from the
+        /// match start) is Events[n - Dropped] while n >= Dropped; the live list and Dropped are in the checksum.
+        /// </summary>
         public List<TrainEvent> Events = new List<TrainEvent>();
+        public int Dropped;
+        public const int Keep = 256;
+        public int Total => Dropped + Events.Count;
+
+        public void Add(TrainEvent e)
+        {
+            Events.Add(e);
+            if (Events.Count < 2 * Keep) return;
+            Events.RemoveRange(0, Events.Count - Keep);
+            Dropped += Keep;
+        }
     }
 
     /// <summary>
@@ -222,7 +237,7 @@ namespace AgeOfVillages.Sim
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
                         t.Phase = TrainPhase.Warning;
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }
                     break;
                 case TrainPhase.Warning:
@@ -231,7 +246,7 @@ namespace AgeOfVillages.Sim
                         t.Phase = TrainPhase.Running;
                         t.Front = 0;
                         t.HitThisRun.Clear();
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Run, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Run, Dir = t.Dir, HeroIndex = -1 });
                         Hit(s, d);
                     }
                     break;
@@ -245,7 +260,7 @@ namespace AgeOfVillages.Sim
                         t.Dir = -t.Dir;
                         t.HitThisRun.Clear();
                         t.NextRun += Math.Max(r.intervalTicks, r.warningTicks + 1 + (int)((Length(s) + r.length) / r.speed));
-                        t.Events.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.End, Dir = t.Dir, HeroIndex = -1 });
+                        t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.End, Dir = t.Dir, HeroIndex = -1 });
                     }
                     break;
             }
@@ -273,7 +288,7 @@ namespace AgeOfVillages.Sim
                 var push = PointAt(s, along, Side(s, d, u, across) * ((long)r.halfWidth + r.pushMargin));
                 if (Placeable(s, push)) u.Pos = push;
                 u.TargetEntityId = 0;
-                t.Events.Add(new TrainEvent
+                t.Add(new TrainEvent
                 {
                     Tick = s.Tick, Kind = TrainEventKind.Hit, UnitId = u.Id, Owner = u.Owner, HeroIndex = u.IsHero ? u.HeroIndex : -1,
                     Damage = (int)damage, Dir = t.Dir, Killed = u.Hp <= 0,
@@ -281,6 +296,31 @@ namespace AgeOfVillages.Sim
                 if (u.Hp <= 0) anyDead = true;
             }
             if (anyDead) RemoveDead(s, d);
+            HitHaulers(s, d, lo, hi);
+        }
+
+        // QA 2 I2: a hauler on the track where the train passes is knocked down: it drops its load and is out of work
+        // for gather.downTicks, as when raided (one hit per run; in HitThisRun as -(id + 1)).
+        static void HitHaulers(MatchState s, GameDefs d, long lo, long hi)
+        {
+            var g = s.Gather;
+            if (g == null || g.Haulers.Count == 0 || d.gather == null) return;
+            var t = s.Lane.Train;
+            var r = d.train;
+            for (int i = 0; i < g.Haulers.Count; i++)
+            {
+                var h = g.Haulers[i];
+                if (h.State == HaulerState.Down) continue;
+                Project(s, h.Pos, out long along, out long across);
+                if (Math.Abs(across) > r.halfWidth || along < lo || along > hi || along < 0 || along > Length(s)) continue;
+                if (OnTrestle(s, d, along) || t.HitThisRun.Contains(-(h.Id + 1))) continue;
+                t.HitThisRun.Add(-(h.Id + 1));
+                h.Carry = 0;
+                h.DropId = 0;
+                h.State = HaulerState.Down;
+                h.Timer = d.gather.downTicks;
+                if (h.Owner >= 0 && h.Owner < g.Drops.Length) g.Drops[h.Owner]++;
+            }
         }
 
         static bool Placeable(MatchState s, Vec2i p)
@@ -290,7 +330,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The train's dead: a hero starts its respawn wait (nobody is paid), a creep frees its board slot, a monster
-        // counts toward its camp's clear as if it had fallen in a fight.
+        // counts toward its camp's clear but pays nobody.
         static void RemoveDead(MatchState s, GameDefs d)
         {
             int kept = 0;
@@ -298,7 +338,7 @@ namespace AgeOfVillages.Sim
             {
                 var u = s.Units[i];
                 if (u.Hp > 0) { s.Units[kept++] = u; continue; }
-                if (u.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, u); continue; }
+                if (u.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, u, false); continue; } // QA 2 M1: no reward
                 if (u.Owner < 0 || u.Owner >= s.Players.Length) continue;
                 if (u.IsHero)
                 {
@@ -356,6 +396,7 @@ namespace AgeOfVillages.Sim
             h.Add((int)t.Phase); h.Add(t.NextRun); h.Add(t.Dir); h.Add(t.Front); h.Add(t.Runs);
             h.Add(t.HitThisRun.Count);
             for (int i = 0; i < t.HitThisRun.Count; i++) h.Add(t.HitThisRun[i]);
+            h.Add(t.Dropped);
             h.Add(t.Events.Count);
             foreach (var e in t.Events)
             {
