@@ -34,9 +34,15 @@ namespace AgeOfVillages.View
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
         bool ended;
+        // wiring: the train's events seen so far, Sundown, the chat lines heard, and when the rumble last started.
+        int trainSeen, chatSeen, rumbleAt = int.MinValue;
+        bool sundown;
         public int HumanPlayer;
 
         public AudioEvents(AudioTuning tuning) { this.tuning = tuning; }
+
+        // The rumble clip is 3.2 s; a new one starts every 2.5 s so the passing train never falls silent.
+        const int RumbleEveryTicks = 25;
 
         /// <summary>Takes the match as it is now as the baseline: nothing already there makes a sound.</summary>
         public void Reset(Match m, int humanPlayer)
@@ -60,6 +66,10 @@ namespace AgeOfVillages.View
             highNoon = LaneSystem.HighNoonSteps(s, d);
             bossKills = BossKills(s);
             ended = s.Winner != Winner.None;
+            trainSeen = s.Lane.Train != null ? s.Lane.Train.Events.Count : 0;
+            chatSeen = s.Morale != null ? s.Morale.Chat.Count : 0;
+            sundown = s.Lane.Sundown;
+            rumbleAt = int.MinValue;
         }
 
         static int BossKills(MatchState s)
@@ -204,7 +214,41 @@ namespace AgeOfVillages.View
             if (noon > highNoon) Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600 + noon);
             highNoon = noon;
 
-            if (s.Winner != Winner.None && !ended) { ended = true; Add(into, Sound.Sundown, Vector3.zero, true, 1700); }
+            // wiring: the Sundown sting at Sundown; the end of the match its own sting, a win or a loss for the human.
+            if (s.Lane.Sundown && !sundown) Add(into, Sound.Sundown, Vector3.zero, true, 1700);
+            sundown = s.Lane.Sundown;
+            if (s.Winner != Winner.None && !ended)
+            {
+                ended = true;
+                bool won = (s.Winner == Winner.Player0 && HumanPlayer == 0) || (s.Winner == Winner.Player1 && HumanPlayer == 1);
+                Add(into, won ? Sound.WinSting : Sound.LoseSting, Vector3.zero, true, 1710);
+            }
+
+            // wiring: the train's whistle on its warning (heard everywhere), then its rumble where it is while it runs.
+            var train = s.Lane.Train;
+            if (train != null)
+            {
+                for (; trainSeen < train.Events.Count; trainSeen++)
+                    if (train.Events[trainSeen].Kind == TrainEventKind.Warning) Add(into, Sound.TrainWhistle, Vector3.zero, true, 1800 + trainSeen);
+                if (trainSeen > train.Events.Count) trainSeen = train.Events.Count;
+                if (train.Phase == TrainPhase.Running && s.Tick - rumbleAt >= RumbleEveryTicks)
+                {
+                    rumbleAt = s.Tick;
+                    long along = train.Dir > 0 ? train.Front : TrainSystem.Length(s) - train.Front;
+                    var front = WorldSpace.FromMilli(TrainSystem.PointAt(s, along, 0));
+                    Add(into, Sound.TrainRumble, front, false, 1900 + s.Tick % 97);
+                }
+            }
+
+            // wiring: a soft blip for each chat line the human's feed shows (its own team's, the enemy's banter).
+            if (s.Morale != null)
+            {
+                var chat = s.Morale.Chat;
+                if (chatSeen > chat.Count) chatSeen = chat.Count;
+                bool any = false;
+                for (; chatSeen < chat.Count; chatSeen++) if (chat[chatSeen].Player == HumanPlayer) any = true;
+                if (any) Add(into, Sound.ChatBlip, Vector3.zero, true, 2000);
+            }
         }
     }
 }

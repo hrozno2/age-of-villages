@@ -8,8 +8,8 @@
  "windGain": 0.1,
  "listener": {
   "refDistance": 4,
-  "refPerHeight": 0.45,
-  "cutoff": 2.6,
+  "refPerHeight": 0.7,
+  "cutoff": 3.0,
   "minHeight": 12,
   "maxHeight": 45,
   "farZoomGain": 0.55,
@@ -305,6 +305,56 @@
    "priority": 9,
    "spatial": false,
    "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "TrainWhistle",
+   "gain": 0.32,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 4,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "TrainRumble",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 1.0,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0.0
+  },
+  {
+   "id": "WinSting",
+   "gain": 0.4,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 5,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "LoseSting",
+   "gain": 0.4,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 5,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "ChatBlip",
+   "gain": 0.12,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 1,
+   "spatial": false,
+   "pitchSpread": 0.02,
    "jitter": 0.0
   }
  ],
