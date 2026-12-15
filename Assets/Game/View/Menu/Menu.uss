@@ -407,6 +407,41 @@
     margin: 0;
 }
 
+/* wiring: the drawn comp and the town it wants, above the hero cards. */
+.team-comp {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 6px 6px 6px;
+    padding: 8px 12px;
+    border-left-width: 4px;
+    border-color: var(--ally-ink);
+    background-color: rgba(255, 250, 235, 0.3);
+}
+
+.team-comp__who { flex-shrink: 0; margin-right: 14px; }
+.team-comp__key { color: var(--ally-ink); margin: 0; }
+
+.team-comp__name {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: var(--paper-ink);
+    padding: 0;
+    margin: 0;
+}
+
+.team-comp__line, .team-comp__wants {
+    font-size: var(--size-body);
+    color: var(--paper-ink);
+    white-space: normal;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-grow: 1;
+    padding: 0;
+    margin: 0 10px 0 0;
+}
+
+.team-comp__wants { -unity-font-style: bold; }
+
 /* ---------- Settings ---------- */
 
 .settings {
