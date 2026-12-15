@@ -63,6 +63,13 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   `Assets/Scenes/MainMenu.unity`, press Play. Both QA passes are in `qa-2026-12-13.md` and `qa-2026-12-15.md`;
   all findings fixed. Balance pass still running on `feature/balance` (3 rounds committed); push to main is
   authorised by the owner once that has landed and tested.
+- **2026-12-15: balance pass merged; this is the build pushed to main.** In the main folder: sim 570 passed / 3
+  ignored, EditMode 570 passed / 0 failed, PlayMode 74/74. Balance reached: each comp has a clearly best town
+  (18, 18 and 16 wins of 24 against a generic town); bots reach hall tier 3 in 27 of 48 towns; the train hits a
+  hero about one run in four. Not reached, next to fix: half of bot matches run to Sundown (bots stall instead
+  of pushing); a walled town now loses to an open one (4 of 24); worst town not punishing for Powder Gang and
+  Revival; fusion about even; 6-10k resources and about 1,750 hero gold unspent at the end; grit cuts ability
+  use about 29% (try gritCost 40 -> 35). Never judged by a person yet: fun, sound by ear, the look in motion.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
 
