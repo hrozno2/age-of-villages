@@ -402,8 +402,10 @@ namespace AgeOfVillages.View
                     bossTime.AddToClassList("minimap__boss-time");
                     glyphs.Add(bossTime);
                 }
-                bossTime.EnableInClassList("hidden", camp.Up);
-                if (!camp.Up)
+                // wiring: the timer needs a working Telegraph Office (where the match has support buildings).
+                bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Active(s, d, me, SupportSystem.Telegraph) != null;
+                bossTime.EnableInClassList("hidden", camp.Up || !wired);
+                if (!camp.Up && wired)
                 {
                     bossTime.text = HudArt.Clock(HudArt.Seconds(camp.RespawnTicks));
                     bossTime.style.left = at.x - 20f;

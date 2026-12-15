@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
     {
         public const int MaxLines = 6;
         const float LineSeconds = 12f;
-        static readonly float[] FadeByPlace = { 1f, 1f, 0.85f, 0.6f, 0.38f, 0.2f };
+        static readonly float[] FadeByPlace = { 1f, 1f, 0.95f, 0.85f, 0.7f, 0.55f }; // wiring: the old tail faded to near nothing
 
         // Heights in px (HudMatch.uss .tape and .tape--chat, each with its 2 px gap) and the feed's (HudLayout.uss).
         const float TapeHeight = 24f, ChatHeight = 38f, FeedHeight = 144f;
@@ -51,6 +51,15 @@ namespace AgeOfVillages.View
             bool chat = e.Kind == MatchEventKind.Chat;
             if (chat) box.AddToClassList("tape--chat");
             if (chat && e.Sub == "ask") box.AddToClassList("tape--ask");
+            if (e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0))
+            {
+                // wiring: a request to the player's town jumps to the thing asked for.
+                var ask = e;
+                box.AddToClassList("tape--link");
+                box.pickingMode = PickingMode.Position;
+                box.tooltip = "Click: go to what the hero asks for";
+                box.RegisterCallback<ClickEvent>(_ => AskJump.Go(runner, ask));
+            }
             string icon = null;
             switch (e.Kind)
             {
@@ -103,6 +112,48 @@ namespace AgeOfVillages.View
         void Fade()
         {
             for (int i = 0; i < lines.Count; i++) lines[i].Box.style.opacity = FadeByPlace[Mathf.Min(i, FadeByPlace.Length - 1)];
+        }
+    }
+
+    /// <summary>
+    /// wiring: a click on a hero's request in the feed goes to the thing it asks for: the Hero Shop for an item, the
+    /// hall's card (its tier purchase) for a hall tier, the build bar's button for a building (and starts placing it),
+    /// the board with a token of the unit in hand for bonded creeps.
+    /// </summary>
+    public static class AskJump
+    {
+        public static void Go(MatchRunner runner, MatchEvent e)
+        {
+            if (runner == null || runner.Match == null) return;
+            var s = runner.Match.State;
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            if (e.AskUnit >= 0)
+            {
+                var board = Object.FindAnyObjectByType<BoardPanel>();
+                if (board == null) return;
+                board.SetOpen(true);
+                board.Pick(e.AskUnit, -1);
+                return;
+            }
+            if (e.AskBuilding >= 0)
+            {
+                if (hud != null && hud.BuildBar != null && hud.BuildBar.Reveal(e.AskBuilding))
+                {
+                    if (hud.State != null) hud.State.SetCollapsed(false);
+                    if (placement != null && !placement.InputBlocked && !(placement.Active && placement.Def == e.AskBuilding)) placement.Begin(e.AskBuilding);
+                }
+                return;
+            }
+            if (placement == null) return;
+            if (e.AskTier)
+            {
+                int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[runner.HumanPlayer]);
+                if (hall != 0) placement.Select(hall);
+                return;
+            }
+            var shop = ShopSystem.BuildingOf(s, runner.HumanPlayer);
+            if (shop != null) placement.Select(shop.Id);
         }
     }
 }
