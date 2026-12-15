@@ -1030,7 +1030,9 @@
     "botFocusHoldTicks": 60,
     "diveHeroes": 2,
     "diveReach": 3000,
-    "diveHpPercent": 30
+    "diveHpPercent": 30,
+    "siegeTowersDown": 2,
+    "siegeStartTicks": 8400
   },
   "support": {
     "gritMax": 100,

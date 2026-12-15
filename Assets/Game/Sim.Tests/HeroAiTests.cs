@@ -341,5 +341,54 @@ namespace AgeOfVillages.Sim.Tests
             }
             Assert.IsTrue(past || hitBeyond, "player 0's hero reached the centre or fought beyond it");
         }
-    }
+    
+        // Balance 2: a Badlands 5v5 match where player 1 has lost both towers of the given lane.
+        static Match SiegeMatch(int lane)
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5);
+            foreach (var b in m.State.Buildings)
+            {
+                var def = m.Defs.buildings[b.Def];
+                if (b.Owner == 1 && b.Lane == lane && def.laneTier > 0 && def.id != Placement.TownHallId) b.Hp = 0;
+            }
+            return m;
+        }
+
+        [Test]
+        public void ASideSiegesTheLaneWhereTwoEnemyTowersFellOnceTheSiegeTimeCame()
+        {
+            var m = SiegeMatch(2);
+            var team = m.Defs.team;
+            Assert.AreEqual(2, team.siegeTowersDown);
+            m.State.Tick = team.siegeStartTicks - 1;
+            Assert.AreEqual(-1, HeroAi.SiegeLane(m.State, m.Defs, 0), "not before siegeStartTicks");
+            m.State.Tick = team.siegeStartTicks;
+            Assert.AreEqual(2, HeroAi.SiegeLane(m.State, m.Defs, 0), "the broken lane");
+            Assert.AreEqual(-1, HeroAi.SiegeLane(m.State, m.Defs, 1), "player 1 broke no lane");
+            m.Defs.team.siegeTowersDown = 0;
+            Assert.AreEqual(-1, HeroAi.SiegeLane(m.State, m.Defs, 0), "0 turns it off");
+        }
+
+        [Test]
+        public void AHeroOfAnotherLaneWalksToTheSiegeLane()
+        {
+            var m = SiegeMatch(2);
+            var s = m.State;
+            s.Tick = m.Defs.team.siegeStartTicks;
+            HeroState laner = null;
+            for (int slot = 0; slot < 5; slot++)
+            {
+                var h = Teams.At(s, 0, slot);
+                if (h.Lane == 0 && !TeamSystem.Of(s, h).Roams) laner = h;
+            }
+            Assert.IsNotNull(laner, "a hero laning lane 0");
+            var hero = HeroSystem.HeroUnit(s, laner);
+            HeroAi.Decide(s, m.Defs, laner);
+            Assert.AreEqual(HeroMode.Lane, laner.Mode);
+            var hall = Lanes.NextEnemyStructure(s, m.Defs, 0, 2);
+            Assert.AreEqual(Placement.TownHallId, m.Defs.buildings[hall.Def].id);
+            Assert.AreEqual(HeroRoute.LanePoint(s, m.Defs, 0, 2, hero.Pos, hall), TeamSystem.Of(s, laner).WalkTo, "it walks lane 2 toward the open hall");
+            Assert.AreEqual(0, laner.Lane, "its own lane is kept for after the siege");
+        }
+}
 }

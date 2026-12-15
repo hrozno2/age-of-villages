@@ -286,6 +286,7 @@ namespace AgeOfVillages.Sim
                         plan.Lane = lane = s.Map.Lanes.Length > 1 ? 1 : 0;
                     // With the Thunderbird's buff the whole side pushes one lane together.
                     if (Camps.Buffed(s, h.Owner)) { int push = Camps.PushLane(s, d, h.Owner); if (push >= 0) lane = push; }
+                    else lane = WalkLane(s, d, h, lane);
                     plan.Walk = true;
                     plan.To = WalkTarget(s, d, h, hero, lane);
                     return score;
@@ -400,7 +401,7 @@ namespace AgeOfVillages.Sim
                     if (s.Buildings[unguarded[i]].Id == t.BlockedBy) return;
                 t.BlockedBy = 0;
             }
-            var to = WalkTarget(s, d, h, hero, h.Lane);
+            var to = WalkTarget(s, d, h, hero, WalkLane(s, d, h, h.Lane));
             unguarded = UnguardedTowers(s, d, h.Owner);
             long dx = to.X - hero.Pos.X, dy = to.Y - hero.Pos.Y;
             long dist = HeroRoute.Isqrt(dx * dx + dy * dy);
@@ -431,7 +432,7 @@ namespace AgeOfVillages.Sim
                 return escort.Pos;
             }
             long range = d.buildings[tower.Def].towerRange, wait = range + 2L * d.team.towerLookAhead;
-            if (heroDist > wait * wait) return WalkTarget(s, d, h, hero, h.Lane); // far back (a recall, a respawn): walk up
+            if (heroDist > wait * wait) return WalkTarget(s, d, h, hero, WalkLane(s, d, h, h.Lane)); // far back (a recall, a respawn): walk up
             if (heroDist > range * range) return hero.Pos;
             // Inside the range: step straight back out to the waiting distance.
             var near = MovementSystem.NearestPoint(d, tower, hero.Pos);
@@ -449,15 +450,45 @@ namespace AgeOfVillages.Sim
             if (tower == null) return null;
             Unit best = null;
             long bestDist = 0;
+            int lane = WalkLane(s, d, h, h.Lane);
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var c = s.Units[i];
-                if (c.Owner != h.Owner || c.IsHero || c.Hp <= 0 || c.Lane != h.Lane) continue;
+                if (c.Owner != h.Owner || c.IsHero || c.Hp <= 0 || c.Lane != lane) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos);
                 if (best != null && (dist > bestDist || (dist == bestDist && c.Id > best.Id))) continue;
                 best = c; bestDist = dist;
             }
             return best;
+        }
+
+        /// <summary>
+        /// Balance 2 (Badlands): the lane the side's heroes siege together, or -1. From team.siegeStartTicks, the lane
+        /// where at least team.siegeTowersDown of the enemy's towers have fallen, the most fallen first, then the
+        /// weakest next structure, then the lowest lane. Derived from the buildings, so nothing to save.
+        /// </summary>
+        public static int SiegeLane(MatchState s, GameDefs d, int owner)
+        {
+            var team = d.team;
+            if (s.Map.Layout != MapLayout.Badlands || team == null || team.siegeTowersDown <= 0 || s.Tick < team.siegeStartTicks) return -1;
+            int best = -1, bestDown = 0, bestHp = 0;
+            for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
+            {
+                var b = Lanes.NextEnemyStructure(s, d, owner, lane);
+                if (b == null) continue;
+                int down = d.buildings[b.Def].laneTier - 1;
+                if (down < team.siegeTowersDown) continue;
+                if (best >= 0 && (down < bestDown || (down == bestDown && b.Hp >= bestHp))) continue;
+                best = lane; bestDown = down; bestHp = b.Hp;
+            }
+            return best;
+        }
+
+        // The lane the hero's lane walk follows: the siege lane while there is one, else its own.
+        static int WalkLane(MatchState s, GameDefs d, HeroState h, int lane)
+        {
+            int siege = SiegeLane(s, d, h.Owner);
+            return siege >= 0 ? siege : lane;
         }
 
         // The nearest living team-mate that does not roam (ties lowest slot), or null.

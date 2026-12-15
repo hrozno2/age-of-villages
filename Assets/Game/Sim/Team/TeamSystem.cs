@@ -61,6 +61,9 @@ namespace AgeOfVillages.Sim
         public int assistWindowTicks;
         /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
         public int diveHeroes, diveReach, diveHpPercent;
+        /// <summary>Balance 2, Badlands: from siegeStartTicks, once siegeTowersDown of the enemy's towers in one lane have
+        /// fallen, the side's laning heroes push that lane together (see HeroAi.SiegeLane); 0: off.</summary>
+        public int siegeTowersDown, siegeStartTicks;
     }
 
     /// <summary>
