@@ -216,7 +216,10 @@ namespace AgeOfVillages.Sim
         /// A monster has died (CombatSystem, before removal). When it was its camp's last, the camp is cleared: the side
         /// of the living hero nearest it within campRewardRadius tiles earns the reward, and the camp starts its respawn.
         /// </summary>
-        internal static void MonsterDied(MatchState s, GameDefs d, Unit dead)
+        internal static void MonsterDied(MatchState s, GameDefs d, Unit dead) { MonsterDied(s, d, dead, true); }
+
+        /// <summary>QA 2 M1: without reward (the train's kill), the camp still falls and respawns but pays nobody.</summary>
+        internal static void MonsterDied(MatchState s, GameDefs d, Unit dead, bool reward)
         {
             if (dead.Slot < 0 || dead.Slot >= s.Lane.Camps.Length) return;
             var camp = s.Lane.Camps[dead.Slot];
@@ -229,6 +232,7 @@ namespace AgeOfVillages.Sim
             var kind = d.lane.campKinds[camp.Kind];
             camp.Up = false;
             camp.RespawnTicks = Math.Max(1, kind.respawnTicks);
+            if (!reward) return;
             long r = (long)d.lane.campRewardRadius * Geo.Tile, rSq = r * r;
             int side = -1;
             long best = 0;
@@ -247,8 +251,8 @@ namespace AgeOfVillages.Sim
                 if (h.Owner != side) continue;
                 var hu = HeroSystem.HeroUnit(s, h);
                 if (hu == null || hu.Hp <= 0 || (!kind.boss && Geo.DistSq(hu.Pos, dead.Pos) > rSq)) continue;
-                h.Purse += kind.purse * 1000;
-                HeroRewards.AddXp(s, d, h, kind.xp);
+                h.Purse += TeamComps.CampAmount(s, side, kind.purse) * 1000;
+                HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
             }
             if (!kind.boss) return;
             s.Lane.BossKills[side]++;

@@ -99,7 +99,11 @@ namespace AgeOfVillages.View
                 }
                 view.Step(at);
                 var hero = view.Bars != null ? Teams.Of(s, u) : null;
-                if (hero != null) view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
+                if (hero != null)
+                {
+                    view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
+                    view.Bars.Stack(StackOf(s, i));
+                }
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
@@ -121,6 +125,22 @@ namespace AgeOfVillages.View
             }
         }
 
+        // QA 2: heroes standing together each get their level label and bar a row higher than the hero before them
+        // (in unit order) within StackRange, so the labels never sit on top of each other in a fight.
+        const long StackRange = 1500;
+
+        static int StackOf(MatchState s, int index)
+        {
+            var u = s.Units[index];
+            int k = 0;
+            for (int j = 0; j < index; j++)
+            {
+                var o = s.Units[j];
+                if (o.IsHero && o.Hp > 0 && Geo.DistSq(o.Pos, u.Pos) <= StackRange * StackRange) k++;
+            }
+            return k;
+        }
+
         UnitView Create(Unit u, string defId, Vector3 at)
         {
             var go = PlaceholderModels.Unit(defId, u.Owner);
@@ -139,11 +159,19 @@ namespace AgeOfVillages.View
             if (views.TryGetValue(u.TargetEntityId, out var tv)) target = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f);
             else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv)) target = bv.SurfaceToward(view.Current);
             else return;
-            view.Attacked(target);
+            bool melee = def.range <= MeleeRange && def.splashRadius <= 0;
+            view.Attacked(target, melee);
             if (effects == null) return;
             var from = view.Current + Vector3.up * (view.Parts.Height * 0.55f);
-            if (def.splashRadius > 0) effects.Shot(from + Vector3.up * 0.2f, target, CombatEffects.Kind.Arc, Palette.Electric);
-            else if (def.range <= MeleeRange) effects.Shot(from, target, CombatEffects.Kind.Melee, Palette.Flash);
+            if (def.splashRadius > 0)
+            {
+                // Splash: the bolt, and the area it hits marked on the ground.
+                effects.Shot(from + Vector3.up * 0.2f, target, CombatEffects.Kind.Arc, Palette.Electric);
+                var ground = target;
+                ground.y = WorldGround.Height(ground.x, ground.z);
+                effects.Ring(ground, def.splashRadius / (float)Geo.Tile, Palette.Electric, 0.4f);
+            }
+            else if (melee) effects.Shot(from, target, CombatEffects.Kind.Melee, Palette.Flash);
             else effects.Shot(from, target, CombatEffects.Kind.Bullet, Palette.Flash);
         }
 

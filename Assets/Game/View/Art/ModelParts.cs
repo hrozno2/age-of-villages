@@ -17,6 +17,9 @@ namespace AgeOfVillages.View
         public float[] SpinSpeeds;
         public Transform[] Flags;
         public ParticleSystem[] Smoke;
+        /// <summary>Parts that flap about their pivot's z axis (wings), and the side each is on (-1 left, 1 right).</summary>
+        public Transform[] Flaps = new Transform[0];
+        public float[] FlapSides = new float[0];
         /// <summary>Height of the finished model, in world units; overlays float above it.</summary>
         public float Height = 1f;
         /// <summary>Footprint in tiles (x, z).</summary>

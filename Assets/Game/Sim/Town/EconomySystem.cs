@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 if (b.Owner == player && d.buildings[b.Def].produces == resource) total += BuildingOutputPerMinute(s, d, b);
             }
+            total += Gathering.OutputPerMinute(s, d, player, resource);
             return total;
         }
 

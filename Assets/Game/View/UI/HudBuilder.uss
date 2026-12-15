@@ -1,0 +1,240 @@
+/* HUD v2, chunk D (builder): the dock (resource strip with notice chips, the build bar), the army header, the board
+   in its mount, the building card in the selection slot, the Hero Shop column. */
+
+/* ---------- Resource strip (36) ---------- */
+
+#build-dock > .resource-strip {
+    height: 36px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 8px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+#resource-strip > .resource-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+#resource-bar .stat { margin: 0 10px 0 0; }
+#resource-bar .stat__body { flex-direction: row; align-items: center; }
+#resource-bar .stat__body > .caption { display: none; }
+#resource-bar .stat__row { align-items: center; }
+#resource-bar .stat__value { font-size: 18px; margin: 0; }
+#resource-bar .stat__rate { padding: 0 0 0 4px; font-size: 13px; }
+#resource-bar .divider { margin: 6px 6px 6px 0; }
+
+#resource-bar .stat__icon {
+    width: 18px;
+    height: 18px;
+    border-width: 0;
+    border-radius: 0;
+    margin-right: 4px;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+#resource-bar .icon-food { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); -unity-background-image-tint-color: #D7B45E; }
+#resource-bar .icon-wood { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); -unity-background-image-tint-color: #C08A5C; }
+#resource-bar .icon-gold { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); -unity-background-image-tint-color: #F4C64E; }
+#resource-bar .icon-people { background-image: url("project://database/Assets/Game/View/Art/Icons/i-people.png"); -unity-background-image-tint-color: #E3D3B0; }
+#resource-bar .icon-enlisted { background-image: url("project://database/Assets/Game/View/Art/Icons/i-enlisted.png"); -unity-background-image-tint-color: var(--ally-light); }
+
+/* Economy notices: chips at the strip's right end, beside the numbers. */
+#resource-strip > .notice-chips {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    overflow: hidden;
+    min-width: 0;
+}
+
+#resource-strip .chip, #resource-strip .free-note, #resource-strip .starving {
+    margin: 0 0 0 6px;
+    padding: 1px 8px;
+    font-size: 13px;
+    letter-spacing: 0;
+    border-width: 1px;
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+#resource-strip .starving { background-color: var(--ally-dark); border-color: var(--bad); }
+#resource-strip .starving.flash-on { background-color: var(--ally); border-color: #FFD0B8; }
+
+.builder-toggle {
+    display: none;
+    height: 24px;
+    margin: 0 0 0 8px;
+    padding: 0 8px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass);
+    border-radius: 3px;
+    color: var(--brass-light);
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+/* ---------- Build bar (128) ---------- */
+
+#build-dock > .build-bar {
+    height: 128px;
+    padding: 4px 4px 4px 4px;
+    flex-shrink: 0;
+}
+
+#build-bar .build-tab__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    -unity-background-image-tint-color: var(--brass-light);
+}
+
+#build-bar .build-buttons { flex-wrap: nowrap; }
+
+#build-bar .build-button {
+    height: 86px;
+    margin: 2px 2px 0 2px;
+    border-left-color: var(--brass-dark);
+}
+
+#build-bar .build-button.selected { background-color: rgba(140, 62, 23, 0.9); }
+
+#build-bar .build-button__desc {
+    white-space: normal;
+}
+
+#build-bar .build-button__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Army header ---------- */
+
+#army-header {
+    padding: 4px 8px 6px 8px;
+}
+
+#top-row > .wave-timer, #top-row > .target-bar {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+}
+
+#top-row > .target-bar { margin-top: 4px; }
+
+.wave-timer__head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.board-open {
+    flex-direction: row;
+    align-items: center;
+    padding: 1px 4px 1px 8px;
+    margin: 0;
+    background-color: rgba(30, 19, 11, 0.6);
+    border-width: 1px;
+    border-color: rgba(201, 160, 67, 0.45);
+    border-radius: 3px;
+}
+
+.board-open:hover { border-color: var(--brass-light); }
+
+.board-open__text {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0 4px 0 0;
+}
+
+#target-bar .target-bar__row { flex-wrap: wrap; }
+#target-bar .target-button { margin: 0 4px 3px 0; padding: 2px 8px 2px 4px; }
+#target-bar .target-bar__caption { margin: 0 0 2px 0; }
+
+.wave-sets-up {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 2px 0 0 0;
+}
+
+/* ---------- Board in its mount ---------- */
+
+#board-mount > .board-panel {
+    max-height: 330px;
+    overflow: hidden;
+}
+
+/* ---------- Building card in the selection slot ---------- */
+
+#selection-slot > .info-card {
+    max-height: 420px;
+    padding: 8px 12px 8px 12px;
+    flex-shrink: 1;
+}
+
+.info-card__body {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.info-card__focus {
+    font-size: 13px;
+    color: var(--ink-dim);
+    padding: 0;
+    margin: 0;
+}
+
+/* ---------- Hero Shop column ---------- */
+
+#shop-slot > .shop-panel {
+    flex-grow: 1;
+    padding: 8px 12px 8px 12px;
+}
+
+#shop-slot .shop-panel__columns {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+#shop-slot .shop-panel__recipes {
+    width: auto;
+    margin: 0;
+}
+
+/* Fixed parts of the board and the shop keep their height; only the shop's scrolling body gives. */
+#board-mount > .board-panel > * { flex-shrink: 0; }
+#shop-slot > .shop-panel > * { flex-shrink: 0; }
+#shop-slot > .shop-panel > .shop-panel__columns { flex-shrink: 1; }
+
+/* Buy and recipe rows wrap in the 384 column. */
+#selection-slot .trade-button__text, #shop-slot .trade-button__text,
+#selection-slot .buy-effect, #shop-slot .buy-effect,
+#selection-slot .buy-reason, #shop-slot .buy-reason { white-space: normal; }
+
+/* The board, compacted to hang in its 298 px between the army header and the selection slot. */
+#board-mount .board__row { margin-bottom: 3px; }
+#board-mount .slot { width: 36px; height: 36px; margin-right: 5px; }
+#board-mount .token { width: 26px; height: 26px; }
+#board-mount .slot__strike { width: 38px; margin-left: -19px; }
+#board-mount .board__caption, #board-mount .caption { margin-top: 3px; margin-bottom: 1px; }
+#board-mount .trait { margin-bottom: 1px; padding: 0 4px; }
+#board-mount .board__header { margin-bottom: 0; }
+#board-mount > .board-panel { padding: 4px 12px 6px 12px; }

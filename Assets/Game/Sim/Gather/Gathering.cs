@@ -1,0 +1,283 @@
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>
+    /// Read-only rules of gathering from the map (the gathering round). On a map with resource points (Badlands) the
+    /// town's food, wood and gold come from camps (Mine, Lumber camp, Homestead) built on the points: each camp's
+    /// workers are haulers who carry loads to the nearest drop-off (the Town Hall or a Depot), and the town gets a
+    /// load when it arrives. The old zone producers (gather.replaces) cannot be placed there. A camp must stand wholly
+    /// inside the claim area of a free point of its resource that is not in the enemy's base; a Depot inside any
+    /// claim area that is not. On maps without points nothing here applies and the camps cannot be placed.
+    /// </summary>
+    public static class Gathering
+    {
+        const int TicksPerMinute = 600;
+
+        public static GatherRules Rules(GameDefs d) { return d.gather; }
+
+        /// <summary>True on a map with resource points and defs with a gather block.</summary>
+        public static bool Active(MatchState s, GameDefs d)
+        {
+            var r = d.gather;
+            return r != null && r.camps != null && r.camps.Count > 0 && s.Map.ResourcePoints != null && s.Map.ResourcePoints.Length > 0;
+        }
+
+        /// <summary>The resource a camp of this building def gathers; None when it is no camp.</summary>
+        public static Resource CampResource(GameDefs d, int def)
+        {
+            var r = d.gather;
+            if (r == null || r.camps == null || def < 0 || def >= d.buildings.Count) return Resource.None;
+            string id = d.buildings[def].id;
+            for (int i = 0; i < r.camps.Count; i++)
+                if (r.camps[i].building == id) return Parse(r.camps[i].resource);
+            return Resource.None;
+        }
+
+        public static bool IsCamp(GameDefs d, int def) { return CampResource(d, def) != Resource.None; }
+
+        public static bool IsDepot(GameDefs d, int def)
+        {
+            var r = d.gather;
+            return r != null && !string.IsNullOrEmpty(r.depot) && def >= 0 && def < d.buildings.Count && d.buildings[def].id == r.depot;
+        }
+
+        /// <summary>A camp or a Depot: the buildings raiders go for.</summary>
+        public static bool IsGatherBuilding(GameDefs d, int def) { return IsCamp(d, def) || IsDepot(d, def); }
+
+        /// <summary>An old zone producer that a map with resource points does without.</summary>
+        public static bool Replaced(GameDefs d, int def)
+        {
+            var r = d.gather;
+            return r != null && r.replaces != null && def >= 0 && def < d.buildings.Count && r.replaces.Contains(d.buildings[def].id);
+        }
+
+        public static Resource Parse(string resource)
+        {
+            switch (resource)
+            {
+                case "Food": return Resource.Food;
+                case "Wood": return Resource.Wood;
+                case "Gold": return Resource.Gold;
+                default: return Resource.None;
+            }
+        }
+
+        /// <summary>A point's richness in percent, from its tier.</summary>
+        public static int Richness(GameDefs d, ResourcePoint p)
+        {
+            var list = d.gather != null ? d.gather.richnessPercent : null;
+            if (list == null || list.Count == 0) return 100;
+            int tier = p.Tier < 0 ? 0 : p.Tier >= list.Count ? list.Count - 1 : p.Tier;
+            return list[tier];
+        }
+
+        /// <summary>Whether the footprint lies wholly in the point's claim area.</summary>
+        public static bool InClaim(GameDefs d, ResourcePoint p, TilePos origin, int w, int h)
+        {
+            int r = d.gather.claimRadius;
+            return origin.X >= p.Pos.X - r && origin.Y >= p.Pos.Y - r && origin.X + w - 1 <= p.Pos.X + r && origin.Y + h - 1 <= p.Pos.Y + r;
+        }
+
+        /// <summary>The point a camp stands on (index into the map's ResourcePoints), or -1.</summary>
+        public static int PointOf(MatchState s, GameDefs d, Building b)
+        {
+            var kind = CampResource(d, b.Def);
+            if (kind == Resource.None || !Active(s, d)) return -1;
+            var def = d.buildings[b.Def];
+            var points = s.Map.ResourcePoints;
+            for (int i = 0; i < points.Length; i++)
+                if (points[i].Kind == kind && InClaim(d, points[i], b.Origin, def.width, def.height)) return i;
+            return -1;
+        }
+
+        /// <summary>The standing camp that holds the point, or null when it is free.</summary>
+        public static Building ClaimedBy(MatchState s, GameDefs d, int point)
+        {
+            var p = s.Map.ResourcePoints[point];
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Hp <= 0 || CampResource(d, b.Def) != p.Kind) continue;
+                var def = d.buildings[b.Def];
+                if (InClaim(d, p, b.Origin, def.width, def.height)) return b;
+            }
+            return null;
+        }
+
+        /// <summary>Whether the point lies in the enemy's build zone, where this player may not claim it.</summary>
+        public static bool InEnemyBase(MatchState s, GameDefs d, int player, int point)
+        {
+            return Placement.InZone(s, d, 1 - player, s.Map.ResourcePoints[point].Pos);
+        }
+
+        /// <summary>True for a camp or Depot on a map with points: it is placed by its claim area, not the build zone.</summary>
+        public static bool SkipsZone(MatchState s, GameDefs d, int def)
+        {
+            return Active(s, d) && IsGatherBuilding(d, def);
+        }
+
+        /// <summary>
+        /// The gathering checks of a placement (Placement.Validate runs them after the map bounds): Ok for anything they
+        /// do not cover. A camp or Depot needs a map with points; an old zone producer is refused on one.
+        /// </summary>
+        public static PlacementResult CheckSite(MatchState s, GameDefs d, int player, int def, TilePos origin)
+        {
+            bool camp = IsCamp(d, def), depot = IsDepot(d, def);
+            if (!Active(s, d)) return camp || depot ? PlacementResult.NeedsPoint : PlacementResult.Ok;
+            if (Replaced(d, def)) return PlacementResult.ReplacedByCamps;
+            if (!camp && !depot) return PlacementResult.Ok;
+            var b = d.buildings[def];
+            var kind = CampResource(d, def);
+            var points = s.Map.ResourcePoints;
+            bool enemyOnly = false;
+            for (int i = 0; i < points.Length; i++)
+            {
+                if ((camp && points[i].Kind != kind) || !InClaim(d, points[i], origin, b.width, b.height)) continue;
+                if (InEnemyBase(s, d, player, i)) { enemyOnly = true; continue; }
+                if (camp && ClaimedBy(s, d, i) != null) return PlacementResult.PointTaken;
+                return PlacementResult.Ok;
+            }
+            return enemyOnly ? PlacementResult.EnemyBase : PlacementResult.NeedsPoint;
+        }
+
+        /// <summary>Milli-units one hauler of this camp carries: haulerLoad x richness, raised by its output bonuses and levels.</summary>
+        public static int Load(MatchState s, GameDefs d, Building b)
+        {
+            int point = PointOf(s, d, b);
+            if (point < 0) return 0;
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b);
+            if (percent < 0) percent = 0;
+            long load = (long)d.gather.haulerLoad * 1000 * Richness(d, s.Map.ResourcePoints[point]) / 100 * percent / 100;
+            return (int)load;
+        }
+
+        /// <summary>The owner's nearest complete, standing drop-off (Town Hall or Depot) to the point; ties to the lowest id. Null for none.</summary>
+        public static Building Dropoff(MatchState s, GameDefs d, int owner, Vec2i from)
+        {
+            Building best = null;
+            long bestDist = 0;
+            int hall = DefIndex.Building(d, Placement.TownHallId);
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def))) continue;
+                long dist = Geo.DistSq(from, MovementSystem.NearestPoint(d, b, from));
+                if (best != null && (dist > bestDist || (dist == bestDist && b.Id > best.Id))) continue;
+                best = b; bestDist = dist;
+            }
+            return best;
+        }
+
+        /// <summary>The centre of a building's footprint, in milli-tiles.</summary>
+        public static Vec2i Centre(GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
+            return new Vec2i(b.Origin.X * Geo.Tile + def.width * Geo.Tile / 2, b.Origin.Y * Geo.Tile + def.height * Geo.Tile / 2);
+        }
+
+        /// <summary>
+        /// Ticks of one round trip for this camp as it stands: loading, then the walk to its nearest drop-off and back
+        /// (each leg from footprint to footprint, less the hand-over reach). 0 when it has no drop-off.
+        /// </summary>
+        public static int TripTicks(MatchState s, GameDefs d, Building camp)
+        {
+            var r = d.gather;
+            var drop = Dropoff(s, d, camp.Owner, Centre(d, camp));
+            if (drop == null || r.haulerSpeed <= 0) return 0;
+            var at = MovementSystem.NearestPoint(d, drop, Centre(d, camp));
+            var from = MovementSystem.NearestPoint(d, camp, at);
+            long dist = Sqrt(Geo.DistSq(at, from)) - r.deliverReach;
+            if (dist < 0) dist = 0;
+            long walk = (dist + r.haulerSpeed - 1) / r.haulerSpeed;
+            return r.loadTicks + (int)(2 * walk);
+        }
+
+        /// <summary>What a camp hands in a minute as staffed now: workers x load / trip time, in milli-units.</summary>
+        public static long PerMinute(MatchState s, GameDefs d, Building camp)
+        {
+            if (!camp.Complete || camp.Workers <= 0 || !IsCamp(d, camp.Def)) return 0;
+            int trip = TripTicks(s, d, camp);
+            if (trip <= 0) return 0;
+            return (long)camp.Workers * Load(s, d, camp) * TicksPerMinute / trip;
+        }
+
+        /// <summary>What the player's camps of this resource ("Food", "Wood" or "Gold") hand in a minute as staffed now, in milli-units.</summary>
+        public static long OutputPerMinute(MatchState s, GameDefs d, int player, string resource)
+        {
+            if (!Active(s, d)) return 0;
+            var kind = Parse(resource);
+            long total = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == player && CampResource(d, b.Def) == kind) total += PerMinute(s, d, b);
+            }
+            return total;
+        }
+
+        /// <summary>The camp's haulers: how many, and how many of them are out of work.</summary>
+        public static void Haulers(MatchState s, int campId, out int count, out int down)
+        {
+            count = down = 0;
+            var list = s.Gather.Haulers;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].CampId != campId) continue;
+                count++;
+                if (list[i].State == HaulerState.Down) down++;
+            }
+        }
+
+        /// <summary>
+        /// A raider hero: on focus Hunt, or a roamer (the jungler). It goes up to gather.raidReach out of its way for an
+        /// enemy camp or Depot; any other unit only hits one it meets (within its usual reach).
+        /// </summary>
+        public static bool Raider(MatchState s, Unit u)
+        {
+            if (!u.IsHero) return false;
+            var h = Teams.Of(s, u);
+            if (h == null) return false;
+            if (h.Focus == HeroFocus.Hunt) return true;
+            var t = TeamSystem.Of(s, h);
+            return t != null && t.Roams;
+        }
+
+        /// <summary>
+        /// The index in s.Buildings of the enemy camp or Depot a unit with nothing else to fight attacks, or -1: the
+        /// nearest within reach (a raider hero's: gather.raidReach), that a straight chase can reach and, for a hero
+        /// keeping clear of towers, not under one. A defender never goes for one.
+        /// </summary>
+        public static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
+        {
+            if (defending || !Active(s, d) || u.Owner < 0 || u.Owner > 1) return -1;
+            if (Raider(s, u) && d.gather.raidReach > reach) reach = d.gather.raidReach;
+            long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
+            int best = -1;
+            long bestDist = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != 1 - u.Owner || b.Hp <= 0 || !IsGatherBuilding(d, b.Def)) continue;
+                var aim = MovementSystem.NearestPoint(d, b, u.Pos);
+                long dist = Geo.DistSq(u.Pos, aim);
+                if (dist > reachSq) continue;
+                if (best >= 0 && (dist > bestDist || (dist == bestDist && b.Id > s.Buildings[best].Id))) continue;
+                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
+                if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
+                best = i; bestDist = dist;
+            }
+            return best;
+        }
+
+        /// <summary>Smallest r with r * r >= v, for v >= 0.</summary>
+        public static long Sqrt(long v)
+        {
+            if (v <= 0) return 0;
+            long r = (long)System.Math.Sqrt(v);
+            while (r * r > v) r--;
+            while (r * r < v) r++;
+            return r;
+        }
+    }
+}

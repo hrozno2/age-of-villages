@@ -25,7 +25,13 @@ namespace AgeOfVillages.Sim
         public LaneState Lane;
         public TeamState Team;
         public TechState Tech;
+        /// <summary>The gathering round's haulers and tallies; empty on maps without resource points.</summary>
+        public GatherState Gather = new GatherState();
+        /// <summary>Support round: support buildings, grit and team calls; never null.</summary>
+        public SupportState Support;
         public ShopState Shop;
+        /// <summary>Personalities, morale and chat; empty off Badlands.</summary>
+        public MoraleState Morale;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
@@ -53,6 +59,10 @@ namespace AgeOfVillages.Sim
         // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
         // HeroAi.UnguardedTowers before every use, so left out of the checksum.
         internal List<int> HeroAvoid;
+
+        // Walls round: where the wall pieces stand and each town's closed ring, derived from Buildings and Occupancy and
+        // cached by its version, so left out of the checksum. Null on maps without lanes.
+        internal WallGrid WallGrid;
     }
 
     public sealed class PlayerState

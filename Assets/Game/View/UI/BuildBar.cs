@@ -15,7 +15,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class BuildBar
     {
-        const float ButtonWidth = 214f;
+        const float ButtonWidth = 178f; // HUD v2: five to a tab across the 936 px dock
 
         readonly VisualElement bar, tabRow, buttonRow;
         readonly PlacementController placement;
@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
 
-        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement)
+        public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, MatchState s = null)
         {
             this.bar = bar;
             this.placement = placement;
@@ -38,7 +38,10 @@ namespace AgeOfVillages.View
             bar.Add(buttonRow);
 
             var categories = DefIndex.Categories;
-            for (int t = 0; t < categories.Count; t++)
+            // Support round: the Support tab (the last category) only where support buildings work (Badlands).
+            bool supportTab = s == null || s.Map.Layout == MapLayout.Badlands;
+            int shownTabs = supportTab ? categories.Count : categories.Count - 1;
+            for (int t = 0; t < shownTabs; t++)
             {
                 int index = t;
                 var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
@@ -48,6 +51,7 @@ namespace AgeOfVillages.View
                 text.AddToClassList("build-tab__name");
                 var key = new Label("F" + (t + 1)) { pickingMode = PickingMode.Ignore };
                 key.AddToClassList("build-tab__key");
+                b.Add(HudArt.Icon(HudArt.Category(categories[t]), "build-tab__icon"));
                 b.Add(text); b.Add(key);
                 tabRow.Add(b);
                 tabs.Add(b);
@@ -58,7 +62,9 @@ namespace AgeOfVillages.View
             {
                 var bd = d.buildings[i];
                 int t = IndexOf(categories, bd.category);
-                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0) continue;
+                if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
+                // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
+                if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             SelectTab(0);
@@ -87,6 +93,18 @@ namespace AgeOfVillages.View
             tab = index;
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
             for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
+        }
+
+        /// <summary>wiring: opens the tab with this building's button and flashes the button; false when it has none.</summary>
+        public bool Reveal(int defIndex)
+        {
+            int i = buttonDefs.IndexOf(defIndex);
+            if (i < 0) return false;
+            SelectTab(buttonTab[i]);
+            buttons[i].AddToClassList("build-button--asked");
+            var b = buttons[i];
+            b.schedule.Execute(() => b.RemoveFromClassList("build-button--asked")).StartingIn(3000);
+            return true;
         }
 
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
@@ -201,6 +219,15 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return "Trains Sparkers; needs power";
                 case "watchtower": return "Shoots enemy units";
                 case "market": return "Trades wood or food for gold";
+                case "wall": return "Blocks both sides; drag a line";
+                case "gate": return "Your side passes; needs a keeper";
+                // support round
+                case "docsoffice": return "Healer: faster respawn, field healing";
+                case "chapel": return "Healer: more grit, refilled in town";
+                case "trainingyard": return "Aggressive: xp for lagging heroes";
+                case "stagecoach": return "Aggressive: heroes gallop to lane";
+                case "telegraph": return "Jungle: team calls, boss timer";
+                case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";
             }
         }
@@ -223,6 +250,11 @@ namespace AgeOfVillages.View
                 case "teslaworkshop": return Palette.TeamBlueDark;
                 case "watchtower": return Palette.Stone;
                 case "market": return Palette.Hay;
+                case "wall": case "gate": return Palette.Stone;
+                // support round: healer green, aggressive red, jungle gold
+                case "docsoffice": case "chapel": return Palette.Cactus;
+                case "trainingyard": case "stagecoach": return Palette.TeamRedDark;
+                case "telegraph": case "bank": return Palette.GoldFleck;
                 default: return Palette.Weathered;
             }
         }

@@ -35,6 +35,7 @@ namespace AgeOfVillages.Sim
             own.Mode = HeroMode.Dead;
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+            KillCredit.Credit(s, d, own); // wiring
             TeamSystem.HeroDied(s, own);
         }
 
@@ -42,6 +43,7 @@ namespace AgeOfVillages.Sim
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
+            if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
             {
                 if (h.Owner == b.Owner) continue;

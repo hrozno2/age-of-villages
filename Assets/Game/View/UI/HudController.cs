@@ -63,7 +63,12 @@ namespace AgeOfVillages.View
         // The parts the work streams own, built in one place (CreateParts) and refreshed with the HUD.
         IHudPart[] parts = new IHudPart[0];
 
-        /// <summary>The minimap in the top-left corner.</summary>
+        readonly HudState state = new HudState();
+
+        /// <summary>The HUD's modes (builder collapsed, Hero Shop, scoreboard, what the selection slot shows).</summary>
+        public HudState State { get { return state; } }
+
+        /// <summary>The minimap (bottom left in HUD v2).</summary>
         public Minimap Minimap { get { return minimap; } }
 
         // World labels.
@@ -134,7 +139,7 @@ namespace AgeOfVillages.View
             worldLabels = root.Q("world-labels");
             buildBar = root.Q("build-bar");
 
-            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement);
+            buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement, runner.Match.State);
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
             reasonLabel = NewWorldLabel("reason");
@@ -145,6 +150,7 @@ namespace AgeOfVillages.View
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
+            state.Bind(root);
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
 
@@ -162,18 +168,27 @@ namespace AgeOfVillages.View
         {
             return new IHudPart[]
             {
+                // HUD v2: the match diff first (the feed and banner listen to it), the score header before the clock
+                new MatchEvents(), new ScoreHeader(), new EventFeed(), new Announcer(), new Scoreboard(),
+                new CompReadout(), new EnemyRoster(), new TeamCalls(),
+                // end HUD v2
                 // stream A (map and lanes) adds its parts here
                 new EndingClock(),
                 // end stream A
                 // stream B (hero team) adds its parts here
-                new RosterStrip(),
+                new RosterStrip(), new CompPanel(),
                 // end stream B
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
+                new GatherHud(), // gathering round
+                new GritBars(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop
+                // Morale
+                new ChatStrip(),
+                // end Morale
             };
         }
 
@@ -345,6 +360,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) cam = Camera.main;
 
+            state.Update(runner, Placement);
             buildMenu.ReadHotkeys();
             UpdateResources(m);
             buildMenu.Update(m.State.Players[runner.HumanPlayer], m.Defs);
@@ -502,6 +518,12 @@ namespace AgeOfVillages.View
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
                 case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
+                // Gathering round
+                case PlacementResult.NeedsPoint: return "Build it on a resource point";
+                case PlacementResult.PointTaken: return "That point is already claimed";
+                case PlacementResult.EnemyBase: return "Inside the enemy's base";
+                case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
+                case PlacementResult.UnitInTheWay: return "Someone is standing there";
                 default: return "Can't build that";
             }
         }

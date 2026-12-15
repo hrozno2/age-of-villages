@@ -27,14 +27,17 @@ namespace AgeOfVillages.View
                 case TinkererId: Tinkerer(team); ring = 0.42f; break;
                 case ProspectorId: Prospector(team); ring = 0.42f; break;
                 case OutlawId: Outlaw(team); ring = 0.42f; break;
+                case WranglerId: Wrangler(team); ring = 0.42f; break;
+                case SapperId: Sapper(team); ring = 0.42f; break;
+                case SawbonesId: Sawbones(team); ring = 0.42f; break;
                 case BuilderId: Builder(team); break;
                 case "coyote": Coyote(); ring = 0.3f; break;
                 case "grizzly": Grizzly(); ring = 0.45f; break;
-                case "thunderbird": Thunderbird(); ring = 0.9f; break;
+                case "thunderbird": Thunderbird(s); ring = 0.9f; break;
                 default: Deputy(team); break;
             }
             // Neutral monsters wear an amber ring instead of a team colour.
-            if (owner == Sim.Camps.Neutral) team = Swatch.HardHat;
+            if (owner == Sim.Camps.Neutral) team = Swatch.Neutral;
             body.Pop();
             // A team ring at the feet: who is who reads at a glance even in a melee.
             body.Ring(new Vector3(0, 0.02f, 0), ring - 0.06f, ring, 14, team);
@@ -219,28 +222,52 @@ namespace AgeOfVillages.View
             body.Blob(new Vector3(0.06f, 0.49f, 0.28f), Vector3.one * 0.03f, 4, 2, Swatch.HorseDark);
         }
 
-        static void Thunderbird()
+        static void Thunderbird(Spec s)
         {
-            // The boss: a great dark bird standing tall, wings spread wide with lightning along their edges.
-            body.Push(Vector3.zero, 0f, 1.8f);
+            // The boss: a great dark bird standing tall, crested and hook-beaked, wings spread wide with lightning
+            // along their edges. The wings are their own parts, so they can beat.
+            const float k = 1.8f;
+            body.Push(Vector3.zero, 0f, k);
             body.Beam(new Vector3(-0.07f, 0f, 0f), new Vector3(-0.06f, 0.3f, 0f), 0.04f, Swatch.Brass);
             body.Beam(new Vector3(0.07f, 0f, 0f), new Vector3(0.06f, 0.3f, 0f), 0.04f, Swatch.Brass);
             body.Blob(new Vector3(0, 0.5f, 0), new Vector3(0.18f, 0.24f, 0.16f), 8, 4, Swatch.FeltBlack);
+            body.Blob(new Vector3(0, 0.56f, 0.08f), new Vector3(0.12f, 0.14f, 0.1f), 7, 3, Swatch.Canvas);
             body.Blob(new Vector3(0, 0.82f, 0.04f), new Vector3(0.1f, 0.1f, 0.1f), 7, 3, Swatch.FeltBlack);
             body.Taper(new Vector3(0, 0.8f, 0.12f), new Vector2(0.05f, 0.05f), new Vector2(0.01f, 0.01f), 0.1f, Swatch.Brass, Swatch.Brass);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var root = new Vector3(side * 0.12f, 0.66f, 0f);
-                var tip = new Vector3(side * 0.85f, 0.95f, -0.05f);
-                var low = new Vector3(side * 0.6f, 0.38f, -0.05f);
-                body.Tri(root, tip, low, Swatch.Felt);
-                body.Tri(root, low, tip, Swatch.Felt);
-                glow.Beam(tip, low, 0.025f, Swatch.Electric);
-            }
+            // A crest of three swept-back plumes and a fanned tail.
+            for (int i = -1; i <= 1; i++)
+                body.Beam(new Vector3(i * 0.03f, 0.88f, 0.02f), new Vector3(i * 0.08f, 1.02f, -0.14f), 0.025f, Swatch.Brass);
+            for (int i = -2; i <= 2; i++)
+                body.Tri(new Vector3(0, 0.32f, -0.12f), new Vector3(i * 0.09f - 0.04f, 0.18f, -0.42f), new Vector3(i * 0.09f + 0.04f, 0.18f, -0.42f), Swatch.Felt);
             body.Block(new Vector3(0, 0.3f, -0.12f), new Vector3(0.16f, 0.06f, 0.18f), Swatch.FeltBlack);
             glow.Blob(new Vector3(-0.04f, 0.85f, 0.1f), Vector3.one * 0.02f, 4, 2, Swatch.Electric);
             glow.Blob(new Vector3(0.04f, 0.85f, 0.1f), Vector3.one * 0.02f, 4, 2, Swatch.Electric);
             body.Pop();
+            float scale = FigureScale * k;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Each wing is built about its shoulder, so the flap turns it from there.
+                part.Clear();
+                var wingGlow = new MeshKit();
+                part.Push(Vector3.zero, 0f, scale);
+                wingGlow.Push(Vector3.zero, 0f, scale);
+                var tip = new Vector3(side * 0.75f, 0.3f, -0.05f);
+                var low = new Vector3(side * 0.5f, -0.28f, -0.05f);
+                var mid = new Vector3(side * 0.95f, -0.02f, -0.1f);
+                part.Tri(Vector3.zero, tip, low, Swatch.Felt);
+                part.Tri(Vector3.zero, low, tip, Swatch.Felt);
+                part.Tri(tip, mid, low, Swatch.FeltBlack);
+                part.Tri(tip, low, mid, Swatch.FeltBlack);
+                wingGlow.Beam(tip, mid, 0.025f, Swatch.Electric);
+                wingGlow.Beam(mid, low, 0.025f, Swatch.Electric);
+                part.Pop();
+                wingGlow.Pop();
+                s.Flaps.Add(new FlapPart
+                {
+                    Mesh = part.ToMesh("Thunderbird wing"), Glow = wingGlow.ToMesh("Thunderbird wing glow"),
+                    Pivot = new Vector3(side * 0.12f, 0.66f, 0f) * scale, Side = side,
+                });
+            }
         }
 
         static void Builder(Swatch team)

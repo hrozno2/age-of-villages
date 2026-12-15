@@ -89,7 +89,9 @@ static class Program
             switch (k)
             {
                 case "tower_fell": line = "p" + I(e, "p") + " lost lane " + I(e, "lane") + " tier " + I(e, "tier") + " tower"; break;
-                case "destroyed": line = "p" + I(e, "p") + " lost " + S(e, "def"); break;
+                case "destroyed": if (S(e, "def") != "wall") line = "p" + I(e, "p") + " lost " + S(e, "def"); break;
+                case "sealed": line = "p" + I(e, "p") + " closed its wall ring"; break;
+                case "breach": line = "p" + I(e, "p") + "'s wall ring was breached"; break;
                 case "high_noon": line = "High noon step " + I(e, "step"); break;
                 case "save": case "load": line = k + " " + S(e, "slot"); break;
                 case "end": line = "end: " + S(e, "winner") + ", " + S(e, "reason"); break;
@@ -97,6 +99,25 @@ static class Program
             }
             if (line != null) Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  " + line);
         }
+
+        Console.WriteLine();
+        Console.WriteLine("== Comps (team drawn per side; town wants met and lost; town focus changes)");
+        bool anyComp = false;
+        foreach (var e in ev)
+        {
+            string k = S(e, "e"), line = null;
+            switch (k)
+            {
+                case "comp": line = "p" + I(e, "p") + " fields " + S(e, "name") + " (" + S(e, "heroes") + "); best town " + S(e, "best") + ", worst " + S(e, "worst"); break;
+                case "want_met": line = "p" + I(e, "p") + " has " + S(e, "want") + " [" + S(e, "focus") + "]"; break;
+                case "want_lost": line = "p" + I(e, "p") + " lost " + S(e, "want") + " [" + S(e, "focus") + "]"; break;
+                case "focus": line = "p" + I(e, "p") + " town focus is now " + S(e, "focus"); break;
+            }
+            if (line == null) continue;
+            anyComp = true;
+            Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  " + line);
+        }
+        if (!anyComp) Console.WriteLine("  (no comps in this match)");
 
         Console.WriteLine();
         Console.WriteLine("== What you did (human-side commands; buildings finished)");
@@ -149,6 +170,7 @@ static class Program
             }
         }
 
+        Economy(ev);
         var bought = ev.Where(e => S(e, "e") == "item_bought").ToList();
         if (ev.Any(e => S(e, "e") == "craft_queued") || bought.Count > 0)
         {
@@ -170,10 +192,96 @@ static class Program
             }
         }
 
+        var runs = ev.Where(e => S(e, "e") == "train_run").ToList();
+        if (runs.Count > 0)
+        {
+            // The Badlands train: each run's victims (no one is credited for them).
+            Console.WriteLine();
+            Console.WriteLine("== Train (runs, hits per run, heroes hit and killed, creeps killed per side)");
+            var hits = ev.Where(e => S(e, "e") == "train_hit").SelectMany(e => e.GetProperty("victims").EnumerateArray().Select(v => (t: I(e, "t"), v))).ToList();
+            for (int i = 0; i < runs.Count; i++)
+            {
+                int from = I(runs[i], "t"), to = i + 1 < runs.Count ? I(runs[i + 1], "t") : int.MaxValue;
+                var mine = hits.Where(h => h.t >= from && h.t < to).Select(h => h.v).ToList();
+                var heroes = mine.Where(v => I(v, "hero") >= 0).Select(v => "p" + I(v, "p") + " " + S(v, "name") + (I(v, "killed") == 1 ? " (killed)" : " -" + I(v, "dmg"))).ToList();
+                Console.WriteLine("  " + Clock(from).PadLeft(6) + "  run " + (i + 1) + (I(runs[i], "dir") > 0 ? " west to east" : " east to west") + ": " + mine.Count + " hit; creeps killed p0 "
+                    + mine.Count(v => I(v, "hero") < 0 && I(v, "p") == 0 && I(v, "killed") == 1) + " p1 " + mine.Count(v => I(v, "hero") < 0 && I(v, "p") == 1 && I(v, "killed") == 1)
+                    + (heroes.Count > 0 ? "; heroes: " + string.Join(", ", heroes) : ""));
+            }
+            Console.WriteLine("  total: " + hits.Count + " hit in " + runs.Count + " runs, heroes killed " + hits.Count(h => I(h.v, "hero") >= 0 && I(h.v, "killed") == 1));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("== Defence (walls and gates: pieces finished and lost, ring closed and breached)");
+        for (int p = 0; p < 2; p++)
+        {
+            int Count(string kind, string def) => ev.Count(e => S(e, "e") == kind && I(e, "p") == p && S(e, "def") == def);
+            var seals = ev.Where(e => S(e, "e") == "sealed" && I(e, "p") == p).Select(e => Clock(I(e, "t"))).ToList();
+            var breaches = ev.Where(e => S(e, "e") == "breach" && I(e, "p") == p).Select(e => Clock(I(e, "t"))).ToList();
+            Console.WriteLine($"  p{p}: walls {Count("built", "wall")} built, {Count("destroyed", "wall")} lost; gates {Count("built", "gate")} built, {Count("destroyed", "gate")} lost; " +
+                "closed " + (seals.Count > 0 ? string.Join(" ", seals) : "never") + "; breached " + (breaches.Count > 0 ? string.Join(" ", breaches) : "never"));
+        }
+
+        var chat = ev.Where(e => S(e, "e") == "chat").ToList();
+        if (chat.Count > 0 && snaps.Count > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("== Morale and chat (personality, morale at the end, requests asked / met / complained about; then the side's lines)");
+            foreach (var h in snaps[snaps.Count - 1].GetProperty("heroes").EnumerateArray())
+                Console.WriteLine($"  p{I(h, "p")} {S(h, "name"),-15} {S(h, "personality"),-14} morale {I(h, "morale"),4}  asked {I(h, "asked"),2} met {I(h, "met"),2} complained {I(h, "ignored"),2}");
+            for (int p = 0; p < 2; p++)
+            {
+                var mine = chat.Where(e => I(e, "p") == p).ToList();
+                Console.WriteLine("  p" + p + ": " + mine.Count + " lines; " + string.Join(", ", mine.GroupBy(e => S(e, "event")).OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count())));
+            }
+            Console.WriteLine("  Your side's lines:");
+            foreach (var e in chat.Where(e => I(e, "p") == human).Take(60))
+                Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  " + S(e, "name") + ": " + S(e, "text") + "  (" + S(e, "event") + ", morale " + I(e, "morale") + ")");
+        }
+
         Console.WriteLine();
         int fell0 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 0), fell1 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 1);
         Console.WriteLine("== Towers lost: p0 " + fell0 + ", p1 " + fell1 + ". Waves sent: p0 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 0) +
             ", p1 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 1) + ". Abilities fired: " + ev.Count(e => S(e, "e") == "ability") + ".");
+
+        Console.WriteLine();
+        Console.WriteLine("== Support (buildings by focus, team calls and who answered, grit refills)");
+        for (int p = 0; p < 2; p++)
+        {
+            int pp = p;
+            var built = ev.Where(e => S(e, "e") == "support_built" && I(e, "p") == pp).Select(e => S(e, "def") + " (" + S(e, "focus") + ") " + Clock(I(e, "t"))).ToList();
+            var calls = ev.Where(e => S(e, "e") == "call" && I(e, "p") == pp).ToList();
+            Console.WriteLine("  p" + p + " built: " + (built.Count > 0 ? string.Join(", ", built) : "none"));
+            Console.WriteLine("  p" + p + " calls: " + calls.Count + (calls.Count > 0 ? " — " + string.Join(", ", calls.Select(e => Clock(I(e, "t")) + " " + S(e, "call") + (S(e, "call") == "GroupUp" ? " lane " + I(e, "lane") : "") + " (" + I(e, "answered") + " answered)")) : ""));
+            Console.WriteLine("  p" + p + " grit refills: " + ev.Count(e => S(e, "e") == "grit_refill" && I(e, "p") == pp) + ", abilities fired: " + ev.Count(e => S(e, "e") == "ability" && I(e, "p") == pp));
+        }
+    }
+
+    // Gathering (Badlands): per minute what each side hauled in, loads and haulers hit, then camps and Depots.
+    static void Economy(List<JsonElement> ev)
+    {
+        var gather = ev.Where(e => S(e, "e") == "gather").ToList();
+        if (gather.Count == 0) return;
+        Console.WriteLine();
+        Console.WriteLine("== Economy (gathering: hauled in so far food wood gold | loads in, dropped | haulers, out of work)");
+        foreach (var g in gather)
+            Console.WriteLine("  " + Clock(I(g, "t")).PadLeft(6) + " p" + I(g, "p") + ": " +
+                $"{I(g, "food"),6} {I(g, "wood"),6} {I(g, "gold"),6} | {I(g, "loads"),5} {I(g, "dropped"),4} | {I(g, "haulers"),3} {I(g, "down"),3}");
+        for (int p = 0; p < 2; p++)
+        {
+            int built = ev.Count(e => S(e, "e") == "camp_built" && I(e, "p") == p);
+            int lost = ev.Count(e => S(e, "e") == "camp_destroyed" && I(e, "p") == p);
+            int depots = ev.Count(e => S(e, "e") == "depot_built" && I(e, "p") == p);
+            int depotsLost = ev.Count(e => S(e, "e") == "depot_destroyed" && I(e, "p") == p);
+            int raids = ev.Where(e => S(e, "e") == "raid" && I(e, "p") == p).Sum(e => I(e, "hit"));
+            Console.WriteLine($"  p{p}: camps built {built}, lost {lost}; depots built {depots}, lost {depotsLost}; haulers hit {raids}");
+        }
+        foreach (var e in ev)
+        {
+            string k = S(e, "e");
+            if (k != "camp_built" && k != "camp_destroyed" && k != "depot_built" && k != "depot_destroyed") continue;
+            Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  p" + I(e, "p") + " " + k.Replace('_', ' ') + " " + S(e, "def"));
+        }
     }
 
     static string Describe(string cmd)

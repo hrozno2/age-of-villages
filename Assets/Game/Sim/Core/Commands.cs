@@ -135,4 +135,13 @@ namespace AgeOfVillages.Sim
         public bool Up;
     }
     // end Hero Shop
+
+    // Morale
+    /// <summary>Praise (or, with Praise false, flame) the hero in team slot Hero, or the whole team with Hero -1; then a cooldown.</summary>
+    public sealed class Cheer : Command
+    {
+        public int Hero;
+        public bool Praise;
+    }
+    // end Morale
 }

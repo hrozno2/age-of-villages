@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
         internal Abilities.Scratch Abilities;
         /// <summary>Lane needs, measured each tick before the scorer; derived, left out of the checksum.</summary>
         internal LanePressure.Table Pressure;
+        /// <summary>Team comps and town focuses (see <see cref="TeamComps"/>); never null.</summary>
+        public CompState Comp = new CompState();
     }
 
     /// <summary>
@@ -27,6 +29,12 @@ namespace AgeOfVillages.Sim
         public int ModeTicks;
         public bool RecallArrive, HasWalk, Roams;
         public Vec2i WalkTo;
+        /// <summary>wiring (see <see cref="KillCredit"/>): heroes killed and assisted, the hero index credited with its
+        /// last death (-1 none), and per enemy hero index the last tick it hit this hero (-1 never).</summary>
+        public int Kills, Assists, LastKiller = -1;
+        public int[] HitTick = new int[0];
+        /// <summary>QA 2 M5: times the hero has died (fight or train), so a loaded match's scoreboard starts right.</summary>
+        public int Deaths;
     }
 
     /// <summary>The team stream's numbers, read from the "team" block of defs.json (stream B). A missing block loads as an empty object.</summary>
@@ -46,6 +54,11 @@ namespace AgeOfVillages.Sim
         public int rotateNeedScore, rotateScoreCap;
         /// <summary>Badlands: ticks a hero stays in a calm mode (Lane, Rotate, Group, Jungle) before another calm one; 0: off.</summary>
         public int modeDwellTicks;
+        /// <summary>Badlands bot: the nearest this many heroes guard an intruder (0: all, as before); a hero's focus then
+        /// stays botFocusHoldTicks before the bot changes it again.</summary>
+        public int botGuardHeroes, botFocusHoldTicks;
+        /// <summary>wiring: a hero hit by an enemy hero within this many ticks before it dies credits that hero (see KillCredit).</summary>
+        public int assistWindowTicks;
         /// <summary>Integration pass: this many healthy heroes within a tower's range + diveReach guard it like a creep (0: off).</summary>
         public int diveHeroes, diveReach, diveHpPercent;
     }
@@ -74,6 +87,7 @@ namespace AgeOfVillages.Sim
         {
             var t = Of(s, h);
             if (t == null) return;
+            t.Deaths++;
             t.RecallTicks = 0;
             t.RecallArrive = false;
             t.HasWalk = false;
@@ -81,6 +95,7 @@ namespace AgeOfVillages.Sim
             t.BlockedBy = 0;
             t.PlazaPause = 0;
             t.LastHp = 0;
+            KillCredit.Forget(t); // wiring: a train death credits nobody; a fight death was credited first
         }
 
         /// <summary>Called at the end of <c>CreateState</c>, once the rest of the match exists.</summary>
@@ -97,9 +112,9 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var t = all[i] = new TeamHero { ModeTicks = 10000 };
                 var unit = HeroSystem.HeroUnit(s, h);
-                if (table)
+                var slot = TeamComps.SlotFor(s, d, h.Owner, h.Slot) ?? (table ? roster[h.Slot] : null);
+                if (slot != null)
                 {
-                    var slot = roster[h.Slot];
                     int def = HeroDefIndex(d, slot.hero);
                     if (def >= 0)
                     {
@@ -125,6 +140,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
+            TeamComps.Step(s, d);
             Abilities.CountDown(s);
             TrackHits(s, d);
             bool lanes = s.Map.Lanes.Length > 0;
@@ -244,11 +260,15 @@ namespace AgeOfVillages.Sim
                 h.Add(t.ModeTicks);
                 h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
+                h.Add(t.Kills); h.Add(t.Assists); h.Add(t.LastKiller);
+                h.Add(t.HitTick.Length); foreach (int k in t.HitTick) h.Add(k);
+                h.Add(t.Deaths);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
+            TeamComps.Checksum(s, ref h);
         }
 
-        static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush" };
+        static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush", "Lasso", "Demolish" };
         static readonly string[] BondKinds = { "Trait", "Row", "Unit" };
         static readonly string[] Rows = { "Front", "Middle", "Back" };
 

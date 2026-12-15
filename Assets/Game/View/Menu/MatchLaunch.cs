@@ -1,0 +1,120 @@
+using System;
+using System.IO;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>What a save slot holds, for the menu's lists: whether it exists, whether it still loads, and one line.</summary>
+    public struct SlotInfo
+    {
+        public string Slot;
+        public bool Exists, Loads;
+        public string Text;
+        public DateTime WrittenUtc;
+    }
+
+    /// <summary>
+    /// Moves the player between the main menu and the match: the menu sets what the match scene should start (a new
+    /// match on a map and seed, a save to load, the tutorial) and loads the Match scene; the match's pause menu goes back.
+    /// A Match scene opened directly (tests, the editor) plays its default match as before.
+    /// </summary>
+    public static class MatchLaunch
+    {
+        public const string MenuScene = "MainMenu", MatchSceneName = "Match";
+
+        /// <summary>The tutorial's fixed match.</summary>
+        public const int TutorialSeed = 1;
+
+        /// <summary>Set by the menu, read once by the match scene's runner.</summary>
+        public static string PendingLoad;
+
+        // Set when the menu asks for a load, until the match's loading card has seen it.
+        static bool loadAsked;
+
+        /// <summary>True once after the menu asked the match scene to load a save (the loading card watches that load).</summary>
+        public static bool TakeLoadRequest() { bool b = loadAsked; loadAsked = false; return b; }
+
+        /// <summary>True from the moment the menu starts the tutorial until the next match starts from the menu.</summary>
+        public static bool Tutorial { get; private set; }
+
+        public static void StartNew(MapLayout layout, int seed, bool tutorial = false)
+        {
+            MatchRunner.StartLayout = layout;
+            MatchRunner.StartSeed = seed;
+            PendingLoad = null;
+            loadAsked = false;
+            Tutorial = tutorial;
+            SceneManager.LoadScene(MatchSceneName);
+        }
+
+        public static void StartLoad(string slot)
+        {
+            MatchRunner.StartLayout = null;
+            MatchRunner.StartSeed = null;
+            PendingLoad = slot;
+            loadAsked = true;
+            Tutorial = false;
+            SceneManager.LoadScene(MatchSceneName);
+        }
+
+        /// <summary>Autosaves a running match, then opens the main menu.</summary>
+        public static void ToMenu()
+        {
+            var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
+            if (runner != null && runner.Match != null && !runner.IsLoading && runner.Match.State.Tick > 0 && runner.Match.State.Winner == Winner.None)
+                runner.Save(SaveSlots.Auto, false);
+            Tutorial = false;
+            SceneManager.LoadScene(MenuScene);
+        }
+
+        /// <summary>Ends the tutorial overlay (skipped or finished); the match goes on.</summary>
+        public static void EndTutorial() { Tutorial = false; }
+
+        public static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        public static SlotInfo Describe(string slot)
+        {
+            var info = new SlotInfo { Slot = slot };
+            var path = SaveSlots.PathOf(slot);
+            info.Exists = File.Exists(path);
+            if (!info.Exists) { info.Text = SaveSlots.Title(slot) + "  -  empty"; return info; }
+            info.WrittenUtc = File.GetLastWriteTimeUtc(path);
+            var save = SaveSlots.Read(slot, out var error);
+            if (save != null && save.Version != SaveFile.CurrentVersion) save = null;
+            if (save == null)
+            {
+                info.Text = SaveSlots.Title(slot) + "  -  made with older rules, it no longer loads";
+                return info;
+            }
+            info.Loads = true;
+            info.Text = SaveSlots.Describe(slot, out _);
+            return info;
+        }
+
+        /// <summary>The newest save that still loads, or null with why there is none.</summary>
+        public static string Newest(out string reason)
+        {
+            string best = null;
+            DateTime bestAt = DateTime.MinValue;
+            bool anyFile = false;
+            foreach (var slot in SaveSlots.All)
+            {
+                var info = Describe(slot);
+                if (!info.Exists) continue;
+                anyFile = true;
+                if (info.Loads && info.WrittenUtc > bestAt) { best = slot; bestAt = info.WrittenUtc; }
+            }
+            reason = best != null ? null : anyFile ? "Your saves were made with older rules" : "No saved match yet";
+            return best;
+        }
+    }
+}

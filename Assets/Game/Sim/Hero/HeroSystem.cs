@@ -140,10 +140,10 @@ namespace AgeOfVillages.Sim
         static void Regenerate(MatchState s, GameDefs d, HeroState h, Unit hero)
         {
             if (hero.Hp >= hero.MaxHp) { h.RegenRemainder = 0; return; }
-            int percent = Defence.InZone(s, d, h.Owner, hero.Pos)
-                ? d.rules.heroRegenZonePercentPerMinute
-                : d.rules.heroRegenFieldPercentPerMinute;
+            bool inZone = Defence.InZone(s, d, h.Owner, hero.Pos);
+            int percent = inZone ? d.rules.heroRegenZonePercentPerMinute : d.rules.heroRegenFieldPercentPerMinute;
             percent += ShopSystem.RegenPercent(d, h);
+            percent += SupportSystem.FieldRegenPercent(s, d, h, inZone); // support round: Doc's Office
             long numerator = (long)hero.MaxHp * percent + h.RegenRemainder;
             long divisor = 100 * TicksPerMinute;
             long hp = hero.Hp + numerator / divisor;

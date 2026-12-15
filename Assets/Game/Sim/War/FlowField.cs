@@ -20,13 +20,16 @@ namespace AgeOfVillages.Sim
         static readonly int[] StepY = { 0, 0, 1, -1, 1, 1, -1, -1 };
 
         readonly int player, targetId, guardSpot, lane, width, height;
+        // QA 2 I2: a hauler field leads to this building's footprint; 0 for the other kinds.
+        readonly int haulTo;
         readonly int[] cost, next, enter;
         int builtVersion, goalBuildingId;
         int windowX0, windowY0, windowX1, windowY1;
         TilePos goal;
 
-        FlowField(int player, int targetId, int guardSpot, int lane, int width, int height)
+        FlowField(int player, int targetId, int guardSpot, int lane, int width, int height, int haulTo = 0)
         {
+            this.haulTo = haulTo;
             this.player = player;
             this.targetId = targetId;
             this.guardSpot = guardSpot;
@@ -103,6 +106,27 @@ namespace AgeOfVillages.Sim
             return f;
         }
 
+        /// <summary>
+        /// QA 2 I2: the hauler field of the player to the building's footprint. Haulers do not fight their way through:
+        /// every building is impassable to them but the player's own gates (and the goal itself). Built on first use and
+        /// rebuilt when Occupancy.Version has changed.
+        /// </summary>
+        public static FlowField GetHaul(MatchState s, GameDefs d, int player, Building to)
+        {
+            if (player < 0 || player >= s.Players.Length || to == null) return null;
+            var cache = FlowFieldCache.Of(s, d);
+            int key = to.Id * 4 + player;
+            if (!cache.HaulFields.TryGetValue(key, out var f))
+            {
+                if (cache.HaulFields.Count >= 64) cache.HaulFields.Clear(); // fields of fallen camps go
+                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height, to.Id);
+                cache.HaulFields.Add(key, f);
+                f.Build(s, d, cache.Heap);
+            }
+            else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
+            return f;
+        }
+
         /// <summary>The neighbour to step to; the tile itself at the goal, off the map, or where the goal is unreachable.</summary>
         public TilePos Next(TilePos t)
         {
@@ -128,7 +152,25 @@ namespace AgeOfVillages.Sim
                 for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++) { cost[i] = Unreachable; next[i] = -1; }
             heap.Clear();
 
-            if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
+            if (haulTo != 0)
+            {
+                goal = default(TilePos);
+                bool first = true;
+                for (int b = 0; b < s.Buildings.Count; b++)
+                {
+                    var building = s.Buildings[b];
+                    if (building.Id != haulTo) continue;
+                    var def = d.buildings[building.Def];
+                    for (int y = building.Origin.Y; y < building.Origin.Y + def.height; y++)
+                        for (int x = building.Origin.X; x < building.Origin.X + def.width; x++)
+                        {
+                            if (!s.Map.InBounds(x, y)) continue;
+                            if (first) { goal = new TilePos(x, y); first = false; }
+                            else AddGoal(new TilePos(x, y), heap);
+                        }
+                }
+            }
+            else if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
             else if (lane >= 0)
             {
                 // GetLane builds only with a structure standing.
@@ -190,7 +232,7 @@ namespace AgeOfVillages.Sim
             var map = s.Map;
             for (int y = windowY0; y <= windowY1; y++)
                 for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++)
-                    enter[i] = map.Tiles[i] == Terrain.Forest ? 2 : 1;
+                    enter[i] = map.Tiles[i] == Terrain.Forest && haulTo == 0 ? 2 : 1; // haulers walk forest at full speed
             if (lane >= 0)
             {
                 var corridor = LaneCorridor.Mask(s, d, lane);
@@ -203,7 +245,9 @@ namespace AgeOfVillages.Sim
             {
                 var building = s.Buildings[b];
                 var def = d.buildings[building.Def];
-                int value = building.Owner == player ? Impassable : enemyCost;
+                // Walls round: the player's own gate keeps its terrain cost; a wall piece costs an enemy its own rate.
+                if (building.Owner == player && Walls.IsGateDef(s, building.Def)) continue;
+                int value = building.Owner == player || haulTo != 0 ? Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
                 for (int y = building.Origin.Y; y < building.Origin.Y + def.height; y++)
                     for (int x = building.Origin.X; x < building.Origin.X + def.width; x++)
                     {
@@ -233,6 +277,8 @@ namespace AgeOfVillages.Sim
         public readonly int[] SpotsVersion;
         public readonly bool[][] Corridors;
         public readonly MinHeap Heap;
+        /// <summary>QA 2 I2: hauler fields by building id * 4 + player.</summary>
+        public readonly System.Collections.Generic.Dictionary<int, FlowField> HaulFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         // Lanes.NextEnemyStructure per player and lane, with the occupancy version it was found at.
         readonly Building[] laneGoals;
         readonly int[] laneGoalsVersion;

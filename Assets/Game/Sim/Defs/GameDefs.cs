@@ -19,8 +19,19 @@ namespace AgeOfVillages.Sim
         public LaneRules lane;
         public TeamRules team;
         public TechRules tech;
+        /// <summary>The gathering round's numbers (resource points, camps, haulers, Depot); a missing block turns gathering off.</summary>
+        public GatherRules gather;
+        /// <summary>Support round: support buildings, grit and team calls; a missing block loads with zeros (all off).</summary>
+        public SupportRules support;
+        public CompRules comps;
         /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
         public ShopRules shop;
+        /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
+        public TrainRules train;
+        /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
+        public WallRules walls;
+        /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
+        public MoraleRules morale;
     }
 
     [Serializable]
@@ -87,6 +98,8 @@ namespace AgeOfVillages.Sim
         public int towerCreepBonusPercent, towerHeroBonusPercent;
         /// <summary>Stream C: the tower shoots any hero in range before any creep.</summary>
         public bool towerPrefersHeroes;
+        /// <summary>Support round: the town focus a support building belongs to (healer, aggressive, jungle, defensive), or empty.</summary>
+        public string focus;
         /// <summary>Hero Shop: a building the match puts down itself (the Hero Shop); the player never places one.</summary>
         public bool prebuilt;
     }

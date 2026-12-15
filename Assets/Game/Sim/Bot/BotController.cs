@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim
     /// Hero Shop (where the map has one): it turns on "Craft what the team wants" and staffs the shop once it has
     /// enough people (see UseShop).
     /// </summary>
-    public sealed class BotController
+    public sealed partial class BotController
     {
         /// <summary>From this tick on the bot's waves march on the enemy town.</summary>
         public const int AttackTownTick = 9000;
@@ -58,8 +58,19 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this bot buys tech: true or false forces it; null (the default) buys on maps with lanes only.</summary>
         public bool? BuysTech;
 
+        /// <summary>Walls round: the bot's town wall (see <see cref="BotWalls"/>); set Walls.Mode to force a mode.</summary>
+        public readonly BotWalls Walls = new BotWalls();
+        /// <summary>
+        /// The town focus this bot builds: null (the default) builds its comp's best focus when it has a comp, else
+        /// today's generic way; <see cref="Generic"/> always builds the generic way; a focus id builds that focus.
+        /// </summary>
+        public string Focus;
+        public const string Generic = "generic";
+
         readonly int player;
-        readonly string[] order;
+        string[] order;
+        FocusDef focus;
+        bool focusResolved;
         int step;
 
         // Per building def, the Occupancy.Version at which a scan found no valid site; -1 when none failed. A def is
@@ -67,6 +78,8 @@ namespace AgeOfVillages.Sim
         int[] noSiteVersion;
         readonly List<Candidate> candidates = new List<Candidate>();
         bool[] slotTaken;
+        // Badlands: per hero slot, the tick of the bot's last focus command for it.
+        int[] focusSetTick;
 
         public BotController(int player, int seed)
         {
@@ -94,13 +107,108 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
-            Build(s, d, output);
+            Walls.Think(player, m, output);
+            if (!focusResolved) ResolveFocus(s, d);
+            bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             FillBoard(s, d, output);
+            if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
             BuyTech(s, d, output);
+            Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
+        }
+
+        /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
+        public bool AnswersAsks = true;
+
+        // wiring: a hero asking for an item, a hall tier or a building gets it as soon as the town can pay: the item is
+        // queued at the shop, the tier bought, the building placed ahead of the build order. True when it placed one or,
+        // after morale.botAnswerFromTicks, is saving for one: the build order waits this think.
+        bool AnswerAsks(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (!MoraleSystem.Active(s) || s.Heroes == null) return false;
+            var p = s.Players[player];
+            var sp = ShopSystem.Of(s, player);
+            bool tier = false, placed = false;
+            long wood = p.Wood, gold = p.Gold;
+            int first = Teams.First(s, player);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = s.Heroes[first + slot];
+                var m = MoraleSystem.Of(s, h);
+                if (m == null) continue;
+                switch (m.Ask)
+                {
+                    case AskKind.Item:
+                        if (sp == null || sp.Queue.Contains(m.AskSubject) || sp.Shelf.Contains(m.AskSubject)) break;
+                        if (ShopSystem.CheckCraft(s, d, player, m.AskSubject) != ShopResult.Ok) break;
+                        var it = d.shop.items[m.AskSubject];
+                        if (wood < it.costWood * 1000L || gold < it.costGold * 1000L) break;
+                        wood -= it.costWood * 1000L; gold -= it.costGold * 1000L;
+                        output.Add(new QueueCraft { Player = player, Item = m.AskSubject });
+                        break;
+                    case AskKind.Tier:
+                        if (tier || TownTech.CheckTier(s, d, player) != TechResult.Ok) break;
+                        tier = true;
+                        output.Add(new BuyHallTier { Player = player });
+                        break;
+                    case AskKind.Building:
+                        // The opening's build order comes first: a town that spends its first wood on a workshop starves.
+                        if (placed || s.Tick < d.morale.botAnswerFromTicks || s.Builders[player].Queue.Count > 0 || HasBuilding(s, m.AskSubject)) break;
+                        var b = d.buildings[m.AskSubject];
+                        if (wood < b.costWood * 1000L || gold < b.costGold * 1000L)
+                        {
+                            // Past the opening, the build order waits while the town saves up for the first asked building.
+                            if (noSiteVersion[m.AskSubject] != s.Occupancy.Version) placed = true;
+                            break;
+                        }
+                        if (noSiteVersion[m.AskSubject] == s.Occupancy.Version) break;
+                        if (FindSite(s, d, m.AskSubject, out TilePos origin))
+                        {
+                            output.Add(new PlaceBuilding { Player = player, Def = m.AskSubject, Origin = origin });
+                            wood -= b.costWood * 1000L; gold -= b.costGold * 1000L;
+                            placed = true;
+                        }
+                        else noSiteVersion[m.AskSubject] = s.Occupancy.Version;
+                        break;
+                }
+            }
+            return placed;
+        }
+
+        // A hero asking for its bonded creeps in its lane: a token of that unit from another lane's column moves into the
+        // hero's lane (an empty slot there first, else the lowest one holding another unit).
+        void AnswerBondAsks(MatchState s, GameDefs d, List<Command> output)
+        {
+            if (!MoraleSystem.Active(s) || s.Heroes == null || s.Map.Lanes.Length == 0) return;
+            var board = s.Players[player].BoardSlots;
+            int first = Teams.First(s, player);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = MoraleSystem.Of(s, s.Heroes[first + slot]);
+                if (m == null || m.Ask != AskKind.Bond || m.AskLane < 0) continue;
+                int unit = m.AskSubject, from = -1, to = -1, toBusy = -1;
+                for (int i = 0; i < board.Length; i++)
+                {
+                    bool inLane = Lanes.OfSlot(d, s.Map, i) == m.AskLane;
+                    if (!inLane && from < 0 && board[i] == unit) from = i;
+                    if (inLane && to < 0 && board[i] == -1) to = i;
+                    if (inLane && toBusy < 0 && board[i] != -1 && board[i] != unit) toBusy = i;
+                }
+                if (to < 0) to = toBusy;
+                if (from < 0 || to < 0) continue;
+                output.Add(new MoveBoardToken { Player = player, From = from, To = to });
+                return; // one move a think: the board changes under the next ask
+            }
+        }
+
+        bool HasBuilding(MatchState s, int def)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++) { var b = s.Buildings[i]; if (b.Owner == player && b.Def == def && b.Hp > 0) return true; }
+            return false;
         }
 
         // Hero Shop (where the map has one): "Craft what the team wants" on from the start, and the shop staffed (left
@@ -122,6 +230,25 @@ namespace AgeOfVillages.Sim
             return s.Map != null && s.Map.Lanes != null && s.Map.Lanes.Length > 0;
         }
 
+        /// <summary>The focus this bot builds in this match, or null for the generic way (known after the first Think).</summary>
+        public FocusDef FocusPlayed { get { return focus; } }
+
+        // Once per match: the focus to build, from Focus and the side's comp; its build order replaces the generic one.
+        void ResolveFocus(MatchState s, GameDefs d)
+        {
+            focusResolved = true;
+            string id = Focus;
+            if (id == null)
+            {
+                var comp = TeamComps.CompOf(s, d, player);
+                id = comp == null ? Generic : comp.best;
+            }
+            int f = id == Generic ? -1 : TeamComps.FocusIndex(d, id);
+            if (f < 0) return;
+            focus = d.comps.focuses[f];
+            if (focus.botOrder != null && focus.botOrder.Count > 0) order = focus.botOrder.ToArray();
+        }
+
         // ---- Building ----
 
         void Build(MatchState s, GameDefs d, List<Command> output)
@@ -133,7 +260,8 @@ namespace AgeOfVillages.Sim
 
             var b = d.buildings[def];
             var p = s.Players[player];
-            if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return; // wait for it
+            var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
+            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -308,6 +436,15 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
+        // ---- Gathering (Badlands) ----
+
+        // Camps on resource points and Depots, ahead of the build order (see BotGathering); true when it placed one or
+        // is saving up for a first camp, and the build order waits.
+        bool Gather(MatchState s, GameDefs d, List<Command> output)
+        {
+            return BotGathering.Think(s, d, player, FoodMarginPercent, output);
+        }
+
         // ---- Market ----
 
         // One trade per think, at the first of its marketplaces that can make it.
@@ -375,6 +512,7 @@ namespace AgeOfVillages.Sim
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)
             {
                 if (p.BoardSlots[slot] == -1 || Board.Matches(s, player, slot) < 2) continue;
+                if (focus != null && focus.noFuse != null && focus.noFuse.Contains(d.units[p.BoardSlots[slot]].id)) continue;
                 if (Fusion.Check(s, d, player, slot) != TechResult.Ok) continue;
                 output.Add(new FuseTokens { Player = player, Slot = slot });
                 break;
@@ -386,6 +524,10 @@ namespace AgeOfVillages.Sim
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
+            var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
+            if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
+
+            if (focus != null && BuyFocusTech(s, d, p, output)) return;
 
             var smithy = FirstComplete(s, d, Fusion.SmithyId);
             if (smithy != null)
@@ -408,6 +550,49 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     return;
                 }
+        }
+
+        // The focus's research in its order, then its tower upgrade, then a level on its building; true if one was bought.
+        bool BuyFocusTech(MatchState s, GameDefs d, PlayerState p, List<Command> output)
+        {
+            if (focus.botResearch != null)
+                foreach (var id in focus.botResearch)
+                {
+                    int research = TownTech.ResearchIndex(d, id);
+                    if (research < 0) continue;
+                    var at = FirstComplete(s, d, d.tech.research[research].building);
+                    if (at == null || TownTech.CheckResearch(s, d, player, at.Id, research) != TechResult.Ok) continue;
+                    if (!FocusReserve(d, p, TownTech.ResearchPrice(d, research))) continue;
+                    output.Add(new StartResearch { Player = player, BuildingId = at.Id, Research = research });
+                    return true;
+                }
+            int into = DefIndex.Building(d, focus.botUpgrade);
+            if (into >= 0)
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner != player || TownTech.CheckUpgrade(s, d, player, b.Id, into) != TechResult.Ok) continue;
+                    if (!FocusReserve(d, p, TownTech.UpgradePrice(d, into))) continue;
+                    output.Add(new UpgradeTower { Player = player, BuildingId = b.Id, Into = into });
+                    return true;
+                }
+            if (!string.IsNullOrEmpty(focus.botLevel))
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner != player || !b.Complete || d.buildings[b.Def].id != focus.botLevel) continue;
+                    if (TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    if (!FocusReserve(d, p, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1))) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    return true;
+                }
+            return false;
+        }
+
+        // A focus bot's purchases keep the smaller reserve from comps.botReserveWood/Gold.
+        static bool FocusReserve(GameDefs d, PlayerState p, TechPrice price)
+        {
+            return p.Wood >= (price.Wood + d.comps.botReserveWood) * 1000L && p.Gold >= (price.Gold + d.comps.botReserveGold) * 1000L;
         }
 
         // Whether paying this price leaves the reserve in stock (the price is in whole units, the stock in milli-units).
@@ -435,14 +620,73 @@ namespace AgeOfVillages.Sim
         {
             if (s.Heroes == null) return;
             Vec2i at;
-            var focus = Defence.EnemyInZone(s, d, player, out at) ? HeroFocus.Guard : HeroFocus.Push;
+            bool intruder = Defence.EnemyInZone(s, d, player, out at);
+            var focus = intruder ? HeroFocus.Guard : HeroFocus.Push;
+            // Badlands (QA I7): only the botGuardHeroes living heroes nearest the intruder guard (ties to the lower
+            // slot), and a hero's focus is not changed again within botFocusHoldTicks of the bot's last change.
+            bool few = s.Map.Layout == MapLayout.Badlands && d.team != null && d.team.botGuardHeroes > 0;
+            if (few && (focusSetTick == null || focusSetTick.Length != s.TeamSize))
+            {
+                focusSetTick = new int[s.TeamSize];
+                for (int i = 0; i < focusSetTick.Length; i++) focusSetTick[i] = int.MinValue / 2;
+            }
+            if (few) FocusNearest(s, d, intruder, at, output);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var hero = Teams.At(s, player, slot);
                 if (hero == null) return;
-                if (focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = focus });
+                if (!few && focus != hero.Focus) output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = focus });
                 if (hero.Stance != HeroStance.Steady) output.Add(new SetHeroStance { Player = player, Hero = slot, Stance = HeroStance.Steady });
             }
+        }
+
+        // Badlands (QA I7): only the botGuardHeroes living heroes nearest the intruder guard (ties to the lower slot), a
+        // hero's focus is not changed again within botFocusHoldTicks of the bot's last change, and a hero still held on
+        // Guard counts toward botGuardHeroes, so no more than that many guard at once.
+        void FocusNearest(MatchState s, GameDefs d, bool intruder, Vec2i at, List<Command> output)
+        {
+            int n = s.TeamSize, guarding = 0;
+            var want = new HeroFocus[n];
+            var free = new bool[n];
+            for (int slot = 0; slot < n; slot++)
+            {
+                var hero = Teams.At(s, player, slot);
+                var unit = hero == null ? null : HeroSystem.HeroUnit(s, hero);
+                if (hero == null) continue;
+                // A dead hero on Guard still counts (it comes back on Guard) and goes back to Push like any other.
+                if (hero.Focus == HeroFocus.Guard) guarding++;
+                free[slot] = s.Tick - focusSetTick[slot] >= d.team.botFocusHoldTicks;
+                want[slot] = HeroFocus.Push;
+                if (!intruder || unit == null) continue;
+                long dist = Geo.DistSq(unit.Pos, at);
+                int closer = 0;
+                for (int other = 0; other < n; other++)
+                {
+                    if (other == slot) continue;
+                    var oh = Teams.At(s, player, other);
+                    var ou = oh == null ? null : HeroSystem.HeroUnit(s, oh);
+                    if (ou == null) continue;
+                    long od = Geo.DistSq(ou.Pos, at);
+                    if (od < dist || (od == dist && other < slot)) closer++;
+                }
+                if (closer < d.team.botGuardHeroes) want[slot] = HeroFocus.Guard;
+                // wiring: a living guard stays on while the intruder is there, not swapped as others walk nearer.
+                if (hero.Focus == HeroFocus.Guard) want[slot] = HeroFocus.Guard;
+            }
+            // Releases first, so their places can go to the new nearest in the same think.
+            for (int pass = 0; pass < 2; pass++)
+                for (int slot = 0; slot < n; slot++)
+                {
+                    var hero = Teams.At(s, player, slot);
+                    if (hero == null || !free[slot] || want[slot] == hero.Focus) continue;
+                    bool toGuard = want[slot] == HeroFocus.Guard;
+                    if (toGuard != (pass == 1)) continue;
+                    if (toGuard && guarding >= d.team.botGuardHeroes) continue;
+                    if (hero.Focus == HeroFocus.Guard) guarding--;
+                    if (toGuard) guarding++;
+                    output.Add(new SetHeroFocus { Player = player, Hero = slot, Focus = want[slot] });
+                    focusSetTick[slot] = s.Tick;
+                }
         }
 
         // ---- Target ----

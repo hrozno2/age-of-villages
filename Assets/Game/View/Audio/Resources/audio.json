@@ -1,0 +1,475 @@
+{
+ "sampleRate": 44100,
+ "maxVoices": 24,
+ "mixBudget": 0.9,
+ "minGrant": 0.35,
+ "masterDefault": 0.8,
+ "musicGain": 0.14,
+ "windGain": 0.1,
+ "listener": {
+  "refDistance": 4,
+  "refPerHeight": 0.7,
+  "cutoff": 3.0,
+  "minHeight": 12,
+  "maxHeight": 45,
+  "farZoomGain": 0.55,
+  "panWidth": 1.6,
+  "maxPan": 0.6
+ },
+ "sounds": [
+  {
+   "id": "ShotPistol",
+   "gain": 0.22,
+   "maxVoices": 4,
+   "minInterval": 0.04,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "ShotRifle",
+   "gain": 0.22,
+   "maxVoices": 3,
+   "minInterval": 0.05,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "ShotShotgun",
+   "gain": 0.24,
+   "maxVoices": 3,
+   "minInterval": 0.05,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "ShotZap",
+   "gain": 0.2,
+   "maxVoices": 3,
+   "minInterval": 0.05,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "Melee",
+   "gain": 0.2,
+   "maxVoices": 3,
+   "minInterval": 0.04,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "Claw",
+   "gain": 0.2,
+   "maxVoices": 2,
+   "minInterval": 0.08,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "TowerShot",
+   "gain": 0.3,
+   "maxVoices": 3,
+   "minInterval": 0.08,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.05
+  },
+  {
+   "id": "TowerGatling",
+   "gain": 0.14,
+   "maxVoices": 3,
+   "minInterval": 0.03,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.09
+  },
+  {
+   "id": "TowerZap",
+   "gain": 0.22,
+   "maxVoices": 2,
+   "minInterval": 0.08,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.05
+  },
+  {
+   "id": "ImpactWood",
+   "gain": 0.14,
+   "maxVoices": 2,
+   "minInterval": 0.08,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.1
+  },
+  {
+   "id": "UnitDown",
+   "gain": 0.16,
+   "maxVoices": 3,
+   "minInterval": 0.06,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.05
+  },
+  {
+   "id": "HeroDeath",
+   "gain": 0.4,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "HeroRespawn",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "LevelUp",
+   "gain": 0.22,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "AbilityBurst",
+   "gain": 0.32,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "AbilityHymn",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "AbilityChain",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "AbilityStun",
+   "gain": 0.32,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "AbilityAmbush",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "BuildingPlaced",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "BuildingFinished",
+   "gain": 0.28,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "BuildingDestroyed",
+   "gain": 0.45,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "TowerFell",
+   "gain": 0.55,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0.0
+  },
+  {
+   "id": "WaveHorn",
+   "gain": 0.22,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "ThunderbirdCry",
+   "gain": 0.3,
+   "maxVoices": 1,
+   "minInterval": 4.0,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0.0
+  },
+  {
+   "id": "Thunder",
+   "gain": 0.5,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 7,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "HighNoonBell",
+   "gain": 0.4,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 7,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "Sundown",
+   "gain": 0.45,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 8,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "UiClick",
+   "gain": 0.18,
+   "maxVoices": 2,
+   "minInterval": 0.04,
+   "priority": 9,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0.0
+  },
+  {
+   "id": "TrainWhistle",
+   "gain": 0.32,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 4,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "TrainRumble",
+   "gain": 0.3,
+   "maxVoices": 2,
+   "minInterval": 1.0,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0.0
+  },
+  {
+   "id": "WinSting",
+   "gain": 0.4,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 5,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "LoseSting",
+   "gain": 0.4,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 5,
+   "spatial": false,
+   "pitchSpread": 0.0,
+   "jitter": 0.0
+  },
+  {
+   "id": "ChatBlip",
+   "gain": 0.12,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 1,
+   "spatial": false,
+   "pitchSpread": 0.02,
+   "jitter": 0.0
+  }
+ ],
+ "weapons": [
+  {
+   "id": "deputy",
+   "sound": "Melee"
+  },
+  {
+   "id": "rider",
+   "sound": "Melee"
+  },
+  {
+   "id": "gunslinger",
+   "sound": "ShotPistol"
+  },
+  {
+   "id": "sparker",
+   "sound": "ShotZap"
+  },
+  {
+   "id": "marshal",
+   "sound": "ShotRifle"
+  },
+  {
+   "id": "preacher",
+   "sound": "ShotPistol"
+  },
+  {
+   "id": "tinkerer",
+   "sound": "ShotZap"
+  },
+  {
+   "id": "prospector",
+   "sound": "ShotShotgun"
+  },
+  {
+   "id": "outlaw",
+   "sound": "ShotShotgun"
+  },
+  {
+   "id": "wrangler",
+   "sound": "Melee"
+  },
+  {
+   "id": "sapper",
+   "sound": "ShotPistol"
+  },
+  {
+   "id": "sawbones",
+   "sound": "ShotPistol"
+  },
+  {
+   "id": "coyote",
+   "sound": "Claw"
+  },
+  {
+   "id": "grizzly",
+   "sound": "Claw"
+  },
+  {
+   "id": "thunderbird",
+   "sound": "ThunderbirdCry"
+  }
+ ],
+ "towers": [
+  {
+   "id": "watchtower",
+   "sound": "TowerShot"
+  },
+  {
+   "id": "outertower",
+   "sound": "TowerShot"
+  },
+  {
+   "id": "innertower",
+   "sound": "TowerShot"
+  },
+  {
+   "id": "sharpshootertower",
+   "sound": "ShotRifle"
+  },
+  {
+   "id": "gatlingtower",
+   "sound": "TowerGatling"
+  }
+ ],
+ "abilities": [
+  {
+   "id": "Burst",
+   "sound": "AbilityBurst"
+  },
+  {
+   "id": "Hymn",
+   "sound": "AbilityHymn"
+  },
+  {
+   "id": "Chain",
+   "sound": "AbilityChain"
+  },
+  {
+   "id": "Stun",
+   "sound": "AbilityStun"
+  },
+  {
+   "id": "Ambush",
+   "sound": "AbilityAmbush"
+  },
+  {
+   "id": "Lasso",
+   "sound": "AbilityStun"
+  },
+  {
+   "id": "Demolish",
+   "sound": "AbilityBurst"
+  }
+ ]
+}

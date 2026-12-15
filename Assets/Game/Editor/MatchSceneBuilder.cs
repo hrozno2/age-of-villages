@@ -108,6 +108,9 @@ namespace AgeOfVillages.EditorTools
             match.AddComponent<BuildingViews>();
             match.AddComponent<UnitViews>();
             match.AddComponent<OverlayView>();
+            match.AddComponent<HeroEffects>();
+            match.AddComponent<Atmosphere>();
+            match.AddComponent<AmbientLife>();
             var placement = match.AddComponent<PlacementController>();
 
             var hud = new GameObject("HUD");
@@ -159,6 +162,7 @@ namespace AgeOfVillages.EditorTools
             foreach (var s in EditorBuildSettings.scenes)
                 if (s.path != ScenePath) scenes.Add(s);
             EditorBuildSettings.scenes = scenes.ToArray();
+            MenuSceneBuilder.PutFirstInBuild(); // the main menu stays the first scene
         }
 
         static Texture2D SaveTexture(Texture2D tex, string name, TextureWrapMode wrap, bool alpha)

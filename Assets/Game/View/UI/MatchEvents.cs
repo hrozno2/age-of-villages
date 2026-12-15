@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    // Chat: a hero's chat line (morale round; posted by ChatStrip; Sub "ask" for a request).
+    public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat }
+
+    /// <summary>One thing worth telling the player: who it is about (Side: a player, or -1 for neutral) and the words.</summary>
+    public struct MatchEvent
+    {
+        public MatchEventKind Kind;
+        public int Side;
+        public int HeroDef;
+        public string Text, Sub;
+        public Vector3 At;
+        /// <summary>wiring: a request to the viewer's own town, and what it names (-1 for none): the shop item, the
+        /// building, the unit for the board; Tier asks name the item that needs the next hall tier.</summary>
+        public bool Ask, AskTier;
+        public int AskItem, AskBuilding, AskUnit;
+    }
+
+    /// <summary>A lane tower as the HUD remembers it: where it stood and whether it still does.</summary>
+    public sealed class TowerMark
+    {
+        public int Id, Owner, Lane, Tier;
+        public Vector3 At;
+        public bool Standing = true;
+    }
+
+    /// <summary>
+    /// The HUD's view-side diff of the match, like Sim's MatchLog but for the screen: after each tick it compares what
+    /// it saw last (heroes alive and their levels, lane towers, the Thunderbird, High noon and Sundown, the town
+    /// alert) and raises a <see cref="MatchEvent"/> for each change, for the feed and the announcer. It also keeps
+    /// the deaths per hero and the kills per side (the enemy's deaths: the Sim has no killer attribution yet) and the
+    /// towers for the minimap. Counts start from the sim's death counts when a match (re)starts or loads. Read-only over the match.
+    /// The first part in <see cref="HudController"/>'s list, so it refreshes before the parts that listen.
+    /// </summary>
+    public sealed class MatchEvents : IHudPart
+    {
+        /// <summary>The live instance, for the parts that read the counts.</summary>
+        public static MatchEvents Current { get; private set; }
+
+        public event Action<MatchEvent> Raised;
+
+        MatchRunner runner;
+        VisualElement townAlert;
+        Match boundTo;
+        int seenTick = -1;
+        bool[] alive = new bool[0];
+        int[] level = new int[0];
+        int[] deaths = new int[0];
+        readonly int[] kills = new int[2];
+        readonly List<TowerMark> towers = new List<TowerMark>();
+        bool bossUp, sundown, alertOn;
+        int noonSteps;
+        readonly int[] bossKills = new int[2];
+
+        public IReadOnlyList<TowerMark> Towers { get { return towers; } }
+
+        public int Deaths(int heroIndex) { return heroIndex >= 0 && heroIndex < deaths.Length ? deaths[heroIndex] : 0; }
+
+        /// <summary>The side's kills: the other side's hero deaths seen since the match started.</summary>
+        public int Kills(int side) { return side == 0 || side == 1 ? kills[side] : 0; }
+
+        public int TowersStanding(int owner)
+        {
+            int n = 0;
+            for (int i = 0; i < towers.Count; i++) if (towers[i].Owner == owner && towers[i].Standing) n++;
+            return n;
+        }
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.runner = runner;
+            townAlert = root.Q("town-alert");
+            Current = this;
+            boundTo = null;
+        }
+
+        /// <summary>Raises an event from the view (a team call).</summary>
+        public void Post(MatchEvent e)
+        {
+            if (Raised != null) Raised(e);
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var s = m.State;
+            if (boundTo != m || s.Tick < seenTick) { Reset(m); return; }
+            if (s.Tick == seenTick) { CheckAlert(m); return; }
+            seenTick = s.Tick;
+            var d = m.Defs;
+
+            for (int i = 0; i < s.Heroes.Length && i < alive.Length; i++)
+            {
+                var h = s.Heroes[i];
+                bool now = h.UnitId != 0 && HeroSystem.HeroUnit(s, h) != null;
+                if (alive[i] && !now)
+                {
+                    deaths[i]++;
+                    int other = 1 - h.Owner;
+                    if (other == 0 || other == 1) kills[other]++;
+                    string name = HeroName(d, h.Def);
+                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, name + " fell", "", Vector3.zero);
+                }
+                alive[i] = now;
+                if (h.Level > level[i])
+                {
+                    if (h.Owner == runner.HumanPlayer)
+                        Raise(MatchEventKind.HeroLevel, h.Owner, h.Def, HudArt.ShortName(HeroName(d, h.Def)) + " reached level " + h.Level, "", Vector3.zero);
+                    level[i] = h.Level;
+                }
+            }
+
+            for (int i = 0; i < towers.Count; i++)
+            {
+                var t = towers[i];
+                if (!t.Standing) continue;
+                var b = Find(s, t.Id);
+                if (b != null && b.Hp > 0) continue;
+                t.Standing = false;
+                string lane = HeroNames.Lane(s.Map, t.Lane, false);
+                bool ours = t.Owner == runner.HumanPlayer;
+                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : ": their tower fell"), t.At);
+            }
+
+            if (s.Lane != null)
+            {
+                int boss = BossCamp(s, d);
+                bool up = boss >= 0 && s.Lane.Camps[boss].Up;
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, "The Thunderbird has risen", "Over the arroyo", Vector3.zero);
+                bossUp = up;
+                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++)
+                {
+                    if (s.Lane.BossKills[side] > bossKills[side])
+                        Raise(MatchEventKind.BossTaken, side, -1, "The Thunderbird is taken",
+                            HudArt.SideName(side, runner.HumanPlayer) + " carry its storm", Vector3.zero);
+                    bossKills[side] = s.Lane.BossKills[side];
+                }
+                if (LaneSystem.EndingRulesApply(s))
+                {
+                    int steps = LaneSystem.HighNoonSteps(s, d);
+                    if (steps > 0 && noonSteps == 0)
+                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", "Creeps hit harder by the step", Vector3.zero);
+                    noonSteps = steps;
+                    if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
+                    sundown = s.Lane.Sundown;
+                }
+            }
+            CheckAlert(m);
+        }
+
+        void CheckAlert(Match m)
+        {
+            bool on = townAlert != null && !townAlert.ClassListContains("hidden");
+            if (on && !alertOn) Raise(MatchEventKind.TownAttack, runner.HumanPlayer, -1, "Town under attack", "Enemies in your build zone", Vector3.zero);
+            alertOn = on;
+        }
+
+        void Reset(Match m)
+        {
+            boundTo = m;
+            var s = m.State;
+            seenTick = s.Tick;
+            int n = s.Heroes.Length;
+            alive = new bool[n]; level = new int[n]; deaths = new int[n];
+            kills[0] = kills[1] = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var h = s.Heroes[i];
+                alive[i] = HeroSystem.HeroUnit(s, h) != null;
+                level[i] = h.Level;
+                // QA 2 M5: deaths so far come from the sim, so a loaded match (or one joined late) counts on from them.
+                deaths[i] = KillCredit.Deaths(s, h);
+                int other = 1 - h.Owner;
+                if (other == 0 || other == 1) kills[other] += deaths[i];
+            }
+            towers.Clear();
+            var d = m.Defs;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (def.laneTier <= 0) continue;
+                towers.Add(new TowerMark
+                {
+                    Id = b.Id, Owner = b.Owner, Lane = b.Lane, Tier = def.laneTier,
+                    At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0,
+                });
+            }
+            bossUp = false; sundown = false; noonSteps = 0;
+            if (s.Lane != null)
+            {
+                int boss = BossCamp(s, d);
+                bossUp = boss >= 0 && s.Lane.Camps[boss].Up;
+                sundown = s.Lane.Sundown;
+                noonSteps = LaneSystem.EndingRulesApply(s) ? LaneSystem.HighNoonSteps(s, d) : 0;
+                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
+            }
+            alertOn = townAlert != null && !townAlert.ClassListContains("hidden");
+        }
+
+        /// <summary>The Thunderbird's camp index, or -1 on a map without one.</summary>
+        public static int BossCamp(MatchState s, GameDefs d)
+        {
+            if (s.Lane == null) return -1;
+            for (int i = 0; i < s.Lane.Camps.Length; i++) if (Camps.IsBoss(s, d, i)) return i;
+            return -1;
+        }
+
+        static Building Find(MatchState s, int id)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) return s.Buildings[i];
+            return null;
+        }
+
+        public static string HeroName(GameDefs d, int def)
+        {
+            return d.heroes != null && def >= 0 && def < d.heroes.Count ? d.heroes[def].name : "A hero";
+        }
+
+        void Raise(MatchEventKind kind, int side, int heroDef, string text, string sub, Vector3 at)
+        {
+            if (Raised != null) Raised(new MatchEvent { Kind = kind, Side = side, HeroDef = heroDef, Text = text, Sub = sub, At = at });
+        }
+    }
+}

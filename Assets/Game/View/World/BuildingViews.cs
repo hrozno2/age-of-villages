@@ -73,6 +73,8 @@ namespace AgeOfVillages.View
                     views.Add(b.Id, view);
                 }
                 seenAt[b.Id] = stamp;
+                // Levels (and the hall's tier) show as a slightly bigger building.
+                view.Level = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : TownTech.Level(s, b);
                 if (view.Apply(b, def) && effects != null) effects.Dust(view.transform.position, 0.9f, 8);
                 if (def.towerDamage > 0 && view.Fired(b)) TowerShot(s, d, b, def, view);
             }
@@ -84,8 +86,7 @@ namespace AgeOfVillages.View
                 int id = stale[i];
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
-                    view.Collapse();
-                    if (effects != null) effects.Dust(view.transform.position, 1.4f, 14);
+                    view.Collapse(effects);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
@@ -110,7 +111,8 @@ namespace AgeOfVillages.View
             int target = CombatSystem.TowerTarget(s, d, b);
             if (target < 0) return;
             var top = view.transform.position + Vector3.up * (view.Parts.Height * 0.8f);
-            var aim = WorldSpace.FromMilli(s.Units[target].Pos) + Vector3.up * 0.4f;
+            effects.Spark(top + Vector3.up * 0.2f, 0.55f, b.Powered ? Palette.Electric : Palette.Flash);
+            var aim = WorldGround.On(WorldSpace.FromMilli(s.Units[target].Pos)) + Vector3.up * 0.4f;
             if (b.Powered) effects.Shot(top + Vector3.up * 0.5f, aim, CombatEffects.Kind.Arc, Palette.Electric);
             else effects.Shot(top, aim, CombatEffects.Kind.Bullet, Palette.Flash);
         }

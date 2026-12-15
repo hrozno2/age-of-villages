@@ -41,12 +41,15 @@ namespace AgeOfVillages.Sim
             TechSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
             HeroSystem.Step(s, Defs);
+            SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
+            GatherSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
             LaneSystem.Step(s, Defs);
+            MoraleSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
             s.Tick++;
         }
@@ -99,7 +102,8 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
-                    if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
+                    if (SupportSystem.Apply(s, Defs, c)) break;
+                    if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
                     break;
             }
         }
@@ -165,6 +169,7 @@ namespace AgeOfVillages.Sim
 
         static MatchState CreateState(MatchSetup setup, GameDefs defs)
         {
+            Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
             var map = setup.Map;
             int teamSize = Teams.Clamp(setup.TeamSize);
@@ -181,7 +186,9 @@ namespace AgeOfVillages.Sim
                 Lane = new LaneState(),
                 Team = new TeamState(),
                 Tech = new TechState(),
+                Support = new SupportState(),
                 Shop = new ShopState(),
+                Morale = new MoraleState(),
                 Winner = Winner.None,
                 NextEntityId = 1,
                 Map = map,
@@ -281,9 +288,13 @@ namespace AgeOfVillages.Sim
                 }
 
             LaneSystem.Init(s, defs);
+            TeamComps.Init(s, defs, setup);
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
+            SupportSystem.Init(s, defs);
             ShopSystem.Init(s, defs);
+            Walls.Init(s, defs);
+            MoraleSystem.Init(s, defs);
             return s;
         }
 
@@ -409,7 +420,10 @@ namespace AgeOfVillages.Sim
             LaneSystem.Checksum(s, ref h);
             TeamSystem.Checksum(s, ref h);
             TechSystem.Checksum(s, ref h);
+            GatherSystem.Checksum(s, ref h);
+            SupportSystem.Checksum(s, ref h);
             ShopSystem.Checksum(s, ref h);
+            MoraleSystem.Checksum(s, ref h);
             return h.Value;
         }
 

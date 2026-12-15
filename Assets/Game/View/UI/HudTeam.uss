@@ -1,0 +1,528 @@
+/* HUD v2, chunk B (heroes): comp read-out, roster portrait tiles, portraits, the hero panel, item slots, cooldown
+   sweeps, the enemy five. Positions of the regions live in HudLayout.uss. */
+
+/* ---------- Comp read-out ---------- */
+
+#team-column > .comp-readout {
+    padding: 6px 10px 6px 10px;
+    margin-bottom: 8px;
+}
+
+.comp-readout__head {
+    flex-direction: column;
+}
+
+.comp-readout__caption {
+    color: var(--ally-light);
+}
+
+.comp-readout__roles {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 2px 0 0 0;
+    white-space: normal;
+}
+
+/* The team-comps branch fills this; it folds away in collapsed and shop mode. */
+.hud--collapsed .comp-slot,
+.hud--shop .comp-slot { display: none; }
+.hud--collapsed .comp-readout__roles,
+.hud--shop .comp-readout__roles { display: none; }
+
+/* ---------- Roster ---------- */
+
+#team-column > .roster-mount {
+    padding: 4px 6px 4px 6px;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.roster-mount--single { display: none; }
+
+.roster-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 2px 2px 2px;
+}
+
+.roster-header__title { color: var(--ally-light); }
+
+.roster-header__hint {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0;
+}
+
+#roster-mount > .roster-strip {
+    width: auto;
+}
+
+#roster-mount .roster-tile {
+    width: auto;
+    height: 60px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 3px 0;
+    padding: 3px 4px 3px 4px;
+    background-color: rgba(42, 27, 16, 0.92);
+    border-width: 1px;
+    border-color: rgba(122, 90, 34, 0.8);
+    border-radius: 3px;
+}
+
+#roster-mount .roster-tile:hover { border-color: var(--brass-light); }
+#roster-mount .roster-tile.selected { border-width: 2px; border-color: var(--brass-light); background-color: rgba(78, 50, 26, 0.96); }
+#roster-mount .roster-tile.dead { opacity: 0.6; }
+
+.roster-tile__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 4px 0 6px;
+}
+
+.roster-tile__head, .roster-tile__row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#roster-mount .roster-tile__name, .enemy-column .roster-tile__name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#roster-mount .roster-tile__level {
+    font-size: 13px;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+#roster-mount .roster-tile__bar, .enemy-column .roster-tile__bar {
+    height: 7px;
+    margin: 3px 0 2px 0;
+    background-color: var(--wood-900);
+    border-width: 1px;
+    border-color: #000;
+    overflow: hidden;
+}
+
+/* The fill is the side colour; low health is a white outline and the bar's length, never a colour change. */
+#roster-mount .roster-tile__fill { background-color: var(--ally); }
+#roster-mount .roster-tile__fill.low { background-color: var(--ally); border-right-width: 2px; border-right-color: #FFFFFF; }
+.enemy-column .roster-tile__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--enemy);
+}
+
+#roster-mount .roster-tile__intent, .enemy-column .roster-tile__intent {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Lane left the tile (it is in the hero panel, the scoreboard and on the minimap); the purse shows in shop mode. */
+#roster-mount .roster-tile__lane { display: none; }
+#roster-mount .roster-tile__purse { display: none; font-size: 13px; padding: 0; margin: 0; color: var(--good); }
+#roster-mount .serving .roster-tile__purse { display: flex; }
+#roster-mount .serving .roster-tile__intent { display: none; }
+
+.roster-tile__order {
+    display: none;
+    width: 18px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0 2px 0 0;
+}
+
+#roster-mount .serving .roster-tile__order { display: flex; }
+
+.roster-tile__ability {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    background-color: var(--wood-800);
+    -unity-background-image-tint-color: var(--text-dim);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.roster-tile__ability.ready {
+    border-color: var(--brass-light);
+    -unity-background-image-tint-color: var(--brass-light);
+}
+
+/* Health ticks: light every 100 hp, heavy every 500. */
+.hp-ticks {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hp-tick, .hp-tick--heavy {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: rgba(28, 18, 11, 0.55);
+}
+
+.hp-tick--heavy {
+    width: 2px;
+    background-color: rgba(28, 18, 11, 0.9);
+}
+
+/* ---------- Portraits: a ring for your side, a rounded square for theirs ---------- */
+
+.portrait {
+    flex-shrink: 0;
+    background-color: var(--wood-900);
+    border-width: 2px;
+    overflow: visible;
+    align-items: center;
+    justify-content: center;
+}
+
+.portrait--ally { border-color: var(--ally); border-radius: 50%; }
+.portrait--enemy { border-color: var(--enemy); border-radius: 4px; }
+.portrait--tile { width: 44px; height: 44px; }
+.portrait--panel { width: 56px; height: 56px; }
+.portrait--small { width: 30px; height: 30px; }
+
+.portrait__face {
+    width: 82%;
+    height: 82%;
+    -unity-background-image-tint-color: #EBDCB8;
+}
+
+.portrait--dead .portrait__face { -unity-background-image-tint-color: #6B6258; }
+
+.portrait__level {
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 2px;
+    margin: 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--wood-900);
+    background-color: var(--brass-light);
+    border-width: 1px;
+    border-color: var(--wood-900);
+    border-radius: 9px;
+}
+
+.portrait--enemy .portrait__level { border-radius: 2px; left: auto; right: -4px; }
+.portrait--small .portrait__level { display: none; }
+
+.portrait__respawn {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: #FFFFFF;
+    background-color: rgba(28, 18, 11, 0.55);
+    border-radius: 50%;
+    padding: 0;
+    margin: 0;
+    text-shadow: 0 1px 0 #000;
+}
+
+/* ---------- Cooldown sweep ---------- */
+
+.radial-cooldown {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- Item slots: tier is the frame ---------- */
+
+.item-slot {
+    width: 34px;
+    height: 34px;
+    margin: 0 4px 4px 0;
+    background-color: var(--wood-800);
+    border-width: 1px;
+    border-color: rgba(122, 90, 34, 0.6);
+    border-radius: 2px;
+    align-items: center;
+    justify-content: center;
+}
+
+.item-slot--small { width: 24px; height: 24px; margin: 0 3px 0 0; }
+.item-slot.tier-2 { border-color: var(--brass); border-width: 2px; }
+.item-slot.tier-3 { border-color: var(--brass-light); border-width: 3px; }
+
+.item-slot__icon {
+    width: 78%;
+    height: 78%;
+    -unity-background-image-tint-color: var(--text);
+}
+
+/* ---------- Hero panel (selection slot) ---------- */
+
+#selection-slot > .hero-panel {
+    padding: 8px 10px 8px 10px;
+}
+
+.hero-panel__top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.hero-panel__titles {
+    flex-grow: 1;
+    margin-left: 10px;
+}
+
+#selection-slot .hero-panel__name { font-size: 18px; }
+
+.hero-panel__role {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0;
+}
+
+#selection-slot .hero-panel__bar { height: 14px; margin: 3px 0 0 0; overflow: hidden; }
+#selection-slot .hero-panel__fill { background-color: var(--ally); }
+#selection-slot .hero-panel__fill.low { background-color: var(--ally); border-right-width: 2px; border-right-color: #FFFFFF; }
+
+.hero-panel__ticks {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hero-panel__grit {
+    height: 3px;
+    margin-top: 2px;
+    background-color: var(--wood-900);
+    overflow: hidden;
+}
+
+.hero-panel__stats {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 6px 0 4px 0;
+}
+
+.hero-stat {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+#selection-slot .hero-stat.hero-panel__row {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+}
+
+.hero-stat__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.hero-stat__value, #selection-slot .hero-panel__value {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-panel__ability {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 6px;
+    margin-bottom: 6px;
+    background-color: rgba(28, 18, 11, 0.6);
+    border-width: 1px;
+    border-color: rgba(122, 90, 34, 0.7);
+    border-radius: 2px;
+}
+
+.hero-ability__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    border-width: 1px;
+    border-color: var(--brass);
+    background-color: var(--wood-800);
+    -unity-background-image-tint-color: var(--brass-light);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.hero-ability__words {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 8px;
+}
+
+.hero-ability__line {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.hero-ability__name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-ability__state {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0;
+}
+
+.hero-ability__state.ready { color: var(--good); }
+
+.hero-ability__text {
+    font-size: 13px;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+
+.hero-panel__lower {
+    flex-direction: row;
+    margin-bottom: 4px;
+}
+
+.hero-panel__items {
+    width: 116px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.hero-panel__doing {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 6px;
+}
+
+.hero-panel__next {
+    font-size: 13px;
+    color: var(--text);
+    padding: 0;
+    margin: 0 0 4px 0;
+    white-space: normal;
+}
+
+#selection-slot .hero-panel__intent {
+    font-size: 13px;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.hero-panel__controls {
+    flex-direction: column;
+}
+
+.hero-panel__control {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+#selection-slot .hero-panel__caption {
+    width: 52px;
+    margin: 0;
+}
+
+#selection-slot .hero-panel__buttons {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+#selection-slot .hero-panel__hint {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
+/* ---------- Enemy five (collapsed builder) ---------- */
+
+.enemy-column__head {
+    padding: 2px 10px;
+    margin-bottom: 4px;
+    align-items: flex-end;
+}
+
+.enemy-column__head .caption { color: var(--enemy-light); }
+
+.enemy-column__list { padding: 4px 6px; }
+
+.enemy-column .roster-tile {
+    height: 60px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 3px 0;
+    padding: 3px 4px;
+    background-color: rgba(42, 27, 16, 0.92);
+    border-width: 1px;
+    border-color: rgba(31, 78, 134, 0.9);
+    border-radius: 3px;
+}
+
+.enemy-column .roster-tile__body { margin: 0 6px 0 4px; align-items: flex-end; }
+.enemy-column .roster-tile__name { color: var(--enemy-light); }
+.enemy-column .roster-tile__bar { align-self: stretch; }
+
+/* Long names give way to the level, never run into it. */
+#roster-mount .roster-tile__name { flex-shrink: 1; min-width: 0; }
+#roster-mount .roster-tile__level { flex-shrink: 0; margin-left: 4px; }
+#roster-mount .roster-tile__purse { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#selection-slot .hero-panel__hint { display: none; }
+#selection-slot .hero-panel__caption { width: 64px; }
+.enemy-column .roster-tile { width: auto; }
+.enemy-column .roster-tile__body { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+
+/* wiring: long hero names shrink instead of ending in an ellipsis. */
+#roster-mount .roster-tile__name--long, .enemy-column .roster-tile__name--long { font-size: 12px; }

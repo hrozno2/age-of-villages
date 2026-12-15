@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim
         public int Seed { get; }
         public int TeamSize { get; }
         public int HumanPlayer { get; }
+        /// <summary>The comps pinned for this match (see <see cref="MatchSetup.Comps"/>); null when drawn from the seed.</summary>
+        public string[] Comps { get; }
         public Match Match { get; }
 
         /// <summary>Every human-side command so far, in the order queued.</summary>
@@ -45,10 +47,10 @@ namespace AgeOfVillages.Sim
         readonly BotController bot, humanBot;
         readonly List<Command> buffer = new List<Command>();
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null)
         {
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer;
-            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize }, defs);
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps;
+            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps }, defs);
             bot = new BotController(1 - humanPlayer, seed);
             humanBot = new BotController(humanPlayer, seed + 7919);
         }
@@ -121,6 +123,8 @@ namespace AgeOfVillages.Sim
         public int Version = CurrentVersion;
         public MapLayout Layout;
         public int Seed, TeamSize, HumanPlayer, Tick;
+        /// <summary>The pinned comps, or null when the match drew them from the seed.</summary>
+        public string[] Comps;
         public ulong Checksum;
         public Winner Winner;
         public List<RecordedCommand> Commands = new List<RecordedCommand>();
@@ -132,7 +136,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps,
                 Commands = new List<RecordedCommand>(s.Recorded),
             };
         }
@@ -147,6 +151,7 @@ namespace AgeOfVillages.Sim
             Line(sb, "seed", Num(Seed));
             Line(sb, "teamSize", Num(TeamSize));
             Line(sb, "human", Num(HumanPlayer));
+            if (Comps != null) Line(sb, "comps", string.Join(",", Array.ConvertAll(Comps, c => c ?? "*")));
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
             Line(sb, "winner", Winner.ToString());
@@ -173,6 +178,7 @@ namespace AgeOfVillages.Sim
                     case "seed": f.Seed = Int(value); break;
                     case "teamSize": f.TeamSize = Int(value); break;
                     case "human": f.HumanPlayer = Int(value); break;
+                    case "comps": f.Comps = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
                     case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
@@ -263,7 +269,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps);
         }
 
         public bool Done { get; private set; }

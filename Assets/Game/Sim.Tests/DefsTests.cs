@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
         public void DefsFileLoadsAndIsConsistent()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(19, d.buildings.Count);
+            Assert.AreEqual(29, d.buildings.Count); // gathering: four economy buildings; support round: six support buildings
             Assert.AreEqual(4, d.units.Count);
             Assert.AreEqual(3, d.traits.Count);
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheMarshalIsDefined()
         {
             var d = TestWorld.LoadDefs();
-            Assert.AreEqual(5, d.heroes.Count);
+            Assert.AreEqual(8, d.heroes.Count);
             var h = d.heroes[0];
             Assert.AreEqual("marshal", h.id);
             Assert.AreEqual("The Marshal", h.name);
@@ -84,7 +84,7 @@ namespace AgeOfVillages.Sim.Tests
             string[][] tabs =
             {
                 new[] { "house", "saloon", "market" },
-                new[] { "farm", "windmill", "sawmill", "goldmine", "generator" },
+                new[] { "farm", "windmill", "sawmill", "goldmine", "generator", "homestead", "lumbercamp", "mine", "depot" },
                 new[] { "sheriff", "range", "stable", "teslaworkshop", "smithy" },
                 new[] { "watchtower" },
             };

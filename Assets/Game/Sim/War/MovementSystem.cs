@@ -21,7 +21,13 @@ namespace AgeOfVillages.Sim
 
         public static void Step(MatchState s, GameDefs d)
         {
-            for (int i = 0; i < s.Units.Count; i++) Move(s, d, s.Units[i]);
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                var was = u.Pos;
+                Move(s, d, u);
+                TrainSystem.Hold(s, d, u, was);
+            }
             Separate(s);
         }
 
@@ -87,7 +93,7 @@ namespace AgeOfVillages.Sim
                 var next = field.Next(tile);
                 if (next.X == tile.X && next.Y == tile.Y) return; // at the goal, or no route at all
                 int building = s.Occupancy.BuildingAt(next);
-                if (building != 0)
+                if (building != 0 && !Walls.IsOwnGate(s, next, u.Owner))
                 {
                     if (OwnerOf(s, building) != u.Owner) u.Blocker = building;
                     return;
@@ -234,7 +240,7 @@ namespace AgeOfVillages.Sim
             var from = TileOf(u.Pos);
             var dest = TileOf(to);
             bool moved = dest.X != from.X || dest.Y != from.Y;
-            if (moved && s.Occupancy.BuildingAt(dest) != 0) return false;
+            if (moved && Walls.BlocksUnit(s, dest, u.Owner)) return false;
             if (dest.X != from.X && dest.Y != from.Y
                 && (s.Occupancy.BuildingAt(new TilePos(dest.X, from.Y)) != 0 || s.Occupancy.BuildingAt(new TilePos(from.X, dest.Y)) != 0))
                 return false;
@@ -322,6 +328,12 @@ namespace AgeOfVillages.Sim
                 t.RecallTicks = 0;
                 return true;
             }
+            // Badlands railway: off the track before the train comes, whatever the hero was doing.
+            if (TrainSystem.Dodge(s, d, u, out var away))
+            {
+                Chase(s, u, away, def.speed, 0);
+                return true;
+            }
             switch (h.Mode)
             {
                 case HeroMode.Recall:
@@ -330,13 +342,20 @@ namespace AgeOfVillages.Sim
                     if (HeroRoute.OnPlaza(s, d, h.Owner, u.Pos)) return true;
                     chase = false;
                     return false;
-                case HeroMode.Retreat:
                 case HeroMode.Defend:
+                    return HoldBehindWall(s, d, u, def);
+                case HeroMode.Retreat:
+                    // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
+                    // structure), not all the way home; any other retreat takes the field home.
+                    if (t == null || !t.HasWalk) return false;
+                    return WalkStraight(s, d, u, def, t.WalkTo, ref chase, ref defending);
                 case HeroMode.Fight:
                     return false;
             }
             if (t == null || !t.HasWalk) return false;
-            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            // QA 2 I1: holding at the front structure on Back off, the hero fights from there and does not chase out.
+            bool holding = h.Mode == HeroMode.Group && TeamCalls.BackingOff(s, h);
+            if (!holding && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
@@ -352,6 +371,52 @@ namespace AgeOfVillages.Sim
             }
             Chase(s, u, to, def.speed, gap);
             return true;
+        }
+
+        // Straight toward the point while the way ahead is clear (true: moved); else false for one step of the field.
+        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i to, ref bool chase, ref bool defending)
+        {
+            long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
+            long dist = CeilSqrt(dx * dx + dy * dy);
+            if (dist == 0) return true;
+            long ahead = d.team != null ? d.team.walkLookAhead : 0;
+            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
+            if (!ClearApproach(s, u.Pos, look, 0, 0)) { chase = false; defending = false; return false; }
+            Chase(s, u, to, def.speed, 0);
+            return true;
+        }
+
+        // Walls round: a defending ranged hero inside its town's closed ring holds at the wall. True when it stood or
+        // stepped toward the firing step itself; false leaves it to the common code (an open town, a melee hero, a hero
+        // outside, an enemy already inside the ring, or no free way to the post). With a target in range it stands
+        // and shoots over the wall; otherwise it walks straight to the post (the inside tile beside its own wall)
+        // nearest the threat: its target, else the enemy in the zone nearest the hall.
+        static bool HoldBehindWall(MatchState s, GameDefs d, Unit u, UnitDef def)
+        {
+            if (!Walls.Active(s) || d.walls == null || !d.walls.holdBehindWalls || def.range < d.walls.coverMinRange) return false;
+            if (!Walls.Behind(s, d, u.Owner, u.Pos)) return false;
+            Vec2i threat;
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out threat))
+            {
+                if (Walls.Behind(s, d, u.Owner, threat)) return false;
+                if (Geo.DistSq(u.Pos, threat) <= (long)def.range * def.range) return true;
+            }
+            else if (!Defence.EnemyInZone(s, d, u.Owner, out threat)) return false;
+            if (Walls.Behind(s, d, u.Owner, threat)) return false;
+            var posts = Walls.Posts(s, d, u.Owner);
+            int best = -1;
+            long bestDist = long.MaxValue;
+            for (int i = 0; i < posts.Count; i++)
+            {
+                long dist = Geo.DistSq(Geo.TileCenter(posts[i]), threat);
+                if (dist < bestDist) { bestDist = dist; best = i; }
+            }
+            if (best < 0) return false;
+            var post = Geo.TileCenter(posts[best]);
+            if (u.Pos.X == post.X && u.Pos.Y == post.Y) return true;
+            var before = u.Pos;
+            Chase(s, u, post, def.speed, 0);
+            return u.Pos.X != before.X || u.Pos.Y != before.Y;
         }
     }
 }

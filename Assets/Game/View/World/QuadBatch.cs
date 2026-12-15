@@ -48,6 +48,17 @@ namespace AgeOfVillages.View
             tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
         }
 
+        /// <summary>A quad with its own texture coordinates (a font glyph), corners as for <see cref="Quad"/>.</summary>
+        public void QuadUv(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 col, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+        {
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+            colors.Add(col); colors.Add(col); colors.Add(col); colors.Add(col);
+            uvs.Add(ua); uvs.Add(ub); uvs.Add(uc); uvs.Add(ud);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+        }
+
         /// <summary>A camera-facing quad centred on c, spanning right and up (already scaled to half sizes).</summary>
         public void Billboard(Vector3 c, Vector3 right, Vector3 up, Color32 col)
         {
@@ -83,7 +94,7 @@ namespace AgeOfVillages.View
             mesh.SetColors(colors);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0, false);
-            mesh.bounds = new Bounds(new Vector3(48f, 0f, 48f), new Vector3(400f, 100f, 400f));
+            mesh.bounds = new Bounds(new Vector3(64f, 0f, 64f), new Vector3(420f, 100f, 420f));
         }
     }
 }

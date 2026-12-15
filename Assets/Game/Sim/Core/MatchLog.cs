@@ -27,8 +27,9 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
-        int highNoon, lastUnitId, shopEvents;
+        int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         bool ended;
+        readonly GatherLog gatherLog = new GatherLog();
 
         public MatchLog(MatchSession session, Action<string> sink)
         {
@@ -43,12 +44,60 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < countdown.Length; p++) countdown[p] = s.Players[p].WaveCountdown;
             foreach (var b in s.Buildings) { known[b.Id] = b; complete[b.Id] = b.Complete; }
             lastUnitId = s.NextEntityId - 1;
-            shopEvents = s.Shop != null ? s.Shop.Events.Count : 0;
+            shopEvents = s.Shop != null ? s.Shop.Total : 0;
+            trainEvents = s.Lane.Train.Total;
+            chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
+            StartComps(s, session.Match.Defs);
             session.CommandQueued += OnCommand;
             session.Ticked += OnTicked;
+        }
+
+        // Comps: the comp drawn per side at the start; then each focus part met or lost, and each change of town focus.
+        bool[][] compMet;
+        int[] compFocus;
+
+        void StartComps(MatchState s, GameDefs d)
+        {
+            compMet = new bool[s.Players.Length][];
+            compFocus = new int[s.Players.Length];
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                var side = TeamComps.Side(s, p);
+                compMet[p] = side == null ? new bool[0] : (bool[])side.Met.Clone();
+                compFocus[p] = side == null ? -1 : side.Focus;
+                var comp = TeamComps.CompOf(s, d, p);
+                if (comp == null) continue;
+                var heroes = new List<string>();
+                foreach (var h in comp.heroes) heroes.Add(h.hero);
+                Emit(new Line(s.Tick, "comp").N("p", p).S("id", comp.id).S("name", comp.name).S("best", comp.best).S("worst", comp.worst)
+                    .Raw("heroes", Strings(heroes)));
+            }
+        }
+
+        void CompEvents(MatchState s, GameDefs d, int t)
+        {
+            for (int p = 0; p < s.Players.Length && p < compMet.Length; p++)
+            {
+                var side = TeamComps.Side(s, p);
+                if (side == null || side.Comp < 0) continue;
+                int k = 0;
+                for (int f = 0; f < d.comps.focuses.Count; f++)
+                    for (int i = 0; i < d.comps.focuses[f].parts.Count; i++, k++)
+                    {
+                        if (k >= side.Met.Length || k >= compMet[p].Length || side.Met[k] == compMet[p][k]) continue;
+                        compMet[p][k] = side.Met[k];
+                        Emit(new Line(t, side.Met[k] ? "want_met" : "want_lost").N("p", p).S("focus", d.comps.focuses[f].id)
+                            .S("want", d.comps.focuses[f].parts[i].text));
+                    }
+                if (side.Focus != compFocus[p])
+                {
+                    compFocus[p] = side.Focus;
+                    Emit(new Line(t, "focus").N("p", p).S("focus", side.Focus < 0 ? "none" : d.comps.focuses[side.Focus].id));
+                }
+            }
         }
 
         public void Detach()
@@ -104,13 +153,21 @@ namespace AgeOfVillages.Sim
                     Emit(new Line(t, "destroyed").N("p", b.Owner).S("def", def.id).N("id", id));
             }
 
+            WallEvents(s, d, t);
+
             // Heroes.
             for (int i = 0; i < s.Heroes.Length; i++)
             {
                 var h = s.Heroes[i];
                 if (h.Mode != mode[i])
                 {
-                    if (h.Mode == HeroMode.Dead) Emit(HeroLine(t, "hero_died", h, d));
+                    if (h.Mode == HeroMode.Dead)
+                    {
+                        // wiring: the hero index credited with the kill (-1: none, e.g. the train).
+                        var credit = TeamSystem.Of(s, h);
+                        int killer = credit != null ? credit.LastKiller : -1;
+                        Emit(HeroLine(t, "hero_died", h, d).N("killer", killer));
+                    }
                     else if (mode[i] == HeroMode.Dead) Emit(HeroLine(t, "hero_respawned", h, d));
                     if (h.Mode == HeroMode.Recall) Emit(HeroLine(t, "hero_recalled", h, d));
                     mode[i] = h.Mode;
@@ -128,6 +185,8 @@ namespace AgeOfVillages.Sim
                 }
                 modeTicks[i, (int)h.Mode]++;
             }
+
+            SupportLines(s, d, t); // support round
 
             // Waves: the countdown was reset this tick; the units are the new non-hero ones of that player.
             for (int p = 0; p < s.Players.Length; p++)
@@ -150,11 +209,14 @@ namespace AgeOfVillages.Sim
             }
             lastUnitId = s.NextEntityId - 1;
 
+            gatherLog.Step(s, d, t, Emit);
+            CompEvents(s, d, t);
             // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
             var shopLog = s.Shop != null ? s.Shop.Events : null;
-            for (; shopLog != null && shopEvents < shopLog.Count; shopEvents++)
+            if (shopLog != null && shopEvents < s.Shop.Dropped) shopEvents = s.Shop.Dropped;
+            for (; shopLog != null && shopEvents < s.Shop.Total; shopEvents++)
             {
-                var e = shopLog[shopEvents];
+                var e = shopLog[shopEvents - s.Shop.Dropped];
                 string item = d.shop != null && d.shop.items != null && e.Item >= 0 && e.Item < d.shop.items.Count ? d.shop.items[e.Item].id : "";
                 switch (e.Kind)
                 {
@@ -162,11 +224,48 @@ namespace AgeOfVillages.Sim
                         Emit(new Line(e.Tick, "craft_queued").N("p", e.Player).S("item", item).N("auto", e.Auto ? 1 : 0)); break;
                     case ShopEventKind.Finished:
                         Emit(new Line(e.Tick, "craft_finished").N("p", e.Player).S("item", item)); break;
+                    case ShopEventKind.Scrapped:
+                        Emit(new Line(e.Tick, "craft_scrapped").N("p", e.Player).S("item", item)); break;
                     case ShopEventKind.Bought:
                         Emit(HeroLine(e.Tick, "item_bought", Teams.At(s, e.Player, e.Hero), d).S("item", item).N("price", e.Gold)); break;
                     default:
                         Emit(HeroLine(e.Tick, "went_without", Teams.At(s, e.Player, e.Hero), d).S("item", item)); break;
                 }
+            }
+
+            // The Badlands train: warnings, runs, and each tick's hits with their victims (no one is credited).
+            var train = s.Lane.Train;
+            var trainLog = train.Events;
+            StringBuilder victims = null;
+            int hitTick = -1;
+            if (trainEvents < train.Dropped) trainEvents = train.Dropped;
+            for (; trainEvents < train.Total; trainEvents++)
+            {
+                var e = trainLog[trainEvents - train.Dropped];
+                if (e.Kind == TrainEventKind.Warning) Emit(new Line(e.Tick, "train_warning").N("dir", e.Dir).N("runAt", s.Lane.Train.NextRun));
+                else if (e.Kind == TrainEventKind.Run) Emit(new Line(e.Tick, "train_run").N("dir", e.Dir));
+                else if (e.Kind == TrainEventKind.Hit)
+                {
+                    if (victims == null) victims = new StringBuilder("[");
+                    else victims.Append(',');
+                    hitTick = e.Tick;
+                    var hs = e.HeroIndex >= 0 && e.HeroIndex < s.Heroes.Length ? s.Heroes[e.HeroIndex] : null;
+                    var v = new Line(-1, null).N("p", e.Owner).N("id", e.UnitId).N("hero", hs != null ? hs.Slot : -1)
+                        .N("dmg", e.Damage).N("killed", e.Killed ? 1 : 0);
+                    if (hs != null) v.S("name", d.heroes != null && hs.Def < d.heroes.Count ? d.heroes[hs.Def].name : "");
+                    victims.Append(v.ToString());
+                }
+            }
+            if (victims != null) Emit(new Line(hitTick, "train_hit").Raw("victims", victims.Append(']').ToString()));
+            // Morale: every chat line, with what it was about and the hero's morale after it.
+            var chat = s.Morale != null ? s.Morale.Chat : null;
+            for (; chat != null && chatEvents < chat.Count; chatEvents++)
+            {
+                var e = chat[chatEvents];
+                var h = Teams.At(s, e.Player, e.Hero);
+                var mh = MoraleSystem.Of(s, h);
+                Emit(HeroLine(e.Tick, "chat", h, d).S("event", e.Event.ToString()).N("morale", mh != null ? mh.Morale : 0)
+                    .S("text", ScriptedChatVoice.Instance.Text(s, d, e)));
             }
 
             int noon = LaneSystem.HighNoonSteps(s, d);
@@ -182,6 +281,53 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).
+        readonly bool[] ringClosed = new bool[2];
+
+        void WallEvents(MatchState s, GameDefs d, int t)
+        {
+            if (!Walls.Active(s)) return;
+            for (int p = 0; p < ringClosed.Length && p < s.Players.Length; p++)
+            {
+                bool now = Walls.Enclosed(s, d, p);
+                if (now != ringClosed[p]) Emit(new Line(t, now ? "sealed" : "breach").N("p", p));
+                ringClosed[p] = now;
+            }
+        }
+
+        // Support round: a support building finished (with its focus), a team call issued (with how many heroes
+        // answered), a Chapel topping a hero's grit up to full.
+        readonly HashSet<int> supportBuilt = new HashSet<int>();
+        int[] callsSeen, refillsSeen;
+
+        void SupportLines(MatchState s, GameDefs d, int t)
+        {
+            if (s.Support == null) return;
+            foreach (var b in s.Buildings)
+            {
+                var def = d.buildings[b.Def];
+                if (!b.Complete || !SupportSystem.IsSupport(d, b.Def) || !supportBuilt.Add(b.Id)) continue;
+                Emit(new Line(t, "support_built").N("p", b.Owner).S("def", def.id).S("focus", def.focus).N("id", b.Id));
+            }
+            var sides = s.Support.Sides;
+            if (callsSeen == null || callsSeen.Length != sides.Length) callsSeen = new int[sides.Length];
+            for (int p = 0; p < sides.Length; p++)
+            {
+                if (sides[p].CallsIssued == callsSeen[p]) continue;
+                callsSeen[p] = sides[p].CallsIssued;
+                var kind = sides[p].Call > 0 ? ((TeamCallKind)(sides[p].Call - 1)).ToString() : "";
+                Emit(new Line(t, "call").N("p", p).S("call", kind).N("lane", sides[p].CallLane).N("answered", sides[p].LastAnswered));
+            }
+            var heroes = s.Support.Heroes;
+            if (refillsSeen == null || refillsSeen.Length != heroes.Length) refillsSeen = new int[heroes.Length];
+            for (int i = 0; i < heroes.Length && i < s.Heroes.Length; i++)
+            {
+                if (heroes[i].Refills == refillsSeen[i]) continue;
+                refillsSeen[i] = heroes[i].Refills;
+                Emit(HeroLine(t, "grit_refill", s.Heroes[i], d));
+            }
         }
 
         static Line HeroLine(int t, string kind, HeroState h, GameDefs d)
@@ -251,6 +397,11 @@ namespace AgeOfVillages.Sim
                 var o = new Line(-1, null).N("p", h.Owner).N("hero", h.Slot).S("name", d.heroes != null && h.Def < d.heroes.Count ? d.heroes[h.Def].name : "")
                     .N("level", h.Level).N("hp", u != null ? u.Hp : 0).N("gold", h.Purse / 1000).N("lane", h.Lane).S("mode", h.Mode.ToString())
                     .N("items", h.Items.Count)
+                    .N("morale", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Morale : 0)
+                    .S("personality", MoraleSystem.PersonalityOf(s, d, h) != null ? MoraleSystem.PersonalityOf(s, d, h).name : "")
+                    .N("asked", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Asked : 0)
+                    .N("met", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Met : 0)
+                    .N("ignored", MoraleSystem.Of(s, h) != null ? MoraleSystem.Of(s, h).Ignored : 0)
                     .Raw("modeShare", share.ToString()).N("dealt", dealt - dealtAtSnapshot[i]);
                 dealtAtSnapshot[i] = dealt;
                 if (i > 0) heroes.Append(',');

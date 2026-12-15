@@ -1,0 +1,359 @@
+/* HUD v2, chunk A (follow the match): score header, telegraph-tape feed, wanted-poster banner, scoreboard. */
+
+/* ---------- Score header ---------- */
+
+#score-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+}
+
+.score-side {
+    width: 206px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.score-side--enemy { flex-direction: row-reverse; }
+
+.score-emblem {
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--wood-900);
+    flex-shrink: 0;
+}
+
+.score-side--ally .score-emblem { border-color: var(--ally); border-radius: 50%; }
+.score-side--enemy .score-emblem { border-color: var(--enemy); border-radius: 4px; }
+
+.score-emblem__icon { width: 22px; height: 22px; }
+.score-side--ally .score-emblem__icon { -unity-background-image-tint-color: var(--ally-light); }
+.score-side--enemy .score-emblem__icon { -unity-background-image-tint-color: var(--enemy-light); }
+
+.score-names {
+    flex-grow: 1;
+    margin: 0 6px;
+}
+
+.score-side--enemy .score-names { align-items: flex-end; }
+
+.score-name {
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0;
+}
+
+.score-side--ally .score-name { color: var(--ally-light); }
+.score-side--enemy .score-name { color: var(--enemy-light); }
+
+.score-note {
+    font-size: 13px;
+    color: var(--good);
+    padding: 0;
+    margin: 0;
+}
+
+.score-note.behind { color: var(--text-dim); }
+
+.score-count {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 6px;
+}
+
+.score-count__icon { width: 14px; height: 14px; -unity-background-image-tint-color: var(--text-dim); }
+
+.score-count__value {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0 0 0 2px;
+    margin: 0;
+}
+
+.score-kills {
+    font-size: 30px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0 2px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.score-side--ally .score-kills { color: var(--ally-light); }
+.score-side--enemy .score-kills { color: var(--enemy-light); }
+
+.score-centre {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-color: var(--brass-dark);
+    padding: 0 6px;
+}
+
+.score-clock {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+}
+
+.score-timers {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+/* EndingClock's label, mounted here. */
+#score-timers > .ending-clock {
+    margin: 0 6px 0 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 13px;
+    letter-spacing: 0;
+}
+
+.score-boss {
+    flex-direction: row;
+    align-items: center;
+}
+
+.score-boss__icon { width: 14px; height: 14px; -unity-background-image-tint-color: var(--text-dim); }
+.score-boss--up .score-boss__icon { -unity-background-image-tint-color: var(--brass-light); }
+
+.score-boss__time {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 0 0 0 2px;
+    margin: 0;
+}
+
+/* ---------- Event feed: telegraph tape ---------- */
+
+.tape {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    margin: 0 0 2px 0;
+    padding: 0 6px;
+    background-color: var(--paper);
+    border-left-width: 4px;
+    border-color: var(--neutral-dark);
+    border-radius: 1px;
+    align-self: flex-start;
+    max-width: 248px;
+    overflow: hidden;
+}
+
+.tape--ally { border-color: var(--ally); }
+.tape--enemy { border-color: var(--enemy); }
+
+.tape__face, .tape__icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    -unity-background-image-tint-color: var(--ink);
+}
+
+.tape__text {
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tape--ally .tape__text { color: var(--ally-ink); }
+.tape--enemy .tape__text { color: var(--enemy-ink); }
+
+/* Morale round: hero speech, a lighter, rounded tape of two rows in the hero's own words (not telegraph capitals). */
+.tape--chat {
+    height: 36px;
+    align-items: flex-start;
+    padding: 2px 6px 2px 6px;
+    background-color: #F7F0DF;
+    border-radius: 6px;
+    align-self: stretch;
+}
+
+.tape--chat .tape__face { margin-top: 1px; }
+
+.tape__speech {
+    height: 32px;
+    font-size: 12px;
+    -unity-font-style: italic;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.tape--ask .tape__speech { -unity-font-style: bold-and-italic; }
+
+/* ---------- Announcements: one wanted poster ---------- */
+
+/* The v1 labels the Announcer took over stay in the document for their code, never on screen. */
+#town-alert, #hero-toast { display: none; }
+
+.poster {
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+    padding: 4px 18px;
+    background-color: var(--paper);
+    border-width: 3px;
+    border-color: var(--paper-dark);
+    border-radius: 2px;
+    color: var(--ink);
+}
+
+.poster--ally { border-color: var(--ally); }
+.poster--enemy { border-color: var(--enemy); }
+.poster--neutral { border-color: var(--neutral-dark); }
+.poster--noon { border-color: var(--noon); }
+
+.poster__icon {
+    width: 32px;
+    height: 32px;
+    margin-right: 12px;
+    -unity-background-image-tint-color: var(--ink);
+}
+
+.poster--ally .poster__icon { -unity-background-image-tint-color: var(--ally-ink); }
+.poster--enemy .poster__icon { -unity-background-image-tint-color: var(--enemy-ink); }
+.poster--noon .poster__icon { -unity-background-image-tint-color: var(--noon); }
+
+.poster__words { align-items: center; }
+
+.poster__title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: var(--ink);
+    padding: 0;
+    margin: 0;
+}
+
+.poster--ally .poster__title { color: var(--ally-ink); }
+.poster--enemy .poster__title { color: var(--enemy-ink); }
+
+.poster__sub {
+    font-size: 13px;
+    color: var(--ink-dim);
+    padding: 0;
+    margin: 0;
+}
+
+/* ---------- Scoreboard (Tab held) ---------- */
+
+#scoreboard {
+    padding: 8px 14px 10px 14px;
+}
+
+.scoreboard__title {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.scoreboard__heading {
+    font-size: 18px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 0;
+}
+
+.scoreboard__hint { font-size: 13px; color: var(--text-dim); padding: 0; margin: 0; }
+
+.scoreboard__side {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    margin-top: 6px;
+    border-bottom-width: 1px;
+    border-color: var(--brass-dark);
+}
+
+.scoreboard__emblem { width: 18px; height: 18px; margin-right: 6px; }
+.scoreboard__side--ally .scoreboard__emblem { -unity-background-image-tint-color: var(--ally-light); }
+.scoreboard__side--enemy .scoreboard__emblem { -unity-background-image-tint-color: var(--enemy-light); }
+
+.scoreboard__side-text {
+    font-size: 15px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0;
+}
+
+.scoreboard__side--ally .scoreboard__side-text { color: var(--ally-light); }
+.scoreboard__side--enemy .scoreboard__side-text { color: var(--enemy-light); }
+
+.scoreboard__row {
+    flex-direction: row;
+    align-items: center;
+    height: 38px;
+    border-bottom-width: 1px;
+    border-color: rgba(122, 90, 34, 0.35);
+}
+
+.scoreboard__cols { height: 20px; }
+
+.sb-hero { width: 230px; }
+.sb-who { flex-direction: row; align-items: center; }
+.sb-names { margin-left: 8px; }
+.sb-name { font-size: 15px; -unity-font-style: bold; color: var(--text); padding: 0; margin: 0; }
+.sb-role { font-size: 13px; color: var(--text-dim); padding: 0; margin: 0; }
+.sb-lane { width: 130px; font-size: 13px; color: var(--text); padding: 0; margin: 0; }
+.sb-num { width: 74px; font-size: 15px; color: var(--text); -unity-text-align: middle-center; padding: 0; margin: 0; }
+.sb-gold { width: 80px; font-size: 15px; color: var(--star); -unity-text-align: middle-center; padding: 0; margin: 0; }
+.sb-items { width: 170px; flex-direction: row; }
+.sb-respawn.dead { color: var(--bad); }
+.scoreboard__cols .caption { -unity-text-align: middle-left; }
+.scoreboard__cols .sb-num, .scoreboard__cols .sb-gold { -unity-text-align: middle-center; font-size: 13px; }
+
+/* wiring: the tapes sit on a dark wood edge so they read against the bright ground; requests can be clicked. */
+.tape {
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: var(--wood-800);
+    border-left-color: var(--neutral-dark);
+    background-color: var(--paper);
+}
+
+.tape--ally { border-color: var(--wood-800); border-left-color: var(--ally); }
+.tape--enemy { border-color: var(--wood-800); border-left-color: var(--enemy); }
+.tape--chat { background-color: #EFE4CA; }
+.tape--link { border-right-color: var(--brass); }
+.tape--link:hover { background-color: #FFF6DC; border-color: var(--brass); }
+.tape--link:hover .tape__speech { color: var(--ink); }
+
+.build-button--asked { border-color: var(--brass); background-color: rgba(201, 162, 39, 0.35); }
+
+/* QA 2: every tape on a solid parchment backing with the dark wood edge, like the other panels, so even the older
+   tapes read against bright ground. */
+.tape {
+    background-image: url("project://database/Assets/Game/View/Art/Generated/HudPaper.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    background-color: #E3D3B0;
+    border-color: #2A1B10;
+}
+.tape--ally { border-color: #2A1B10; border-left-color: var(--ally); }
+.tape--enemy { border-color: #2A1B10; border-left-color: var(--enemy); }
+.tape--chat { background-color: #E3D3B0; }
+.tape--link { border-right-color: var(--brass); }

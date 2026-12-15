@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
         public string id, name, kind;
         public int cooldownTicks, range, radius, targets, damage, heal, stunTicks, belowPercent, quietTicks,
             bondPercent, bondExtraTargets, bondCap;
+        /// <summary>Demolish: damage to each unit near the struck structure.</summary>
+        public int splashDamage;
     }
 
     /// <summary>

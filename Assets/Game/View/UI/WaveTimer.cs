@@ -113,7 +113,21 @@ namespace AgeOfVillages.View
             fill = new VisualElement { pickingMode = PickingMode.Ignore };
             fill.AddToClassList("wave-timer__fill");
             track.Add(fill);
-            root.Add(caption); root.Add(row); root.Add(track);
+            // HUD v2: the caption line carries the Board button (B), since the board hangs under this header.
+            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            head.AddToClassList("wave-timer__head");
+            head.Add(caption);
+            var board = new Button(() => { var bp = FindAnyObjectByType<BoardPanel>(); if (bp != null) bp.Toggle(); })
+                { name = "board-open", focusable = false, text = "" };
+            board.ClearClassList();
+            board.AddToClassList("board-open");
+            var boardText = new Label("Board") { pickingMode = PickingMode.Ignore };
+            boardText.AddToClassList("board-open__text");
+            var boardKey = new Label("B") { pickingMode = PickingMode.Ignore };
+            boardKey.AddToClassList("key-badge");
+            board.Add(boardText); board.Add(boardKey);
+            head.Add(board);
+            root.Add(head); root.Add(row); root.Add(track);
             shownSeconds = shownSpawning = shownWanted = shownShort = forecastTick = -1;
         }
 

@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
             section.Add(job);
             rows = new VisualElement();
             section.Add(rows);
-            card.Add(section);
+            (card.Q("info-body") ?? card).Add(section); // HUD v2: in the card's scrolling body, under the pinned name
             items.Clear();
             shownId = shownDef = -1;
             shownTick = int.MinValue;
