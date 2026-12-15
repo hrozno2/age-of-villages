@@ -173,4 +173,13 @@ namespace AgeOfVillages.Sim
         public bool On;
     }
     // end Town-wall round
+
+    // Meeting House round
+    /// <summary>Picks one boon at the player's Meeting House (one pick per house level; picks are permanent).</summary>
+    public sealed class PickBoon : Command
+    {
+        public int BuildingId;
+        public Boon Boon;
+    }
+    // end Meeting House round
 }

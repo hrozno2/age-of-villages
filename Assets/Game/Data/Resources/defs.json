@@ -1081,7 +1081,18 @@
     "botBossHeroes": 4,
     "botGroupNeed": 5,
     "botBackOffHeroes": 3,
-    "botBackOffHpPercent": 40
+    "botBackOffHpPercent": 40,
+    "house": { "id": "meetinghouse", "name": "Meeting House", "category": "Support", "width": 3, "height": 3, "costWood": 60, "costGold": 200, "buildTicks": 180, "hp": 900, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 1 },
+    "houseLevelWood": [0, 80, 120], "houseLevelGold": [0, 220, 320], "houseLevelTicks": [0, 300, 450],
+    "boons": [
+      { "id": "docsoffice", "name": "Doctor's Room", "text": "Heroes respawn faster and heal in the field" },
+      { "id": "chapel", "name": "Chapel Bell", "text": "More grit for abilities, refilled in town" },
+      { "id": "trainingyard", "name": "Drill Yard", "text": "Extra xp, most for heroes behind the team" },
+      { "id": "stagecoach", "name": "Relay Horses", "text": "Heroes gallop out of town to their lanes" },
+      { "id": "telegraph", "name": "Telegraph Desk", "text": "Team calls, and the Thunderbird's timer" },
+      { "id": "bank", "name": "Strongbox", "text": "Hero purses earn interest, and camp gold" }
+    ],
+    "botHouseTierTick": 9000
   },
   "units": [
     {

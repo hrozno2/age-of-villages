@@ -62,6 +62,8 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             if (buildingDef < 0 || buildingDef >= d.buildings.Count) return new TechPrice();
+            var house = SupportSystem.HouseLevelPrice(d, buildingDef, level); // Meeting House round: its own level prices
+            if (house.HasValue) return house.Value;
             var def = d.buildings[buildingDef];
             int cost = At(r.levelCostPercent, level - 1), ticks = At(r.levelTicksPercent, level - 1);
             return new TechPrice

@@ -272,9 +272,11 @@ namespace AgeOfVillages.Sim.Tests
             var replayed = Replay.Run(save, defs, out var error);
             Assert.IsNotNull(replayed, error);
             Assert.AreEqual(session.Match.Checksum(), replayed.Match.Checksum());
+            // Meeting House round: on Badlands the support buildings are one Meeting House with boons.
             int built = 0;
-            foreach (var b in session.Match.State.Buildings) if (SupportSystem.IsSupport(defs, b.Def)) built++;
-            Assert.Greater(built, 0, "the bots built support buildings");
+            foreach (var b in session.Match.State.Buildings) if (b.Def == SupportSystem.HouseDef(defs)) built++;
+            Assert.Greater(built, 0, "the bots built a Meeting House");
+            Assert.Greater(SupportSystem.Picks(session.Match.State, 0).Count + SupportSystem.Picks(session.Match.State, 1).Count, 0, "and picked boons");
         }
 
         // The point of the building's footprint nearest p.

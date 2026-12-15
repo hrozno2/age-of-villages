@@ -43,6 +43,7 @@ namespace AgeOfVillages.Sim
         void Support(MatchState s, GameDefs d, List<Command> output)
         {
             if (!SupportOn(s) || d.support == null) return;
+            if (SupportSystem.HouseOn(s, d)) { HouseSupport(s, d, output); if (MakesCalls) Call(s, d, output); return; }
             var r = d.support;
             var p = s.Players[player];
             var plan = SupportPlans[SupportPlanName];
@@ -104,6 +105,80 @@ namespace AgeOfVillages.Sim
             if (MakesCalls) Call(s, d, output);
         }
 
+        // Meeting House round: build the house, pick boons that fit the drawn comp, raise its levels (buying the hall
+        // tier a level needs from botHouseTierTick), keep it staffed.
+        void HouseSupport(MatchState s, GameDefs d, List<Command> output)
+        {
+            var r = d.support;
+            var p = s.Players[player];
+            int def = SupportSystem.HouseDef(d);
+            bool placing = false;
+            foreach (var c in output) if (c is PlaceBuilding || c is BuyLevel || c is BuyHallTier || c is StartResearch) placing = true;
+            var house = SupportSystem.House(s, d, player);
+            bool queued = false;
+            foreach (var o in s.Builders[player].Queue) if (o.Def == def) queued = true;
+            if (house == null && !queued)
+            {
+                if (placing || s.Tick < r.botStartTick || s.Builders[player].Queue.Count > 0) return;
+                var bd = d.buildings[def];
+                if (p.Wood < (bd.costWood + r.botReserveWood) * 1000L || p.Gold < (bd.costGold + r.botReserveGold) * 1000L)
+                {
+                    if (p.Wood < (bd.costWood + r.botReserveWood) * 1000L) WoodForGold(s, d, output, false);
+                    return;
+                }
+                if (!MaySite(s, def)) return;
+                if (FindSite(s, d, def, out var origin)) output.Add(new PlaceBuilding { Player = player, Def = def, Origin = origin });
+                else noSiteVersion[def] = s.Occupancy.Version;
+                return;
+            }
+            if (house == null || !house.Complete) return;
+            if (SupportSystem.Unspent(s, d, player) > 0)
+            {
+                int boon = BestBoon(s, d);
+                if (boon >= 0) output.Add(new PickBoon { Player = player, BuildingId = house.Id, Boon = (Boon)boon });
+            }
+            if (!placing) placing = HouseForStaff(s, d, output, new[] { d.buildings[def].id });
+            if (placing || d.tech == null) return;
+            var check = TownTech.CheckLevel(s, d, player, house.Id);
+            int level = TownTech.Level(s, house);
+            if (check == TechResult.Ok)
+            {
+                var price = TownTech.LevelPrice(d, house.Def, level + 1);
+                if (p.Wood >= (price.Wood + r.botReserveWood) * 1000L && p.Gold >= (price.Gold + r.botReserveGold) * 1000L)
+                    output.Add(new BuyLevel { Player = player, BuildingId = house.Id });
+                else if (p.Wood < (price.Wood + r.botReserveWood) * 1000L) WoodForGold(s, d, output, false);
+            }
+            else if (check == TechResult.NeedsTier && r.botHouseTierTick > 0 && s.Tick >= r.botHouseTierTick && TownTech.CheckTier(s, d, player) == TechResult.Ok)
+            {
+                var tier = TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1);
+                if (p.Wood >= (tier.Wood + r.botReserveWood) * 1000L && p.Gold >= (tier.Gold + r.botReserveGold) * 1000L)
+                    output.Add(new BuyHallTier { Player = player });
+            }
+        }
+
+        /// <summary>
+        /// The boon this bot picks next: the free boon whose focus its drawn comp fits best (TeamComps.Fit on the old
+        /// building's focus tag), ties by its support plan's order, then by the boons' order. -1 when all are taken.
+        /// </summary>
+        public int BestBoon(MatchState s, GameDefs d)
+        {
+            var comp = TeamComps.CompOf(s, d, player);
+            var plan = SupportPlans[SupportPlanName];
+            var picks = SupportSystem.Picks(s, player);
+            int best = -1, bestFit = int.MinValue, bestRank = int.MaxValue;
+            for (int k = 0; k < SupportSystem.Ids.Length; k++)
+            {
+                if (picks.Contains(k)) continue;
+                int def = DefIndex.Building(d, SupportSystem.Ids[k]);
+                int f = def >= 0 ? TeamComps.TagFocus(d, def) : -1;
+                int fit = comp != null && f >= 0 ? TeamComps.Fit(comp, d.comps.focuses[f].id) : 100;
+                int rank = System.Array.IndexOf(plan, SupportSystem.Ids[k]);
+                if (rank < 0) rank = plan.Length + k;
+                if (fit > bestFit || (fit == bestFit && rank < bestRank)) { best = k; bestFit = fit; bestRank = rank; }
+            }
+            return best;
+        }
+
         // The plan waits for wood while gold piles up: buy wood at an own marketplace, or place one first. True when
         // it placed a building.
         bool WoodForGold(MatchState s, GameDefs d, List<Command> output, bool placing)
@@ -162,7 +237,7 @@ namespace AgeOfVillages.Sim
         void Call(MatchState s, GameDefs d, List<Command> output)
         {
             var r = d.support;
-            if (SupportSystem.Active(s, d, player, SupportSystem.Telegraph) == null) return;
+            if (!SupportSystem.Has(s, d, player, SupportSystem.Telegraph)) return;
             if (TeamCalls.Running(s, player, out _)) return;
             int hurt = 0, fit = 0, first = Teams.First(s, player);
             for (int slot = 0; slot < s.TeamSize; slot++)
