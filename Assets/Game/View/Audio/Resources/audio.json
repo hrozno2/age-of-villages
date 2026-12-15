@@ -346,6 +346,18 @@
    "sound": "ShotShotgun"
   },
   {
+   "id": "wrangler",
+   "sound": "Melee"
+  },
+  {
+   "id": "sapper",
+   "sound": "ShotPistol"
+  },
+  {
+   "id": "sawbones",
+   "sound": "ShotPistol"
+  },
+  {
    "id": "coyote",
    "sound": "Claw"
   },
@@ -400,6 +412,14 @@
   {
    "id": "Ambush",
    "sound": "AbilityAmbush"
+  },
+  {
+   "id": "Lasso",
+   "sound": "AbilityStun"
+  },
+  {
+   "id": "Demolish",
+   "sound": "AbilityBurst"
   }
  ]
 }
