@@ -1038,7 +1038,17 @@
     "dangerLevelWeight": 5,
     "dangerPercent": 120,
     "outmatchRetreatPercent": 60,
-    "defendNearest": 2
+    "defendNearest": 2,
+    "pressureTownTiles": 16,
+    "pressureHeroWeight": 4,
+    "pressureCreepWeight": 0,
+    "pressureTownWeight": 8,
+    "pressureLevelGap": 0,
+    "pressureLanesDown": 0,
+    "pressureRecallTiles": 40,
+    "pressureRallyHeroes": 2,
+    "pressureMinDefenders": 1,
+    "pressureFinish": 1
   },
   "support": {
     "gritMax": 100,

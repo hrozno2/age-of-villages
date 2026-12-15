@@ -78,5 +78,61 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Assert.AreEqual(HeroMode.Retreat, h.Mode, "two higher heroes next to it: it pulls out");
         }
+
+        // ---- Pressure: the town under attack ----
+
+        static void Raid(Match m, int heroes)
+        {
+            var hall = Defence.HallCentre(m.State, m.Defs, 0);
+            for (int slot = 0; slot < heroes; slot++)
+                HeroSystem.HeroUnit(m.State, Teams.At(m.State, 1, slot)).Pos = new Vec2i(hall.X + 3000, hall.Y + 1000 * slot);
+        }
+
+        [Test]
+        public void TwoEnemyHeroesAtTheHallAreAnAttackOneCreepIsNot()
+        {
+            var m = Badlands();
+            for (int slot = 0; slot < 5; slot++) Put(m, Teams.At(m.State, 1, slot), 100, 100);
+            var creep = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(0, 0));
+            creep.Pos = Geo.TileCenter(new TilePos(22, 14));
+            Assert.IsFalse(HeroAi.UnderSiege(m.State, m.Defs, 0, out _));
+            Raid(m, 2);
+            Assert.IsTrue(HeroAi.UnderSiege(m.State, m.Defs, 0, out _));
+        }
+
+        [Test]
+        public void UnderAttackTheNearestComeHomeAndAPushInTheEnemyHalfGoesOn()
+        {
+            var m = Badlands();
+            var s = m.State;
+            int[,] at = { { 30, 30 }, { 40, 40 }, { 90, 90 }, { 16, 82 }, { 90, 20 } };
+            for (int slot = 0; slot < 5; slot++) Put(m, Teams.At(s, 0, slot), at[slot, 0], at[slot, 1]);
+            Raid(m, 2);
+            m.Tick();
+            for (int slot = 0; slot < 2; slot++)
+            {
+                var mode = Teams.At(s, 0, slot).Mode;
+                Assert.IsTrue(mode == HeroMode.Defend || mode == HeroMode.Group, "slot " + slot + " comes to the town, was " + mode);
+            }
+            var deep = Teams.At(s, 0, 2).Mode;
+            Assert.IsFalse(deep == HeroMode.Defend || deep == HeroMode.Group || deep == HeroMode.Recall, "the hero in the enemy half keeps on, was " + deep);
+            Assert.AreEqual(HeroMode.Recall, Teams.At(s, 0, 3).Mode, "the third nearest, far out, recalls");
+            Assert.AreNotEqual(HeroMode.Recall, Teams.At(s, 0, 4).Mode, "two attackers need three defenders, not four");
+        }
+
+        [Test]
+        public void InTheTownUnderAttackAHeroGoesForTheEnemyHeroThatHasDoneMostDamage()
+        {
+            var m = Badlands();
+            var s = m.State;
+            var hall = Defence.HallCentre(s, m.Defs, 0);
+            var me = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
+            me.Pos = hall;
+            Raid(m, 2);
+            TeamSystem.Of(s, Teams.At(s, 1, 0)).Dealt = 100;
+            TeamSystem.Of(s, Teams.At(s, 1, 1)).Dealt = 5000;
+            int pick = HeroAi.SiegeTarget(s, m.Defs, me, 6000);
+            Assert.AreSame(HeroSystem.HeroUnit(s, Teams.At(s, 1, 1)), s.Units[pick]);
+        }
     }
 }

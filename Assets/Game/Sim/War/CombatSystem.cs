@@ -141,6 +141,7 @@ namespace AgeOfVillages.Sim
             if (h.Stance != HeroStance.Bold) avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
+            else targetUnit = HeroAi.SiegeTarget(s, d, u, System.Math.Max(reach, def.range)); // hero-first: town under attack
             return true;
         }
 

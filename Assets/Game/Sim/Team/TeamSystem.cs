@@ -70,6 +70,10 @@ namespace AgeOfVillages.Sim
         /// With an intruder in the town, the defendNearest living heroes nearest it defend (those already defending
         /// first); 0: off.</summary>
         public int rotateNeedFloor, dangerRange, dangerLevelWeight, dangerPercent, outmatchRetreatPercent, defendNearest;
+        /// <summary>Hero-first pressure (see HeroAi.UnderSiege, Behind): the town area in tiles, a hero's weight there,
+        /// the weight that makes an attack (0: off), the level gap and fallen outer towers that make a side behind
+        /// (0: off), how far out a hero recalls home, how many heroes gather before they go for the attackers, and the fewest that answer (one more than the enemy heroes in the town).</summary>
+        public int pressureTownTiles, pressureHeroWeight, pressureCreepWeight, pressureTownWeight, pressureLevelGap, pressureLanesDown, pressureRecallTiles, pressureRallyHeroes, pressureMinDefenders, pressureFinish;
     }
 
     /// <summary>

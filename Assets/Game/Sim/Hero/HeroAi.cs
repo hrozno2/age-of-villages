@@ -196,6 +196,9 @@ namespace AgeOfVillages.Sim
                 best = h.Mode;
                 plan = keep;
             }
+            // Hero-first: a town under attack pulls the side's heroes home together (a player's own focus opts out).
+            if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Defend(s, d, h, hero, t, ref best, ref plan))
+                Finish(s, d, h, hero, t, ref best, ref plan);
             // Support round: a team call the hero answers steers it, unless the scorer picked something more urgent.
             if (TeamCalls.Steer(s, d, h, hero, best, out var called, out var callTo)) { best = called; plan = new Plan { Walk = true, To = callTo, Lane = -1 }; }
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
@@ -250,6 +253,8 @@ namespace AgeOfVillages.Sim
                     if (team.optionScores.Count <= (int)HeroMode.Jungle) return -1;
                     int camp = Camps.JungleCamp(s, d, h, hero, t);
                     if (camp < 0) return -1;
+                    // Hero-first: a side clearly behind does not send its roamer off to farm camps alone.
+                    if (!Camps.IsBoss(s, d, camp) && s.Map.Layout == MapLayout.Badlands && Behind(s, d, h.Owner)) return -1;
                     plan.Walk = true;
                     plan.To = Camps.Centre(s, camp);
                     return Camps.IsBoss(s, d, camp) ? d.lane.bossScore : score;
@@ -291,6 +296,13 @@ namespace AgeOfVillages.Sim
                     else lane = WalkLane(s, d, h, lane);
                     plan.Walk = true;
                     plan.To = WalkTarget(s, d, h, hero, lane);
+                    // Hero-first: a side clearly behind holds its lanes at its own front structure unless heroes go in together.
+                    if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && Behind(s, d, h.Owner)
+                        && MatesNear(s, h, hero, d.team.dangerRange) + 1 < d.team.pressureRallyHeroes)
+                    {
+                        var own = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, lane);
+                        if (own != null) plan.To = MovementSystem.NearestPoint(d, own, hero.Pos);
+                    }
                     return score;
                 }
             }
@@ -538,6 +550,193 @@ namespace AgeOfVillages.Sim
                 if (theirs != mine ? theirs : (md < dist || (md == dist && m.Slot < h.Slot))) ahead++;
             }
             return ahead < d.team.defendNearest;
+        }
+
+        // ---- Hero-first: pressure (a town under attack, a side clearly behind) ----
+
+        /// <summary>
+        /// Whether the player's town is under attack, and where (the attacker nearest the hall, ties lowest id): enemy
+        /// units within team.pressureTownTiles of the hall centre weigh team.pressureHeroWeight a hero and 1 a creep,
+        /// and an enemy hitting the hall or an inner (tier 2) lane tower counts as the whole team.pressureTownWeight;
+        /// under attack from that weight. Derived from the units, so nothing to save. Off when the weight is 0.
+        /// </summary>
+        public static bool UnderSiege(MatchState s, GameDefs d, int player, out Vec2i at)
+        {
+            at = default(Vec2i);
+            var team = d.team;
+            if (team == null || team.pressureTownWeight <= 0 || player < 0 || player >= s.Map.TownHalls.Length) return false;
+            var hall = Defence.HallCentre(s, d, player);
+            long r = (long)team.pressureTownTiles * Geo.Tile, rSq = r * r, best = 0;
+            int weight = 0, bestId = 0;
+            // The hall and inner towers, at most a handful: their ids first, so each attacker is one short check.
+            int c0 = 0, c1 = 0, c2 = 0, c3 = 0, cores = 0;
+            for (int i = 0; i < s.Buildings.Count && cores < 4; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || b.Hp <= 0 || !(d.buildings[b.Def].laneTier >= 2 || d.buildings[b.Def].id == Placement.TownHallId)) continue;
+                if (cores == 0) c0 = b.Id; else if (cores == 1) c1 = b.Id; else if (cores == 2) c2 = b.Id; else c3 = b.Id;
+                cores++;
+            }
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Owner == player || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                long dist = Geo.DistSq(u.Pos, hall);
+                int tid = u.TargetEntityId;
+                bool hits = tid != 0 && (tid == c0 || tid == c1 || tid == c2 || tid == c3);
+                if (dist > rSq && !hits) continue;
+                weight += hits ? team.pressureTownWeight : u.IsHero ? team.pressureHeroWeight : team.pressureCreepWeight;
+                if (bestId != 0 && (dist > best || (dist == best && u.Id > bestId))) continue;
+                best = dist; bestId = u.Id; at = u.Pos;
+            }
+            return weight >= team.pressureTownWeight;
+        }
+
+        /// <summary>
+        /// Whether the player is clearly behind: its heroes' mean level team.pressureLevelGap or more below the enemy's,
+        /// or team.pressureLanesDown of its lanes with their outer tower fallen. Off when pressureLevelGap is 0.
+        /// </summary>
+        public static bool Behind(MatchState s, GameDefs d, int player)
+        {
+            var team = d.team;
+            if (team == null || team.pressureLevelGap <= 0 || s.TeamSize <= 0) return false;
+            int mine = 0, theirs = 0;
+            foreach (var h in s.Heroes) { if (h.Owner == player) mine += h.Level; else theirs += h.Level; }
+            if (theirs - mine >= team.pressureLevelGap * s.TeamSize) return true;
+            int down = 0;
+            for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
+            {
+                var front = Lanes.NextEnemyStructure(s, d, 1 - player, lane);
+                if (front == null || d.buildings[front.Def].laneTier != 1) down++;
+            }
+            return team.pressureLanesDown > 0 && down >= team.pressureLanesDown;
+        }
+
+        // The town under attack: heroes far out recall when safe, the rest walk home and gather at the hall until
+        // team.pressureRallyHeroes stand in the town, then go for the attackers together. A fight in the town, and the
+        // urgent modes (retreat, recall, heal, defend), stand.
+        static bool Defend(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, ref HeroMode best, ref Plan plan)
+        {
+            if (best == HeroMode.Retreat || best == HeroMode.Recall || best == HeroMode.Heal || best == HeroMode.Defend) return false;
+            if (!UnderSiege(s, d, h.Owner, out var threat)) return false;
+            var team = d.team;
+            var hall = Defence.HallCentre(s, d, h.Owner);
+            long town = (long)team.pressureTownTiles * Geo.Tile, far = (long)team.pressureRecallTiles * Geo.Tile;
+            long dist = Geo.DistSq(hero.Pos, hall);
+            bool inTown = dist <= town * town;
+            if (best == HeroMode.Fight && inTown) return true;
+            // Only as many answer as the attack needs: one more than the enemy heroes in the town, at least
+            // team.pressureMinDefenders, nearest the attack first (ties to the lower slot).
+            int enemies = 0;
+            foreach (var e in s.Heroes)
+            {
+                if (e.Owner == h.Owner) continue;
+                var eu = HeroSystem.HeroUnit(s, e);
+                if (eu != null && eu.Hp > 0 && Geo.DistSq(eu.Pos, hall) <= town * town) enemies++;
+            }
+            int answer = Math.Max(team.pressureMinDefenders, enemies + 1), ahead = 0;
+            long mine = Geo.DistSq(hero.Pos, threat);
+            int head = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = s.Heroes[head + slot];
+                var mu = m == h ? null : HeroSystem.HeroUnit(s, m);
+                if (mu == null || mu.Hp <= 0) continue;
+                long md = Geo.DistSq(mu.Pos, threat);
+                if (md < mine || (md == mine && m.Slot < h.Slot)) ahead++;
+            }
+            if (ahead >= answer) return false;
+            // A hero over in the enemy's half keeps up its own push there (a counter-push), so only the near ones come.
+            if (Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, 1 - h.Owner)) < dist) return false;
+            if (dist > far * far && Safe(s, d, h, hero, t))
+            {
+                best = HeroMode.Recall;
+                plan = new Plan { Lane = -1 };
+                return true;
+            }
+            int there = inTown ? 1 : 0, first = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = s.Heroes[first + slot];
+                var mu = m == h ? null : HeroSystem.HeroUnit(s, m);
+                if (mu != null && mu.Hp > 0 && Geo.DistSq(mu.Pos, hall) <= town * town) there++;
+            }
+            best = HeroMode.Group;
+            plan = new Plan { Walk = true, To = there >= team.pressureRallyHeroes ? threat : hall, Lane = -1 };
+            return true;
+        }
+
+        // Once the side has a siege lane (HeroAi.SiegeLane), every hero not busy with something urgent, the roamer
+        // included, pushes it together instead of farming camps or other lanes (team.pressureFinish 0: off).
+        static void Finish(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, ref HeroMode best, ref Plan plan)
+        {
+            if (d.team.pressureFinish <= 0 || !Calm(best) || Camps.Buffed(s, h.Owner) || (t.Roams && best == HeroMode.Jungle && s.Tick < d.lane.highNoonStartTicks)) return;
+            if (best == HeroMode.Jungle && plan.Walk && IsBossAt(s, d, plan.To)) return;
+            int lane = SiegeLane(s, d, h.Owner);
+            if (lane < 0) return;
+            best = HeroMode.Lane;
+            plan = new Plan { Walk = true, To = WalkTarget(s, d, h, hero, lane), Lane = t.Roams ? lane : -1 };
+        }
+
+        static bool IsBossAt(MatchState s, GameDefs d, Vec2i p)
+        {
+            int boss = TeamCalls.BossCamp(s, d);
+            return boss >= 0 && Camps.Centre(s, boss).X == p.X && Camps.Centre(s, boss).Y == p.Y;
+        }
+
+        /// <summary>
+        /// Hero-first: the unit (index into s.Units) a hero standing in its own town under attack goes for first, or -1:
+        /// the enemy hero within reach that has dealt the most damage this match (ties lowest id), else the nearest enemy
+        /// creep within reach hitting one of the player's buildings.
+        /// </summary>
+        public static int SiegeTarget(MatchState s, GameDefs d, Unit hero, long reach)
+        {
+            var h = Teams.Of(s, hero);
+            if (h == null || s.Map.Layout != MapLayout.Badlands || h.Focus != HeroFocus.Push || d.team == null) return -1;
+            var hall = Defence.HallCentre(s, d, h.Owner);
+            long town = (long)d.team.pressureTownTiles * Geo.Tile;
+            if (Geo.DistSq(hero.Pos, hall) > town * town || !UnderSiege(s, d, h.Owner, out _)) return -1;
+            long reachSq = reach * reach, bestDist = 0;
+            int bestHero = -1, bestDealt = -1, bestCreep = -1;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var e = s.Units[i];
+                if (e.Owner == h.Owner || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
+                long dist = Geo.DistSq(e.Pos, hero.Pos);
+                if (dist > reachSq) continue;
+                if (e.IsHero)
+                {
+                    var et = TeamSystem.Of(s, Teams.Of(s, e));
+                    int dealt = et == null ? 0 : et.Dealt;
+                    if (dealt > bestDealt || (dealt == bestDealt && e.Id < s.Units[bestHero].Id)) { bestHero = i; bestDealt = dealt; }
+                    continue;
+                }
+                if (e.TargetEntityId == 0 || !OwnBuilding(s, h.Owner, e.TargetEntityId)) continue;
+                if (bestCreep >= 0 && (dist > bestDist || (dist == bestDist && e.Id > s.Units[bestCreep].Id))) continue;
+                bestCreep = i; bestDist = dist;
+            }
+            return bestHero >= 0 ? bestHero : bestCreep;
+        }
+
+        static bool OwnBuilding(MatchState s, int player, int id)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == id) return s.Buildings[i].Owner == player;
+            return false;
+        }
+
+        // Living team-mates within range of the hero.
+        static int MatesNear(MatchState s, HeroState h, Unit hero, long range)
+        {
+            int n = 0, first = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = s.Heroes[first + slot];
+                if (m == h) continue;
+                var mu = HeroSystem.HeroUnit(s, m);
+                if (mu != null && mu.Hp > 0 && Geo.DistSq(mu.Pos, hero.Pos) <= range * range) n++;
+            }
+            return n;
         }
 
         // The nearest living team-mate that does not roam (ties lowest slot), or null.
