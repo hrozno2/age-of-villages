@@ -84,6 +84,8 @@ namespace AgeOfVillages.Sim
         public int backOffBoldStayPercent;
         /// <summary>Backing off, a hero retreats until within this range of its lane's front structure, then holds there.</summary>
         public int backOffHoldRange;
+        /// <summary>QA 2 I1: a hero holding after Back off backs off again only this far beyond backOffHoldRange.</summary>
+        public int backOffBufferRange;
         /// <summary>The bot: support buildings from this tick; levels kept above this reserve.</summary>
         public int botStartTick, botReserveWood, botReserveGold, botTradeAboveGold;
         /// <summary>The bot calls: Thunderbird with this many fit heroes; Group up at this lane need; Back off with this many heroes under botBackOffHpPercent.</summary>

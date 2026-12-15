@@ -1056,6 +1056,7 @@
     "callAnswerHpPercent": [30, 50, 70],
     "backOffBoldStayPercent": 70,
     "backOffHoldRange": 3000,
+    "backOffBufferRange": 1500,
     "botStartTick": 1800,
     "botReserveWood": 20,
     "botReserveGold": 50,
