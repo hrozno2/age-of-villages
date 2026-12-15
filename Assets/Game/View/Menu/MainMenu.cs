@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -67,6 +68,8 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (caption == null) return;
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             string c = shot != null && shot.Heroes.Count > 0 ? Caption(shot) : "";
             if (caption.text != c) caption.text = c;
@@ -90,6 +93,16 @@ namespace AgeOfVillages.View
         }
 
         static int RandomSeed() { return 1 + (int)((uint)System.Environment.TickCount % 99999u); }
+
+        /// <summary>QA 2 I4: Esc goes back one screen: the posse to the map picker, any other screen to the title.</summary>
+        public void Back()
+        {
+            switch (Showing)
+            {
+                case Screen.Team: ShowMaps(); break;
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: ShowTitle(); break;
+            }
+        }
 
         // ---------------- Title ----------------
 

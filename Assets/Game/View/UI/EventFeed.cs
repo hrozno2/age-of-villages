@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
     {
         public const int MaxLines = 6;
         const float LineSeconds = 12f;
-        static readonly float[] FadeByPlace = { 1f, 1f, 0.95f, 0.85f, 0.7f, 0.55f }; // wiring: the old tail faded to near nothing
+        static readonly float[] FadeByPlace = { 1f, 1f, 0.95f, 0.9f, 0.85f, 0.8f }; // wiring: the old tail faded to near nothing
 
         // Heights in px (HudMatch.uss .tape and .tape--chat, each with its 2 px gap) and the feed's (HudLayout.uss).
         const float TapeHeight = 24f, ChatHeight = 38f, FeedHeight = 144f;
@@ -111,7 +111,14 @@ namespace AgeOfVillages.View
 
         void Fade()
         {
-            for (int i = 0; i < lines.Count; i++) lines[i].Box.style.opacity = FadeByPlace[Mathf.Min(i, FadeByPlace.Length - 1)];
+            // QA 2: the tape itself stays solid (it must read on bright ground); only its words fade a little with age.
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var box = lines[i].Box;
+                box.style.opacity = 1f;
+                float fade = FadeByPlace[Mathf.Min(i, FadeByPlace.Length - 1)];
+                foreach (var child in box.Children()) child.style.opacity = fade;
+            }
         }
     }
 

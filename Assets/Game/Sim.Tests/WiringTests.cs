@@ -69,6 +69,10 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(kills, 0, "some deaths were kills by heroes");
             Assert.LessOrEqual(kills, deaths.Count, "one kill at most per death");
             Assert.GreaterOrEqual(assists, 0);
+            // QA 2 M5: the sim counts each death, so the scoreboard can be rebuilt from it after a load.
+            int counted = 0;
+            foreach (var h in m.State.Heroes) counted += KillCredit.Deaths(m.State, h);
+            Assert.AreEqual(deaths.Count, counted, "every death counted");
             // Same seed, same credit: it is part of the deterministic state.
             var again = BotMatch(1, 12000, true, out _);
             Assert.AreEqual(m.Checksum(), again.Checksum());

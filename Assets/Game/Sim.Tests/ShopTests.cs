@@ -203,6 +203,77 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // QA 2 C1: the wanted item is locked (no Smithy for the coat), so the hero buys the best unlocked item on its
+        // list meanwhile, and the toggle crafts exactly that.
+        [Test]
+        public void WhileItsWishIsLockedAHeroBuysTheBestUnlockedItemAndTheToggleCraftsIt()
+        {
+            var m = Quiet();
+            var s = m.State;
+            var prospector = Teams.At(s, 0, 3);
+            int want = ShopSystem.NextWanted(s, m.Defs, prospector, false);
+            Assert.AreEqual("dustercoat", m.Defs.shop.items[want].id);
+            Assert.AreEqual(want, ShopSystem.Blocker(s, m.Defs, 0, want), "locked: no Smithy");
+            int buy = ShopSystem.NextBuy(s, m.Defs, prospector);
+            Assert.AreEqual("blastingcaps", m.Defs.shop.items[buy].id, "the first unlocked item on its list");
+            Staff(m, 3);
+            m.Enqueue(new SetShopAuto { Player = 0, On = true });
+            for (int i = 0; i < 5; i++) Teams.At(s, 0, i).Purse = 0; // direct test write: only the prospector can pay
+            prospector.Purse = 1000 * 1000;
+            TestWorld.Give(m, 0, 2000, 2000, 2000);
+            TestWorld.Run(m, 2400);
+            Assert.Contains(buy, prospector.Items, "bought the fallback");
+            foreach (int left in ShopSystem.Of(s, 0).Shelf)
+            {
+                bool wanted = false;
+                for (int i = 0; i < 5; i++) if (ShopSystem.NextBuy(s, m.Defs, Teams.At(s, 0, i)) == left) wanted = true;
+                Assert.IsTrue(wanted, m.Defs.shop.items[left].id + " on the shelf is some hero's next buy");
+            }
+        }
+
+        // QA 2 M6: the shop's and the train's event lists stay bounded over a long match; readers keep their place.
+        [Test]
+        public void TheShopAndTrainEventListsStayBounded()
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5);
+            var shop = m.State.Shop;
+            var train = m.State.Lane.Train;
+            for (int i = 0; i < 1000; i++) shop.Add(new ShopEvent { Tick = i, Kind = ShopEventKind.Queued, Player = 0, Hero = -1, Item = 0 });
+            for (int i = 0; i < 1000; i++) train.Add(new TrainEvent { Tick = i, Kind = TrainEventKind.End, HeroIndex = -1 });
+            Assert.Less(shop.Events.Count, 2 * ShopState.Keep);
+            Assert.Less(train.Events.Count, 2 * TrainState.Keep);
+            Assert.AreEqual(1000, shop.Total);
+            Assert.AreEqual(1000, train.Total);
+            Assert.AreEqual(999, shop.Events[shop.Events.Count - 1].Tick, "the newest kept");
+            Assert.AreEqual(shop.Dropped, shop.Events[0].Tick, "event n is Events[n - Dropped]");
+            ulong before = m.Checksum();
+            TestWorld.Run(m, 50);
+            Assert.AreNotEqual(before, m.Checksum());
+            Assert.GreaterOrEqual(m.State.Morale.ShopCursor, shop.Dropped, "morale reads on from where the list starts");
+            Assert.LessOrEqual(m.State.Morale.ShopCursor, shop.Total);
+        }
+
+        [Test]
+        public void AShelfItemNobodyWantsIsScrappedForPartOfItsCost()
+        {
+            var m = Quiet();
+            var s = m.State;
+            var sp = ShopSystem.Of(s, 0);
+            int coil = Item(m, "lightningcoil"); // only the Tinkerer's list has it, and it owns one: nobody wants it
+            var it = m.Defs.shop.items[coil];
+            Teams.At(s, 0, 2).Items.Add(coil); // direct test writes
+            sp.Shelf.Add(coil);
+            for (int i = 0; i < 5; i++) Assert.AreNotEqual(coil, ShopSystem.NextBuy(s, m.Defs, Teams.At(s, 0, i)));
+            int wood = s.Players[0].Wood, gold = s.Players[0].Gold;
+            TestWorld.Run(m, m.Defs.shop.scrapTicks - 5);
+            Assert.Contains(coil, sp.Shelf, "not yet");
+            TestWorld.Run(m, 10);
+            Assert.IsFalse(sp.Shelf.Contains(coil), "scrapped");
+            Assert.AreEqual(1, sp.Scrapped);
+            Assert.GreaterOrEqual(s.Players[0].Wood - wood, it.costWood * 10 * m.Defs.shop.scrapRefundPercent);
+            Assert.GreaterOrEqual(s.Players[0].Gold - gold, it.costGold * 10 * m.Defs.shop.scrapRefundPercent);
+        }
+
         static ulong BotMatch(int ticks, out Match m)
         {
             var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 4), Seed = 4, TeamSize = 5 };

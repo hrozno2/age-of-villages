@@ -33,6 +33,8 @@ namespace AgeOfVillages.Sim
         /// last death (-1 none), and per enemy hero index the last tick it hit this hero (-1 never).</summary>
         public int Kills, Assists, LastKiller = -1;
         public int[] HitTick = new int[0];
+        /// <summary>QA 2 M5: times the hero has died (fight or train), so a loaded match's scoreboard starts right.</summary>
+        public int Deaths;
     }
 
     /// <summary>The team stream's numbers, read from the "team" block of defs.json (stream B). A missing block loads as an empty object.</summary>
@@ -85,6 +87,7 @@ namespace AgeOfVillages.Sim
         {
             var t = Of(s, h);
             if (t == null) return;
+            t.Deaths++;
             t.RecallTicks = 0;
             t.RecallArrive = false;
             t.HasWalk = false;
@@ -259,6 +262,7 @@ namespace AgeOfVillages.Sim
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);
                 h.Add(t.Kills); h.Add(t.Assists); h.Add(t.LastKiller);
                 h.Add(t.HitTick.Length); foreach (int k in t.HitTick) h.Add(k);
+                h.Add(t.Deaths);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
             TeamComps.Checksum(s, ref h);

@@ -107,13 +107,13 @@ namespace AgeOfVillages.Sim
                         if (drop == null) return;
                         h.DropId = drop.Id;
                     }
-                    if (!Walk(d, h, drop, r)) return;
+                    if (!Walk(s, d, h, drop, camp, r)) return;
                     Hand(s, g, h);
                     h.State = HaulerState.ToCamp;
                     return;
                 }
                 case HaulerState.ToCamp:
-                    if (!Walk(d, h, camp, r)) return;
+                    if (!Walk(s, d, h, camp, camp, r)) return;
                     h.State = HaulerState.Loading;
                     h.Timer = r.loadTicks;
                     return;
@@ -137,18 +137,81 @@ namespace AgeOfVillages.Sim
             h.DropId = 0;
         }
 
-        // One tick's walk, straight, toward the nearest point of the building's footprint; true once within
-        // gather.deliverReach of it (on the tick it gets there).
-        static bool Walk(GameDefs d, Hauler h, Building b, GatherRules r)
+        // One tick's walk toward the nearest point of the building's footprint; true once within gather.deliverReach of
+        // it (on the tick it gets there). QA 2 I2: straight while nothing stands in the way (its own camp, the goal and
+        // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
+        static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
             var aim = MovementSystem.NearestPoint(d, b, h.Pos);
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             if (dist <= r.deliverReach) return true;
+            if (!Clear(s, h, h.Pos, aim, b.Id, camp.Id))
+            {
+                var field = FlowField.GetHaul(s, d, h.Owner, b);
+                var tile = new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile);
+                var next = field != null ? field.Next(tile) : tile;
+                if (next.X != tile.X || next.Y != tile.Y)
+                {
+                    // Cut the field's corners: aim at the farthest of the next few tiles in a clear straight line.
+                    var to = Geo.TileCenter(next);
+                    var ahead = next;
+                    for (int k = 0; k < LookAheadTiles; k++)
+                    {
+                        var after = field.Next(ahead);
+                        if (after.X == ahead.X && after.Y == ahead.Y) break;
+                        ahead = after;
+                        var c = Geo.TileCenter(ahead);
+                        if (!Clear(s, h, h.Pos, c, b.Id, camp.Id)) break;
+                        to = c;
+                    }
+                    long left = Gathering.Sqrt(Geo.DistSq(h.Pos, to));
+                    long move = left < r.haulerSpeed ? left : r.haulerSpeed;
+                    if (left > 0) h.Pos = new Vec2i(h.Pos.X + (int)((to.X - h.Pos.X) * move / left), h.Pos.Y + (int)((to.Y - h.Pos.Y) * move / left));
+                    return false;
+                }
+                // No way round (or still inside its own camp): straight on, as before.
+            }
             long step = dist - r.deliverReach;
             if (step > r.haulerSpeed) step = r.haulerSpeed;
             long dx = aim.X - h.Pos.X, dy = aim.Y - h.Pos.Y;
             h.Pos = new Vec2i(h.Pos.X + (int)(dx * step / dist), h.Pos.Y + (int)(dy * step / dist));
             return Gathering.Sqrt(Geo.DistSq(h.Pos, aim)) <= r.deliverReach + 1;
+        }
+
+        // Whether the straight walk crosses no building other than the goal, its own camp and the owner's gates
+        // (sampled every 100 milli-tiles, corners included).
+        const int LookAheadTiles = 6;
+
+        static bool Clear(MatchState s, Hauler h, Vec2i from, Vec2i aim, int goal, int camp)
+        {
+            const int Sample = 100;
+            long dx = aim.X - from.X, dy = aim.Y - from.Y;
+            long dist = Gathering.Sqrt(dx * dx + dy * dy);
+            if (dist <= 0) return true;
+            var prev = new TilePos(from.X / Geo.Tile, from.Y / Geo.Tile);
+            for (long t = Sample; ; t += Sample)
+            {
+                if (t > dist) t = dist;
+                var p = new Vec2i(from.X + (int)(dx * t / dist), from.Y + (int)(dy * t / dist));
+                var tile = new TilePos(p.X / Geo.Tile, p.Y / Geo.Tile);
+                if (tile.X != prev.X || tile.Y != prev.Y)
+                {
+                    if (Blocks(s, h, tile, goal, camp)) return false;
+                    if (tile.X != prev.X && tile.Y != prev.Y
+                        && (Blocks(s, h, new TilePos(tile.X, prev.Y), goal, camp) || Blocks(s, h, new TilePos(prev.X, tile.Y), goal, camp)))
+                        return false;
+                    prev = tile;
+                }
+                if (t == dist) return true;
+            }
+        }
+
+        static bool Blocks(MatchState s, Hauler h, TilePos t, int goal, int camp)
+        {
+            int id = s.Occupancy.BuildingAt(t);
+            if (id == 0 || id == goal || id == camp) return false;
+            var b = Find(s, id);
+            return b == null || b.Owner != h.Owner || !Walls.IsGateDef(s, b.Def);
         }
 
         static Building Find(MatchState s, int id)

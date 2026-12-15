@@ -70,6 +70,34 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(mh.Morale, before + 1);
         }
 
+        // QA 2 C1: an ask nobody answers is made at most askRepeatLimit times in a row.
+        [Test]
+        public void AHeroMakesTheSameRequestOnlyAFewTimes()
+        {
+            var m = Badlands();
+            var h = Teams.At(m.State, 0, Preacher);
+            int limit = m.Defs.morale.askRepeatLimit;
+            Assert.Greater(limit, 0);
+            var r = m.Defs.morale;
+            int cycle = r.askPatienceTicks * 2 + r.askCooldownTicks + r.askCheckTicks * 2;
+            int asks = 0, item = -1;
+            for (int i = 0; i < cycle * (limit + 2); i++)
+            {
+                h.Purse = 1000 * 1000; // direct test write: a full purse, and nothing crafted
+                int before = m.State.Morale.Chat.Count;
+                m.Tick();
+                for (int k = before; k < m.State.Morale.Chat.Count; k++)
+                {
+                    var c = m.State.Morale.Chat[k];
+                    if (c.Player != 0 || c.Hero != Preacher || c.Event != ChatEvent.AskItem) continue;
+                    if (item < 0) item = c.Item;
+                    if (c.Item == item) asks++;
+                }
+            }
+            Assert.GreaterOrEqual(item, 0, "it asked");
+            Assert.AreEqual(limit, asks, "the same request, at most askRepeatLimit times");
+        }
+
         [Test]
         public void ADeathCostsTheSideMoraleAndCheersTheOther()
         {

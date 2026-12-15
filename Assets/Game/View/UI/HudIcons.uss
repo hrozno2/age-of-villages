@@ -11,6 +11,9 @@
 .icon-ab-dyn { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-dyn.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-ab-fan { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-fan.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-ab-hymn { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-hymn.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-ab-keg { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-keg.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-ab-lasso { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-lasso.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-ab-surgery { background-image: url("project://database/Assets/Game/View/Art/Icons/ab-surgery.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-c-eco { background-image: url("project://database/Assets/Game/View/Art/Icons/c-eco.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-c-gate { background-image: url("project://database/Assets/Game/View/Art/Icons/c-gate.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-c-mil { background-image: url("project://database/Assets/Game/View/Art/Icons/c-mil.png"); -unity-background-scale-mode: scale-to-fit; }
@@ -51,6 +54,9 @@
 .icon-p-preacher { background-image: url("project://database/Assets/Game/View/Art/Icons/p-preacher.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-prospector { background-image: url("project://database/Assets/Game/View/Art/Icons/p-prospector.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-tinkerer { background-image: url("project://database/Assets/Game/View/Art/Icons/p-tinkerer.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-sapper { background-image: url("project://database/Assets/Game/View/Art/Icons/p-sapper.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-sawbones { background-image: url("project://database/Assets/Game/View/Art/Icons/p-sawbones.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-wrangler { background-image: url("project://database/Assets/Game/View/Art/Icons/p-wrangler.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-t-bag { background-image: url("project://database/Assets/Game/View/Art/Icons/t-bag.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-t-box { background-image: url("project://database/Assets/Game/View/Art/Icons/t-box.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-t-canteen { background-image: url("project://database/Assets/Game/View/Art/Icons/t-canteen.png"); -unity-background-scale-mode: scale-to-fit; }

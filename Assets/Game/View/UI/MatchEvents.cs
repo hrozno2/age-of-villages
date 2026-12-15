@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
     /// it saw last (heroes alive and their levels, lane towers, the Thunderbird, High noon and Sundown, the town
     /// alert) and raises a <see cref="MatchEvent"/> for each change, for the feed and the announcer. It also keeps
     /// the deaths per hero and the kills per side (the enemy's deaths: the Sim has no killer attribution yet) and the
-    /// towers for the minimap. Counts start at zero when a match (re)starts or loads. Read-only over the match.
+    /// towers for the minimap. Counts start from the sim's death counts when a match (re)starts or loads. Read-only over the match.
     /// The first part in <see cref="HudController"/>'s list, so it refreshes before the parts that listen.
     /// </summary>
     public sealed class MatchEvents : IHudPart
@@ -171,7 +171,16 @@ namespace AgeOfVillages.View
             int n = s.Heroes.Length;
             alive = new bool[n]; level = new int[n]; deaths = new int[n];
             kills[0] = kills[1] = 0;
-            for (int i = 0; i < n; i++) { alive[i] = HeroSystem.HeroUnit(s, s.Heroes[i]) != null; level[i] = s.Heroes[i].Level; }
+            for (int i = 0; i < n; i++)
+            {
+                var h = s.Heroes[i];
+                alive[i] = HeroSystem.HeroUnit(s, h) != null;
+                level[i] = h.Level;
+                // QA 2 M5: deaths so far come from the sim, so a loaded match (or one joined late) counts on from them.
+                deaths[i] = KillCredit.Deaths(s, h);
+                int other = 1 - h.Owner;
+                if (other == 0 || other == 1) kills[other] += deaths[i];
+            }
             towers.Clear();
             var d = m.Defs;
             for (int i = 0; i < s.Buildings.Count; i++)
