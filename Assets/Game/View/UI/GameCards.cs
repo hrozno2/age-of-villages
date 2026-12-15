@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Hover-card contents read from the defs and the match: buildings (the build menu), Hero Shop items, research,
+    /// building levels, the hall tier and tower upgrades, and a hero's need. Every number is the defs' own, worded
+    /// as the player gains it ("+110 health", "towers +20% damage").
+    /// </summary>
+    public static class GameCards
+    {
+        public static CardInfo ForBuilding(MatchState s, GameDefs d, int player, int def)
+        {
+            var bd = d.buildings[def];
+            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Wood = bd.costWood, Gold = bd.costGold, Ticks = bd.buildTicks };
+            if (!string.IsNullOrEmpty(bd.produces) && bd.outputPerMinute > 0) c.Effects.Add("+" + bd.outputPerMinute + " " + bd.produces.ToLowerInvariant() + " a minute, staffed");
+            if (bd.housing > 0) c.Effects.Add("Houses " + bd.housing + " people");
+            if (!string.IsNullOrEmpty(bd.unlocksUnit))
+            {
+                int u = DefIndex.Unit(d, bd.unlocksUnit);
+                if (u >= 0) c.Effects.Add("Trains " + d.units[u].name + "s (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
+            }
+            if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
+            if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
+            if (bd.modifiers != null)
+                foreach (var mod in bd.modifiers)
+                    c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
+            if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
+                c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
+            if (d.shop != null && d.shop.families != null)
+                foreach (var f in d.shop.families)
+                    if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
+            if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
+            if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
+            if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
+            if (bd.requiresPower) c.Needs.Add("Needs power");
+            Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
+            var p = s.Players[player];
+            if (p.Wood < bd.costWood * 1000 || p.Gold < bd.costGold * 1000) c.Blocked = Short(p, bd.costWood, bd.costGold);
+            else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + BuyPanel.TierName(d, bd.hallTier);
+            return c;
+        }
+
+        public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
+        {
+            var it = d.shop.items[item];
+            var c = new CardInfo { Title = it.name, IconClass = HudArt.Item(it), Wood = it.costWood, Gold = it.costGold, Ticks = it.ticks };
+            foreach (var e in ShopPanel.Effect(it).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
+            c.Effects.Add("A hero pays " + it.price + " gold for it");
+            if (it.parts != null && it.parts.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (var id in it.parts) { int k = ShopSystem.ItemIndex(d, id); names.Add(k >= 0 ? d.shop.items[k].name : id); }
+                c.Needs.Add("Built from " + string.Join(" + ", names));
+            }
+            var into = new List<string>();
+            for (int k = 0; k < d.shop.items.Count; k++)
+                if (d.shop.items[k].parts != null && d.shop.items[k].parts.Contains(it.id)) into.Add(d.shop.items[k].name);
+            if (into.Count > 0) c.Needs.Add("Builds into " + string.Join(", ", into));
+            if (it.tier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, it.tier) + " hall");
+            string fb = ShopSystem.FamilyBuilding(d, it.family);
+            int b = DefIndex.Building(d, fb);
+            if (b >= 0) c.Needs.Add("Needs a " + d.buildings[b].name);
+            Want(c, d, HeroNeeds.WantItem(s, d, player, item));
+            var r = ShopSystem.CheckCraft(s, d, player, item);
+            c.Blocked = ShopPanel.Reason(r, s, d, player, it);
+            return c;
+        }
+
+        public static CardInfo ForResearch(MatchState s, GameDefs d, int player, int buildingId, int research)
+        {
+            var rd = d.tech.research[research];
+            var price = TownTech.ResearchPrice(d, research);
+            var c = new CardInfo { Title = rd.name, Icon = "research", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
+            c.Effects.Add(BuyPanel.ResearchEffect(d, rd));
+            if (rd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, rd.hallTier) + " hall");
+            if (!string.IsNullOrEmpty(rd.requires))
+            {
+                int req = TownTech.ResearchIndex(d, rd.requires);
+                c.Needs.Add("After " + (req >= 0 ? d.tech.research[req].name : rd.requires));
+            }
+            var r = TownTech.CheckResearch(s, d, player, buildingId, research);
+            int reqIdx = TownTech.ResearchIndex(d, rd.requires);
+            c.Blocked = BuyPanel.Reason(r, s, d, player, buildingId, price, rd.hallTier, reqIdx >= 0 ? d.tech.research[reqIdx].name : rd.requires);
+            return c;
+        }
+
+        public static CardInfo ForLevel(MatchState s, GameDefs d, int player, Building b)
+        {
+            int level = TownTech.Level(s, b);
+            int max = d.tech != null ? d.tech.maxLevel : 1;
+            var price = TownTech.LevelPrice(d, b.Def, level + 1);
+            var c = new CardInfo { Title = level >= max ? "Level " + level + " (top)" : "Level " + (level + 1), Icon = "level" };
+            if (level < max)
+            {
+                c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
+                foreach (var e in BuyPanel.LevelEffect(s, d, b, level).Split(new[] { ", " }, System.StringSplitOptions.None)) if (e.Length > 0) c.Effects.Add(e);
+                c.Needs.Add("Needs a " + BuyPanel.TierName(d, level + 1) + " hall");
+            }
+            var r = TownTech.CheckLevel(s, d, player, b.Id);
+            c.Blocked = BuyPanel.Reason(r, s, d, player, b.Id, price, level + 1);
+            return c;
+        }
+
+        public static CardInfo ForTier(MatchState s, GameDefs d, int player)
+        {
+            int tier = TownTech.HallTier(s, player);
+            var price = TownTech.TierPrice(d, tier + 1);
+            bool top = tier >= TownTech.MaxTier(d);
+            var c = new CardInfo { Title = top ? BuyPanel.TierName(d, tier) + " (top tier)" : "Become a " + BuyPanel.TierName(d, tier + 1), Icon = "tier" };
+            if (!top)
+            {
+                c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
+                c.Effects.Add("Hall tier " + (tier + 1) + ": building levels up to " + (tier + 1));
+                int items = 0, buildings = 0, research = 0;
+                if (d.shop != null) foreach (var it in d.shop.items) if (it.tier == tier + 1) items++;
+                foreach (var bd in d.buildings) if (bd.hallTier == tier + 1) buildings++;
+                if (d.tech != null && d.tech.research != null) foreach (var rd in d.tech.research) if (rd.hallTier == tier + 1) research++;
+                if (items > 0) c.Effects.Add(items + " Hero Shop items unlock");
+                if (buildings > 0) c.Effects.Add(buildings + " buildings unlock");
+                if (research > 0) c.Effects.Add(research + " research unlocks");
+            }
+            Want(c, d, HeroNeeds.WantBuilding(s, d, player, -2));
+            var r = TownTech.CheckTier(s, d, player);
+            c.Blocked = BuyPanel.Reason(r, s, d, player, 0, price);
+            return c;
+        }
+
+        public static CardInfo ForUpgrade(MatchState s, GameDefs d, int player, Building b, int into)
+        {
+            var ud = d.buildings[into];
+            var price = TownTech.UpgradePrice(d, into);
+            var c = new CardInfo { Title = ud.name, Icon = "upgrade", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
+            var from = d.buildings[b.Def];
+            if (from.towerDamage > 0 && ud.towerDamage != from.towerDamage)
+                c.Effects.Add("Damage " + from.towerDamage + " → " + ud.towerDamage + " (" + Signed((ud.towerDamage - from.towerDamage) * 100 / from.towerDamage) + ")");
+            foreach (var e in BuyPanel.TowerEffect(ud).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
+            if (ud.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, ud.hallTier) + " hall");
+            var r = TownTech.CheckUpgrade(s, d, player, b.Id, into);
+            c.Blocked = BuyPanel.Reason(r, s, d, player, b.Id, price, ud.hallTier);
+            return c;
+        }
+
+        public static CardInfo ForNeed(MatchState s, GameDefs d, int player, HeroNeed n)
+        {
+            switch (n.Kind)
+            {
+                case NeedKind.Building: return ForBuilding(s, d, player, n.Subject);
+                case NeedKind.Item: return ForItem(s, d, player, n.Subject);
+                case NeedKind.Tier: return ForTier(s, d, player);
+                case NeedKind.Bond:
+                {
+                    var u = d.units[n.Subject];
+                    var c = new CardInfo { Title = u.name + "s on " + ScriptedChatVoice.LaneName(d, n.Lane), Icon = "board" };
+                    c.Effects.Add("Bonded creeps beside the hero: it fights harder");
+                    c.Effects.Add(u.name + ": " + u.hp + " health, " + u.damage + " damage");
+                    c.CostNote = "Cost a wave: " + u.costFood + " food" + (u.costGold > 0 ? ", " + u.costGold + " gold" : "");
+                    c.Hint = "Opens the board (B): put them in that lane's columns";
+                    return c;
+                }
+                default: return null;
+            }
+        }
+
+        static void Want(CardInfo c, GameDefs d, List<HeroState> heroes)
+        {
+            var line = HeroNeeds.WantLine(d, heroes);
+            if (line != null) c.WantedBy.Add(line);
+        }
+
+        static string Short(PlayerState p, int wood, int gold)
+        {
+            int w = wood - p.Wood / 1000, g = gold - p.Gold / 1000;
+            if (w > 0 && g > 0) return "Needs " + w + " more wood and " + g + " more gold";
+            if (w > 0) return "Needs " + w + " more wood";
+            return "Needs " + g + " more gold";
+        }
+
+        public static string Signed(int pct) { return pct >= 0 ? "+" + pct + "%" : "−" + (-pct) + "%"; }
+
+        static string StatWord(string stat)
+        {
+            switch (stat)
+            {
+                case "Output": return "output";
+                case "Growth": return "growth";
+                case "UnitDamage": return "unit damage";
+                case "TowerDamage": return "tower damage";
+                default: return stat != null ? stat.ToLowerInvariant() : "";
+            }
+        }
+
+        static string SourceWord(GameDefs d, ModifierDef mod)
+        {
+            int b = DefIndex.Building(d, mod.sourceId);
+            string name = b >= 0 ? d.buildings[b].name : mod.sourceId;
+            return mod.radius > 0 ? "each " + name + " within " + mod.radius : "a " + name;
+        }
+    }
+}

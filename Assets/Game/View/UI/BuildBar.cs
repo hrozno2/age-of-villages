@@ -44,6 +44,18 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < buttons.Count; i++)
                     if (!buttons[i].enabledSelf && buttons[i].worldBound.Contains(e.position)) { Refuse(i); Flash(buttons[i]); }
             }, TrickleDown.TrickleDown);
+            // The hover card for every entry, disabled ones included (a disabled button gets no pointer events itself).
+            buttonRow.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    if (buttons[i].resolvedStyle.display == DisplayStyle.None || !buttons[i].worldBound.Contains(e.position)) continue;
+                    if (hovered != i || !HoverCard.Open) { hovered = i; int k = i; HoverCard.Show(buttons[i], () => Card(k)); }
+                    return;
+                }
+                if (hovered >= 0) { hovered = -1; HoverCard.Hide(); }
+            }, TrickleDown.TrickleDown);
+            buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; HoverCard.Hide(); });
 
             var categories = DefIndex.Categories;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
@@ -113,6 +125,16 @@ namespace AgeOfVillages.View
             var b = buttons[i];
             b.schedule.Execute(() => b.RemoveFromClassList("build-button--asked")).StartingIn(3000);
             return true;
+        }
+
+        MatchRunner cardRunner;
+        int hovered = -1;
+
+        CardInfo Card(int i)
+        {
+            if (cardRunner == null) cardRunner = Object.FindAnyObjectByType<MatchRunner>();
+            var m = cardRunner != null ? cardRunner.Match : null;
+            return m != null ? GameCards.ForBuilding(m.State, m.Defs, cardRunner.HumanPlayer, buttonDefs[i]) : null;
         }
 
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
