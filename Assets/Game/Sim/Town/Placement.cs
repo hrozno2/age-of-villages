@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -30,11 +30,13 @@ namespace AgeOfVillages.Sim
             if (player < 0 || player >= s.Players.Length) return PlacementResult.OutOfZone;
             var gather = Gathering.CheckSite(s, d, player, def, origin);
             if (gather != PlacementResult.Ok) return gather;
+            var mill = Mills.CheckSite(s, d, player, def, origin);
+            if (mill != PlacementResult.Ok) return mill;
             var zone = Zone.Of(s, d, player);
             var site = new Rect(origin, b);
             var fort = FortSystem.CheckPlace(s, d, player, def, origin);
             if (fort != PlacementResult.Ok) return fort;
-            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def); y++)
+            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def); y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (!zone.Contains(x, y)) return PlacementResult.OutOfZone;
 

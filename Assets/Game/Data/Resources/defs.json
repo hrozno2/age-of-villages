@@ -738,7 +738,6 @@
       "towerDamage": 0,
       "towerCooldownTicks": 0,
       "modifiers": [
-        { "stat": "Output", "source": "AdjacentBuilding", "sourceId": "windmill", "radius": 0, "percentEach": 25, "maxPercent": 50 },
         { "stat": "Output", "source": "Powered", "sourceId": "", "radius": 0, "percentEach": 50, "maxPercent": 50 }
       ]
     },
@@ -1494,7 +1493,10 @@
     "botFreeWorkers": 2,
     "botDepotTiles": 20,
     "botSafeTiles": 10,
-    "botSaveTierTicks": [0, 3000, 6000]
+    "botSaveTierTicks": [0, 3000, 6000],
+    "homeCampCap": 3,
+    "homeYieldPercent": [100, 70, 50],
+    "botStackTiles": 0
   },
   "walls": {
     "wallId": "wall",
@@ -1570,6 +1572,11 @@
     "botEscortDrops": 8,
     "botReserveWood": 30,
     "botReserveGold": 30
+  },
+  "mills": {
+    "millId": "windmill",
+    "fieldIds": ["homestead"],
+    "boostPercent": [50, 75, 100]
   },
   "comps": {
     "focusMinPoints": 3,

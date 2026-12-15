@@ -300,7 +300,7 @@ namespace AgeOfVillages.View
             {
                 case "house": return "Houses more people";
                 case "farm": return "Food; only on fertile soil";
-                case "windmill": return "Boosts farms beside it";
+                case "windmill": return "Boosts the farm or field it stands on";
                 case "sawmill": return "Wood; likes forest nearby";
                 case "goldmine": return "Gold; only on a gold vein";
                 case "saloon": return "Houses nearby grow faster";

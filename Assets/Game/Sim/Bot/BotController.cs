@@ -348,6 +348,7 @@ namespace AgeOfVillages.Sim
         bool FindSite(MatchState s, GameDefs d, int def, out TilePos origin)
         {
             origin = default(TilePos);
+            if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, out origin); // D2: a windmill goes on a field
             var b = d.buildings[def];
             var map = s.Map;
             var hallOrigin = map.TownHalls[player];

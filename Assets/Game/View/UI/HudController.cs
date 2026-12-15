@@ -384,14 +384,14 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
-            reasonLabel.EnableInClassList("hidden", !placing || Placement.Result == PlacementResult.Ok);
+            reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
             if (!placing)
             {
                 for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
                 return;
             }
 
-            if (Placement.Result != PlacementResult.Ok)
+            if (Placement.Result != PlacementResult.Ok || !string.IsNullOrEmpty(Placement.Note))
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
@@ -420,6 +420,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
             if (Placement == null || !Placement.Active) return;
             if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
+            else if (!string.IsNullOrEmpty(Placement.Note)) reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
 
             var preview = Placement.Preview;
             int used = 0;
@@ -528,6 +529,9 @@ namespace AgeOfVillages.View
                 case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
+                case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
+                case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
+                case PlacementResult.FieldHasMill: return "That field already has its Windmill";
                 default: return "Can't build that";
             }
         }

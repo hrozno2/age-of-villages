@@ -32,6 +32,7 @@ namespace AgeOfVillages.Sim
         public WallRules walls;
         /// <summary>Town-wall round: the Town Wall, the tower cap, fortify, outposts and escorts (see <see cref="FortSystem"/>).</summary>
         public FortRules fort;
+        public MillRules mills; // windmills on fields (gathering maps; see Mills)
         /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
         public MoraleRules morale;
     }

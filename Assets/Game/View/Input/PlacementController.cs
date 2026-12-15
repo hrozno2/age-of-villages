@@ -48,6 +48,12 @@ namespace AgeOfVillages.View
         /// <summary>Changes whenever Active, Def, Origin, Result or Preview changes, so the HUD rebuilds its text only then.</summary>
         public int Version { get; private set; }
 
+        /// <summary>
+        /// A line about the spot when it is valid, or empty: on a shared home point "Camp 2 of 3 here, 70% yield"; for a
+        /// Windmill on a field the boost it gives. Changes bump Version.
+        /// </summary>
+        public string Note { get; private set; } = "";
+
         /// <summary>World point just above the ghost's roof, for its labels.</summary>
         public Vector3 GhostTop { get; private set; }
 
@@ -266,13 +272,33 @@ namespace AgeOfVillages.View
             var next = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
             evaluatedTick = s.Tick;
             evaluated = true;
-            if (!moved && result == Result && SamePreview(next, preview)) return;
+            string note = NoteFor(s, m.Defs, result, origin);
+            if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
             bool recolour = moved || result != Result;
+            Note = note;
             Origin = origin;
             Result = result;
             preview = next;
             if (recolour) SetGhostMaterial(Result == PlacementResult.Ok ? ghostOk : ghostBad);
             Version++;
+        }
+
+        string NoteFor(MatchState s, GameDefs d, PlacementResult result, TilePos origin)
+        {
+            if (result != PlacementResult.Ok) return "";
+            int point = Gathering.PointAt(s, d, def, origin);
+            if (point >= 0)
+            {
+                int cap = Gathering.Capacity(s, d, runner.HumanPlayer, point);
+                if (cap <= 1) return "";
+                int n = Gathering.CampsOn(s, d, point) + 1;
+                var list = d.gather.homeYieldPercent;
+                int yield = list == null || list.Count == 0 ? 100 : list[Mathf.Min(n, list.Count) - 1];
+                return "Camp " + n + " of " + cap + " here, " + yield + "% yield";
+            }
+            if (Mills.SkipsZone(s, d, def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
+                return "On this field: +" + d.mills.boostPercent[0] + "% food (more with levels)";
+            return "";
         }
 
         static bool SamePreview(List<SynergyPreview> a, List<SynergyPreview> b)
