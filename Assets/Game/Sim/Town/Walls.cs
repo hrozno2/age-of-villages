@@ -151,7 +151,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The damage an attack deals to a building: a wall piece takes the attacker's siege percent.</summary>
         public static int Siege(MatchState s, GameDefs d, Unit attacker, UnitDef def, Building target, int damage)
         {
-            if (!IsPieceDef(s, target.Def)) return damage;
+            if (!IsPieceDef(s, target.Def)) return BuildingCover(s, d, attacker, def, target, damage);
             var r = d.walls;
             int p = attacker.IsHero ? r.heroDamagePercent : def.splashRadius > 0 ? r.splashCreepDamagePercent : r.creepDamagePercent;
             if (p <= 0) return damage;
@@ -166,8 +166,27 @@ namespace AgeOfVillages.Sim
         {
             if (s.WallGrid == null || d.walls.coverDamagePercent <= 0 || def.range < d.walls.coverMinRange) return damage;
             if (victim.Owner < 0 || victim.Owner >= s.Players.Length) return damage;
+            if (!FortSystem.CoverOn(s, d, victim.Owner)) return damage; // town-wall round: a Town Wall covers from its coverLevel
             if (!Behind(s, d, victim.Owner, victim.Pos) || Behind(s, d, victim.Owner, attacker.Pos)) return damage;
             return (int)((long)damage * d.walls.coverDamagePercent / 100);
+        }
+
+        /// <summary>
+        /// Town-wall round: a building of a town whose Town Wall gives cover (FortSystem.coverLevel) takes coverDamagePercent
+        /// from a ranged attacker outside the ring when it stands inside. Placed walls (no Town Wall) never cover buildings.
+        /// </summary>
+        static int BuildingCover(MatchState s, GameDefs d, Unit attacker, UnitDef def, Building target, int damage)
+        {
+            if (s.WallGrid == null || d.walls.coverDamagePercent <= 0 || def.range < d.walls.coverMinRange) return damage;
+            int owner = target.Owner;
+            if (owner < 0 || owner >= s.Players.Length || FortSystem.WallLevel(s, owner) == 0 || !FortSystem.CoverOn(s, d, owner)) return damage;
+            if (Behind(s, d, owner, attacker.Pos)) return damage;
+            // A building's own tiles are never in the fill: it is inside when a free tile beside it is.
+            var bd = d.buildings[target.Def];
+            for (int y = target.Origin.Y - 1; y <= target.Origin.Y + bd.height; y++)
+                for (int x = target.Origin.X - 1; x <= target.Origin.X + bd.width; x++)
+                    if (Behind(s, d, owner, Geo.TileCenter(new TilePos(x, y)))) return (int)((long)damage * d.walls.coverDamagePercent / 100);
+            return damage;
         }
 
         /// <summary>Extra range of a watchtower (a tower that is no lane structure) with one of its own wall pieces beside it.</summary>
@@ -176,6 +195,7 @@ namespace AgeOfVillages.Sim
             if (s.WallGrid == null || d.walls.towerRangeBonus <= 0) return 0;
             var def = d.buildings[tower.Def];
             if (def.laneTier > 0 || IsPieceDef(s, tower.Def)) return 0;
+            if (!FortSystem.WalkwayOn(s, d, tower.Owner)) return 0; // town-wall round: a Town Wall's walkway from walkwayLevel
             for (int y = tower.Origin.Y - 1; y <= tower.Origin.Y + def.height; y++)
                 for (int x = tower.Origin.X - 1; x <= tower.Origin.X + def.width; x++)
                     if (KindAt(s, x, y) != None && OwnerAt(s, x, y) == tower.Owner) return d.walls.towerRangeBonus;

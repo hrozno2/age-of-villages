@@ -144,4 +144,33 @@ namespace AgeOfVillages.Sim
         public bool Praise;
     }
     // end Morale
+
+    // Town-wall round
+    /// <summary>Buys the Town Wall at level 1: the ring rises round the town section by section (see <see cref="FortSystem"/>).</summary>
+    public sealed class BuyTownWall : Command
+    {
+    }
+
+    /// <summary>Starts the Town Wall on its next level (see <see cref="FortSystem.CheckUpgrade"/>).</summary>
+    public sealed class UpgradeTownWall : Command
+    {
+    }
+
+    /// <summary>Heals every Town Wall section and raises the lost ones again (see <see cref="FortSystem.RepairPrice"/>).</summary>
+    public sealed class RepairTownWall : Command
+    {
+    }
+
+    /// <summary>Fortifies one of the player's camps or Depots: more health and a guard post beside it.</summary>
+    public sealed class FortifyBuilding : Command
+    {
+        public int BuildingId;
+    }
+
+    /// <summary>Turns hauler escorts on or off (on needs the escort building; they cost a wage per minute).</summary>
+    public sealed class SetHaulerEscort : Command
+    {
+        public bool On;
+    }
+    // end Town-wall round
 }

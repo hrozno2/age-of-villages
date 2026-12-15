@@ -62,6 +62,23 @@ namespace AgeOfVillages.View
 
         public void HideReachArea() { previewReach = false; }
 
+        // Town-wall round: the range ring of a tower being placed.
+        bool previewRange;
+        TilePos rangeOrigin;
+        int rangeW, rangeH, rangeMilli;
+
+        /// <summary>Shows the reach of a tower of this footprint and range (milli-tiles) placed at origin (while placing).</summary>
+        public void ShowRangeRing(TilePos origin, int width, int height, int range)
+        {
+            previewRange = true;
+            rangeOrigin = origin; rangeW = width; rangeH = height; rangeMilli = range;
+        }
+
+        public void HideRangeRing() { previewRange = false; }
+
+        /// <summary>Whether a placement range ring is showing (for tests).</summary>
+        public bool RangeRingShown { get { return previewRange; } }
+
         void Rebuild()
         {
             var m = runner.Match;
@@ -69,6 +86,7 @@ namespace AgeOfVillages.View
             SelectedBuildingId = 0;
             previewPower = false;
             previewReach = false;
+            previewRange = false;
             BuildZone(m, runner.HumanPlayer);
             BuildPoints(m);
         }
@@ -186,8 +204,11 @@ namespace AgeOfVillages.View
                 bool selected = b.Id == SelectedBuildingId;
                 float since = buildings.TryGet(b.Id, out var tv) ? Time.time - tv.LastShot : 99f;
                 float alpha = selected ? 0.85f : since < 3f ? 0.6f * (1f - since / 3f) : 0f;
+                // Town-wall round: an Outpost always shows its watch ring.
+                if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
                 if (alpha <= 0.01f) continue;
-                RangeRing(b.Origin, def.width, def.height, def.towerRange / (float)Geo.Tile, WithAlpha(Palette.Team(b.Owner), alpha), selected);
+                float reach = (def.towerRange + Walls.TowerRangeBonus(s, d, b)) / (float)Geo.Tile;
+                RangeRing(b.Origin, def.width, def.height, reach, WithAlpha(Palette.Team(b.Owner), alpha), selected);
             }
 
             if (SelectedBuildingId != 0)
@@ -200,6 +221,7 @@ namespace AgeOfVillages.View
                 }
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
             if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
+            if (previewRange) RangeRing(rangeOrigin, rangeW, rangeH, rangeMilli / (float)Geo.Tile, WithAlpha(Palette.Team(runner.HumanPlayer), 0.7f), false);
             QueuedSites(m, runner.HumanPlayer);
             Target(m, runner.HumanPlayer);
 

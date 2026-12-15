@@ -39,6 +39,7 @@ namespace AgeOfVillages.Sim
             {
                 site.Complete = true;
                 site.Hp += def.hp - prev;
+                site.Hp += TownTech.MaxHp(s, d, site) - def.hp; // town-wall round: a stronger watchtower on Badlands
                 b.Queue.RemoveAt(0);
                 return;
             }

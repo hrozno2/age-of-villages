@@ -75,6 +75,9 @@ namespace AgeOfVillages.View
         }
 
         MatchRunner runner;
+
+        /// <summary>The match runner this controller places for (town-wall round: the build bar's wall buttons send through it).</summary>
+        public MatchRunner Runner { get { return runner; } }
         OverlayView overlay;
         BuildingViews buildingViews;
         QuadBatch ground;
@@ -160,6 +163,7 @@ namespace AgeOfVillages.View
             ground.End();
             overlay.HidePowerArea();
             overlay.HideReachArea();
+            overlay.HideRangeRing();
             Version++;
         }
 
@@ -232,11 +236,13 @@ namespace AgeOfVillages.View
                 GhostTop = center + Vector3.up * (ghostModel.Height + 0.6f);
                 if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
                 if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
+                if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange); else overlay.HideRangeRing();
             }
             else
             {
                 overlay.HidePowerArea();
                 overlay.HideReachArea();
+                overlay.HideRangeRing();
             }
 
             // Walls round: a wall or gate is dragged out as a line and placed on release.

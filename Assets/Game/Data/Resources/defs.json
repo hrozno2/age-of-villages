@@ -1526,6 +1526,51 @@
     "botReserveGold": 60,
     "botPiecesPerThink": 3
   },
+  "fort": {
+    "wallLevels": [
+      { "name": "Palisade", "costWood": 220, "costGold": 80, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "A ring with gates round the town" },
+      { "name": "Timber wall", "costWood": 260, "costGold": 220, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
+      { "name": "Stone-footed wall", "costWood": 320, "costGold": 380, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
+    ],
+    "raiseTicksPerSection": 8,
+    "gateWidenTiles": 1,
+    "repairPercent": 50,
+    "coverLevel": 2,
+    "walkwayLevel": 3,
+    "towerIds": ["watchtower", "gatlingtower", "sharpshootertower"],
+    "towerCap": 4,
+    "towerHpPercent": 100,
+    "towerDamagePercent": 100,
+    "guardId": "guardpost",
+    "outpostId": "outpost",
+    "buildings": [
+      { "id": "guardpost", "name": "Guard post", "category": "Defence", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 1, "hp": 450, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 4000, "towerDamage": 10, "towerCooldownTicks": 10, "prebuilt": true, "modifiers": [] },
+      { "id": "outpost", "name": "Outpost", "category": "Defence", "width": 1, "height": 1, "costWood": 70, "costGold": 60, "buildTicks": 120, "hp": 700, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 5500, "towerDamage": 12, "towerCooldownTicks": 10, "modifiers": [] }
+    ],
+    "fortifyCostWood": 60,
+    "fortifyCostGold": 60,
+    "fortifyHpPercent": 100,
+    "outpostCap": 3,
+    "outpostReachTiles": 5,
+    "outpostAlertTiles": 9,
+    "outpostAlertCooldownTicks": 300,
+    "escortBuilding": "sheriff",
+    "escortGoldPerMinute": 30,
+    "escortDamage": 30,
+    "escortDownPercent": 50,
+    "botWallStartTicks": 4800,
+    "botWallReserveWood": 40,
+    "botWallReserveGold": 40,
+    "botFocus": "defensive",
+    "botFocusLevel": 2,
+    "botOtherPercent": 50,
+    "botOtherTier": 2,
+    "botOutposts": 2,
+    "botOutpostFromTicks": 4200,
+    "botEscortDrops": 8,
+    "botReserveWood": 30,
+    "botReserveGold": 30
+  },
   "comps": {
     "focusMinPoints": 3,
     "focusLead": 1,
@@ -1540,7 +1585,7 @@
           { "kind": "Building", "ids": ["gatlingtower", "sharpshootertower"], "count": 1, "text": "An upgraded turret" },
           { "kind": "Research", "id": "reinforcedtowers", "text": "Reinforced lane towers" },
           { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" },
-          { "kind": "Building", "count": 20, "text": "A walled town (20 wall pieces)" }
+          { "kind": "TownWall", "level": 2, "text": "Town Wall level 2" }
         ],
         "bonuses": [
           { "kind": "TowerDamage", "percent": 40, "text": "towers +40% damage" },

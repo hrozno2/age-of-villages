@@ -524,6 +524,10 @@ namespace AgeOfVillages.View
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
                 case PlacementResult.UnitInTheWay: return "Someone is standing there";
+                // town-wall round
+                case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
+                case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";
+                case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
                 default: return "Can't build that";
             }
         }
