@@ -295,6 +295,12 @@ namespace AgeOfVillages.View
             foot.Add(MenuUi.Button("team-continue", "Continue", StartMatch, true));
         }
 
+        static string A(string word, bool capital)
+        {
+            bool vowel = !string.IsNullOrEmpty(word) && "AEIOUaeiou".IndexOf(word[0]) >= 0;
+            return (vowel ? (capital ? "An " : "an ") : (capital ? "A " : "a ")) + word;
+        }
+
         // The drawn comp: its name and identity, and the town focus it wants (and the one that lets it down).
         void CompBlock(VisualElement card, CompDef comp)
         {
@@ -305,8 +311,8 @@ namespace AgeOfVillages.View
             MenuUi.Text(comp.line + "  Good at " + comp.good + "; lacks " + comp.lacks + ".", "team-comp__line", box, "team-comp-line");
             var best = Focus(comp.best);
             var worst = Focus(comp.worst);
-            string wants = best != null ? "Build a " + best.name + " town: " + Parts(best) + "." : "";
-            if (worst != null) wants += "  A " + worst.name + " town lets it down.";
+            string wants = best != null ? "Build " + A(best.name, false) + " town: " + Parts(best) + "." : "";
+            if (worst != null) wants += "  " + A(worst.name, true) + " town lets it down.";
             if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
         }
 
