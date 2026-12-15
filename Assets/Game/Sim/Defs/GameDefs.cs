@@ -29,6 +29,8 @@ namespace AgeOfVillages.Sim
         public TrainRules train;
         /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
         public WallRules walls;
+        /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
+        public MoraleRules morale;
     }
 
     [Serializable]

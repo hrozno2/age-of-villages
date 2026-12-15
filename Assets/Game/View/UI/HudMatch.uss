@@ -180,6 +180,28 @@
 .tape--ally .tape__text { color: var(--ally-ink); }
 .tape--enemy .tape__text { color: var(--enemy-ink); }
 
+/* Morale round: hero speech, a lighter, rounded tape of two rows in the hero's own words (not telegraph capitals). */
+.tape--chat {
+    height: 36px;
+    align-items: flex-start;
+    padding: 2px 6px 2px 6px;
+    background-color: #F7F0DF;
+    border-radius: 6px;
+    align-self: stretch;
+}
+
+.tape--chat .tape__face { margin-top: 1px; }
+
+.tape__speech {
+    height: 32px;
+    font-size: 12px;
+    -unity-font-style: italic;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.tape--ask .tape__speech { -unity-font-style: bold-and-italic; }
+
 /* ---------- Announcements: one wanted poster ---------- */
 
 /* The v1 labels the Announcer took over stay in the document for their code, never on screen. */

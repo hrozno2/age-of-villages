@@ -1,0 +1,103 @@
+using AgeOfVillages.Sim;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The heroes' chat (morale round), in HUD v2: each new line from either team (the enemy's requests to its own
+    /// town are left out) goes to the telegraph-tape feed as a hero-speech tape (<see cref="MatchEventKind.Chat"/>);
+    /// the human team's morale and the Praise / Flame buttons for the whole team are a row under the roster tiles
+    /// ("chat-strip" in "roster-mount"). Hidden when the match has no morale.
+    /// </summary>
+    public sealed class ChatStrip : IHudPart
+    {
+        const string StripName = "chat-strip";
+
+        MatchRunner runner;
+        VisualElement strip;
+        Label morale;
+        Match boundTo;
+        int shownCount = -1, shownMorale = int.MinValue;
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.runner = runner;
+            var old = root.Q(StripName);
+            if (old != null) old.RemoveFromHierarchy();
+            strip = new VisualElement { name = StripName, pickingMode = PickingMode.Ignore };
+            strip.AddToClassList("chat-strip");
+
+            morale = new Label { name = "chat-morale", pickingMode = PickingMode.Ignore };
+            morale.AddToClassList("caption");
+            morale.AddToClassList("chat-strip__morale");
+            strip.Add(morale);
+            strip.Add(CheerButton("chat-praise", "Praise", true));
+            strip.Add(CheerButton("chat-flame", "Flame", false));
+            // Under the roster tiles (RosterStrip builds before this part, so this lands after its strip).
+            var mount = root.Q("roster-mount") ?? root;
+            mount.Add(strip);
+            boundTo = null;
+            shownCount = -1;
+            shownMorale = int.MinValue;
+            Refresh();
+        }
+
+        Button CheerButton(string name, string text, bool praise)
+        {
+            var b = new Button(() =>
+            {
+                if (runner != null && runner.Match != null)
+                    runner.Enqueue(new Cheer { Player = runner.HumanPlayer, Hero = -1, Praise = praise });
+            }) { name = name, text = text, focusable = false };
+            b.AddToClassList("chat-strip__button");
+            return b;
+        }
+
+        public void Refresh()
+        {
+            if (strip == null || runner == null || runner.Match == null) return;
+            var m = runner.Match;
+            var s = m.State;
+            bool on = MoraleSystem.Active(s);
+            strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!on) return;
+            // A new match (or a rebuilt HUD) starts from the lines said so far: only new lines go to the feed.
+            if (boundTo != m) { boundTo = m; shownCount = s.Morale.Chat.Count; shownMorale = int.MinValue; }
+
+            int team = MoraleSystem.TeamMorale(s, runner.HumanPlayer);
+            if (team != shownMorale)
+            {
+                shownMorale = team;
+                morale.text = "TEAM MORALE " + (team > 0 ? "+" : "") + team;
+                morale.EnableInClassList("chat-strip__morale--low", team < -20);
+                morale.EnableInClassList("chat-strip__morale--high", team > 20);
+            }
+
+            var chat = s.Morale.Chat;
+            if (shownCount > chat.Count) shownCount = chat.Count;
+            var ev = MatchEvents.Current;
+            for (; shownCount < chat.Count; shownCount++)
+            {
+                var e = chat[shownCount];
+                if (e.Player != runner.HumanPlayer && TownBusiness(e.Event)) continue;
+                if (ev == null) continue;
+                var h = Teams.At(s, e.Player, e.Hero);
+                ev.Post(new MatchEvent
+                {
+                    Kind = MatchEventKind.Chat, Side = e.Player, HeroDef = h != null ? h.Def : -1,
+                    Text = ScriptedChatVoice.HeroName(m.Defs, h) + ": " + ScriptedChatVoice.Instance.Text(s, m.Defs, e),
+                    Sub = Request(e.Event) ? "ask" : "",
+                });
+            }
+        }
+
+        static bool Request(ChatEvent e)
+        {
+            return e == ChatEvent.AskItem || e == ChatEvent.AskBuilding || e == ChatEvent.AskTier || e == ChatEvent.AskBond
+                || e == ChatEvent.LaneCall || e == ChatEvent.Complain;
+        }
+
+        // What a hero says to its own town; the other side's is not the player's business.
+        static bool TownBusiness(ChatEvent e) { return Request(e) || e == ChatEvent.Thanks || e == ChatEvent.WentWithout; }
+    }
+}

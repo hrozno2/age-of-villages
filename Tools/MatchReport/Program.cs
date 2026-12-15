@@ -203,6 +203,23 @@ static class Program
                 "closed " + (seals.Count > 0 ? string.Join(" ", seals) : "never") + "; breached " + (breaches.Count > 0 ? string.Join(" ", breaches) : "never"));
         }
 
+        var chat = ev.Where(e => S(e, "e") == "chat").ToList();
+        if (chat.Count > 0 && snaps.Count > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("== Morale and chat (personality, morale at the end, requests asked / met / complained about; then the side's lines)");
+            foreach (var h in snaps[snaps.Count - 1].GetProperty("heroes").EnumerateArray())
+                Console.WriteLine($"  p{I(h, "p")} {S(h, "name"),-15} {S(h, "personality"),-14} morale {I(h, "morale"),4}  asked {I(h, "asked"),2} met {I(h, "met"),2} complained {I(h, "ignored"),2}");
+            for (int p = 0; p < 2; p++)
+            {
+                var mine = chat.Where(e => I(e, "p") == p).ToList();
+                Console.WriteLine("  p" + p + ": " + mine.Count + " lines; " + string.Join(", ", mine.GroupBy(e => S(e, "event")).OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count())));
+            }
+            Console.WriteLine("  Your side's lines:");
+            foreach (var e in chat.Where(e => I(e, "p") == human).Take(60))
+                Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  " + S(e, "name") + ": " + S(e, "text") + "  (" + S(e, "event") + ", morale " + I(e, "morale") + ")");
+        }
+
         Console.WriteLine();
         int fell0 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 0), fell1 = ev.Count(e => S(e, "e") == "tower_fell" && I(e, "p") == 1);
         Console.WriteLine("== Towers lost: p0 " + fell0 + ", p1 " + fell1 + ". Waves sent: p0 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 0) +

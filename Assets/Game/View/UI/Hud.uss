@@ -1788,3 +1788,27 @@
     background-color: rgba(78, 138, 42, 0.35);
 }
 /* end Hero Shop */
+
+/* Morale */
+/* HUD v2: team morale and Praise / Flame, a row under the roster tiles; the chat lines are tapes in the event feed. */
+.chat-strip {
+    flex-direction: row;
+    align-items: center;
+    margin: 2px 2px 0 2px;
+}
+
+.chat-strip__morale {
+    flex-grow: 1;
+    color: var(--ally-light);
+}
+
+.chat-strip__morale--low { color: #E0896A; }
+.chat-strip__morale--high { color: #A9D18E; }
+
+.chat-strip__button {
+    font-size: 11px;
+    height: 18px;
+    padding: 0 6px;
+    margin: 0 0 0 4px;
+}
+/* end Morale */

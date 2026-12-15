@@ -203,7 +203,7 @@ namespace AgeOfVillages.Sim
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
             {
                 t.RecallTicks = d.team.recallChannelTicks;
-                ShopSystem.NoteRecall(s, h, !Withdrawing(d, h, hero));
+                ShopSystem.NoteRecall(s, h, !Withdrawing(s, d, h, hero));
             }
             t.HasWalk = plan.Walk;
             t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
@@ -228,12 +228,12 @@ namespace AgeOfVillages.Sim
             {
                 case HeroMode.Recall:
                     if (t.RecallTicks > 0) return score;
-                    return (Withdrawing(d, h, hero) || ShopSystem.WantsTrip(s, d, h)) && Safe(s, d, h, hero, t)
+                    return (Withdrawing(s, d, h, hero) || ShopSystem.WantsTrip(s, d, h)) && Safe(s, d, h, hero, t)
                         && !Defence.InZone(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Retreat:
-                    return Withdrawing(d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
+                    return Withdrawing(s, d, h, hero) && !HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Heal:
-                    return Withdrawing(d, h, hero) && HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
+                    return Withdrawing(s, d, h, hero) && HeroRoute.OnPlaza(s, d, h.Owner, hero.Pos) ? score : -1;
                 case HeroMode.Defend:
                 {
                     if (h.Focus == HeroFocus.Guard) return score;
@@ -297,10 +297,11 @@ namespace AgeOfVillages.Sim
 
         // Withdrawing: below the stance's retreat percent, or already on the way back (Retreat, Recall, Heal) and
         // not yet at heroReadyPercent.
-        static bool Withdrawing(GameDefs d, HeroState h, Unit hero)
+        static bool Withdrawing(MatchState s, GameDefs d, HeroState h, Unit hero)
         {
             long hp = (long)hero.Hp * 100;
-            if (hp < (long)RetreatPercent(d, h.Stance) * hero.MaxHp) return true;
+            // Morale: the hero's personality and mood move its retreat threshold a little (0 off Badlands).
+            if (hp < (long)(RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true;
             bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
             return back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp;
         }
@@ -334,6 +335,7 @@ namespace AgeOfVillages.Sim
             if (Lanes.Count(s.Map) <= 1) return -1;
             var team = d.team;
             int own = TeamSystem.LaneNeed(s, h.Owner, h.Lane);
+            int eager = MoraleSystem.RotateNeedShift(s, d, h);
             long range = team.rotateRange, rangeSq = range * range;
             List<int> unguarded = null;
             int best = -1;
@@ -342,7 +344,7 @@ namespace AgeOfVillages.Sim
                 int n = TeamSystem.LaneNeed(s, h.Owner, lane);
                 // On Badlands the hero does not cancel the need it came to answer: its own -3 is added back.
                 if (s.Map.Layout == MapLayout.Badlands && Covers(s, d, h.Owner, lane, hero.Pos)) n += 3;
-                if (t.Roams ? n < team.rotateMinNeedRoamer : lane == h.Lane || n < team.rotateMinNeedLaner || own > 0) continue;
+                if (t.Roams ? n < team.rotateMinNeedRoamer + eager : lane == h.Lane || n < team.rotateMinNeedLaner + eager || own > 0) continue;
                 if (best >= 0 && n <= need) continue;
                 var at = TeamSystem.FightAt(s, h.Owner, lane);
                 if (Geo.DistSq(at, hero.Pos) > rangeSq) continue;

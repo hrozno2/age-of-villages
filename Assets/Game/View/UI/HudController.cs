@@ -186,6 +186,9 @@ namespace AgeOfVillages.View
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop
+                // Morale
+                new ChatStrip(),
+                // end Morale
             };
         }
 

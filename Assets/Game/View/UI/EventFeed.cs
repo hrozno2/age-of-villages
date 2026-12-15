@@ -9,6 +9,8 @@ namespace AgeOfVillages.View
     /// The telegraph-tape feed under the team column (Hud.uxml "event-feed"): one strip of paper per match event
     /// (deaths, levels, towers, the Thunderbird, your calls), newest on top, at most six, each fading by its place
     /// and gone after 12 seconds. Ink follows whose event it is. Fed by <see cref="MatchEvents"/>.
+    /// Morale round: a hero's chat line is a taller hero-speech tape (face, then the line in its own words, up to two
+    /// rows); the feed keeps only as many tapes as fit its height.
     /// </summary>
     public sealed class EventFeed : IHudPart
     {
@@ -16,7 +18,10 @@ namespace AgeOfVillages.View
         const float LineSeconds = 12f;
         static readonly float[] FadeByPlace = { 1f, 1f, 0.85f, 0.6f, 0.38f, 0.2f };
 
-        sealed class Line { public VisualElement Box; public float Born; }
+        // Heights in px (HudMatch.uss .tape and .tape--chat, each with its 2 px gap) and the feed's (HudLayout.uss).
+        const float TapeHeight = 24f, ChatHeight = 38f, FeedHeight = 144f;
+
+        sealed class Line { public VisualElement Box; public float Born, Height; }
 
         MatchRunner runner;
         VisualElement feed;
@@ -43,6 +48,9 @@ namespace AgeOfVillages.View
             int viewer = runner != null ? runner.HumanPlayer : 0;
             var box = HudArt.Box("tape");
             box.AddToClassList(e.Side < 0 ? "tape--neutral" : e.Side == viewer ? "tape--ally" : "tape--enemy");
+            bool chat = e.Kind == MatchEventKind.Chat;
+            if (chat) box.AddToClassList("tape--chat");
+            if (chat && e.Sub == "ask") box.AddToClassList("tape--ask");
             string icon = null;
             switch (e.Kind)
             {
@@ -56,11 +64,15 @@ namespace AgeOfVillages.View
                 box.Add(HudArt.Icon(HudArt.Portrait(runner.Match.Defs, e.HeroDef), "tape__face"));
             if (icon != null) box.Add(HudArt.Icon(icon, "tape__icon"));
             string text = e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text;
-            HudArt.Text(text.ToUpperInvariant(), "tape__text", box);
+            if (chat) HudArt.Text(text, "tape__text tape__speech", box);
+            else HudArt.Text(text.ToUpperInvariant(), "tape__text", box);
             feed.Insert(0, box);
-            lines.Insert(0, new Line { Box = box, Born = Time.unscaledTime });
-            while (lines.Count > MaxLines)
+            lines.Insert(0, new Line { Box = box, Born = Time.unscaledTime, Height = chat ? ChatHeight : TapeHeight });
+            float used = 0f;
+            foreach (var l in lines) used += l.Height;
+            while (lines.Count > MaxLines || used > FeedHeight + 0.5f)
             {
+                used -= lines[lines.Count - 1].Height;
                 lines[lines.Count - 1].Box.RemoveFromHierarchy();
                 lines.RemoveAt(lines.Count - 1);
             }
