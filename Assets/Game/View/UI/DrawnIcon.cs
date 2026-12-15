@@ -278,6 +278,7 @@ namespace AgeOfVillages.View
             var b = d.buildings[def];
             if (DrawnIcon.Known(b.id)) return b.id;
             if (b.id == MarketSystem.MarketId) return "trade";
+            if (def == SupportSystem.HouseDef(d)) return "boon"; // Meeting House round
             if (b.id == "smithy" || (d.shop != null && d.shop.building != null && b.id == d.shop.building.id)) return "craft";
             if (b.id == Sim.Placement.TownHallId) return "tier";
             if (b.towerDamage > 0) return "upgrade";

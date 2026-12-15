@@ -252,7 +252,12 @@
 
 .action-group { margin: 0 6px 4px 0; padding: 2px 4px 0 4px; border-width: 1px; border-color: var(--brass-dark); border-radius: 3px; }
 .action-group__caption { margin: 0 0 2px 0; padding: 0; font-size: 11px; color: var(--ink, #2A1B10); }
-.action-group__row { flex-direction: row; }
+.action-group__row { flex-direction: row; flex-wrap: wrap; }
+/* Meeting House round: the action row keeps its height when a pick-one group makes it two lines tall. */
+.buy-section { flex-shrink: 0; }
+.action-group { flex-shrink: 0; }
+.action-group .action-cell { margin: 0 2px 4px 0; }
+.action-group .action-button, .action-group .action-button__cost { width: 50px; }
 
 /* ---------- Hero Shop: by hero and by item ---------- */
 

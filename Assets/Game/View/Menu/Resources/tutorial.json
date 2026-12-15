@@ -50,6 +50,13 @@
       "done": "command:QueueCraft"
     },
     {
+      "id": "boons",
+      "title": "One hall, three boons",
+      "body": "The Support tab has one building, the Meeting House. Build it and pick a boon for the posse: faster respawns, more grit, extra xp, quick rides to the lanes, team calls or growing purses. Each level you buy for it (they need a Town, then a Boomtown) gives one more pick, and every boon gets stronger with the house. Picks are for good, so choose the ones your comp's town focus names.",
+      "target": "build-dock",
+      "done": "command:PickBoon|ack"
+    },
+    {
       "id": "keys",
       "title": "Keep score",
       "body": "The strip under the score compares your five with theirs: level, items, hero gold, towers. Red means behind, and a line says what would help. Hold Tab for the scoreboard; press ` (the key under Esc) to fold the builder panels away.",

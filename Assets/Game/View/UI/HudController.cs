@@ -537,6 +537,8 @@ namespace AgeOfVillages.View
                 case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
                 case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
                 case PlacementResult.FieldHasMill: return "That field already has its Windmill";
+                case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
+                case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 default: return "Can't build that";
             }
         }

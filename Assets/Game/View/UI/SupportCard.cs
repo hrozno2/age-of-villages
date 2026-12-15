@@ -51,13 +51,41 @@ namespace AgeOfVillages.View
             var d = m.Defs;
             Building b = null;
             if (id != 0) foreach (var x in s.Buildings) if (x.Id == id) { b = x; break; }
-            bool show = b != null && SupportSystem.IsSupport(d, b.Def);
+            bool house = b != null && b.Def == SupportSystem.HouseDef(d);
+            bool show = b != null && (SupportSystem.IsSupport(d, b.Def) || house);
             section.EnableInClassList("hidden", !show);
             if (!show || s.Tick < shownTick + 5 && s.Tick >= shownTick) return;
             shownTick = s.Tick;
             var def = d.buildings[b.Def];
+            if (house)
+            {
+                // Meeting House round: its boons, and what each does now.
+                int max = d.tech != null ? d.tech.maxLevel : 3;
+                var picks = SupportSystem.Picks(s, b.Owner);
+                focus.text = "BOONS " + picks.Count + " OF " + max;
+                perk.text = HouseText(s, d, b);
+                return;
+            }
             focus.text = def.focus.ToUpperInvariant() + " FOCUS";
             perk.text = Text(s, d, b);
+        }
+
+        /// <summary>The Meeting House's lines: each taken boon and what it does now, or what to do next.</summary>
+        public static string HouseText(MatchState s, GameDefs d, Building b)
+        {
+            if (!b.Complete) return "Works once built and staffed; then pick its first boon.";
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (int k in SupportSystem.Picks(s, b.Owner))
+            {
+                int level = SupportSystem.BoonLevel(s, d, b.Owner, k);
+                var info = SupportSystem.BoonInfo(d, k);
+                lines.Add(level > 0 ? info.name + ": " + BoonActions.Effect(d, k, level, SupportSystem.Depth(s, d, b.Owner, SupportSystem.Ids[k]))
+                    : info.name + ": off");
+            }
+            if (SupportSystem.Unspent(s, d, b.Owner) > 0) lines.Add("A boon pick is open: choose one above.");
+            else if (lines.Count == 0) lines.Add("No boons yet.");
+            if (b.Workers < 1) lines.Add("Idle: needs a worker.");
+            return string.Join("\n", lines);
         }
 
         /// <summary>One line: what the building does for the owner's heroes now.</summary>

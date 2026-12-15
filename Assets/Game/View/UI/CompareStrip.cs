@@ -135,7 +135,14 @@ namespace AgeOfVillages.View
             {
                 string fix = "buy their items first, geared heroes win fights and level";
                 int helper = hr != null && !string.IsNullOrEmpty(hr.levelHelpBuilding) ? DefIndex.Building(d, hr.levelHelpBuilding) : -1;
-                if (helper >= 0 && !Owns(s, me, helper))
+                if (helper >= 0 && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, helper))
+                {
+                    // Meeting House round: the helper is a boon of the Meeting House here.
+                    int k = System.Array.IndexOf(SupportSystem.Ids, d.buildings[helper].id);
+                    if (!SupportSystem.Has(s, d, me, d.buildings[helper].id))
+                        fix = "take the " + SupportSystem.BoonInfo(d, k).name + " boon at the Meeting House" + (string.IsNullOrEmpty(hr.levelHelpText) ? "" : " " + hr.levelHelpText);
+                }
+                else if (helper >= 0 && !Owns(s, me, helper))
                     fix = "build a " + d.buildings[helper].name + (string.IsNullOrEmpty(hr.levelHelpText) ? "" : " " + hr.levelHelpText);
                 int whole = (behindTenths + 5) / 10;
                 return "Your heroes are " + whole + (whole == 1 ? " level" : " levels") + " behind: " + fix;

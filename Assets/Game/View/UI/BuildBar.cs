@@ -87,6 +87,8 @@ namespace AgeOfVillages.View
                 if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
                 // Town-wall round: on Badlands the wall comes whole from the Town Wall buttons, not piece by piece.
                 if (s != null && FortSystem.Active(s, d) && Walls.IsPieceDef(s, i)) continue;
+                // Meeting House round: on Badlands the six support buildings are boons of the one Meeting House.
+                if (s != null && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, i)) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, IndexOf(categories, "Defence"));
@@ -352,6 +354,7 @@ namespace AgeOfVillages.View
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Your side passes; needs a keeper";
+                case "meetinghouse": return "One hall: pick a boon per level, up to 3";
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";
@@ -382,6 +385,7 @@ namespace AgeOfVillages.View
                 case "watchtower": return Palette.Stone;
                 case "market": return Palette.Hay;
                 case "wall": case "gate": return Palette.Stone;
+                case "meetinghouse": return Palette.Canvas;
                 // support round: healer green, aggressive red, jungle gold
                 case "docsoffice": case "chapel": return Palette.Cactus;
                 case "trainingyard": case "stagecoach": return Palette.TeamRedDark;

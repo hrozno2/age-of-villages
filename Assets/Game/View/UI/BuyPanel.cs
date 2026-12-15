@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
         readonly List<Item> items = new List<Item>();
         readonly ActionContext ctx = new ActionContext();
         int shownId = -1, shownDef = -1, shownTick = int.MinValue, shownJob = -1;
+        string shownKey = "";
 
         /// <summary>The row's buttons for the selected building, for tests.</summary>
         public IReadOnlyList<Button> Buttons { get { var l = new List<Button>(); foreach (var it in items) l.Add(it.Button); return l; } }
@@ -117,12 +118,13 @@ namespace AgeOfVillages.View
                 shownTick = int.MinValue;
                 section.EnableInClassList("hidden", items.Count == 0);
             }
-            if (items.Count == 0) return;
             var e = TownTech.Entry(s, b.Id);
             int jobKey = e == null ? 0 : (int)e.Job * 100000 + e.JobWhat + TownTech.HallTier(s, player) * 1000000;
             if (jobKey == shownJob && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownJob = jobKey;
             shownTick = s.Tick;
+            // The set of actions can change on the same building (a boon pick opens or closes): lay it out again.
+            if (Key() != shownKey) Layout(s, d, b);
             Fill(s, d, player, b);
         }
 
@@ -161,6 +163,17 @@ namespace AgeOfVillages.View
                 }
                 AddItem(into, a);
             }
+            shownKey = Key();
+            section.EnableInClassList("hidden", items.Count == 0);
+        }
+
+        // The names of the actions the registry gives for the shown building now, in order.
+        string Key()
+        {
+            if (ctx.B == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (var a in BuildingActions.For(ctx)) sb.Append(a.Name).Append('|').Append(a.Group).Append(';');
+            return sb.ToString();
         }
 
         void AddItem(VisualElement into, BuildingAction a)
@@ -348,6 +361,7 @@ namespace AgeOfVillages.View
             }
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
+            if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));
             parts.Add("+" + t.levelHpPercent + "% health");
             return string.Join(", ", parts);
         }

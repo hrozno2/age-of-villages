@@ -403,7 +403,7 @@ namespace AgeOfVillages.View
                     glyphs.Add(bossTime);
                 }
                 // wiring: the timer needs a working Telegraph Office (where the match has support buildings).
-                bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Active(s, d, me, SupportSystem.Telegraph) != null;
+                bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Has(s, d, me, SupportSystem.Telegraph);
                 bossTime.EnableInClassList("hidden", camp.Up || !wired);
                 if (!camp.Up && wired)
                 {
