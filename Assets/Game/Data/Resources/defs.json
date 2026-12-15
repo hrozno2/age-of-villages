@@ -1032,7 +1032,13 @@
     "diveReach": 3000,
     "diveHpPercent": 30,
     "siegeTowersDown": 2,
-    "siegeStartTicks": 8400
+    "siegeStartTicks": 8400,
+    "rotateNeedFloor": 1,
+    "dangerRange": 9000,
+    "dangerLevelWeight": 5,
+    "dangerPercent": 120,
+    "outmatchRetreatPercent": 60,
+    "defendNearest": 2
   },
   "support": {
     "gritMax": 100,

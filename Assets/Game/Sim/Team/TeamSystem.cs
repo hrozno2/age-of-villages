@@ -64,6 +64,12 @@ namespace AgeOfVillages.Sim
         /// <summary>Balance 2, Badlands: from siegeStartTicks, once siegeTowersDown of the enemy's towers in one lane have
         /// fallen, the side's laning heroes push that lane together (see HeroAi.SiegeLane); 0: off.</summary>
         public int siegeTowersDown, siegeStartTicks;
+        /// <summary>Hero-first, Badlands: a lane needs at least rotateNeedFloor before any hero rotates to it, whatever its
+        /// temperament (0: off). A hero whose enemy heroes within dangerRange outweigh its own side's there by
+        /// dangerPercent (each hero weighs hp x (dangerLevelWeight + level)) withdraws below outmatchRetreatPercent hp.
+        /// With an intruder in the town, the defendNearest living heroes nearest it defend (those already defending
+        /// first); 0: off.</summary>
+        public int rotateNeedFloor, dangerRange, dangerLevelWeight, dangerPercent, outmatchRetreatPercent, defendNearest;
     }
 
     /// <summary>

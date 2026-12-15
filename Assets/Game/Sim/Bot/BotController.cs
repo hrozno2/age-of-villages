@@ -631,7 +631,8 @@ namespace AgeOfVillages.Sim
                 focusSetTick = new int[s.TeamSize];
                 for (int i = 0; i < focusSetTick.Length; i++) focusSetTick[i] = int.MinValue / 2;
             }
-            if (few) FocusNearest(s, d, intruder, at, output);
+            // Hero-first: on Badlands the heroes' own brain picks who defends (HeroAi), so the bot sends no focus.
+            if (few && s.Map.Layout != MapLayout.Badlands) FocusNearest(s, d, intruder, at, output);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var hero = Teams.At(s, player, slot);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
@@ -237,6 +238,7 @@ namespace AgeOfVillages.Sim
                     if (h.Focus == HeroFocus.Guard) return score;
                     if (!Defence.EnemyInZone(s, d, h.Owner, out _)) return -1;
                     if (Defence.InZone(s, d, h.Owner, hero.Pos)) return score;
+                    if (s.Map.Layout == MapLayout.Badlands && team.defendNearest > 0 && GuardsIntruder(s, d, h, hero)) return score;
                     long reach = (long)team.defendReachTiles * Geo.Tile;
                     return Lanes.Count(s.Map) > 1 && Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, h.Owner)) <= reach * reach ? score : -1;
                 }
@@ -302,7 +304,29 @@ namespace AgeOfVillages.Sim
             // Morale: the hero's personality and mood move its retreat threshold a little (0 off Badlands).
             if (hp < (long)(RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true;
             bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
-            return back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp;
+            if (back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp) return true;
+            // Hero-first: outmatched by the enemy heroes around it, a hero pulls out sooner (no stance overrides this).
+            return s.Map.Layout == MapLayout.Badlands && d.team.outmatchRetreatPercent > 0
+                && hp < (long)d.team.outmatchRetreatPercent * hero.MaxHp && Outmatched(s, d, h, hero);
+        }
+
+        /// <summary>
+        /// Hero-first (Badlands): whether the enemy heroes within team.dangerRange of this hero outweigh its own side's
+        /// heroes there (itself included) by team.dangerPercent; each living hero weighs hp x (dangerLevelWeight + level).
+        /// </summary>
+        public static bool Outmatched(MatchState s, GameDefs d, HeroState h, Unit hero)
+        {
+            var team = d.team;
+            if (team == null || team.dangerRange <= 0 || hero == null) return false;
+            long r = team.dangerRange, rSq = r * r, mine = 0, theirs = 0;
+            foreach (var other in s.Heroes)
+            {
+                var u = HeroSystem.HeroUnit(s, other);
+                if (u == null || u.Hp <= 0 || Geo.DistSq(u.Pos, hero.Pos) > rSq) continue;
+                long w = (long)u.Hp * (team.dangerLevelWeight + other.Level);
+                if (other.Owner == h.Owner) mine += w; else theirs += w;
+            }
+            return theirs * 100 > mine * team.dangerPercent;
         }
 
         // Safe to channel a recall: quiet for recallQuietTicks, no living enemy unit within recallSafeRange, and out
@@ -335,6 +359,9 @@ namespace AgeOfVillages.Sim
             var team = d.team;
             int own = TeamSystem.LaneNeed(s, h.Owner, h.Lane);
             int eager = MoraleSystem.RotateNeedShift(s, d, h);
+            // Hero-first: a temperament lowers the need a hero waits for, never to an empty lane (need 0).
+            int floor = s.Map.Layout == MapLayout.Badlands ? team.rotateNeedFloor : 0;
+            int minRoamer = Math.Max(floor, team.rotateMinNeedRoamer + eager), minLaner = Math.Max(floor, team.rotateMinNeedLaner + eager);
             long range = team.rotateRange, rangeSq = range * range;
             List<int> unguarded = null;
             int best = -1;
@@ -343,7 +370,7 @@ namespace AgeOfVillages.Sim
                 int n = TeamSystem.LaneNeed(s, h.Owner, lane);
                 // On Badlands the hero does not cancel the need it came to answer: its own -3 is added back.
                 if (s.Map.Layout == MapLayout.Badlands && Covers(s, d, h.Owner, lane, hero.Pos)) n += 3;
-                if (t.Roams ? n < team.rotateMinNeedRoamer + eager : lane == h.Lane || n < team.rotateMinNeedLaner + eager || own > 0) continue;
+                if (t.Roams ? n < minRoamer : lane == h.Lane || n < minLaner || own > 0) continue;
                 if (best >= 0 && n <= need) continue;
                 var at = TeamSystem.FightAt(s, h.Owner, lane);
                 if (Geo.DistSq(at, hero.Pos) > rangeSq) continue;
@@ -489,6 +516,28 @@ namespace AgeOfVillages.Sim
         {
             int siege = SiegeLane(s, d, h.Owner);
             return siege >= 0 ? siege : lane;
+        }
+
+        // Hero-first (Badlands): whether the hero is one of team.defendNearest living heroes of its side nearest the
+        // intruder (heroes already defending first, then by distance, ties to the lower slot); what the bot used to set
+        // as focus Guard. Derived from the units and modes, so nothing to save.
+        static bool GuardsIntruder(MatchState s, GameDefs d, HeroState h, Unit hero)
+        {
+            if (!Defence.EnemyInZone(s, d, h.Owner, out var at)) return false;
+            bool mine = h.Mode == HeroMode.Defend;
+            long dist = Geo.DistSq(hero.Pos, at);
+            int ahead = 0, first = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var m = s.Heroes[first + slot];
+                if (m == h) continue;
+                var mu = HeroSystem.HeroUnit(s, m);
+                if (mu == null || mu.Hp <= 0) continue;
+                bool theirs = m.Mode == HeroMode.Defend;
+                long md = Geo.DistSq(mu.Pos, at);
+                if (theirs != mine ? theirs : (md < dist || (md == dist && m.Slot < h.Slot))) ahead++;
+            }
+            return ahead < d.team.defendNearest;
         }
 
         // The nearest living team-mate that does not roam (ties lowest slot), or null.

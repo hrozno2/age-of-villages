@@ -79,8 +79,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(first[1], second[1], "checksum at tick 6000");
         }
 
-        // QA I7: on Badlands only the two heroes nearest an intruder guard (ties to the lower slot), and the bot holds a
-        // hero's focus 60 ticks (team.botGuardHeroes, team.botFocusHoldTicks) before it changes it back.
+        // Hero-first: on Badlands the bot sends no hero focus at all, not even with an intruder in its town; the heroes'
+        // own brain picks the defenders (HeroFirstTests.TheTwoNearestHeroesDefendByThemselves).
         [Test]
         public void BotSetsEveryHerosFocus()
         {
@@ -90,38 +90,13 @@ namespace AgeOfVillages.Sim.Tests
             var raider = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(0, 0));
             raider.Pos = Defence.HallCentre(m.State, m.Defs, 0);
             raider.Pos = new Vec2i(raider.Pos.X + 4000, raider.Pos.Y);
-
-            var bySlot = new List<int> { 0, 1, 2, 3, 4 };
-            bySlot.Sort((a, b) =>
+            for (int t = 0; t < 100; t++)
             {
-                long da = Geo.DistSq(HeroSystem.HeroUnit(m.State, Teams.At(m.State, 0, a)).Pos, raider.Pos);
-                long db = Geo.DistSq(HeroSystem.HeroUnit(m.State, Teams.At(m.State, 0, b)).Pos, raider.Pos);
-                return da != db ? da.CompareTo(db) : a.CompareTo(b);
-            });
-            var nearest = new[] { bySlot[0], bySlot[1] };
-
-            bot.Think(m, buffer);
-            var slots = new List<int>();
-            foreach (var c in buffer)
-                if (c is SetHeroFocus f) { Assert.AreEqual(HeroFocus.Guard, f.Focus); slots.Add(f.Hero); }
-            CollectionAssert.AreEquivalent(nearest, slots, "only the two nearest heroes guard");
-            foreach (var c in buffer) m.Enqueue(c);
-            m.Tick();
-            m.State.Units.Remove(raider);
-
-            // Within the hold the guards keep their focus.
-            buffer.Clear();
-            bot.Think(m, buffer);
-            foreach (var c in buffer) Assert.IsFalse(c is SetHeroFocus, "no focus change within the hold");
-
-            // After it they go back to Push; the others were never moved.
-            while (m.State.Tick < 61) m.Tick();
-            buffer.Clear();
-            bot.Think(m, buffer);
-            slots.Clear();
-            foreach (var c in buffer)
-                if (c is SetHeroFocus f) { Assert.AreEqual(HeroFocus.Push, f.Focus); slots.Add(f.Hero); }
-            CollectionAssert.AreEquivalent(nearest, slots, "the two guards return to Push after the hold");
+                buffer.Clear();
+                if (m.State.Tick % 10 == 0) bot.Think(m, buffer);
+                foreach (var c in buffer) { Assert.IsFalse(c is SetHeroFocus, "no hero focus on Badlands"); m.Enqueue(c); }
+                m.Tick();
+            }
         }
     }
 }
