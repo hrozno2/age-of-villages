@@ -281,6 +281,31 @@ namespace AgeOfVillages.Sim
                 if (u.Hp <= 0) anyDead = true;
             }
             if (anyDead) RemoveDead(s, d);
+            HitHaulers(s, d, lo, hi);
+        }
+
+        // QA 2 I2: a hauler on the track where the train passes is knocked down: it drops its load and is out of work
+        // for gather.downTicks, as when raided (one hit per run; in HitThisRun as -(id + 1)).
+        static void HitHaulers(MatchState s, GameDefs d, long lo, long hi)
+        {
+            var g = s.Gather;
+            if (g == null || g.Haulers.Count == 0 || d.gather == null) return;
+            var t = s.Lane.Train;
+            var r = d.train;
+            for (int i = 0; i < g.Haulers.Count; i++)
+            {
+                var h = g.Haulers[i];
+                if (h.State == HaulerState.Down) continue;
+                Project(s, h.Pos, out long along, out long across);
+                if (Math.Abs(across) > r.halfWidth || along < lo || along > hi || along < 0 || along > Length(s)) continue;
+                if (OnTrestle(s, d, along) || t.HitThisRun.Contains(-(h.Id + 1))) continue;
+                t.HitThisRun.Add(-(h.Id + 1));
+                h.Carry = 0;
+                h.DropId = 0;
+                h.State = HaulerState.Down;
+                h.Timer = d.gather.downTicks;
+                if (h.Owner >= 0 && h.Owner < g.Drops.Length) g.Drops[h.Owner]++;
+            }
         }
 
         static bool Placeable(MatchState s, Vec2i p)

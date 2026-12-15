@@ -102,6 +102,74 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(people, m.State.Players[0].Population, "the town lost nobody");
         }
 
+        // QA 2 I2: houses across the straight way from the Mine to the hall: the haulers walk round them, never through.
+        [Test]
+        public void HaulersWalkRoundBuildingsInTheirWay()
+        {
+            var m = Calm();
+            var mine = NearMine(m);
+            var s = m.State;
+            var hall = s.Map.TownHalls[0];
+            var from = Gathering.Centre(m.Defs, mine);
+            var to = Geo.TileCenter(new TilePos(hall.X + 1, hall.Y + 1));
+            int placed = 0;
+            for (int k = 2; k <= 8; k++)
+            {
+                var p = new Vec2i(from.X + (to.X - from.X) * k / 10, from.Y + (to.Y - from.Y) * k / 10);
+                int x = p.X / Geo.Tile, y = p.Y / Geo.Tile;
+                bool free = true;
+                for (int yy = y - 1; yy <= y + 2; yy++) for (int xx = x - 1; xx <= x + 2; xx++) if (s.Occupancy.BuildingAt(new TilePos(xx, yy)) != 0) free = false;
+                if (!free) continue;
+                TestWorld.CompleteBuilding(m, 0, "house", x, y);
+                placed++;
+            }
+            Assert.Greater(placed, 1, "houses in the way");
+            var g = s.Gather;
+            for (int t = 0; t < 4000; t++)
+            {
+                m.Tick();
+                foreach (var h in g.Haulers)
+                {
+                    if (h.State == HaulerState.Loading) continue;
+                    int id = s.Occupancy.BuildingAt(new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile));
+                    if (id == 0 || id == h.CampId || id == h.DropId) continue;
+                    var b = s.Buildings.Find(x => x.Id == id);
+                    Assert.IsTrue(b != null && Walls.IsGateDef(s, b.Def) && b.Owner == h.Owner,
+                        "a hauler walked through " + (b != null ? m.Defs.buildings[b.Def].id : "?") + " at tick " + s.Tick);
+                }
+            }
+            Assert.Greater(g.Loads[0], 4, "the loads still come in");
+        }
+
+        // QA 2 I2: a hauler on the track when the train passes drops its load, as when raided.
+        [Test]
+        public void TheTrainKnocksDownAHaulerOnTheTrack()
+        {
+            var m = Calm();
+            NearMine(m);
+            var s = m.State;
+            var g = s.Gather;
+            Hauler h = null;
+            for (int t = 0; t < 2000 && h == null; t++)
+            {
+                m.Tick();
+                foreach (var x in g.Haulers) if (x.State == HaulerState.ToDrop && x.Carry > 0) { h = x; break; }
+            }
+            Assert.IsNotNull(h, "a hauler with a load");
+            Assert.IsTrue(TrainSystem.Active(s, m.Defs));
+            long along = TrainSystem.Length(s) / 5;
+            Assert.GreaterOrEqual(TrainSystem.ArrivalTicks(s, m.Defs, along), 0, "not under the trestle");
+            h.Pos = TrainSystem.PointAt(s, along, 0); // direct test writes: on the track, the train just short of it
+            var train = s.Lane.Train;
+            train.Phase = TrainPhase.Running;
+            train.NextRun = s.Tick;
+            train.Front = (int)(train.Dir > 0 ? along : TrainSystem.Length(s) - along) - m.Defs.train.speed / 2;
+            m.Tick();
+            Assert.AreEqual(HaulerState.Down, h.State, "knocked down");
+            Assert.AreEqual(0, h.Carry, "the load is dropped");
+            Assert.AreEqual(1, g.Drops[0]);
+        }
+
         [Test]
         public void ADestroyedCampFreesItsPoint()
         {
