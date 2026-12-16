@@ -139,3 +139,21 @@
     border-color: var(--brass);
 }
 
+
+/* Balance3: each group folds to one summary line. */
+.town-plan__group-line {
+    margin-top: 3px;
+    background-color: rgba(42, 27, 16, 0.55);
+}
+
+.town-plan__group-text {
+    -unity-font-style: bold;
+}
+
+.town-plan__fold {
+    flex-shrink: 0;
+    margin-left: 6px;
+    color: var(--brass-light);
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+}

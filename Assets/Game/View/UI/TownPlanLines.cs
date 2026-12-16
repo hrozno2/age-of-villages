@@ -15,6 +15,9 @@ namespace AgeOfVillages.View
         /// <summary>An own building to select instead (0 none).</summary>
         public int Select;
         public CardInfo Card;
+        /// <summary>Balance3: wood + gold the line's next building costs (0 when there is nothing to pay or it stands
+        /// already), for sorting unfinished-and-cheapest first.</summary>
+        public int Cost = int.MaxValue / 2;
     }
 
     /// <summary>
@@ -76,6 +79,9 @@ namespace AgeOfVillages.View
                 int have = 0, missing = -1;
                 foreach (var id in set.ids) { if (Owns(s, player, DefIndex.Building(d, id))) have++; else if (missing < 0) missing = DefIndex.Building(d, id); }
                 var line = new PlanLine { Group = Sets, Done = side.Sets[k], Text = set.name + " " + have + "/" + set.ids.Count + ": " + TownPlan.Text(set.bonus), Reveal = missing };
+                // What the set still costs to finish.
+                line.Cost = 0;
+                foreach (var id in set.ids) { int bd = DefIndex.Building(d, id); if (bd >= 0 && !Owns(s, player, bd)) line.Cost += d.buildings[bd].costWood + d.buildings[bd].costGold; }
                 var c = new CardInfo { Title = set.name, Icon = "set" };
                 c.Effects.Add("All built: " + TownPlan.Text(set.bonus) + (TownPlan.HeroKind(TownPlan.Kind(set.bonus.kind)) ? " for every hero" : ""));
                 foreach (var id in set.ids) c.Needs.Add((Owns(s, player, DefIndex.Building(d, id)) ? "[x] " : "[ ] ") + Name(d, id));
@@ -94,7 +100,34 @@ namespace AgeOfVillages.View
                 line.Card = c;
                 lines.Add(line);
             }
+            Sort(lines);
             return lines;
+        }
+
+        // Balance3: inside each group, the lines still to do first, cheapest first (then as listed); done lines last.
+        static void Sort(List<PlanLine> lines)
+        {
+            var order = new List<int>();
+            for (int i = 0; i < lines.Count; i++) order.Add(i);
+            var copy = new List<PlanLine>(lines);
+            order.Sort((a, b) =>
+            {
+                var x = copy[a]; var y = copy[b];
+                if (x.Group != y.Group) return x.Group.CompareTo(y.Group);
+                if (x.Done != y.Done) return x.Done ? 1 : -1;
+                if (!x.Done && x.Cost != y.Cost) return x.Cost.CompareTo(y.Cost);
+                return a.CompareTo(b);
+            });
+            lines.Clear();
+            foreach (int i in order) lines.Add(copy[i]);
+        }
+
+        /// <summary>Balance3: a group's one summary line, "Heroes 3 of 10".</summary>
+        public static string GroupSummary(List<PlanLine> lines, int group, out int done, out int total)
+        {
+            done = total = 0;
+            foreach (var l in lines) if (l.Group == group) { total++; if (l.Done) done++; }
+            return GroupNames[group] + " " + done + " of " + total;
         }
 
         // The comp's best town focus, part by part (none for a match without comps).
@@ -157,8 +190,9 @@ namespace AgeOfVillages.View
             int def = TownPlan.IsBoon(id) ? SupportSystem.HouseDef(d) : DefIndex.Building(d, id);
             if (def < 0) return;
             foreach (var b in s.Buildings)
-                if (b.Owner == player && b.Def == def && b.Hp > 0) { line.Select = b.Id; return; }
+                if (b.Owner == player && b.Def == def && b.Hp > 0) { line.Select = b.Id; line.Cost = 0; return; }
             line.Reveal = def;
+            line.Cost = d.buildings[def].costWood + d.buildings[def].costGold;
         }
 
         static void PartTarget(MatchState s, GameDefs d, int player, PlanPart part, PlanLine line)

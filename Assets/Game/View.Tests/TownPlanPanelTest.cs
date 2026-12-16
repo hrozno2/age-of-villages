@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     // Loop-town round: the Town plan opens from its button, ticks a set once the town has its buildings, and a click
-    // on a line still to build opens that building's entry in the build menu.
+    // on a line still to build opens that building's entry in the build menu. Balance3: groups start folded.
     public class TownPlanPanelTest
     {
         [UnitySetUp]
@@ -36,6 +36,12 @@ namespace AgeOfVillages.View.Tests
             InfoCardControlsTest.Submit(toggle);
             yield return null; yield return null;
             Assert.IsFalse(root.Q(TownPlanPanel.PanelName).ClassListContains("hidden"), "the button opens it");
+            // Balance3: every group starts folded to one summary line; a click on it shows its lines.
+            yield return SimWait.Ticks(runner, 5);
+            Assert.IsNull(root.Q("town-plan-line-0"), "the groups start folded");
+            StringAssert.Contains(" of ", root.Q<Button>("town-plan-group-" + TownPlanLines.Heroes).Q<Label>().text);
+            InfoCardControlsTest.Submit(root.Q<Button>("town-plan-group-" + TownPlanLines.Sets));
+            yield return null;
 
             // The Garrison: its three buildings, finished by a direct write, tick its line.
             var lines = TownPlanLines.Lines(m.State, m.Defs, runner.HumanPlayer);
@@ -65,6 +71,11 @@ namespace AgeOfVillages.View.Tests
                 && l.Reveal != SupportSystem.HouseDef(m.Defs) && m.Defs.buildings[l.Reveal].category != "Defence");
             Assert.GreaterOrEqual(click, 0, "some line to build");
             int clickDef = lines[click].Reveal;
+            if (lines[click].Group != TownPlanLines.Sets)
+            {
+                InfoCardControlsTest.Submit(root.Q<Button>("town-plan-group-" + lines[click].Group));
+                yield return null;
+            }
 
             InfoCardControlsTest.Submit(root.Q<Button>("town-plan-line-" + click));
             yield return null;

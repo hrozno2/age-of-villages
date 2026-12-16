@@ -188,8 +188,13 @@ namespace AgeOfVillages.View.Tests
                     {
                         InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName));
                         for (int f = 0; f < 3; f++) yield return null;
-                        var line = root.Q("town-plan-line-0");
-                        Assert.IsNotNull(line, "the Town plan lists its lines");
+                        // Balance3: folded, one summary line a group, the whole plan fits without scrolling.
+                        var line = root.Q("town-plan-group-" + TownPlanLines.Heroes);
+                        Assert.IsNotNull(line, "the Town plan lists its groups");
+                        Check(root.Q("town-plan-line-0") == null, "the Town plan groups start folded at " + size.x);
+                        var planBody = root.Q<ScrollView>("town-plan-body");
+                        Check(planBody.contentContainer.layout.height <= planBody.contentViewport.layout.height + 0.5f,
+                            "the folded Town plan fits without scrolling at " + size.x + " (" + planBody.contentContainer.layout.height + " in " + planBody.contentViewport.layout.height + ")");
                         var first = TownPlanLines.Lines(s, runner.Match.Defs, 0)[0];
                         HoverCard.Show(line, () => first.Card);
                     }

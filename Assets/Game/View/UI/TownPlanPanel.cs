@@ -10,8 +10,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Loop-town round: the one Town plan checklist. A button at the end of the build bar's tabs ("Town plan 5 of
     /// 24", hotkey P) opens it over the world above the build dock: the comp's town focus, each hero's likes and sidequest, the sets and the
-    /// neighbour pairs, each line ticked when the town has it. A line's hover card gives the numbers; a click selects
-    /// the own building or opens its build-menu entry. Closed by default; hidden off the plan (Badlands only). It also
+    /// neighbour pairs, each line ticked when the town has it. Balance3: each group is one summary line ("Heroes 3 of
+    /// 10") until clicked open; inside, the lines still to do come first, cheapest first. A line's hover card gives the
+    /// numbers; a click selects the own building or opens its build-menu entry. Closed by default; hidden off the plan (Badlands only). It also
     /// raises the banner when one of the player's sidequests is done.
     /// </summary>
     public sealed class TownPlanPanel : IHudPart
@@ -30,6 +31,20 @@ namespace AgeOfVillages.View
         Match boundTo;
         bool[] doneSeen = new bool[0];
         List<PlanLine> lines = new List<PlanLine>();
+        // Balance3: each group shows as one summary line until clicked open.
+        readonly bool[] expanded = new bool[TownPlanLines.GroupNames.Length];
+
+        /// <summary>Whether a group shows its lines (all collapsed by default).</summary>
+        public bool Expanded(int group) { return group >= 0 && group < expanded.Length && expanded[group]; }
+
+        /// <summary>Opens or folds one group (its summary line's click).</summary>
+        public void Expand(int group, bool on)
+        {
+            if (group < 0 || group >= expanded.Length) return;
+            expanded[group] = on;
+            shown = null;
+            Refresh();
+        }
 
         /// <summary>Whether the checklist is open.</summary>
         public bool Open { get { return open; } }
@@ -74,6 +89,7 @@ namespace AgeOfVillages.View
             body.AddToClassList("town-plan__body");
             panel.Add(body);
             open = false;
+            for (int g = 0; g < expanded.Length; g++) expanded[g] = false;
             shown = null;
             boundTo = null;
             Refresh();
@@ -101,6 +117,7 @@ namespace AgeOfVillages.View
             if (shown != null && s.Tick % 5 != 0) return;
             lines = TownPlanLines.Lines(s, d, runner.HumanPlayer);
             var key = new StringBuilder(open ? "o" : "c");
+            foreach (bool e in expanded) key.Append(e ? '+' : '-');
             foreach (var l in lines) key.Append(l.Done ? '1' : '0').Append(l.Text);
             string k = key.ToString();
             if (k == shown) return;
@@ -130,8 +147,22 @@ namespace AgeOfVillages.View
                 if (l.Group != group)
                 {
                     group = l.Group;
-                    HudArt.Text(TownPlanLines.GroupNames[group].ToUpperInvariant(), "caption town-plan__group", body, "town-plan-group-" + group);
+                    int g = group;
+                    string summary = TownPlanLines.GroupSummary(lines, g, out int done, out int total);
+                    var head = new Button(() => Expand(g, !expanded[g])) { name = "town-plan-group-" + g, focusable = false };
+                    head.ClearClassList();
+                    head.AddToClassList("town-plan__line");
+                    head.AddToClassList("town-plan__group-line");
+                    head.EnableInClassList("town-plan__line--done", done == total);
+                    var mark = new DrawnIcon(done == total ? "check" : "plan", done == total ? new Color(0.56f, 0.88f, 0.42f) : HudArt.NeutralDark);
+                    mark.AddToClassList("town-plan__tick");
+                    head.Add(mark);
+                    HudArt.Text(summary, "town-plan__text town-plan__group-text", head);
+                    HudArt.Text(expanded[g] ? "-" : "+", "town-plan__fold", head);
+                    HoverCard.Attach(head, () => GroupCard(g));
+                    body.Add(head);
                 }
+                if (!expanded[l.Group]) continue;
                 var line = l;
                 var row = new Button(() => Click(line)) { name = "town-plan-line-" + i, focusable = false };
                 row.ClearClassList();
@@ -144,6 +175,22 @@ namespace AgeOfVillages.View
                 HoverCard.Attach(row, () => line.Card);
                 body.Add(row);
             }
+        }
+
+        // A group's card: what is still to do in it, the first few (cheapest first).
+        CardInfo GroupCard(int g)
+        {
+            var c = new CardInfo { Title = TownPlanLines.GroupNames[g], Icon = "plan", Hint = expanded[g] ? "Click to fold." : "Click to see every line." };
+            int shownLines = 0, left = 0;
+            foreach (var l in lines)
+            {
+                if (l.Group != g || l.Done) continue;
+                left++;
+                if (shownLines < 4) { c.Needs.Add("[ ] " + l.Text); shownLines++; }
+            }
+            if (left > shownLines) c.Needs.Add("and " + (left - shownLines) + " more");
+            if (left == 0) c.Effects.Add("All done");
+            return c;
         }
 
         /// <summary>A line's click: select the own building, else open its build-menu entry.</summary>
