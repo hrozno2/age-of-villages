@@ -306,21 +306,31 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheCompsItemsLeadEveryHerosWishList()
         {
+            // Loop-shop round: on Badlands the comp's items no longer lead the wish list; each hero starts on the build
+            // path that shares the most items with its comp, and wants that path's items in order.
             var m = Pinned("powdergang", TeamComps.Classic);
             var d = m.Defs;
-            int caps = ShopSystem.ItemIndex(d, "blastingcaps"), dynamite = ShopSystem.ItemIndex(d, "dynamite");
+            var comp = TeamComps.CompOf(m.State, d, 0);
             for (int slot = 0; slot < 5; slot++)
-                Assert.AreEqual(caps, ShopSystem.NextWanted(m.State, d, Teams.At(m.State, 0, slot), false), HeroId(m, 0, slot) + " wants caps first");
-            var h = Teams.At(m.State, 0, 0);
-            h.Items.Add(caps);
-            Assert.AreEqual(dynamite, ShopSystem.NextWanted(m.State, d, h, false), "then dynamite");
-            h.Items.Add(dynamite);
-            var role = d.shop.wishLists.Find(w => w.role == d.heroes[h.Def].role);
-            int expect = role.items.ConvertAll(x => ShopSystem.ItemIndex(d, x)).Find(x => !h.Items.Contains(x));
-            Assert.AreEqual(expect, ShopSystem.NextWanted(m.State, d, h, false), "then its role's list");
-
-            var classic = Teams.At(m.State, 1, 0);
-            Assert.AreEqual(ShopSystem.ItemIndex(d, "trailknife"), ShopSystem.NextWanted(m.State, d, classic, false), "no comp: the role's list");
+            {
+                var h = Teams.At(m.State, 0, slot);
+                int chosen = BuildPaths.ChosenIndex(m.State, d, h);
+                Assert.AreEqual(BuildPaths.DefaultFor(m.State, d, h), chosen, HeroId(m, 0, slot) + " starts on its comp's path");
+                int best = -1;
+                for (int k = 0; k < BuildPaths.Count(d, h.Def); k++)
+                {
+                    int shared = 0;
+                    foreach (int it in BuildPaths.Items(m.State, d, h.Def, k)) if (comp.items.Contains(d.shop.items[it].id)) shared++;
+                    best = System.Math.Max(best, shared);
+                }
+                int mine = 0;
+                foreach (int it in BuildPaths.Items(m.State, d, h.Def, chosen)) if (comp.items.Contains(d.shop.items[it].id)) mine++;
+                Assert.AreEqual(best, mine, HeroId(m, 0, slot) + ": no other path fits the comp better");
+                var path = BuildPaths.Items(m.State, d, h.Def, chosen);
+                Assert.AreEqual(path[0], ShopSystem.NextWanted(m.State, d, h, false), "it wants its path's first item");
+                h.Items.Add(path[0]);
+                Assert.AreEqual(path[1], ShopSystem.NextWanted(m.State, d, h, false), "then the next");
+            }
         }
 
         [Test]
