@@ -237,6 +237,7 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = true;
             runner.Paused = true;
+            HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
         }
 
@@ -275,6 +276,7 @@ namespace AgeOfVillages.View
             endShown = true;
             if (MenuOpen) { MenuOpen = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
+            HoverCard.Hide();
             if (board != null) board.CancelPick();
 
             int human = runner.HumanPlayer;
