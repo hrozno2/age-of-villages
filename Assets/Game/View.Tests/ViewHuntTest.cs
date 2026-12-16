@@ -746,6 +746,39 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator TheEndScreenAndPauseMenuDrawOverTheStatsBoardAndTownPlan()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var screen = Object.FindAnyObjectByType<EndScreen>();
+            AdvancedStats.Current.SetOpen(true);
+            yield return null;
+            screen.OpenMenu();
+            for (int i = 0; i < 3; i++) yield return null;
+            foreach (var name in new[] { "pause-resume", "pause-save", "pause-load", "pause-settings", "pause-resign", "pause-quit" })
+            {
+                var b = hud.Root.Q<Button>(name);
+                Assert.IsTrue(Within(TopAt(b), b), name + " is under " + TopAt(b)?.name);
+            }
+            screen.Resume();
+            yield return null;
+            AdvancedStats.Current.SetOpen(true);
+            if (TownPlanPanel.Current != null) TownPlanPanel.Current.SetOpen(true);
+            runner.Enqueue(new Resign { Player = runner.HumanPlayer });
+            yield return SimWait.Ticks(runner, 2);
+            for (int i = 0; i < 3; i++) yield return null;
+            foreach (var name in new[] { "end-play-again", "end-menu", "end-quit" })
+            {
+                var b = hud.Root.Q<Button>(name);
+                Assert.IsTrue(Within(TopAt(b), b), name + " is under " + TopAt(b)?.name + " (" + TopAt(b)?.parent?.name + ")");
+            }
+            AdvancedStats.Current.SetOpen(false);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
