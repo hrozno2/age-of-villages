@@ -120,6 +120,25 @@ Tests at 7dd7aae: sim 612 passed, 3 skipped; EditMode 612 passed; PlayMode 84 (w
 
 One tuning pass on the lane towers (hp 5000/7000 to 3000/4500, damage 40 to 30) fixed some and broke vs bot seed 1 (20995 to 36764), so it was reverted; the defs are unchanged. On the one-lane map vs idle orders 1 and 2, vs bot seeds 2 and 3, and the three one-lane mirrors are ignored tests with their numbers. The three-lane mirrors (orders 0, 1, 2) all finish and run live.
 
+## Playtest-2 round (2026-12-16), released as v0.1.0
+Built from the owner's second playtest save. Released as a pre-release with Mac, Windows and Linux zips (tag `v0.1.0`, branch `integration/playtest2`; `Tools/build-release.sh <version>` rebuilds them).
+- **Seat fairness:** camps and mills now break placement ties as mirror images; same-comp seat split went from 77/43 to about 60/60 of 120.
+- **Town Wall:** one asset along the outer edge of town with preset lane and road gates, one panel, one set of upgrades.
+- **HUD:** build buttons no longer overlap (checked at ten sizes); detail moved to the Advanced stats board (key I).
+- **Shop:** the toggle line says when it waits on hero gold instead of looking stuck.
+- **Economy:** point yield cap, storage limit by hall tier and Depot levels, catch-up discount (10/15/20%) for the side whose heroes are behind, five small hero helps, building levels that do more than add health.
+- **Prompts:** storage "max" mark, help timers, discount mark, hint lines for enemy calls, the Thunderbird, no calls made and an off-focus town; a tutorial step on team calls.
+
+Checks on the merged build: sim 630 passed / 3 skipped / 0 failed (rerun in this folder); EditMode 630 and PlayMode 90/90 from the last agent run; Mac player's title and tutorial screens looked at.
+
+Open after this round:
+- Windows and Linux builds have never been run on a real machine.
+- Unattended PlayMode runs sometimes draw blank or garbled text; the text-pixel check catches blank but not garbled. Never seen in the editor or the Mac player. Cause unknown.
+- Team-call buttons are four small unlabelled icons by the minimap and need the Telegraph Desk boon.
+- The storage limit and the helps' strength are untested by a human match.
+- The tutorial card covers the left end of the resource bar.
+- Replayability plan is parked in `LATER.md`.
+
 ## Known problems
 - One-lane bot matches run long or stall (table above); three bot tests are ignored with their numbers (the one-lane vs-idle slow orders, vs-bot slow seeds and mirrors). Not retuned: the bot does not play the hero or the towers on purpose yet.
 - A retreating hero at home never fights back (a fight-back variant stalled bot matches).
