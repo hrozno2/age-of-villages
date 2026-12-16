@@ -107,12 +107,15 @@ namespace AgeOfVillages.Sim
                 var c = Defence.HallCentre(s, d, player);
                 bool found = false;
                 long best = 0;
+                // Ties go to the lowest row, then column, as seen from the player's own side, so both seats mirror.
+                int side = s.Map.TownHalls[player].Y * 2 > s.Map.Height ? -1 : 1;
                 for (int y = f.Origin.Y - md.height; y <= f.Origin.Y + fd.height; y++)
                     for (int x = f.Origin.X - md.width; x <= f.Origin.X + fd.width; x++)
                     {
                         var at = new TilePos(x, y);
                         long dist = Geo.DistSq(new Vec2i(x * Geo.Tile + md.width * Geo.Tile / 2, y * Geo.Tile + md.height * Geo.Tile / 2), c);
-                        if (found && dist <= best) continue;
+                        if (found && (dist < best || (dist == best
+                            && (y * side > origin.Y * side || (y == origin.Y && x * side >= origin.X * side))))) continue;
                         if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
                         found = true; best = dist; origin = at;
                     }
