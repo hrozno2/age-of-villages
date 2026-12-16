@@ -73,15 +73,15 @@ namespace AgeOfVillages.Sim
 
         readonly int player;
         string[] order;
-        FocusDef focus;
+        [SaveDef(DefList.Focus)] FocusDef focus;
         bool focusResolved;
         int step;
 
         // Per building def, the Occupancy.Version at which a scan found no valid site; -1 when none failed. A def is
         // not rescanned until the map's buildings change.
-        int[] noSiteVersion;
-        readonly List<Candidate> candidates = new List<Candidate>();
-        bool[] slotTaken;
+        [SaveByDef(DefList.Building)] int[] noSiteVersion;
+        [NotSaved] readonly List<Candidate> candidates = new List<Candidate>();
+        [SaveDerived] bool[] slotTaken;
         // Badlands: per hero slot, the tick of the bot's last focus command for it.
         int[] focusSetTick;
 

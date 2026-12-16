@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim
         /// <summary>0..99 from the bot's seed: under fort.botOtherPercent, a town without the wall focus walls too.</summary>
         public int Roll;
 
-        struct Piece { public int Def; public TilePos At; }
+        struct Piece { [SaveDef(DefList.Building)] public int Def; public TilePos At; }
 
         List<Piece> plan;
         int planWood, planGold, spentWood, spentGold;

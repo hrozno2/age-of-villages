@@ -34,6 +34,13 @@ namespace AgeOfVillages.Sim
             Write(b, def, 0, false);
         }
 
+        /// <summary>Clears every tile holding this building id (a loaded save drops a building whose def is gone).</summary>
+        internal void ClearId(int id)
+        {
+            for (int i = 0; i < ids.Length; i++) if (ids[i] == id) ids[i] = 0;
+            Version++;
+        }
+
         // Writes value over the footprint's on-map tiles; with overwrite false, only over tiles holding b.Id.
         void Write(Building b, BuildingDef def, int value, bool overwrite)
         {

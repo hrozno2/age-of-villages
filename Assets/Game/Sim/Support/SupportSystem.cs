@@ -11,12 +11,12 @@ namespace AgeOfVillages.Sim
         /// <summary>One per player.</summary>
         public SupportSide[] Sides = new SupportSide[0];
         // Galloping copies of the hero defs, rebuilt from GallopPercent; derived, left out of the checksum.
-        internal UnitDef[] GallopDefs = new UnitDef[0];
-        internal int[] GallopDefPercent = new int[0];
-        internal UnitDef[] GallopBase = new UnitDef[0];
+        [NotSaved] internal UnitDef[] GallopDefs = new UnitDef[0];
+        [NotSaved] internal int[] GallopDefPercent = new int[0];
+        [NotSaved] internal UnitDef[] GallopBase = new UnitDef[0];
         // Per player and support id (SupportSystem.Ids): active level and depth percent, refreshed at the start of each
         // Step; derived, left out of the checksum.
-        internal int[] Level = new int[0], DepthPct = new int[0];
+        [SaveDerived] internal int[] Level = new int[0], DepthPct = new int[0];
     }
 
     public sealed class SupportHero

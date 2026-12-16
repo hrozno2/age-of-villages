@@ -6,9 +6,10 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The load screen in the match: while a save replays (Continue or Load from the main menu) a card covers the HUD
-    /// with a progress bar; if the save no longer loads it says so and offers the main menu or the fresh match behind
-    /// it, instead of dropping the player into a match they did not ask for. Adds itself to the HUD.
+    /// The load screen in the match: while a save loads (Continue or Load from the main menu) a card covers the HUD; a
+    /// save with its snapshot takes a frame, an old-format save replays behind a progress bar. If the save cannot be
+    /// continued it says so and offers the main menu or the fresh match behind it, instead of dropping the player into a
+    /// match they did not ask for. Adds itself to the HUD.
     /// </summary>
     [DefaultExecutionOrder(130)]
     public sealed class LoadingCard : MonoBehaviour
@@ -66,7 +67,7 @@ namespace AgeOfVillages.View
             title = MenuUi.Text("LOADING THE SAVED MATCH", "menu-heading menu-heading--ink", card, "loading-title");
             var bar = MenuUi.Box("loading-bar", card);
             fill = MenuUi.Box("loading-bar__fill", bar);
-            line = MenuUi.Text("Replaying the match...", "menu-body", card, "loading-line");
+            line = MenuUi.Text("Loading the saved match...", "menu-body", card, "loading-line");
             buttons = MenuUi.Box("menu-row menu-row--end hidden", card);
             buttons.Add(MenuUi.Button("loading-menu", "Main menu", MatchLaunch.ToMenu, false));
             buttons.Add(MenuUi.Button("loading-play", "Play a new match", Dismiss, true));
@@ -89,9 +90,9 @@ namespace AgeOfVillages.View
             if (runner.IsLoading)
             {
                 screen.RemoveFromClassList("hidden");
-                float p = Mathf.Clamp01(runner.LoadProgress);
+                float p = runner.IsReplaying ? Mathf.Clamp01(runner.LoadProgress) : 1f;
                 fill.style.width = Length.Percent(p * 100f);
-                line.text = "Replaying the match... " + Mathf.FloorToInt(p * 100f) + "%";
+                line.text = runner.IsReplaying ? "Replaying an old-format save... " + Mathf.FloorToInt(p * 100f) + "%" : "Loading the saved match...";
                 return;
             }
             if (failed) return;
@@ -101,7 +102,8 @@ namespace AgeOfVillages.View
                 screen.AddToClassList("hidden");
                 return;
             }
-            // The replay did not land on the saved match: say so and hold the fresh match until the player picks.
+            // The load failed (an old-format save whose replay no longer lands, or a file that can't be read): say so and
+            // hold the fresh match until the player picks.
             failed = true;
             runner.Paused = true;
             title.text = "THIS SAVE NO LONGER LOADS";

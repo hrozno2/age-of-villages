@@ -11,39 +11,39 @@ namespace AgeOfVillages.Sim
         /// <summary>Per hero in MatchState.Heroes.</summary>
         public PlanHeroState[] Heroes = new PlanHeroState[0];
         // Def indexes resolved once per match from the defs (derived, left out of the checksum).
-        internal int[][] LikeDefs = new int[0][], SetDefs = new int[0][], PairA = new int[0][], PairB = new int[0][];
-        internal int[] Owned = new int[0];
+        [NotSaved] internal int[][] LikeDefs = new int[0][], SetDefs = new int[0][], PairA = new int[0][], PairB = new int[0][];
+        [SaveDerived] internal int[] Owned = new int[0];
         // Formation places this tick (derived, see Formations).
-        internal readonly Dictionary<int, Vec2i> Places = new Dictionary<int, Vec2i>();
-        internal int[] Leader = new int[0];
-        internal readonly List<int> Members = new List<int>();
+        [SaveDerived] internal readonly Dictionary<int, Vec2i> Places = new Dictionary<int, Vec2i>();
+        [SaveDerived] internal int[] Leader = new int[0];
+        [SaveDerived] internal readonly List<int> Members = new List<int>();
         // Balance3: per side and lane, the walking speed of the slowest creep the leader leads (0: none), and
         // whether the leader walks forward this tick (its creeps then hold their places).
-        internal int[] Pace = new int[0];
-        internal bool[] Advancing = new bool[0];
+        [SaveDerived] internal int[] Pace = new int[0];
+        [SaveDerived] internal bool[] Advancing = new bool[0];
     }
 
     public sealed class PlanSide
     {
-        public bool[] Sets = new bool[0];
-        public bool[] Pairs = new bool[0];
+        [SaveDerived] public bool[] Sets = new bool[0];
+        [SaveDerived] public bool[] Pairs = new bool[0];
         // The team's bonus percents by kind, rebuilt every step (derived).
-        internal readonly int[] Team = new int[TownPlan.KindCount];
+        [SaveDerived] internal readonly int[] Team = new int[TownPlan.KindCount];
     }
 
     public sealed class PlanHeroState
     {
         /// <summary>Index into plan.heroes of this hero's entry, or -1 when it has none.</summary>
-        public int Entry = -1;
+        [SaveDerived] public int Entry = -1;
         /// <summary>Per like of the entry: whether the town owns it now.</summary>
-        public bool[] Likes = new bool[0];
+        [SaveDerived] public bool[] Likes = new bool[0];
         /// <summary>Ticks the sidequest's parts have all held (for a quest with holdTicks).</summary>
         public int Held;
         public bool Done;
         /// <summary>The tick the sidequest was done, or -1.</summary>
         public int DoneTick = -1;
         // The hero's bonus percents by kind (likes, sidequest, the team's sets and pairs), rebuilt every step (derived).
-        internal readonly int[] Percent = new int[TownPlan.KindCount];
+        [SaveDerived] internal readonly int[] Percent = new int[TownPlan.KindCount];
     }
 
     /// <summary>

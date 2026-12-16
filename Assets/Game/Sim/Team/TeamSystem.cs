@@ -9,9 +9,9 @@ namespace AgeOfVillages.Sim
         /// <summary>One entry per hero, parallel to <see cref="MatchState.Heroes"/>; never null.</summary>
         public TeamHero[] Heroes = new TeamHero[0];
         /// <summary>Scratch for <see cref="Abilities"/>, empty between ticks and left out of the checksum.</summary>
-        internal Abilities.Scratch Abilities;
+        [SaveDerived] internal Abilities.Scratch Abilities;
         /// <summary>Lane needs, measured each tick before the scorer; derived, left out of the checksum.</summary>
-        internal LanePressure.Table Pressure;
+        [SaveDerived] internal LanePressure.Table Pressure;
         /// <summary>Team comps and town focuses (see <see cref="TeamComps"/>); never null.</summary>
         public CompState Comp = new CompState();
     }

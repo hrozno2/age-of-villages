@@ -72,5 +72,46 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("\"e\":\"load\"", logText);
             LogAssert.NoUnexpectedReceived();
         }
+
+        // A save keeps the match itself, so loading takes a frame or two instead of a replay; an old-format save that
+        // no longer replays says it is an old-format save.
+        [UnityTest]
+        public IEnumerator ASnapshotLoadsAtOnceAndAnOldFormatSaveSaysWhatItIs()
+        {
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(600);
+            runner.Paused = true;
+            Assert.IsTrue(runner.Save(SaveSlots.Quick, false));
+            int tick = runner.Match.State.Tick;
+            ulong sum = runner.Match.Checksum();
+            runner.Restart();
+            yield return null;
+
+            runner.Load(SaveSlots.Quick);
+            Assert.IsTrue(runner.IsLoading);
+            Assert.IsFalse(runner.IsReplaying, "a save with its snapshot is not replayed");
+            int frames = 0;
+            while (runner.IsLoading && frames < 10) { frames++; yield return null; }
+            Assert.IsFalse(runner.IsLoading, "loaded within a few frames");
+            Assert.AreEqual(tick, runner.Match.State.Tick);
+            Assert.AreEqual(sum, runner.Match.Checksum());
+
+            // The same match as an old-format save from a build whose rules have since changed.
+            var old = SaveFile.From(runner.Session);
+            old.Snapshot = null;
+            old.Version = 1;
+            old.Checksum ^= 1;
+            SaveSlots.Write(SaveSlots.Quick, old);
+            StringAssert.Contains("old format", SaveSlots.Describe(SaveSlots.Quick, out _));
+            runner.Load(SaveSlots.Quick);
+            Assert.IsTrue(runner.IsReplaying);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual(tick, runner.Match.State.Tick, "the shown match stays");
+            StringAssert.Contains("old-format", Object.FindAnyObjectByType<EndScreen>().NoticeText);
+            LogAssert.NoUnexpectedReceived();
+        }
     }
 }
