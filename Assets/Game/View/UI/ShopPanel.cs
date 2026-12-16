@@ -35,6 +35,16 @@ namespace AgeOfVillages.View
             public int Item = -2;
         }
 
+        // Loop-shop round: one selectable row per build path of the hero.
+        sealed class PathRow
+        {
+            public Button Box;
+            public Label Name;
+            public VisualElement Steps;
+            public readonly List<PathStep> List = new List<PathStep>();
+            public int Index = -1;
+        }
+
         sealed class HeroRow
         {
             public Label Name, Detail, Gold, Next;
@@ -42,13 +52,15 @@ namespace AgeOfVillages.View
             public HeroPortrait Portrait;
             public VisualElement Path;
             public readonly List<PathStep> Steps = new List<PathStep>();
-            public int NextItem = -1, Hero = -1;
+            public readonly List<PathRow> Paths = new List<PathRow>();
+            public int NextItem = -1, Hero = -1, ShownDef = -1;
         }
 
         MatchRunner runner;
         PlacementController placement;
         VisualElement panel, queueRows, heroRows, heroView, itemView;
         Label status, shelf, queueEmpty, autoNext;
+        ShelfStrip shelfStrip; // loop-shop round: what waits for whom, and the supply wagon
         Button auto, byHeroTab, byItemTab;
         bool byItem;
         int hoverItem = -1;
@@ -123,6 +135,7 @@ namespace AgeOfVillages.View
             shelf.AddToClassList("info-card__detail");
             shelf.AddToClassList("shop-shelf");
             sh.Add(shelf);
+            shelfStrip = new ShelfStrip(panel, runner, () => Blocked);
 
             var tabs = HudArt.Box("shop-tabs", panel);
             byHeroTab = SmallButton("shop-view-hero", "By hero", () => SetView(false));
@@ -296,7 +309,7 @@ namespace AgeOfVillages.View
             buttons.Add(row.Up); buttons.Add(row.Down);
             line.Add(buttons);
             body.Add(line);
-            row.Path = HudArt.Box("shop-path", body, "shop-path-" + position);
+            row.Path = HudArt.Box("shop-paths", body, "shop-path-" + position);
             var nextLine = HudArt.Box("shop-hero__next-line", body);
             row.Next = HudArt.Text("", "shop-hero__next", nextLine, "shop-next-" + position);
             row.Craft = SmallButton("shop-hero-craft-" + position, "Craft", () => CraftFor(row));
@@ -403,7 +416,7 @@ namespace AgeOfVillages.View
             status.text = b.Workers > 0
                 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
                 : "No crafters: press + above to put workers on the shop";
-            auto.Q<Label>().text = "Craft what the team wants: " + (sp.Auto ? "ON" : "OFF");
+            auto.Q<Label>().text = (ShopSystemPaths(d) ? "Craft along the build paths: " : "Craft what the team wants: ") + (sp.Auto ? "ON" : "OFF");
             auto.EnableInClassList("current", sp.Auto);
 
             bool blocked = Blocked;
@@ -475,6 +488,7 @@ namespace AgeOfVillages.View
             var sb = new StringBuilder();
             for (int i = 0; i < sp.Shelf.Count; i++) sb.Append(i > 0 ? ", " : "").Append(d.shop.items[sp.Shelf[i]].name);
             shelf.text = (sp.Shelf.Count == 0 ? "Empty" : sb.ToString()) + "  (" + sp.Shelf.Count + " of " + d.shop.shelfSlots + " slots)";
+            if (shelfStrip != null) shelfStrip.Fill(s, d, player, sp);
 
             for (int k = 0; k < heroes.Count && k < sp.Serving.Length; k++)
             {
@@ -485,8 +499,8 @@ namespace AgeOfVillages.View
                 row.Portrait.Show(d, h, HeroSystem.HeroUnit(s, h) != null);
                 int next = ShopSystem.NextWanted(s, d, h, false);
                 row.NextItem = next;
-                var path = BuildPath(s, d, h);
-                ShowPath(row, s, d, h, path, next);
+                if (BuildPaths.Count(d, h.Def) > 0) ShowPaths(row, s, d, sp, h, next);
+                else ShowPath(row, s, d, h, BuildPath(s, d, h), next);
                 string gold = h.Purse / 1000 + " gold";
                 if (next >= 0)
                 {
@@ -497,12 +511,24 @@ namespace AgeOfVillages.View
                     var need = new HeroNeed { Kind = NeedKind.Item, Subject = next };
                     string why = sp.Shelf.Contains(next) ? "" : HeroNeeds.Blocked(s, d, player, need);
                     bool queued = sp.Queue.Contains(HeroNeeds.CraftStep(s, d, player, next));
+                    string pathLine = BuildPaths.Count(d, h.Def) > 0 ? PathLine(s, d, player, sp, h, next) : null;
+                    if (pathLine != null)
+                    {
+                        row.Next.text = pathLine;
+                        bool stuck = PathBlocked(s, d, player, sp, h, next);
+                        row.Next.EnableInClassList("shop-hero__next--blocked", stuck);
+                        row.Craft.EnableInClassList("hidden", true);
+                    }
+                    else
                     row.Next.text = sp.Shelf.Contains(next)
                         ? it.name + " on the shelf" + (afford ? ", buying" : ", saving up (" + it.price + ")")
                         : queued ? it.name + ": crafting" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + it.price + " gold";
                     bool craftable = !sp.Shelf.Contains(next) && !queued && why.Length == 0;
-                    row.Craft.EnableInClassList("hidden", !craftable);
-                    row.Next.EnableInClassList("shop-hero__next--blocked", why.Length > 0);
+                    if (pathLine == null)
+                    {
+                        row.Craft.EnableInClassList("hidden", !craftable);
+                        row.Next.EnableInClassList("shop-hero__next--blocked", why.Length > 0);
+                    }
                 }
                 else
                 {
@@ -518,6 +544,169 @@ namespace AgeOfVillages.View
                 if (row.Up.enabledSelf != upOn) row.Up.SetEnabled(upOn);
                 if (row.Down.enabledSelf != downOn) row.Down.SetEnabled(downOn);
             }
+        }
+
+        // ---------------- Loop-shop round: build paths ----------------
+
+        static bool ShopSystemPaths(GameDefs d) { return BuildPaths.Active(d); }
+
+        void SelectPath(int position, int path)
+        {
+            if (Blocked) return;
+            var sp = ShopSystem.Of(runner.Match.State, runner.HumanPlayer);
+            if (sp == null || position < 0 || position >= sp.Serving.Length) return;
+            runner.Enqueue(new SetBuildPath { Player = runner.HumanPlayer, Hero = sp.Serving[position], Path = path });
+            shownTick = int.MinValue;
+        }
+
+        /// <summary>Picks a build path for the hero in the given serving position, as a click on its row would (tests).</summary>
+        public void PickPath(int position, int path) { SelectPath(position, path); }
+
+        // The hero's paths, one row each: name and kind, then the item icons; the chosen one lit.
+        void ShowPaths(HeroRow row, MatchState s, GameDefs d, ShopPlayer sp, HeroState h, int next)
+        {
+            int n = BuildPaths.Count(d, h.Def);
+            int position = heroes.IndexOf(row);
+            if (row.ShownDef != h.Def)
+            {
+                row.ShownDef = h.Def;
+                row.Path.Clear();
+                row.Paths.Clear();
+                row.Steps.Clear();
+                for (int k = 0; k < n; k++)
+                {
+                    int pick = k;
+                    var pr = new PathRow { Index = k };
+                    pr.Box = new Button(() => SelectPath(position, pick)) { name = "shop-path-" + position + "-" + k, focusable = false };
+                    pr.Box.ClearClassList();
+                    pr.Box.AddToClassList("shop-path-row");
+                    var def = BuildPaths.Get(d, h.Def, k);
+                    var label = HudArt.Box("shop-path-row__label", pr.Box);
+                    pr.Name = HudArt.Text(def.name, "shop-path-row__name", label);
+                    HudArt.Text(def.kind ?? "", "shop-path-row__kind", label);
+                    pr.Steps = HudArt.Box("shop-path", pr.Box);
+                    var items = BuildPaths.Items(s, d, h.Def, k);
+                    for (int i = 0; i < items.Length; i++)
+                    {
+                        var st = new PathStep();
+                        st.Box = HudArt.Box("shop-step", pr.Steps);
+                        st.Link = HudArt.Box("shop-step__link", st.Box);
+                        st.Icon = HudArt.Box("shop-step__icon", st.Box);
+                        st.Box.pickingMode = PickingMode.Position;
+                        st.Item = items[i];
+                        st.Icon.Add(HudArt.Icon(HudArt.Item(d.shop.items[items[i]]), "shop-step__image"));
+                        st.Link.EnableInClassList("hidden", i == 0);
+                        st.Link.EnableInClassList("joins", i > 0 && HeroNeeds.PartOf(d, items[i - 1], items[i], 3));
+                        var step = st;
+                        HoverCard.Attach(st.Box, () =>
+                        {
+                            var m = runner.Match;
+                            return m != null && step.Item >= 0 ? GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, step.Item) : null;
+                        });
+                        st.Box.RegisterCallback<PointerEnterEvent>(_ => { hoverItem = step.Item; Light(); });
+                        st.Box.RegisterCallback<PointerLeaveEvent>(_ => { if (hoverItem == step.Item) { hoverItem = -1; Light(); } });
+                        pr.List.Add(st);
+                        row.Steps.Add(st);
+                    }
+                    row.Path.Add(pr.Box);
+                    row.Paths.Add(pr);
+                }
+            }
+            int chosen = BuildPaths.ChosenIndex(s, d, h);
+            bool blocked = Blocked;
+            foreach (var pr in row.Paths)
+            {
+                bool on = pr.Index == chosen;
+                pr.Box.EnableInClassList("chosen", on);
+                if (pr.Box.enabledSelf == blocked) pr.Box.SetEnabled(!blocked);
+                // The first item not owned on this path is its "next".
+                int first = -1;
+                foreach (var st in pr.List) if (first < 0 && !h.Items.Contains(st.Item)) first = st.Item;
+                foreach (var st in pr.List)
+                {
+                    bool owned = h.Items.Contains(st.Item);
+                    bool queued = !owned && on && QueuedFor(sp, h.Slot, st.Item);
+                    bool waiting = !owned && on && !queued && ShopSystem.PendingItem(sp, h.Slot, st.Item);
+                    st.Box.EnableInClassList("owned", owned);
+                    st.Box.EnableInClassList("shelf", waiting);
+                    st.Box.EnableInClassList("crafting", queued);
+                    st.Box.EnableInClassList("next", !owned && !waiting && !queued && st.Item == first);
+                    st.Box.EnableInClassList("later", !owned && !waiting && !queued && st.Item != first);
+                }
+            }
+        }
+
+        static bool QueuedFor(ShopPlayer sp, int slot, int item)
+        {
+            for (int i = 0; i < sp.Queue.Count && i < sp.QueueFor.Count; i++) if (sp.QueueFor[i] == slot && sp.Queue[i] == item) return true;
+            return false;
+        }
+
+        static bool OnShelfFor(ShopPlayer sp, int slot, int item)
+        {
+            for (int i = 0; i < sp.Shelf.Count && i < sp.ShelfFor.Count; i++) if (sp.ShelfFor[i] == slot && sp.Shelf[i] == item) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The words under a hero's paths: where its next item stands and, when the shop cannot make it, why (the first
+        /// blocker: workshop, hall tier, crafters, wood or gold, the hero's own gold, the queue).
+        /// </summary>
+        public static string PathLine(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, int next)
+        {
+            var it = d.shop.items[next];
+            if (OnShelfFor(sp, h.Slot, next))
+                return (long)h.Purse >= it.price * 1000L ? it.name + " on the shelf: home or wagon hands it over"
+                    : it.name + " on the shelf, needs its gold (" + h.Purse / 1000 + " of " + it.price + ")";
+            if (sp.Wagon.Cart != null && ShopSystem.PendingItem(sp, h.Slot, next)) return it.name + " is on the supply wagon";
+            if (QueuedFor(sp, h.Slot, next)) return "Crafting " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
+            string why = PathWhy(s, d, player, sp, h, next);
+            return why.Length > 0 ? "Next " + it.name + ": " + why : "Next " + it.name + ": starts soon";
+        }
+
+        static bool PathBlocked(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, int next)
+        {
+            if (ShopSystem.PendingItem(sp, h.Slot, next)) return (long)h.Purse < d.shop.items[next].price * 1000L && OnShelfFor(sp, h.Slot, next);
+            return PathWhy(s, d, player, sp, h, next).Length > 0;
+        }
+
+        static string PathWhy(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, int next)
+        {
+            var it = d.shop.items[next];
+            int blocker = ShopSystem.Blocker(s, d, player, next);
+            if (blocker >= 0)
+            {
+                var b = d.shop.items[blocker];
+                var lockedBy = ShopSystem.Locked(s, d, player, blocker);
+                string what = lockedBy == ShopResult.NeedsTier ? "a " + BuyPanel.TierName(d, b.tier) + " hall"
+                    : "a finished " + BuildingName(d, ShopSystem.FamilyBuilding(d, b.family));
+                return blocker == next ? "needs " + what : "its " + b.name + " needs " + what;
+            }
+            var shop = ShopSystem.BuildingOf(s, player);
+            if (shop == null) return "your shop is gone";
+            if (shop.Workers <= 0) return "no crafters at the shop";
+            if (!sp.Auto) return "auto-craft is off";
+            long need = (long)it.price * 10 * (d.shopLoop != null ? d.shopLoop.craftAheadPercent : 100);
+            if (h.Purse < need) return "saving hero gold (" + h.Purse / 1000 + " of " + it.price + ")";
+            int step = HeroNeeds.CraftStep(s, d, player, next);
+            if (step < 0) return "";
+            var r = ShopSystem.CheckCraft(s, d, player, step);
+            if (r == ShopResult.CannotAfford)
+            {
+                var p = s.Players[player];
+                var st = d.shop.items[step];
+                int w = st.costWood + d.shop.autoReserveWood - p.Wood / 1000, g = st.costGold + d.shop.autoReserveGold - p.Gold / 1000;
+                return "town needs " + (w > 0 && g > 0 ? w + " wood, " + g + " gold" : w > 0 ? w + " more wood" : g + " more gold");
+            }
+            if (r == ShopResult.QueueFull) return "the craft queue is full";
+            if (r == ShopResult.NeedsParts || step != next) return "making its parts first";
+            return "";
+        }
+
+        static string BuildingName(GameDefs d, string id)
+        {
+            int def = DefIndex.Building(d, id);
+            return def >= 0 ? d.buildings[def].name : "workshop";
         }
 
         const int PathMax = 7;

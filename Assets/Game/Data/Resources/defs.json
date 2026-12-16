@@ -2396,6 +2396,37 @@
       { "role": "healer", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] }
     ]
   },
+  "shopLoop": {
+    "craftAheadPercent": 50, "tripMinItems": 2, "tripWaitTicks": 900,
+    "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 500, "speed": 300, "reach": 1500, "maxTicks": 1500 },
+    "botWagonMinItems": 3, "botWagonWaitTicks": 450, "botWagonReserveGold": 60, "botSurvivalDeaths": 4,
+    "paths": [
+      { "hero": "marshal", "id": "deadeye", "name": "Deadeye", "kind": "Damage", "items": ["trailknife", "spyglass", "dustercoat", "pearlgrips", "scope", "hangmanrifle"] },
+      { "hero": "marshal", "id": "lawmansiron", "name": "Lawman's Iron", "kind": "Survival", "items": ["dustercoat", "trailknife", "buffalocoat", "pearlgrips", "ironclad", "hangmanrifle"] },
+      { "hero": "marshal", "id": "quickdraw", "name": "Quick Draw", "kind": "Utility", "items": ["spyglass", "horseshoe", "scope", "telegraphkey", "lightningcoil", "hangmanrifle"] },
+      { "hero": "preacher", "id": "steadfast", "name": "Steadfast", "kind": "Survival", "items": ["horseshoe", "dustercoat", "spurs", "buffalocoat", "telegraphkey", "ironclad"] },
+      { "hero": "preacher", "id": "sermon", "name": "Long Sermon", "kind": "Utility", "items": ["horseshoe", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil", "ironclad"] },
+      { "hero": "preacher", "id": "circuitrider", "name": "Circuit Rider", "kind": "Mobility", "items": ["spurs", "dustercoat", "saddle", "horseshoe", "ponyexpress", "ironclad"] },
+      { "hero": "tinkerer", "id": "livewire", "name": "Live Wire", "kind": "Utility", "items": ["spyglass", "horseshoe", "trailknife", "telegraphkey", "pearlgrips", "lightningcoil"] },
+      { "hero": "tinkerer", "id": "insulated", "name": "Insulated", "kind": "Survival", "items": ["dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil", "ironclad"] },
+      { "hero": "tinkerer", "id": "longrange", "name": "Long Range", "kind": "Damage", "items": ["spyglass", "trailknife", "scope", "pearlgrips", "hangmanrifle", "lightningcoil"] },
+      { "hero": "prospector", "id": "rockfall", "name": "Rockfall", "kind": "Siege", "items": ["dustercoat", "blastingcaps", "horseshoe", "buffalocoat", "dynamite", "nitrocrate"] },
+      { "hero": "prospector", "id": "bedrock", "name": "Bedrock", "kind": "Survival", "items": ["dustercoat", "horseshoe", "buffalocoat", "spurs", "ironclad", "nitrocrate"] },
+      { "hero": "prospector", "id": "muletrain", "name": "Mule Train", "kind": "Mobility", "items": ["spurs", "dustercoat", "saddle", "buffalocoat", "ponyexpress", "ironclad"] },
+      { "hero": "outlaw", "id": "getaway", "name": "Getaway", "kind": "Mobility", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] },
+      { "hero": "outlaw", "id": "bushwhacker", "name": "Bushwhacker", "kind": "Damage", "items": ["trailknife", "spurs", "spyglass", "pearlgrips", "hangmanrifle", "ponyexpress"] },
+      { "hero": "outlaw", "id": "ambusher", "name": "Ambusher", "kind": "Utility", "items": ["trailknife", "blastingcaps", "spurs", "telegraphkey", "lightningcoil", "ponyexpress"] },
+      { "hero": "wrangler", "id": "stampede", "name": "Stampede", "kind": "Mobility", "items": ["spurs", "dustercoat", "trailknife", "saddle", "buffalocoat", "ponyexpress"] },
+      { "hero": "wrangler", "id": "rawhide", "name": "Rawhide", "kind": "Survival", "items": ["dustercoat", "horseshoe", "buffalocoat", "spurs", "ironclad", "ponyexpress"] },
+      { "hero": "wrangler", "id": "lassohand", "name": "Lasso Hand", "kind": "Damage", "items": ["trailknife", "spurs", "pearlgrips", "saddle", "hangmanrifle", "ponyexpress"] },
+      { "hero": "sapper", "id": "demolition", "name": "Demolition", "kind": "Siege", "items": ["blastingcaps", "dustercoat", "dynamite", "buffalocoat", "horseshoe", "nitrocrate"] },
+      { "hero": "sapper", "id": "shortfuse", "name": "Short Fuse", "kind": "Utility", "items": ["blastingcaps", "spyglass", "telegraphkey", "dynamite", "lightningcoil", "nitrocrate"] },
+      { "hero": "sapper", "id": "powdermonkey", "name": "Powder Monkey", "kind": "Damage", "items": ["trailknife", "blastingcaps", "dynamite", "pearlgrips", "nitrocrate", "hangmanrifle"] },
+      { "hero": "sawbones", "id": "housecalls", "name": "House Calls", "kind": "Utility", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] },
+      { "hero": "sawbones", "id": "fieldkit", "name": "Field Kit", "kind": "Survival", "items": ["horseshoe", "dustercoat", "buffalocoat", "spyglass", "ironclad", "lightningcoil"] },
+      { "hero": "sawbones", "id": "riderdoc", "name": "Rider Doc", "kind": "Mobility", "items": ["spurs", "horseshoe", "saddle", "dustercoat", "ponyexpress", "ironclad"] }
+    ]
+  },
   "train": {
     "enabled": true,
     "firstRunTicks": 2400,

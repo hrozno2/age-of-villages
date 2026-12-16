@@ -94,7 +94,7 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 13; state++) // loop-town: 13, with the Town plan open
+                for (int state = 0; state < 14; state++) // 13 the Town plan open, 14 the build paths and the shelf
                 {
                     placement.Select(0);
                     board.SetOpen(false);
@@ -150,6 +150,13 @@ namespace AgeOfVillages.View.Tests
                             if (rts != null) rts.LookAt(new Vector3(mh.Origin.X + 1.5f, 0f, mh.Origin.Y + 1.5f), 14f);
                             break;
                         case 12: name = "13-town-plan"; break; // loop-town: opened below, a line's card shown
+                        case 13:
+                            // Loop-shop round: the build paths and the shelf with items waiting for heroes in the field.
+                            name = "14-shop-paths-shelf";
+                            ShelfForTheLayout(runner.Match);
+                            placement.Select(ShopSystem.BuildingOf(s, 0).Id);
+                            InfoCardControlsTest.Submit(root.Q<Button>("shop-view-hero")); // state 10 left it by item
+                            break;
                         default:
                             name = "7-tower-falls";
                             ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
@@ -186,6 +193,13 @@ namespace AgeOfVillages.View.Tests
                         var first = TownPlanLines.Lines(s, runner.Match.Defs, 0)[0];
                         HoverCard.Show(line, () => first.Card);
                     }
+                    if (state == 13)
+                    {
+                        var send = root.Q<Button>("shop-send-wagon");
+                        Assert.IsNotNull(send, "the shelf strip has its wagon button");
+                        Check(root.Q("shop-path-0-1") != null, "the shop shows each hero's paths at " + size.x);
+                        HoverCard.Show(send, () => ShelfStrip.WagonCard(runner.Match, 0));
+                    }
                     for (int f = 0; f < 3; f++) yield return null;
                     CheckLayout(root, name + " at " + size.x);
                     if (state == 12) // loop-town
@@ -196,7 +210,7 @@ namespace AgeOfVillages.View.Tests
                             name + ": the hover card " + r + " is on the screen at " + size.x);
                     }
                     if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
-                    if (state == 8 || state == 10 || state == 11)
+                    if (state == 8 || state == 10 || state == 11 || state == 13)
                     {
                         var card = HoverCard.Card;
                         var r = card.worldBound;
@@ -222,6 +236,22 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Loop-shop round: three crafted items on player 0's shelf, made for its first heroes (direct test write).
+        static void ShelfForTheLayout(Match m)
+        {
+            var s = m.State; var d = m.Defs;
+            var sp = ShopSystem.Of(s, 0);
+            if (sp.Shelf.Count > 0) return;
+            for (int slot = 0; slot < 3 && slot < s.TeamSize; slot++)
+            {
+                var path = BuildPaths.ChosenItems(s, d, Teams.At(s, 0, slot));
+                int item = -1;
+                foreach (int it in path) if (!Teams.At(s, 0, slot).Items.Contains(it)) { item = it; break; }
+                if (item < 0) continue;
+                sp.Shelf.Add(item); sp.ShelfIdle.Add(0); sp.ShelfFor.Add(slot); sp.ShelfAt.Add(s.Tick);
+            }
         }
 
         // The living hero nearest an enemy hero (else the middle of the map).

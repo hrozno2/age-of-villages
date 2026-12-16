@@ -12,6 +12,9 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.waveIntervalTicks = 1000000;
             var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5);
+            // Loop-shop round: the shop now crafts along the build paths from the start; these tests run it by hand.
+            m.Enqueue(new SetShopAuto { Player = 0, On = false });
+            m.Enqueue(new SetShopAuto { Player = 1, On = false });
             m.Tick();
             return m;
         }
