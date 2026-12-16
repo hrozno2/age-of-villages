@@ -373,6 +373,7 @@ namespace AgeOfVillages.Sim.Tests
             var mine = TestWorld.CompleteBuilding(m, 0, "mine", 5, 42); // a holding outside the wall
             var f = RaiseWall(m);
             Assert.IsTrue(Walls.Enclosed(s, defs, 0));
+            s.Players[0].Gold = 0; // under the storage limit, so the mine's haulers keep hauling
             int loads = s.Gather.Loads[0];
             var lanes = new bool[s.Map.Lanes.Length];
             // A creep of the town at the start of each lane, inside the wall.
