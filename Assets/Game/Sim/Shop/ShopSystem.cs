@@ -642,13 +642,31 @@ namespace AgeOfVillages.Sim
         {
             var r = d.shop;
             if (sp.Queue.Count >= Math.Min(r.queueSlots, r.autoQueueLimit)) return;
-            var supply = s.Shop.Count;
+            int n = sp.Serving.Length;
+            if (s.Shop.Tried == null || s.Shop.Tried.Length < n) s.Shop.Tried = new int[n];
+            Plan(s, d, player, sp, s.Shop.Count, s.Shop.Tried, true, out _, out _);
+        }
+
+        /// <summary>
+        /// Shop-stuck fix: what "craft along the paths" queues next (the same rule as the step, nothing changed): the
+        /// item, the team slot of the hero it is for and whether the town is saving its wood and gold for it; -1 when
+        /// no hero's purse holds enough toward its next item (or the toggle is off). Ignores the queue's length.
+        /// </summary>
+        public static int AutoNext(MatchState s, GameDefs d, int player, out int hero, out bool saving)
+        {
+            hero = -1; saving = false;
+            var sp = Of(s, player);
+            if (sp == null || !sp.Auto) return -1;
+            return Plan(s, d, player, sp, new int[ItemCount(d)], new int[sp.Serving.Length], false, out hero, out saving);
+        }
+
+        static int Plan(MatchState s, GameDefs d, int player, ShopPlayer sp, int[] supply, int[] done, bool commit, out int hero, out bool saving)
+        {
+            hero = -1; saving = false;
             Array.Clear(supply, 0, supply.Length);
             for (int i = 0; i < sp.Shelf.Count; i++) if (sp.ShelfFor[i] < 0) supply[sp.Shelf[i]]++;
             for (int i = 0; i < sp.Queue.Count; i++) if (sp.QueueFor[i] < 0) supply[sp.Queue[i]]++;
             int n = sp.Serving.Length;
-            if (s.Shop.Tried == null || s.Shop.Tried.Length < n) s.Shop.Tried = new int[n];
-            var done = s.Shop.Tried;
             Array.Clear(done, 0, done.Length);
             for (int pass = 0; pass < n; pass++)
             {
@@ -661,27 +679,34 @@ namespace AgeOfVillages.Sim
                     int count = hk.Items.Count + Pending(sp, hk.Slot);
                     if (count < pickCount) { pick = k; pickCount = count; }
                 }
-                if (pick < 0) return;
+                if (pick < 0) return -1;
                 done[pick] = 1;
                 var h = Teams.At(s, player, sp.Serving[pick]);
                 int next = CraftTarget(s, d, sp, h);
                 if (next < 0) continue;
-                var res = TryAuto(s, d, player, sp, next, supply, 0, h.Slot);
-                if (res == AutoResult.Queued || (res == AutoResult.Saving && BuildPaths.Active(d))) return;
+                var res = TryAuto(s, d, player, sp, next, supply, 0, h.Slot, commit, out int item);
+                if (res == AutoResult.Queued || (res == AutoResult.Saving && BuildPaths.Active(d)))
+                {
+                    hero = h.Slot;
+                    saving = res == AutoResult.Saving;
+                    return item;
+                }
             }
+            return -1;
         }
 
         enum AutoResult { Queued, Saving, Skip }
 
-        static AutoResult TryAuto(MatchState s, GameDefs d, int player, ShopPlayer sp, int item, int[] supply, int depth, int forSlot)
+        static AutoResult TryAuto(MatchState s, GameDefs d, int player, ShopPlayer sp, int item, int[] supply, int depth, int forSlot, bool commit, out int made)
         {
+            made = item;
             var result = CheckCraft(s, d, player, item);
             var it = d.shop.items[item];
             if (result == ShopResult.Ok)
             {
                 var p = s.Players[player];
                 if (p.Wood < (it.costWood + d.shop.autoReserveWood) * 1000L || p.Gold < (it.costGold + d.shop.autoReserveGold) * 1000L) return AutoResult.Saving;
-                Queue(s, d, player, item, true, depth == 0 ? forSlot : -1);
+                if (commit) Queue(s, d, player, item, true, depth == 0 ? forSlot : -1);
                 return AutoResult.Queued;
             }
             if (result == ShopResult.CannotAfford) return AutoResult.Saving;
@@ -691,10 +716,17 @@ namespace AgeOfVillages.Sim
                 int part = ItemIndex(d, it.parts[i]);
                 if (part < 0) return AutoResult.Skip;
                 if (supply[part] > 0) { supply[part]--; continue; }
-                return TryAuto(s, d, player, sp, part, supply, depth + 1, forSlot);
+                return TryAuto(s, d, player, sp, part, supply, depth + 1, forSlot, commit, out made);
             }
             return AutoResult.Skip;
         }
+
+        /// <summary>Milli-gold of the hero's purse not yet promised to its waiting items (shelf, queue, wagon).</summary>
+        public static long SpareGold(GameDefs d, ShopPlayer sp, HeroState h) { return h.Purse - Committed(d, sp, h.Slot); }
+
+        /// <summary>Milli-gold the hero's spare purse must hold before the toggle starts this item for it
+        /// (shopLoop.craftAheadPercent of the price).</summary>
+        public static long CraftAheadGold(GameDefs d, int item) { return (long)d.shop.items[item].price * 10 * d.shopLoop.craftAheadPercent; }
 
         /// <summary>
         /// What the shop crafts next for the hero: on its chosen path, the first item it neither owns nor has coming
@@ -717,8 +749,7 @@ namespace AgeOfVillages.Sim
                 int item = path[i];
                 if (h.Items.Contains(item) || PendingItem(sp, h.Slot, item)) continue;
                 if (Blocker(s, d, h.Owner, item) >= 0) continue;
-                long need = (long)d.shop.items[item].price * 10 * d.shopLoop.craftAheadPercent;
-                return h.Purse - Committed(d, sp, h.Slot) >= need ? item : -1;
+                return SpareGold(d, sp, h) >= CraftAheadGold(d, item) ? item : -1;
             }
             return -1;
         }

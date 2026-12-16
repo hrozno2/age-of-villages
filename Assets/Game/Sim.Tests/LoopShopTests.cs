@@ -232,5 +232,47 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(a, b);
             Assert.AreNotEqual(a, c, "a path pick is in the state");
         }
+
+        [Test]
+        public void TheToggleWaitsOnHeroGoldNotTownGoldAndAutoNextNamesWhatItQueues()
+        {
+            // Shop-stuck (owner's match, seed 77003): a rich town, a staffed shop and poor heroes left the queue empty
+            // for minutes while the panel promised a craft. AutoNext is the step's own rule, so the panel can say why.
+            var m = Quiet();
+            var s = m.State; var d = m.Defs;
+            var sp = ShopSystem.Of(s, 0);
+            TestWorld.Give(m, 0, 20000, 20000, 20000);
+            int x = 1;
+            foreach (var id in new[] { "smithy", "range", "stable", "teslaworkshop" }) { TestWorld.CompleteBuilding(m, 0, id, x, 1); x += 5; }
+            m.Enqueue(new SetWorkers { Player = 0, BuildingId = sp.BuildingId, Count = 3 });
+            for (int slot = 0; slot < s.TeamSize; slot++) Teams.At(s, 0, slot).Purse = 0; // direct test write: empty purses
+            m.Tick();
+            Assert.AreEqual(-1, ShopSystem.AutoNext(s, d, 0, out int none, out _), "no hero holds half a price");
+            Assert.AreEqual(-1, none);
+            for (int t = 0; t < 50; t++)
+            {
+                for (int slot = 0; slot < s.TeamSize; slot++) Teams.At(s, 0, slot).Purse = 0;
+                m.Tick();
+            }
+            Assert.AreEqual(0, sp.Queue.Count, "town gold alone crafts nothing");
+
+            // One hero gets half the price of its next path item: AutoNext names it, and the next step queues it for it.
+            var h = Teams.At(s, 0, 3);
+            int next = ShopSystem.CraftTarget(s, d, sp, h);
+            Assert.AreEqual(-1, next);
+            int want = ShopSystem.NextWanted(s, d, h, false);
+            h.Purse = (int)ShopSystem.CraftAheadGold(d, want);
+            Assert.AreEqual(h.Purse, ShopSystem.SpareGold(d, sp, h), "nothing of its purse is promised yet");
+            int planned = ShopSystem.AutoNext(s, d, 0, out int forHero, out bool saving);
+            Assert.AreEqual(want, planned);
+            Assert.AreEqual(h.Slot, forHero);
+            Assert.IsFalse(saving);
+            Assert.AreEqual(0, sp.Queue.Count, "AutoNext changes nothing");
+            m.Tick();
+            Assert.AreEqual(1, sp.Queue.Count);
+            Assert.AreEqual(planned, sp.Queue[0]);
+            Assert.AreEqual(h.Slot, sp.QueueFor[0]);
+            Assert.AreEqual(h.Purse - d.shop.items[want].price * 1000L, ShopSystem.SpareGold(d, sp, h), "its queued item is promised");
+        }
     }
 }
