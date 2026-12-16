@@ -29,7 +29,13 @@ namespace AgeOfVillages.View
             var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1 };
             if (h == null) return need;
             var m = MoraleSystem.Of(s, h);
-            if (m != null && m.Ask != AskKind.None)
+            // Loop-shop round: an item the hero asked for in chat that is not its path's next item no longer is its need,
+            // so the card and the shop row both name the chosen path's next item.
+            // (A building or tier asked for to unlock some other item is stale the same way.)
+            int wanted = ShopSystem.NextWanted(s, d, h, false);
+            bool staleAsk = m != null && BuildPaths.ChosenIndex(s, d, h) >= 0
+                && ((m.Ask == AskKind.Item && m.AskSubject != wanted) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != wanted));
+            if (m != null && m.Ask != AskKind.None && !staleAsk)
             {
                 need.Kind = (NeedKind)(int)m.Ask; need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
                 return need;

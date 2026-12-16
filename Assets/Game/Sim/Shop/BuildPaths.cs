@@ -88,8 +88,10 @@ namespace AgeOfVillages.Sim
         public static int ChosenIndex(MatchState s, GameDefs d, HeroState h)
         {
             if (h == null || !Active(d)) return -1;
-            var sp = ShopSystem.Of(s, h.Owner);
-            if (sp == null || h.Slot < 0 || h.Slot >= sp.Path.Length) return -1;
+            // Before the shop goes down on the first step too, so nothing reads the hero's old wish list then.
+            var all = s.Shop != null ? s.Shop.Players : null;
+            var sp = all != null && h.Owner >= 0 && h.Owner < all.Length ? all[h.Owner] : null;
+            if (sp == null || sp.Path == null || h.Slot < 0 || h.Slot >= sp.Path.Length) return -1;
             int k = sp.Path[h.Slot];
             return k >= 0 && k < Count(d, h.Def) ? k : -1;
         }
