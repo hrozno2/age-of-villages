@@ -147,10 +147,14 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 1);
             Assert.AreEqual("siege", TeamComps.FocusOf(m.State, d, 0).id);
             int gunslinger = DefIndex.Unit(d, "gunslinger"), deputy = DefIndex.Unit(d, "deputy");
-            // 60% x the Powder Gang's siege fit, plus its 50% for Gunslingers.
-            int siege = 60 * TeamComps.Fit(d.comps.comps.Find(c => c.id == "powdergang"), "siege") / 100;
+            // The siege focus's CreepStructure x the Powder Gang's siege fit, plus its signature for Gunslingers.
+            var gang = d.comps.comps.Find(c => c.id == "powdergang");
+            int focusPercent = d.comps.focuses.Find(f => f.id == "siege").bonuses.Find(b => b.kind == "CreepStructure").percent;
+            int signature = gang.signature.Find(b => b.kind == "CreepStructure").percent;
+            int siege = focusPercent * TeamComps.Fit(gang, "siege") / 100;
+            Assert.Greater(siege, 0);
             Assert.AreEqual(siege, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, deputy));
-            Assert.AreEqual(siege + 50, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
+            Assert.AreEqual(siege + signature, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
             var creep = new Unit { Owner = 0, Def = deputy };
             Assert.AreEqual(100 + siege, TeamComps.AttackDamage(m.State, creep, 100, true));
             Assert.AreEqual(100, TeamComps.AttackDamage(m.State, creep, 100, false), "only against structures");
