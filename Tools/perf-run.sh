@@ -16,7 +16,7 @@ while [ -n "$(others)" ]; do echo "waiting for: $(others | cut -c1-120 | tr '\n'
 if [ "$mode" = native ]; then
   size=(-screen-fullscreen 1 -screen-width "${AOV_NATIVE_W:-3456}" -screen-height "${AOV_NATIVE_H:-2234}")
 else
-  size=(-screen-fullscreen 0 -screen-width 1366 -screen-height 768)
+  size=(-screen-fullscreen 0 -screen-width "${AOV_WIN_W:-1366}" -screen-height "${AOV_WIN_H:-768}")
 fi
 # open(1) brings the window forward (a player behind other windows can stall waiting for vsync).
 open -n "$app" --args "${size[@]}" -perfLog "$out" -logFile "${out%.log}.player.log" "$@"
