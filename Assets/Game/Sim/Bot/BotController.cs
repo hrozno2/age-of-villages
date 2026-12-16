@@ -227,6 +227,7 @@ namespace AgeOfVillages.Sim
             var b = ShopSystem.BuildingOf(s, player);
             if (sp == null || b == null || d.shop == null) return;
             if (!sp.Auto) output.Add(new SetShopAuto { Player = player, On = true });
+            ShopLoop(s, d, sp, output); // loop-shop round (BotShop.cs)
             if (b.HandSet && b.Assigned == 0 && s.Players[player].Population >= d.shop.botStaffPopulation)
                 output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
         }
