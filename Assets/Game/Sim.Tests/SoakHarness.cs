@@ -84,6 +84,8 @@ namespace AgeOfVillages.Sim.Tests
 
         /// <summary>Ticks a reference to a gone entity may stand before it counts as broken.</summary>
         public const int StaleLimit = 3;
+        /// <summary>Ticks a unit may stand inside a building (caught on a new site) before it counts as broken.</summary>
+        public const int InsideLimit = 1200;
 
         public static MatchSession NewSession(Spec spec)
         {
@@ -133,7 +135,7 @@ namespace AgeOfVillages.Sim.Tests
                     {
                         staleFor.TryGetValue(k, out int n);
                         staleNow[k] = n + 1;
-                        if (n + 1 == StaleLimit && r.Broken.Count < 20) { r.Broken.Add("t" + m.State.Tick + " " + k + " for " + StaleLimit + " ticks"); if (r.FirstBrokenTick < 0) r.FirstBrokenTick = m.State.Tick; }
+                        if (n + 1 == (k.StartsWith("inside:", StringComparison.Ordinal) ? InsideLimit : StaleLimit) && r.Broken.Count < 20) { r.Broken.Add("t" + m.State.Tick + " " + k + " for " + (n + 1) + " ticks"); if (r.FirstBrokenTick < 0) r.FirstBrokenTick = m.State.Tick; }
                     }
                     var swap = staleFor; staleFor = staleNow; staleNow = swap; staleNow.Clear();
                     if (m.State.Tick % spec.CheckEvery == 0 || m.State.Winner != Winner.None)
@@ -224,6 +226,9 @@ namespace AgeOfVillages.Sim.Tests
             readonly int[] heroLevel, heroXp;
             const int UnitLimit = 3600, HaulerLimit = 1800, BuilderLimit = 6000, WagonLimit = 6000;
 
+            readonly int[] heroPurse = new int[10];
+            readonly int[] paid = { -1, -1 };
+
             public StallWatch() { heroLevel = new int[10]; heroXp = new int[10]; }
 
             void Add(string key, string text) { if (reported.Add(key) && Found.Count < 30) Found.Add(text); }
@@ -292,6 +297,24 @@ namespace AgeOfVillages.Sim.Tests
                     else if (t - wagonSince[p] >= WagonLimit)
                         Add("w" + p + "-" + cart.Id, "t" + t + " wagon p" + p + " on the road since t" + wagonSince[p] + " (" + cart.Leg + ", ticks " + cart.Ticks + ") at " + cart.Pos.X / Geo.Tile + "," + cart.Pos.Y / Geo.Tile);
                 }
+
+                // Gold ledger: what the heroes' purses lost this tick is exactly what their shop was paid.
+                var spent = new long[2];
+                for (int i = 0; i < s.Heroes.Length && i < heroPurse.Length; i++)
+                {
+                    var e = s.Heroes[i];
+                    if (paid[0] >= 0 && e.Purse < heroPurse[i] && e.Owner >= 0 && e.Owner < 2) spent[e.Owner] += heroPurse[i] - e.Purse;
+                    heroPurse[i] = e.Purse;
+                }
+                for (int p = 0; p < s.Shop.Players.Length && p < 2; p++)
+                {
+                    var sp = s.Shop.Players[p];
+                    if (sp == null) continue;
+                    if (paid[p] >= 0 && spent[p] > sp.Paid - paid[p])
+                        Add("g" + p + "-" + t, "t" + t + " p" + p + " heroes' purses lost " + spent[p] + " but the shop was paid " + (sp.Paid - paid[p]));
+                    paid[p] = sp.Paid;
+                }
+                if (s.Shop.Players.Length == 0) paid[0] = 0;
 
                 for (int i = 0; i < s.Heroes.Length && i < heroLevel.Length; i++)
                 {

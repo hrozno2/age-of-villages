@@ -60,9 +60,8 @@ namespace AgeOfVillages.Sim.Tests
                 if (pl.TargetId < 0 || pl.TargetId >= Targets.Count(s)) bad.Add("p" + p + " target " + pl.TargetId + " out of range");
                 int assigned = 0;
                 foreach (var b in s.Buildings) if (b.Owner == p) assigned += b.Assigned;
-                // Enlisting later in a tick can leave more assigned than free until the next economy step trims it, so
-                // the hard rule is only: never more assigned than people.
-                if (assigned > Math.Max(0, pl.Population)) bad.Add("p" + p + " assigned workers " + assigned + " > population " + pl.Population);
+                // Enlisting or starving later in a tick can leave more assigned than free until the next economy step
+                // trims it: see StaleRefs.
                 for (int i = 0; i < pl.BoardSlots.Length; i++)
                 {
                     int def = pl.BoardSlots[i];
@@ -118,12 +117,6 @@ namespace AgeOfVillages.Sim.Tests
                 if (u.Hp <= 0) bad.Add(tag + " still listed at hp " + u.Hp);
                 if (u.MaxHp <= 0 || u.Hp > u.MaxHp) bad.Add(tag + " hp " + u.Hp + "/" + u.MaxHp);
                 if (u.Pos.X < 0 || u.Pos.Y < 0 || u.Pos.X >= w || u.Pos.Y >= h) bad.Add(tag + " off the map at " + u.Pos.X + "," + u.Pos.Y);
-                else
-                {
-                    int on = s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile));
-                    if (on != 0 && buildings.TryGetValue(on, out var ob))
-                        bad.Add(tag + " stands inside building " + on + " (" + d.buildings[ob.Def].id + ", p" + ob.Owner + ") at " + u.Pos.X / Geo.Tile + "," + u.Pos.Y / Geo.Tile);
-                }
                 if (u.Cooldown < 0 || u.StunTicks < 0) bad.Add(tag + " negative cooldown/stun " + u.Cooldown + "/" + u.StunTicks);
                 if (u.Owner < 0 || u.Owner > Camps.Neutral) bad.Add(tag + " owner " + u.Owner);
                 // A target or blocker that died this tick is cleared on the unit's next combat or movement step: see StaleRefs.
@@ -199,6 +192,10 @@ namespace AgeOfVillages.Sim.Tests
                 if (sp.Shelf.Count != sp.ShelfIdle.Count || sp.Shelf.Count != sp.ShelfFor.Count || sp.Shelf.Count != sp.ShelfAt.Count)
                     bad.Add(tag + " shelf lists differ in length " + sp.Shelf.Count + "/" + sp.ShelfIdle.Count + "/" + sp.ShelfFor.Count + "/" + sp.ShelfAt.Count);
                 if (sp.Progress < 0) bad.Add(tag + " negative progress");
+                // Heroes get items only by buying them at the shop or from the wagon, and never lose one.
+                int owned = 0;
+                for (int slot = 0; slot < s.TeamSize; slot++) { var th = Teams.At(s, p, slot); if (th != null) owned += th.Items.Count; }
+                if (owned != sp.Sold) bad.Add(tag + " heroes own " + owned + " items but " + sp.Sold + " were sold");
                 var seen = new HashSet<int>();
                 foreach (int slot in sp.Serving)
                     if (slot < 0 || slot >= s.TeamSize || !seen.Add(slot)) bad.Add(tag + " serving order holds " + slot);
@@ -262,6 +259,23 @@ namespace AgeOfVillages.Sim.Tests
             {
                 if (u.TargetEntityId != 0 && !ids.Contains(u.TargetEntityId)) list.Add("unit " + u.Id + (u.IsHero ? " (hero " + u.HeroIndex + ")" : "") + " targets gone entity " + u.TargetEntityId);
                 if (u.Blocker != 0 && !buildingIds.Contains(u.Blocker)) list.Add("unit " + u.Id + (u.IsHero ? " (hero " + u.HeroIndex + ")" : "") + " blocked by gone building " + u.Blocker);
+            }
+            // A unit caught on a new building site walks off it (an own gate is open to its side).
+            foreach (var u in s.Units)
+            {
+                int on = s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile));
+                if (on == 0) continue;
+                Building ob = null;
+                foreach (var b in s.Buildings) if (b.Id == on) { ob = b; break; }
+                if (ob == null || (ob.Owner == u.Owner && Walls.IsGateDef(s, ob.Def))) continue;
+                list.Add("inside: unit " + u.Id + (u.IsHero ? " (hero " + u.HeroIndex + ")" : " (p" + u.Owner + ")") + " stands inside building " + on + " (p" + ob.Owner + ")");
+            }
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                int assigned = 0;
+                foreach (var b in s.Buildings) if (b.Owner == p) assigned += b.Assigned;
+                int free = Math.Max(0, s.Players[p].Population - s.Players[p].Enlisted);
+                if (assigned > free) list.Add("p" + p + " assigned more workers than it has free people");
             }
             foreach (var h in s.Gather.Haulers)
             {
