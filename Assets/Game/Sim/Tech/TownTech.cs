@@ -101,6 +101,7 @@ namespace AgeOfVillages.Sim
             if (b.Owner != player) return TechResult.NotOwned;
             if (!b.Complete) return TechResult.Unfinished;
             if (!Levels(d, b)) return TechResult.NoLevels;
+            if (FortSystem.IsTownWallSection(s, d, b)) return TechResult.NoLevels; // glue: one section is not levelled, the whole wall is
             var e = Entry(s, b.Id);
             int level = e == null ? 1 : e.Level;
             if (level >= Rules(d).maxLevel) return TechResult.MaxLevel;

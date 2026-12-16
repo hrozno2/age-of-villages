@@ -63,7 +63,10 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(f.Ring.Count, f.Raise);
             int gates = Sections(m, 0, true);
             Assert.GreaterOrEqual(gates, s.Map.Lanes.Length, "a gate where each lane leaves");
-            Assert.LessOrEqual(gates, s.Map.Lanes.Length * (1 + 2 * d.fort.gateWidenTiles) + 2, "widened by fort.gateWidenTiles, and few others");
+            // Wall-edge round: the lanes' gates and the roads' gates to the near holdings, each widened by fort.gateWidenTiles.
+            int roads = 0;
+            foreach (var rp in s.Map.ResourcePoints) if (rp.Tier >= 1 && rp.Tier <= d.fort.wallRoadGateTier) roads++;
+            Assert.LessOrEqual(gates, (s.Map.Lanes.Length + roads / 2) * (1 + 2 * d.fort.gateWidenTiles) + 2, "widened by fort.gateWidenTiles, and few others");
             Assert.IsTrue(Walls.Enclosed(s, d, 0), "the ring closes the town");
             Assert.IsTrue(HasEvent(m, FortEventKind.WallUp, 0));
             foreach (var b in s.Buildings)
@@ -314,5 +317,81 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(hp - d.fort.escortDamage, raider.Hp, "the deputy shoots back");
             Assert.AreEqual(d.gather.downTicks, FortSystem.EscortHit(s, d, 1, raider, d.gather.downTicks), "no escort, no answer");
         }
-    }
+    
+        // Wall-edge round: the owner's playtest town (seed 77003): its home buildings, then a camp and a Mine on the
+        // near holdings outside the base.
+        static readonly string[] HomeIds = { "lumbercamp", "lumbercamp", "mine", "mine", "depot", "depot", "watchtower", "watchtower", "watchtower", "watchtower", "homestead", "homestead" };
+        static readonly int[] HomeX = { 19, 21, 19, 22, 20, 20, 26, 26, 24, 21, 4, 7 }, HomeY = { 4, 4, 15, 16, 2, 18, 9, 15, 20, 24, 18, 18 };
+
+        // Inside the player's closed ring: a free tile beside the building is behind the wall (its own tiles never are).
+        static bool Inside(Match m, Building b)
+        {
+            var bd = m.Defs.buildings[b.Def];
+            for (int y = b.Origin.Y - 1; y <= b.Origin.Y + bd.height; y++)
+                for (int x = b.Origin.X - 1; x <= b.Origin.X + bd.width; x++)
+                    if (Walls.Behind(m.State, m.Defs, b.Owner, Geo.TileCenter(new TilePos(x, y)))) return true;
+            return false;
+        }
+
+        [Test]
+        public void TheTownWallRunsAlongTheTownsOuterEdgeWithTheHomeInsideAndTheHoldingsOut()
+        {
+            var m = NewBadlands();
+            var s = m.State;
+            var d = m.Defs;
+            var home = new List<Building>();
+            for (int i = 0; i < HomeIds.Length; i++) home.Add(TestWorld.CompleteBuilding(m, 0, HomeIds[i], HomeX[i], HomeY[i]));
+            var far = new[] { TestWorld.CompleteBuilding(m, 0, "lumbercamp", 33, 23), TestWorld.CompleteBuilding(m, 0, "mine", 5, 42) };
+            var oldRing = 0;
+            foreach (var kv in BotWalls.StandardPlan(s, d, 0)) if (Walls.IsPieceDef(s, kv.Key)) oldRing++;
+            var f = RaiseWall(m);
+            Assert.IsTrue(Walls.Enclosed(s, d, 0), "the wall closes the town");
+            Assert.Greater(f.Ring.Count, oldRing, "the wall stands further out than the old ring round the hall");
+            for (int i = 0; i < home.Count; i++)
+                Assert.IsTrue(Inside(m, home[i]), HomeIds[i] + " at " + HomeX[i] + "," + HomeY[i] + " is inside the wall");
+            foreach (var b in far) Assert.IsFalse(Inside(m, b), d.buildings[b.Def].id + " at " + b.Origin.X + "," + b.Origin.Y + " is a holding outside");
+            foreach (var b in home) Assert.Greater(b.Hp, 0, "no building is harmed by the wall");
+            // Gates where the lanes and the roads out to the near holdings cross the line; the bot's ring is the same line.
+            int gates = 0;
+            foreach (bool g in f.Gate) if (g) gates++;
+            int roads = 0;
+            foreach (var rp in s.Map.ResourcePoints) if (rp.Tier >= 1 && rp.Tier <= d.fort.wallRoadGateTier) roads++;
+            Assert.GreaterOrEqual(gates, s.Map.Lanes.Length + roads / 2, "a gate on each lane and each road out");
+            var outline = BotWalls.TownWallOutline(s, d, 1);
+            Assert.AreEqual(outline.Count, f.Ring.Count, "both towns' walls have the same length");
+            TestContext.Out.WriteLine("Town Wall: " + f.Ring.Count + " ring tiles, " + f.Sections + " sections, " + gates + " gate tiles; the old ring " + oldRing);
+        }
+
+        [Test]
+        public void CreepsAndHaulersStillGetInAndOutThroughTheGates()
+        {
+            var defs = TestWorld.LoadDefs();
+            defs.rules.foodPerPersonPerMinute = 0;
+            var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5);
+            TestWorld.NoHeroes(m);
+            var s = m.State;
+            var mine = TestWorld.CompleteBuilding(m, 0, "mine", 5, 42); // a holding outside the wall
+            var f = RaiseWall(m);
+            Assert.IsTrue(Walls.Enclosed(s, defs, 0));
+            s.Players[0].Gold = 0; // under the storage limit, so the mine's haulers keep hauling
+            int loads = s.Gather.Loads[0];
+            var lanes = new bool[s.Map.Lanes.Length];
+            // A creep of the town at the start of each lane, inside the wall.
+            for (int l = 0; l < lanes.Length; l++) TestWorld.SpawnUnit(m, 0, "deputy", s.Map.Lanes[l].Waypoints[0]).Lane = l;
+            for (int t = 0; t < 4000; t++)
+            {
+                m.Tick();
+                foreach (var u in s.Units)
+                    if (u.Owner == 0 && !u.IsHero && u.Lane >= 0 && u.Lane < lanes.Length && Walls.Enclosed(s, defs, 0) && !Walls.Behind(s, defs, 0, u.Pos)) lanes[u.Lane] = true;
+                foreach (var h in s.Gather.Haulers)
+                {
+                    var at = new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile);
+                    Assert.IsFalse(Walls.KindAt(s, at.X, at.Y) == Walls.WallPiece, "tick " + t + ": a hauler walked through a wall section");
+                }
+            }
+            for (int l = 0; l < lanes.Length; l++) Assert.IsTrue(lanes[l], "the town's creeps march out on lane " + l);
+            Assert.Greater(s.Gather.Loads[0] - loads, 5, "loads from the holding outside still come in through a gate");
+            Assert.IsTrue(Walls.Enclosed(s, defs, 0) || f.Sections < f.Ring.Count, "nothing opened the wall but a fight");
+        }
+}
 }

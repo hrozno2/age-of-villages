@@ -305,8 +305,10 @@ namespace AgeOfVillages.View
             ItemSlotsView.Show(d, h, itemSlots, itemShown);
             int next = ShopSystem.NextWanted(s, d, h, false);
             string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
-                ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + d.shop.items[next].price
+                ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next)
                 : "nothing wanted";
+            int off = EconSystem.DiscountPercent(s, d, h.Owner); // glue round: the price above is already the discounted one
+            if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
             SetText(nextLabel, nextText, ref shownNext);
         }
 

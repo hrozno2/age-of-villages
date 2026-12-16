@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         public static readonly string[] Glyphs = { "icon-g-push", "icon-g-back", "icon-g-boss", "icon-g-guard" };
         static readonly string[] Keys = { "push", "back", "boss", "guard" };
         /// <summary>The sim call each button makes, -1 for a ping only.</summary>
+        static readonly int[] NudgeBits = { PlayHints.PushBit, PlayHints.BackBit, PlayHints.BossBit };
         static readonly int[] SimCall = { (int)TeamCallKind.GroupUp, (int)TeamCallKind.BackOff, (int)TeamCallKind.Thunderbird, -1 };
 
         MatchRunner runner;
@@ -74,6 +75,8 @@ namespace AgeOfVillages.View
                 bool usable = result == CallResult.Ok || result == CallResult.NotHere;
                 if (buttons[i].enabledSelf != usable) buttons[i].SetEnabled(usable);
                 buttons[i].EnableInClassList("running", SimCall[i] >= 0 && running && (int)now == SimCall[i]);
+                // Glue round: the buttons the hint line is about glow while it shows.
+                buttons[i].EnableInClassList("call-button--nudge", i < NudgeBits.Length && (CompareStrip.Moments.Nudge & NudgeBits[i]) != 0);
                 if (result != shownResult[i]) { shownResult[i] = result; buttons[i].tooltip = Tip(i, result); }
             }
         }

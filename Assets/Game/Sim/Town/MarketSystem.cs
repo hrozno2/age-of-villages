@@ -93,7 +93,9 @@ namespace AgeOfVillages.Sim
         {
             if (!Live(s, d)) return d.rules.marketBuyGold;
             int basePrice = good == Resource.Food ? d.market.buyFoodGold : d.market.buyWoodGold;
-            return Scale(basePrice, Pressure(s.Players[player], good));
+            int price = Scale(basePrice, Pressure(s.Players[player], good));
+            int better = EconSystem.MarketPercent(s, d, player); // economy catch-up round: market levels
+            return better > 0 ? System.Math.Max(1, price * (100 - better) / 100) : price;
         }
 
         /// <summary>Gold one lot of wood or food fetches for this player now.</summary>
@@ -101,7 +103,9 @@ namespace AgeOfVillages.Sim
         {
             if (!Live(s, d)) return d.rules.marketSellGold;
             int basePrice = good == Resource.Food ? d.market.sellFoodGold : d.market.sellWoodGold;
-            return System.Math.Max(1, Scale(basePrice, Pressure(s.Players[player], good)));
+            int price = System.Math.Max(1, Scale(basePrice, Pressure(s.Players[player], good)));
+            int better = EconSystem.MarketPercent(s, d, player); // economy catch-up round: market levels
+            return better > 0 ? price * (100 + better) / 100 : price;
         }
 
         /// <summary>The price change from this town's own trading, in whole percent (+12: 12% dearer than the base).</summary>
@@ -242,5 +246,11 @@ namespace AgeOfVillages.Sim
         public string levelHelpBuilding, levelHelpText;
         /// <summary>A met hero need flashes on its card this long.</summary>
         public int metFlashSeconds;
+        /// <summary>Glue round (PlayHints): a moment's hint line shows this long, then the line stays quiet playHintGapSeconds;
+        /// an enemy call is news for enemyCallHintSeconds; the Thunderbird hint comes bossHintSoonSeconds before it rises;
+        /// the once-a-match call reminder from callReminderMinute when the side has callReminderDeathsBehind more hero
+        /// deaths (or the enemy took the Thunderbird); the off-focus hint from focusHintMinute. Each kind's cooldown.</summary>
+        public int playHintShowSeconds, playHintGapSeconds, enemyCallHintSeconds, enemyCallHintCooldownSeconds, bossHintSoonSeconds,
+            bossHintCooldownSeconds, callReminderMinute, callReminderDeathsBehind, focusHintMinute, focusHintCooldownSeconds;
     }
 }

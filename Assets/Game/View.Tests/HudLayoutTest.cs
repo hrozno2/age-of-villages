@@ -35,6 +35,7 @@ namespace AgeOfVillages.View.Tests
             // Hero-first round: the you-against-them strip and the one warning line.
             "compare-strip", "resource-warning",
             "town-plan", // loop-town: the Town plan checklist, when open
+            "stats-toggle", "stats-board", // UI declutter round: the Advanced stats button and its board, when open
         };
 
         PanelSettings settings;
@@ -94,10 +95,12 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 14; state++) // 13 the Town plan open, 14 the build paths and the shelf
+                for (int state = 0; state < 17; state++) // 13 the Town plan open, 14 the build paths and the shelf, 15 the stats board, 16 the Defence tab, 17 the glue round
                 {
                     placement.Select(0);
                     board.SetOpen(false);
+                    AdvancedStats.Current.SetOpen(false); // UI declutter round
+                    hud.BuildBar.SelectTab(0);
                     hud.State.SetCollapsed(false);
                     hud.State.ForceScoreboard = false;
                     HoverCard.Hide();
@@ -150,6 +153,20 @@ namespace AgeOfVillages.View.Tests
                             if (rts != null) rts.LookAt(new Vector3(mh.Origin.X + 1.5f, 0f, mh.Origin.Y + 1.5f), 14f);
                             break;
                         case 12: name = "13-town-plan"; break; // loop-town: opened below, a line's card shown
+                        // UI declutter round: the Advanced stats board open, and the Defence tab (six buttons, the longest titles).
+                        case 14: name = "15-stats-board"; AdvancedStats.Current.SetOpen(true); break;
+                        case 15: name = "16-defence-tab"; hud.BuildBar.SelectTab(3); break;
+                        case 16:
+                            // Glue round: gold at the storage limit (its card open), a bounty running, provisions on, the
+                            // catch-up discount on, and the enemy's Group up call on the hint line (direct test writes).
+                            name = "17-glue";
+                            Glue(runner.Match);
+                            CompareStrip.Moments.Reset();
+                            yield return SimWait.Ticks(runner, 6);
+                            var them = SupportSystem.Side(s, 1);
+                            them.CallsIssued++; them.Call = (int)TeamCallKind.GroupUp + 1; them.CallLane = 0; them.CallTicks = 300;
+                            yield return SimWait.Ticks(runner, 6);
+                            break;
                         case 13:
                             // Loop-shop round: the build paths and the shelf with items waiting for heroes in the field.
                             name = "14-shop-paths-shelf";
@@ -172,6 +189,18 @@ namespace AgeOfVillages.View.Tests
                         HoverCard.Show(cell, () => GameCards.ForTier(s, runner.Match.Defs, 0));
                     }
                     if (state == 9) { InfoCardControlsTest.Submit(root.Q<Button>("shop-view-item")); }
+                    if (state == 16)
+                    {
+                        Glue(runner.Match); // again: the heroes may have spent gold under the limit meanwhile
+                        for (int f = 0; f < 3; f++) yield return null;
+                        Check(Shown(root.Q("storage-max-gold")), "the gold stat shows max at the limit at " + size.x);
+                        Check(Shown(root.Q(HelpChips.RowName)), "the helps' chips show at " + size.x);
+                        Check(Shown(root.Q("roster-discount")), "the posse header marks the discount at " + size.x);
+                        Check(CompareStrip.Hint.StartsWith("They are grouping on the North trail"), "the hint line names the enemy call at " + size.x + ": " + CompareStrip.Hint);
+                        VisualElement gold = root.Q("gold-value");
+                        while (gold != null && !gold.ClassListContains("stat")) gold = gold.parent;
+                        HoverCard.Show(gold, () => StorageMarks.Current.Card(2));
+                    }
                     if (state == 10)
                     {
                         var card = root.Q<Button>(className: "build-button");
@@ -230,7 +259,7 @@ namespace AgeOfVillages.View.Tests
                             name + ": the hover card " + r + " is on the screen at " + size.x);
                     }
                     if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
-                    if (state == 8 || state == 10 || state == 11 || state == 13)
+                    if (state == 8 || state == 10 || state == 11 || state == 13 || state == 16)
                     {
                         var card = HoverCard.Card;
                         var r = card.worldBound;
@@ -247,9 +276,16 @@ namespace AgeOfVillages.View.Tests
                         Write(png, name + "-" + size.x);
                     }
                     if (state == 12) InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName)); // loop-town: closed again
+                    if (state == 16)
+                    {
+                        Unglue(runner.Match); // the next size's shots start plain
+                        yield return SimWait.Ticks(runner, 6); // past the hint line's five-tick refresh
+                    }
                 }
                 placement.Select(0);
                 board.SetOpen(false);
+                AdvancedStats.Current.SetOpen(false);
+                hud.BuildBar.SelectTab(0);
                 hud.State.ForceScoreboard = false;
                 HoverCard.Hide();
                 var byHero = root.Q<Button>("shop-view-hero");
@@ -260,6 +296,8 @@ namespace AgeOfVillages.View.Tests
                 Object.Destroy(shownInto);
                 shownInto = null;
             }
+            if (savedCheckTicks >= 0) { runner.Match.Defs.econ.discount.checkTicks = savedCheckTicks; savedCheckTicks = -1; }
+            savedGold = -1;
             Assert.IsEmpty(problems, string.Join("\n", problems));
 
             // After every state at both sizes and every character the game writes, the text still draws and the
@@ -275,6 +313,34 @@ namespace AgeOfVillages.View.Tests
             GameFontTest.AssertRoom(GameFont.SymbolAsset);
             yield return TextPixels.AssertDraws(doc, "after every HUD state");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Glue round: gold at the storage limit, a bounty running, provisions on, the catch-up discount open and on.
+        static void Glue(Match m)
+        {
+            var s = m.State;
+            if (savedGold < 0) savedGold = s.Players[0].Gold;
+            s.Players[0].Gold = EconSystem.StorageCap(s, m.Defs, 0) * 1000;
+            var side = EconSystem.Side(s, 0);
+            side.BountyTicks = 900; side.HireCooldown = 400; side.Provisions = true;
+            side.Step = 2; side.DiscountOn = true;
+            // The sim re-checks the step every discount.checkTicks (and before discount.startTicks closes it): no check
+            // while the shot is taken; put back after the test.
+            if (savedCheckTicks < 0) savedCheckTicks = m.Defs.econ.discount.checkTicks;
+            m.Defs.econ.discount.checkTicks = 1000000;
+        }
+
+        static int savedCheckTicks = -1;
+        static int savedGold = -1;
+
+        static void Unglue(Match m)
+        {
+            var side = EconSystem.Side(m.State, 0);
+            side.BountyTicks = 0; side.HireCooldown = 0; side.Provisions = false; side.DiscountOn = false;
+            if (savedGold >= 0) m.State.Players[0].Gold = savedGold;
+            var them = SupportSystem.Side(m.State, 1);
+            if (them != null) { them.Call = 0; them.CallTicks = 0; }
+            CompareStrip.Moments.Reset();
         }
 
         // Loop-shop round: three crafted items on player 0's shelf, made for its first heroes (direct test write).

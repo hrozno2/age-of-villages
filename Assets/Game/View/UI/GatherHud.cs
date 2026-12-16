@@ -71,7 +71,7 @@ namespace AgeOfVillages.View
         /// <summary>The info card line for a camp or Depot.</summary>
         public static string Text(MatchState s, GameDefs d, Building b)
         {
-            if (Gathering.IsDepot(d, b.Def)) return "Drop-off: haulers of nearby camps hand their loads in here.";
+            if (Gathering.IsDepot(d, b.Def)) return "Drop-off: haulers of nearby camps hand their loads in here." + EconSystem.DepotLine(s, d, b);
             var kind = Gathering.CampResource(d, b.Def);
             int point = Gathering.PointOf(s, d, b);
             string rich = point >= 0 ? "richness " + Gathering.Richness(d, s.Map.ResourcePoints[point]) + "%" : "no point";
@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
             string line = "Haulers " + (count - down) + " at work" + (down > 0 ? ", " + down + " out of work" : "")
                 + "\nTrip " + (trip > 0 ? (trip / 10) + " s" : "no drop-off") + "  •  " + perMin + " " + kind.ToString().ToLowerInvariant() + "/min"
                 + "\n" + rich + ", load " + Gathering.Load(s, d, b) / 1000;
-            return line;
+            return line + EconSystem.CampLine(s, d, b, kind); // economy round: the point's yield and the storage limit
         }
 
         void Draw(MeshGenerationContext ctx)

@@ -44,6 +44,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Build paths per hero, the shelf's hand-out and the supply wagon (see <see cref="BuildPaths"/>, <see cref="SupplyWagons"/>).</summary>
         public ShopLoopRules shopLoop;
         // end loop-shop round
+        /// <summary>Economy catch-up round: discount, storage, helps for heroes, level benefits (see <see cref="EconSystem"/>).</summary>
+        public EconRules econ;
     }
 
     [Serializable]

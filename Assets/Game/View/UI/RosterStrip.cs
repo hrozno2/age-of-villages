@@ -49,6 +49,8 @@ namespace AgeOfVillages.View
 
         PlacementController placement;
         BoardPanel board;
+        Label discountMark, spaceHint;
+        int shownOff;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -61,7 +63,16 @@ namespace AgeOfVillages.View
             if (oldHeader != null) oldHeader.RemoveFromHierarchy();
             var head = HudArt.Box("roster-header", mount, "roster-header");
             header = HudArt.Text("POSSE", "caption roster-header__title", head);
-            HudArt.Text("Space: next hero", "roster-header__hint", head);
+            // Glue round: the catch-up discount's mark while it is on (the cards' prices are already discounted).
+            discountMark = HudArt.Text("", "roster-header__discount hidden", head, "roster-discount");
+            discountMark.pickingMode = PickingMode.Position;
+            HoverCard.Attach(discountMark, () => new CardInfo
+            {
+                Title = "Catch-up discount " + shownOff + "% off", Icon = "buy",
+                Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (G).",
+            });
+            spaceHint = HudArt.Text("Space: next hero", "roster-header__hint", head);
+            shownOff = 0;
             strip = new VisualElement { name = StripName, pickingMode = PickingMode.Ignore };
             strip.AddToClassList("roster-strip");
             mount.Add(strip);
@@ -85,6 +96,14 @@ namespace AgeOfVillages.View
                 strip.EnableInClassList("serving", serving);
                 header.text = serving ? "SERVING ORDER" : "POSSE";
                 shownServing = serving;
+            }
+            int off = EconSystem.DiscountPercent(s, m.Defs, runner.HumanPlayer);
+            if (off != shownOff && discountMark != null)
+            {
+                shownOff = off;
+                discountMark.text = off + "% off";
+                discountMark.EnableInClassList("hidden", off <= 0);
+                spaceHint.EnableInClassList("hidden", off > 0); // the header has room for one of the two
             }
             var sp = serving ? ShopSystem.Of(s, runner.HumanPlayer) : null;
             var heroes = m.Defs.heroes;
@@ -284,7 +303,7 @@ namespace AgeOfVillages.View
             int next = ShopSystem.NextWanted(s, d, h, false);
             if (next < 0 || d.shop == null || next >= d.shop.items.Count) return gold + " gold, nothing wanted";
             var it = d.shop.items[next];
-            return it.name + "  " + gold + " / " + it.price;
+            return it.name + "  " + gold + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next); // economy round: after any catch-up discount
         }
 
         void MakeTiles(Match m)

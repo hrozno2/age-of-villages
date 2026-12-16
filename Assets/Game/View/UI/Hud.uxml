@@ -105,7 +105,7 @@
                     <ui:VisualElement class="hero-panel__doing" picking-mode="Ignore">
                         <ui:Label text="NEXT ITEM" class="caption" />
                         <ui:Label name="hero-next-item" text="" class="hero-panel__next" />
-                        <ui:Label text="DOING" class="caption" />
+                        <ui:Label name="hero-intent-caption" text="DOING" class="caption" />
                         <ui:Label name="hero-intent" text="" class="hero-panel__intent" />
                     </ui:VisualElement>
                 </ui:VisualElement>

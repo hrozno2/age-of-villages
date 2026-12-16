@@ -38,6 +38,7 @@ namespace AgeOfVillages.Sim
             {
                 if (kv.Value > bestWant || (kv.Value == bestWant && best >= 0 && kv.Key < best)) { best = kv.Key; bestWant = kv.Value; }
             }
+            best = PowerFirst(s, d, best); // economy round: a generator before a building that needs power
             if (best < 0 || !MaySite(s, best)) return false;
             var b = d.buildings[best];
             var p = s.Players[player];

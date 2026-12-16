@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The tutorial's guided overlay over the real HUD (only in a match the menu started as the tutorial): one small
     /// card at a time beside the control it is about, which glows. A step ends when the player does the thing (its
-    /// "done" list in tutorial.json: ack, command:&lt;Type&gt;, click:&lt;element&gt;, hud:scoreboard|collapsed|shop,
+    /// "done" list in tutorial.json: ack, command:&lt;Type&gt;, click:&lt;element&gt;, hud:scoreboard|collapsed|shop|stats,
     /// hero, wave), or on Skip step; Skip tutorial is always on the card. A step whose target is not in the HUD is
     /// skipped. After the last step the match simply goes on.
     /// </summary>
@@ -222,6 +222,7 @@ namespace AgeOfVillages.View
                 if (hud != null && c == "hud:scoreboard" && hud.State.ScoreboardHeld) return true;
                 if (hud != null && c == "hud:collapsed" && hud.State.BuilderCollapsed) return true;
                 if (hud != null && c == "hud:shop" && hud.State.ShopOpen) return true;
+                if (c == "hud:stats" && AdvancedStats.IsOpen) return true; // UI declutter round
             }
             return false;
         }

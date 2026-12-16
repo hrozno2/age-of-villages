@@ -17,6 +17,17 @@ namespace AgeOfVillages.View.Tests
             while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
         }
 
+        PanelSettings settings;
+        RenderTexture into;
+
+        [TearDown]
+        public void PutThePanelBack()
+        {
+            if (settings != null) settings.targetTexture = null;
+            if (into != null) { into.Release(); Object.Destroy(into); }
+            settings = null; into = null;
+        }
+
         static void Submit(VisualElement target)
         {
             using (var e = NavigationSubmitEvent.GetPooled())
@@ -43,6 +54,12 @@ namespace AgeOfVillages.View.Tests
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var root = hud.Root;
             var d = runner.Match.Defs;
+            // UI declutter round: at a real screen size (the buttons now share a dock narrower than five of them,
+            // as the test runner's small window is, instead of running past it).
+            settings = hud.GetComponent<UIDocument>().panelSettings;
+            into = new RenderTexture(1366, 768, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = into;
+            yield return null; yield return null;
 
             var tabs = root.Q("build-tabs").Query<Button>().ToList();
             Assert.AreEqual(4, tabs.Count);

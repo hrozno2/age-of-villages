@@ -362,6 +362,7 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
             if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));
+            parts.AddRange(EconSystem.LevelLines(s, d, b, level + 1)); // economy round: what the level does beyond health
             parts.Add("+" + t.levelHpPercent + "% health");
             return string.Join(", ", parts);
         }

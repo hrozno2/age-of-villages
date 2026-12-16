@@ -227,6 +227,7 @@ namespace AgeOfVillages.View
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
+            if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             OpenMenu();
         }
 

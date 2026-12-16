@@ -11,6 +11,8 @@ namespace AgeOfVillages.View
     {
         public NeedKind Kind;
         public int Subject, Item, Lane;
+        /// <summary>The hero's player, for its town's prices (economy catch-up round); 0 when not set.</summary>
+        public int Owner;
         /// <summary>A key that changes when the need does (for the met flash).</summary>
         public int Key { get { return Kind == NeedKind.None ? 0 : MoraleSystem.AskKey(HeroNeeds.AskOf(Kind), Subject, Item); } }
     }
@@ -53,7 +55,7 @@ namespace AgeOfVillages.View
 
         public static HeroNeed Of(MatchState s, GameDefs d, HeroState h)
         {
-            var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1 };
+            var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1, Owner = h != null ? h.Owner : 0 };
             if (h == null) return need;
             var m = MoraleSystem.Of(s, h);
             // Loop-shop round: an item the hero asked for in chat that is not its path's next item no longer is its need,
@@ -114,7 +116,7 @@ namespace AgeOfVillages.View
             switch (n.Kind)
             {
                 case NeedKind.Building: return "needs " + d.buildings[n.Subject].name;
-                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].name + " - " + d.shop.items[n.Subject].price;
+                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].name + " - " + ShopSystem.PriceGold(d, ShopSystem.Of(s, n.Owner), n.Subject);
                 case NeedKind.Tier:
                     int tier = n.Subject >= 0 ? d.shop.items[n.Subject].tier : TownTech.HallTier(s, 0) + 1;
                     return "wants hall tier " + tier;

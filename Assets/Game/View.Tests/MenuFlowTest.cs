@@ -226,6 +226,7 @@ namespace AgeOfVillages.View.Tests
                     case "intro":
                     case "market":
                     case "boons":
+                    case "calls": // glue round
                     case "yours":
                         tut.Advance();
                         break;
@@ -260,7 +261,7 @@ namespace AgeOfVillages.View.Tests
                 hud.State.ForceScoreboard = false;
             }
             Assert.IsTrue(tut.Finished);
-            CollectionAssert.AreEqual(new[] { "intro", "build", "staff", "market", "wave", "hero", "shop", "boons", "keys", "yours" }, tut.ShownSteps);
+            CollectionAssert.AreEqual(new[] { "intro", "build", "staff", "market", "wave", "hero", "shop", "boons", "calls", "keys", "yours" }, tut.ShownSteps);
             Assert.IsNull(hud.Root.Q("tutorial-layer"), "the overlay is gone");
             int t0 = runner.Match.State.Tick;
             yield return SimWait.Ticks(runner, 3);

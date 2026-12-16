@@ -55,6 +55,10 @@ namespace AgeOfVillages.View
         /// <summary>The hint line now, for tests.</summary>
         public static string Hint { get; private set; }
 
+        /// <summary>Glue round: the moments' hints (enemy calls, the Thunderbird, no calls, off-focus town), ahead of the rest.</summary>
+        public static readonly PlayHints Moments = new PlayHints();
+        TutorialOverlay tutorial;
+
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
@@ -86,6 +90,8 @@ namespace AgeOfVillages.View
             var header = hud.Q("score-header");
             if (header != null) hud.Insert(hud.IndexOf(header) + 1, region); else hud.Add(region);
             shownHint = ""; shownTick = int.MinValue; Hint = "";
+            Moments.Reset();
+            tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
             foreach (var c in cells) { c.Shown = ""; c.Sign = 2; }
         }
 
@@ -107,7 +113,9 @@ namespace AgeOfVillages.View
             Show(cells[2], Thousands(a.Gold) + " v " + Thousands(b.Gold), a.Gold - b.Gold, 150);
             Show(cells[3], a.Towers + " v " + b.Towers, a.Towers - b.Towers, 1);
 
-            string h = HintText(s, d, me, a, b);
+            Moments.Paused = tutorial != null && tutorial.Active; // never over the tutorial's own steps
+            string h = Moments.Update(s, d, me);
+            if (h.Length == 0) h = HintText(s, d, me, a, b);
             Hint = h;
             if (h != shownHint) { hint.text = h; shownHint = h; hint.EnableInClassList("hidden", h.Length == 0); }
         }
@@ -131,6 +139,8 @@ namespace AgeOfVillages.View
             int levels = hr != null && hr.hintLevelsBehind > 0 ? hr.hintLevelsBehind : 2;
             int items = hr != null && hr.hintItemsBehind > 0 ? hr.hintItemsBehind : 5;
             int behindTenths = b.LevelTenths - a.LevelTenths;
+            string econ = EconSystem.HintLine(s, d, me); // economy round: discount open, empty board, storage full
+            if (econ.Length > 0) return econ;
             if (behindTenths >= levels * 10)
             {
                 string fix = "buy their items first, geared heroes win fights and level";

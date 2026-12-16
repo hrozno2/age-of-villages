@@ -55,7 +55,7 @@ namespace AgeOfVillages.View
     {
         public delegate void Source(ActionContext c, List<BuildingAction> into);
 
-        static readonly List<Source> sources = new List<Source> { HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source };
+        static readonly List<Source> sources = new List<Source> { HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source, EconActions.Source };
 
         /// <summary>Adds a source of actions (once; registering the same one again does nothing).</summary>
         public static void Register(Source source)
@@ -101,6 +101,7 @@ namespace AgeOfVillages.View
         static void Level(ActionContext c, List<BuildingAction> into)
         {
             if (!TownTech.Levels(c.D, c.B)) return;
+            if (FortSystem.IsTownWallSection(c.S, c.D, c.B)) return; // wall-edge round: the wall's levels are the Town Wall's
             var d = c.D;
             int max = d.tech != null ? d.tech.maxLevel : 1;
             into.Add(new BuildingAction

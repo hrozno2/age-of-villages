@@ -468,9 +468,9 @@ namespace AgeOfVillages.Sim
                 }
                 else if (locked == ShopResult.NeedsTier)
                 {
-                    if ((long)h.Purse >= it.price * 1000L && Fresh(d, m, AskKind.Tier, blocker, next)) { Set(m, AskKind.Tier, blocker, next, -1); return true; }
+                    if ((long)h.Purse >= ShopSystem.Price(d, sp, next) && Fresh(d, m, AskKind.Tier, blocker, next)) { Set(m, AskKind.Tier, blocker, next, -1); return true; }
                 }
-                else if ((long)h.Purse >= it.price * 1000L && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next) && Fresh(d, m, AskKind.Item, next, -1))
+                else if ((long)h.Purse >= ShopSystem.Price(d, sp, next) && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next) && Fresh(d, m, AskKind.Item, next, -1))
                 {
                     Set(m, AskKind.Item, next, -1, -1); return true;
                 }

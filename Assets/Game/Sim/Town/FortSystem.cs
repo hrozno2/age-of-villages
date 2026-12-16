@@ -16,6 +16,10 @@ namespace AgeOfVillages.Sim
         public int wallShieldPercent;
         /// <summary>How many times each lane gate grows by the ring tiles touching it (0 keeps single-tile gates).</summary>
         public int gateWidenTiles;
+        /// <summary>Wall-edge round: the Town Wall's preset outline at the town's outer edge, wallGap tiles out from the
+        /// hall's edge with its corner cut by wallChamfer, and a road gate toward each near holding of tier 1 to
+        /// wallRoadGateTier (BotWalls.TownWallOutline). 0 falls back to the walls block's botRingGap / botChamfer.</summary>
+        public int wallGap, wallChamfer, wallRoadGateTier;
         /// <summary>The level from which units and turrets inside take cover, and from which the walkway gives towers range.</summary>
         public int coverLevel, walkwayLevel;
         /// <summary>The watchtower family: capped per town, and stronger by the two percents (Badlands only).</summary>
@@ -67,6 +71,9 @@ namespace AgeOfVillages.Sim
         public int Raise, RaiseTimer;
         /// <summary>Standing sections at the last step, and sections lost so far.</summary>
         public int Sections, Lost;
+        /// <summary>Wall-edge round: breaches, ring tiles already passed by the raising that stand empty (a fallen section,
+        /// or the spot of a fallen building the line ran through). A tile another building holds is part of the line.</summary>
+        public int Gaps;
         /// <summary>Hauler escorts on, and their wage carried between ticks (milli-gold x 600).</summary>
         public bool Escorts;
         public int EscortRemainder;
@@ -302,6 +309,7 @@ namespace AgeOfVillages.Sim
         public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!Active(s, d)) return PlacementResult.Ok;
+            if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
             if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
@@ -311,6 +319,42 @@ namespace AgeOfVillages.Sim
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
             return PlacementResult.NeedsPoint;
+        }
+
+        /// <summary>
+        /// Glue round: whether a building of this def at origin would cover a tile of the player's Town Wall outline
+        /// (the wall would take it in as a section). Wall pieces themselves may go there. False off Badlands.
+        /// </summary>
+        public static bool OnWallLine(MatchState s, GameDefs d, int player, int def, TilePos origin)
+        {
+            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player > 1) return false;
+            var line = WallLine(s, d, player);
+            var b = d.buildings[def];
+            for (int y = origin.Y; y < origin.Y + b.height; y++)
+                for (int x = origin.X; x < origin.X + b.width; x++)
+                    if (line.Contains(y * s.Map.Width + x)) return true;
+            return false;
+        }
+
+        // The outline depends only on the map and the defs, so it is worked out once per map, side and defs.
+        static readonly object lineLock = new object();
+        static MapDef lineMap;
+        static GameDefs lineDefs;
+        static readonly HashSet<int>[] lineTiles = new HashSet<int>[2];
+
+        static HashSet<int> WallLine(MatchState s, GameDefs d, int player)
+        {
+            lock (lineLock)
+            {
+                if (lineMap != s.Map || lineDefs != d) { lineMap = s.Map; lineDefs = d; lineTiles[0] = lineTiles[1] = null; }
+                if (lineTiles[player] == null)
+                {
+                    var set = new HashSet<int>();
+                    foreach (var kv in BotWalls.TownWallOutline(s, d, player)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
+                    lineTiles[player] = set;
+                }
+                return lineTiles[player];
+            }
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
@@ -340,12 +384,10 @@ namespace AgeOfVillages.Sim
             Pay(s.Players[player], LevelPrice(d, 1));
             f.Level = 1;
             f.Ring.Clear(); f.Gate.Clear();
-            int gate = Walls.GateDef(s);
-            foreach (var kv in BotWalls.StandardPlan(s, d, player))
+            foreach (var kv in BotWalls.TownWallOutline(s, d, player))
             {
-                if (!Walls.IsPieceDef(s, kv.Key)) continue;
-                f.Ring.Add(kv.Value);
-                f.Gate.Add(kv.Key == gate);
+                f.Ring.Add(kv.Key);
+                f.Gate.Add(kv.Value);
             }
             // Each lane gate is widened by fort.gateWidenTiles ring tiles that touch it (edge or corner), so waves file out.
             for (int pass = 0; pass < d.fort.gateWidenTiles; pass++)
@@ -425,6 +467,10 @@ namespace AgeOfVillages.Sim
 
                 int sections = 0;
                 if (f.Level > 0) foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) sections++;
+                int gaps = 0;
+                if (f.Level > 0)
+                    for (int i = 0; i < f.Raise && i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on == null || on.Hp <= 0) gaps++; }
+                f.Gaps = gaps;
                 if (sections < f.Sections)
                 {
                     f.Lost += f.Sections - sections;
@@ -578,10 +624,38 @@ namespace AgeOfVillages.Sim
             if (tier < 2) return damage;
             var f = Side(s, b.Owner);
             if (f == null || f.Level <= 0 || f.Raise <= 0 || f.Sections <= 0) return damage;
-            long standing = Math.Min(f.Sections, f.Raise);
-            long cut = (100L - d.fort.wallShieldPercent) * standing * fade / (f.Raise * 100L);
+            // Wall-edge round: the share standing is sections over sections plus breaches, so a ring of any length (and
+            // one whose line runs through other buildings) gives the full shield when whole.
+            long standing = f.Sections;
+            long cut = (100L - d.fort.wallShieldPercent) * standing * fade / ((standing + f.Gaps) * 100L);
             int scaled = (int)((long)damage * (100 - cut) / 100);
             return scaled < 1 ? 1 : scaled;
+        }
+
+        /// <summary>
+        /// Wall-edge round: the whole Town Wall as one structure, for the panel: health of the standing sections, the
+        /// full health of every section the line needs (tiles other buildings hold excluded), and the breaches.
+        /// </summary>
+        public static void WallHealth(MatchState s, GameDefs d, int player, out long hp, out long full, out int breaches)
+        {
+            hp = 0; full = 0; breaches = 0;
+            var f = Side(s, player);
+            if (!Active(s, d) || f == null || f.Level == 0) return;
+            int each = SectionHp(d, f.Level);
+            for (int i = 0; i < f.Ring.Count; i++)
+            {
+                var b = BuildingOn(s, f.Ring[i]);
+                if (b == null) { full += each; if (i < f.Raise) breaches++; continue; }
+                if (b.Owner != player || !Walls.IsPieceDef(s, b.Def)) continue;
+                full += each;
+                hp += Math.Min(b.Hp, each);
+            }
+        }
+
+        /// <summary>Wall-edge round: whether the building is a section of its owner's Town Wall (one structure to the player).</summary>
+        public static bool IsTownWallSection(MatchState s, GameDefs d, Building b)
+        {
+            return b != null && Active(s, d) && Walls.IsPieceDef(s, b.Def) && WallLevel(s, b.Owner) > 0;
         }
 
         // ---------------- Helpers ----------------
@@ -648,6 +722,7 @@ namespace AgeOfVillages.Sim
                 h.Add(f.Level); h.Add(f.Pending); h.Add(f.JobTicks); h.Add(f.Raise); h.Add(f.RaiseTimer); h.Add(f.Sections); h.Add(f.Lost);
                 h.Add(f.Escorts); h.Add(f.EscortRemainder); h.Add(f.Fortifies); h.Add(f.EscortHits);
                 h.Add(f.Ring.Count);
+                if (f.Level > 0) h.Add(f.Gaps); // wall-edge round; never set without a Town Wall (old maps hash as before)
                 for (int i = 0; i < f.Ring.Count; i++) { h.Add(f.Ring[i].X); h.Add(f.Ring[i].Y); h.Add(f.Gate[i]); }
             }
             h.Add(st.Fortified.Count); foreach (int id in st.Fortified) h.Add(id);
