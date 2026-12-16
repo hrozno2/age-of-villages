@@ -147,6 +147,23 @@ namespace AgeOfVillages.Sim.Tests
             Soak("teamsizes", specs);
         }
 
+        // A human who never touches anything (a tester who walked away), against the bot: the match must still end.
+        [Test]
+        public void IdleHumanMatches()
+        {
+            var specs = new List<SoakHarness.Spec>();
+            for (int i = 0; i < Seeds; i++)
+            {
+                var layout = i % 4 == 3 ? MapLayout.OneLane : MapLayout.Badlands;
+                specs.Add(new SoakHarness.Spec
+                {
+                    Layout = layout, Seed = From + i, TeamSize = layout == MapLayout.Badlands ? 5 : 1, Human = i % 2, HumanBot = false,
+                    Comps = new[] { Comps[i % Comps.Length], Comps[(i + 2) % Comps.Length] }, MaxTicks = layout == MapLayout.Badlands ? 24100 : 30000,
+                });
+            }
+            Soak("idle", specs);
+        }
+
         // A random human sending every command type with junk fields (both sides and players that do not exist),
         // while the bots play both towns.
         [Test]

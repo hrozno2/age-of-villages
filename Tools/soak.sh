@@ -10,7 +10,7 @@ mkdir -p Tools/soak-out
 export SOAK_OUT="${SOAK_OUT:-$PWD/Tools/soak-out/$(date +%Y%m%d-%H%M%S).log}"
 tests=("$@")
 if [ ${#tests[@]} -eq 0 ]; then
-  tests=(BadlandsBotMatches OldMapBotMatches BadlandsOtherTeamSizes WildFuzz PlausibleFuzz InvalidCommandsLeaveNoTrace)
+  tests=(BadlandsBotMatches OldMapBotMatches BadlandsOtherTeamSizes IdleHumanMatches WildFuzz PlausibleFuzz InvalidCommandsLeaveNoTrace)
 fi
 filter=""
 for t in "${tests[@]}"; do
@@ -19,5 +19,7 @@ done
 echo "soak: ${tests[*]} -> $SOAK_OUT"
 status=0
 bash Tools/sim-test.sh --filter "$filter" || status=$?
-echo "soak: $(grep -c '^\[.*\] ok' "$SOAK_OUT" 2>/dev/null || echo 0) ok, $(grep -c '^\[.*\] FAIL' "$SOAK_OUT" 2>/dev/null || echo 0) failed; log $SOAK_OUT"
+ok=$(grep -c '^\[.*\] ok' "$SOAK_OUT" 2>/dev/null || true)
+failed=$(grep -c '^\[.*\] FAIL' "$SOAK_OUT" 2>/dev/null || true)
+echo "soak: ${ok:-0} ok, ${failed:-0} failed; log $SOAK_OUT"
 exit $status
