@@ -101,6 +101,9 @@ namespace AgeOfVillages.View
 
         static int escapeFrame = -1;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { escapeFrame = -1; Current = null; }
+
         /// <summary>Esc on this frame: closes the checklist when it is showing (once a frame) and says whether it did,
         /// so Esc folds it away before it pauses the match, as it does the stats board.</summary>
         public static bool CloseOnEscape(int frame)
