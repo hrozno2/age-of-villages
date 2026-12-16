@@ -22,6 +22,7 @@ namespace AgeOfVillages.View
         float flashUntil = -1f;
         readonly float[] glowUntil = new float[Teams.MaxSize];
         CombatEffects effects;
+        readonly RosterTiles tiles = new RosterTiles();
 
         /// <summary>Batches the human's side was handed since the HUD started (tests).</summary>
         public static int Batches { get; private set; }
@@ -35,6 +36,7 @@ namespace AgeOfVillages.View
             this.runner = runner;
             items = root.Q("compare-items");
             boundTo = null;
+            tiles.Bind(root);
             if (runner != null && runner.GetComponent<WagonView>() == null) runner.gameObject.AddComponent<WagonView>();
             Batches = 0; LastBanner = "";
         }
@@ -60,7 +62,7 @@ namespace AgeOfVillages.View
             if (items != null) items.EnableInClassList("compare-cell--flash", now < flashUntil);
             for (int slot = 0; slot < m.State.TeamSize && slot < glowUntil.Length; slot++)
             {
-                var tile = root.Q("roster-tile-" + slot);
+                var tile = tiles.Get(slot);
                 if (tile != null) tile.EnableInClassList("roster-tile--geared", now < glowUntil[slot]);
             }
         }

@@ -17,6 +17,8 @@ namespace AgeOfVillages.View
         VisualElement root, panelFill;
         readonly VisualElement[] tileFills = new VisualElement[Teams.MaxSize];
         readonly int[] shown = new int[Teams.MaxSize + 1];
+        readonly VisualElement[] tileBars = new VisualElement[Teams.MaxSize];
+        readonly RosterTiles tiles = new RosterTiles();
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -25,7 +27,8 @@ namespace AgeOfVillages.View
             var slot = root.Q(PanelSlot);
             if (slot != null) { slot.Clear(); slot.AddToClassList("hidden"); }
             root.Query(TileBar).ForEach(e => e.RemoveFromHierarchy());
-            for (int i = 0; i < tileFills.Length; i++) tileFills[i] = null;
+            for (int i = 0; i < tileFills.Length; i++) { tileFills[i] = null; tileBars[i] = null; }
+            tiles.Bind(root);
             panelFill = null;
             for (int i = 0; i < shown.Length; i++) shown[i] = -1;
         }
@@ -49,13 +52,17 @@ namespace AgeOfVillages.View
             var s = m.State;
             for (int slot = 0; slot < s.TeamSize && slot < tileFills.Length; slot++)
             {
-                var tile = root.Q("roster-tile-" + slot);
+                var tile = tiles.Get(slot);
                 if (tile == null) continue;
-                if (tileFills[slot] == null || tileFills[slot].panel == null || tile.Q(TileBar) == null)
+                // The bar is rebuilt only when the tile lost it (a roster rebuild clears the tile).
+                var bar = tileBars[slot];
+                if (tileFills[slot] == null || tileFills[slot].panel == null || bar == null || bar.panel == null || !tile.Contains(bar))
                 {
                     var hp = tile.Q("roster-hp");
                     if (hp == null) continue;
-                    NewBar(TileBar, "roster-grit", hp, out tileFills[slot]);
+                    var stale = tile.Q(TileBar);
+                    if (stale != null) stale.RemoveFromHierarchy();
+                    tileBars[slot] = NewBar(TileBar, "roster-grit", hp, out tileFills[slot]);
                     shown[slot] = -1;
                 }
                 Show(s, m.Defs, Teams.At(s, runner.HumanPlayer, slot), tileFills[slot], slot);
