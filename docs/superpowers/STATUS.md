@@ -1,6 +1,6 @@
 # Status — where the build stands
 
-Updated 2026-12-13. `main` holds lane towers and the hero core, merged locally and **not pushed**.
+Updated 2026-12-16. `main` holds lane towers and the hero core, merged locally and **not pushed**.
 
 ## Where we are going
 The master design is approved: `specs/2026-12-13-builder-behind-the-team-master-design.md` (a 5v5 hero match
@@ -79,6 +79,26 @@ Tests: sim 480 passed, 3 ignored; EditMode the same; PlayMode 40. The two old la
   Defensive-town walls only 13/24; Thunderbird last-kill side wins 73%; one 13.3-minute match.
 - Next: the owner plays. Nothing from `LATER.md` starts before that. The stream worktrees under `.worktrees/` and
   their ledgers (`.superpowers/sdd/`, not in git) are still there with every ruling and deferred minor.
+
+## Core loop round (2026-12-16) — on `integration/core-loop`, not in the main folder, not pushed
+Design: `specs/2026-12-15-core-loop-design.md` (approved). Badlands only; the two old maps are unchanged.
+Tests at 7dd7aae: sim 612 passed, 3 skipped; EditMode 612 passed; PlayMode 84 (with screenshots, text checked).
+- Built: market Buy/Sell on the resource bar; Town Wall bought and upgraded at the hall (shields hall and inner
+  towers from siege while it stands); fortify camps, outposts, hauler escorts; three camps per home point;
+  windmills on fields; one Meeting House with boons in place of six passive buildings; build paths per hero
+  ("I pick, it crafts"), shelf, batch hand-out and supply wagon; liked buildings, one sidequest per hero, sets,
+  neighbour pairs, Town plan panel (P); creeps form up on their lane hero; smarter heroes when the town is hit.
+- Measured (bot matches, both seats): ended by hall 46/48 at 25.0 min; formations about 17% of creep-ticks in
+  lanes with a hero; wagons lost about 1 in 8; walled vs unwalled 23-24 of 48.
+- Not reached: seat bias (player 0 wins about 64% with equal comps, 78/42 over 120; present before this round,
+  cause inside the sim, unknown); a silent human wins 58-62% against the bot (aim 40-55); the Powder Gang beats
+  both other comps; items at minute 20 stay near 20 (aim 21-23; purses hold 4,000-6,000 unspent gold); wood
+  and gold income far outrun food.
+- Blank or scrambled UI text has appeared in unattended test runs (once more in this round, gone on rerun).
+  Cause unknown. The game rebuilds its font sheets when it notices, and screenshot tests fail on blank text;
+  scrambled text is not detected. Not tried in a player build or on Windows.
+- Open: taken boons not shown on the Meeting House model; raider alert lines; the "behind" hero response is off;
+  the six old support buildings still exist on the old maps.
 
 ## Built before the lane towers
 - Hand-assigned workers per building (− / +, Fill / Empty, free-worker count, short-staff markers) — reviewed, approved.
