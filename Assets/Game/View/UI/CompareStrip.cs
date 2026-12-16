@@ -131,6 +131,8 @@ namespace AgeOfVillages.View
             int levels = hr != null && hr.hintLevelsBehind > 0 ? hr.hintLevelsBehind : 2;
             int items = hr != null && hr.hintItemsBehind > 0 ? hr.hintItemsBehind : 5;
             int behindTenths = b.LevelTenths - a.LevelTenths;
+            string econ = EconSystem.HintLine(s, d, me); // economy round: discount open, empty board, storage full
+            if (econ.Length > 0) return econ;
             if (behindTenths >= levels * 10)
             {
                 string fix = "buy their items first, geared heroes win fights and level";
