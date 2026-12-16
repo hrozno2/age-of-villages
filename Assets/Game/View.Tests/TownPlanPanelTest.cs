@@ -60,6 +60,10 @@ namespace AgeOfVillages.View.Tests
                 m.State.Occupancy.Set(b, m.Defs.buildings[def]);
             }
             yield return SimWait.Ticks(runner, 10);
+            // A finished line sorts after the open ones of its group, so look it up again.
+            lines = TownPlanLines.Lines(m.State, m.Defs, runner.HumanPlayer);
+            set = lines.FindIndex(l => l.Group == TownPlanLines.Sets && l.Text.StartsWith("The Garrison"));
+            Assert.IsTrue(lines[set].Done);
             var row = root.Q("town-plan-line-" + set);
             Assert.IsNotNull(row);
             Assert.IsTrue(row.ClassListContains("town-plan__line--done"), "ticked once the town has the set");
