@@ -117,6 +117,7 @@ namespace AgeOfVillages.Sim
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
             bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
@@ -377,6 +378,7 @@ namespace AgeOfVillages.Sim
                     var preview = Modifiers.Preview(s, d, player, def, at);
                     int score = 0;
                     for (int i = 0; i < preview.Count; i++) score += preview[i].Percent;
+                    score += PairSiteScore(s, d, def, at); // loop-town: neighbour pairs
                     long dx = x * 2L + b.width - hx, dy = y * 2L + b.height - hy;
                     candidates.Add(new Candidate
                     {

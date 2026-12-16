@@ -172,6 +172,7 @@ namespace AgeOfVillages.Sim
                 int def = DefIndex.Building(d, SupportSystem.Ids[k]);
                 int f = def >= 0 ? TeamComps.TagFocus(d, def) : -1;
                 int fit = comp != null && f >= 0 ? TeamComps.Fit(comp, d.comps.focuses[f].id) : 100;
+                fit += BoonLikeScore(s, d, SupportSystem.Ids[k]); // loop-town: boons the heroes like
                 int rank = System.Array.IndexOf(plan, SupportSystem.Ids[k]);
                 if (rank < 0) rank = plan.Length + k;
                 if (fit > bestFit || (fit == bestFit && rank < bestRank)) { best = k; bestFit = fit; bestRank = rank; }
