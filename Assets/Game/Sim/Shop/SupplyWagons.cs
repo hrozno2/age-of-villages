@@ -144,9 +144,10 @@ namespace AgeOfVillages.Sim
                     {
                         int handed = 0, mask = 0;
                         var h = s.Heroes[target.HeroIndex];
+                        EconSystem.WagonReached(s, d, target); // economy catch-up round: the wagon heals the hero it reaches
                         for (int i = 0; i < cart.Items.Count; i++)
                         {
-                            if (cart.For[i] != h.Slot || (long)h.Purse < d.shop.items[cart.Items[i]].price * 1000L) continue;
+                            if (cart.For[i] != h.Slot || (long)h.Purse < ShopSystem.Price(d, sp, cart.Items[i])) continue;
                             ShopSystem.HandOver(s, d, player, sp, h, target, cart.Items[i]);
                             cart.Items.RemoveAt(i); cart.For.RemoveAt(i); i--;
                             handed++;

@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             HeroSystem.Step(s, Defs);
             SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
+            EconSystem.Step(s, Defs); // economy catch-up round
             TownPlan.Step(s, Defs); // loop-town
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
@@ -104,6 +105,7 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
+                    if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
                     if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
@@ -300,6 +302,7 @@ namespace AgeOfVillages.Sim
             FortSystem.Init(s, defs);
             MoraleSystem.Init(s, defs);
             TownPlan.Init(s, defs); // loop-town
+            EconSystem.Init(s, defs); // economy catch-up round
             return s;
         }
 
@@ -432,6 +435,7 @@ namespace AgeOfVillages.Sim
             MoraleSystem.Checksum(s, ref h);
             FortSystem.Checksum(s, ref h);
             TownPlan.Checksum(s, ref h); // loop-town
+            EconSystem.Checksum(s, ref h); // economy catch-up round
             return h.Value;
         }
 

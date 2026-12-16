@@ -195,4 +195,34 @@ namespace AgeOfVillages.Sim
     {
     }
     // end loop-shop round
+
+    // Economy catch-up round (see EconSystem)
+    /// <summary>Turns the catch-up discount on Hero Shop items on or off (it only applies while the heroes are behind).</summary>
+    public sealed class SetDiscount : Command
+    {
+        public bool On;
+    }
+
+    /// <summary>Provisions: heroes riding out of town take food along and heal on the way (paid per hero, while on).</summary>
+    public sealed class SetProvisions : Command
+    {
+        public bool On;
+    }
+
+    /// <summary>Patches up one of the player's lane towers with wood.</summary>
+    public sealed class RepairLaneTower : Command
+    {
+        public int BuildingId;
+    }
+
+    /// <summary>Bounty posters: for a few minutes the heroes earn more gold from kills and towers.</summary>
+    public sealed class PostBounty : Command
+    {
+    }
+
+    /// <summary>Hired hands: extra tokens on the board for a few minutes, paid in food.</summary>
+    public sealed class HireHands : Command
+    {
+    }
+    // end economy catch-up round
 }

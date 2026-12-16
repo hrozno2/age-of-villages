@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim
                 if (b.Owner != player || d.buildings[b.Def].unlocksUnit != id) continue;
                 tokens += TownTech.TokensOf(s, d, b);
             }
-            return tokens;
+            return tokens + EconSystem.HiredTokens(s, d, player, unitDef); // economy catch-up round: hired hands
         }
 
         /// <summary>The tokens on the board of this unit def, active or not: the sum of the weights of its slots.</summary>

@@ -2535,6 +2535,19 @@
     "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false,
     "botBuyAboveGold": 600, "botBuyBelowStock": 150, "botMaxPercent": 60, "botKeepGold": 300
   },
+  "econ": {
+    "discount": { "checkTicks": 100, "startTicks": 1800, "levelGap": [100, 200, 300], "valueGap": [300, 600, 1000], "percent": [10, 15, 20], "levelBack": 50, "valueBack": 150 },
+    "storage": { "hall": [1500, 2500, 3500], "depot": [250, 375, 500], "pointPerMinute": [750, 600, 600], "pointBankTicks": 200 },
+    "helps": {
+      "provisionFood": 20, "provisionTicks": 200, "provisionRegenPercent": 60, "provisionCooldownTicks": 600,
+      "wagonHealPercent": 25,
+      "repairWood": 150, "repairPercent": 25, "repairCooldownTicks": 900,
+      "bountyGold": 300, "bountyTicks": 1800, "bountyPercent": 50, "bountyCooldownTicks": 1800,
+      "hireFood": 200, "hireTokens": 3, "hireTicks": 2400, "hireCooldownTicks": 1200, "hireUnit": "deputy"
+    },
+    "levels": { "saloonCooldownPercent": [100, 70, 50], "saloonRadiusPlus": [0, 1, 2], "marketPercent": [0, 10, 20], "generatorRadiusPlus": [0, 2, 4] },
+    "bot": { "fromTicks": 4800, "provisionAboveFood": 1200, "repairAboveWood": 400, "repairBelowHpPercent": 60, "bountyAboveGold": 900, "hireAboveFood": 1000, "hireBelowTokens": 6 }
+  },
   "hud": {
     "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
     "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
