@@ -501,7 +501,8 @@ namespace AgeOfVillages.Sim
         static void RaiseNext(MatchState s, GameDefs d, int player, FortSide f)
         {
             while (f.Raise < f.Ring.Count && BuildingOn(s, f.Ring[f.Raise]) != null) f.Raise++;
-            if (f.Raise >= f.Ring.Count) { Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level); return; }
+            // Soak fix: the timer stays at 0, not below, until a repair restarts the raise.
+            if (f.Raise >= f.Ring.Count) { if (f.RaiseTimer < 0) f.RaiseTimer = 0; Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level); return; }
             bool gate = f.Gate[f.Raise];
             for (int j = f.Raise; j < f.Ring.Count && f.Gate[j] == gate; j++)
             {
