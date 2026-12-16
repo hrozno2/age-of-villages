@@ -276,7 +276,11 @@ namespace AgeOfVillages.View.Tests
                         Write(png, name + "-" + size.x);
                     }
                     if (state == 12) InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName)); // loop-town: closed again
-                    if (state == 16) Unglue(runner.Match); // the next size's shots start plain
+                    if (state == 16)
+                    {
+                        Unglue(runner.Match); // the next size's shots start plain
+                        yield return SimWait.Ticks(runner, 6); // past the hint line's five-tick refresh
+                    }
                 }
                 placement.Select(0);
                 board.SetOpen(false);
@@ -334,6 +338,8 @@ namespace AgeOfVillages.View.Tests
             var side = EconSystem.Side(m.State, 0);
             side.BountyTicks = 0; side.HireCooldown = 0; side.Provisions = false; side.DiscountOn = false;
             if (savedGold >= 0) m.State.Players[0].Gold = savedGold;
+            var them = SupportSystem.Side(m.State, 1);
+            if (them != null) { them.Call = 0; them.CallTicks = 0; }
             CompareStrip.Moments.Reset();
         }
 
