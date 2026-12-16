@@ -36,6 +36,7 @@ namespace AgeOfVillages.View
         bool ended;
         // wiring: the train's events seen so far, Sundown, the chat lines heard, and when the rumble last started.
         int trainSeen, chatSeen, rumbleAt = int.MinValue;
+        int shopSeen; // loop-shop round: the shop's events heard so far
         bool sundown;
         public int HumanPlayer;
 
@@ -68,6 +69,7 @@ namespace AgeOfVillages.View
             ended = s.Winner != Winner.None;
             trainSeen = s.Lane.Train != null ? s.Lane.Train.Total : 0;
             chatSeen = s.Morale != null ? s.Morale.Chat.Count : 0;
+            shopSeen = s.Shop != null ? s.Shop.Total : 0;
             sundown = s.Lane.Sundown;
             rumbleAt = int.MinValue;
         }
@@ -249,6 +251,20 @@ namespace AgeOfVillages.View
                 bool any = false;
                 for (; chatSeen < chat.Count; chatSeen++) if (chat[chatSeen].Player == HumanPlayer) any = true;
                 if (any) Add(into, Sound.ChatBlip, Vector3.zero, true, 2000);
+            }
+
+            // Loop-shop round: the human's batch hand-out rings the level-up chime, heard everywhere.
+            if (s.Shop != null)
+            {
+                var sh = s.Shop;
+                if (shopSeen < sh.Dropped || shopSeen > sh.Total) shopSeen = shopSeen > sh.Total ? sh.Total : sh.Dropped;
+                bool spike = false;
+                for (; shopSeen < sh.Total; shopSeen++)
+                {
+                    var e = sh.Events[shopSeen - sh.Dropped];
+                    if (e.Player == HumanPlayer && e.Kind == ShopEventKind.Delivered) spike = true;
+                }
+                if (spike) Add(into, Sound.LevelUp, Vector3.zero, true, 2100);
             }
         }
     }
