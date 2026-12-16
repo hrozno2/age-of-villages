@@ -57,9 +57,10 @@ namespace AgeOfVillages.View
             toggleText = HudArt.Text("Town plan", "town-plan-toggle__text", toggle, "town-plan-summary");
             HudArt.Text("P", "key-badge town-plan-toggle__key", toggle);
             HoverCard.Attach(toggle, () => new CardInfo { Title = "Town plan", Icon = "plan", Hint = "Press P. Ticks what the town has: the town focus, the heroes' likes and sidequests, sets and neighbours." });
-            // At the right end of the build bar's tab row (the resource strip has no room at 1366).
-            var tabs = root.Q("build-tabs");
-            if (tabs != null) tabs.Add(toggle); else if (strip != null) strip.Add(toggle);
+            // On the build bar, level with the right end of its tab row (the resource strip has no room at 1366); not in
+            // the tab row itself, which holds only the tabs.
+            var bar = root.Q("build-bar");
+            if (bar != null) bar.Add(toggle); else if (strip != null) strip.Add(toggle);
             // A region of its own over the world box, between the banner and the warning line above the build dock.
             panel = HudArt.Box("region town-plan panel-wood hidden", dock != null ? dock.parent : root, PanelName);
             panel.pickingMode = PickingMode.Position;

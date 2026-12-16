@@ -1,11 +1,14 @@
 /* Loop-town round: the Town plan button on the build bar's tab row and its checklist above the build dock. */
 
 .town-plan-toggle {
+    position: absolute;
+    right: 6px;
+    top: 5px;
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
     height: 24px;
-    margin: 0 0 0 auto;
+    margin: 0;
     padding: 0 6px;
     background-color: rgba(42, 27, 16, 0.94);
     border-width: 1px;
