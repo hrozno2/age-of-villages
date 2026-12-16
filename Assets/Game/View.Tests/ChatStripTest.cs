@@ -27,7 +27,8 @@ namespace AgeOfVillages.View.Tests
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var strip = root.Q("chat-strip");
             Assert.IsNotNull(strip);
-            Assert.AreEqual("roster-mount", strip.parent.name, "the morale row is under the roster tiles");
+            // UI declutter round: the morale row moved from under the roster tiles to the Advanced stats board.
+            Assert.AreEqual("stats-morale", strip.parent.name, "the morale row is on the Advanced stats board");
             Assert.AreEqual(DisplayStyle.Flex, strip.resolvedStyle.display);
 
             foreach (var h in runner.Match.State.Heroes) h.Purse = 900 * 1000; // direct test write: purses to ask with
@@ -36,6 +37,8 @@ namespace AgeOfVillages.View.Tests
             root.Q("event-feed").Query(className: "tape--chat").ForEach(_ => said++);
             Assert.Greater(said, 0, "heroes have said something in the feed");
 
+            AdvancedStats.Current.SetOpen(true); // where the morale row shows now
+            yield return null; yield return null;
             var rect = strip.worldBound;
             foreach (var other in new[] { "minimap", "resource-bar", "top-row", "board-panel", "hero-panel", "roster-strip", "ending-clock", "event-feed" })
             {
@@ -49,6 +52,7 @@ namespace AgeOfVillages.View.Tests
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = praise; praise.SendEvent(submit); }
             yield return SimWait.Ticks(runner, 3);
             Assert.Greater(MoraleSystem.TeamMorale(runner.Match.State, runner.HumanPlayer), before);
+            AdvancedStats.Current.SetOpen(false);
 
             runner.Layout = MapLayout.OneLane; runner.Restart();
             yield return SimWait.Ticks(runner);

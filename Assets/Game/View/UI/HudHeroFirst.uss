@@ -378,3 +378,147 @@
 .compare-cell--flash { background-color: rgba(232, 192, 96, 0.55); border-color: #FFE6A0; scale: 1.08 1.08; transition-property: scale, background-color; transition-duration: 0.25s; }
 .roster-tile--geared { border-color: #FFE6A0; background-color: rgba(232, 192, 96, 0.4); }
 /* end loop-shop round */
+
+/* ---------- UI declutter round: the default HUD keeps what needs a decision this minute ---------- */
+
+/* Hero cards: portrait, name, level, health and the need line; what the hero is doing and its ability are on the
+   Advanced stats board and the hero panel. The serving order and purse still show while the Hero Shop is open. */
+#roster-mount .roster-tile__intent { display: none; }
+#roster-mount .roster-tile__ability { display: none; }
+#roster-mount .roster-tile { height: 52px; }
+
+/* The hero panel keeps its actions (ability, items, next item, stance, focus); the numbers are on the board. */
+#hero-stats, #hero-intent-caption, #hero-intent { display: none; }
+
+/* A bar block whose number moved to the board. */
+.stats-moved { display: none; }
+
+/* ---------- The Advanced stats button ---------- */
+
+.stats-toggle__button {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    margin: 0;
+    padding: 0 8px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass);
+    border-radius: 3px;
+}
+
+.stats-toggle__button:hover,
+.stats-toggle__button--open {
+    background-color: rgba(92, 62, 30, 0.96);
+    border-color: var(--brass-light);
+}
+
+.stats-toggle__text {
+    color: var(--brass-light);
+    font-size: 13px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+}
+
+.key-badge.stats-toggle__key {
+    min-width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    -unity-text-align: middle-center;
+}
+
+/* ---------- The Advanced stats board ---------- */
+
+.stats-board {
+    padding: 6px 10px 6px 10px;
+    flex-direction: column;
+}
+
+.stats-board__head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 4px;
+}
+
+.stats-board__title { color: var(--brass-light); flex-grow: 1; font-size: 14px; }
+.stats-board__hint { font-size: 12px; color: var(--text-dim); padding: 0; margin: 0 8px 0 0; }
+
+.stats-board__close {
+    width: 22px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    background-color: rgba(30, 19, 11, 0.6);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 3px;
+}
+
+.stats-board__close:hover { border-color: var(--brass-light); }
+
+.stats-board__body { flex-grow: 0; flex-shrink: 1; min-height: 0; }
+.stats-board__cols { flex-direction: row; align-items: flex-start; }
+.stats-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-right: 10px; }
+#stats-col-town { margin-right: 0; }
+#stats-col-heroes { flex-grow: 1.25; }
+
+.stats-section {
+    margin-bottom: 6px;
+    padding: 3px 6px 4px 6px;
+    background-color: rgba(20, 12, 7, 0.45);
+    border-width: 1px;
+    border-color: rgba(201, 160, 67, 0.35);
+    border-radius: 3px;
+}
+
+.stats-section__title { color: var(--ally-light); margin-bottom: 2px; }
+.stats-sub { margin-top: 4px; }
+
+.stats-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 16px; }
+.stats-row__key { font-size: 12.5px; color: var(--text-dim); padding: 0; margin: 0 6px 0 0; flex-shrink: 0; }
+.stats-row__value {
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+    -unity-text-align: middle-right;
+}
+.stats-row__value--ahead { color: var(--good); }
+.stats-row__value--behind { color: var(--bad); }
+
+/* The HUD's own labels moved into a row (rates, free, feeds, enlisted). */
+#stats-board .stats-moved-value { font-size: 12.5px; padding: 0; margin: 0; -unity-font-style: bold; }
+#stats-board .stats-moved-value.hidden { display: none; }
+
+.stats-line {
+    font-size: 12px;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+.stats-line--dim { color: var(--text-dim); }
+
+.stats-hero { margin-bottom: 3px; }
+.stats-hero__head { font-size: 12.5px; -unity-font-style: bold; color: var(--brass-light); padding: 0; margin: 0; }
+
+/* The comp read-out, moved from the top of the team column. */
+#stats-board .comp-readout {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    margin: 0 0 3px 0;
+}
+
+#stats-board .chat-strip { margin: 3px 0 0 0; }

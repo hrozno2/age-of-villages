@@ -100,13 +100,31 @@
     -unity-background-image-tint-color: var(--brass-light);
 }
 
-#build-bar .build-buttons { flex-wrap: nowrap; }
+#build-bar .build-buttons { flex-wrap: nowrap; overflow: hidden; }
 
+/* UI declutter round (owner: "some build buttons overlap on the right"): six buttons on a tab (Economy, Defence)
+   ran 1100 px into a 936 px dock (820 px on 16:10 screens) and over the selection panel. Each button is 178 px
+   when the tab has room and shares the dock evenly when it has not; what does not fit in its height is clipped. */
 #build-bar .build-button {
+    width: 178px;
+    min-width: 96px;
+    flex-shrink: 1;
+    overflow: hidden;
     height: 86px;
     margin: 2px 2px 0 2px;
     border-left-color: var(--brass-dark);
 }
+
+#build-bar .build-button__desc { flex-shrink: 1; min-height: 0; overflow: hidden; }
+
+/* The tab row keeps clear of the Town plan button at the bar's top right; on a narrow dock the tabs give first. */
+#build-bar .build-tabs { margin-right: 196px; overflow: hidden; }
+#build-bar .build-tab { flex-shrink: 1; min-width: 0; margin-right: 3px; padding: 2px 5px 2px 6px; }
+#build-bar .build-tab__name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#build-bar .build-tab__key { margin-left: 5px; flex-shrink: 0; }
+#build-bar .build-tab__icon { flex-shrink: 0; margin-right: 3px; }
+#build-bar .town-plan-toggle { max-width: 188px; }
+#build-bar .town-plan-toggle__text { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 #build-bar .build-button.selected { background-color: rgba(140, 62, 23, 0.9); }
 
@@ -238,3 +256,8 @@
 #board-mount .trait { margin-bottom: 1px; padding: 0 4px; }
 #board-mount .board__header { margin-bottom: 0; }
 #board-mount > .board-panel { padding: 4px 12px 6px 12px; }
+
+/* UI declutter round: more than five buttons on the open tab (BuildBar adds the class). */
+#build-bar .build-buttons--dense .build-button { padding: 4px 4px 5px 6px; }
+#build-bar .build-buttons--dense .build-button__name { font-size: 13px; margin-right: 19px; }
+#build-bar .build-buttons--dense .build-button__desc { font-size: 11px; }

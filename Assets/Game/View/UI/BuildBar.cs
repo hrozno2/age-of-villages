@@ -15,8 +15,6 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class BuildBar
     {
-        const float ButtonWidth = 178f; // HUD v2: five to a tab across the 936 px dock
-
         readonly VisualElement bar, tabRow, buttonRow;
         readonly PlacementController placement;
         readonly GameDefs defs;
@@ -119,6 +117,10 @@ namespace AgeOfVillages.View
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
             for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
             for (int i = 0; i < fortButtons.Count; i++) fortButtons[i].EnableInClassList("hidden", fortTab != tab);
+            // UI declutter round: a tab of more than five buttons sets them a size smaller, so they share the dock.
+            int count = fortTab == tab ? fortButtons.Count : 0;
+            for (int i = 0; i < buttons.Count; i++) if (buttonTab[i] == tab) count++;
+            buttonRow.EnableInClassList("build-buttons--dense", count > 5);
         }
 
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
@@ -143,7 +145,6 @@ namespace AgeOfVillages.View
             button.ClearClassList();
             button.AddToClassList("build-button");
             button.style.borderLeftColor = Palette.Stone;
-            button.style.width = ButtonWidth;
             var title = new Label("");
             title.AddToClassList("build-button__name");
             var cost = new VisualElement();
@@ -238,7 +239,6 @@ namespace AgeOfVillages.View
             button.AddToClassList("build-button");
             // The building's colour runs down the button's left edge.
             button.style.borderLeftColor = IconColor(bd.id);
-            button.style.width = ButtonWidth;
 
             var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
             key.AddToClassList("build-button__key");

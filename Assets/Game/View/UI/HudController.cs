@@ -195,6 +195,7 @@ namespace AgeOfVillages.View
                 // end hero-first HUD
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
+                new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
             };
         }
 

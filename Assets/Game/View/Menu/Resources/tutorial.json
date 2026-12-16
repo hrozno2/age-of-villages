@@ -3,7 +3,7 @@
     {
       "id": "intro",
       "title": "You are the town",
-      "body": "Five heroes fight for you, and you do not steer them. You build the town that arms them, heals them and sends waves behind them. Your posse is a comp: the panel at the top says which town focus it wants (Defensive, Aggressive, Healer or Jungle) - build towards it.",
+      "body": "Five heroes fight for you, and you do not steer them. You build the town that arms them, heals them and sends waves behind them. Your posse is a comp: press I for the Advanced stats board, whose Town section says which town focus it wants (Defensive, Aggressive, Healer or Jungle) - build towards it.",
       "target": "team-column",
       "done": "ack"
     },
@@ -38,7 +38,7 @@
     {
       "id": "hero",
       "title": "Read a hero",
-      "body": "Each tile shows health, level and what the hero is doing; the line under it is the one thing it needs from the town, with a button that does it (Build, Craft, Raise or Board). It ticks green when you deliver.",
+      "body": "Each card shows health and level; the line under it is the one thing it needs from the town, with a button that does it (Build, Craft, Raise or Board). It ticks green when you deliver. What each hero is doing, its damage and its purse are on the Advanced stats board (I).",
       "target": "roster-mount",
       "done": "click:roster-mount|hero"
     },
@@ -59,9 +59,9 @@
     {
       "id": "keys",
       "title": "Keep score",
-      "body": "The strip under the score compares your five with theirs: level, items, hero gold, towers. Red means behind, and a line says what would help. Hold Tab for the scoreboard; press ` (the key under Esc) to fold the builder panels away.",
-      "target": "score-header",
-      "done": "hud:scoreboard|hud:collapsed"
+      "body": "The Advanced stats button under the score (or I) opens a board that compares your five with theirs: level, items, hero gold, towers. Red means behind; when you fall behind, a line under the score says what would help. The board also has income per minute, team morale and each hero's numbers. Hold Tab for the scoreboard; press ` (the key under Esc) to fold the builder panels away.",
+      "target": "stats-toggle|score-header",
+      "done": "hud:stats|hud:scoreboard|hud:collapsed"
     },
     {
       "id": "yours",
