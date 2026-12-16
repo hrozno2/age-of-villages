@@ -19,6 +19,10 @@ namespace AgeOfVillages.Sim
         /// toward its lane goal and has at least minBonded liked creeps near; a creep more than slack ahead of its place
         /// keeps walking its lane; a creep within hold of its place stands there.</summary>
         public int leash, minWalk, slack, minBonded, hold;
+        /// <summary>Balance3: a lane hero ahead of all its lane's creeps waits for its wave when the nearest of them
+        /// behind it is within waitReach (milli-tiles; 0 off); leading a formation forward it walks no faster than
+        /// pacePercent of its slowest creep's speed (0 off). minBonded 0: any creeps form up.</summary>
+        public int waitReach, pacePercent;
         /// <summary>Bot: from this tick it builds toward its heroes' likes, sets and sidequests, at most one such
         /// building per botGapTicks, keeping botReserveWood and botReserveGold.</summary>
         public int botFromTicks, botGapTicks, botReserveWood, botReserveGold;

@@ -22,6 +22,10 @@ namespace AgeOfVillages.Sim.Tests
             public long[] WaveTicks = new long[2];
             public int[] Waves = new int[2];
             public long CreepTicks, FormationTicks;
+            // Balance3: creep-ticks in a lane where a living hero of the creep's side stands in Lane or Fight mode,
+            // those in formation, and those that had a target (fighting) there.
+            public long HeroLaneTicks, HeroLaneFormation, HeroLaneFighting;
+            public long[] HeroModes = new long[12];
             // Town plan, at minute 25 (or the end, if sooner): sidequests done, sets on, likes owned, per side.
             public int[] Quests = new int[2], Sets = new int[2], Likes = new int[2];
         }
@@ -88,7 +92,14 @@ namespace AgeOfVillages.Sim.Tests
             {
                 if (u.IsHero || u.Hp <= 0 || (u.Owner != 0 && u.Owner != 1)) continue;
                 r.CreepTicks++;
-                if (Formations.PlaceOf(s, u, out _)) r.FormationTicks++;
+                bool inForm = Formations.PlaceOf(s, u, out _);
+                if (inForm) r.FormationTicks++;
+                if (LaneHasHero(s, u.Owner, u.Lane))
+                {
+                    r.HeroLaneTicks++;
+                    if (inForm) r.HeroLaneFormation++;
+                    if (u.TargetEntityId != 0) r.HeroLaneFighting++;
+                }
                 if (!born.TryGetValue(u.Id, out int t0)) { born[u.Id] = s.Tick; continue; }
                 if (t0 > 6000 || arrived.Contains(u.Id)) continue;
                 foreach (var b in s.Buildings)
@@ -101,6 +112,17 @@ namespace AgeOfVillages.Sim.Tests
                     break;
                 }
             }
+        }
+
+        static bool LaneHasHero(MatchState s, int owner, int lane)
+        {
+            foreach (var h in s.Heroes)
+            {
+                if (h.Owner != owner || h.Lane != lane || (h.Mode != HeroMode.Lane && h.Mode != HeroMode.Fight)) continue;
+                var hu = HeroSystem.HeroUnit(s, h);
+                if (hu != null && hu.Hp > 0) return true;
+            }
+            return false;
         }
 
         [Test]
@@ -125,7 +147,10 @@ namespace AgeOfVillages.Sim.Tests
             long wt = res.Sum(r => r.WaveTicks[0] + r.WaveTicks[1]);
             int wn = res.Sum(r => r.Waves[0] + r.Waves[1]);
             sb.Append("  wave to enemy outer tower: mean " + Avg(wt, wn) + " ticks over " + wn + " creeps\n");
-            sb.Append("  creep-ticks in formation " + (100.0 * res.Sum(r => r.FormationTicks) / Math.Max(1, res.Sum(r => r.CreepTicks))).ToString("0.0") + "%\n");
+            sb.Append("  creep-ticks in formation " + (100.0 * res.Sum(r => r.FormationTicks) / Math.Max(1, res.Sum(r => r.CreepTicks))).ToString("0.0") + "%"
+                + "; in lanes with a hero laning or fighting " + (100.0 * res.Sum(r => r.HeroLaneFormation) / Math.Max(1, res.Sum(r => r.HeroLaneTicks))).ToString("0.0") + "%"
+                + " (those lanes hold " + (100.0 * res.Sum(r => r.HeroLaneTicks) / Math.Max(1, res.Sum(r => r.CreepTicks))).ToString("0") + "% of creep-ticks, "
+                + (100.0 * res.Sum(r => r.HeroLaneFighting) / Math.Max(1, res.Sum(r => r.HeroLaneTicks))).ToString("0") + "% of them fighting)\n");
             sb.Append("  by minute 25, per side: sidequests done " + (res.Average(r => r.Quests[0] + r.Quests[1]) / 2).ToString("0.00")
                 + " of 5, sets on " + (res.Average(r => r.Sets[0] + r.Sets[1]) / 2).ToString("0.00")
                 + ", likes owned " + (res.Average(r => r.Likes[0] + r.Likes[1]) / 2).ToString("0.0") + "\n");

@@ -296,6 +296,10 @@ namespace AgeOfVillages.Sim
                     else lane = WalkLane(s, d, h, lane);
                     plan.Walk = true;
                     plan.To = WalkTarget(s, d, h, hero, lane);
+                    // Balance3: ahead of its lane's creeps, a hero waits for the wave coming up behind it and then
+                    // pushes with it (see Formations) instead of walking on alone.
+                    if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && WaitsForWave(s, d, h, hero, lane))
+                        plan.To = hero.Pos;
                     // Hero-first: a side clearly behind holds its lanes at its own front structure unless heroes go in together.
                     if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && Behind(s, d, h.Owner)
                         && MatesNear(s, h, hero, d.team.dangerRange) + 1 < d.team.pressureRallyHeroes)
@@ -306,6 +310,27 @@ namespace AgeOfVillages.Sim
                     return score;
                 }
             }
+        }
+
+        // Balance3: none of the side's creeps of the lane is within plan.leash of the hero, and the nearest of them that
+        // is further from the lane's next enemy structure than the hero is within plan.waitReach: the wave is coming.
+        static bool WaitsForWave(MatchState s, GameDefs d, HeroState h, Unit hero, int lane)
+        {
+            var r = d.plan;
+            if (r == null || r.waitReach <= 0 || !TownPlan.Active(s, d) || lane != h.Lane) return false;
+            var goal = Lanes.NextEnemyStructure(s, d, h.Owner, lane);
+            if (goal == null || Defence.InZone(s, d, h.Owner, hero.Pos)) return false;
+            var gp = Geo.TileCenter(goal.Origin);
+            long heroToGoal = Geo.DistSq(hero.Pos, gp), leashSq = (long)r.leash * r.leash, best = long.MaxValue;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var c = s.Units[i];
+                if (c.IsHero || c.Owner != h.Owner || c.Lane != lane || c.Hp <= 0) continue;
+                long dist = Geo.DistSq(c.Pos, hero.Pos);
+                if (dist <= leashSq) return false;
+                if (Geo.DistSq(c.Pos, gp) > heroToGoal && dist < best) best = dist;
+            }
+            return best <= (long)r.waitReach * r.waitReach;
         }
 
         // Withdrawing: below the stance's retreat percent, or already on the way back (Retreat, Recall, Heal) and

@@ -17,6 +17,10 @@ namespace AgeOfVillages.Sim
         internal readonly Dictionary<int, Vec2i> Places = new Dictionary<int, Vec2i>();
         internal int[] Leader = new int[0];
         internal readonly List<int> Members = new List<int>();
+        // Balance3: per side and lane, the walking speed of the slowest creep the leader leads (0: none), and
+        // whether the leader walks forward this tick (its creeps then hold their places).
+        internal int[] Pace = new int[0];
+        internal bool[] Advancing = new bool[0];
     }
 
     public sealed class PlanSide

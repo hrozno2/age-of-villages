@@ -386,7 +386,15 @@ namespace AgeOfVillages.Sim
                 defending = false;
                 return false;
             }
-            Chase(s, u, to, def.speed, gap);
+            int speed = def.speed;
+            // Balance3: a hero leading its lane's creeps forward walks at their pace (see Formations).
+            if (h.Mode == HeroMode.Lane)
+            {
+                int lead = Formations.Leader(s, h.Owner, h.Lane);
+                int pace = lead >= 0 && lead < s.Units.Count && s.Units[lead] == u ? Formations.Pace(s, h.Owner, h.Lane) : 0;
+                if (pace > 0 && pace < speed) speed = pace;
+            }
+            Chase(s, u, to, speed, gap);
             return true;
         }
 

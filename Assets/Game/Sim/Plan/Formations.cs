@@ -1,13 +1,15 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// "Follow the hero" (loop-town round, Badlands): while a hero walks its lane toward the enemy and at least
-    /// plan.minBonded of its liked creeps (see <see cref="Bonds"/>) are among the side's creeps of that lane within
-    /// plan.leash of it that have nothing to fight, those creeps take places round it by its style (see <see cref="PlanStyle"/>):
-    /// melee bodies first, so a line or a wedge puts them in front. A creep more than plan.slack ahead of its place
-    /// keeps walking its lane, so the formation never holds a push back; one whose way to its place is not clear walks
-    /// its lane too. One leader per side and lane: the first such hero in MatchState.Heroes order. Worked out once a
-    /// tick before movement, in list order; integers only.
+    /// "Follow the hero" (loop-town round, Badlands; balance3 trigger): while a hero lanes or fights in its lane
+    /// outside its own town, the side's creeps of that lane within plan.leash of it that have nothing to fight take
+    /// places round it by its style (see <see cref="PlanStyle"/>), facing along the lane: melee bodies first, so a
+    /// line or a wedge puts them in front. Walking forward the hero leads (its creeps hold their places and it walks no
+    /// faster than the slowest of them, plan.pacePercent); standing or fighting, the wave forms up as it reaches the
+    /// hero and walks on. A creep more than plan.slack ahead of its place keeps walking its lane, so the formation
+    /// never holds a push back; one whose way to its place is not clear walks its lane too. One leader per side and
+    /// lane: the first such hero in MatchState.Heroes order. Worked out once a tick before movement, in list order;
+    /// integers only.
     /// </summary>
     public static class Formations
     {
@@ -32,6 +34,16 @@ namespace AgeOfVillages.Sim
             return st == null || lanes == 0 || lane < 0 || lane >= lanes || i < 0 || i >= st.Leader.Length ? -1 : st.Leader[i];
         }
 
+        /// <summary>The slowest led creep's speed for the leader of a side's lane this tick (0 when it leads none
+        /// forward or pacing is off).</summary>
+        public static int Pace(MatchState s, int owner, int lane)
+        {
+            var st = s.Plan;
+            int lanes = s.Map.Lanes == null ? 0 : s.Map.Lanes.Length;
+            int i = owner * lanes + lane;
+            return st == null || lanes == 0 || lane < 0 || lane >= lanes || i < 0 || i >= st.Pace.Length ? 0 : st.Pace[i];
+        }
+
         /// <summary>Once a tick, first in MovementSystem.Step: the leaders and their creeps' places.</summary>
         public static void Prepare(MatchState s, GameDefs d)
         {
@@ -41,50 +53,71 @@ namespace AgeOfVillages.Sim
             if (!TownPlan.Active(s, d) || s.Map.Lanes == null || s.Map.Lanes.Length == 0) return;
             var r = d.plan;
             int lanes = s.Map.Lanes.Length;
-            if (st.Leader.Length != s.Players.Length * lanes) st.Leader = new int[s.Players.Length * lanes];
-            for (int i = 0; i < st.Leader.Length; i++) st.Leader[i] = -1;
+            if (st.Leader.Length != s.Players.Length * lanes)
+            {
+                st.Leader = new int[s.Players.Length * lanes];
+                st.Pace = new int[st.Leader.Length];
+                st.Advancing = new bool[st.Leader.Length];
+            }
+            for (int i = 0; i < st.Leader.Length; i++) { st.Leader[i] = -1; st.Pace[i] = 0; st.Advancing[i] = false; }
             for (int i = 0; i < s.Heroes.Length; i++)
             {
                 var h = s.Heroes[i];
                 if (h.Lane < 0 || h.Lane >= lanes || st.Leader[h.Owner * lanes + h.Lane] >= 0) continue;
-                int at = Eligible(s, d, h);
-                if (at >= 0 && Arrange(s, d, r, h, s.Units[at])) st.Leader[h.Owner * lanes + h.Lane] = at;
+                int at = Eligible(s, d, h, out bool advancing);
+                if (at >= 0 && Arrange(s, d, r, h, s.Units[at], advancing, out int pace))
+                {
+                    int k = h.Owner * lanes + h.Lane;
+                    st.Leader[k] = at;
+                    st.Advancing[k] = advancing;
+                    st.Pace[k] = advancing && r.pacePercent > 0 ? pace * r.pacePercent / 100 : 0;
+                }
             }
         }
 
-        // The hero's index in s.Units when it may lead its lane now: alive, unstunned, walking its lane far enough
-        // toward the enemy, its side not defending, with a style. Else -1.
-        static int Eligible(MatchState s, GameDefs d, HeroState h)
+        // Balance3: the hero's index in s.Units when it may lead its lane now: alive and unstunned, laning or fighting in
+        // its lane (not only walking), its side not defending, with a style. Else -1. Advancing: it walks its lane at
+        // least plan.minWalk toward the enemy (its creeps then hold their places round it).
+        static int Eligible(MatchState s, GameDefs d, HeroState h, out bool advancing)
         {
-            if (h.Mode != HeroMode.Lane || h.UnitId == 0) return -1;
+            advancing = false;
+            if ((h.Mode != HeroMode.Lane && h.Mode != HeroMode.Fight) || h.UnitId == 0) return -1;
             if (s.Players[h.Owner].TargetId == Targets.Home(s)) return -1;
             var t = TeamSystem.Of(s, h);
-            if (t == null || !t.HasWalk || TownPlan.Style(d, h.Def) == null) return -1;
+            if (t == null || TownPlan.Style(d, h.Def) == null) return -1;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var hu = s.Units[i];
                 if (hu.Id != h.UnitId) continue;
-                if (!hu.IsHero || hu.Hp <= 0 || hu.StunTicks > 0) return -1;
-                long walk = d.plan.minWalk;
-                if (Geo.DistSq(hu.Pos, t.WalkTo) < walk * walk) return -1;
-                // Only a walk toward the enemy leads; a hero heading home never pulls its wave back.
+                if (!hu.IsHero || hu.Hp <= 0 || hu.StunTicks > 0 || hu.Lane != h.Lane) return -1;
                 var goal = Lanes.NextEnemyStructure(s, d, h.Owner, h.Lane);
                 if (goal == null) return -1;
-                var gp = Geo.TileCenter(goal.Origin);
-                return Geo.DistSq(t.WalkTo, gp) >= Geo.DistSq(hu.Pos, gp) ? -1 : i;
+                // A hero in its own build zone (home after a respawn) does not lead; its wave walks on.
+                if (Defence.InZone(s, d, h.Owner, hu.Pos)) return -1;
+                if (h.Mode == HeroMode.Lane && t.HasWalk)
+                {
+                    long walk = d.plan.minWalk;
+                    var gp = Geo.TileCenter(goal.Origin);
+                    // Only a walk toward the enemy advances; a hero heading home never pulls its wave back.
+                    advancing = Geo.DistSq(hu.Pos, t.WalkTo) >= walk * walk && Geo.DistSq(t.WalkTo, gp) < Geo.DistSq(hu.Pos, gp);
+                }
+                return i;
             }
             return -1;
         }
 
-        // The free creeps of the hero's lane within leash take their places, when at least plan.minBonded of them are
-        // creeps the hero's bond likes. False (no places) otherwise.
-        static bool Arrange(MatchState s, GameDefs d, PlanRules r, HeroState h, Unit hero)
+        // The free creeps of the hero's lane within leash take their places (when at least plan.minBonded of them are
+        // creeps the hero's bond likes; 0 asks for none). Facing: toward the hero's lane's next point. While the hero
+        // stands or fights, only a creep still more than plan.hold behind its place walks up to it (it then walks its
+        // lane on), so a hero standing still never holds its wave back. False (no places) otherwise.
+        static bool Arrange(MatchState s, GameDefs d, PlanRules r, HeroState h, Unit hero, bool advancing, out int pace)
         {
+            pace = 0;
             var st = s.Plan;
             int owner = h.Owner, lane = h.Lane;
             var style = TownPlan.Style(d, h.Def);
-            var t = TeamSystem.Of(s, h);
-            long dx = t.WalkTo.X - hero.Pos.X, dy = t.WalkTo.Y - hero.Pos.Y;
+            var ahead = HeroRoute.LanePoint(s, d, owner, lane, hero.Pos, Lanes.NextEnemyStructure(s, d, owner, lane));
+            long dx = ahead.X - hero.Pos.X, dy = ahead.Y - hero.Pos.Y;
             long len = Isqrt(dx * dx + dy * dy);
             if (len <= 0) return false;
             long fx = dx * 1000 / len, fy = dy * 1000 / len; // forward, x1000
@@ -106,8 +139,8 @@ namespace AgeOfVillages.Sim
                     members.Add(i);
                     if (Bonds.IsBonded(d, d.heroes[h.Def], u)) bonded++;
                 }
-            if (bonded < (r.minBonded > 0 ? r.minBonded : 1)) return false;
-            int n = members.Count;
+            if (members.Count == 0 || (r.minBonded > 0 && bonded < r.minBonded)) return false;
+            int n = members.Count, placed = 0;
             int maxX = s.Map.Width * Geo.Tile - 1, maxY = s.Map.Height * Geo.Tile - 1;
             for (int k = 0; k < n; k++)
             {
@@ -118,9 +151,13 @@ namespace AgeOfVillages.Sim
                 // A creep already well ahead of its place keeps its lane's pace.
                 long along = ((place.X - u.Pos.X) * fx + (place.Y - u.Pos.Y) * fy) / 1000;
                 if (along < -r.slack) continue;
+                if (!advancing && along <= r.hold) continue;
                 st.Places[u.Id] = place;
+                placed++;
+                int speed = UnitStats.Of(s, d, u).speed;
+                if (pace == 0 || speed < pace) pace = speed;
             }
-            return true;
+            return placed > 0;
         }
 
         /// <summary>The k-th place of n for a style: f forward of the hero, l to its left, in milli-tiles.</summary>
