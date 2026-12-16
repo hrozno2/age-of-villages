@@ -182,4 +182,17 @@ namespace AgeOfVillages.Sim
         public Boon Boon;
     }
     // end Meeting House round
+
+    // Loop-shop round
+    /// <summary>Picks the build path (an index into the hero's paths, see <see cref="BuildPaths"/>) the shop crafts for the hero in team slot Hero.</summary>
+    public sealed class SetBuildPath : Command
+    {
+        public int Hero, Path;
+    }
+
+    /// <summary>Sends the supply wagon from the hall to hand the heroes in the field their shelved items (see <see cref="SupplyWagons.Check"/>).</summary>
+    public sealed class SendSupplyWagon : Command
+    {
+    }
+    // end loop-shop round
 }

@@ -14,6 +14,9 @@ namespace AgeOfVillages.Sim.Tests
             defs.rules.growthThreshold = 1000000000;
             var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5);
             TestWorld.NoHeroes(m);
+            // Loop-shop round: no crafting along the build paths either, so only loads move the gold.
+            m.Enqueue(new SetShopAuto { Player = 0, On = false });
+            m.Enqueue(new SetShopAuto { Player = 1, On = false });
             return m;
         }
 

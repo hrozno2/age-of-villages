@@ -10,6 +10,16 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match Badlands(int seed = 3) { return TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, seed); }
 
+        // Loop-shop round: a town whose shop does not craft along the paths, so its heroes have to ask.
+        static Match Unserved()
+        {
+            var m = Badlands();
+            m.Enqueue(new SetShopAuto { Player = 0, On = false });
+            // The Preacher on its first path, which starts with an item the town can craft at once.
+            m.Enqueue(new SetBuildPath { Player = 0, Hero = Preacher, Path = 0 });
+            return m;
+        }
+
         static ChatEntry? Last(Match m, int player, int slot, ChatEvent e)
         {
             var chat = m.State.Morale.Chat;
@@ -36,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AHeroAsksForTheItemItCanPayForAndThanksTheTownWhenItGetsIt()
         {
-            var m = Badlands();
+            var m = Unserved();
             var h = Teams.At(m.State, 0, Preacher);
             h.Purse = 1000 * 1000; // direct test write: a full purse
             for (int i = 0; i < 400 && Last(m, 0, Preacher, ChatEvent.AskItem) == null; i++) m.Tick();
@@ -57,7 +67,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AnIgnoredAskTurnsIntoAComplaintAndCostsMorale()
         {
-            var m = Badlands();
+            var m = Unserved();
             var h = Teams.At(m.State, 0, Preacher);
             h.Purse = 1000 * 1000;
             var mh = MoraleSystem.Of(m.State, h);
@@ -74,7 +84,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AHeroMakesTheSameRequestOnlyAFewTimes()
         {
-            var m = Badlands();
+            var m = Unserved();
             var h = Teams.At(m.State, 0, Preacher);
             int limit = m.Defs.morale.askRepeatLimit;
             Assert.Greater(limit, 0);

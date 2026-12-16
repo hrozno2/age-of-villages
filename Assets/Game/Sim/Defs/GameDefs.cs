@@ -38,6 +38,10 @@ namespace AgeOfVillages.Sim
         // Market round: the live market's prices (MarketSystem) and the HUD's tunables (View/UI).
         public MarketRules market;
         public HudRules hud;
+        // Loop-shop round
+        /// <summary>Build paths per hero, the shelf's hand-out and the supply wagon (see <see cref="BuildPaths"/>, <see cref="SupplyWagons"/>).</summary>
+        public ShopLoopRules shopLoop;
+        // end loop-shop round
     }
 
     [Serializable]

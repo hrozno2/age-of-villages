@@ -228,6 +228,15 @@ namespace AgeOfVillages.Sim
                         Emit(new Line(e.Tick, "craft_scrapped").N("p", e.Player).S("item", item)); break;
                     case ShopEventKind.Bought:
                         Emit(HeroLine(e.Tick, "item_bought", Teams.At(s, e.Player, e.Hero), d).S("item", item).N("price", e.Gold)); break;
+                    // Loop-shop round: batch hand-outs and the supply wagon.
+                    case ShopEventKind.Delivered:
+                        Emit(new Line(e.Tick, "supplies_delivered").N("p", e.Player).N("items", e.Count).N("wagon", e.ByWagon ? 1 : 0)); break;
+                    case ShopEventKind.WagonSent:
+                        Emit(new Line(e.Tick, "wagon_sent").N("p", e.Player).N("items", e.Count)); break;
+                    case ShopEventKind.WagonLost:
+                        Emit(new Line(e.Tick, "wagon_lost").N("p", e.Player)); break;
+                    case ShopEventKind.WagonHome:
+                        Emit(new Line(e.Tick, "wagon_home").N("p", e.Player)); break;
                     default:
                         Emit(HeroLine(e.Tick, "went_without", Teams.At(s, e.Player, e.Hero), d).S("item", item)); break;
                 }
