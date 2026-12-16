@@ -189,7 +189,9 @@ namespace AgeOfVillages.View
         void StepOnce()
         {
             Session.BotPlaysHuman = DebugBotPlaysHuman;
+            long t0 = PerfProbe.Begin();
             Session.Step();
+            PerfProbe.End(PerfProbe.Section.Sim, t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None) Save(SaveSlots.Auto, false);
             Ticked?.Invoke();
         }

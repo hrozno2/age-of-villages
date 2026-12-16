@@ -19,10 +19,19 @@ namespace AgeOfVillages.EditorTools
         public static void All()
         {
             string only = Environment.GetEnvironmentVariable("AOV_BUILD_ONLY") ?? "";
+            // Measuring (Tools/perf-run.sh): AOV_FRAME_TIMING=1 turns on frame timing stats (CPU and GPU frame times)
+            // for this build only; AOV_DEV_BUILD=1 makes a development build.
+            bool timing = Environment.GetEnvironmentVariable("AOV_FRAME_TIMING") == "1";
+            bool hadTiming = PlayerSettings.enableFrameTimingStats;
+            if (timing) PlayerSettings.enableFrameTimingStats = true;
             var failed = new List<string>();
-            if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + Product + ".app")) failed.Add("mac");
-            if (Wanted(only, "windows") && !Build(BuildTarget.StandaloneWindows64, "windows/" + Product + ".exe")) failed.Add("windows");
-            if (Wanted(only, "linux") && !Build(BuildTarget.StandaloneLinux64, "linux/" + Product + ".x86_64")) failed.Add("linux");
+            try
+            {
+                if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + Product + ".app")) failed.Add("mac");
+                if (Wanted(only, "windows") && !Build(BuildTarget.StandaloneWindows64, "windows/" + Product + ".exe")) failed.Add("windows");
+                if (Wanted(only, "linux") && !Build(BuildTarget.StandaloneLinux64, "linux/" + Product + ".x86_64")) failed.Add("linux");
+            }
+            finally { PlayerSettings.enableFrameTimingStats = hadTiming; }
             if (failed.Count > 0)
             {
                 Debug.LogError("Release build failed for: " + string.Join(", ", failed));
@@ -45,7 +54,7 @@ namespace AgeOfVillages.EditorTools
                 locationPathName = path,
                 target = target,
                 targetGroup = BuildTargetGroup.Standalone,
-                options = BuildOptions.None,
+                options = Environment.GetEnvironmentVariable("AOV_DEV_BUILD") == "1" ? BuildOptions.Development : BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(options);
             var sum = report.summary;
