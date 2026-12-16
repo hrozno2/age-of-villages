@@ -133,6 +133,59 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(lit, TextPixels.Enough, "the symbols draw");
         }
 
+        // What the scrambled captures looked like: every glyph's quad showing stretched pieces of other glyphs. Here the
+        // GPU copy of the sheet is moved down by part of a glyph's height, so each quad samples the bottom of one glyph and
+        // the top of the next: the lit-pixel count stays high, only the glyph shapes tell.
+        [UnityTest]
+        public IEnumerator ScrambledGlyphsAreCaughtByTheirShapes()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var doc = Object.FindAnyObjectByType<UIDocument>();
+            string wrong = null;
+            yield return TextPixels.Shapes(doc, TextPixels.ShapeProbe, w => wrong = w);
+            Assert.IsEmpty(wrong, "the glyphs come out their own size to begin with");
+
+            var sheet = GameFont.Asset.atlasTexture;
+            int shift = 37;
+            var moved = new Texture2D(sheet.width, sheet.height, sheet.format, false);
+            moved.SetPixelData(new byte[sheet.width * sheet.height * (sheet.format == TextureFormat.Alpha8 ? 1 : 4)], 0);
+            moved.Apply();
+            Graphics.CopyTexture(sheet, 0, 0, 0, 0, sheet.width, sheet.height - shift, moved, 0, 0, 0, shift);
+            Graphics.CopyTexture(moved, sheet); // only the GPU copy
+            Object.Destroy(moved);
+            int lit = 0;
+            yield return TextPixels.Count(doc, TextPixels.Probe, n => lit = n);
+            yield return TextPixels.Shapes(doc, TextPixels.ShapeProbe, w => wrong = w);
+            Assert.Greater(lit, TextPixels.Enough, "scrambled text still lights pixels");
+            Assert.IsNotEmpty(wrong, "but its glyphs are not their own size");
+
+            LogAssert.Expect(LogType.Log, new Regex("Game font: .*made the font sheets anew"));
+            GameFont.Rebuild("the test scrambled the sheet");
+            yield return TextPixels.AssertDraws(doc, "after the rebuild");
+        }
+
+        // A launch's first texts are laid out with no job worker threads (UI Toolkit laying out a font's very first texts
+        // on several threads at once spoiled that font's glyphs for the whole run); the threads come back right after.
+        [UnityTest]
+        public IEnumerator TheFirstTextsAreLaidOutWithoutWorkerThreadsAndTheThreadsComeBack()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            for (int i = 0; i < 100 && GameFont.Warming; i++) yield return null;
+            Assert.IsFalse(GameFont.Warming, "the launch's own warm-up is over");
+            int workers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+            GameFont.Warm();
+            Assert.IsTrue(GameFont.Warming);
+            Assert.AreEqual(0, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, "no worker threads while warming");
+            var doc = Object.FindAnyObjectByType<UIDocument>();
+            Assert.IsNotNull(doc.rootVisualElement.panel.visualTree.Q("game-font-warm"), "the panel holds the warm-up text");
+            for (int i = 0; i < GameFont.WarmFrames + 2; i++) yield return null;
+            Assert.IsFalse(GameFont.Warming);
+            Assert.AreEqual(workers, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, "the worker threads are back");
+            Assert.IsNull(doc.rootVisualElement.panel.visualTree.Q("game-font-warm"), "the warm-up text is gone");
+        }
+
         // What the blank captures looked like: panels, frames and buttons drawn, every glyph missing. A sheet whose GPU
         // copy loses its glyphs never gets them back (glyphs are sent one by one as they are added), so the game looks
         // for that and makes the sheets anew, and every text already on screen draws again.
