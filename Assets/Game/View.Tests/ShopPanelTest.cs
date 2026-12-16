@@ -94,5 +94,33 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith("1. The Tinkerer", root.Q("shop-hero-0").Q<Label>(className: "info-row__value").text);
             LogAssert.NoUnexpectedReceived();
         }
+
+        [UnityTest]
+        public IEnumerator WithPoorHeroesTheToggleLineSaysItWaitsOnHeroGold()
+        {
+            // Shop-stuck: a rich town and empty hero purses; the line must not promise a craft that never starts.
+            MatchRunner runner = null; VisualElement root = null;
+            yield return Open((r, v) => { runner = r; root = v; });
+            var m = runner.Match;
+            var s = m.State;
+            var shop = ShopSystem.BuildingOf(s, 0);
+            s.Players[0].Wood = s.Players[0].Gold = 5000 * 1000; // direct test write: a rich town
+            runner.Enqueue(new SetWorkers { Player = 0, BuildingId = shop.Id, Count = 3 });
+            for (int slot = 0; slot < s.TeamSize; slot++) Teams.At(s, 0, slot).Purse = 0; // direct test write: poor heroes
+            yield return SimWait.Ticks(runner, 6);
+            StringAssert.StartsWith("Waiting on hero gold", root.Q<Label>("shop-auto-next").text);
+            Assert.AreEqual(0, ShopSystem.Of(s, 0).Queue.Count, "and nothing is crafting");
+
+            // Half a price in one purse: the shop starts that craft.
+            HeroState h = null; int item = -1;
+            for (int slot = 0; slot < s.TeamSize && h == null; slot++)
+                foreach (var x in BuildPaths.ChosenItems(s, m.Defs, Teams.At(s, 0, slot)))
+                    if (ShopSystem.Blocker(s, m.Defs, 0, x) < 0) { h = Teams.At(s, 0, slot); item = x; break; }
+            Assert.IsNotNull(h, "some hero's path has an item the town can make at once");
+            h.Purse = (int)ShopSystem.CraftAheadGold(m.Defs, item) + 1000;
+            yield return SimWait.Ticks(runner, 6);
+            Assert.Greater(ShopSystem.Of(s, 0).Queue.Count, 0, "the shop starts it");
+            LogAssert.NoUnexpectedReceived();
+        }
     }
 }

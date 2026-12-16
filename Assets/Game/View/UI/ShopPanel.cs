@@ -657,7 +657,7 @@ namespace AgeOfVillages.View
             var it = d.shop.items[next];
             if (OnShelfFor(sp, h.Slot, next))
                 return (long)h.Purse >= it.price * 1000L ? it.name + " on the shelf: home or wagon hands it over"
-                    : it.name + " on the shelf, needs its gold (" + h.Purse / 1000 + " of " + it.price + ")";
+                    : it.name + " on the shelf, needs hero gold (" + h.Purse / 1000 + " of " + it.price + ")";
             if (sp.Wagon.Cart != null && ShopSystem.PendingItem(sp, h.Slot, next)) return it.name + " is on the supply wagon";
             if (QueuedFor(sp, h.Slot, next)) return "Crafting " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
             string why = PathWhy(s, d, player, sp, h, next);
@@ -686,8 +686,9 @@ namespace AgeOfVillages.View
             if (shop == null) return "your shop is gone";
             if (shop.Workers <= 0) return "no crafters at the shop";
             if (!sp.Auto) return "auto-craft is off";
-            long need = (long)it.price * 10 * (d.shopLoop != null ? d.shopLoop.craftAheadPercent : 100);
-            if (h.Purse < need) return "saving hero gold (" + h.Purse / 1000 + " of " + it.price + ")";
+            // Shop-stuck fix: the gold the craft starts at, from the purse not yet promised to its waiting items.
+            long need = ShopSystem.CraftAheadGold(d, next), spare = ShopSystem.SpareGold(d, sp, h);
+            if (spare < need) return "saving hero gold (" + System.Math.Max(0, spare / 1000) + " of " + need / 1000 + " to start)";
             int step = HeroNeeds.CraftStep(s, d, player, next);
             if (step < 0) return "";
             var r = ShopSystem.CheckCraft(s, d, player, step);
@@ -758,6 +759,7 @@ namespace AgeOfVillages.View
         {
             string text = "";
             if (!sp.Auto) text = "Off: the shop crafts only what you queue";
+            else if (BuildPaths.Active(d)) text = PathsNextLine(s, d, player, sp);
             else
             {
                 for (int k = 0; k < sp.Serving.Length && text.Length == 0; k++)
@@ -772,6 +774,41 @@ namespace AgeOfVillages.View
                 if (text.Length == 0) text = "Nothing to make: every hero has what the town can craft";
             }
             if (autoNext.text != text) autoNext.text = text;
+        }
+
+        /// <summary>
+        /// Shop-stuck fix: the toggle's line with build paths, from the step's own rule (ShopSystem.AutoNext), so it
+        /// never names a craft the shop will not start. When nothing starts, it says the heroes' purses are the wait:
+        /// items are paid from the hero's own gold, never the town's.
+        /// </summary>
+        public static string PathsNextLine(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            int item = ShopSystem.AutoNext(s, d, player, out int slot, out bool saving);
+            var who = slot >= 0 ? Teams.At(s, player, slot) : null;
+            if (item >= 0 && who != null)
+                return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
+            int poor = 0;
+            for (int i = 0; i < sp.Shelf.Count; i++)
+            {
+                int f = ShopSystem.For(sp, i);
+                var h = f >= 0 ? Teams.At(s, player, f) : null;
+                if (h != null && (long)h.Purse < d.shop.items[sp.Shelf[i]].price * 1000L) poor++;
+            }
+            if (poor > 0) return "Waiting on hero gold (" + poor + " on the shelf); town gold cannot pay";
+            bool locked = false;
+            for (int k = 0; k < sp.Serving.Length; k++)
+            {
+                var h = Teams.At(s, player, sp.Serving[k]);
+                var path = BuildPaths.ChosenItems(s, d, h);
+                if (path == null || h.Items.Count + ShopSystem.Pending(sp, h.Slot) >= d.shop.heroSlots) continue;
+                foreach (var x in path)
+                {
+                    if (h.Items.Contains(x) || ShopSystem.PendingItem(sp, h.Slot, x)) continue;
+                    if (ShopSystem.Blocker(s, d, player, x) >= 0) { locked = true; continue; }
+                    return "Waiting on hero gold: crafts start at " + d.shopLoop.craftAheadPercent + "% of the price";
+                }
+            }
+            return locked ? "Nothing to make yet: the next items need a workshop or hall" : "Nothing to make: every hero has what the town can craft";
         }
 
         static string Cost(ShopItemDef it)
