@@ -37,7 +37,8 @@ namespace AgeOfVillages.Sim
                     // Tiles between the two footprints along each axis; at most powerRadius on both means in range.
                     int gapX = Modifiers.Gap(b.Origin.X, def.width, gen.Origin.X, genDef.width);
                     int gapY = Modifiers.Gap(b.Origin.Y, def.height, gen.Origin.Y, genDef.height);
-                    b.Powered = gapX <= genDef.powerRadius && gapY <= genDef.powerRadius;
+                    int radius = genDef.powerRadius + EconSystem.GeneratorRadiusPlus(s, d, gen); // economy catch-up round: generator levels
+                    b.Powered = gapX <= radius && gapY <= radius;
                 }
             }
         }

@@ -82,6 +82,9 @@ namespace AgeOfVillages.Sim
         public List<int> QueueFor = new List<int>();
         /// <summary>The shop opened itself to workers once (see shop.botStaffPopulation).</summary>
         public bool AutoStaffed;
+        /// <summary>Economy catch-up round: the catch-up discount on this town's prices now, in percent (written by
+        /// EconSystem each step; checksummed by ShopSystem).</summary>
+        public int Discount;
         /// <summary>Hand-outs in town (each a batch for the heroes at home that tick).</summary>
         public int Deliveries;
         public WagonSide Wagon = new WagonSide();
@@ -470,10 +473,10 @@ namespace AgeOfVillages.Sim
         static long Committed(GameDefs d, ShopPlayer sp, int slot)
         {
             long sum = 0;
-            for (int i = 0; i < sp.Shelf.Count && i < sp.ShelfFor.Count; i++) if (sp.ShelfFor[i] == slot) sum += d.shop.items[sp.Shelf[i]].price * 1000L;
-            for (int i = 0; i < sp.Queue.Count && i < sp.QueueFor.Count; i++) if (sp.QueueFor[i] == slot) sum += d.shop.items[sp.Queue[i]].price * 1000L;
+            for (int i = 0; i < sp.Shelf.Count && i < sp.ShelfFor.Count; i++) if (sp.ShelfFor[i] == slot) sum += Price(d, sp, sp.Shelf[i]);
+            for (int i = 0; i < sp.Queue.Count && i < sp.QueueFor.Count; i++) if (sp.QueueFor[i] == slot) sum += Price(d, sp, sp.Queue[i]);
             var c = sp.Wagon.Cart;
-            if (c != null) for (int i = 0; i < c.Items.Count; i++) if (c.For[i] == slot || c.For[i] == -2 - slot) sum += d.shop.items[c.Items[i]].price * 1000L;
+            if (c != null) for (int i = 0; i < c.Items.Count; i++) if (c.For[i] == slot || c.For[i] == -2 - slot) sum += Price(d, sp, c.Items[i]);
             return sum;
         }
 
@@ -489,7 +492,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < sp.Shelf.Count && i < sp.ShelfFor.Count; i++)
             {
                 if (sp.ShelfFor[i] != h.Slot) continue;
-                long price = d.shop.items[sp.Shelf[i]].price * 1000L;
+                long price = Price(d, sp, sp.Shelf[i]);
                 if (purse < price) continue;
                 purse -= price;
                 n++;
@@ -728,6 +731,21 @@ namespace AgeOfVillages.Sim
         /// (shopLoop.craftAheadPercent of the price).</summary>
         public static long CraftAheadGold(GameDefs d, int item) { return (long)d.shop.items[item].price * 10 * d.shopLoop.craftAheadPercent; }
 
+        /// <summary>As CraftAheadGold, of the town's price after its catch-up discount.</summary>
+        public static long CraftAheadGold(GameDefs d, ShopPlayer sp, int item) { return Price(d, sp, item) * d.shopLoop.craftAheadPercent / 100; }
+
+        /// <summary>Whole gold a hero of this town pays for the item now: its price less the town's catch-up discount
+        /// (the discount rounded down).</summary>
+        public static int PriceGold(GameDefs d, ShopPlayer sp, int item)
+        {
+            int price = d.shop.items[item].price;
+            int pct = sp != null ? sp.Discount : 0;
+            return pct <= 0 ? price : price - price * pct / 100;
+        }
+
+        /// <summary>Milli-gold a hero of this town pays for the item now (see PriceGold).</summary>
+        public static long Price(GameDefs d, ShopPlayer sp, int item) { return PriceGold(d, sp, item) * 1000L; }
+
         /// <summary>
         /// What the shop crafts next for the hero: on its chosen path, the first item it neither owns nor has coming
         /// whose recipe the town can make, while its slots allow and its purse (less what its coming items cost) holds
@@ -749,7 +767,7 @@ namespace AgeOfVillages.Sim
                 int item = path[i];
                 if (h.Items.Contains(item) || PendingItem(sp, h.Slot, item)) continue;
                 if (Blocker(s, d, h.Owner, item) >= 0) continue;
-                return SpareGold(d, sp, h) >= CraftAheadGold(d, item) ? item : -1;
+                return SpareGold(d, sp, h) >= CraftAheadGold(d, sp, item) ? item : -1;
             }
             return -1;
         }
@@ -772,7 +790,7 @@ namespace AgeOfVillages.Sim
                 if (hu != null && Defence.InZone(s, d, player, hu.Pos))
                 {
                     int want = NextWanted(s, d, h, false);
-                    if (want >= 0 && !PendingItem(sp, slot, want) && (long)h.Purse >= d.shop.items[want].price * 1000L)
+                    if (want >= 0 && !PendingItem(sp, slot, want) && (long)h.Purse >= Price(d, sp, want))
                         for (int i = 0; i < sp.Shelf.Count; i++)
                             if (sp.Shelf[i] == want && sp.ShelfFor[i] < 0) { sp.ShelfFor[i] = slot; break; }
                 }
@@ -795,7 +813,7 @@ namespace AgeOfVillages.Sim
                     continue;
                 }
                 int next = NextWanted(s, d, h, false);
-                if (next < 0 || PendingItem(sp, slot, next) || (long)h.Purse < d.shop.items[next].price * 1000L || sp.WentWithout[slot] == next + 1) continue;
+                if (next < 0 || PendingItem(sp, slot, next) || (long)h.Purse < Price(d, sp, next) || sp.WentWithout[slot] == next + 1) continue;
                 sp.WentWithout[slot] = next + 1;
                 s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
             }
@@ -807,7 +825,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The hero gets the item: it pays the price from its purse to the town, and its stats rise.</summary>
         internal static void HandOver(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, Unit u, int item)
         {
-            int price = d.shop.items[item].price * 1000;
+            int price = (int)Price(d, sp, item);
             h.Purse -= price;
             s.Players[player].Gold += price;
             sp.Paid += price;
@@ -833,7 +851,7 @@ namespace AgeOfVillages.Sim
                 sp.Reserved[slot] = -1;
                 var h = Teams.At(s, player, slot);
                 int next = NextBuy(s, d, h);
-                if (next < 0 || (long)h.Purse < d.shop.items[next].price * 1000L) continue;
+                if (next < 0 || (long)h.Purse < Price(d, sp, next)) continue;
                 int have = 0;
                 for (int i = 0; i < sp.Shelf.Count; i++) if (sp.Shelf[i] == next) have++;
                 if (have - claimed[next] <= 0) continue;
@@ -849,7 +867,7 @@ namespace AgeOfVillages.Sim
                 int item = sp.Reserved[slot];
                 if (item >= 0) { Buy(s, d, player, sp, h, u, item); continue; }
                 int next = NextBuy(s, d, h);
-                if (next < 0 || (long)h.Purse < d.shop.items[next].price * 1000L || sp.WentWithout[slot] == next + 1) continue;
+                if (next < 0 || (long)h.Purse < Price(d, sp, next) || sp.WentWithout[slot] == next + 1) continue;
                 sp.WentWithout[slot] = next + 1;
                 s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
             }
@@ -857,7 +875,7 @@ namespace AgeOfVillages.Sim
 
         static void Buy(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, Unit u, int item)
         {
-            int price = d.shop.items[item].price * 1000;
+            int price = (int)Price(d, sp, item);
             Take(sp, item);
             sp.Reserved[h.Slot] = -1;
             h.Purse -= price;
@@ -994,7 +1012,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < sp.Shelf.Count && i < sp.ShelfFor.Count; i++)
                 {
                     if (sp.ShelfFor[i] != h.Slot) continue;
-                    long price = d.shop.items[sp.Shelf[i]].price * 1000L;
+                    long price = Price(d, sp, sp.Shelf[i]);
                     if (purse < price) continue;
                     purse -= price;
                     n++;
@@ -1122,7 +1140,7 @@ namespace AgeOfVillages.Sim
                 h.Add(p.ShelfFor.Count); foreach (var x in p.ShelfFor) h.Add(x);
                 h.Add(p.ShelfAt.Count); foreach (var x in p.ShelfAt) h.Add(x);
                 h.Add(p.QueueFor.Count); foreach (var x in p.QueueFor) h.Add(x);
-                h.Add(p.AutoStaffed); h.Add(p.Deliveries);
+                h.Add(p.AutoStaffed); h.Add(p.Deliveries); h.Add(p.Discount);
                 SupplyWagons.Checksum(p.Wagon, ref h);
             }
             foreach (var e in s.Heroes)

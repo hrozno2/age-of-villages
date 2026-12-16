@@ -48,7 +48,9 @@ namespace AgeOfVillages.View
             var it = d.shop.items[item];
             var c = new CardInfo { Title = it.name, IconClass = HudArt.Item(it), Wood = it.costWood, Gold = it.costGold, Ticks = it.ticks };
             foreach (var e in ShopPanel.Effect(it).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
-            c.Effects.Add("A hero pays " + it.price + " gold for it");
+            var sp = ShopSystem.Of(s, player);
+            int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
+            c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
             if (it.parts != null && it.parts.Count > 0)
             {
                 var names = new List<string>();

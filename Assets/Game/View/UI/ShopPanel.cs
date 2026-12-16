@@ -61,7 +61,8 @@ namespace AgeOfVillages.View
         VisualElement panel, queueRows, heroRows, heroView, itemView;
         Label status, shelf, queueEmpty, autoNext;
         ShelfStrip shelfStrip; // loop-shop round: what waits for whom, and the supply wagon
-        Button auto, byHeroTab, byItemTab;
+        Button auto, byHeroTab, byItemTab, discount;
+        Label discountLine;
         bool byItem;
         int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
@@ -120,6 +121,20 @@ namespace AgeOfVillages.View
             auto.Add(autoText);
             panel.Add(auto);
             autoNext = HudArt.Text("", "shop-auto__next", panel, "shop-auto-next");
+            // Economy catch-up round: the discount toggle and why it is open or not (Badlands).
+            discount = new Button(ToggleDiscount) { name = "shop-discount", focusable = false };
+            discount.ClearClassList();
+            discount.AddToClassList("trade-button");
+            discount.AddToClassList("shop-auto");
+            var discountText = new Label { pickingMode = PickingMode.Ignore };
+            discountText.AddToClassList("trade-button__text");
+            discount.Add(discountText);
+            panel.Add(discount);
+            discountLine = HudArt.Text("", "shop-auto__next", panel, "shop-discount-line");
+            discountLine.style.whiteSpace = WhiteSpace.Normal;
+            bool econ = EconSystem.Active(runner.Match.State, runner.Match.Defs);
+            discount.EnableInClassList("hidden", !econ);
+            discountLine.EnableInClassList("hidden", !econ);
 
             var work = HudArt.Box("shop-work", panel);
             var q = HudArt.Box("shop-work__cell", work);
@@ -379,6 +394,15 @@ namespace AgeOfVillages.View
             shownTick = int.MinValue;
         }
 
+        void ToggleDiscount()
+        {
+            if (Blocked) return;
+            var s = runner.Match.State;
+            if (!EconSystem.Active(s, runner.Match.Defs)) return;
+            runner.Enqueue(new SetDiscount { Player = runner.HumanPlayer, On = !EconSystem.Side(s, runner.HumanPlayer).DiscountOn });
+            shownTick = int.MinValue;
+        }
+
         void Move(int position, bool up)
         {
             if (Blocked) return;
@@ -418,6 +442,14 @@ namespace AgeOfVillages.View
                 : "No crafters: press + above to put workers on the shop";
             auto.Q<Label>().text = (ShopSystemPaths(d) ? "Craft along the build paths: " : "Craft what the team wants: ") + (sp.Auto ? "ON" : "OFF");
             auto.EnableInClassList("current", sp.Auto);
+            if (EconSystem.Active(s, d))
+            {
+                var side = EconSystem.Side(s, player);
+                int allowed = EconSystem.AllowedPercent(s, d, player);
+                discount.Q<Label>().text = "Catch-up discount: " + (side.DiscountOn ? (allowed > 0 ? "ON, " + allowed + "% off" : "ON, none open") : "OFF");
+                discount.EnableInClassList("current", side.DiscountOn && allowed > 0);
+                discountLine.text = EconSystem.DiscountLine(s, d, player);
+            }
 
             bool blocked = Blocked;
             for (int i = 0; i < recipes.Count; i++)
@@ -425,7 +457,7 @@ namespace AgeOfVillages.View
                 var r = recipes[i];
                 var it = d.shop.items[r.Item];
                 r.Text.text = it.name + " — " + Cost(it) + " · " + Seconds(it.ticks) + " s";
-                r.Effect.text = TierWord(it.tier) + ", sells for " + it.price + " gold: " + Effect(it);
+                r.Effect.text = TierWord(it.tier) + ", sells for " + PriceText(d, sp, r.Item) + " gold: " + Effect(it);
                 var result = ShopSystem.CheckCraft(s, d, player, r.Item);
                 string why = Reason(result, s, d, player, it);
                 r.Reason.text = why;
@@ -505,7 +537,7 @@ namespace AgeOfVillages.View
                 if (next >= 0)
                 {
                     var it = d.shop.items[next];
-                    bool afford = h.Purse >= it.price * 1000;
+                    bool afford = h.Purse >= ShopSystem.Price(d, sp, next);
                     row.Gold.text = gold + (afford ? "  ✔" : "");
                     row.Gold.EnableInClassList("shop-hero__gold--ok", afford);
                     var need = new HeroNeed { Kind = NeedKind.Item, Subject = next };
@@ -521,8 +553,8 @@ namespace AgeOfVillages.View
                     }
                     else
                     row.Next.text = sp.Shelf.Contains(next)
-                        ? it.name + " on the shelf" + (afford ? ", buying" : ", saving up (" + it.price + ")")
-                        : queued ? it.name + ": crafting" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + it.price + " gold";
+                        ? it.name + " on the shelf" + (afford ? ", buying" : ", saving up (" + PriceText(d, sp, next) + ")")
+                        : queued ? it.name + ": crafting" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + PriceText(d, sp, next) + " gold";
                     bool craftable = !sp.Shelf.Contains(next) && !queued && why.Length == 0;
                     if (pathLine == null)
                     {
@@ -549,6 +581,13 @@ namespace AgeOfVillages.View
         // ---------------- Loop-shop round: build paths ----------------
 
         static bool ShopSystemPaths(GameDefs d) { return BuildPaths.Active(d); }
+
+        /// <summary>An item's price for this town's heroes: "240", or "204 (240, 15% off)" while the catch-up discount runs.</summary>
+        public static string PriceText(GameDefs d, ShopPlayer sp, int item)
+        {
+            int full = d.shop.items[item].price, now = sp != null ? ShopSystem.PriceGold(d, sp, item) : full;
+            return now == full ? full.ToString() : now + " (" + full + ", " + sp.Discount + "% off)";
+        }
 
         void SelectPath(int position, int path)
         {
@@ -656,8 +695,8 @@ namespace AgeOfVillages.View
         {
             var it = d.shop.items[next];
             if (OnShelfFor(sp, h.Slot, next))
-                return (long)h.Purse >= it.price * 1000L ? it.name + " on the shelf: home or wagon hands it over"
-                    : it.name + " on the shelf, needs hero gold (" + h.Purse / 1000 + " of " + it.price + ")";
+                return (long)h.Purse >= ShopSystem.Price(d, sp, next) ? it.name + " on the shelf: home or wagon hands it over"
+                    : it.name + " on the shelf, needs hero gold (" + h.Purse / 1000 + " of " + ShopSystem.PriceGold(d, sp, next) + ")";
             if (sp.Wagon.Cart != null && ShopSystem.PendingItem(sp, h.Slot, next)) return it.name + " is on the supply wagon";
             if (QueuedFor(sp, h.Slot, next)) return "Crafting " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
             string why = PathWhy(s, d, player, sp, h, next);
@@ -666,7 +705,7 @@ namespace AgeOfVillages.View
 
         static bool PathBlocked(MatchState s, GameDefs d, int player, ShopPlayer sp, HeroState h, int next)
         {
-            if (ShopSystem.PendingItem(sp, h.Slot, next)) return (long)h.Purse < d.shop.items[next].price * 1000L && OnShelfFor(sp, h.Slot, next);
+            if (ShopSystem.PendingItem(sp, h.Slot, next)) return (long)h.Purse < ShopSystem.Price(d, sp, next) && OnShelfFor(sp, h.Slot, next);
             return PathWhy(s, d, player, sp, h, next).Length > 0;
         }
 
@@ -687,7 +726,7 @@ namespace AgeOfVillages.View
             if (shop.Workers <= 0) return "no crafters at the shop";
             if (!sp.Auto) return "auto-craft is off";
             // Shop-stuck fix: the gold the craft starts at, from the purse not yet promised to its waiting items.
-            long need = ShopSystem.CraftAheadGold(d, next), spare = ShopSystem.SpareGold(d, sp, h);
+            long need = ShopSystem.CraftAheadGold(d, sp, next), spare = ShopSystem.SpareGold(d, sp, h);
             if (spare < need) return "saving hero gold (" + System.Math.Max(0, spare / 1000) + " of " + need / 1000 + " to start)";
             int step = HeroNeeds.CraftStep(s, d, player, next);
             if (step < 0) return "";
@@ -792,7 +831,7 @@ namespace AgeOfVillages.View
             {
                 int f = ShopSystem.For(sp, i);
                 var h = f >= 0 ? Teams.At(s, player, f) : null;
-                if (h != null && (long)h.Purse < d.shop.items[sp.Shelf[i]].price * 1000L) poor++;
+                if (h != null && (long)h.Purse < ShopSystem.Price(d, sp, sp.Shelf[i])) poor++;
             }
             if (poor > 0) return "Waiting on hero gold (" + poor + " on the shelf); town gold cannot pay";
             bool locked = false;

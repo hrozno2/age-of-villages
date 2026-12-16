@@ -284,7 +284,7 @@ namespace AgeOfVillages.View
             int next = ShopSystem.NextWanted(s, d, h, false);
             if (next < 0 || d.shop == null || next >= d.shop.items.Count) return gold + " gold, nothing wanted";
             var it = d.shop.items[next];
-            return it.name + "  " + gold + " / " + it.price;
+            return it.name + "  " + gold + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next); // economy round: after any catch-up discount
         }
 
         void MakeTiles(Match m)

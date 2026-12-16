@@ -262,7 +262,23 @@ namespace AgeOfVillages.Sim
             if (!camp.Complete || camp.Workers <= 0 || !IsCamp(d, camp.Def)) return 0;
             int trip = TripTicks(s, d, camp);
             if (trip <= 0) return 0;
-            return (long)camp.Workers * Load(s, d, camp) * TicksPerMinute / trip;
+            long raw = (long)camp.Workers * Load(s, d, camp) * TicksPerMinute / trip;
+            // Economy catch-up round: the point gives at most so much a minute (before bonuses), shared by its camps as they draw.
+            int point = PointOf(s, d, camp);
+            long cap = point >= 0 ? EconSystem.PointPerMinute(s, d, point) : long.MaxValue;
+            if (cap == long.MaxValue) return raw;
+            long demand = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (!b.Complete || b.Workers <= 0 || b.Hp <= 0 || PointOf(s, d, b) != point) continue;
+                int t = TripTicks(s, d, b);
+                if (t <= 0) continue;
+                long baseDraw = (long)b.Workers * EconSystem.BaseLoad(s, d, b, point) * TicksPerMinute / t;
+                demand += baseDraw;
+            }
+            if (demand <= cap || demand <= 0) return raw;
+            return raw * cap / demand;
         }
 
         /// <summary>What the player's camps of this resource ("Food", "Wood" or "Gold") hand in a minute as staffed now, in milli-units.</summary>

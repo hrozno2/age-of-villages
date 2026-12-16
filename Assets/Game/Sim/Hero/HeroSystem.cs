@@ -124,14 +124,15 @@ namespace AgeOfVillages.Sim
             if (h.SaloonCooldown > 0) h.SaloonCooldown--;
             if (h.SaloonCooldown > 0 || hero.Hp >= hero.MaxHp) return;
             int saloon = DefIndex.Building(d, "saloon");
-            long r = (long)d.rules.heroSaloonHealRadius * Geo.Tile, rSq = r * r;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 if (b.Owner != h.Owner || b.Def != saloon || !b.Complete || b.Hp <= 0 || b.Workers < 1) continue;
+                // Economy catch-up round: a Saloon's levels reach further and make its wait shorter (Badlands).
+                long r = (long)(d.rules.heroSaloonHealRadius + EconSystem.SaloonRadiusPlus(s, d, b)) * Geo.Tile, rSq = r * r;
                 if (Geo.DistSq(MovementSystem.NearestPoint(d, b, hero.Pos), hero.Pos) > rSq) continue;
                 hero.Hp = hero.MaxHp;
-                h.SaloonCooldown = d.rules.heroSaloonHealCooldownTicks;
+                h.SaloonCooldown = (int)((long)d.rules.heroSaloonHealCooldownTicks * EconSystem.SaloonCooldownPercent(s, d, b) / 100);
                 return;
             }
         }
@@ -145,6 +146,7 @@ namespace AgeOfVillages.Sim
             percent += ShopSystem.RegenPercent(d, h);
             percent += SupportSystem.FieldRegenPercent(s, d, h, inZone); // support round: Doc's Office
             percent += TownPlan.RegenPercent(s, h); // loop-town: likes, sets
+            percent += EconSystem.RegenPercent(s, d, h); // economy catch-up round: provisions
             long numerator = (long)hero.MaxHp * percent + h.RegenRemainder;
             long divisor = 100 * TicksPerMinute;
             long hp = hero.Hp + numerator / divisor;

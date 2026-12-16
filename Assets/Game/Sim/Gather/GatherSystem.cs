@@ -93,6 +93,7 @@ namespace AgeOfVillages.Sim
                     if (h.Timer > 0) return;
                     var drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
                     if (drop == null) return;
+                    if (!EconSystem.TakeLoad(s, d, h, camp)) return; // economy catch-up round: storage full, or the point is worked out for now
                     h.Carry = Gathering.Load(s, d, camp);
                     h.DropId = drop.Id;
                     h.State = HaulerState.ToDrop;

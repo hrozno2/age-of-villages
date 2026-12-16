@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim
             BuyTech(s, d, output);
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
+            BotEcon.Think(s, d, player, output); // economy catch-up round
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
@@ -167,6 +168,20 @@ namespace AgeOfVillages.Sim
                     case AskKind.Building:
                         // The opening's build order comes first: a town that spends its first wood on a workshop starves.
                         if (placed || s.Tick < d.morale.botAnswerFromTicks || s.Builders[player].Queue.Count > 0 || HasBuilding(s, m.AskSubject)) break;
+                        int want = PowerFirst(s, d, m.AskSubject); // economy round: a generator before a building that needs power
+                        if (want != m.AskSubject)
+                        {
+                            var g = d.buildings[want];
+                            if (wood < g.costWood * 1000L || gold < g.costGold * 1000L) { placed = true; break; }
+                            if (noSiteVersion[want] != s.Occupancy.Version && FindSite(s, d, want, out TilePos at))
+                            {
+                                output.Add(new PlaceBuilding { Player = player, Def = want, Origin = at });
+                                wood -= g.costWood * 1000L; gold -= g.costGold * 1000L;
+                                placed = true;
+                            }
+                            else noSiteVersion[want] = s.Occupancy.Version;
+                            break;
+                        }
                         var b = d.buildings[m.AskSubject];
                         if (wood < b.costWood * 1000L || gold < b.costGold * 1000L)
                         {
@@ -212,6 +227,21 @@ namespace AgeOfVillages.Sim
                 output.Add(new MoveBoardToken { Player = player, From = from, To = to });
                 return; // one move a think: the board changes under the next ask
             }
+        }
+
+        /// <summary>
+        /// Economy round (Badlands): the building to place for an asked or planned one. A building that needs power is
+        /// asked for a generator first when the town has none (built or a site), as it can be placed nowhere else; the
+        /// def itself otherwise.
+        /// </summary>
+        internal int PowerFirst(MatchState s, GameDefs d, int def)
+        {
+            if (def < 0 || s.Map.Layout != MapLayout.Badlands || !d.buildings[def].requiresPower) return def;
+            int gen = -1;
+            for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].powerRadius > 0) { gen = i; break; }
+            if (gen < 0) return def;
+            for (int i = 0; i < s.Buildings.Count; i++) { var b = s.Buildings[i]; if (b.Owner == player && b.Hp > 0 && d.buildings[b.Def].powerRadius > 0) return def; }
+            return gen;
         }
 
         bool HasBuilding(MatchState s, int def)

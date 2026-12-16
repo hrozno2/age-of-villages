@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim
                 if (h.Owner == dead.Owner) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
-                h.Purse += purse * 1000;
+                h.Purse += purse * (1000 + 10 * EconSystem.BountyPercent(s, d, h.Owner)); // economy catch-up round: bounty posters
                 AddXp(s, d, h, xp);
             }
 
@@ -66,7 +66,7 @@ namespace AgeOfVillages.Sim
             {
                 var h = Teams.At(s, p, slot);
                 if (h == null) return;
-                h.Purse += d.rules.heroPurseTower * 1000;
+                h.Purse += d.rules.heroPurseTower * (1000 + 10 * EconSystem.BountyPercent(s, d, p)); // economy catch-up round: bounty posters
             }
         }
 

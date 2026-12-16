@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public FortState Fort = new FortState();
         /// <summary>loop-town: the town plan's likes, sidequests, sets and pairs; see <see cref="TownPlan"/>.</summary>
         public PlanState Plan = new PlanState();
+        /// <summary>Economy catch-up round: discount, storage, point yields and the helps; empty off Badlands.</summary>
+        public EconState Econ = new EconState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
