@@ -15,8 +15,10 @@ namespace AgeOfVillages.View
         static void Apply()
         {
             if (Application.isBatchMode || UnderTest()) return;
-            QualitySettings.vSyncCount = 1;
-            Application.targetFrameRate = Cap; // used when the platform ignores vsync
+            // The editor's Game view ignores vsync unless its own VSync box is ticked, and a frame cap is ignored
+            // while vsync is on: so in the editor the cap alone is used.
+            QualitySettings.vSyncCount = Application.isEditor ? 0 : 1;
+            Application.targetFrameRate = Cap;
         }
 
         static bool UnderTest()
