@@ -82,6 +82,40 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AStandingTownWallShieldsTheHallAndInnerTowersButNotTheOuterOnes()
+        {
+            var m = NewBadlands();
+            var s = m.State;
+            var d = m.Defs;
+            Building hall = null, inner = null, outer = null;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != 0) continue;
+                int tier = d.buildings[b.Def].laneTier;
+                if (tier >= 3) hall = b; else if (tier == 2 && inner == null) inner = b; else if (tier == 1 && outer == null) outer = b;
+            }
+            Assert.IsNotNull(hall); Assert.IsNotNull(inner); Assert.IsNotNull(outer);
+            Assert.AreEqual(1000, FortSystem.WallShield(s, d, hall, 1000), "no wall, no shield");
+            var f = RaiseWall(m);
+            Assert.AreEqual(f.Ring.Count, f.Raise);
+            int shielded = 1000 * d.fort.wallShieldPercent / 100;
+            Assert.AreEqual(shielded, FortSystem.WallShield(s, d, hall, 1000), "the hall takes wallShieldPercent");
+            Assert.AreEqual(shielded, FortSystem.WallShield(s, d, inner, 1000));
+            Assert.AreEqual(1000, FortSystem.WallShield(s, d, outer, 1000), "outer towers stand outside the wall");
+            Assert.AreEqual(1, FortSystem.WallShield(s, d, hall, 1), "never below 1");
+
+            // A fallen section gives back its share of the shield.
+            foreach (var b in s.Buildings) if (b.Owner == 0 && Walls.IsPieceDef(s, b.Def)) { b.Hp = 0; break; }
+            m.Tick();
+            Assert.Greater(FortSystem.WallShield(s, d, hall, 1000), shielded);
+            Assert.Less(FortSystem.WallShield(s, d, hall, 1000), 1000);
+
+            // From High noon the shield fades, and is gone after enough steps.
+            while (s.Tick < d.lane.highNoonStartTicks + 6 * d.lane.highNoonStepTicks) m.Tick();
+            Assert.AreEqual(1000, FortSystem.WallShield(s, d, hall, 1000), "late in the match the wall no longer shields");
+        }
+
+        [Test]
         public void TheTimberWallGivesCoverAndTheStoneWallItsWalkway()
         {
             var m = NewBadlands();

@@ -1557,11 +1557,12 @@
   },
   "fort": {
     "wallLevels": [
-      { "name": "Palisade", "costWood": 220, "costGold": 80, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "A ring with gates round the town" },
-      { "name": "Timber wall", "costWood": 260, "costGold": 220, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
-      { "name": "Stone-footed wall", "costWood": 320, "costGold": 380, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
+      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "A ring with gates round the town; while it stands the hall and inner towers take less damage, until High noon wears it down" },
+      { "name": "Timber wall", "costWood": 120, "costGold": 360, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
+      { "name": "Stone-footed wall", "costWood": 150, "costGold": 550, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
     ],
     "raiseTicksPerSection": 8,
+    "wallShieldPercent": 25,
     "gateWidenTiles": 1,
     "repairPercent": 50,
     "coverLevel": 2,
@@ -1587,7 +1588,7 @@
     "escortGoldPerMinute": 30,
     "escortDamage": 30,
     "escortDownPercent": 50,
-    "botWallStartTicks": 4800,
+    "botWallStartTicks": 7200,
     "botWallReserveWood": 40,
     "botWallReserveGold": 40,
     "botFocus": "defensive",

@@ -11,6 +11,9 @@ namespace AgeOfVillages.Sim
         public List<WallLevelDef> wallLevels;
         /// <summary>Ticks between two sections rising; percent of the levels' price a full repair costs.</summary>
         public int raiseTicksPerSection, repairPercent;
+        /// <summary>Balance3: while the whole Town Wall stands, the hall and the inner lane towers take this percent of
+        /// the damage dealt to them, fading from High noon (100 or 0: no shield); each fallen section gives back its share.</summary>
+        public int wallShieldPercent;
         /// <summary>How many times each lane gate grows by the ring tiles touching it (0 keeps single-tile gates).</summary>
         public int gateWidenTiles;
         /// <summary>The level from which units and turrets inside take cover, and from which the walkway gives towers range.</summary>
@@ -559,6 +562,26 @@ namespace AgeOfVillages.Sim
             if (dmg > 0) raider.Hp = Math.Max(1, raider.Hp - dmg);
             f.EscortHits++;
             return downTicks * d.fort.escortDownPercent / 100;
+        }
+
+        /// <summary>
+        /// Balance3: the damage the owner's hall or inner lane tower takes when its Town Wall stands: wallShieldPercent of
+        /// it with every raised section up, rising back to the full damage as sections fall and as High noon goes on.
+        /// </summary>
+        public static int WallShield(MatchState s, GameDefs d, Building b, int damage)
+        {
+            if (damage <= 0 || !Active(s, d) || d.fort.wallShieldPercent <= 0 || d.fort.wallShieldPercent >= 100) return damage;
+            // From High noon the shield fades by lane.highNoonShieldStepPercent a step, so matches still end.
+            long fade = 100L - (long)LaneSystem.HighNoonSteps(s, d) * (d.lane == null ? 100 : d.lane.highNoonShieldStepPercent);
+            if (fade <= 0) return damage;
+            int tier = d.buildings[b.Def].laneTier;
+            if (tier < 2) return damage;
+            var f = Side(s, b.Owner);
+            if (f == null || f.Level <= 0 || f.Raise <= 0 || f.Sections <= 0) return damage;
+            long standing = Math.Min(f.Sections, f.Raise);
+            long cut = (100L - d.fort.wallShieldPercent) * standing * fade / (f.Raise * 100L);
+            int scaled = (int)((long)damage * (100 - cut) / 100);
+            return scaled < 1 ? 1 : scaled;
         }
 
         // ---------------- Helpers ----------------
