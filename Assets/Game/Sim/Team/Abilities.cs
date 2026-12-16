@@ -62,6 +62,7 @@ namespace AgeOfVillages.Sim
                 sc.HealCast = false;
                 sc.Jungle = h.Mode == HeroMode.Jungle;
                 sc.Power = TeamComps.Percent(s, h.Owner, TeamComps.AbilityPower);
+                sc.Power += TownPlan.HeroPercent(s, h, TownPlan.AbilityPower); // loop-town: likes, sidequest, sets
                 int dealt = 0;
                 switch (a.kind)
                 {
@@ -76,6 +77,7 @@ namespace AgeOfVillages.Sim
                 if (sc.HitCount == 0 && dealt == 0 && !HealedAny(sc, a)) continue;
                 any = true;
                 t.AbilityCooldown = TeamComps.Cooldown(s, h.Owner, ShopSystem.AbilityCooldown(d, h, a.cooldownTicks));
+                t.AbilityCooldown = TownPlan.Haste(s, h, t.AbilityCooldown); // loop-town: likes, sidequest
                 SupportSystem.SpendGrit(s, d, h);
                 TeamSystem.NoteDealt(s, hu, dealt);
                 for (int k = 0; k < sc.HitCount; k++)
@@ -86,6 +88,7 @@ namespace AgeOfVillages.Sim
             }
             if (!any) return;
 
+            TownPlan.Soften(s, sc.Damage); // loop-town: heroes' HeroTough
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= sc.Damage[i];
             for (int i = 0; i < s.Units.Count; i++)
             {

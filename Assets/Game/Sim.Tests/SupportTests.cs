@@ -262,7 +262,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
-            while (session.Match.State.Tick < 9000) // long enough for the bots' tier II buildings
+            // long enough for the bots' tier II buildings (loop-town: or until a hall falls, so it cannot spin)
+            while (session.Match.State.Tick < 9000 && session.Match.State.Winner == Winner.None)
             {
                 if (session.Match.State.Tick % 1500 == 0)
                     session.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 1 });

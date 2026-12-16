@@ -144,6 +144,7 @@ namespace AgeOfVillages.Sim
             int percent = inZone ? d.rules.heroRegenZonePercentPerMinute : d.rules.heroRegenFieldPercentPerMinute;
             percent += ShopSystem.RegenPercent(d, h);
             percent += SupportSystem.FieldRegenPercent(s, d, h, inZone); // support round: Doc's Office
+            percent += TownPlan.RegenPercent(s, h); // loop-town: likes, sets
             long numerator = (long)hero.MaxHp * percent + h.RegenRemainder;
             long divisor = 100 * TicksPerMinute;
             long hp = hero.Hp + numerator / divisor;

@@ -30,6 +30,7 @@ namespace AgeOfVillages.Sim
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
+        readonly PlanLog planLog = new PlanLog(); // loop-town
 
         public MatchLog(MatchSession session, Action<string> sink)
         {
@@ -211,6 +212,7 @@ namespace AgeOfVillages.Sim
 
             gatherLog.Step(s, d, t, Emit);
             CompEvents(s, d, t);
+            planLog.Step(s, d, t, Emit); // loop-town: likes, sidequests, sets, pairs
             // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
             var shopLog = s.Shop != null ? s.Shop.Events : null;
             if (shopLog != null && shopEvents < s.Shop.Dropped) shopEvents = s.Shop.Dropped;

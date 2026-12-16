@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim
         public MoraleState Morale;
         /// <summary>Town-wall round: Town Walls, fortified camps, outposts' alerts and escorts; empty off Badlands.</summary>
         public FortState Fort = new FortState();
+        /// <summary>loop-town: the town plan's likes, sidequests, sets and pairs; see <see cref="TownPlan"/>.</summary>
+        public PlanState Plan = new PlanState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

@@ -1738,6 +1738,582 @@
       }
     ]
   },
+  "plan": {
+    "heroes": [
+      {
+        "hero": "marshal",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "sheriff",
+            "kind": "HeroDamage",
+            "percent": 6
+          },
+          {
+            "id": "range",
+            "kind": "HeroDamage",
+            "percent": 6
+          }
+        ],
+        "quest": {
+          "name": "Clean up the county",
+          "text": "A Sheriff's Office and 3 Deputies on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "sheriff"
+              ],
+              "count": 1,
+              "text": "A Sheriff's Office"
+            },
+            {
+              "kind": "Tokens",
+              "id": "deputy",
+              "count": 3,
+              "text": "3 Deputies on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroDamage",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "preacher",
+        "style": "wagonring",
+        "likes": [
+          {
+            "id": "saloon",
+            "kind": "AbilityPower",
+            "percent": 8
+          },
+          {
+            "id": "chapel",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "sheriff",
+            "kind": "HeroTough",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "Raise the steeple",
+          "text": "The Meeting House at level 2",
+          "parts": [
+            {
+              "kind": "HouseLevel",
+              "level": 2,
+              "text": "Meeting House level 2"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityPower",
+            "percent": 25
+          }
+        }
+      },
+      {
+        "hero": "tinkerer",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "teslaworkshop",
+            "kind": "AbilityPower",
+            "percent": 10
+          },
+          {
+            "id": "generator",
+            "kind": "AbilityHaste",
+            "percent": 8
+          }
+        ],
+        "quest": {
+          "name": "Light up the works",
+          "text": "A Tesla Workshop and 3 Sparkers on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "teslaworkshop"
+              ],
+              "count": 1,
+              "text": "A Tesla Workshop"
+            },
+            {
+              "kind": "Tokens",
+              "id": "sparker",
+              "count": 3,
+              "text": "3 Sparkers on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityHaste",
+            "percent": 20
+          }
+        }
+      },
+      {
+        "hero": "prospector",
+        "style": "flankguard",
+        "likes": [
+          {
+            "id": "mine",
+            "kind": "HeroTough",
+            "percent": 6
+          },
+          {
+            "id": "range",
+            "kind": "AbilityPower",
+            "percent": 8
+          },
+          {
+            "id": "depot",
+            "kind": "HeroRegen",
+            "percent": 2
+          }
+        ],
+        "quest": {
+          "name": "Stake the claim",
+          "text": "The Town Wall at level 2",
+          "parts": [
+            {
+              "kind": "TownWall",
+              "level": 2,
+              "text": "Town Wall level 2"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroTough",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "outlaw",
+        "style": "pointriders",
+        "likes": [
+          {
+            "id": "stable",
+            "kind": "HeroDamage",
+            "percent": 6
+          },
+          {
+            "id": "saloon",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "bank",
+            "kind": "AbilityPower",
+            "percent": 10
+          }
+        ],
+        "quest": {
+          "name": "Ride with the gang",
+          "text": "A Stable and 3 Riders on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "stable"
+              ],
+              "count": 1,
+              "text": "A Stable"
+            },
+            {
+              "kind": "Tokens",
+              "id": "rider",
+              "count": 3,
+              "text": "3 Riders on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroDamage",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "wrangler",
+        "style": "shieldline",
+        "likes": [
+          {
+            "id": "stable",
+            "kind": "HeroTough",
+            "percent": 5
+          },
+          {
+            "id": "stagecoach",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "homestead",
+            "kind": "HeroRegen",
+            "percent": 2
+          }
+        ],
+        "quest": {
+          "name": "Open range",
+          "text": "Two camps outside the town held for 3 minutes",
+          "parts": [
+            {
+              "kind": "Outlying",
+              "count": 2,
+              "text": "2 camps outside the town"
+            }
+          ],
+          "holdTicks": 1800,
+          "reward": {
+            "kind": "AbilityHaste",
+            "percent": 20
+          }
+        }
+      },
+      {
+        "hero": "sapper",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "mine",
+            "kind": "HeroStructure",
+            "percent": 10
+          },
+          {
+            "id": "smithy",
+            "kind": "HeroStructure",
+            "percent": 8
+          },
+          {
+            "id": "range",
+            "kind": "HeroDamage",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "Powder and shot",
+          "text": "A Smithy, a Shooting Range and 3 Gunslingers on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "smithy"
+              ],
+              "count": 1,
+              "text": "A Smithy"
+            },
+            {
+              "kind": "Building",
+              "ids": [
+                "range"
+              ],
+              "count": 1,
+              "text": "A Shooting Range"
+            },
+            {
+              "kind": "Tokens",
+              "id": "gunslinger",
+              "count": 3,
+              "text": "3 Gunslingers on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroStructure",
+            "percent": 30
+          }
+        }
+      },
+      {
+        "hero": "sawbones",
+        "style": "wagonring",
+        "likes": [
+          {
+            "id": "docsoffice",
+            "kind": "AbilityPower",
+            "percent": 10
+          },
+          {
+            "id": "homestead",
+            "kind": "AbilityHaste",
+            "percent": 6
+          },
+          {
+            "id": "sheriff",
+            "kind": "HeroTough",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "House calls",
+          "text": "A Saloon and 3 Deputies on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "saloon"
+              ],
+              "count": 1,
+              "text": "A Saloon"
+            },
+            {
+              "kind": "Tokens",
+              "id": "deputy",
+              "count": 3,
+              "text": "3 Deputies on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityPower",
+            "percent": 25
+          }
+        }
+      }
+    ],
+    "sets": [
+      {
+        "id": "mainstreet",
+        "name": "Main Street",
+        "ids": [
+          "saloon",
+          "market",
+          "meetinghouse"
+        ],
+        "bonus": {
+          "kind": "HeroDamage",
+          "percent": 8
+        }
+      },
+      {
+        "id": "garrison",
+        "name": "The Garrison",
+        "ids": [
+          "sheriff",
+          "range",
+          "stable"
+        ],
+        "bonus": {
+          "kind": "CreepDamage",
+          "percent": 10
+        }
+      },
+      {
+        "id": "lightningworks",
+        "name": "Lightning Works",
+        "ids": [
+          "generator",
+          "teslaworkshop",
+          "smithy"
+        ],
+        "bonus": {
+          "kind": "CreepStructure",
+          "percent": 25
+        }
+      },
+      {
+        "id": "homesteadspread",
+        "name": "Homestead Spread",
+        "ids": [
+          "homestead",
+          "windmill",
+          "lumbercamp",
+          "depot"
+        ],
+        "bonus": {
+          "kind": "HeroRegen",
+          "percent": 3
+        }
+      }
+    ],
+    "pairs": [
+      {
+        "id": "saloonrow",
+        "name": "Saloon Row",
+        "text": "a House within 5 tiles of a Saloon grows 50% faster",
+        "a": [
+          "house"
+        ],
+        "b": [
+          "saloon"
+        ],
+        "gap": 5,
+        "onField": false,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "smithsyard",
+        "name": "Smith's Yard",
+        "text": "a military building touching a Smithy: its creeps +20% damage",
+        "a": [
+          "sheriff",
+          "range",
+          "stable",
+          "teslaworkshop"
+        ],
+        "b": [
+          "smithy"
+        ],
+        "gap": 1,
+        "onField": false,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "millfield",
+        "name": "Mill on the Field",
+        "text": "a Windmill by a Homestead's field: the field yields more",
+        "a": [
+          "windmill"
+        ],
+        "b": [],
+        "gap": 0,
+        "onField": true,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "lawmenswatch",
+        "name": "Lawmen's Watch",
+        "text": "a Sheriff's Office within 3 tiles of a turret: towers +15% damage",
+        "a": [
+          "sheriff"
+        ],
+        "b": [
+          "watchtower",
+          "gatlingtower",
+          "sharpshootertower"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "TowerDamage",
+          "percent": 15
+        }
+      },
+      {
+        "id": "cattlemarket",
+        "name": "Cattle Market",
+        "text": "a Marketplace within 3 tiles of a Stable: camp xp and gold +25%",
+        "a": [
+          "market"
+        ],
+        "b": [
+          "stable"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "CampReward",
+          "percent": 25
+        }
+      },
+      {
+        "id": "townsquare",
+        "name": "Town Square",
+        "text": "the Meeting House within 3 tiles of a Saloon: abilities +10% power",
+        "a": [
+          "meetinghouse"
+        ],
+        "b": [
+          "saloon"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "AbilityPower",
+          "percent": 10
+        }
+      }
+    ],
+    "styles": [
+      {
+        "id": "shieldline",
+        "name": "Shield line",
+        "text": "melee creeps walk a line just ahead of the hero, the rest behind it",
+        "shape": "Line",
+        "forward": 1500,
+        "spacing": 800,
+        "perRow": 4,
+        "rowGap": 800,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "firingline",
+        "name": "Firing line",
+        "text": "the creeps walk well ahead in rows; the hero shoots from behind them",
+        "shape": "Line",
+        "forward": 3000,
+        "spacing": 900,
+        "perRow": 3,
+        "rowGap": 900,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "wagonring",
+        "name": "Circle the wagons",
+        "text": "the creeps walk in a ring with the hero in the middle",
+        "shape": "Ring",
+        "forward": 0,
+        "spacing": 0,
+        "perRow": 0,
+        "rowGap": 0,
+        "radius": 1800,
+        "side": 0
+      },
+      {
+        "id": "pointriders",
+        "name": "Point riders",
+        "text": "a wedge with its point just ahead of the hero",
+        "shape": "Wedge",
+        "forward": 1500,
+        "spacing": 700,
+        "perRow": 0,
+        "rowGap": 600,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "flankguard",
+        "name": "Flank guard",
+        "text": "the creeps walk on both sides of the hero",
+        "shape": "Flanks",
+        "forward": 500,
+        "spacing": 900,
+        "perRow": 0,
+        "rowGap": 0,
+        "radius": 0,
+        "side": 1500
+      }
+    ],
+    "leash": 12000,
+    "minWalk": 2000,
+    "slack": 1000,
+    "minBonded": 1,
+    "hold": 300,
+    "botFromTicks": 3600,
+    "botGapTicks": 1800,
+    "botReserveWood": 60,
+    "botReserveGold": 80
+  },
   "shop": {
     "building": {
       "id": "heroshop",

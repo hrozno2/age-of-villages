@@ -375,7 +375,8 @@ namespace AgeOfVillages.Sim
         public static int Percent(MatchState s, int owner, int kind, int unit = -1)
         {
             var side = Side(s, owner);
-            return side == null || side.Comp < 0 ? 0 : Sum(side, kind, unit);
+            return (side == null || side.Comp < 0 ? 0 : Sum(side, kind, unit))
+                + TownPlan.TeamPercent(s, owner, kind, unit); // loop-town: the town plan's sets and pairs
         }
 
         static int Scale(int value, int percent) { return percent == 0 ? value : (int)Math.Max(0, (long)value * (100 + percent) / 100); }
@@ -387,6 +388,7 @@ namespace AgeOfVillages.Sim
             int percent = u.IsHero
                 ? Percent(s, u.Owner, HeroDamage) + (building ? Percent(s, u.Owner, HeroStructure) : 0)
                 : building ? Percent(s, u.Owner, CreepStructure, u.Def) : Percent(s, u.Owner, CreepDamage, u.Def);
+            percent += TownPlan.AttackPercent(s, u, building); // loop-town: a hero's likes, sidequest and sets
             return Scale(damage, percent);
         }
 

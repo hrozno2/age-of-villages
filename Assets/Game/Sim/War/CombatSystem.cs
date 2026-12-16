@@ -21,6 +21,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++) UnitTurn(s, d, i, hallDef, scratch);
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
+            TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)

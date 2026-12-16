@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim
             HeroSystem.Step(s, Defs);
             SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
+            TownPlan.Step(s, Defs); // loop-town
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
             GatherSystem.Step(s, Defs);
@@ -298,6 +299,7 @@ namespace AgeOfVillages.Sim
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);
             MoraleSystem.Init(s, defs);
+            TownPlan.Init(s, defs); // loop-town
             return s;
         }
 
@@ -429,6 +431,7 @@ namespace AgeOfVillages.Sim
             ShopSystem.Checksum(s, ref h);
             MoraleSystem.Checksum(s, ref h);
             FortSystem.Checksum(s, ref h);
+            TownPlan.Checksum(s, ref h); // loop-town
             return h.Value;
         }
 

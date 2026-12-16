@@ -21,6 +21,7 @@ namespace AgeOfVillages.Sim
 
         public static void Step(MatchState s, GameDefs d)
         {
+            Formations.Prepare(s, d); // loop-town: creeps' places round their hero
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -70,6 +71,7 @@ namespace AgeOfVillages.Sim
                 u.Blocker = BlockerAhead(s, u, field);
                 return;
             }
+            if (!u.IsHero && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
 
             if (targetId < s.Points.Length && s.Points[targetId].Owner == u.Owner)
             {
@@ -100,6 +102,21 @@ namespace AgeOfVillages.Sim
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
+        }
+
+        // loop-town: a creep with a place round its hero (Formations) walks there straight while the way is clear, and
+        // stands once within plan.hold of it; false leaves it to its lane.
+        static bool FollowHero(MatchState s, GameDefs d, Unit u, UnitDef def, FlowField field)
+        {
+            if (!Formations.PlaceOf(s, u, out var place)) return false;
+            long hold = d.plan.hold;
+            if (Geo.DistSq(u.Pos, place) > hold * hold)
+            {
+                if (!ClearApproach(s, u.Pos, place, 0, 0)) return false;
+                Chase(s, u, place, def.speed, 0);
+            }
+            u.Blocker = BlockerAhead(s, u, field);
+            return true;
         }
 
         // A neutral monster closes on the unit its camp fights, straight on, and otherwise walks back to its home spot.
