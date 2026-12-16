@@ -286,6 +286,7 @@ namespace AgeOfVillages.View
         void FillInfoCard(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
+            if (FortSystem.IsTownWallSection(s, d, b)) { FillWallCard(s, d, b); return; }
             infoName.text = def.name;
             string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
             if (!b.Complete)
@@ -355,6 +356,29 @@ namespace AgeOfVillages.View
                 mods += (mods.Length > 0 ? "\n" : "") + SignedPercent(pct) + " " + StatName(stat) + " from placement";
             }
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
+        }
+
+        // Wall-edge round: a click on any part of the Town Wall shows the whole wall: its level, one health for every
+        // section, its gates and breaches.
+        void FillWallCard(MatchState s, GameDefs d, Building b)
+        {
+            var f = FortSystem.Side(s, b.Owner);
+            FortSystem.WallHealth(s, d, b.Owner, out long hp, out long full, out int breaches);
+            int gates = 0;
+            foreach (bool g in f.Gate) if (g) gates++;
+            infoName.text = "Town Wall: " + d.fort.wallLevels[Mathf.Clamp(f.Level, 1, d.fort.wallLevels.Count) - 1].name;
+            string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
+            string state = f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
+                : breaches > 0 ? breaches + (breaches == 1 ? " breach" : " breaches") : "whole";
+            infoStatus.text = owner + "  •  " + state;
+            infoHp.text = hp + " / " + full;
+            infoWorkers.text = "none needed";
+            infoOutputDetail.EnableInClassList("hidden", true);
+            infoOutputKey.text = "Wall";
+            infoOutput.text = f.Ring.Count + " sections along the town's edge, " + gates + " of them gates";
+            infoPower.text = "Unpowered";
+            infoPower.EnableInClassList("powered", false);
+            infoModifiers.text = "One wall: upgrade and repair it here or at the town hall";
         }
 
         // ---------------- World labels ----------------

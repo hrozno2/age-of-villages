@@ -101,6 +101,7 @@ namespace AgeOfVillages.View
         static void Level(ActionContext c, List<BuildingAction> into)
         {
             if (!TownTech.Levels(c.D, c.B)) return;
+            if (FortSystem.IsTownWallSection(c.S, c.D, c.B)) return; // wall-edge round: the wall's levels are the Town Wall's
             var d = c.D;
             int max = d.tech != null ? d.tech.maxLevel : 1;
             into.Add(new BuildingAction
