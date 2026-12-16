@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -14,6 +15,13 @@ namespace AgeOfVillages.View
     /// LegacyRuntime.ttf on a 2048 x 2048 sheet that can grow more sheets, filled up front with every character the game
     /// writes, and the few symbols that font lacks (stars, open and filled diamonds, ticks) come from a second sheet the
     /// game also owns, built from a system symbol font when one is installed.
+    ///
+    /// The first texts drawn with a font are laid out with no job worker threads (<see cref="Warm"/>). UI Toolkit lays
+    /// out text on several job threads at once, and when that happens to the very first texts of a font, the glyph data
+    /// Unity keeps for that font file can come out wrong for the rest of the process: in about one launch in four every
+    /// text was blank, missing some letters or scrambled into stretched fragments, the same in every panel, while our
+    /// sheets and their GPU copies were bit for bit those of a good launch, and a new font asset made from the same font
+    /// file drew just as wrongly. With no worker threads for those first frames no launch went wrong (see the fix's commit).
     ///
     /// Glyphs reach the GPU copy of a sheet one by one as they are added, and nothing ever writes the whole sheet again.
     /// So if that GPU copy loses its contents, every text in every panel stops drawing (boxes and frames still draw)
@@ -33,6 +41,15 @@ namespace AgeOfVillages.View
 
         /// <summary>How often the running game checks that the sheets still hold their ink, in seconds.</summary>
         public const float CheckEvery = 5f;
+
+        /// <summary>Frames the first texts of the game's fonts are laid out with no job worker threads.</summary>
+        public const int WarmFrames = 10;
+
+        static int warmUntil = -1, savedWorkers;
+        static readonly List<VisualElement> warmText = new List<VisualElement>();
+
+        /// <summary>True while the first texts are laid out with no job worker threads.</summary>
+        public static bool Warming { get { return warmUntil >= 0; } }
 
         static FontAsset asset, symbols;
         static PanelTextSettings settings;
@@ -125,6 +142,7 @@ namespace AgeOfVillages.View
         static void Reset()
         {
             // Domain reload is off on entering play mode: the last play's sheets are dropped here, not reused.
+            EndWarm();
             asset = null; symbols = null; settings = null; Rebuilds = 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -139,6 +157,64 @@ namespace AgeOfVillages.View
             var keeper = new GameObject("Game font keeper") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(keeper);
             keeper.AddComponent<Keeper>();
+            Warm();
+        }
+
+        /// <summary>
+        /// For the next <see cref="WarmFrames"/> frames jobs run on the main thread only, and every panel holds an
+        /// invisible text with every character on the sheets in each style, so the fonts' first glyphs are all laid out
+        /// one at a time. The worker threads come back afterwards.
+        /// </summary>
+        public static void Warm()
+        {
+            if (warmUntil < 0)
+            {
+                savedWorkers = JobsUtility.JobWorkerCount;
+                JobsUtility.JobWorkerCount = 0;
+            }
+            warmUntil = Time.frameCount + WarmFrames;
+            RemoveWarmText();
+            string all = Prefill + Symbols;
+            foreach (var panel in Panels())
+            {
+                var box = new VisualElement { name = "game-font-warm", pickingMode = PickingMode.Ignore };
+                box.style.position = Position.Absolute;
+                box.style.left = 0; box.style.top = 0; box.style.right = 0;
+                foreach (var style in new[] { FontStyle.Normal, FontStyle.Bold, FontStyle.Italic, FontStyle.BoldAndItalic })
+                {
+                    var label = new Label(all) { pickingMode = PickingMode.Ignore };
+                    label.style.whiteSpace = WhiteSpace.Normal;
+                    label.style.fontSize = 8;
+                    label.style.unityFontStyleAndWeight = style;
+                    label.style.color = new Color(0f, 0f, 0f, 1f / 255f);
+                    box.Add(label);
+                }
+                panel.visualTree.Add(box);
+                box.SendToBack();
+                warmText.Add(box);
+            }
+        }
+
+        static void EndWarm()
+        {
+            RemoveWarmText();
+            if (warmUntil < 0) return;
+            warmUntil = -1;
+            JobsUtility.JobWorkerCount = savedWorkers;
+        }
+
+        static void RemoveWarmText()
+        {
+            foreach (var box in warmText) box.RemoveFromHierarchy();
+            warmText.Clear();
+        }
+
+        static HashSet<IPanel> Panels()
+        {
+            var panels = new HashSet<IPanel>();
+            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (doc.rootVisualElement != null && doc.rootVisualElement.panel != null) panels.Add(doc.rootVisualElement.panel);
+            return panels;
         }
 
         static void OnSceneLoaded(Scene s, LoadSceneMode m)
@@ -185,6 +261,7 @@ namespace AgeOfVillages.View
             if (settings == null) MakeSettings();
             ApplyToAll();
             RedrawAllText();
+            Warm();
         }
 
         /// <summary>Every text element on every panel lays out and draws its text again, with the current sheets
@@ -201,10 +278,7 @@ namespace AgeOfVillages.View
 
         public static void RedrawAllText()
         {
-            var panels = new HashSet<IPanel>();
-            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if (doc.rootVisualElement != null && doc.rootVisualElement.panel != null) panels.Add(doc.rootVisualElement.panel);
-            foreach (var panel in panels)
+            foreach (var panel in Panels())
                 panel.visualTree.Query<UnityEngine.UIElements.TextElement>().ForEach(te =>
                 {
                     // Not public in UI Toolkit: looked up by name, and skipped if a later Unity renames them.
@@ -257,8 +331,10 @@ namespace AgeOfVillages.View
         sealed class Keeper : MonoBehaviour
         {
             float next;
+            void OnDestroy() { EndWarm(); }
             void Update()
             {
+                if (warmUntil >= 0 && Time.frameCount >= warmUntil) EndWarm();
                 if (Time.unscaledTime < next) return;
                 next = Time.unscaledTime + CheckEvery;
                 if (asset != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null) CheckSheets();
