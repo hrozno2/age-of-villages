@@ -198,6 +198,21 @@ namespace AgeOfVillages.View.Tests
                         var send = root.Q<Button>("shop-send-wagon");
                         Assert.IsNotNull(send, "the shelf strip has its wagon button");
                         Check(root.Q("shop-path-0-1") != null, "the shop shows each hero's paths at " + size.x);
+                        // Balance3: a hero card that names an item names the one its path (and the shop row) says is next,
+                        // also while the hero's chat ask is for that item (direct test write of the ask).
+                        var dd = runner.Match.Defs;
+                        var h0 = Teams.At(s, 0, 0);
+                        var mh0 = MoraleSystem.Of(s, h0);
+                        int next0 = ShopSystem.NextWanted(s, dd, h0, false);
+                        if (mh0 != null && next0 >= 0) { mh0.Ask = AskKind.Item; mh0.AskSubject = next0; mh0.AskItem = -1; mh0.AskLane = -1; }
+                        for (int k = 0; k < s.TeamSize; k++)
+                        {
+                            var hk = Teams.At(s, 0, k);
+                            var nk = HeroNeeds.Of(s, dd, hk);
+                            if (nk.Kind == NeedKind.Item)
+                                Check(nk.Subject == ShopSystem.NextWanted(s, dd, hk, false), "hero " + k + "'s card names " + dd.shop.items[nk.Subject].name + ", its path's next item is another");
+                        }
+                        if (mh0 != null && next0 >= 0) Check(HeroNeeds.Of(s, dd, h0).Kind == NeedKind.Item && HeroNeeds.Of(s, dd, h0).Subject == next0, "an ask for the next item shows as that item");
                         HoverCard.Show(send, () => ShelfStrip.WagonCard(runner.Match, 0));
                     }
                     for (int f = 0; f < 3; f++) yield return null;

@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
         public NeedKind Kind;
         public int Subject, Item, Lane;
         /// <summary>A key that changes when the need does (for the met flash).</summary>
-        public int Key { get { return Kind == NeedKind.None ? 0 : MoraleSystem.AskKey((AskKind)(int)Kind, Subject, Item); } }
+        public int Key { get { return Kind == NeedKind.None ? 0 : MoraleSystem.AskKey(HeroNeeds.AskOf(Kind), Subject, Item); } }
     }
 
     /// <summary>
@@ -24,6 +24,33 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class HeroNeeds
     {
+        /// <summary>The need kind of a chat ask. The two enums list Item and Building in opposite orders, so a plain
+        /// cast named the wrong thing (an ask for Silver Spurs read as a building, a building ask as some item).</summary>
+        public static NeedKind KindOf(AskKind a)
+        {
+            switch (a)
+            {
+                case AskKind.Item: return NeedKind.Item;
+                case AskKind.Building: return NeedKind.Building;
+                case AskKind.Tier: return NeedKind.Tier;
+                case AskKind.Bond: return NeedKind.Bond;
+                default: return NeedKind.None;
+            }
+        }
+
+        /// <summary>The chat ask kind of a need kind (the inverse of KindOf).</summary>
+        public static AskKind AskOf(NeedKind k)
+        {
+            switch (k)
+            {
+                case NeedKind.Item: return AskKind.Item;
+                case NeedKind.Building: return AskKind.Building;
+                case NeedKind.Tier: return AskKind.Tier;
+                case NeedKind.Bond: return AskKind.Bond;
+                default: return AskKind.None;
+            }
+        }
+
         public static HeroNeed Of(MatchState s, GameDefs d, HeroState h)
         {
             var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1 };
@@ -37,7 +64,7 @@ namespace AgeOfVillages.View
                 && ((m.Ask == AskKind.Item && m.AskSubject != wanted) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != wanted));
             if (m != null && m.Ask != AskKind.None && !staleAsk)
             {
-                need.Kind = (NeedKind)(int)m.Ask; need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
+                need.Kind = KindOf(m.Ask); need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
                 return need;
             }
             int next = ShopSystem.NextWanted(s, d, h, false);
