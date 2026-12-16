@@ -228,6 +228,7 @@ namespace AgeOfVillages.View
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
+            if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
             OpenMenu();
         }
 

@@ -99,6 +99,21 @@ namespace AgeOfVillages.View
             Refresh();
         }
 
+        static int escapeFrame = -1;
+
+        /// <summary>Esc on this frame: closes the checklist when it is showing (once a frame) and says whether it did,
+        /// so Esc folds it away before it pauses the match, as it does the stats board.</summary>
+        public static bool CloseOnEscape(int frame)
+        {
+            if (escapeFrame == frame) return true;
+            var p = Current;
+            if (p == null || !p.open || p.panel == null || p.panel.ClassListContains("hidden")) return false;
+            if (p.placement != null && (p.placement.EscapeUsedFrame == frame || p.placement.InputBlocked)) return false;
+            p.SetOpen(false);
+            escapeFrame = frame;
+            return true;
+        }
+
         /// <summary>Opens or closes the checklist (the button and P).</summary>
         public void SetOpen(bool on)
         {
