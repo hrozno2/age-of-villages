@@ -2554,6 +2554,8 @@
   "hud": {
     "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
     "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
-    "metFlashSeconds": 3
+    "metFlashSeconds": 3,
+    "playHintShowSeconds": 15, "playHintGapSeconds": 10, "enemyCallHintSeconds": 10, "enemyCallHintCooldownSeconds": 45, "bossHintSoonSeconds": 30,
+    "bossHintCooldownSeconds": 120, "callReminderMinute": 8, "callReminderDeathsBehind": 3, "focusHintMinute": 6, "focusHintCooldownSeconds": 180
   }
 }

@@ -309,6 +309,7 @@ namespace AgeOfVillages.Sim
         public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!Active(s, d)) return PlacementResult.Ok;
+            if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
             if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
@@ -318,6 +319,42 @@ namespace AgeOfVillages.Sim
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
             return PlacementResult.NeedsPoint;
+        }
+
+        /// <summary>
+        /// Glue round: whether a building of this def at origin would cover a tile of the player's Town Wall outline
+        /// (the wall would take it in as a section). Wall pieces themselves may go there. False off Badlands.
+        /// </summary>
+        public static bool OnWallLine(MatchState s, GameDefs d, int player, int def, TilePos origin)
+        {
+            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player > 1) return false;
+            var line = WallLine(s, d, player);
+            var b = d.buildings[def];
+            for (int y = origin.Y; y < origin.Y + b.height; y++)
+                for (int x = origin.X; x < origin.X + b.width; x++)
+                    if (line.Contains(y * s.Map.Width + x)) return true;
+            return false;
+        }
+
+        // The outline depends only on the map and the defs, so it is worked out once per map, side and defs.
+        static readonly object lineLock = new object();
+        static MapDef lineMap;
+        static GameDefs lineDefs;
+        static readonly HashSet<int>[] lineTiles = new HashSet<int>[2];
+
+        static HashSet<int> WallLine(MatchState s, GameDefs d, int player)
+        {
+            lock (lineLock)
+            {
+                if (lineMap != s.Map || lineDefs != d) { lineMap = s.Map; lineDefs = d; lineTiles[0] = lineTiles[1] = null; }
+                if (lineTiles[player] == null)
+                {
+                    var set = new HashSet<int>();
+                    foreach (var kv in BotWalls.TownWallOutline(s, d, player)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
+                    lineTiles[player] = set;
+                }
+                return lineTiles[player];
+            }
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
