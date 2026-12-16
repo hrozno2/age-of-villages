@@ -556,8 +556,10 @@ namespace AgeOfVillages.Sim
                 sp.Progress += SpeedPercent(d, b.Workers);
                 if (sp.Progress > need) sp.Progress = need;
             }
-            // Finished: onto the shelf when a slot is free, else it waits at the head of the queue, which holds.
-            if (sp.Progress < need || sp.Shelf.Count >= d.shop.shelfSlots) return;
+            // Finished: onto the shelf when a slot is free, else it waits at the head of the queue, which holds. Items on
+            // the supply wagon keep their slots (they come back to the shelf if not handed over).
+            int carried = sp.Wagon != null && sp.Wagon.Cart != null ? sp.Wagon.Cart.Items.Count : 0;
+            if (sp.Progress < need || sp.Shelf.Count + carried >= d.shop.shelfSlots) return;
             int item = sp.Queue[0];
             int forSlot = sp.QueueFor[0];
             sp.Queue.RemoveAt(0);

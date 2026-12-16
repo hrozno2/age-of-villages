@@ -93,7 +93,13 @@ namespace AgeOfVillages.Sim
             {
                 var tile = TileOf(u.Pos);
                 var next = field.Next(tile);
-                if (next.X == tile.X && next.Y == tile.Y) return; // at the goal, or no route at all
+                if (next.X == tile.X && next.Y == tile.Y)
+                {
+                    // At the goal, or no route at all. Soak fix: a unit caught on a new building site with no free
+                    // tile beside it (the field never routes through a building) walks out through the site instead.
+                    if (s.Occupancy.BuildingAt(tile) != 0) StepOffSite(s, u, budget);
+                    return;
+                }
                 int building = s.Occupancy.BuildingAt(next);
                 if (building != 0 && !Walls.IsOwnGate(s, next, u.Owner))
                 {
@@ -102,6 +108,45 @@ namespace AgeOfVillages.Sim
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
+        }
+
+        static readonly int[] OffX = { 0, 1, 0, -1 }, OffY = { -1, 0, 1, 0 };
+
+        // The unit stands on a building tile: takes the shortest 4-connected way across that building's own tiles to a
+        // tile free of buildings (ties: up, right, down, left) and steps along it, up to its budget.
+        static void StepOffSite(MatchState s, Unit u, int budget)
+        {
+            const int R = 4, N = 2 * R + 1;
+            var start = TileOf(u.Pos);
+            int site = s.Occupancy.BuildingAt(start);
+            var parent = new int[N * N];
+            for (int i = 0; i < parent.Length; i++) parent[i] = -1;
+            var queue = new int[N * N];
+            int head = 0, tail = 0, origin = R * N + R, found = -1;
+            parent[origin] = origin; queue[tail++] = origin;
+            while (head < tail && found < 0)
+            {
+                int c = queue[head++];
+                int cx = c % N, cy = c / N;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = cx + OffX[k], ny = cy + OffY[k];
+                    if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+                    int n = ny * N + nx;
+                    if (parent[n] >= 0) continue;
+                    var t = new TilePos(start.X + nx - R, start.Y + ny - R);
+                    if (!s.Map.InBounds(t.X, t.Y)) continue;
+                    int at = s.Occupancy.BuildingAt(t);
+                    if (at != 0 && at != site) continue;
+                    parent[n] = c;
+                    if (at == 0) { found = n; break; }
+                    queue[tail++] = n;
+                }
+            }
+            if (found < 0) return;
+            int step = found;
+            while (parent[step] != origin) step = parent[step];
+            StepToward(s, u, Geo.TileCenter(new TilePos(start.X + step % N - R, start.Y + step / N - R)), budget);
         }
 
         // loop-town: a creep with a place round its hero (Formations) walks there straight while the way is clear, and
@@ -257,7 +302,9 @@ namespace AgeOfVillages.Sim
             var from = TileOf(u.Pos);
             var dest = TileOf(to);
             bool moved = dest.X != from.X || dest.Y != from.Y;
-            if (moved && Walls.BlocksUnit(s, dest, u.Owner)) return false;
+            // A unit caught on a new site may cross that site's own tiles to get out (soak fix).
+            if (moved && Walls.BlocksUnit(s, dest, u.Owner)
+                && !(s.Occupancy.BuildingAt(from) != 0 && s.Occupancy.BuildingAt(dest) == s.Occupancy.BuildingAt(from))) return false;
             if (dest.X != from.X && dest.Y != from.Y
                 && (s.Occupancy.BuildingAt(new TilePos(dest.X, from.Y)) != 0 || s.Occupancy.BuildingAt(new TilePos(from.X, dest.Y)) != 0))
                 return false;
