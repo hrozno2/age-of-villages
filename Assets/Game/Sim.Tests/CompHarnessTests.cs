@@ -13,19 +13,22 @@ namespace AgeOfVillages.Sim.Tests
     {
         static readonly string[] Comps = { "hardriders", "powdergang", "revival" };
         static readonly string[] Towns = { BotController.Generic, "defensive", "siege", "sustain", "jungle" };
-        const int Seeds = 6;
+        // COMP_SEEDS overrides the seeds per cell (default 6); the seeds of a cell run in parallel.
+        static readonly int Seeds = int.TryParse(System.Environment.GetEnvironmentVariable("COMP_SEEDS"), out var n) && n > 0 ? n : 6;
 
         sealed class Cell { public int Wins, Games, Halls, Minutes, InWindow, Focus; }
 
         static Cell Play(string comp, string town, string otherComp, string otherTown)
         {
             var c = new Cell();
+            var runs = new BadlandsTeamMeasureTests.Report[Seeds + 1];
+            System.Threading.Tasks.Parallel.For(1, Seeds + 1, seed => runs[seed] = seed % 2 == 1
+                ? BadlandsTeamMeasureTests.Run(seed, seed, seed + 1, comp, otherComp, town, otherTown)
+                : BadlandsTeamMeasureTests.Run(seed, seed + 1, seed, otherComp, comp, otherTown, town));
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 bool first = seed % 2 == 1;
-                var r = first
-                    ? BadlandsTeamMeasureTests.Run(seed, seed, seed + 1, comp, otherComp, town, otherTown)
-                    : BadlandsTeamMeasureTests.Run(seed, seed + 1, seed, otherComp, comp, otherTown, town);
+                var r = runs[seed];
                 Assert.AreNotEqual(Winner.None, r.Winner);
                 var mine = first ? Winner.Player0 : Winner.Player1;
                 c.Games++;

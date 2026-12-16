@@ -1641,8 +1641,8 @@
           { "kind": "Building", "ids": ["range"], "count": 2, "text": "2 Shooting ranges" }
         ],
         "bonuses": [
-          { "kind": "CreepStructure", "percent": 60, "text": "creeps +60% to structures" },
-          { "kind": "HeroStructure", "percent": 40, "text": "heroes +40% to structures" }
+          { "kind": "CreepStructure", "percent": 35, "text": "creeps +35% to structures" },
+          { "kind": "HeroStructure", "percent": 25, "text": "heroes +25% to structures" }
         ],
         "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "sawmill", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
         "botResearch": ["longbarrels", "weapons1", "weapons2", "weapons3", "coats1"],
@@ -1701,7 +1701,7 @@
           { "hero": "preacher", "lane": 2, "roams": false }
         ],
         "best": "jungle", "worst": "defensive",
-        "fit": [ { "focus": "jungle", "percent": 250 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
+        "fit": [ { "focus": "jungle", "percent": 350 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
         "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
         "items": ["spurs", "trailknife", "saddle"]
       },
@@ -1717,8 +1717,8 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "siege", "worst": "jungle",
-        "fit": [ { "focus": "siege", "percent": 200 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
-        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 50, "text": "Gunslingers +50% more to structures" } ],
+        "fit": [ { "focus": "siege", "percent": 100 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
+        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 20, "text": "Gunslingers +20% more to structures" } ],
         "items": ["blastingcaps", "dynamite"]
       },
       {
@@ -1733,7 +1733,7 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "sustain", "worst": "siege",
-        "fit": [ { "focus": "sustain", "percent": 250 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
+        "fit": [ { "focus": "sustain", "percent": 325 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
         "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
         "items": ["horseshoe", "dustercoat", "buffalocoat"]
       }
