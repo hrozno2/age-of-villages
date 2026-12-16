@@ -417,6 +417,181 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // ---------------- Round 2 ----------------
+
+        [UnityTest]
+        public IEnumerator AHoverCardGoesWhenThePauseMenuOrTheEndScreenOpens()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var screen = Object.FindAnyObjectByType<EndScreen>();
+            var button = hud.Root.Q("build-bar").Query<Button>().ToList().Find(b => Shown(b) && !b.ClassListContains("build-tab"));
+            Assert.IsNotNull(button, "a build button");
+            HoverCard.Show(button, () => new CardInfo { Title = "House", Hint = "Hovered" });
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(HoverCard.Open, "the build button's card is up");
+            screen.OpenMenu();
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(HoverCard.Open, "the hover card is not left over the pause menu");
+            screen.Resume();
+            HoverCard.Show(button, () => new CardInfo { Title = "House", Hint = "Hovered" });
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(HoverCard.Open);
+            runner.Enqueue(new Resign { Player = runner.HumanPlayer });
+            yield return SimWait.Ticks(runner, 2);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(HoverCard.Open, "the hover card is not left over the end screen");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator SkipTutorialWorksAtEveryStepAndTheMatchGoesOn()
+        {
+            yield return OpenMenu();
+            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
+            yield return WaitForMatch();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 2);
+            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            int count = tut.StepCount;
+            Assert.Greater(count, 3);
+            for (int k = 0; k < count; k++)
+            {
+                if (k > 0) { tut.Begin(); yield return null; }
+                for (int a = 0; a < k && tut.Active; a++) tut.Advance();
+                if (!tut.Active) break;
+                yield return null; yield return null;
+                var skip = hud.Root.Q<Button>("tutorial-skip-all");
+                Click(skip); Click(skip); // a double click
+                yield return null;
+                Assert.IsFalse(tut.Active, "Skip tutorial at step " + k);
+                Assert.IsNull(hud.Root.Q("tutorial-layer"), "the overlay is gone after skipping at step " + k);
+                Assert.IsFalse(MatchLaunch.Tutorial);
+            }
+            // Skip step on every step ends it too.
+            tut.Begin();
+            for (int guard = 0; guard < 40 && tut.Active; guard++)
+            {
+                yield return null;
+                var step = hud.Root.Q<Button>("tutorial-skip-step");
+                var next = hud.Root.Q<Button>("tutorial-next");
+                Click(step != null && !step.ClassListContains("hidden") ? step : next);
+            }
+            Assert.IsFalse(tut.Active, "Skip step through every step ends the tutorial");
+            int t0 = runner.Match.State.Tick;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.Greater(runner.Match.State.Tick, t0);
+            // Quit to the menu and a new game: no tutorial.
+            MatchLaunch.ToMenu();
+            yield return WaitForMenu();
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame(); menu.PickMap(MapLayout.OneLane); menu.ShowTeam(); menu.StartMatch();
+            yield return WaitForMatch();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 2);
+            Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial after one was skipped");
+            ClearSaves();
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueOntoAnEndedMatchShowsTheEndAndPlayAgainWorks()
+        {
+            ClearSaves();
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(100);
+            runner.Enqueue(new Resign { Player = runner.HumanPlayer });
+            yield return SimWait.Ticks(runner, 2);
+            Assert.AreNotEqual(Winner.None, runner.Match.State.Winner);
+            yield return Press(Key.F5); // a quick save on the end screen
+            MatchLaunch.ToMenu();
+            yield return WaitForMenu();
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            var root = menu.GetComponent<UIDocument>().rootVisualElement;
+            if (root.Q<Button>("menu-continue").enabledSelf)
+            {
+                menu.ContinueSave();
+                yield return WaitForMatch();
+                runner = Object.FindAnyObjectByType<MatchRunner>();
+                yield return WaitLoaded(runner);
+                for (int i = 0; i < 4; i++) yield return null;
+                var hud = Object.FindAnyObjectByType<HudController>();
+                Assert.IsTrue(Shown(hud.Root.Q("end-screen")), "an ended save opens on its end screen");
+                Assert.IsFalse(Object.FindAnyObjectByType<LoadingCard>().Shown);
+                Click(hud.Root.Q<Button>("end-play-again"));
+                yield return SimWait.Ticks(runner, 3);
+                Assert.AreEqual(Winner.None, runner.Match.State.Winner);
+                Assert.IsFalse(Shown(hud.Root.Q("end-screen")));
+            }
+            ClearSaves();
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator ABuildingOrHeroThatDiesWhileSelectedLeavesNoStaleCard()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var b = HudOverlapTest.Put(runner.Match, "smithy");
+            yield return SimWait.Ticks(runner, 2);
+            placement.Select(b.Id);
+            yield return SimWait.Ticks(runner, 2);
+            Assert.IsTrue(Shown(hud.Root.Q("info-card")) || Shown(hud.Root.Q("action-row")), "the smithy's card is up");
+            b.Hp = 0; // direct test write: the building falls
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(0, placement.SelectedBuildingId, "a fallen building is no longer selected");
+            Assert.IsFalse(Shown(hud.Root.Q("info-card")), "its card goes");
+            // The selected hero dies.
+            var panel = Object.FindAnyObjectByType<HeroPanel>();
+            var hero = HeroSystem.HeroUnit(runner.Match.State, Teams.At(runner.Match.State, 0, panel.Slot));
+            if (hero != null) hero.Hp = 0; // direct test write
+            yield return SimWait.Ticks(runner, 10);
+            StringAssert.StartsWith("Respawning", hud.Root.Q<Label>("hero-intent").text);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every character the game can write (view strings, defs names and lines, the tutorial and menu texts) is on
+        // the font sheets from the start.
+        [Test]
+        public void EveryCharacterTheGameWritesIsOnTheFontSheet()
+        {
+            var have = new HashSet<char>(GameFont.Prefill + GameFont.Symbols);
+            var missing = new Dictionary<char, string>();
+            void Scan(string text, string where)
+            {
+                foreach (char c in text)
+                    if (c >= 0x7f && !have.Contains(c) && !missing.ContainsKey(c)) missing[c] = where;
+            }
+            var game = Path.Combine(Application.dataPath, "Game");
+            foreach (var f in Directory.GetFiles(Path.Combine(game, "View"), "*.cs", SearchOption.AllDirectories))
+            {
+                foreach (var line in File.ReadAllLines(f))
+                {
+                    var t = line.Trim();
+                    if (t.StartsWith("//")) continue;
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "\"((?:[^\"\\\\]|\\\\.)*)\""))
+                    {
+                        string v = m.Groups[1].Value;
+                        try { v = System.Text.RegularExpressions.Regex.Unescape(v); } catch (System.ArgumentException) { }
+                        Scan(v, Path.GetFileName(f));
+                    }
+                }
+            }
+            foreach (var f in Directory.GetFiles(game, "*.json", SearchOption.AllDirectories)) Scan(File.ReadAllText(f), Path.GetFileName(f));
+            var parts = new List<string>();
+            foreach (var kv in missing) parts.Add("'" + kv.Key + "' U+" + ((int)kv.Key).ToString("X4") + " in " + kv.Value);
+            Assert.IsEmpty(parts, string.Join("\n", parts));
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
