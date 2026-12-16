@@ -635,6 +635,61 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator PanelsOpenedInAnyOrderDoNotHideEachOthersButtonsAndEscClosesThem()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(1500);
+            yield return SimWait.Ticks(runner, 2);
+            HudOverlapTest.LateMatch(runner);
+            if (ShopSystem.BuildingOf(runner.Match.State, 0) == null) HudOverlapTest.Put(runner.Match, ShopSystem.ShopId);
+            yield return SimWait.Ticks(runner, 2);
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var screen = Object.FindAnyObjectByType<EndScreen>();
+            var panels = new[] { "shop-panel", "board-panel", AdvancedStats.BoardName, TownPlanPanel.PanelName };
+            var keys = new[] { Key.G, Key.B, Key.I, Key.P };
+            var orders = new[] { new[] { 0, 1, 2, 3 }, new[] { 3, 2, 1, 0 }, new[] { 1, 3, 0, 2 }, new[] { 2, 0, 3, 1 } };
+            var problems = new List<string>();
+            foreach (var order in orders)
+            {
+                string what = "order " + string.Join("", System.Array.ConvertAll(order, i => keys[i].ToString()));
+                foreach (int i in order) yield return Press(keys[i]);
+                for (int f = 0; f < 3; f++) yield return null;
+                var open = new List<string>();
+                foreach (var n in panels) if (Shown(hud.Root.Q(n))) open.Add(n);
+                foreach (var n in open)
+                {
+                    var panel = hud.Root.Q(n);
+                    foreach (var b in panel.Query<Button>().ToList())
+                    {
+                        if (!Shown(b)) continue;
+                        var top = TopAt(b);
+                        if (top == null || Within(top, panel)) continue;
+                        foreach (var o in open)
+                            if (o != n && Within(top, hud.Root.Q(o))) { problems.Add(what + ": " + o + " covers " + n + "'s " + (b.name ?? "") + " \"" + b.text + "\""); break; }
+                    }
+                }
+                // Esc closes them one by one, then pauses.
+                int presses = 0;
+                while (!screen.MenuOpen && presses < 8) { yield return Press(Key.Escape); presses++; }
+                Assert.IsTrue(screen.MenuOpen, what + ": Esc ends up pausing");
+                Assert.LessOrEqual(presses, open.Count + 2, what + ": Esc needed " + presses + " presses for " + string.Join(", ", open));
+                yield return Press(Key.Escape);
+                Assert.IsFalse(screen.MenuOpen);
+                foreach (var n in panels)
+                    if (n != "shop-panel" && Shown(hud.Root.Q(n))) problems.Add(what + ": " + n + " is still open after Esc paused the match");
+                if (hud.State.ShopOpen) Object.FindAnyObjectByType<PlacementController>().Select(0);
+                if (TownPlanPanel.Current != null) TownPlanPanel.Current.SetOpen(false);
+                if (AdvancedStats.Current != null) AdvancedStats.Current.SetOpen(false);
+                Object.FindAnyObjectByType<BoardPanel>().SetOpen(false);
+                yield return null;
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
