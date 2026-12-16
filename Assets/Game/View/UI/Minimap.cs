@@ -527,6 +527,18 @@ namespace AgeOfVillages.View
                 p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
             }
 
+            // Loop-shop round: supply wagons on the road, a brass diamond round the team colour.
+            if (s.Shop != null)
+                for (int w = 0; w < s.Shop.Players.Length; w++)
+                {
+                    var cart = s.Shop.Players[w].Wagon.Cart;
+                    if (cart == null) continue;
+                    var at = ToMinimap(WorldSpace.FromMilli(cart.Pos));
+                    p.fillColor = HudArt.Brass;
+                    p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5f)); p.LineTo(at + new Vector2(5f, 0f)); p.LineTo(at + new Vector2(0f, 5f)); p.LineTo(at + new Vector2(-5f, 0f)); p.ClosePath(); p.Fill();
+                    p.fillColor = HudArt.Side(w, runner.HumanPlayer);
+                    p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
+                }
             DrawTarget(m, p, px);
             DrawPings(p, px);
         }
