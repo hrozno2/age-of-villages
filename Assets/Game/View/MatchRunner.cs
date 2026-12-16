@@ -176,8 +176,12 @@ namespace AgeOfVillages.View
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.f5Key.wasPressedThisFrame) Save(SaveSlots.Quick);
-            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame) { Load(SaveSlots.Quick); return; }
+            bool f5 = keyboard != null && keyboard.f5Key.wasPressedThisFrame, f9 = keyboard != null && keyboard.f9Key.wasPressedThisFrame;
+            // Under the load card ("This save no longer loads") the match behind is an empty stand-in: a quick save
+            // would overwrite the player's quick save with it, so the keys wait for the card's buttons.
+            if ((f5 || f9) && CardUp()) f5 = f9 = false;
+            if (f5) Save(SaveSlots.Quick);
+            if (f9) { Load(SaveSlots.Quick); return; }
             if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;
@@ -197,6 +201,14 @@ namespace AgeOfVillages.View
             }
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
+        }
+
+        LoadingCard card;
+
+        bool CardUp()
+        {
+            if (card == null) card = FindAnyObjectByType<LoadingCard>();
+            return card != null && card.Shown;
         }
 
         void StepOnce()
