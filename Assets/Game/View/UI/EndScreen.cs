@@ -240,6 +240,7 @@ namespace AgeOfVillages.View
             runner.Paused = true;
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
+            pauseMenu.BringToFront(); // over the panels the HUD parts add to the HUD after it (stats board, Town plan)
         }
 
         /// <summary>Closes the pause menu and lets the match run.</summary>
@@ -296,6 +297,7 @@ namespace AgeOfVillages.View
             endScreen.EnableInClassList("victory", won && !draw);
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");
+            endScreen.BringToFront();
         }
 
         void HideEnd()
