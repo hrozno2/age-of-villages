@@ -181,7 +181,8 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        // The valid spot in the claim area nearest its centre (ties to the lower row, then column).
+        // The valid spot in the claim area nearest its centre (ties to the lower row, then column, as seen from the
+        // player's own side of the point-symmetric map, so both seats place the same camp mirrored: sim audit).
         static bool PlaceInClaim(MatchState s, GameDefs d, int player, int def, ResourcePoint point, List<Command> output)
         {
             var b = d.buildings[def];
@@ -189,19 +190,30 @@ namespace AgeOfVillages.Sim
             bool found = false;
             TilePos best = default(TilePos);
             long bestDist = 0;
+            int side = FarSide(s, d, player) ? -1 : 1;
             for (int y = point.Pos.Y - r; y <= point.Pos.Y + r - b.height + 1; y++)
                 for (int x = point.Pos.X - r; x <= point.Pos.X + r - b.width + 1; x++)
                 {
                     var at = new TilePos(x, y);
                     long dx = x * 2L + b.width - (point.Pos.X * 2L + 1), dy = y * 2L + b.height - (point.Pos.Y * 2L + 1);
                     long dist = dx * dx + dy * dy;
-                    if (found && dist >= bestDist) continue;
+                    if (found && (dist > bestDist || (dist == bestDist
+                        && (y * side > best.Y * side || (y == best.Y && x * side > best.X * side))))) continue;
                     if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
                     found = true; best = at; bestDist = dist;
                 }
             if (!found) return false;
             output.Add(new PlaceBuilding { Player = player, Def = def, Origin = best });
             return true;
+        }
+
+        // Whether the player's hall lies past the map centre (the point mirror of the first hall).
+        static bool FarSide(MatchState s, GameDefs d, int player)
+        {
+            var o = s.Map.TownHalls[player];
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            long hx = o.X * 2L + hall.width, hy = o.Y * 2L + hall.height;
+            return hy > s.Map.Height || (hy == s.Map.Height && hx > s.Map.Width);
         }
     }
 }

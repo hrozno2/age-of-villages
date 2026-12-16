@@ -290,5 +290,37 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
             Assert.AreEqual(live.Match.State.Gather.Haulers.Count, loaded.Match.State.Gather.Haulers.Count);
         }
+
+        // Sim audit: seat fairness. Both seats with the same comp and the same bot build the same town, so each camp
+        // and Depot player 1's bot places is the point mirror of one of player 0's (the tie between two equally
+        // central spots in a claim area used to go to the lower row for both seats, which put every player 0 camp
+        // a diagonal tile nearer its hall: about a fifth more gathered by minute 20, 77 of 120 matches won).
+        [Test]
+        public void BothSeatsPlaceTheirCampsAsMirrorImages()
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, 1, "revival", "revival");
+            var bots = new[] { new BotController(0, 1), new BotController(1, 1) };
+            var buffer = new System.Collections.Generic.List<Command>();
+            var s = m.State;
+            while (s.Tick < 900)
+            {
+                if (s.Tick % MatchSession.BotThinkInterval == 0)
+                    foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                m.Tick();
+            }
+            var mine = new System.Collections.Generic.List<string>();
+            var theirs = new System.Collections.Generic.List<string>();
+            foreach (var b in s.Buildings)
+            {
+                if (!Gathering.IsGatherBuilding(m.Defs, b.Def)) continue;
+                var def = m.Defs.buildings[b.Def];
+                if (b.Owner == 0) mine.Add(def.id + " " + (s.Map.Width - b.Origin.X - def.width) + "," + (s.Map.Height - b.Origin.Y - def.height));
+                else theirs.Add(def.id + " " + b.Origin.X + "," + b.Origin.Y);
+            }
+            mine.Sort(System.StringComparer.Ordinal);
+            theirs.Sort(System.StringComparer.Ordinal);
+            Assert.That(mine.Count, Is.GreaterThan(0));
+            Assert.AreEqual(mine, theirs, "player 0's camps, mirrored, against player 1's");
+        }
     }
 }
