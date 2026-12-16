@@ -188,12 +188,15 @@ namespace AgeOfVillages.View
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 // An unfinished site is damaged when it has less than the hp its build progress gives it.
+                if (FortSystem.IsTownWallSection(s, d, b)) continue; // wall-edge round: one bar for the whole wall, below
                 int full = b.Complete ? TownTech.MaxHp(s, d, b) : BuiltHp(def, b.BuildProgress);
                 if (b.Hp >= full || b.Hp <= 0) continue;
                 if (!buildings.TryGet(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
                 Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up, full);
             }
+
+            TownWalls(m, right, up);
 
             // Tower reach: shown while selected, and for a few seconds after every shot, fading.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -226,6 +229,70 @@ namespace AgeOfVillages.View
             Target(m, runner.HumanPlayer);
 
             overlay.End();
+        }
+
+        // Wall-edge round: the Town Wall as one structure. One health bar per wall (over the selected part, else over its
+        // first gate, while it is hurt); with any part selected, every section outlined and each breach marked; and,
+        // while the pointer is on the wall's buy or upgrade button, where the wall stands (or will stand).
+        void TownWalls(Match m, Vector3 right, Vector3 up)
+        {
+            var s = m.State;
+            var d = m.Defs;
+            if (!FortSystem.Active(s, d)) return;
+            Building selected = null;
+            if (SelectedBuildingId != 0)
+                foreach (var b in s.Buildings) if (b.Id == SelectedBuildingId) { selected = b; break; }
+            if (!FortSystem.IsTownWallSection(s, d, selected)) selected = null;
+            for (int p = 0; p < s.Players.Length && p < 2; p++)
+            {
+                var f = FortSystem.Side(s, p);
+                if (f == null || f.Level == 0 || f.Ring.Count == 0) continue;
+                FortSystem.WallHealth(s, d, p, out long hp, out long full, out int breaches);
+                bool mine = selected != null && selected.Owner == p;
+                if (mine)
+                {
+                    var team = (Color32)WithAlpha(Palette.Team(p), 0.75f);
+                    var hole = (Color32)WithAlpha(Palette.GhostBad, 0.55f);
+                    for (int i = 0; i < f.Ring.Count; i++)
+                    {
+                        var t = f.Ring[i];
+                        int id = s.Occupancy.BuildingAt(t);
+                        if (id == 0 && i < f.Raise) TileQuad(t, 0.07f, hole);
+                        else if (Walls.KindAt(s, t.X, t.Y) != Walls.None && Walls.OwnerAt(s, t.X, t.Y) == p) TileOutline(t, team);
+                    }
+                }
+                if (full <= 0 || (!mine && hp >= full)) continue;
+                var at = mine ? selected.Origin : f.Ring[0];
+                Bar(WorldSpace.TileCenter(at) + Vector3.up * 2.1f, 1.2f, 0.1f, hp / (float)full, p, right, up, 0);
+            }
+            string hover = HoverCard.AnchorName;
+            if (HoverCard.Open && (hover == "cell-buy-town-wall" || hover == BuildBar.WallButton))
+            {
+                int me = runner.HumanPlayer;
+                var f = FortSystem.Side(s, me);
+                var ok = (Color32)WithAlpha(Palette.GhostOk, 0.5f);
+                var gate = (Color32)WithAlpha(Palette.GoldFleck, 0.75f);
+                if (f != null && f.Level > 0)
+                    for (int i = 0; i < f.Ring.Count; i++) TileQuad(f.Ring[i], 0.08f, f.Gate[i] ? gate : ok);
+                else
+                    foreach (var kv in BotWalls.TownWallOutline(s, d, me)) TileQuad(kv.Key, 0.08f, kv.Value ? gate : ok);
+            }
+        }
+
+        void TileQuad(TilePos t, float y, Color32 c)
+        {
+            float x0 = t.X + 0.08f, z0 = t.Y + 0.08f, x1 = t.X + 0.92f, z1 = t.Y + 0.92f;
+            overlay.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), c);
+        }
+
+        void TileOutline(TilePos t, Color32 c)
+        {
+            const float y = 0.06f, w = 0.08f;
+            float x0 = t.X + 0.04f, z0 = t.Y + 0.04f, x1 = t.X + 0.96f, z1 = t.Y + 0.96f;
+            overlay.GroundLine(new Vector3(x0, y, z0), new Vector3(x1, y, z0), w, c);
+            overlay.GroundLine(new Vector3(x1, y, z0), new Vector3(x1, y, z1), w, c);
+            overlay.GroundLine(new Vector3(x1, y, z1), new Vector3(x0, y, z1), w, c);
+            overlay.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), w, c);
         }
 
         void Bar(Vector3 at, float halfWidth, float halfHeight, float fill, int owner, Vector3 right, Vector3 up, int maxHp = 0)

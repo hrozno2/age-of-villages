@@ -376,6 +376,8 @@ namespace AgeOfVillages.View
             MeshObject("Mesas", mesas, art.ModelMaterial, ShadowCastingMode.On);
         }
 
+        readonly System.Collections.Generic.HashSet<long> wallLine = new System.Collections.Generic.HashSet<long>();
+
         void BuildScenery(Match m, ViewArt art)
         {
             var s = m.State;
@@ -387,6 +389,12 @@ namespace AgeOfVillages.View
             var halls = new Vector2[map.TownHalls.Length];
             for (int i = 0; i < halls.Length; i++) halls[i] = new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f);
 
+            // Wall-edge round: the Town Walls' preset lines are kept clear of trees, so the edge of each town shows
+            // before its wall is bought and the wall stands on open ground after.
+            wallLine.Clear();
+            if (FortSystem.Active(s, d))
+                for (int p = 0; p < map.TownHalls.Length; p++)
+                    foreach (var kv in BotWalls.TownWallOutline(s, d, p)) wallLine.Add(((long)kv.Key.X << 32) | (uint)kv.Key.Y);
             TreeCount = 0;
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
@@ -423,6 +431,7 @@ namespace AgeOfVillages.View
             bool inside = map.InBounds(tx, tz);
             var t = inside ? map.At(tx, tz) : Terrain.Dirt;
 
+            if (inside && t == Terrain.Forest && wallLine.Contains(((long)tx << 32) | (uint)tz)) return;
             if (inside && t == Terrain.Forest)
             {
                 // One or two trees per forest tile, jittered, spun and sized so no two stand alike.

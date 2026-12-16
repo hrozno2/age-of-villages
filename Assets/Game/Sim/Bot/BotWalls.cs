@@ -155,12 +155,33 @@ namespace AgeOfVillages.Sim
         {
             var list = new List<KeyValuePair<int, TilePos>>();
             if (!Walls.Active(s) || d.walls == null) return list;
-            foreach (var p in MakePlan(s, d, player, out _, out _)) list.Add(new KeyValuePair<int, TilePos>(p.Def, p.At));
+            foreach (var p in MakePlan(s, d, player, d.walls.botRingGap, d.walls.botChamfer, 0, true, out _, out _)) list.Add(new KeyValuePair<int, TilePos>(p.Def, p.At));
             return list;
         }
 
-        /// <summary>The standard plan for this player: gates, walls by distance to the nearest gate, then towers.</summary>
-        static List<Piece> MakePlan(MatchState s, GameDefs d, int player, out int wood, out int gold)
+        /// <summary>
+        /// Wall-edge round: the Town Wall's preset outline for the player (FortSystem raises it): the ring fort.wallGap
+        /// tiles out from the hall with its corner cut by fort.wallChamfer, straight through forest (the view keeps the
+        /// line clear of trees), a gate where each lane crosses it and one
+        /// toward each of the town's resource points of tier 1 to fort.wallRoadGateTier (the roads out to the near
+        /// holdings). Ring tiles in placement order (gates first, then walls nearest a gate) with their gate flags.
+        /// Empty off Badlands or without the fort block.
+        /// </summary>
+        public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player)
+        {
+            var list = new List<KeyValuePair<TilePos, bool>>();
+            if (!FortSystem.Active(s, d)) return list;
+            int gap = d.fort.wallGap > 0 ? d.fort.wallGap : d.walls.botRingGap;
+            int chamfer = d.fort.wallChamfer > 0 ? d.fort.wallChamfer : d.walls.botChamfer;
+            int gate = Walls.GateDef(s);
+            foreach (var p in MakePlan(s, d, player, gap, chamfer, d.fort.wallRoadGateTier, false, out _, out _, true))
+                if (Walls.IsPieceDef(s, p.Def)) list.Add(new KeyValuePair<TilePos, bool>(p.At, p.Def == gate));
+            return list;
+        }
+
+        /// <summary>The plan for this player: gates, walls by distance to the nearest gate, then towers (when asked).
+        /// roadTier above 0 adds a gate toward each of the player's resource points of tier 1 to roadTier.</summary>
+        static List<Piece> MakePlan(MatchState s, GameDefs d, int player, int gap, int chamfer, int roadTier, bool towers, out int wood, out int gold, bool straight = false)
         {
             var map = s.Map;
             var r = d.walls;
@@ -169,7 +190,7 @@ namespace AgeOfVillages.Sim
             // The side frame: player 0's own coordinates; player 1's turned half a circle, so both lay out the same ring.
             bool far = o.X * 2 + hall.width > map.Width;
             int lowX = far ? map.Width - o.X - hall.width : o.X, lowY = far ? map.Height - o.Y - hall.height : o.Y;
-            int lx = lowX + hall.width - 1 + r.botRingGap, ly = lowY + hall.height - 1 + r.botRingGap, c = r.botChamfer;
+            int lx = lowX + hall.width - 1 + gap, ly = lowY + hall.height - 1 + gap, c = chamfer;
 
             var ring = new List<TilePos>();
             // Forest cannot be built on but lets units through, so each leg steps around it: per tile the nearest
@@ -177,7 +198,7 @@ namespace AgeOfVillages.Sim
             int prev = 0;
             for (int x = 0; x <= lx - c; x++)
             {
-                int off = Around(map, far, x, ly, false, lowY + hall.height);
+                int off = straight ? 0 : Around(map, far, x, ly, false, lowY + hall.height);
                 for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
                 {
                     if (prev != off && x > 0) AddUnique(ring, new TilePos(x - 1, ly + k)); // the join, on both columns
@@ -189,7 +210,7 @@ namespace AgeOfVillages.Sim
             prev = 0;
             for (int y = ly - c; y >= 0; y--)
             {
-                int off = Around(map, far, lx, y, true, lowX + hall.width);
+                int off = straight ? 0 : Around(map, far, lx, y, true, lowX + hall.width);
                 for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
                 {
                     if (prev != off) AddUnique(ring, new TilePos(lx + k, y + 1)); // the join, on both rows
@@ -212,6 +233,26 @@ namespace AgeOfVillages.Sim
                 }
                 if (best >= 0 && !gates.Contains(best)) gates.Add(best);
             }
+            // Wall-edge round: a gate on the road out to each near holding (the ring tile nearest the point).
+            if (roadTier > 0 && map.ResourcePoints != null)
+            {
+                var own = Defence.HallCentre(s, d, player);
+                var other = Defence.HallCentre(s, d, 1 - player);
+                foreach (var rp in map.ResourcePoints)
+                {
+                    if (rp.Tier < 1 || rp.Tier > roadTier) continue;
+                    var at = Geo.TileCenter(rp.Pos);
+                    if (Geo.DistSq(at, own) >= Geo.DistSq(at, other)) continue;
+                    int best = -1;
+                    long bestDist = long.MaxValue;
+                    for (int i = 0; i < ring.Count; i++)
+                    {
+                        long ex = ring[i].X - rp.Pos.X, ey = ring[i].Y - rp.Pos.Y;
+                        if (ex * ex + ey * ey < bestDist) { bestDist = ex * ex + ey * ey; best = i; }
+                    }
+                    if (best >= 0 && !gates.Contains(best)) gates.Add(best);
+                }
+            }
 
             var plan = new List<Piece>();
             foreach (int g in gates) plan.Add(new Piece { Def = gateDef, At = ring[g] });
@@ -228,7 +269,7 @@ namespace AgeOfVillages.Sim
                 for (int j = i; j > 0 && key[walls[j]] < key[walls[j - 1]]; j--) { int t = walls[j]; walls[j] = walls[j - 1]; walls[j - 1] = t; }
             foreach (int w in walls) plan.Add(new Piece { Def = wallDef, At = ring[w] });
 
-            if (towerDef >= 0)
+            if (towers && towerDef >= 0)
                 foreach (int g in gates)
                     for (int n = 0; n < r.botTowersPerGate; n++)
                     {

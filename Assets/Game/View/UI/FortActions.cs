@@ -15,6 +15,8 @@ namespace AgeOfVillages.View
             var d = c.D;
             if (d.fort == null || !FortSystem.Active(c.S, d) || FortSystem.Side(c.S, c.Player) == null) return;
             if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); Escorts(c, into); }
+            // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades and its repair.
+            else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { Wall(c, into); Repair(c, into); } }
             else if (FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
         }
 
@@ -53,6 +55,7 @@ namespace AgeOfVillages.View
                 {
                     int n = Next(c);
                     var card = new CardInfo { Title = "Town Wall", Icon = "wall" };
+                    card.Effects.Add(EdgeLine(c));
                     for (int i = 0; i < d.fort.wallLevels.Count; i++)
                         card.Effects.Add((i + 1 == n ? "Next: " : i + 1 < n || n == 0 ? "Have: " : "Later: ") + d.fort.wallLevels[i].name + " — " + d.fort.wallLevels[i].text);
                     if (n > 0)
@@ -65,6 +68,14 @@ namespace AgeOfVillages.View
                     return card;
                 },
             });
+        }
+
+        /// <summary>Wall-edge round: where the wall stands, for its card (the hover also shows the line on the map).</summary>
+        public static string EdgeLine(ActionContext c)
+        {
+            var f = FortSystem.Side(c.S, c.Player);
+            int sections = f != null && f.Level > 0 ? f.Ring.Count : BotWalls.TownWallOutline(c.S, c.D, c.Player).Count;
+            return "Runs along the town's outer edge, one wall of " + sections + " sections with gates on the lanes and the roads out";
         }
 
         static FortResult WallCheck(ActionContext c)

@@ -73,6 +73,9 @@ namespace AgeOfVillages.View
         /// <summary>The last info shown, for tests.</summary>
         public static CardInfo Shown { get { return lastInfo; } }
 
+        /// <summary>Wall-edge round: the name of the element the card is showing for ("" when none), for the wall preview.</summary>
+        public static string AnchorName { get { return anchor != null ? anchor.name ?? "" : ""; } }
+
         /// <summary>Whether the card is showing.</summary>
         public static bool Open { get { return card != null && !card.ClassListContains("hidden"); } }
 

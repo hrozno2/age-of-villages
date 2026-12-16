@@ -12,6 +12,8 @@ namespace AgeOfVillages.View
         public int EntityId;
         public int Owner;
         public int Def;
+        /// <summary>Wall-edge round: a wall or gate's joins and the Town Wall level its model was drawn for.</summary>
+        public int Links, GateLinks, WallLevel;
 
         public ModelParts Parts { get; private set; }
         public bool Complete { get; private set; }
