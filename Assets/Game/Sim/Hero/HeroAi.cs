@@ -201,6 +201,8 @@ namespace AgeOfVillages.Sim
                 Finish(s, d, h, hero, t, ref best, ref plan);
             // Support round: a team call the hero answers steers it, unless the scorer picked something more urgent.
             if (TeamCalls.Steer(s, d, h, hero, best, out var called, out var callTo)) { best = called; plan = new Plan { Walk = true, To = callTo, Lane = -1 }; }
+            // Balance3: an enemy supply wagon on the road near a hero that is not pulling back is worth a detour.
+            if (s.Map.Layout == MapLayout.Badlands && Calm(best) && WagonNear(s, d, h, hero, out var cartAt)) plan = new Plan { Walk = true, To = cartAt, Lane = -1 };
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
             {
@@ -213,6 +215,20 @@ namespace AgeOfVillages.Sim
             if (t.Roams && plan.Lane >= 0) { h.Lane = plan.Lane; hero.Lane = plan.Lane; }
             h.Mode = best;
             h.Goal = GoalFor(s, d, h);
+        }
+
+        // The enemy's wagon within the hero's seek range (wider for a raider hero), with the hero healthy enough.
+        static bool WagonNear(MatchState s, GameDefs d, HeroState h, Unit hero, out Vec2i at)
+        {
+            at = default(Vec2i);
+            var r = d.shopLoop != null ? d.shopLoop.wagon : null;
+            if (r == null || (r.seekRange <= 0 && r.raidSeekRange <= 0)) return false;
+            if ((long)hero.Hp * 100 < (long)r.seekHpPercent * hero.MaxHp) return false;
+            long range = Gathering.Raider(s, hero) ? Math.Max(r.seekRange, r.raidSeekRange) : r.seekRange;
+            var cart = SupplyWagons.EnemyCartNear(s, h.Owner, hero.Pos, range);
+            if (cart == null) return false;
+            at = cart.Pos;
+            return true;
         }
 
         static bool Calm(HeroMode m)

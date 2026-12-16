@@ -151,6 +151,37 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void TheSupplyWagonKeepsToTheRoadsNotThroughBuildings()
+        {
+            // Balance3: out along the lane nearest its hero and back the same way; never on another building's tile.
+            var m = Quiet();
+            var s = m.State; var d = m.Defs;
+            var sp = ShopSystem.Of(s, 0);
+            int shoe = ShopSystem.ItemIndex(d, "horseshoe");
+            var h = Teams.At(s, 0, 1);
+            h.Purse = 500 * 1000;
+            Unit(m, 1).Pos = Field(m);
+            Shelve(m, sp, shoe, 1);
+            TestWorld.Give(m, 0, 0, 0, 500);
+            m.Enqueue(new SendSupplyWagon { Player = 0 });
+            m.Tick();
+            int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[0]);
+            bool onLane = false;
+            for (int t = 0; t < 4000 && sp.Wagon.Cart != null; t++)
+            {
+                var c = sp.Wagon.Cart;
+                int at = s.Occupancy.BuildingAt(new TilePos(c.Pos.X / Geo.Tile, c.Pos.Y / Geo.Tile));
+                Assert.IsTrue(at == 0 || at == hall, "tick " + s.Tick + ": the wagon drives over building " + at);
+                if (c.Lane >= 0 && c.Way > 0) onLane = true;
+                Unit(m, 1).Pos = Field(m);
+                m.Tick();
+            }
+            Assert.IsTrue(onLane, "it drove along a lane");
+            Assert.Contains(shoe, h.Items, "and still handed the item over");
+            Assert.IsNull(sp.Wagon.Cart, "back home");
+        }
+
+        [Test]
         public void AWagonShotDownDropsNothingAndItsItemsGoBackOnTheShelf()
         {
             var m = Quiet();

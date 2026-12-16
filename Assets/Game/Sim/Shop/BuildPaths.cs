@@ -17,6 +17,10 @@ namespace AgeOfVillages.Sim
     public class WagonRules
     {
         public int costWood, costGold, cooldownTicks, hp, speed, reach, maxTicks;
+        /// <summary>Balance3: an enemy hero not pulling back goes for a wagon within seekRange of it (a raider hero,
+        /// on Hunt or the jungler: raidSeekRange), milli-tiles, at or above seekHpPercent health. With hauler escorts
+        /// on, the wagon takes escortPercent of the damage and its deputy shoots back (fort.escortDamage).</summary>
+        public int seekRange, raidSeekRange, seekHpPercent, escortPercent;
     }
 
     /// <summary>

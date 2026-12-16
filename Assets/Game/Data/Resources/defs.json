@@ -2400,7 +2400,8 @@
   },
   "shopLoop": {
     "craftAheadPercent": 50, "tripMinItems": 2, "tripWaitTicks": 900,
-    "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 500, "speed": 300, "reach": 1500, "maxTicks": 1500 },
+    "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 250, "speed": 300, "reach": 1500, "maxTicks": 1500,
+      "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 35 },
     "botWagonMinItems": 3, "botWagonWaitTicks": 450, "botWagonReserveGold": 60, "botSurvivalDeaths": 4,
     "paths": [
       { "hero": "marshal", "id": "deadeye", "name": "Deadeye", "kind": "Damage", "items": ["trailknife", "spyglass", "dustercoat", "pearlgrips", "scope", "hangmanrifle"] },

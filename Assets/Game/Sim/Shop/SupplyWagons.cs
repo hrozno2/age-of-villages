@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
@@ -13,6 +14,10 @@ namespace AgeOfVillages.Sim
         public WagonLeg Leg;
         /// <summary>The team slot it drives to now, or -1.</summary>
         public int Target = -1;
+        /// <summary>Balance3: the lane it drives along (-1 not yet on one), the next waypoint of that lane in the owner's
+        /// walking order it heads for, and whether it set out with hauler escorts.</summary>
+        public int Lane = -1, Way;
+        public bool Escorted;
         public List<int> Items = new List<int>(), For = new List<int>();
     }
 
@@ -21,14 +26,17 @@ namespace AgeOfVillages.Sim
     {
         public Wagon Cart;
         public int Cooldown, Sent, Lost, Delivered;
+        /// <summary>Balance3: of those, sent and lost with hauler escorts on.</summary>
+        public int SentEscorted, LostEscorted;
     }
 
     public enum WagonResult : byte { Ok, NoShop, Out, Cooldown, Nothing, CannotAfford }
 
     /// <summary>
     /// The supply wagon (loop-shop round). SendSupplyWagon pays shopLoop.wagon's cost and loads every shelved item for
-    /// a living hero outside the town (whose purse covers it); the wagon leaves the hall, drives straight to the
-    /// nearest of those heroes, hands each its items within reach, and drives home after the last or after maxTicks.
+    /// a living hero outside the town (whose purse covers it); the wagon leaves the hall, drives along the lane
+    /// nearest the nearest of those heroes (balance3: on the road, not through buildings), hands each its items within
+    /// reach, and drives home the same way after the last or after maxTicks. Enemy heroes near its road go for it.
     /// Items it brings back go on the shelf again. Enemy units off cooldown with the wagon in range spend their shot on
     /// it (a hero only while out fighting, as with haulers); at 0 health it is lost: it drops nothing, and its items
     /// return to the shelf. Then the cooldown runs from the moment it was sent.
@@ -80,7 +88,8 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             p.Wood -= r.costWood * 1000;
             p.Gold -= r.costGold * 1000;
-            var cart = new Wagon { Id = s.NextEntityId++, Pos = Defence.HallCentre(s, d, player), Hp = r.hp, MaxHp = r.hp };
+            var fort = FortSystem.Side(s, player);
+            var cart = new Wagon { Id = s.NextEntityId++, Pos = Defence.HallCentre(s, d, player), Hp = r.hp, MaxHp = r.hp, Escorted = fort != null && fort.Escorts };
             var take = new List<int>();
             for (int slot = 0; slot < sp.Path.Length; slot++)
             {
@@ -102,6 +111,7 @@ namespace AgeOfVillages.Sim
             sp.Wagon.Cart = cart;
             sp.Wagon.Cooldown = r.cooldownTicks;
             sp.Wagon.Sent++;
+            if (cart.Escorted) sp.Wagon.SentEscorted++;
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WagonSent, Player = player, Hero = -1, Item = -1, Count = cart.Items.Count });
         }
 
@@ -118,6 +128,7 @@ namespace AgeOfVillages.Sim
                 Unload(s, sp, cart);
                 side.Cart = null;
                 side.Lost++;
+                if (cart.Escorted) side.LostEscorted++;
                 s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WagonLost, Player = player, Hero = -1, Item = -1, Count = 0 });
                 return;
             }
@@ -129,7 +140,7 @@ namespace AgeOfVillages.Sim
                 {
                     Unit target = Nearest(s, player, cart);
                     if (target == null) cart.Leg = WagonLeg.Home;
-                    else if (Drive(cart, target.Pos, r))
+                    else if (DriveOut(s, d, player, cart, target.Pos, r))
                     {
                         int handed = 0, mask = 0;
                         var h = s.Heroes[target.HeroIndex];
@@ -153,7 +164,7 @@ namespace AgeOfVillages.Sim
                 }
                 return;
             }
-            if (Drive(cart, Defence.HallCentre(s, d, player), r))
+            if (DriveHome(s, d, player, cart, r))
             {
                 Unload(s, sp, cart);
                 side.Cart = null;
@@ -180,15 +191,107 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        // One tick's drive straight toward the point; true once within reach.
-        static bool Drive(Wagon cart, Vec2i to, WagonRules r)
+        // Balance3: the wagon keeps to the roads. Out, it drives from the hall along the lane nearest its hero, waypoint
+        // by waypoint, to the stretch beside the hero and only then straight to it; true once within reach. A hero now
+        // nearer another lane turns it back along its lane to the town end first.
+        static bool DriveOut(MatchState s, GameDefs d, int player, Wagon cart, Vec2i to, WagonRules r)
+        {
+            var lanes = s.Map.Lanes;
+            if (lanes == null || lanes.Length == 0) return Drive(cart, to, r);
+            int lane = NearestLane(s, player, to, out int seg);
+            if (cart.Lane < 0) { cart.Lane = lane; cart.Way = 0; }
+            if (lane != cart.Lane)
+            {
+                if (cart.Way <= 0) { cart.Lane = lane; cart.Way = 0; }
+                else
+                {
+                    // Back toward the town along the old lane, then out along the new one.
+                    if (Drive(cart, LanePoint(s, player, cart.Lane, cart.Way - 1), r, 0)) cart.Way--;
+                    return false;
+                }
+            }
+            if (cart.Way <= seg)
+            {
+                if (Drive(cart, LanePoint(s, player, cart.Lane, cart.Way), r, 0)) cart.Way++;
+                return false;
+            }
+            return Drive(cart, to, r);
+        }
+
+        // Home: back to the last waypoint passed and along the lane to the town end, then to the hall.
+        static bool DriveHome(MatchState s, GameDefs d, int player, Wagon cart, WagonRules r)
+        {
+            if (cart.Lane >= 0 && cart.Way > 0 && s.Map.Lanes != null && cart.Lane < s.Map.Lanes.Length)
+            {
+                if (Drive(cart, LanePoint(s, player, cart.Lane, cart.Way - 1), r, 0)) cart.Way--;
+                return false;
+            }
+            return Drive(cart, Defence.HallCentre(s, d, player), r);
+        }
+
+        // The k-th waypoint of the lane in the player's walking order (player 1 walks it backwards).
+        static Vec2i LanePoint(MatchState s, int player, int lane, int k)
+        {
+            var wp = s.Map.Lanes[lane].Waypoints;
+            if (k < 0) k = 0;
+            if (k >= wp.Length) k = wp.Length - 1;
+            return Geo.TileCenter(player == 1 ? wp[wp.Length - 1 - k] : wp[k]);
+        }
+
+        // The lane whose polyline passes nearest the point (ties to the lower lane), and the index of its nearest
+        // segment's start in the player's walking order.
+        static int NearestLane(MatchState s, int player, Vec2i p, out int seg)
+        {
+            int best = 0; seg = 0;
+            long bestD = long.MaxValue;
+            var lanes = s.Map.Lanes;
+            for (int lane = 0; lane < lanes.Length; lane++)
+            {
+                int n = lanes[lane].Waypoints.Length;
+                for (int k = 0; k + 1 < n; k++)
+                {
+                    long dist = SegDistSq(LanePoint(s, player, lane, k), LanePoint(s, player, lane, k + 1), p);
+                    if (dist < bestD) { bestD = dist; best = lane; seg = k; }
+                }
+                if (n == 1)
+                {
+                    long dist = Geo.DistSq(LanePoint(s, player, lane, 0), p);
+                    if (dist < bestD) { bestD = dist; best = lane; seg = 0; }
+                }
+            }
+            return best;
+        }
+
+        static long SegDistSq(Vec2i a, Vec2i b, Vec2i p)
+        {
+            long dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            long dot = (long)(p.X - a.X) * dx + (long)(p.Y - a.Y) * dy;
+            if (dot < 0 || len2 == 0) dot = 0;
+            if (dot > len2) dot = len2;
+            var near = len2 == 0 ? a : new Vec2i((int)(a.X + dx * dot / len2), (int)(a.Y + dy * dot / len2));
+            return Geo.DistSq(near, p);
+        }
+
+        /// <summary>Balance3: the enemy's wagon on the road within range of the point for a hero of this owner, or null.</summary>
+        public static Wagon EnemyCartNear(MatchState s, int owner, Vec2i p, long range)
+        {
+            if (owner < 0 || owner > 1) return null;
+            var w = Of(s, 1 - owner);
+            var c = w != null ? w.Cart : null;
+            return c != null && Geo.DistSq(c.Pos, p) <= range * range ? c : null;
+        }
+
+        // One tick's drive straight toward the point; true once within reach (a waypoint: within one step).
+        static bool Drive(Wagon cart, Vec2i to, WagonRules r) { return Drive(cart, to, r, r.reach); }
+
+        static bool Drive(Wagon cart, Vec2i to, WagonRules r, int reach)
         {
             long dist = Gathering.Sqrt(Geo.DistSq(cart.Pos, to));
-            if (dist <= r.reach) return true;
-            long step = dist - r.reach;
+            if (dist <= reach) return true;
+            long step = dist - reach;
             if (step > r.speed) step = r.speed;
             cart.Pos = new Vec2i(cart.Pos.X + (int)((to.X - cart.Pos.X) * step / dist), cart.Pos.Y + (int)((to.Y - cart.Pos.Y) * step / dist));
-            return dist - step <= r.reach;
+            return dist - step <= reach;
         }
 
         // Enemy units off cooldown with the wagon in range shoot it; true when it is destroyed.
@@ -206,7 +309,15 @@ namespace AgeOfVillages.Sim
                 long range = UnitStats.Of(s, d, u).range;
                 if (Geo.DistSq(u.Pos, cart.Pos) > range * range) continue;
                 u.Cooldown = u.CooldownTicks;
-                cart.Hp -= u.Damage > 0 ? u.Damage : 1;
+                int dmg = u.Damage > 0 ? u.Damage : 1;
+                // Balance3: hauler escorts ride with the wagon: it takes part of the damage and the deputy shoots back.
+                var r = Rules(d);
+                if (cart.Escorted && r != null && r.escortPercent > 0)
+                {
+                    dmg = Math.Max(1, dmg * r.escortPercent / 100);
+                    FortSystem.EscortHit(s, d, player, u, 0);
+                }
+                cart.Hp -= dmg;
                 if (cart.Hp <= 0) return true;
             }
             return false;
@@ -226,11 +337,12 @@ namespace AgeOfVillages.Sim
 
         internal static void Checksum(WagonSide w, ref Match.Fnv h)
         {
-            h.Add(w.Cooldown); h.Add(w.Sent); h.Add(w.Lost); h.Add(w.Delivered);
+            h.Add(w.Cooldown); h.Add(w.Sent); h.Add(w.Lost); h.Add(w.Delivered); h.Add(w.SentEscorted); h.Add(w.LostEscorted);
             var c = w.Cart;
             h.Add(c != null);
             if (c == null) return;
             h.Add(c.Id); h.Add(c.Pos.X); h.Add(c.Pos.Y); h.Add(c.Hp); h.Add(c.MaxHp); h.Add(c.Ticks); h.Add((int)c.Leg); h.Add(c.Target);
+            h.Add(c.Lane); h.Add(c.Way); h.Add(c.Escorted);
             h.Add(c.Items.Count);
             for (int i = 0; i < c.Items.Count; i++) { h.Add(c.Items[i]); h.Add(c.For[i]); }
         }

@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim.Tests
             public int Seed, Silent = -1, Tick;
             public Winner Winner;
             public bool Sundown;
-            public int[] Items10 = new int[2], Items20 = new int[2], Sent = new int[2], Lost = new int[2];
+            public int[] Items10 = new int[2], Items20 = new int[2], Sent = new int[2], Lost = new int[2], SentE = new int[2], LostE = new int[2];
             public long[] WaitTicks = new long[2];
             public int[] Waits = new int[2];
             public bool SilentWon { get { return Silent >= 0 && Winner == (Silent == 0 ? Winner.Player0 : Winner.Player1); } }
@@ -82,6 +82,8 @@ namespace AgeOfVillages.Sim.Tests
                 if (s.Tick < 6000) r.Items10[p] = n;
                 if (s.Tick < 12000) r.Items20[p] = n;
                 WagonCounts(s, p, out r.Sent[p], out r.Lost[p]);
+                var ws = SupplyWagons.Of(s, p);
+                if (ws != null) { r.SentE[p] = ws.SentEscorted; r.LostE[p] = ws.LostEscorted; }
             }
             return r;
         }
@@ -120,6 +122,10 @@ namespace AgeOfVillages.Sim.Tests
                     + " (p0 " + res.Average(r => (double)r.Items20[0]).ToString("0.0") + " p1 " + res.Average(r => (double)r.Items20[1]).ToString("0.0") + ")\n");
                 sb.Append("  shelf wait s p0 " + Wait(res, r => 0) + " p1 " + Wait(res, r => 1)
                     + "; wagons sent/lost per match per side " + res.Average(r => (r.Sent[0] + r.Sent[1]) / 2.0).ToString("0.0") + "/" + res.Average(r => (r.Lost[0] + r.Lost[1]) / 2.0).ToString("0.0") + "\n");
+                int sent = res.Sum(r => r.Sent[0] + r.Sent[1]), lost = res.Sum(r => r.Lost[0] + r.Lost[1]);
+                int sentE = res.Sum(r => r.SentE[0] + r.SentE[1]), lostE = res.Sum(r => r.LostE[0] + r.LostE[1]);
+                sb.Append("  wagons lost " + lost + " of " + sent + " (1 in " + (lost > 0 ? (sent / (double)lost).ToString("0.0") : "-") + "); with escorts " + lostE + " of " + sentE
+                    + ", without " + (lost - lostE) + " of " + (sent - sentE) + "\n");
             }
             return sb.ToString();
         }
