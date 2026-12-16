@@ -111,6 +111,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(seed, runner.Seed);
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial in a plain match");
+            yield return TextPixels.AssertDrawsOnScreen("at the end of NewGamePicksAMapShowsThePosseAndStartsTheMatch");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -165,6 +166,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(sum, runner.Match.Checksum());
             Assert.IsFalse(card.Shown, "the card goes once the match is back");
             ClearSaves();
+            yield return TextPixels.AssertDrawsOnScreen("at the end of ContinueIsOffWithoutASaveAndResumesTheNewestOne");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -197,6 +199,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(hudRoot.Q<Button>("pause-settings"));
             Assert.IsNotNull(hudRoot.Q<Button>("pause-quit"));
             screen.Resume();
+            yield return TextPixels.AssertDrawsOnScreen("at the end of SettingsPersistIntoTheMatch");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -266,6 +269,7 @@ namespace AgeOfVillages.View.Tests
             int t0 = runner.Match.State.Tick;
             yield return SimWait.Ticks(runner, 3);
             Assert.Greater(runner.Match.State.Tick, t0, "the match simply goes on");
+            yield return TextPixels.AssertDrawsOnScreen("at the end of TheTutorialWalksEveryStepAndTheMatchGoesOn");
             LogAssert.NoUnexpectedReceived();
         }
 

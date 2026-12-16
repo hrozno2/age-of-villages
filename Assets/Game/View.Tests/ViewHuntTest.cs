@@ -592,6 +592,49 @@ namespace AgeOfVillages.View.Tests
             Assert.IsEmpty(parts, string.Join("\n", parts));
         }
 
+        // ---------------- Round 3 ----------------
+
+        [UnityTest]
+        public IEnumerator ASaveAtTickZeroLoadsAndAFailedLoadOffersAFreshMatchThatPlays()
+        {
+            ClearSaves();
+            yield return MatchScene.Load();
+            yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.Paused = true;
+            Assert.AreEqual(0, runner.Match.State.Tick);
+            Assert.IsTrue(runner.Save(SaveSlots.Quick), "a save at tick 0");
+            runner.Paused = false;
+            yield return SimWait.Ticks(runner, 10);
+            runner.Load(SaveSlots.Quick);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual(0, runner.Match.State.Tick, "the tick-0 save loads at tick 0");
+            StringAssert.StartsWith("Loaded", Object.FindAnyObjectByType<EndScreen>().NoticeText);
+
+            // A broken save picked from the menu: the card, then "Play a new match" gives a match that runs and takes Esc.
+            File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), "version=" + SaveFile.CurrentVersion + "\nlayout=OneLane\nseed=5\nteamSize=1\nhuman=0\ntick=50\nsnapshot\n{");
+            yield return OpenMenu();
+            MatchLaunch.StartLoad(SaveSlots.Quick);
+            yield return WaitForMatch();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return WaitLoaded(runner);
+            for (int i = 0; i < 3; i++) yield return null;
+            var card = Object.FindAnyObjectByType<LoadingCard>();
+            Assert.IsTrue(card.Shown && card.Failed, "the card says the broken save no longer loads");
+            var hud = Object.FindAnyObjectByType<HudController>();
+            yield return TextPixels.AssertDraws(hud.GetComponent<UIDocument>(), "on the failed load card");
+            Click(hud.Root.Q<Button>("loading-play"));
+            yield return null;
+            Assert.IsFalse(card.Shown);
+            Assert.IsFalse(runner.Paused, "the fresh match runs");
+            yield return SimWait.Ticks(runner, 3);
+            yield return Press(Key.Escape);
+            Assert.IsTrue(Object.FindAnyObjectByType<EndScreen>().MenuOpen, "Esc pauses the fresh match");
+            ClearSaves();
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]

@@ -29,6 +29,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(runner);
             yield return new WaitForSeconds(3f);
             Assert.Greater(runner.Match.State.Tick, 20);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of MatchSceneRunsWithoutErrors");
             LogAssert.NoUnexpectedReceived();
             Assert.IsNotNull(Object.FindAnyObjectByType<MapView>());
             Assert.GreaterOrEqual(Object.FindObjectsByType<BuildingView>().Length, 2);
@@ -43,6 +44,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MapLayout.Badlands, runner.Match.State.Map.Layout);
             Assert.AreEqual(5, runner.Match.State.TeamSize);
             yield return SimWait.Ticks(runner, 20);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of PressingPlayStartsBadlandsWithFiveHeroes");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -64,6 +66,7 @@ namespace AgeOfVillages.View.Tests
             var doc = Object.FindAnyObjectByType<UIDocument>();
             Assert.IsNotNull(doc.rootVisualElement.Q("board-panel"));
             Assert.IsNotNull(doc.rootVisualElement.Q("end-screen"));
+            yield return TextPixels.AssertDrawsOnScreen("at the end of PlacingAHouseThroughTheControllerBuildsIt");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -81,6 +84,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(seed + 1, runner.Seed, "play again moves on to the next seed");
             Assert.AreEqual(Winner.None, runner.Match.State.Winner);
             Assert.AreEqual(DisplayStyle.None, root.Q("end-screen").resolvedStyle.display);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of ResignShowsEndScreenAndRestartWorks");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -110,6 +114,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(pick, runner.Match.State.Players[0].TargetId);
             Assert.IsTrue(other.ClassListContains("current"));
+            yield return TextPixels.AssertDrawsOnScreen("at the end of TargetBarButtonsSetTheTarget");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -167,6 +172,7 @@ namespace AgeOfVillages.View.Tests
             Release(slot1, slot1.worldBound.center, 1);
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(-1, m.State.Players[0].BoardSlots[1]);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of BoardPanelPlacesADeputy");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -200,6 +206,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[0], "no token is lost");
             Assert.AreEqual(deputy, m.State.Players[0].BoardSlots[1]);
             Assert.AreEqual(2, Board.TokensPlaced(m.State, m.Defs, 0, deputy));
+            yield return TextPixels.AssertDrawsOnScreen("at the end of MovingATokenOntoTheSameUnitKeepsBoth");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -258,6 +265,7 @@ namespace AgeOfVillages.View.Tests
             var units = root.Q<Label>("wave-units");
             StringAssert.EndsWith("- no food", units.text);
             StringAssert.StartsWith("0 of 1", units.text);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of RunningOutOfFoodIsExplainedOnScreen");
             LogAssert.NoUnexpectedReceived();
         }
 

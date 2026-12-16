@@ -132,6 +132,7 @@ namespace AgeOfVillages.View.Tests
                 into.Release(); Object.Destroy(into); into = null;
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+            yield return TextPixels.AssertDrawsOnScreen("at the end of Run");
             LogAssert.NoUnexpectedReceived();
         }
 

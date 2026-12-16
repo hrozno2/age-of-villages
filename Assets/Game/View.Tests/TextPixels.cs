@@ -88,6 +88,18 @@ namespace AgeOfVillages.View.Tests
                 NUnit.Framework.Assert.Fail("Text draws wrong glyphs " + where + ":\n" + wrong + FontProbe.Describe(true));
         }
 
+        /// <summary>As <see cref="AssertDraws"/>, on the screen showing now: the match HUD, else the main menu, else any document.</summary>
+        public static IEnumerator AssertDrawsOnScreen(string where)
+        {
+            UIDocument doc = null;
+            var hud = Object.FindAnyObjectByType<View.HudController>();
+            if (hud != null) doc = hud.GetComponent<UIDocument>();
+            if (doc == null) { var menu = Object.FindAnyObjectByType<View.MainMenu>(); if (menu != null) doc = menu.GetComponent<UIDocument>(); }
+            if (doc == null) doc = Object.FindAnyObjectByType<UIDocument>();
+            if (doc == null || doc.rootVisualElement == null || doc.rootVisualElement.panel == null) yield break;
+            yield return AssertDraws(doc, where);
+        }
+
         /// <summary>Characters whose drawn size <see cref="Shapes"/> checks: tall, short, wide, narrow and descending ones.</summary>
         public const string ShapeProbe = "AaBbeGgjKMNQRWxy0123456789?&";
 
