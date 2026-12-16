@@ -690,6 +690,32 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The editor enters play mode without a domain reload: what the last play left in statics (a tutorial running
+        // when play stopped, a map or load the menu asked for) must be cleared when the next play starts. This runs the
+        // view's start-of-play resets as entering play mode does, over stale values, and opens the Match scene.
+        [UnityTest]
+        public IEnumerator ANewPlayStartsCleanAfterAPlayThatStoppedMidTutorial()
+        {
+            var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            typeof(MatchLaunch).GetProperty("Tutorial", flags).SetValue(null, true); // stale: play stopped in the tutorial
+            MatchLaunch.PendingLoad = "quicksave";
+            MatchRunner.StartLayout = MapLayout.ThreeLanes;
+            var reset = new List<string>();
+            foreach (var t in typeof(MatchRunner).Assembly.GetTypes())
+                foreach (var m in t.GetMethods(flags))
+                    foreach (var a in m.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false))
+                        if (((RuntimeInitializeOnLoadMethodAttribute)a).loadType == RuntimeInitializeLoadType.SubsystemRegistration
+                            && t != typeof(GameFont)) { m.Invoke(null, null); reset.Add(t.Name + "." + m.Name); }
+            Assert.IsFalse(MatchLaunch.Tutorial, "entering play clears a stale tutorial (resets run: " + string.Join(", ", reset) + ")");
+            Assert.IsNull(MatchLaunch.PendingLoad, "and a stale load");
+            Assert.IsNull(MatchRunner.StartLayout, "and a stale map");
+            yield return SceneManager.LoadSceneAsync(MatchLaunch.MatchSceneName);
+            yield return SimWait.SceneStarted();
+            Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "a plain Match scene plays no tutorial");
+            Assert.AreEqual(MapLayout.Badlands, Object.FindAnyObjectByType<MatchRunner>().Layout);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
