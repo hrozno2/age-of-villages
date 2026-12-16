@@ -20,6 +20,7 @@ namespace AgeOfVillages.Sim.Tests
             public int Seed, Silent = -1, Tick;
             public Winner Winner;
             public bool Sundown;
+            public int[] Purse20 = new int[2], Shelf20 = new int[2], Queue20 = new int[2], Gold20 = new int[2];
             public int[] Items10 = new int[2], Items20 = new int[2], Sent = new int[2], Lost = new int[2], SentE = new int[2], LostE = new int[2];
             public long[] WaitTicks = new long[2];
             public int[] Waits = new int[2];
@@ -30,10 +31,12 @@ namespace AgeOfVillages.Sim.Tests
 
         static bool LoopCommand(Command c) { return c is SetBuildPath || c is SendSupplyWagon; }
 
-        static Res Run(int seed, int silent)
+        static Res Run(int seed, int silent, int swap = 0)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
-            var m = new Match(setup, TestWorld.LoadDefs());
+            var defs = TestWorld.LoadDefs();
+            // Balance3: a silent match in seat 1 plays the same two comps as its seat-0 twin with the seats exchanged.
+            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = silent == 1 || swap == 1 ? LoopTownMeasureTests.Mirror(seed, 1, defs) : null };
+            var m = new Match(setup, defs);
             var s = m.State;
             var bots = new[] { new BotController(0, seed + (silent == 0 ? 7919 : 0)), new BotController(1, seed + (silent == 1 ? 7919 : 1)) };
             var r = new Res { Seed = seed, Silent = silent };
@@ -72,6 +75,13 @@ namespace AgeOfVillages.Sim.Tests
                         int n = 0;
                         for (int k = 0; k < s.TeamSize; k++) n += Teams.At(s, p, k).Items.Count;
                         if (s.Tick == 6000) r.Items10[p] = n; else r.Items20[p] = n;
+                        if (s.Tick == 12000)
+                        {
+                            for (int k = 0; k < s.TeamSize; k++) r.Purse20[p] += Teams.At(s, p, k).Purse / 1000;
+                            var shp = ShopSystem.Of(s, p);
+                            if (shp != null) { r.Shelf20[p] = shp.Shelf.Count; r.Queue20[p] = shp.Queue.Count; }
+                            r.Gold20[p] = s.Players[p].Gold / 1000;
+                        }
                     }
             }
             r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane.Sundown;
@@ -120,6 +130,8 @@ namespace AgeOfVillages.Sim.Tests
                     + " (p0 " + res.Average(r => (double)r.Items10[0]).ToString("0.0") + " p1 " + res.Average(r => (double)r.Items10[1]).ToString("0.0") + ")"
                     + "; at 20m " + res.Average(r => (r.Items20[0] + r.Items20[1]) / 2.0).ToString("0.0")
                     + " (p0 " + res.Average(r => (double)r.Items20[0]).ToString("0.0") + " p1 " + res.Average(r => (double)r.Items20[1]).ToString("0.0") + ")\n");
+                sb.Append("  at 20m per side: hero purses " + res.Average(r => (r.Purse20[0] + r.Purse20[1]) / 2.0).ToString("0") + " gold, shelf " + res.Average(r => (r.Shelf20[0] + r.Shelf20[1]) / 2.0).ToString("0.0")
+                    + ", queue " + res.Average(r => (r.Queue20[0] + r.Queue20[1]) / 2.0).ToString("0.0") + ", town gold " + res.Average(r => (r.Gold20[0] + r.Gold20[1]) / 2.0).ToString("0") + "\n");
                 sb.Append("  shelf wait s p0 " + Wait(res, r => 0) + " p1 " + Wait(res, r => 1)
                     + "; wagons sent/lost per match per side " + res.Average(r => (r.Sent[0] + r.Sent[1]) / 2.0).ToString("0.0") + "/" + res.Average(r => (r.Lost[0] + r.Lost[1]) / 2.0).ToString("0.0") + "\n");
                 int sent = res.Sum(r => r.Sent[0] + r.Sent[1]), lost = res.Sum(r => r.Lost[0] + r.Lost[1]);
@@ -144,7 +156,7 @@ namespace AgeOfVillages.Sim.Tests
             int par = int.TryParse(Environment.GetEnvironmentVariable("LOOP_PAR"), out var x) ? x : 8;
             var opts = new ParallelOptions { MaxDegreeOfParallelism = par };
             var bot = new Res[seeds];
-            Parallel.For(0, seeds, opts, i => bot[i] = Run(201 + i * 31, -1));
+            Parallel.For(0, seeds, opts, i => bot[i] = Run(201 + (i / 2) * 31, -1, i % 2)); // balance3: seat-fair pairs
             var sil = new Res[seeds];
             Parallel.For(0, seeds, opts, i => sil[i] = Run(101 + (i / 2) * 37, i % 2));
             var sb = new StringBuilder();
