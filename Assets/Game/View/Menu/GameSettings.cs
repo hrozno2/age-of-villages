@@ -4,7 +4,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The player's settings, kept in PlayerPrefs: master volume and mute (the same keys <see cref="MatchAudio"/> reads),
-    /// window mode and resolution, quality level, and camera edge-scroll. Used by the main menu and the pause menu.
+    /// window mode and resolution, quality level, graphics level (<see cref="GraphicsQuality"/>), and camera edge-scroll. Used by the main menu and the pause menu.
     /// </summary>
     public static class GameSettings
     {
@@ -83,6 +83,7 @@ namespace AgeOfVillages.View
             ApplyVolume();
             if (PlayerPrefs.HasKey(QualityKey)) QualitySettings.SetQualityLevel(Quality, true);
             if (PlayerPrefs.HasKey(FullscreenKey) || PlayerPrefs.HasKey(WidthKey)) ApplyWindow();
+            if (!Application.isBatchMode) GraphicsQuality.Apply(GraphicsQuality.Current);
         }
 
         static void ApplyVolume() { AudioListener.volume = Muted ? 0f : Master; }

@@ -391,6 +391,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null) return;
             if (cam == null) cam = Camera.main;
+            long t0 = PerfProbe.Begin();
 
             state.Update(runner, Placement);
             buildMenu.ReadHotkeys();
@@ -403,9 +404,14 @@ namespace AgeOfVillages.View
                 UpdateQueueLabels(m);
                 staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
             }
+            long t1 = PerfProbe.Begin();
             minimap.Update(m, cam);
-            for (int i = 0; i < parts.Length; i++) parts[i].Refresh();
+            long t2 = PerfProbe.Begin();
+            PerfProbe.End(PerfProbe.Section.Minimap, t1);
+            for (int i = 0; i < parts.Length; i++) { long tp = PerfProbe.Begin(); parts[i].Refresh(); PerfProbe.EndNamed(parts[i], tp); }
             HoverCard.Refresh();
+            PerfProbe.End(PerfProbe.Section.HudParts, t2);
+            PerfProbe.End(PerfProbe.Section.Hud, t0);
         }
 
         void UpdatePlacementLabels(Match m)

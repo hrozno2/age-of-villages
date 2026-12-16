@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The basic settings as rows of steppers and switches (volume, mute, window, resolution, quality, edge-scroll),
+    /// The basic settings as rows of steppers and switches (volume, mute, window, resolution, graphics level, edge-scroll),
     /// built into a menu card; every change is stored at once (<see cref="GameSettings"/>). Shared by the main menu and
     /// the in-match pause menu.
     /// </summary>
@@ -31,13 +31,8 @@ namespace AgeOfVillages.View
                     GameSettings.SetResolution(sizes[i].x, sizes[i].y);
                 });
 
-            Stepper(rows, "settings-quality", "Quality", () =>
-                {
-                    var names = QualitySettings.names;
-                    int q = GameSettings.Quality;
-                    return names.Length > 0 && q < names.Length ? names[q] : "Default";
-                },
-                d => GameSettings.SetQuality(GameSettings.Quality + d));
+            Stepper(rows, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
+                d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
             Switch(rows, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
