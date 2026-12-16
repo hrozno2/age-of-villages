@@ -101,7 +101,10 @@ namespace AgeOfVillages.View
             {
                 int side = k == 0 ? me : 1 - me;
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
-                sideLines[k].text = HudArt.SideName(side, me) + "  ·  " + kills + " kills  ·  " + towers + " towers";
+                // Hero-first round: the comparison strip's numbers, per side.
+                var t = TeamTally.Of(s, d, side);
+                sideLines[k].text = HudArt.SideName(side, me) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
+                    + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items  ·  " + t.Gold + " hero gold";
             }
             for (int i = 0; i < rows.Count; i++)
             {
@@ -115,7 +118,9 @@ namespace AgeOfVillages.View
                 r.Level.text = h.Level.ToString();
                 // wiring: kills and assists from the sim's kill credit; deaths as the HUD counted them.
                 r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
-                r.Gold.text = (h.Purse / 1000).ToString();
+                int worth = h.Purse / 1000;
+                if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) worth += d.shop.items[it].price;
+                r.Gold.text = (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
                 ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);

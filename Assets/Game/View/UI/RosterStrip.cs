@@ -35,7 +35,20 @@ namespace AgeOfVillages.View
             public int Hp = int.MinValue, Max = -1, Lv = -1, Gold = -1, Def = -1, Order0 = -1;
             public string LaneText = "", IntentText = "", PurseText = "", AbilityClass;
             public bool Selected, Dead, Fresh = true;
+            // Hero-first round: the hero's one open need under its tile, with the one button that answers it.
+            public VisualElement Need;
+            public DrawnIcon NeedIcon;
+            public VisualElement NeedImage;
+            public Label NeedText, NeedWhy;
+            public Button NeedButton;
+            public HeroNeed Open;
+            public int NeedKey = -1, MetUntil = int.MinValue, NeedSince;
+            public string NeedShown = "", WhyShown = "", ImageClass;
+            public Match NeedMatch;
         }
+
+        PlacementController placement;
+        BoardPanel board;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -121,7 +134,148 @@ namespace AgeOfVillages.View
                 if (t.Fresh || dead != t.Dead) { t.Box.EnableInClassList("dead", dead); t.Dead = dead; }
                 bool sel = slot == selected;
                 if (t.Fresh || sel != t.Selected) { t.Box.EnableInClassList("selected", sel); t.Selected = sel; }
+                ShowNeed(m, h, t);
                 t.Fresh = false;
+            }
+        }
+
+        // ---------------- Hero-first round: needs ----------------
+
+        void ShowNeed(Match m, HeroState h, Tile t)
+        {
+            var s = m.State; var d = m.Defs;
+            if (s.Tick % 5 != 0 && !t.Fresh && t.NeedKey >= 0) return;
+            var n = HeroNeeds.Of(s, d, h);
+            int key = n.Key;
+            var hr = d.hud;
+            // A new match (or a test's fresh one) starts with nothing to tick off.
+            if (t.NeedMatch != m) { t.NeedMatch = m; t.NeedKey = key; t.Open = n; t.MetUntil = int.MinValue; t.NeedSince = s.Tick; }
+            if (key != t.NeedKey)
+            {
+                // The old need was met: flash it ticked off (Open keeps it until the flash ends).
+                // (A need that only flickered, under 5 s, or one from the opening seconds while the town sets up, is not worth a flash.)
+                if (t.NeedKey > 0 && t.NeedSince >= 30 && s.Tick - t.NeedSince >= 50 && Met(s, d, h, t.Open))
+                    t.MetUntil = s.Tick + (hr != null && hr.metFlashSeconds > 0 ? hr.metFlashSeconds : 3) * 10;
+                else t.Open = n;
+                t.NeedKey = key;
+                t.NeedSince = s.Tick;
+            }
+            bool flashing = s.Tick < t.MetUntil;
+            string text, why = "", verb = "";
+            if (flashing)
+            {
+                text = "Done: " + HeroNeeds.Label(s, d, t.Open);
+                SetIcon(t, "check", null);
+            }
+            else if (n.Kind == NeedKind.None)
+            {
+                text = "All set";
+                SetIcon(t, "check", null);
+                if (TownPlanLines.QuestRow(s, d, h, out string quest)) { text = quest; SetIcon(t, "quest", null); } // loop-town: the sidequest
+            }
+            else
+            {
+                t.Open = n;
+                text = HeroNeeds.Label(s, d, n);
+                string key0 = HeroNeeds.Icon(d, n, out string cls);
+                SetIcon(t, key0, cls);
+                why = HeroNeeds.Blocked(s, d, runner.HumanPlayer, n);
+                verb = HeroNeeds.Verb(n.Kind);
+            }
+            if (text != t.NeedShown) { t.NeedText.text = text; t.NeedShown = text; }
+            if (why != t.WhyShown) { t.NeedWhy.text = why; t.WhyShown = why; }
+            t.NeedWhy.EnableInClassList("hidden", why.Length == 0);
+            t.Need.EnableInClassList("roster-need--met", flashing);
+            t.Need.EnableInClassList("roster-need--none", !flashing && n.Kind == NeedKind.None);
+            t.Need.EnableInClassList("roster-need--blocked", why.Length > 0);
+            var label = t.NeedButton.Q<Label>();
+            if (label.text != verb) label.text = verb;
+            t.NeedButton.EnableInClassList("hidden", verb.Length == 0 || flashing);
+            t.NeedButton.EnableInClassList("greyed", why.Length > 0);
+        }
+
+        static void SetIcon(Tile t, string key, string cls)
+        {
+            bool image = !string.IsNullOrEmpty(cls);
+            if (cls != t.ImageClass)
+            {
+                if (t.ImageClass != null) t.NeedImage.RemoveFromClassList(t.ImageClass);
+                if (image) t.NeedImage.AddToClassList(cls);
+                t.ImageClass = cls;
+            }
+            t.NeedImage.EnableInClassList("hidden", !image);
+            t.NeedIcon.EnableInClassList("hidden", image);
+            if (!image) t.NeedIcon.Set(key, key == "check" ? new Color(0.56f, 0.88f, 0.42f) : HudArt.Cream);
+        }
+
+        static bool Met(MatchState s, GameDefs d, HeroState h, HeroNeed n)
+        {
+            switch (n.Kind)
+            {
+                case NeedKind.Item: return h.Items.Contains(n.Subject);
+                case NeedKind.Building:
+                    for (int i = 0; i < s.Buildings.Count; i++) { var b = s.Buildings[i]; if (b.Owner == h.Owner && b.Def == n.Subject && b.Complete && b.Hp > 0) return true; }
+                    return false;
+                case NeedKind.Tier: return n.Subject >= 0 && ShopSystem.Locked(s, d, h.Owner, n.Subject) != ShopResult.NeedsTier;
+                case NeedKind.Bond: return MoraleSystem.BondOnBoard(s, d, h);
+                default: return false;
+            }
+        }
+
+        CardInfo NeedCard(Tile t)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m != null && t.Open.Kind == NeedKind.None) return TownPlanLines.QuestCard(m.State, m.Defs, Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t))); // loop-town
+            if (m == null || t.Open.Kind == NeedKind.None) return null;
+            var c = GameCards.ForNeed(m.State, m.Defs, runner.HumanPlayer, t.Open);
+            var h = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
+            if (c != null && h != null) c.WantedBy.Insert(0, m.Defs.heroes[h.Def].name + " needs this");
+            return c;
+        }
+
+        /// <summary>The need button: build (placement), craft (queue), raise the hall, or open the board.</summary>
+        public void Answer(int slot)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || slot < 0 || slot >= tiles.Length) return;
+            if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
+            if (placement == null || placement.InputBlocked) return;
+            var s = m.State; var d = m.Defs;
+            int player = runner.HumanPlayer;
+            var h = Teams.At(s, player, slot);
+            var n = HeroNeeds.Of(s, d, h);
+            string why = HeroNeeds.Blocked(s, d, player, n);
+            switch (n.Kind)
+            {
+                case NeedKind.Building:
+                {
+                    var bd = d.buildings[n.Subject];
+                    if (why.Length > 0) { ResourceWarning.Report("a " + bd.name, bd.costWood, 0, bd.costGold); return; }
+                    var hudc = Object.FindAnyObjectByType<HudController>();
+                    if (hudc != null && hudc.BuildBar != null) hudc.BuildBar.Reveal(n.Subject);
+                    placement.Begin(n.Subject);
+                    break;
+                }
+                case NeedKind.Item:
+                {
+                    int item = HeroNeeds.CraftStep(s, d, player, n.Subject);
+                    if (item < 0) return;
+                    var it = d.shop.items[item];
+                    if (why.Length > 0) { ResourceWarning.Report("the " + it.name, it.costWood, 0, it.costGold); return; }
+                    runner.Enqueue(new QueueCraft { Player = player, Item = item });
+                    break;
+                }
+                case NeedKind.Tier:
+                {
+                    var price = TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1);
+                    if (why.Length > 0) { ResourceWarning.Report("the hall upgrade", price.Wood, 0, price.Gold); return; }
+                    runner.Enqueue(new BuyHallTier { Player = player });
+                    break;
+                }
+                case NeedKind.Bond:
+                    if (board == null) board = Object.FindAnyObjectByType<BoardPanel>();
+                    if (board != null) board.SetOpen(true);
+                    break;
             }
         }
 
@@ -176,7 +330,28 @@ namespace AgeOfVillages.View
                 t.Sweep = new RadialCooldown();
                 t.Ability.Add(t.Sweep);
                 t.Box.Add(t.Ability);
-                strip.Add(t.Box);
+                // Hero-first round: each card is the tile with its need row under it.
+                var heroCard = HudArt.Box("roster-card", strip, "roster-card-" + slot);
+                heroCard.Add(t.Box);
+
+                t.Need = HudArt.Box("roster-need", heroCard, "roster-need-" + slot);
+                t.Need.pickingMode = PickingMode.Position;
+                t.NeedIcon = new DrawnIcon("building");
+                t.NeedIcon.AddToClassList("roster-need__icon");
+                t.Need.Add(t.NeedIcon);
+                t.NeedImage = HudArt.Icon(null, "roster-need__image hidden");
+                t.Need.Add(t.NeedImage);
+                t.NeedText = HudArt.Text("", "roster-need__text", t.Need, "roster-need-text-" + slot);
+                t.NeedWhy = HudArt.Text("", "roster-need__why hidden", t.Need, "roster-need-why-" + slot);
+                t.NeedButton = new Button(() => Answer(pick)) { name = "roster-need-do-" + slot, focusable = false };
+                t.NeedButton.ClearClassList();
+                t.NeedButton.AddToClassList("bar-trade__button");
+                t.NeedButton.AddToClassList("roster-need__button");
+                HudArt.Text("", "bar-trade__text", t.NeedButton);
+                t.Need.Add(t.NeedButton);
+                var tile = t;
+                HoverCard.Attach(t.Need, () => NeedCard(tile));
+                HoverCard.Attach(t.Box, () => TownPlanLines.HeroCard(runner, pick)); // loop-town: likes, sidequest, creeps
             }
         }
 

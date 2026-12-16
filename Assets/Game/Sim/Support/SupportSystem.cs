@@ -44,6 +44,20 @@ namespace AgeOfVillages.Sim
         public int CallsIssued, LastAnswered;
         /// <summary>The side's camps cleared count last seen (for the Bank's camp bounty).</summary>
         public int CampsSeen;
+        /// <summary>Meeting House round: the boons picked, in pick order (each a <see cref="Boon"/>); permanent.</summary>
+        public List<int> Boons = new List<int>();
+    }
+
+    /// <summary>The six support boons, in the order of <see cref="SupportSystem.Ids"/> (each is an old support building's perk).</summary>
+    public enum Boon : byte { DocsOffice, Chapel, TrainingYard, Stagecoach, Telegraph, Bank }
+
+    public enum BoonResult : byte { Ok, Unavailable, Unknown, NotOwned, Unfinished, NoPick, Taken }
+
+    /// <summary>A boon's words: id is the support id it carries (an old building id), name and short text for the HUD.</summary>
+    [Serializable]
+    public class BoonDef
+    {
+        public string id, name, text;
     }
 
     /// <summary>The "support" block of defs.json. A missing block loads with zeros: every perk and grit off.</summary>
@@ -90,6 +104,16 @@ namespace AgeOfVillages.Sim
         public int botStartTick, botReserveWood, botReserveGold, botTradeAboveGold;
         /// <summary>The bot calls: Thunderbird with this many fit heroes; Group up at this lane need; Back off with this many heroes under botBackOffHpPercent.</summary>
         public int botBossHeroes, botGroupNeed, botBackOffHeroes, botBackOffHpPercent;
+        /// <summary>
+        /// Meeting House round (Badlands): the one support building, added to the buildings on Badlands. Each of its
+        /// levels gives one boon pick; a boon works at the house's level. Levels 2 and 3 cost houseLevelWood/Gold and
+        /// take houseLevelTicks (index = level - 1). The boons' words, one per support id.
+        /// </summary>
+        public BuildingDef house;
+        public List<int> houseLevelWood, houseLevelGold, houseLevelTicks;
+        public List<BoonDef> boons;
+        /// <summary>The bot buys the hall tier a house level needs from this tick (0: never itself).</summary>
+        public int botHouseTierTick;
     }
 
     /// <summary>
@@ -127,7 +151,117 @@ namespace AgeOfVillages.Sim
             st.Sides = new SupportSide[s.Players.Length];
             for (int p = 0; p < st.Sides.Length; p++) st.Sides[p] = new SupportSide();
             for (int i = 0; i < s.Heroes.Length; i++) st.Heroes[i].Grit = GritMax(s, d, s.Heroes[i]);
+            var house = Rules(d).house;
+            if (s.Map.Layout == MapLayout.Badlands && house != null && !string.IsNullOrEmpty(house.id) && DefIndex.Building(d, house.id) < 0)
+                d.buildings.Add(house);
         }
+
+        // ---- The Meeting House (Badlands) ----
+
+        /// <summary>Whether this match has the Meeting House in place of the six support buildings: Badlands with a house def.</summary>
+        public static bool HouseOn(MatchState s, GameDefs d) { return s.Map.Layout == MapLayout.Badlands && HouseDef(d) >= 0; }
+
+        /// <summary>The Meeting House's building def index, or -1 (it is added on a Badlands match's start).</summary>
+        public static int HouseDef(GameDefs d)
+        {
+            var h = Rules(d).house;
+            return h == null || string.IsNullOrEmpty(h.id) ? -1 : DefIndex.Building(d, h.id);
+        }
+
+        /// <summary>The owner's standing Meeting House (finished or not), or null.</summary>
+        public static Building House(MatchState s, GameDefs d, int owner)
+        {
+            int def = HouseDef(d);
+            if (def < 0) return null;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == owner && b.Def == def && b.Hp > 0) return b;
+            }
+            return null;
+        }
+
+        /// <summary>The boons the owner has picked, in pick order (empty for none).</summary>
+        public static List<int> Picks(MatchState s, int owner)
+        {
+            var side = Side(s, owner);
+            return side == null ? Empty : side.Boons;
+        }
+
+        static readonly List<int> Empty = new List<int>();
+
+        /// <summary>
+        /// The level boon k works at for the owner: the house's level while the house is finished, standing and
+        /// staffed and k is among its first (level) picks; else 0. Picks belong to the player: a rebuilt house starts
+        /// at level 1 with the first pick working, and each level bought again brings the next old pick back.
+        /// </summary>
+        public static int BoonLevel(MatchState s, GameDefs d, int owner, int k)
+        {
+            if (k < 0 || !HouseOn(s, d)) return 0;
+            var picks = Picks(s, owner);
+            int at = picks.IndexOf(k);
+            if (at < 0) return 0;
+            var b = House(s, d, owner);
+            if (b == null || !b.Complete || b.Workers < 1) return 0;
+            int level = TownTech.Level(s, b);
+            return at < level ? level : 0;
+        }
+
+        /// <summary>Picks the owner may still make: the house's level less the picks made (0 without a finished house).</summary>
+        public static int Unspent(MatchState s, GameDefs d, int owner)
+        {
+            var b = House(s, d, owner);
+            if (b == null || !b.Complete) return 0;
+            return Math.Max(0, TownTech.Level(s, b) - Picks(s, owner).Count);
+        }
+
+        /// <summary>Whether the player may pick this boon at this Meeting House now.</summary>
+        public static BoonResult CheckPick(MatchState s, GameDefs d, int player, int buildingId, Boon boon)
+        {
+            if (!HouseOn(s, d) || Side(s, player) == null) return BoonResult.Unavailable;
+            if ((int)boon >= Ids.Length) return BoonResult.Unknown;
+            Building b = null;
+            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == buildingId) { b = s.Buildings[i]; break; }
+            if (b == null || b.Def != HouseDef(d) || b.Hp <= 0) return BoonResult.Unknown;
+            if (b.Owner != player) return BoonResult.NotOwned;
+            if (!b.Complete) return BoonResult.Unfinished;
+            if (Picks(s, player).Contains((int)boon)) return BoonResult.Taken;
+            if (Unspent(s, d, player) <= 0) return BoonResult.NoPick;
+            return BoonResult.Ok;
+        }
+
+        /// <summary>The boon's words from the defs (name, text), or the support id when the defs have none.</summary>
+        public static BoonDef BoonInfo(GameDefs d, int k)
+        {
+            var list = Rules(d).boons;
+            if (list != null)
+                foreach (var bd in list) if (bd != null && k >= 0 && k < Ids.Length && bd.id == Ids[k]) return bd;
+            return new BoonDef { id = k >= 0 && k < Ids.Length ? Ids[k] : "", name = k >= 0 && k < Ids.Length ? Ids[k] : "", text = "" };
+        }
+
+        /// <summary>The Placement checks of the round: one Meeting House per player, and no old support building, on Badlands.</summary>
+        public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def)
+        {
+            if (!HouseOn(s, d)) return PlacementResult.Ok;
+            if (IsSupport(d, def)) return PlacementResult.Retired;
+            if (def != HouseDef(d)) return PlacementResult.Ok;
+            if (House(s, d, player) != null) return PlacementResult.HouseCap;
+            if (s.Builders != null && player < s.Builders.Length && s.Builders[player].Queue != null)
+                foreach (var o in s.Builders[player].Queue) if (o.Def == def) return PlacementResult.HouseCap;
+            return PlacementResult.Ok;
+        }
+
+        /// <summary>A Meeting House level's price from the house's own lists; null for any other building or level 1.</summary>
+        public static TechPrice? HouseLevelPrice(GameDefs d, int buildingDef, int level)
+        {
+            var r = Rules(d);
+            if (r.house == null || string.IsNullOrEmpty(r.house.id) || buildingDef < 0 || buildingDef >= d.buildings.Count
+                || d.buildings[buildingDef].id != r.house.id || r.houseLevelWood == null || r.houseLevelWood.Count == 0) return null;
+            int i = level - 1;
+            return new TechPrice { Wood = At(r.houseLevelWood, i), Gold = At(r.houseLevelGold, i), Ticks = At(r.houseLevelTicks, i) };
+        }
+
+        static int At(List<int> list, int i) { return list == null || i < 0 || i >= list.Count ? 0 : list[i]; }
 
         public static SupportHero Of(MatchState s, HeroState h)
         {
@@ -159,12 +293,19 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        /// <summary>The level (1..) of the owner's best active building of this id; 0 when there is none.</summary>
+        /// <summary>
+        /// The level (1..) the owner has this support perk at: its best active old support building of this id, or
+        /// the Meeting House's level when the house is active and carries this boon; 0 when neither.
+        /// </summary>
         public static int LevelOf(MatchState s, GameDefs d, int owner, string id)
         {
             var b = Active(s, d, owner, id);
-            return b == null ? 0 : TownTech.Level(s, b);
+            int level = b == null ? 0 : TownTech.Level(s, b);
+            return Math.Max(level, BoonLevel(s, d, owner, Array.IndexOf(Ids, id)));
         }
+
+        /// <summary>Whether the owner has this support perk working (an old building or a Meeting House boon).</summary>
+        public static bool Has(MatchState s, GameDefs d, int owner, string id) { return LevelOf(s, d, owner, id) > 0; }
 
         /// <summary>
         /// Percent strength of a perk from the owner's building of this id: 100 plus focusDepthPercent for each other
@@ -172,7 +313,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int Depth(MatchState s, GameDefs d, int owner, string id)
         {
-            if (Active(s, d, owner, id) == null) return 0;
+            if (!Has(s, d, owner, id)) return 0;
             int def = DefIndex.Building(d, id);
             string focus = def >= 0 ? d.buildings[def].focus : null;
             int pct = 100;
@@ -181,7 +322,7 @@ namespace AgeOfVillages.Sim
             {
                 var other = d.buildings[i];
                 if (other.id == id || other.focus != focus) continue;
-                if (Active(s, d, owner, other.id) != null) pct += Rules(d).focusDepthPercent;
+                if (Array.IndexOf(Ids, other.id) >= 0 && Has(s, d, owner, other.id)) pct += Rules(d).focusDepthPercent;
             }
             return pct;
         }
@@ -221,6 +362,12 @@ namespace AgeOfVillages.Sim
                 int level = TownTech.Level(s, b);
                 if (level > st.Level[b.Owner * Ids.Length + k]) st.Level[b.Owner * Ids.Length + k] = level;
             }
+            for (int p = 0; p < s.Players.Length; p++)
+                for (int k = 0; k < Ids.Length; k++)
+                {
+                    int level = BoonLevel(s, d, p, k);
+                    if (level > st.Level[p * Ids.Length + k]) st.Level[p * Ids.Length + k] = level;
+                }
             int depth = Rules(d).focusDepthPercent;
             for (int p = 0; p < s.Players.Length; p++)
                 for (int k = 0; k < Ids.Length; k++)
@@ -437,6 +584,11 @@ namespace AgeOfVillages.Sim
         /// <summary>Applies a team call if the command is one; false for any other command.</summary>
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
+            if (c is PickBoon pick)
+            {
+                if (CheckPick(s, d, c.Player, pick.BuildingId, pick.Boon) == BoonResult.Ok) Side(s, c.Player).Boons.Add((int)pick.Boon);
+                return true;
+            }
             if (!(c is TeamCall call)) return false;
             TeamCalls.Issue(s, d, c.Player, call.Call, call.Lane);
             return true;
@@ -458,6 +610,8 @@ namespace AgeOfVillages.Sim
                 h.Add(side.Call); h.Add(side.CallTicks); h.Add(side.CallLane); h.Add(side.Shared);
                 foreach (int cd in side.Cooldown) h.Add(cd);
                 h.Add(side.CallsIssued); h.Add(side.LastAnswered); h.Add(side.CampsSeen);
+                h.Add(side.Boons.Count);
+                foreach (int k in side.Boons) h.Add(k);
             }
         }
     }

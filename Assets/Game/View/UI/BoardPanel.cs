@@ -245,6 +245,7 @@ namespace AgeOfVillages.View
                 count.AddToClassList("stack__count");
                 text.Add(name); text.Add(count);
                 stack.Add(token); stack.Add(text);
+                TownPlanLines.AddLikers(stack, runner, d, u); // loop-town: the heroes who like this unit
                 stack.RegisterCallback<PointerDownEvent>(e => OnStackDown(unit, e));
                 HookDrag(stack);
                 tray.Add(stack);

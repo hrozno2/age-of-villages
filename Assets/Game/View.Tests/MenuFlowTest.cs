@@ -224,6 +224,8 @@ namespace AgeOfVillages.View.Tests
                 switch (id)
                 {
                     case "intro":
+                    case "market":
+                    case "boons":
                     case "yours":
                         tut.Advance();
                         break;
@@ -258,7 +260,7 @@ namespace AgeOfVillages.View.Tests
                 hud.State.ForceScoreboard = false;
             }
             Assert.IsTrue(tut.Finished);
-            CollectionAssert.AreEqual(new[] { "intro", "build", "staff", "wave", "hero", "shop", "keys", "yours" }, tut.ShownSteps);
+            CollectionAssert.AreEqual(new[] { "intro", "build", "staff", "market", "wave", "hero", "shop", "boons", "keys", "yours" }, tut.ShownSteps);
             Assert.IsNull(hud.Root.Q("tutorial-layer"), "the overlay is gone");
             int t0 = runner.Match.State.Tick;
             yield return SimWait.Ticks(runner, 3);
@@ -303,7 +305,13 @@ namespace AgeOfVillages.View.Tests
                         }
                         for (int f = 0; f < 4; f++) yield return null;
                         Check(root, name + " at " + size.x, problems);
-                        if (System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1") Shoot(rt, name + "-v" + variant + "-" + size.x);
+                        if (System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1")
+                        {
+                            // The capture first, then a check that text draws at all: a capture without text is never written.
+                            var png = Shoot(rt);
+                            yield return TextPixels.AssertDraws(doc, "in the menu shot " + name + " at " + size.x);
+                            Write(png, name + "-v" + variant + "-" + size.x);
+                        }
                     }
                     settings.targetTexture = null;
                     yield return null;
@@ -312,11 +320,12 @@ namespace AgeOfVillages.View.Tests
             }
             settings = null;
             Assert.IsEmpty(problems, string.Join("\n", problems));
+            yield return TextPixels.AssertDraws(Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>(), "after every menu screen");
             LogAssert.NoUnexpectedReceived();
         }
 
         // wiring: with AOV_HUD_SHOTS=1 each screen, the menu's camera under the UI, goes to docs/superpowers/mockups/menu/.
-        static void Shoot(RenderTexture ui, string name)
+        static byte[] Shoot(RenderTexture ui)
         {
             int w = ui.width, h = ui.height;
             var cam = Camera.main;
@@ -332,10 +341,16 @@ namespace AgeOfVillages.View.Tests
                     (byte)Mathf.Clamp(pb[i].b + pa[i].b * (1f - k), 0, 255), 255);
             }
             a.SetPixels32(pa); a.Apply();
+            var png = a.EncodeToPNG();
+            Object.Destroy(a); Object.Destroy(b); world.Release(); Object.Destroy(world);
+            return png;
+        }
+
+        static void Write(byte[] png, string name)
+        {
             var folder = System.IO.Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "menu");
             System.IO.Directory.CreateDirectory(folder);
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "wired-" + name + ".png"), a.EncodeToPNG());
-            Object.Destroy(a); Object.Destroy(b); world.Release(); Object.Destroy(world);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "wired-" + name + ".png"), png);
         }
 
         static Texture2D ReadBack(RenderTexture rt, int w, int h)

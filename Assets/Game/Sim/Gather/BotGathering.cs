@@ -93,22 +93,48 @@ namespace AgeOfVillages.Sim
             return -1;
         }
 
-        // A camp on the nearest free point of this kind it may claim, at the first valid spot nearest the point.
+        // A camp on the nearest point of this kind it may claim (free, or one of its home points with room), at the
+        // first valid spot nearest the point.
         static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
         {
             var points = s.Map.ResourcePoints;
             var hall = Defence.HallCentre(s, d, player);
-            int best = -1;
-            long bestDist = 0;
+            // Free points first, nearest the hall; when none is left within gather.botStackTiles of the hall, a home
+            // point with room takes another of the bot's camps instead (D1: shared home points yield less per camp, but
+            // their haulers stay in town).
+            long stackReach = (long)d.gather.botStackTiles * Geo.Tile;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int best = -1;
+                long bestDist = 0;
+                for (int i = 0; i < points.Length; i++)
+                {
+                    if (points[i].Kind != kind || Gathering.InEnemyBase(s, d, player, i)) continue;
+                    var holder = Gathering.ClaimedBy(s, d, i);
+                    if (pass == 0 && holder != null) continue;
+                    if (pass == 1 && (holder == null || holder.Owner != player || Gathering.CampsOn(s, d, i) >= Gathering.Capacity(s, d, player, i))) continue;
+                    if (EnemyNear(s, d, player, points[i].Pos)) continue;
+                    long dist = Geo.DistSq(hall, Geo.TileCenter(points[i].Pos));
+                    if (best >= 0 && dist >= bestDist) continue;
+                    best = i; bestDist = dist;
+                }
+                if (best >= 0 && pass == 0 && d.gather.botStackTiles > 0 && bestDist > stackReach * stackReach && HomeRoom(s, d, player, kind)) continue;
+                if (best >= 0) return PlaceInClaim(s, d, player, def, points[best], output);
+            }
+            return false;
+        }
+
+        // Whether one of the player's home points of this kind holds its camps and has room for one more.
+        static bool HomeRoom(MatchState s, GameDefs d, int player, Resource kind)
+        {
+            var points = s.Map.ResourcePoints;
             for (int i = 0; i < points.Length; i++)
             {
-                if (points[i].Kind != kind || Gathering.InEnemyBase(s, d, player, i) || Gathering.ClaimedBy(s, d, i) != null) continue;
-                if (EnemyNear(s, d, player, points[i].Pos)) continue;
-                long dist = Geo.DistSq(hall, Geo.TileCenter(points[i].Pos));
-                if (best >= 0 && dist >= bestDist) continue;
-                best = i; bestDist = dist;
+                if (points[i].Kind != kind) continue;
+                var holder = Gathering.ClaimedBy(s, d, i);
+                if (holder != null && holder.Owner == player && Gathering.CampsOn(s, d, i) < Gathering.Capacity(s, d, player, i)) return true;
             }
-            return best >= 0 && PlaceInClaim(s, d, player, def, points[best], output);
+            return false;
         }
 
         // A Depot in the claim area of the first own complete camp whose nearest drop-off is too far, if affordable.

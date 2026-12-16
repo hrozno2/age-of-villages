@@ -263,51 +263,63 @@ namespace AgeOfVillages.Sim.Tests
         public void AWalledBotMatchIsDeterministicAndASaveReplaysIt()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs);
+            // Loop-shop round: seed 5, as on seed 2 a hall now falls before either town walls up.
+            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs);
             live.BotPlaysHuman = true;
-            // Balance 2: the bots wall once their halls reach walls.botStartTier; run 2400 ticks past that.
+            // Town-wall round: a bot buys its Town Wall (FortSystem); run until one has stood up its ring.
             int steps = 0;
-            while (live.Match.State.Tick < defs.walls.botStartTicks || TownTech.HallTier(live.Match.State, 0) < defs.walls.botStartTier
-                || TownTech.HallTier(live.Match.State, 1) < defs.walls.botStartTier) { live.Step(); steps++; Assert.Less(steps, 20000, "both halls reach the start tier"); }
-            for (int i = 0; i < 2400; i++) { live.Step(); steps++; }
-            Assert.Greater(Pieces(live.Match, 0), 10, "the human-side bot walled its town");
-            Assert.Greater(Pieces(live.Match, 1), 10, "the bot walled its town");
+            while (Pieces(live.Match, 0) + Pieces(live.Match, 1) < 20) { live.Step(); steps++; Assert.Less(steps, 20000, "a bot walls its town"); }
+            for (int i = 0; i < 600; i++) { live.Step(); steps++; }
 
             var loaded = Replay.Run(SaveFile.Parse(SaveFile.From(live).Write()), defs, out var error);
             Assert.IsNull(error, error);
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
 
-            var again = new MatchSession(MapLayout.Badlands, 2, 5, 0, TestWorld.LoadDefs());
+            var again = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs());
             again.BotPlaysHuman = true;
             for (int i = 0; i < steps; i++) again.Step();
             Assert.AreEqual(live.Match.Checksum(), again.Match.Checksum(), "same seed, same match");
         }
 
         [Test]
-        public void ABotWallsOnlyOnceItsHallReachesTheStartTier()
+        public void ABotBuysTheTownWallByItsFocusAndNeverPlacesPieces()
         {
             var m = NewBadlands();
             var s = m.State;
             var d = m.Defs;
-            Assert.AreEqual(2, d.walls.botStartTier);
-            Assert.AreEqual(3, d.walls.botFocusTier);
-            s.Tick = d.walls.botStartTicks;
             TestWorld.Give(m, 0, 2000, 2000, 2000);
             var output = new List<Command>();
-            var bot = new BotWalls { Mode = BotWallMode.Ring };
-            bot.Think(0, m, output);
-            Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "tier 1: no ring yet");
-            s.Tech.Players[0].HallTier = 2;
-            bot.Think(0, m, output);
-            Assert.IsTrue(output.Exists(c => c is PlaceBuilding pb && Walls.IsPieceDef(s, pb.Def)), "tier 2: the ring starts");
+            var defensive = new BotWalls { Mode = BotWallMode.Default, Focus = d.fort.botFocus, Roll = 99 };
+            s.Tick = d.fort.botWallStartTicks - 10;
+            defensive.Think(0, m, output);
+            Assert.AreEqual(0, output.Count, "not before fort.botWallStartTicks");
+            s.Tick = d.fort.botWallStartTicks;
+            defensive.Think(0, m, output);
+            Assert.IsTrue(output.Exists(c => c is BuyTownWall), "the Defensive town buys its wall at any tier");
 
             output.Clear();
-            var defensive = new BotWalls { Mode = BotWallMode.Ring, Focus = d.walls.botFocus };
-            defensive.Think(0, m, output);
-            Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "the Defensive town puts its turrets first");
+            var generic = new BotWalls { Mode = BotWallMode.Default, Roll = 99 };
+            generic.Think(0, m, output);
+            Assert.AreEqual(0, output.Count, "a town that rolled high never walls");
+            var lucky = new BotWalls { Mode = BotWallMode.Default, Roll = 0 };
+            lucky.Think(0, m, output);
+            Assert.AreEqual(0, output.Count, "the others wait for fort.botOtherTier");
+            s.Tech.Players[0].HallTier = d.fort.botOtherTier;
+            lucky.Think(0, m, output);
+            Assert.IsTrue(output.Exists(c => c is BuyTownWall));
+            Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "no piece-by-piece walls");
+
+            // Bought: the Defensive town upgrades to fort.botFocusLevel once its hall allows.
+            m.Enqueue(new BuyTownWall { Player = 0 });
+            m.Tick();
+            output.Clear();
             s.Tech.Players[0].HallTier = 3;
+            TestWorld.Give(m, 0, 2000, 2000, 2000);
             defensive.Think(0, m, output);
-            Assert.IsTrue(output.Exists(c => c is PlaceBuilding pb && Walls.IsPieceDef(s, pb.Def)), "at tier 3 it walls");
+            Assert.IsTrue(output.Exists(c => c is UpgradeTownWall));
+            output.Clear();
+            lucky.Think(0, m, output);
+            Assert.IsFalse(output.Exists(c => c is UpgradeTownWall), "the others keep a palisade");
         }
 
         static int Pieces(Match m, int player)

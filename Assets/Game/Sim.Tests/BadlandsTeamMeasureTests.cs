@@ -221,7 +221,8 @@ namespace AgeOfVillages.Sim.Tests
         static string Minute(int tick) { return tick < 0 ? "never" : (tick / 600.0).ToString("0.0"); }
 
         static readonly string[] Resources = { "Food", "Wood", "Gold" };
-        static readonly Dictionary<int, int> campsSeen = new Dictionary<int, int>();
+        [System.ThreadStatic] static Dictionary<int, int> campsSeenT;
+        static Dictionary<int, int> campsSeen => campsSeenT ?? (campsSeenT = new Dictionary<int, int>());
 
         // Camps and Depots standing before the tick (id to def), and those gone after it: destroyed, as nothing else
         // removes a building.

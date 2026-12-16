@@ -144,4 +144,55 @@ namespace AgeOfVillages.Sim
         public bool Praise;
     }
     // end Morale
+
+    // Town-wall round
+    /// <summary>Buys the Town Wall at level 1: the ring rises round the town section by section (see <see cref="FortSystem"/>).</summary>
+    public sealed class BuyTownWall : Command
+    {
+    }
+
+    /// <summary>Starts the Town Wall on its next level (see <see cref="FortSystem.CheckUpgrade"/>).</summary>
+    public sealed class UpgradeTownWall : Command
+    {
+    }
+
+    /// <summary>Heals every Town Wall section and raises the lost ones again (see <see cref="FortSystem.RepairPrice"/>).</summary>
+    public sealed class RepairTownWall : Command
+    {
+    }
+
+    /// <summary>Fortifies one of the player's camps or Depots: more health and a guard post beside it.</summary>
+    public sealed class FortifyBuilding : Command
+    {
+        public int BuildingId;
+    }
+
+    /// <summary>Turns hauler escorts on or off (on needs the escort building; they cost a wage per minute).</summary>
+    public sealed class SetHaulerEscort : Command
+    {
+        public bool On;
+    }
+    // end Town-wall round
+
+    // Meeting House round
+    /// <summary>Picks one boon at the player's Meeting House (one pick per house level; picks are permanent).</summary>
+    public sealed class PickBoon : Command
+    {
+        public int BuildingId;
+        public Boon Boon;
+    }
+    // end Meeting House round
+
+    // Loop-shop round
+    /// <summary>Picks the build path (an index into the hero's paths, see <see cref="BuildPaths"/>) the shop crafts for the hero in team slot Hero.</summary>
+    public sealed class SetBuildPath : Command
+    {
+        public int Hero, Path;
+    }
+
+    /// <summary>Sends the supply wagon from the hall to hand the heroes in the field their shelved items (see <see cref="SupplyWagons.Check"/>).</summary>
+    public sealed class SendSupplyWagon : Command
+    {
+    }
+    // end loop-shop round
 }

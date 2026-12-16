@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
@@ -7,49 +9,147 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The UI's own font sheet. Without one, UI Toolkit borrows a system font through a 1024 x 1024 glyph sheet sampled at
-    /// 90 points, which the game's own character set fills to about four fifths; once it overflows, every text in every
-    /// panel turns to scrambled fragments (or goes blank) until the editor restarts. This sheet is four times the area at
-    /// about half the glyph size, filled with the usual characters up front, so it never runs out.
+    /// The UI's own font sheets. Without them, UI Toolkit borrows a system font through a 1024 x 1024 glyph sheet sampled
+    /// at 90 points, and symbols it lacks go to yet another borrowed sheet. Here the letters come from Unity's built-in
+    /// LegacyRuntime.ttf on a 2048 x 2048 sheet that can grow more sheets, filled up front with every character the game
+    /// writes, and the few symbols that font lacks (stars, open and filled diamonds, ticks) come from a second sheet the
+    /// game also owns, built from a system symbol font when one is installed.
+    ///
+    /// Glyphs reach the GPU copy of a sheet one by one as they are added, and nothing ever writes the whole sheet again.
+    /// So if that GPU copy loses its contents, every text in every panel stops drawing (boxes and frames still draw)
+    /// until the sheet is made anew. <see cref="CheckSheets"/> looks for that on every scene load, when the window gets
+    /// focus back and every few seconds, and rebuilds the sheets when it finds the ink gone.
     /// </summary>
     public static class GameFont
     {
         public const int SheetSize = 2048, PointSize = 48, Padding = 5;
+        public const int SymbolSheetSize = 512;
 
-        static FontAsset asset;
+        /// <summary>Symbols the game writes that LegacyRuntime.ttf does not have.</summary>
+        public const string Symbols = "★☆◆◇✓✔✗";
+
+        /// <summary>System fonts tried, in order, for <see cref="Symbols"/>: macOS, Windows, Linux.</summary>
+        public static readonly string[] SymbolFonts = { "Arial Unicode MS", "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans" };
+
+        /// <summary>How often the running game checks that the sheets still hold their ink, in seconds.</summary>
+        public const float CheckEvery = 5f;
+
+        static FontAsset asset, symbols;
         static PanelTextSettings settings;
+
+        /// <summary>Times the sheets were found empty and made anew since the game started (for tests and logs).</summary>
+        public static int Rebuilds { get; private set; }
 
         public static FontAsset Asset
         {
             get
             {
-                if (asset != null) return asset;
-                var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                asset = FontAsset.CreateFontAsset(font, PointSize, Padding, GlyphRenderMode.SDFAA, SheetSize, SheetSize,
-                    AtlasPopulationMode.Dynamic, false);
-                asset.name = "Game font";
-                var usual = new System.Text.StringBuilder();
-                for (int c = 0x20; c < 0x7f; c++) usual.Append((char)c);
-                for (int c = 0xa1; c < 0x180; c++) usual.Append((char)c);
-                asset.TryAddCharacters(usual.ToString());
+                if (asset == null || asset.atlasTexture == null) Build();
                 return asset;
             }
+        }
+
+        /// <summary>The game's own symbol sheet, or null when no symbol font is installed (the symbols then draw as boxes).</summary>
+        public static FontAsset SymbolAsset { get { var a = Asset; return symbols; } }
+
+        /// <summary>The letters sheet if it was made already (null otherwise); never makes one.</summary>
+        public static FontAsset Current { get { return asset; } }
+        public static FontAsset CurrentSymbols { get { return symbols; } }
+
+        public static PanelTextSettings Settings
+        {
+            get
+            {
+                if (settings == null || asset == null || asset.atlasTexture == null) { var a = Asset; }
+                if (settings == null) MakeSettings();
+                return settings;
+            }
+        }
+
+        /// <summary>Every character on the letters sheet from the start: printable ASCII, Latin-1, Latin Extended-A,
+        /// general punctuation, arrows, the geometric shapes and the other symbols the game writes.</summary>
+        public static string Prefill
+        {
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int c = 0x20; c < 0x7f; c++) sb.Append((char)c);
+                for (int c = 0xa1; c < 0x180; c++) sb.Append((char)c);
+                for (int c = 0x2010; c < 0x2030; c++) sb.Append((char)c);
+                for (int c = 0x2190; c < 0x219a; c++) sb.Append((char)c);
+                for (int c = 0x25a0; c < 0x25d0; c++) sb.Append((char)c);
+                sb.Append("−±×÷·•…€£™♦♥♣♠♪√∞≈≠≤≥");
+                return sb.ToString();
+            }
+        }
+
+        static void Build()
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            asset = FontAsset.CreateFontAsset(font, PointSize, Padding, GlyphRenderMode.SDFAA, SheetSize, SheetSize,
+                AtlasPopulationMode.Dynamic, true);
+            asset.name = "Game font";
+            asset.TryAddCharacters(Prefill, out string _);
+
+            symbols = MakeSymbols();
+            if (symbols != null) asset.fallbackFontAssetTable = new List<FontAsset> { symbols };
+            if (settings != null) MakeSettings();
+        }
+
+        static FontAsset MakeSymbols()
+        {
+            var installed = new HashSet<string>(Font.GetOSInstalledFontNames());
+            foreach (var name in SymbolFonts)
+            {
+                if (!installed.Contains(name)) continue;
+                var os = Font.CreateDynamicFontFromOSFont(name, PointSize);
+                if (os == null) continue;
+                var a = FontAsset.CreateFontAsset(os, PointSize, Padding, GlyphRenderMode.SDFAA, SymbolSheetSize, SymbolSheetSize,
+                    AtlasPopulationMode.Dynamic, true);
+                if (a == null) continue;
+                a.TryAddCharacters(Symbols, out string missing);
+                if (string.IsNullOrEmpty(missing)) { a.name = "Game symbols (" + name + ")"; return a; }
+            }
+            return null;
+        }
+
+        static void MakeSettings()
+        {
+            settings = ScriptableObject.CreateInstance<PanelTextSettings>();
+            settings.name = "Game text settings";
+            settings.defaultFontAsset = asset;
+            settings.fallbackFontAssets = symbols != null ? new List<FontAsset> { symbols } : new List<FontAsset>();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
-            asset = null; settings = null;
+            // Domain reload is off on entering play mode: the last play's sheets are dropped here, not reused.
+            asset = null; symbols = null; settings = null; Rebuilds = 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            Application.focusChanged -= OnFocus;
+            Application.focusChanged += OnFocus;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void First() { ApplyToAll(); }
+        static void First()
+        {
+            ApplyToAll();
+            var keeper = new GameObject("Game font keeper") { hideFlags = HideFlags.HideAndDontSave };
+            Object.DontDestroyOnLoad(keeper);
+            keeper.AddComponent<Keeper>();
+        }
 
-        static void OnSceneLoaded(Scene s, LoadSceneMode m) { ApplyToAll(); }
+        static void OnSceneLoaded(Scene s, LoadSceneMode m)
+        {
+            CheckSheets();
+            ApplyToAll();
+        }
 
-        /// <summary>Gives every panel in the loaded scenes the game's font sheet.</summary>
+        static void OnFocus(bool focused) { if (focused) CheckSheets(); }
+
+        /// <summary>Gives every panel in the loaded scenes the game's font sheets.</summary>
         public static void ApplyToAll()
         {
             foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -59,13 +159,110 @@ namespace AgeOfVillages.View
         public static void Apply(PanelSettings panel)
         {
             if (panel == null) return;
-            if (settings == null)
+            var s = Settings;
+            if (panel.textSettings != s) panel.textSettings = s;
+        }
+
+        /// <summary>
+        /// Reads back a few glyphs of the letters sheet from the GPU; if they hold no ink the sheets are made anew and
+        /// every panel gets them, which redraws all text. Returns true when it had to rebuild.
+        /// </summary>
+        public static bool CheckSheets()
+        {
+            if (asset == null) return false;
+            int ink = Ink(asset, "AeN0");
+            if (ink != 0) return false;
+            Rebuild("the letters sheet lost its glyphs on the GPU");
+            return true;
+        }
+
+        /// <summary>Makes the sheets and the text settings anew and gives them to every panel.</summary>
+        public static void Rebuild(string why)
+        {
+            Rebuilds++;
+            Debug.Log("Game font: " + why + "; made the font sheets anew");
+            Build(); // new letters and symbol sheets, and new text settings holding them
+            if (settings == null) MakeSettings();
+            ApplyToAll();
+            RedrawAllText();
+        }
+
+        /// <summary>Every text element on every panel lays out and draws its text again, with the current sheets
+        /// (a panel keeps each text's drawn glyphs until the text changes, and a new font sheet alone does not change it).</summary>
+        static readonly System.Reflection.MethodInfo refreshFont = TextMethod("RefreshCachedFontAsset");
+        static readonly System.Reflection.MethodInfo markText = TextMethod("MarkDirtyText");
+
+        static System.Reflection.MethodInfo TextMethod(string name)
+        {
+            return typeof(UnityEngine.UIElements.TextElement).GetMethod(name,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                null, System.Type.EmptyTypes, null);
+        }
+
+        public static void RedrawAllText()
+        {
+            var panels = new HashSet<IPanel>();
+            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (doc.rootVisualElement != null && doc.rootVisualElement.panel != null) panels.Add(doc.rootVisualElement.panel);
+            foreach (var panel in panels)
+                panel.visualTree.Query<UnityEngine.UIElements.TextElement>().ForEach(te =>
+                {
+                    // Not public in UI Toolkit: looked up by name, and skipped if a later Unity renames them.
+                    if (refreshFont != null) refreshFont.Invoke(te, null);
+                    if (markText != null) markText.Invoke(te, null);
+                    te.MarkDirtyRepaint();
+                });
+        }
+
+        /// <summary>Lit texels, read back from the GPU, under the glyphs of <paramref name="chars"/> on their sheet; -1 when
+        /// the characters are not on the sheet.</summary>
+        public static int Ink(FontAsset font, string chars)
+        {
+            if (font == null || font.atlasTextures == null || font.atlasTextures.Length == 0) return -1;
+            int total = 0; bool any = false;
+            foreach (char c in chars)
             {
-                settings = ScriptableObject.CreateInstance<PanelTextSettings>();
-                settings.name = "Game text settings";
-                settings.defaultFontAsset = Asset;
+                if (!font.characterLookupTable.TryGetValue(c, out var ch) || ch.glyph == null) continue;
+                var r = ch.glyph.glyphRect;
+                if (r.width <= 0 || r.height <= 0) continue;
+                int index = Mathf.Clamp(ch.glyph.atlasIndex, 0, font.atlasTextures.Length - 1);
+                var sheet = font.atlasTextures[index];
+                if (sheet == null) return 0;
+                any = true;
+                total += InkIn(sheet, r.x, r.y, r.width, r.height);
             }
-            if (panel.textSettings != settings) panel.textSettings = settings;
+            return any ? total : -1;
+        }
+
+        static int InkIn(Texture sheet, int x, int y, int w, int h)
+        {
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            var scale = new Vector2((float)w / sheet.width, (float)h / sheet.height);
+            var offset = new Vector2((float)x / sheet.width, (float)y / sheet.height);
+            Graphics.Blit(sheet, rt, scale, offset);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            int lit = 0;
+            foreach (var p in t.GetPixels32()) if (p.a > 8 || p.r > 8) lit++;
+            Object.Destroy(t);
+            return lit;
+        }
+
+        /// <summary>Checks the sheets every few seconds while the game runs.</summary>
+        sealed class Keeper : MonoBehaviour
+        {
+            float next;
+            void Update()
+            {
+                if (Time.unscaledTime < next) return;
+                next = Time.unscaledTime + CheckEvery;
+                if (asset != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null) CheckSheets();
+            }
         }
     }
 }

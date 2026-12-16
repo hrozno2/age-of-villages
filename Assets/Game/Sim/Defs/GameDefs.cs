@@ -24,14 +24,26 @@ namespace AgeOfVillages.Sim
         /// <summary>Support round: support buildings, grit and team calls; a missing block loads with zeros (all off).</summary>
         public SupportRules support;
         public CompRules comps;
+        /// <summary>loop-town: the town plan (likes, sidequests, sets, pairs, formations); null turns it off.</summary>
+        public PlanRules plan;
         /// <summary>The Hero Shop's numbers, recipes and wish lists; a missing block loads as an empty object (no shop).</summary>
         public ShopRules shop;
         /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
         public TrainRules train;
         /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
         public WallRules walls;
+        /// <summary>Town-wall round: the Town Wall, the tower cap, fortify, outposts and escorts (see <see cref="FortSystem"/>).</summary>
+        public FortRules fort;
+        public MillRules mills; // windmills on fields (gathering maps; see Mills)
         /// <summary>Personalities, morale and chat lines; a missing block loads as an empty object (no morale).</summary>
         public MoraleRules morale;
+        // Market round: the live market's prices (MarketSystem) and the HUD's tunables (View/UI).
+        public MarketRules market;
+        public HudRules hud;
+        // Loop-shop round
+        /// <summary>Build paths per hero, the shelf's hand-out and the supply wagon (see <see cref="BuildPaths"/>, <see cref="SupplyWagons"/>).</summary>
+        public ShopLoopRules shopLoop;
+        // end loop-shop round
     }
 
     [Serializable]

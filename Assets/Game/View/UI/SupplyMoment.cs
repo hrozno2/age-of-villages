@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Loop-shop round, the power spike: when the human's shelf hands out a batch (heroes at home, or a supply wagon
+    /// stop), the banner says "Supplies delivered: N items" with who geared up, the comparison strip's ITEMS cell
+    /// flashes, the heroes' roster tiles glow and a gold pillar rises on each of them in the world. A lost wagon gets a
+    /// line of its own. Reads the shop's events (ShopState.Events) after each tick.
+    /// </summary>
+    public sealed class SupplyMoment : IHudPart
+    {
+        const float FlashSeconds = 1.8f;
+
+        MatchRunner runner;
+        VisualElement root, items;
+        Match boundTo;
+        int seen;
+        float flashUntil = -1f;
+        readonly float[] glowUntil = new float[Teams.MaxSize];
+        CombatEffects effects;
+
+        /// <summary>Batches the human's side was handed since the HUD started (tests).</summary>
+        public static int Batches { get; private set; }
+
+        /// <summary>The words of the last banner posted (tests).</summary>
+        public static string LastBanner { get; private set; }
+
+        public void Build(VisualElement root, MatchRunner runner)
+        {
+            this.root = root;
+            this.runner = runner;
+            items = root.Q("compare-items");
+            boundTo = null;
+            if (runner != null && runner.GetComponent<WagonView>() == null) runner.gameObject.AddComponent<WagonView>();
+            Batches = 0; LastBanner = "";
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || m.State.Shop == null) return;
+            var sh = m.State.Shop;
+            if (boundTo != m || seen > sh.Total) { boundTo = m; seen = sh.Total; }
+            if (seen < sh.Dropped) seen = sh.Dropped;
+            if (items == null) items = root.Q("compare-items");
+            int me = runner.HumanPlayer;
+            for (; seen < sh.Total; seen++)
+            {
+                var e = sh.Events[seen - sh.Dropped];
+                if (e.Player != me) continue;
+                if (e.Kind == ShopEventKind.Delivered && e.Count > 0) Spike(m, e);
+                else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
+                    MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = "Its items are back on the shelf" });
+            }
+            float now = Time.unscaledTime;
+            if (items != null) items.EnableInClassList("compare-cell--flash", now < flashUntil);
+            for (int slot = 0; slot < m.State.TeamSize && slot < glowUntil.Length; slot++)
+            {
+                var tile = root.Q("roster-tile-" + slot);
+                if (tile != null) tile.EnableInClassList("roster-tile--geared", now < glowUntil[slot]);
+            }
+        }
+
+        void Spike(Match m, ShopEvent e)
+        {
+            var s = m.State; var d = m.Defs;
+            Batches++;
+            float now = Time.unscaledTime;
+            flashUntil = now + FlashSeconds;
+            var names = new List<string>();
+            if (effects == null) effects = Object.FindAnyObjectByType<CombatEffects>();
+            for (int slot = 0; slot < s.TeamSize && slot < glowUntil.Length; slot++)
+            {
+                if ((e.HeroMask & (1 << slot)) == 0) continue;
+                glowUntil[slot] = now + FlashSeconds + 0.6f;
+                var h = Teams.At(s, e.Player, slot);
+                names.Add(HudArt.ShortName(MatchEvents.HeroName(d, h.Def)));
+                var u = HeroSystem.HeroUnit(s, h);
+                if (u != null && effects != null)
+                {
+                    var at = WorldGround.On(WorldSpace.FromMilli(u.Pos));
+                    effects.Pillar(at, 3f, HudArt.Brass, 1.2f);
+                    effects.Ring(at, 1.4f, HudArt.Brass, 0.8f);
+                }
+            }
+            string text = "Supplies delivered: " + e.Count + (e.Count == 1 ? " item" : " items");
+            string sub = (e.ByWagon ? "The wagon reached " : "Geared up at home: ") + string.Join(", ", names);
+            LastBanner = text;
+            if (MatchEvents.Current != null)
+                MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Supplies, Side = e.Player, HeroDef = -1, Text = text, Sub = sub });
+        }
+    }
+}

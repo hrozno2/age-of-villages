@@ -738,7 +738,6 @@
       "towerDamage": 0,
       "towerCooldownTicks": 0,
       "modifiers": [
-        { "stat": "Output", "source": "AdjacentBuilding", "sourceId": "windmill", "radius": 0, "percentEach": 25, "maxPercent": 50 },
         { "stat": "Output", "source": "Powered", "sourceId": "", "radius": 0, "percentEach": 50, "maxPercent": 50 }
       ]
     },
@@ -1032,7 +1031,23 @@
     "diveReach": 3000,
     "diveHpPercent": 30,
     "siegeTowersDown": 2,
-    "siegeStartTicks": 8400
+    "siegeStartTicks": 8400,
+    "rotateNeedFloor": 1,
+    "dangerRange": 9000,
+    "dangerLevelWeight": 5,
+    "dangerPercent": 120,
+    "outmatchRetreatPercent": 60,
+    "defendNearest": 2,
+    "pressureTownTiles": 16,
+    "pressureHeroWeight": 4,
+    "pressureCreepWeight": 0,
+    "pressureTownWeight": 8,
+    "pressureLevelGap": 0,
+    "pressureLanesDown": 0,
+    "pressureRecallTiles": 40,
+    "pressureRallyHeroes": 2,
+    "pressureMinDefenders": 1,
+    "pressureFinish": 1
   },
   "support": {
     "gritMax": 100,
@@ -1066,7 +1081,18 @@
     "botBossHeroes": 4,
     "botGroupNeed": 5,
     "botBackOffHeroes": 3,
-    "botBackOffHpPercent": 40
+    "botBackOffHpPercent": 40,
+    "house": { "id": "meetinghouse", "name": "Meeting House", "category": "Support", "width": 3, "height": 3, "costWood": 60, "costGold": 200, "buildTicks": 180, "hp": 900, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 1 },
+    "houseLevelWood": [0, 80, 120], "houseLevelGold": [0, 220, 320], "houseLevelTicks": [0, 300, 450],
+    "boons": [
+      { "id": "docsoffice", "name": "Doctor's Room", "text": "Heroes respawn faster and heal in the field" },
+      { "id": "chapel", "name": "Chapel Bell", "text": "More grit for abilities, refilled in town" },
+      { "id": "trainingyard", "name": "Drill Yard", "text": "Extra xp, most for heroes behind the team" },
+      { "id": "stagecoach", "name": "Relay Horses", "text": "Heroes gallop out of town to their lanes" },
+      { "id": "telegraph", "name": "Telegraph Desk", "text": "Team calls, and the Thunderbird's timer" },
+      { "id": "bank", "name": "Strongbox", "text": "Hero purses earn interest, and camp gold" }
+    ],
+    "botHouseTierTick": 9000
   },
   "units": [
     {
@@ -1494,7 +1520,10 @@
     "botFreeWorkers": 2,
     "botDepotTiles": 20,
     "botSafeTiles": 10,
-    "botSaveTierTicks": [0, 3000, 6000]
+    "botSaveTierTicks": [0, 3000, 6000],
+    "homeCampCap": 3,
+    "homeYieldPercent": [100, 70, 50],
+    "botStackTiles": 0
   },
   "walls": {
     "wallId": "wall",
@@ -1526,6 +1555,57 @@
     "botReserveGold": 60,
     "botPiecesPerThink": 3
   },
+  "fort": {
+    "wallLevels": [
+      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "A ring with gates round the town; while it stands the hall and inner towers take less damage, until High noon wears it down" },
+      { "name": "Timber wall", "costWood": 120, "costGold": 360, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
+      { "name": "Stone-footed wall", "costWood": 150, "costGold": 550, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
+    ],
+    "raiseTicksPerSection": 8,
+    "wallShieldPercent": 25,
+    "gateWidenTiles": 1,
+    "repairPercent": 50,
+    "coverLevel": 2,
+    "walkwayLevel": 3,
+    "towerIds": ["watchtower", "gatlingtower", "sharpshootertower"],
+    "towerCap": 4,
+    "towerHpPercent": 100,
+    "towerDamagePercent": 100,
+    "guardId": "guardpost",
+    "outpostId": "outpost",
+    "buildings": [
+      { "id": "guardpost", "name": "Guard post", "category": "Defence", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 1, "hp": 450, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 4000, "towerDamage": 10, "towerCooldownTicks": 10, "prebuilt": true, "modifiers": [] },
+      { "id": "outpost", "name": "Outpost", "category": "Defence", "width": 1, "height": 1, "costWood": 70, "costGold": 60, "buildTicks": 120, "hp": 700, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 5500, "towerDamage": 12, "towerCooldownTicks": 10, "modifiers": [] }
+    ],
+    "fortifyCostWood": 60,
+    "fortifyCostGold": 60,
+    "fortifyHpPercent": 100,
+    "outpostCap": 3,
+    "outpostReachTiles": 5,
+    "outpostAlertTiles": 9,
+    "outpostAlertCooldownTicks": 300,
+    "escortBuilding": "sheriff",
+    "escortGoldPerMinute": 30,
+    "escortDamage": 30,
+    "escortDownPercent": 50,
+    "botWallStartTicks": 7200,
+    "botWallReserveWood": 40,
+    "botWallReserveGold": 40,
+    "botFocus": "defensive",
+    "botFocusLevel": 2,
+    "botOtherPercent": 50,
+    "botOtherTier": 2,
+    "botOutposts": 2,
+    "botOutpostFromTicks": 4200,
+    "botEscortDrops": 8,
+    "botReserveWood": 30,
+    "botReserveGold": 30
+  },
+  "mills": {
+    "millId": "windmill",
+    "fieldIds": ["homestead"],
+    "boostPercent": [50, 75, 100]
+  },
   "comps": {
     "focusMinPoints": 3,
     "focusLead": 1,
@@ -1540,7 +1620,7 @@
           { "kind": "Building", "ids": ["gatlingtower", "sharpshootertower"], "count": 1, "text": "An upgraded turret" },
           { "kind": "Research", "id": "reinforcedtowers", "text": "Reinforced lane towers" },
           { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" },
-          { "kind": "Building", "count": 20, "text": "A walled town (20 wall pieces)" }
+          { "kind": "TownWall", "level": 2, "text": "Town Wall level 2" }
         ],
         "bonuses": [
           { "kind": "TowerDamage", "percent": 40, "text": "towers +40% damage" },
@@ -1561,8 +1641,8 @@
           { "kind": "Building", "ids": ["range"], "count": 2, "text": "2 Shooting ranges" }
         ],
         "bonuses": [
-          { "kind": "CreepStructure", "percent": 60, "text": "creeps +60% to structures" },
-          { "kind": "HeroStructure", "percent": 40, "text": "heroes +40% to structures" }
+          { "kind": "CreepStructure", "percent": 35, "text": "creeps +35% to structures" },
+          { "kind": "HeroStructure", "percent": 25, "text": "heroes +25% to structures" }
         ],
         "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "sawmill", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
         "botResearch": ["longbarrels", "weapons1", "weapons2", "weapons3", "coats1"],
@@ -1621,7 +1701,7 @@
           { "hero": "preacher", "lane": 2, "roams": false }
         ],
         "best": "jungle", "worst": "defensive",
-        "fit": [ { "focus": "jungle", "percent": 250 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
+        "fit": [ { "focus": "jungle", "percent": 350 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
         "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
         "items": ["spurs", "trailknife", "saddle"]
       },
@@ -1637,8 +1717,8 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "siege", "worst": "jungle",
-        "fit": [ { "focus": "siege", "percent": 200 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
-        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 50, "text": "Gunslingers +50% more to structures" } ],
+        "fit": [ { "focus": "siege", "percent": 100 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
+        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 20, "text": "Gunslingers +20% more to structures" } ],
         "items": ["blastingcaps", "dynamite"]
       },
       {
@@ -1653,11 +1733,589 @@
           { "hero": "sawbones", "lane": 2, "roams": false }
         ],
         "best": "sustain", "worst": "siege",
-        "fit": [ { "focus": "sustain", "percent": 250 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
+        "fit": [ { "focus": "sustain", "percent": 325 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
         "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
         "items": ["horseshoe", "dustercoat", "buffalocoat"]
       }
     ]
+  },
+  "plan": {
+    "heroes": [
+      {
+        "hero": "marshal",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "sheriff",
+            "kind": "HeroDamage",
+            "percent": 6
+          },
+          {
+            "id": "range",
+            "kind": "HeroDamage",
+            "percent": 6
+          }
+        ],
+        "quest": {
+          "name": "Clean up the county",
+          "text": "A Sheriff's Office and 3 Deputies on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "sheriff"
+              ],
+              "count": 1,
+              "text": "A Sheriff's Office"
+            },
+            {
+              "kind": "Tokens",
+              "id": "deputy",
+              "count": 3,
+              "text": "3 Deputies on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroDamage",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "preacher",
+        "style": "wagonring",
+        "likes": [
+          {
+            "id": "saloon",
+            "kind": "AbilityPower",
+            "percent": 8
+          },
+          {
+            "id": "chapel",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "sheriff",
+            "kind": "HeroTough",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "Raise the steeple",
+          "text": "The Meeting House at level 2",
+          "parts": [
+            {
+              "kind": "HouseLevel",
+              "level": 2,
+              "text": "Meeting House level 2"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityPower",
+            "percent": 25
+          }
+        }
+      },
+      {
+        "hero": "tinkerer",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "teslaworkshop",
+            "kind": "AbilityPower",
+            "percent": 10
+          },
+          {
+            "id": "generator",
+            "kind": "AbilityHaste",
+            "percent": 8
+          }
+        ],
+        "quest": {
+          "name": "Light up the works",
+          "text": "A Tesla Workshop and 3 Sparkers on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "teslaworkshop"
+              ],
+              "count": 1,
+              "text": "A Tesla Workshop"
+            },
+            {
+              "kind": "Tokens",
+              "id": "sparker",
+              "count": 3,
+              "text": "3 Sparkers on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityHaste",
+            "percent": 20
+          }
+        }
+      },
+      {
+        "hero": "prospector",
+        "style": "flankguard",
+        "likes": [
+          {
+            "id": "mine",
+            "kind": "HeroTough",
+            "percent": 6
+          },
+          {
+            "id": "range",
+            "kind": "AbilityPower",
+            "percent": 8
+          },
+          {
+            "id": "depot",
+            "kind": "HeroRegen",
+            "percent": 2
+          }
+        ],
+        "quest": {
+          "name": "Stake the claim",
+          "text": "The Town Wall at level 2",
+          "parts": [
+            {
+              "kind": "TownWall",
+              "level": 2,
+              "text": "Town Wall level 2"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroTough",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "outlaw",
+        "style": "pointriders",
+        "likes": [
+          {
+            "id": "stable",
+            "kind": "HeroDamage",
+            "percent": 6
+          },
+          {
+            "id": "saloon",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "bank",
+            "kind": "AbilityPower",
+            "percent": 10
+          }
+        ],
+        "quest": {
+          "name": "Ride with the gang",
+          "text": "A Stable and 3 Riders on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "stable"
+              ],
+              "count": 1,
+              "text": "A Stable"
+            },
+            {
+              "kind": "Tokens",
+              "id": "rider",
+              "count": 3,
+              "text": "3 Riders on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroDamage",
+            "percent": 15
+          }
+        }
+      },
+      {
+        "hero": "wrangler",
+        "style": "shieldline",
+        "likes": [
+          {
+            "id": "stable",
+            "kind": "HeroTough",
+            "percent": 5
+          },
+          {
+            "id": "stagecoach",
+            "kind": "AbilityHaste",
+            "percent": 8
+          },
+          {
+            "id": "homestead",
+            "kind": "HeroRegen",
+            "percent": 2
+          }
+        ],
+        "quest": {
+          "name": "Open range",
+          "text": "Two camps outside the town held for 3 minutes",
+          "parts": [
+            {
+              "kind": "Outlying",
+              "count": 2,
+              "text": "2 camps outside the town"
+            }
+          ],
+          "holdTicks": 1800,
+          "reward": {
+            "kind": "AbilityHaste",
+            "percent": 20
+          }
+        }
+      },
+      {
+        "hero": "sapper",
+        "style": "firingline",
+        "likes": [
+          {
+            "id": "mine",
+            "kind": "HeroStructure",
+            "percent": 10
+          },
+          {
+            "id": "smithy",
+            "kind": "HeroStructure",
+            "percent": 8
+          },
+          {
+            "id": "range",
+            "kind": "HeroDamage",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "Powder and shot",
+          "text": "A Smithy, a Shooting Range and 3 Gunslingers on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "smithy"
+              ],
+              "count": 1,
+              "text": "A Smithy"
+            },
+            {
+              "kind": "Building",
+              "ids": [
+                "range"
+              ],
+              "count": 1,
+              "text": "A Shooting Range"
+            },
+            {
+              "kind": "Tokens",
+              "id": "gunslinger",
+              "count": 3,
+              "text": "3 Gunslingers on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "HeroStructure",
+            "percent": 30
+          }
+        }
+      },
+      {
+        "hero": "sawbones",
+        "style": "wagonring",
+        "likes": [
+          {
+            "id": "docsoffice",
+            "kind": "AbilityPower",
+            "percent": 10
+          },
+          {
+            "id": "homestead",
+            "kind": "AbilityHaste",
+            "percent": 6
+          },
+          {
+            "id": "sheriff",
+            "kind": "HeroTough",
+            "percent": 5
+          }
+        ],
+        "quest": {
+          "name": "House calls",
+          "text": "A Saloon and 3 Deputies on the board",
+          "parts": [
+            {
+              "kind": "Building",
+              "ids": [
+                "saloon"
+              ],
+              "count": 1,
+              "text": "A Saloon"
+            },
+            {
+              "kind": "Tokens",
+              "id": "deputy",
+              "count": 3,
+              "text": "3 Deputies on the board"
+            }
+          ],
+          "holdTicks": 0,
+          "reward": {
+            "kind": "AbilityPower",
+            "percent": 25
+          }
+        }
+      }
+    ],
+    "sets": [
+      {
+        "id": "mainstreet",
+        "name": "Main Street",
+        "ids": [
+          "saloon",
+          "market",
+          "meetinghouse"
+        ],
+        "bonus": {
+          "kind": "HeroDamage",
+          "percent": 8
+        }
+      },
+      {
+        "id": "garrison",
+        "name": "The Garrison",
+        "ids": [
+          "sheriff",
+          "range",
+          "stable"
+        ],
+        "bonus": {
+          "kind": "CreepDamage",
+          "percent": 10
+        }
+      },
+      {
+        "id": "lightningworks",
+        "name": "Lightning Works",
+        "ids": [
+          "generator",
+          "teslaworkshop",
+          "smithy"
+        ],
+        "bonus": {
+          "kind": "CreepStructure",
+          "percent": 25
+        }
+      },
+      {
+        "id": "homesteadspread",
+        "name": "Homestead Spread",
+        "ids": [
+          "homestead",
+          "windmill",
+          "lumbercamp",
+          "depot"
+        ],
+        "bonus": {
+          "kind": "HeroRegen",
+          "percent": 3
+        }
+      }
+    ],
+    "pairs": [
+      {
+        "id": "saloonrow",
+        "name": "Saloon Row",
+        "text": "a House within 5 tiles of a Saloon grows 50% faster",
+        "a": [
+          "house"
+        ],
+        "b": [
+          "saloon"
+        ],
+        "gap": 5,
+        "onField": false,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "smithsyard",
+        "name": "Smith's Yard",
+        "text": "a military building touching a Smithy: its creeps +20% damage",
+        "a": [
+          "sheriff",
+          "range",
+          "stable",
+          "teslaworkshop"
+        ],
+        "b": [
+          "smithy"
+        ],
+        "gap": 1,
+        "onField": false,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "millfield",
+        "name": "Mill on the Field",
+        "text": "a Windmill by a Homestead's field: the field yields more",
+        "a": [
+          "windmill"
+        ],
+        "b": [],
+        "gap": 0,
+        "onField": true,
+        "bonus": {
+          "kind": "",
+          "percent": 0
+        }
+      },
+      {
+        "id": "lawmenswatch",
+        "name": "Lawmen's Watch",
+        "text": "a Sheriff's Office within 3 tiles of a turret: towers +15% damage",
+        "a": [
+          "sheriff"
+        ],
+        "b": [
+          "watchtower",
+          "gatlingtower",
+          "sharpshootertower"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "TowerDamage",
+          "percent": 15
+        }
+      },
+      {
+        "id": "cattlemarket",
+        "name": "Cattle Market",
+        "text": "a Marketplace within 3 tiles of a Stable: camp xp and gold +25%",
+        "a": [
+          "market"
+        ],
+        "b": [
+          "stable"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "CampReward",
+          "percent": 25
+        }
+      },
+      {
+        "id": "townsquare",
+        "name": "Town Square",
+        "text": "the Meeting House within 3 tiles of a Saloon: abilities +10% power",
+        "a": [
+          "meetinghouse"
+        ],
+        "b": [
+          "saloon"
+        ],
+        "gap": 3,
+        "onField": false,
+        "bonus": {
+          "kind": "AbilityPower",
+          "percent": 10
+        }
+      }
+    ],
+    "styles": [
+      {
+        "id": "shieldline",
+        "name": "Shield line",
+        "text": "melee creeps walk a line just ahead of the hero, the rest behind it",
+        "shape": "Line",
+        "forward": 1500,
+        "spacing": 800,
+        "perRow": 4,
+        "rowGap": 800,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "firingline",
+        "name": "Firing line",
+        "text": "the creeps walk well ahead in rows; the hero shoots from behind them",
+        "shape": "Line",
+        "forward": 3000,
+        "spacing": 900,
+        "perRow": 3,
+        "rowGap": 900,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "wagonring",
+        "name": "Circle the wagons",
+        "text": "the creeps walk in a ring with the hero in the middle",
+        "shape": "Ring",
+        "forward": 0,
+        "spacing": 0,
+        "perRow": 0,
+        "rowGap": 0,
+        "radius": 1800,
+        "side": 0
+      },
+      {
+        "id": "pointriders",
+        "name": "Point riders",
+        "text": "a wedge with its point just ahead of the hero",
+        "shape": "Wedge",
+        "forward": 1500,
+        "spacing": 700,
+        "perRow": 0,
+        "rowGap": 600,
+        "radius": 0,
+        "side": 0
+      },
+      {
+        "id": "flankguard",
+        "name": "Flank guard",
+        "text": "the creeps walk on both sides of the hero",
+        "shape": "Flanks",
+        "forward": 500,
+        "spacing": 900,
+        "perRow": 0,
+        "rowGap": 0,
+        "radius": 0,
+        "side": 1500
+      }
+    ],
+    "leash": 12000,
+    "minWalk": 2000,
+    "slack": 1000,
+    "minBonded": 0,
+    "hold": 300,
+    "waitReach": 0,
+    "pacePercent": 100,
+    "botFromTicks": 3600,
+    "botGapTicks": 1800,
+    "botReserveWood": 60,
+    "botReserveGold": 80
   },
   "shop": {
     "building": {
@@ -1739,6 +2397,38 @@
       { "role": "diver", "items": ["spurs", "dustercoat", "trailknife", "saddle", "buffalocoat", "ponyexpress"] },
       { "role": "siege", "items": ["blastingcaps", "dustercoat", "dynamite", "buffalocoat", "horseshoe", "nitrocrate"] },
       { "role": "healer", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] }
+    ]
+  },
+  "shopLoop": {
+    "craftAheadPercent": 50, "tripMinItems": 2, "tripWaitTicks": 900,
+    "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 250, "speed": 300, "reach": 1500, "maxTicks": 1500,
+      "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 35 },
+    "botWagonMinItems": 3, "botWagonWaitTicks": 450, "botWagonReserveGold": 60, "botSurvivalDeaths": 4,
+    "paths": [
+      { "hero": "marshal", "id": "deadeye", "name": "Deadeye", "kind": "Damage", "items": ["trailknife", "spyglass", "dustercoat", "pearlgrips", "scope", "hangmanrifle"] },
+      { "hero": "marshal", "id": "lawmansiron", "name": "Lawman's Iron", "kind": "Survival", "items": ["dustercoat", "trailknife", "buffalocoat", "pearlgrips", "ironclad", "hangmanrifle"] },
+      { "hero": "marshal", "id": "quickdraw", "name": "Quick Draw", "kind": "Utility", "items": ["spyglass", "horseshoe", "scope", "telegraphkey", "lightningcoil", "hangmanrifle"] },
+      { "hero": "preacher", "id": "steadfast", "name": "Steadfast", "kind": "Survival", "items": ["horseshoe", "dustercoat", "spurs", "buffalocoat", "telegraphkey", "ironclad"] },
+      { "hero": "preacher", "id": "sermon", "name": "Long Sermon", "kind": "Utility", "items": ["horseshoe", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil", "ironclad"] },
+      { "hero": "preacher", "id": "circuitrider", "name": "Circuit Rider", "kind": "Mobility", "items": ["spurs", "dustercoat", "saddle", "horseshoe", "ponyexpress", "ironclad"] },
+      { "hero": "tinkerer", "id": "livewire", "name": "Live Wire", "kind": "Utility", "items": ["spyglass", "horseshoe", "trailknife", "telegraphkey", "pearlgrips", "lightningcoil"] },
+      { "hero": "tinkerer", "id": "insulated", "name": "Insulated", "kind": "Survival", "items": ["dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil", "ironclad"] },
+      { "hero": "tinkerer", "id": "longrange", "name": "Long Range", "kind": "Damage", "items": ["spyglass", "trailknife", "scope", "pearlgrips", "hangmanrifle", "lightningcoil"] },
+      { "hero": "prospector", "id": "rockfall", "name": "Rockfall", "kind": "Siege", "items": ["dustercoat", "blastingcaps", "horseshoe", "buffalocoat", "dynamite", "nitrocrate"] },
+      { "hero": "prospector", "id": "bedrock", "name": "Bedrock", "kind": "Survival", "items": ["dustercoat", "horseshoe", "buffalocoat", "spurs", "ironclad", "nitrocrate"] },
+      { "hero": "prospector", "id": "muletrain", "name": "Mule Train", "kind": "Mobility", "items": ["spurs", "dustercoat", "saddle", "buffalocoat", "ponyexpress", "ironclad"] },
+      { "hero": "outlaw", "id": "getaway", "name": "Getaway", "kind": "Mobility", "items": ["spurs", "trailknife", "dustercoat", "saddle", "pearlgrips", "ponyexpress"] },
+      { "hero": "outlaw", "id": "bushwhacker", "name": "Bushwhacker", "kind": "Damage", "items": ["trailknife", "spurs", "spyglass", "pearlgrips", "hangmanrifle", "ponyexpress"] },
+      { "hero": "outlaw", "id": "ambusher", "name": "Ambusher", "kind": "Utility", "items": ["trailknife", "blastingcaps", "spurs", "telegraphkey", "lightningcoil", "ponyexpress"] },
+      { "hero": "wrangler", "id": "stampede", "name": "Stampede", "kind": "Mobility", "items": ["spurs", "dustercoat", "trailknife", "saddle", "buffalocoat", "ponyexpress"] },
+      { "hero": "wrangler", "id": "rawhide", "name": "Rawhide", "kind": "Survival", "items": ["dustercoat", "horseshoe", "buffalocoat", "spurs", "ironclad", "ponyexpress"] },
+      { "hero": "wrangler", "id": "lassohand", "name": "Lasso Hand", "kind": "Damage", "items": ["trailknife", "spurs", "pearlgrips", "saddle", "hangmanrifle", "ponyexpress"] },
+      { "hero": "sapper", "id": "demolition", "name": "Demolition", "kind": "Siege", "items": ["blastingcaps", "dustercoat", "dynamite", "buffalocoat", "horseshoe", "nitrocrate"] },
+      { "hero": "sapper", "id": "shortfuse", "name": "Short Fuse", "kind": "Utility", "items": ["blastingcaps", "spyglass", "telegraphkey", "dynamite", "lightningcoil", "nitrocrate"] },
+      { "hero": "sapper", "id": "powdermonkey", "name": "Powder Monkey", "kind": "Damage", "items": ["trailknife", "blastingcaps", "dynamite", "pearlgrips", "nitrocrate", "hangmanrifle"] },
+      { "hero": "sawbones", "id": "housecalls", "name": "House Calls", "kind": "Utility", "items": ["horseshoe", "dustercoat", "spyglass", "telegraphkey", "buffalocoat", "lightningcoil"] },
+      { "hero": "sawbones", "id": "fieldkit", "name": "Field Kit", "kind": "Survival", "items": ["horseshoe", "dustercoat", "buffalocoat", "spyglass", "ironclad", "lightningcoil"] },
+      { "hero": "sawbones", "id": "riderdoc", "name": "Rider Doc", "kind": "Mobility", "items": ["spurs", "horseshoe", "saddle", "dustercoat", "ponyexpress", "ironclad"] }
     ]
   },
   "train": {
@@ -1839,5 +2529,15 @@
       {"event": "Flamed", "personality": "veteran", "when": "", "lines": ["Noted. Let's keep our heads."]},
       {"event": "Flamed", "personality": "troll", "when": "", "lines": ["Rude. Accurate, but rude."]}
     ]
+  },
+  "market": {
+    "badlandsOnly": true, "lot": 100, "bulkLots": 5, "buyWoodGold": 60, "buyFoodGold": 45, "sellWoodGold": 20, "sellFoodGold": 20,
+    "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false,
+    "botBuyAboveGold": 600, "botBuyBelowStock": 150, "botMaxPercent": 60, "botKeepGold": 300
+  },
+  "hud": {
+    "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
+    "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
+    "metFlashSeconds": 3
   }
 }

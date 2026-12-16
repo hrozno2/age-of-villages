@@ -208,5 +208,73 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(500_000, P(m).Wood);
             Assert.AreEqual(0, market.Cooldown);
         }
+    
+        // ---------------- Market round: the live market on Badlands ----------------
+
+        static Match Badlands()
+        {
+            var defs = TestWorld.LoadDefs();
+            defs.rules.foodPerPersonPerMinute = 0;
+            defs.rules.growthThreshold = 1_000_000_000;
+            var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 1);
+            TestWorld.NoHeroes(m);
+            return m;
+        }
+
+        [Test] public void OnBadlandsEachPurchaseCostsMoreAndThePriceDriftsBack()
+        {
+            var m = Badlands();
+            var o = TestWorld.Spot(m, 0, Terrain.Grass);
+            var market = TestWorld.CompleteBuilding(m, 0, MarketSystem.MarketId, o.X, o.Y);
+            var mr = m.Defs.market;
+            Assert.IsTrue(MarketSystem.Live(m.State, m.Defs));
+            TestWorld.Give(m, 0, 0, 0, 1000);
+            int first = MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood);
+            Assert.AreEqual(mr.buyWoodGold, first, "the base price before any trade");
+            for (int i = 0; i < mr.bulkLots; i++) Trade(m, market, Resource.Gold, Resource.Wood); // one bulk click, one tick, no cooldown
+            m.Tick();
+            Assert.AreEqual(mr.bulkLots * mr.lot * 1000, P(m).Wood, "five lots bought in one tick");
+            long paid = 0, pressure = 0;
+            for (int i = 0; i < mr.bulkLots; i++) { paid += (mr.buyWoodGold * (10000 + pressure) + 5000) / 10000; pressure += mr.stepPercent * 100; }
+            Assert.AreEqual(1_000_000 - paid * 1000, P(m).Gold, "each lot a step dearer than the last");
+            Assert.Greater(MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood), first);
+            Assert.AreEqual(mr.buyFoodGold, MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Food), "food keeps its own price");
+            Assert.AreEqual(mr.buyWoodGold, MarketSystem.BuyPrice(m.State, m.Defs, 1, Resource.Wood), "the other town's price is its own");
+            TestWorld.Run(m, 600 * mr.bulkLots * mr.stepPercent / mr.driftPercentPerMinute + 1);
+            Assert.AreEqual(first, MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood), "drifted back to base");
+        }
+
+        [Test] public void OnBadlandsTheMarketNeedsNoWorkerButStillNeedsTheGold()
+        {
+            var m = Badlands();
+            var o = TestWorld.Spot(m, 0, Terrain.Grass);
+            var market = TestWorld.CompleteBuilding(m, 0, MarketSystem.MarketId, o.X, o.Y);
+            m.Enqueue(new SetWorkers { Player = 0, BuildingId = market.Id, Count = 0 });
+            m.Tick();
+            TestWorld.Give(m, 0, 0, 0, 59);
+            Assert.AreEqual(TradeResult.CannotAfford, MarketSystem.Check(m.State, m.Defs, 0, market.Id, Resource.Gold, Resource.Wood));
+            TestWorld.Give(m, 0, 0, 0, 60);
+            Assert.AreEqual(TradeResult.Ok, MarketSystem.Check(m.State, m.Defs, 0, market.Id, Resource.Gold, Resource.Wood));
+            var a = Badlands(); var b = Badlands();
+            a.State.Players[0].MarketWood = 800; // direct test write
+            Assert.AreNotEqual(a.Checksum(), b.Checksum(), "the price is in the checksum");
+        }
+
+        [Test] public void TheBotBuysWoodWithBankedGold()
+        {
+            var m = Badlands();
+            var o = TestWorld.Spot(m, 1, Terrain.Grass);
+            var market = TestWorld.CompleteBuilding(m, 1, MarketSystem.MarketId, o.X, o.Y);
+            TestWorld.Give(m, 1, 500, 0, 2000);
+            var output = new System.Collections.Generic.List<Command>();
+            MarketSystem.BotThink(m.State, m.Defs, 1, output);
+            Assert.AreEqual(1, output.Count);
+            var t = (Trade)output[0];
+            Assert.AreEqual(Resource.Wood, t.Get); Assert.AreEqual(market.Id, t.MarketId);
+            TestWorld.Give(m, 1, 500, 0, 100);
+            output.Clear();
+            MarketSystem.BotThink(m.State, m.Defs, 1, output);
+            Assert.AreEqual(0, output.Count, "not without banked gold");
+        }
     }
 }

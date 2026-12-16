@@ -6,7 +6,9 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The Buy section on the info card of the human's own finished building (stream C): the next level, the next
+    /// Hero-first round: the building panel. A header (icon, name, level, health) and a row of square action buttons
+    /// from <see cref="BuildingActions"/>: icon, short cost, greyed with the reason when unavailable, a progress ring while
+    /// its job runs, and a hover card with the exact effect. Before: the Buy section on the info card of the human's own finished building (stream C): the next level, the next
     /// hall tier, the research it sells and the watchtower upgrades, each a button with its price and time. A refused
     /// item is disabled with the reason under it; a running job shows its progress bar.
     /// </summary>
@@ -14,23 +16,27 @@ namespace AgeOfVillages.View
     {
         const int RefreshTicks = 5;
 
-        enum Kind { Level, Tier, Research, Upgrade }
-
         sealed class Item
         {
-            public Kind Kind;
-            public int What;
+            public BuildingAction Action;
             public Button Button;
-            public Label Text, Effect, Reason;
+            public Label Text, Effect, Reason, Cost;
+            public ProgressRing Ring;
+            public string Why = "";
         }
 
         MatchRunner runner;
         PlacementController placement;
-        VisualElement section, rows, job, jobFill;
-        Label jobText, pips;
+        VisualElement section, rows, job, jobFill, head, hpFill;
+        DrawnIcon headIcon;
+        Label jobText, pips, headLevel, headHp;
         readonly List<Item> items = new List<Item>();
-        readonly List<int> scratch = new List<int>();
+        readonly ActionContext ctx = new ActionContext();
         int shownId = -1, shownDef = -1, shownTick = int.MinValue, shownJob = -1;
+        string shownKey = "";
+
+        /// <summary>The row's buttons for the selected building, for tests.</summary>
+        public IReadOnlyList<Button> Buttons { get { var l = new List<Button>(); foreach (var it in items) l.Add(it.Button); return l; } }
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -39,17 +45,35 @@ namespace AgeOfVillages.View
             var card = root.Q("info-card");
             var old = card.Q("buy-section");
             if (old != null) old.RemoveFromHierarchy();
+
+            // Hero-first round: the card's header, the building's icon, name, level and health.
+            var oldHead = card.Q("info-head");
+            var name = card.Q<Label>("info-name");
+            if (oldHead != null) { card.Insert(0, name); oldHead.RemoveFromHierarchy(); }
+            head = HudArt.Box("info-head", null, "info-head");
+            card.Insert(0, head);
+            headIcon = new DrawnIcon("building", HudArt.Brass);
+            headIcon.AddToClassList("info-head__icon");
+            head.Add(headIcon);
+            var titles = HudArt.Box("info-head__titles", head);
+            var line = HudArt.Box("info-head__line", titles);
+            line.Add(name);
+            headLevel = HudArt.Text("", "info-head__level", line, "info-level");
+            var bar = HudArt.Box("info-head__bar", titles);
+            hpFill = HudArt.Box("info-head__fill", bar);
+            headHp = HudArt.Text("", "info-head__hp", bar);
+
             section = new VisualElement { name = "buy-section" };
             section.AddToClassList("info-card__section");
             section.AddToClassList("buy-section");
             section.AddToClassList("hidden");
-            var caption = new Label("BUY");
-            caption.AddToClassList("caption");
-            caption.AddToClassList("info-card__caption");
-            section.Add(caption);
             pips = new Label { name = "buy-pips", pickingMode = PickingMode.Ignore };
             pips.AddToClassList("buy-pips");
+            pips.AddToClassList("hidden");
             section.Add(pips);
+            rows = new VisualElement { name = "action-row" };
+            rows.AddToClassList("action-row");
+            section.Add(rows);
             job = new VisualElement { pickingMode = PickingMode.Ignore };
             job.AddToClassList("buy-job-row");
             jobText = new Label { name = "buy-job", pickingMode = PickingMode.Ignore };
@@ -61,9 +85,10 @@ namespace AgeOfVillages.View
             track.Add(jobFill);
             job.Add(jobText); job.Add(track);
             section.Add(job);
-            rows = new VisualElement();
-            section.Add(rows);
-            (card.Q("info-body") ?? card).Add(section); // HUD v2: in the card's scrolling body, under the pinned name
+            // The row sits right under the header, above the stats.
+            var rule = card.Q(className: "info-card__rule");
+            int at = rule != null ? card.IndexOf(rule) + 1 : 1;
+            card.Insert(at, section);
             items.Clear();
             shownId = shownDef = -1;
             shownTick = int.MinValue;
@@ -79,6 +104,7 @@ namespace AgeOfVillages.View
             int id = placement != null ? placement.SelectedBuildingId : 0;
             Building b = null;
             for (int i = 0; id != 0 && i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
+            if (b != null) ShowHead(s, d, b);
             bool visible = b != null && b.Owner == player && b.Complete && b.Hp > 0;
             if (!visible)
             {
@@ -92,51 +118,87 @@ namespace AgeOfVillages.View
                 shownTick = int.MinValue;
                 section.EnableInClassList("hidden", items.Count == 0);
             }
-            if (items.Count == 0) return;
-            // Refill every few ticks, and at once when a job starts or ends.
             var e = TownTech.Entry(s, b.Id);
             int jobKey = e == null ? 0 : (int)e.Job * 100000 + e.JobWhat + TownTech.HallTier(s, player) * 1000000;
             if (jobKey == shownJob && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownJob = jobKey;
             shownTick = s.Tick;
+            // The set of actions can change on the same building (a boon pick opens or closes): lay it out again.
+            if (Key() != shownKey) Layout(s, d, b);
             Fill(s, d, player, b);
         }
 
-        // Builds one row per thing this building sells.
+        void ShowHead(MatchState s, GameDefs d, Building b)
+        {
+            headIcon.Set(BuildingIcons.Key(d, b.Def), b.Owner == runner.HumanPlayer ? HudArt.Brass : HudArt.EnemyLight);
+            int max = b.Complete ? TownTech.MaxHp(s, d, b) : d.buildings[b.Def].hp;
+            max = Mathf.Max(1, max);
+            hpFill.style.width = Length.Percent(Mathf.Clamp01(b.Hp / (float)max) * 100f);
+            string hp = b.Hp + " / " + max;
+            if (headHp.text != hp) headHp.text = hp;
+            string lv = TownTech.Levels(d, b) ? "Lv " + TownTech.Level(s, b) : d.buildings[b.Def].id == Sim.Placement.TownHallId ? "Tier " + TownTech.HallTier(s, b.Owner) : "";
+            if (headLevel.text != lv) headLevel.text = lv;
+        }
+
         void Layout(MatchState s, GameDefs d, Building b)
         {
             rows.Clear();
             items.Clear();
-            var def = d.buildings[b.Def];
-            if (def.id == Placement.TownHallId) AddItem(Kind.Tier, 0, "buy-tier");
-            if (TownTech.Levels(d, b)) AddItem(Kind.Level, 0, "buy-level");
-            TownTech.ResearchSoldBy(d, b.Def, scratch);
-            for (int i = 0; i < scratch.Count; i++)
+            ctx.S = s; ctx.D = d; ctx.Player = runner.HumanPlayer; ctx.B = b; ctx.Runner = runner; ctx.Placement = placement;
+            string group = null;
+            VisualElement into = rows;
+            foreach (var a in BuildingActions.For(ctx))
             {
-                // Lane tower research on a map (or at a moment) with no lane towers to reinforce: no row.
-                if (d.tech.research[scratch[i]].stat == TownTech.LaneTowerHp && !TownTech.HasLaneTower(s, d, b.Owner)) continue;
-                AddItem(Kind.Research, scratch[i], "buy-research-" + d.tech.research[scratch[i]].id);
+                if (a.Group != group)
+                {
+                    group = a.Group;
+                    if (group == null) into = rows;
+                    else
+                    {
+                        // A pick-one set: its own boxed group with the caption over it.
+                        var box = HudArt.Box("action-group", rows);
+                        HudArt.Text(group, "caption action-group__caption", box);
+                        into = HudArt.Box("action-group__row", box);
+                    }
+                }
+                AddItem(into, a);
             }
-            TownTech.UpgradesOf(d, b.Def, scratch);
-            for (int i = 0; i < scratch.Count; i++) AddItem(Kind.Upgrade, scratch[i], "buy-upgrade-" + d.buildings[scratch[i]].id);
+            shownKey = Key();
+            section.EnableInClassList("hidden", items.Count == 0);
         }
 
-        void AddItem(Kind kind, int what, string name)
+        // The names of the actions the registry gives for the shown building now, in order.
+        string Key()
         {
-            var it = new Item { Kind = kind, What = what };
-            it.Button = new Button(() => Send(it)) { name = name, focusable = false };
+            if (ctx.B == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (var a in BuildingActions.For(ctx)) sb.Append(a.Name).Append('|').Append(a.Group).Append(';');
+            return sb.ToString();
+        }
+
+        void AddItem(VisualElement into, BuildingAction a)
+        {
+            var it = new Item { Action = a };
+            it.Button = new Button(() => Send(it)) { name = a.Name, focusable = false };
             it.Button.ClearClassList();
-            it.Button.AddToClassList("trade-button");
-            it.Button.AddToClassList("buy-button");
-            it.Text = new Label { pickingMode = PickingMode.Ignore };
-            it.Text.AddToClassList("trade-button__text");
-            it.Effect = new Label { pickingMode = PickingMode.Ignore };
-            it.Effect.AddToClassList("buy-effect");
-            it.Reason = new Label { pickingMode = PickingMode.Ignore };
-            it.Reason.AddToClassList("trade-button__short");
-            it.Reason.AddToClassList("buy-reason");
-            it.Button.Add(it.Text); it.Button.Add(it.Effect); it.Button.Add(it.Reason);
-            rows.Add(it.Button);
+            it.Button.AddToClassList("action-button");
+            var face = HudArt.Box("action-button__face", it.Button);
+            if (!string.IsNullOrEmpty(a.IconClass)) face.Add(HudArt.Icon(a.IconClass, "action-button__image"));
+            else { var icon = new DrawnIcon(a.Icon); icon.AddToClassList("action-button__icon"); face.Add(icon); }
+            it.Ring = new ProgressRing();
+            it.Ring.AddToClassList("action-button__ring");
+            face.Add(it.Ring);
+            it.Cost = HudArt.Text("", "action-button__cost", it.Button);
+            // The full lines stay on the button, hidden: the hover card and the tests read them.
+            it.Text = HudArt.Text("", "trade-button__text action-button__hidden", it.Button);
+            it.Effect = HudArt.Text("", "buy-effect action-button__hidden", it.Button);
+            it.Reason = HudArt.Text("", "trade-button__short buy-reason action-button__hidden", it.Button);
+            // A disabled button takes no pointer events, so the hover card and the refused click live on its cell.
+            var cell = HudArt.Box("action-cell", into, "cell-" + a.Name);
+            cell.pickingMode = PickingMode.Position;
+            cell.Add(it.Button);
+            HoverCard.Attach(cell, () => a.Card != null ? a.Card() : null);
+            cell.RegisterCallback<PointerDownEvent>(_ => { if (!it.Button.enabledSelf) Send(it); });
             items.Add(it);
         }
 
@@ -144,12 +206,6 @@ namespace AgeOfVillages.View
         {
             bool blocked = placement == null || placement.InputBlocked;
             var def = d.buildings[b.Def];
-            int level = TownTech.Level(s, b);
-            int maxLevel = d.tech != null ? d.tech.maxLevel : 1;
-            bool levels = TownTech.Levels(d, b);
-            pips.EnableInClassList("hidden", !levels);
-            if (levels) pips.text = "Level " + level + "  " + Pips(level, maxLevel);
-
             var e = TownTech.Entry(s, b.Id);
             bool running = e != null && e.Job != TechJob.None;
             job.EnableInClassList("hidden", !running);
@@ -161,79 +217,36 @@ namespace AgeOfVillages.View
                 Set(jobText, text);
                 jobFill.style.width = Length.Percent(pct);
             }
-
-            for (int i = 0; i < items.Count; i++)
+            foreach (var it in items)
             {
-                var it = items[i];
-                TechResult r;
-                TechPrice price;
-                string title, effect;
-                int needTier = 0;
-                string needResearch = null;
-                switch (it.Kind)
-                {
-                    case Kind.Level:
-                        r = TownTech.CheckLevel(s, d, player, b.Id);
-                        price = TownTech.LevelPrice(d, b.Def, level + 1);
-                        title = level >= maxLevel ? "Level " + level + " (top)" : "Buy level " + (level + 1) + " — " + Price(price);
-                        effect = level >= maxLevel ? "" : LevelEffect(s, d, b, level);
-                        needTier = level + 1;
-                        break;
-                    case Kind.Tier:
-                    {
-                        int tier = TownTech.HallTier(s, player);
-                        r = TownTech.CheckTier(s, d, player);
-                        price = TownTech.TierPrice(d, tier + 1);
-                        title = tier >= TownTech.MaxTier(d) ? TierName(d, tier) + " (top tier)"
-                            : "Become a " + TierName(d, tier + 1) + " — " + Price(price);
-                        effect = "Now: " + TierName(d, tier) + ". Unlocks higher levels, research and upgrades.";
-                        break;
-                    }
-                    case Kind.Research:
-                    {
-                        var rd = d.tech.research[it.What];
-                        r = TownTech.CheckResearch(s, d, player, b.Id, it.What);
-                        price = TownTech.ResearchPrice(d, it.What);
-                        title = rd.name + " — " + Price(price);
-                        effect = ResearchEffect(d, rd);
-                        needTier = rd.hallTier;
-                        int req = TownTech.ResearchIndex(d, rd.requires);
-                        needResearch = req >= 0 ? d.tech.research[req].name : rd.requires;
-                        break;
-                    }
-                    default:
-                    {
-                        var ud = d.buildings[it.What];
-                        r = TownTech.CheckUpgrade(s, d, player, b.Id, it.What);
-                        price = TownTech.UpgradePrice(d, it.What);
-                        title = ud.name + " — " + Price(price);
-                        effect = TowerEffect(ud);
-                        needTier = ud.hallTier;
-                        break;
-                    }
-                }
-                Set(it.Text, title);
-                Set(it.Effect, effect);
-                it.Effect.EnableInClassList("hidden", effect.Length == 0);
-                string why = r == TechResult.Ok ? "" : Reason(r, s, d, player, b.Id, price, needTier, needResearch);
+                var a = it.Action;
+                Set(it.Text, a.Title != null ? a.Title() : a.Name);
+                Set(it.Cost, a.Cost != null ? a.Cost() : "");
+                string why = a.Blocked != null ? a.Blocked() : "";
+                it.Why = why;
                 Set(it.Reason, why);
-                it.Reason.EnableInClassList("hidden", why.Length == 0);
-                bool on = r == TechResult.Ok && !blocked;
+                bool on = why.Length == 0 && !blocked;
                 if (it.Button.enabledSelf != on) it.Button.SetEnabled(on);
+                it.Button.EnableInClassList("done", why == "Done" || why == "Top level" || why == "Top tier");
+                float f = a.Progress != null ? a.Progress() : -1f;
+                it.Ring.Set(f);
+                it.Button.EnableInClassList("running", f >= 0f);
             }
         }
 
         void Send(Item it)
         {
             if (shownId <= 0 || runner.Match == null || placement == null || placement.InputBlocked) return;
-            int p = runner.HumanPlayer;
-            switch (it.Kind)
+            var a = it.Action;
+            string why = a.Blocked != null ? a.Blocked() : "";
+            if (why.Length > 0)
             {
-                case Kind.Level: runner.Enqueue(new BuyLevel { Player = p, BuildingId = shownId }); break;
-                case Kind.Tier: runner.Enqueue(new BuyHallTier { Player = p }); break;
-                case Kind.Research: runner.Enqueue(new StartResearch { Player = p, BuildingId = shownId, Research = it.What }); break;
-                default: runner.Enqueue(new UpgradeTower { Player = p, BuildingId = shownId, Into = it.What }); break;
+                if (a.Price != null) { var p = a.Price(); ResourceWarning.Report(a.What ?? a.Name, p.Wood, 0, p.Gold); }
+                it.Button.AddToClassList("refused");
+                it.Button.schedule.Execute(() => it.Button.RemoveFromClassList("refused")).ExecuteLater(250);
+                return;
             }
+            if (a.Run != null) a.Run();
             shownTick = int.MinValue; // show the job at once
         }
 
@@ -316,7 +329,7 @@ namespace AgeOfVillages.View
             return text;
         }
 
-        static string Price(TechPrice p)
+        public static string Price(TechPrice p)
         {
             string cost = "";
             if (p.Wood > 0) cost = p.Wood + " wood";
@@ -331,7 +344,7 @@ namespace AgeOfVillages.View
             return secs >= 60 && secs % 60 == 0 ? secs / 60 + " min" : secs + " s";
         }
 
-        static string LevelEffect(MatchState s, GameDefs d, Building b, int level)
+        public static string LevelEffect(MatchState s, GameDefs d, Building b, int level)
         {
             var t = d.tech;
             var def = d.buildings[b.Def];
@@ -348,11 +361,12 @@ namespace AgeOfVillages.View
             }
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
+            if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));
             parts.Add("+" + t.levelHpPercent + "% health");
             return string.Join(", ", parts);
         }
 
-        static string ResearchEffect(GameDefs d, ResearchDef r)
+        public static string ResearchEffect(GameDefs d, ResearchDef r)
         {
             string who = "all your units";
             if (!string.IsNullOrEmpty(r.unit))
@@ -371,7 +385,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        static string TowerEffect(BuildingDef t)
+        public static string TowerEffect(BuildingDef t)
         {
             string text = "range " + (t.towerRange / 1000f).ToString("0.#") + ", damage " + t.towerDamage
                 + ", a shot every " + (t.towerCooldownTicks / 10f).ToString("0.#") + " s";

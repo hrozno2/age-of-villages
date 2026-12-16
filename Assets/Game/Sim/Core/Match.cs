@@ -39,10 +39,12 @@ namespace AgeOfVillages.Sim
             MarketSystem.Step(s, Defs);
             PopulationSystem.Step(s, Defs);
             TechSystem.Step(s, Defs);
+            FortSystem.Step(s, Defs);
             WaveSystem.Step(s, Defs);
             HeroSystem.Step(s, Defs);
             SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
+            TownPlan.Step(s, Defs); // loop-town
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
             GatherSystem.Step(s, Defs);
@@ -103,6 +105,7 @@ namespace AgeOfVillages.Sim
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
                     if (SupportSystem.Apply(s, Defs, c)) break;
+                    if (FortSystem.Apply(s, Defs, c)) break;
                     if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
                     break;
             }
@@ -294,7 +297,9 @@ namespace AgeOfVillages.Sim
             SupportSystem.Init(s, defs);
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
+            FortSystem.Init(s, defs);
             MoraleSystem.Init(s, defs);
+            TownPlan.Init(s, defs); // loop-town
             return s;
         }
 
@@ -358,6 +363,7 @@ namespace AgeOfVillages.Sim
                 h.Add(p.Population); h.Add(p.PopulationCap); h.Add(p.Enlisted);
                 h.Add(p.GrowthProgress); h.Add(p.StarveProgress); h.Add(p.FoodRemainder);
                 h.Add(p.TargetId);
+                h.Add(p.MarketWood); h.Add(p.MarketFood);
                 h.Add(p.BoardSlots.Length);
                 for (int i = 0; i < p.BoardSlots.Length; i++)
                 {
@@ -424,6 +430,8 @@ namespace AgeOfVillages.Sim
             SupportSystem.Checksum(s, ref h);
             ShopSystem.Checksum(s, ref h);
             MoraleSystem.Checksum(s, ref h);
+            FortSystem.Checksum(s, ref h);
+            TownPlan.Checksum(s, ref h); // loop-town
             return h.Value;
         }
 

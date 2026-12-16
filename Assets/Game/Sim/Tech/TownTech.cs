@@ -62,6 +62,8 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             if (buildingDef < 0 || buildingDef >= d.buildings.Count) return new TechPrice();
+            var house = SupportSystem.HouseLevelPrice(d, buildingDef, level); // Meeting House round: its own level prices
+            if (house.HasValue) return house.Value;
             var def = d.buildings[buildingDef];
             int cost = At(r.levelCostPercent, level - 1), ticks = At(r.levelTicksPercent, level - 1);
             return new TechPrice
@@ -116,7 +118,9 @@ namespace AgeOfVillages.Sim
         public static int MaxHp(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            int percent = Rules(d).levelHpPercent * (Level(s, b) - 1);
+            int section = FortSystem.SectionMaxHp(s, d, b); // town-wall round: a Town Wall section's health is its level's
+            if (section > 0) return section;
+            int percent = Rules(d).levelHpPercent * (Level(s, b) - 1) + FortSystem.HpPercent(s, d, b);
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
             return Scale(def.hp, percent);
         }
@@ -152,7 +156,8 @@ namespace AgeOfVillages.Sim
         public static int TowerDamage(MatchState s, GameDefs d, Building b, Unit target)
         {
             var def = d.buildings[b.Def];
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
+                + FortSystem.TowerDamagePercent(s, d, b);
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100;
             int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);

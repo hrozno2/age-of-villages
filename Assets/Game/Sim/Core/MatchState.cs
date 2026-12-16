@@ -32,6 +32,10 @@ namespace AgeOfVillages.Sim
         public ShopState Shop;
         /// <summary>Personalities, morale and chat; empty off Badlands.</summary>
         public MoraleState Morale;
+        /// <summary>Town-wall round: Town Walls, fortified camps, outposts' alerts and escorts; empty off Badlands.</summary>
+        public FortState Fort = new FortState();
+        /// <summary>loop-town: the town plan's likes, sidequests, sets and pairs; see <see cref="TownPlan"/>.</summary>
+        public PlanState Plan = new PlanState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
@@ -93,6 +97,9 @@ namespace AgeOfVillages.Sim
         public bool WorkersSetByHand;
         /// <summary>Population - Enlisted (never below 0) at the last economy step, to tell how many are new to work.</summary>
         public int WorkersSeen;
+        /// <summary>Market round: how far this town's own buying has pushed the wood and food prices, in 1/100 percent
+        /// (negative after selling); drifts back to 0. See <see cref="MarketSystem"/>.</summary>
+        public int MarketWood, MarketFood;
     }
 
     /// <summary>One hero of a town's team apart from its unit: level, xp, purse, respawn and what it is doing.</summary>

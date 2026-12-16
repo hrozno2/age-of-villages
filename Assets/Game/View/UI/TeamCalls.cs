@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
             string tip = Names[call] + " (Alt+click the map)";
             switch (result)
             {
-                case CallResult.NoTelegraph: return tip + "\nNeeds a staffed Telegraph Office";
+                case CallResult.NoTelegraph: return tip + "\nNeeds the Telegraph Desk boon at a staffed Meeting House (or a staffed Telegraph Office)";
                 case CallResult.Cooldown: return tip + "\nCooling down";
                 case CallResult.NoBoss: return tip + "\nThe Thunderbird is not up";
                 case CallResult.NotHere: return call == GuardCall ? tip + "\nThe two heroes nearest the spot guard the town" : tip;

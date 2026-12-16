@@ -60,6 +60,10 @@ namespace AgeOfVillages.Sim
 
         /// <summary>Walls round: the bot's town wall (see <see cref="BotWalls"/>); set Walls.Mode to force a mode.</summary>
         public readonly BotWalls Walls = new BotWalls();
+        /// <summary>Town-wall round: fortify, outposts and escorts for what the town gathers outside (see <see cref="BotHoldings"/>).</summary>
+        public readonly BotHoldings Holdings = new BotHoldings();
+        /// <summary>Town-wall round: whether the bot guards its outlying camps at all (the harness turns it off). On by default.</summary>
+        public bool GuardsHoldings = true;
         /// <summary>
         /// The town focus this bot builds: null (the default) builds its comp's best focus when it has a comp, else
         /// today's generic way; <see cref="Generic"/> always builds the generic way; a focus id builds that focus.
@@ -87,6 +91,7 @@ namespace AgeOfVillages.Sim
             var rng = new SimRandom(unchecked((uint)seed * 2654435761u + 12345u));
             OrderIndex = rng.Next(BotBuildOrders.All.Length);
             order = BotBuildOrders.All[OrderIndex];
+            Walls.Roll = (int)rng.Next(100); // town-wall round: whether a town without the wall focus walls too
         }
 
         public int Player { get { return player; } }
@@ -110,9 +115,12 @@ namespace AgeOfVillages.Sim
             if (!focusResolved) ResolveFocus(s, d);
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
+            if (GuardsHoldings) Holdings.Think(player, m, output);
             bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
+            MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
@@ -220,6 +228,7 @@ namespace AgeOfVillages.Sim
             var b = ShopSystem.BuildingOf(s, player);
             if (sp == null || b == null || d.shop == null) return;
             if (!sp.Auto) output.Add(new SetShopAuto { Player = player, On = true });
+            ShopLoop(s, d, sp, output); // loop-shop round (BotShop.cs)
             if (b.HandSet && b.Assigned == 0 && s.Players[player].Population >= d.shop.botStaffPopulation)
                 output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
         }
@@ -342,6 +351,7 @@ namespace AgeOfVillages.Sim
         bool FindSite(MatchState s, GameDefs d, int def, out TilePos origin)
         {
             origin = default(TilePos);
+            if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, out origin); // D2: a windmill goes on a field
             var b = d.buildings[def];
             var map = s.Map;
             var hallOrigin = map.TownHalls[player];
@@ -369,6 +379,7 @@ namespace AgeOfVillages.Sim
                     var preview = Modifiers.Preview(s, d, player, def, at);
                     int score = 0;
                     for (int i = 0; i < preview.Count; i++) score += preview[i].Percent;
+                    score += PairSiteScore(s, d, def, at); // loop-town: neighbour pairs
                     long dx = x * 2L + b.width - hx, dy = y * 2L + b.height - hy;
                     candidates.Add(new Candidate
                     {
@@ -631,7 +642,8 @@ namespace AgeOfVillages.Sim
                 focusSetTick = new int[s.TeamSize];
                 for (int i = 0; i < focusSetTick.Length; i++) focusSetTick[i] = int.MinValue / 2;
             }
-            if (few) FocusNearest(s, d, intruder, at, output);
+            // Hero-first: on Badlands the heroes' own brain picks who defends (HeroAi), so the bot sends no focus.
+            if (few && s.Map.Layout != MapLayout.Badlands) FocusNearest(s, d, intruder, at, output);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var hero = Teams.At(s, player, slot);

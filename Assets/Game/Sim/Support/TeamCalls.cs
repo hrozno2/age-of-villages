@@ -32,7 +32,7 @@ namespace AgeOfVillages.Sim
             var r = SupportSystem.Rules(d);
             if (side == null || s.Map.Lanes.Length == 0 || (int)kind >= Kinds || r.callTicks == null || r.callTicks.Count < Kinds)
                 return CallResult.NotHere;
-            if (SupportSystem.Active(s, d, player, SupportSystem.Telegraph) == null) return CallResult.NoTelegraph;
+            if (!SupportSystem.Has(s, d, player, SupportSystem.Telegraph)) return CallResult.NoTelegraph;
             if (side.Shared > 0 || side.Cooldown[(int)kind] > 0) return CallResult.Cooldown;
             if (kind == TeamCallKind.GroupUp && (lane < 0 || lane >= s.Map.Lanes.Length)) return CallResult.BadLane;
             if (kind == TeamCallKind.Thunderbird && BossCamp(s, d) < 0) return CallResult.NoBoss;

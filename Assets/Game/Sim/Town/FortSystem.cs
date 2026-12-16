@@ -1,0 +1,658 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>Town-wall round numbers, the "fort" block of defs.json. A missing or empty block turns the round off.</summary>
+    [Serializable]
+    public class FortRules
+    {
+        /// <summary>The Town Wall's levels, 1 first: price, hall tier, upgrade ticks and each section's health.</summary>
+        public List<WallLevelDef> wallLevels;
+        /// <summary>Ticks between two sections rising; percent of the levels' price a full repair costs.</summary>
+        public int raiseTicksPerSection, repairPercent;
+        /// <summary>Balance3: while the whole Town Wall stands, the hall and the inner lane towers take this percent of
+        /// the damage dealt to them, fading from High noon (100 or 0: no shield); each fallen section gives back its share.</summary>
+        public int wallShieldPercent;
+        /// <summary>How many times each lane gate grows by the ring tiles touching it (0 keeps single-tile gates).</summary>
+        public int gateWidenTiles;
+        /// <summary>The level from which units and turrets inside take cover, and from which the walkway gives towers range.</summary>
+        public int coverLevel, walkwayLevel;
+        /// <summary>The watchtower family: capped per town, and stronger by the two percents (Badlands only).</summary>
+        public List<string> towerIds;
+        public int towerCap, towerHpPercent, towerDamagePercent;
+        /// <summary>The guard turret a fortified camp gets, and the Outpost; both defs are in <see cref="buildings"/>.</summary>
+        public string guardId, outpostId;
+        public List<BuildingDef> buildings;
+        public int fortifyCostWood, fortifyCostGold, fortifyHpPercent;
+        public int outpostCap, outpostReachTiles, outpostAlertTiles, outpostAlertCooldownTicks;
+        /// <summary>Hauler escorts: the building they need, their wage, the damage they deal a raider, a hit hauler's down time.</summary>
+        public string escortBuilding;
+        public int escortGoldPerMinute, escortDamage, escortDownPercent;
+        // The bot (BotWalls, BotHoldings).
+        public int botWallStartTicks, botWallReserveWood, botWallReserveGold;
+        public string botFocus;
+        public int botFocusLevel, botOtherPercent, botOtherTier, botOutposts, botOutpostFromTicks, botEscortDrops, botReserveWood, botReserveGold;
+    }
+
+    [Serializable]
+    public class WallLevelDef
+    {
+        public string name, text;
+        public int costWood, costGold, hallTier, ticks, sectionHp;
+    }
+
+    public enum FortResult : byte { Ok, Unavailable, Unknown, NotOwned, HasWall, NoWall, MaxLevel, NeedsTier, Busy, CannotAfford, NothingToRepair, NotACamp, Fortified, NoRoom, NeedsBuilding }
+
+    public enum FortEventKind : byte { WallBought, WallUp, WallUpgraded, WallBreached, WallRepaired, Fortified, RaidersNear }
+
+    /// <summary>A town-wall round event for the feed: RaidersNear carries the outpost (BuildingId) and the raider's tile.</summary>
+    public struct FortEvent
+    {
+        public int Tick, Player, BuildingId, X, Y, Level;
+        public FortEventKind Kind;
+    }
+
+    /// <summary>One town's wall, escorts and tallies.</summary>
+    public sealed class FortSide
+    {
+        /// <summary>The Town Wall's level, 0 before it is bought.</summary>
+        public int Level;
+        /// <summary>The level being built up to (Level + 1) and the ticks left; 0 when idle.</summary>
+        public int Pending, JobTicks;
+        /// <summary>The ring worked out at purchase: gates first, then walls nearest a gate first.</summary>
+        public List<TilePos> Ring = new List<TilePos>();
+        public List<bool> Gate = new List<bool>();
+        /// <summary>Ring index of the next section to raise (Ring.Count when every section is up), and ticks to it.</summary>
+        public int Raise, RaiseTimer;
+        /// <summary>Standing sections at the last step, and sections lost so far.</summary>
+        public int Sections, Lost;
+        /// <summary>Hauler escorts on, and their wage carried between ticks (milli-gold x 600).</summary>
+        public bool Escorts;
+        public int EscortRemainder;
+        public int Fortifies, EscortHits;
+    }
+
+    /// <summary>The town-wall round's state; everything but the derived lookups is in the checksum.</summary>
+    public sealed class FortState
+    {
+        public FortSide[] Sides = { new FortSide(), new FortSide() };
+        /// <summary>Ids of fortified camps and Depots, in order fortified.</summary>
+        public List<int> Fortified = new List<int>();
+        /// <summary>Per outpost id: the first tick it may raise its next alert.</summary>
+        public List<int> AlertIds = new List<int>(), AlertNext = new List<int>();
+        /// <summary>Recent events, bounded like ShopState.Events: event n is Events[n - Dropped] while n >= Dropped.</summary>
+        public List<FortEvent> Events = new List<FortEvent>();
+        public int Dropped;
+        public const int Keep = 128;
+        public int Total => Dropped + Events.Count;
+
+        public void Add(FortEvent e)
+        {
+            Events.Add(e);
+            if (Events.Count < 2 * Keep) return;
+            Events.RemoveRange(0, Events.Count - Keep);
+            Dropped += Keep;
+        }
+    }
+
+    /// <summary>
+    /// Town-wall round (Badlands only). The Town Wall: one purchase at the hall (BuyTownWall) raises a premade ring of
+    /// wall sections round the town, with gates where the lanes leave it, one section every raiseTicksPerSection; a tile
+    /// a building already holds is left to that building, and a tile a unit stands on waits. Levels (UpgradeTownWall)
+    /// give every section more health plus one benefit each (cover inside from coverLevel, the walkway's tower range
+    /// from walkwayLevel); RepairTownWall heals every section and raises the lost ones again for a share of the price.
+    /// The sections are the walls round's wall and gate pieces, so routing, siege and cover work as for placed walls.
+    /// Outside the town: FortifyBuilding gives a camp or Depot more health and a guard post; Outposts (placed near
+    /// resource points) shoot and raise RaidersNear; SetHaulerEscort sends a deputy with every hauler for a wage, who
+    /// shoots back at whoever hits it. Watchtowers are capped per town and stronger.
+    /// </summary>
+    public static class FortSystem
+    {
+        const int TicksPerMinute = 600;
+
+        /// <summary>True on Badlands with a fort block and the walls round's pieces.</summary>
+        public static bool Active(MatchState s, GameDefs d)
+        {
+            return s.Map.Layout == MapLayout.Badlands && d.fort != null && d.fort.wallLevels != null && d.fort.wallLevels.Count > 0 && Walls.Active(s);
+        }
+
+        public static FortSide Side(MatchState s, int player)
+        {
+            return s.Fort != null && player >= 0 && player < s.Fort.Sides.Length ? s.Fort.Sides[player] : null;
+        }
+
+        public static int WallLevel(MatchState s, int player) { var f = Side(s, player); return f == null ? 0 : f.Level; }
+
+        public static int MaxLevel(GameDefs d) { return d.fort != null && d.fort.wallLevels != null ? d.fort.wallLevels.Count : 0; }
+
+        internal static void Init(MatchState s, GameDefs d)
+        {
+            if (!Active(s, d) || d.fort.buildings == null) return;
+            foreach (var b in d.fort.buildings)
+                if (b != null && DefIndex.Building(d, b.id) < 0) d.buildings.Add(b);
+        }
+
+        // ---------------- Queries ----------------
+
+        public static int GuardDef(GameDefs d) { return d.fort == null ? -1 : DefIndex.Building(d, d.fort.guardId); }
+
+        public static int OutpostDef(GameDefs d) { return d.fort == null ? -1 : DefIndex.Building(d, d.fort.outpostId); }
+
+        /// <summary>A watchtower, Gatling or Sharpshooter tower: capped and strengthened on Badlands.</summary>
+        public static bool IsCappedTower(MatchState s, GameDefs d, int def)
+        {
+            return Active(s, d) && d.fort.towerIds != null && def >= 0 && def < d.buildings.Count && d.fort.towerIds.Contains(d.buildings[def].id);
+        }
+
+        public static bool IsFortified(MatchState s, int buildingId) { return s.Fort != null && s.Fort.Fortified.Contains(buildingId); }
+
+        /// <summary>Towers of the capped family the player has, sites included.</summary>
+        public static int Towers(MatchState s, GameDefs d, int player)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && IsCappedTower(s, d, b.Def)) n++;
+            return n;
+        }
+
+        public static int Outposts(MatchState s, GameDefs d, int player)
+        {
+            int def = OutpostDef(d), n = 0;
+            if (def < 0) return 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && b.Def == def) n++;
+            return n;
+        }
+
+        /// <summary>A section's full health at the player's level; 0 without a Town Wall.</summary>
+        public static int SectionHp(GameDefs d, int level)
+        {
+            if (level <= 0 || d.fort == null || d.fort.wallLevels == null) return 0;
+            return d.fort.wallLevels[Math.Min(level, d.fort.wallLevels.Count) - 1].sectionHp;
+        }
+
+        /// <summary>The full health of a Town Wall section (the owner's level), else 0: TownTech.MaxHp uses it.</summary>
+        public static int SectionMaxHp(MatchState s, GameDefs d, Building b)
+        {
+            if (!Walls.IsPieceDef(s, b.Def)) return 0;
+            return SectionHp(d, WallLevel(s, b.Owner));
+        }
+
+        /// <summary>Extra health percent: a fortified camp's, or a capped tower's on Badlands.</summary>
+        public static int HpPercent(MatchState s, GameDefs d, Building b)
+        {
+            if (d.fort == null || s.Fort == null) return 0;
+            if (IsCappedTower(s, d, b.Def)) return d.fort.towerHpPercent;
+            if (IsFortified(s, b.Id)) return d.fort.fortifyHpPercent;
+            return 0;
+        }
+
+        /// <summary>Extra damage percent of a capped tower on Badlands.</summary>
+        public static int TowerDamagePercent(MatchState s, GameDefs d, Building b)
+        {
+            return IsCappedTower(s, d, b.Def) ? d.fort.towerDamagePercent : 0;
+        }
+
+        /// <summary>Whether cover inside the ring applies for this player: always with placed walls (no Town Wall), else from coverLevel.</summary>
+        public static bool CoverOn(MatchState s, GameDefs d, int player)
+        {
+            int level = WallLevel(s, player);
+            return level == 0 || d.fort == null || level >= d.fort.coverLevel;
+        }
+
+        /// <summary>Whether the walkway's tower range applies: always with placed walls, else from walkwayLevel.</summary>
+        public static bool WalkwayOn(MatchState s, GameDefs d, int player)
+        {
+            int level = WallLevel(s, player);
+            return level == 0 || d.fort == null || level >= d.fort.walkwayLevel;
+        }
+
+        /// <summary>The Town Wall's price for this level (1-based).</summary>
+        public static TechPrice LevelPrice(GameDefs d, int level)
+        {
+            if (level <= 0 || level > MaxLevel(d)) return new TechPrice();
+            var l = d.fort.wallLevels[level - 1];
+            return new TechPrice { Wood = l.costWood, Gold = l.costGold, Ticks = l.ticks };
+        }
+
+        // ---------------- Checks ----------------
+
+        public static FortResult CheckBuy(MatchState s, GameDefs d, int player)
+        {
+            var f = Side(s, player);
+            if (!Active(s, d) || f == null) return FortResult.Unavailable;
+            if (f.Level > 0) return FortResult.HasWall;
+            var price = LevelPrice(d, 1);
+            if (TownTech.HallTier(s, player) < d.fort.wallLevels[0].hallTier) return FortResult.NeedsTier;
+            return Affords(s.Players[player], price) ? FortResult.Ok : FortResult.CannotAfford;
+        }
+
+        public static FortResult CheckUpgrade(MatchState s, GameDefs d, int player)
+        {
+            var f = Side(s, player);
+            if (!Active(s, d) || f == null) return FortResult.Unavailable;
+            if (f.Level == 0) return FortResult.NoWall;
+            if (f.Level >= MaxLevel(d)) return FortResult.MaxLevel;
+            if (f.Pending != 0) return FortResult.Busy;
+            if (TownTech.HallTier(s, player) < d.fort.wallLevels[f.Level].hallTier) return FortResult.NeedsTier;
+            return Affords(s.Players[player], LevelPrice(d, f.Level + 1)) ? FortResult.Ok : FortResult.CannotAfford;
+        }
+
+        /// <summary>What a repair costs now: repairPercent of the levels' price, times the share of the ring's health missing.</summary>
+        public static TechPrice RepairPrice(MatchState s, GameDefs d, int player)
+        {
+            var f = Side(s, player);
+            if (!Active(s, d) || f == null || f.Level == 0 || f.Ring.Count == 0) return new TechPrice();
+            long full = (long)f.Ring.Count * SectionHp(d, f.Level), missing = Missing(s, d, player, f);
+            if (missing <= 0 || full <= 0) return new TechPrice();
+            long wood = 0, gold = 0;
+            for (int l = 1; l <= f.Level; l++) { wood += d.fort.wallLevels[l - 1].costWood; gold += d.fort.wallLevels[l - 1].costGold; }
+            long div = full * 100;
+            return new TechPrice
+            {
+                Wood = (int)((wood * d.fort.repairPercent * missing + div - 1) / div),
+                Gold = (int)((gold * d.fort.repairPercent * missing + div - 1) / div),
+            };
+        }
+
+        public static FortResult CheckRepair(MatchState s, GameDefs d, int player)
+        {
+            var f = Side(s, player);
+            if (!Active(s, d) || f == null) return FortResult.Unavailable;
+            if (f.Level == 0) return FortResult.NoWall;
+            if (Missing(s, d, player, f) <= 0) return FortResult.NothingToRepair;
+            return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
+        }
+
+        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section a tile is free for.</summary>
+        public static long Missing(MatchState s, GameDefs d, int player, FortSide f)
+        {
+            int hp = SectionHp(d, f.Level);
+            long missing = 0;
+            for (int i = 0; i < f.Ring.Count; i++)
+            {
+                var b = BuildingOn(s, f.Ring[i]);
+                if (b == null) { missing += hp; continue; }
+                if (b.Owner == player && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) missing += hp - b.Hp;
+            }
+            return missing;
+        }
+
+        public static FortResult CheckFortify(MatchState s, GameDefs d, int player, int buildingId)
+        {
+            if (!Active(s, d)) return FortResult.Unavailable;
+            var b = Find(s, buildingId);
+            if (b == null) return FortResult.Unknown;
+            if (b.Owner != player) return FortResult.NotOwned;
+            if (!Gathering.IsGatherBuilding(d, b.Def) || !b.Complete) return FortResult.NotACamp;
+            if (IsFortified(s, b.Id)) return FortResult.Fortified;
+            if (GuardDef(d) < 0 || !GuardSpot(s, d, b, out _)) return FortResult.NoRoom;
+            var p = s.Players[player];
+            if (p.Wood < d.fort.fortifyCostWood * 1000L || p.Gold < d.fort.fortifyCostGold * 1000L) return FortResult.CannotAfford;
+            return FortResult.Ok;
+        }
+
+        public static FortResult CheckEscort(MatchState s, GameDefs d, int player, bool on)
+        {
+            if (!Active(s, d) || Side(s, player) == null) return FortResult.Unavailable;
+            if (!on) return FortResult.Ok;
+            return HasEscortBuilding(s, d, player) ? FortResult.Ok : FortResult.NeedsBuilding;
+        }
+
+        /// <summary>The Placement checks of the round: the tower cap, and where an Outpost may stand. Ok for anything else.</summary>
+        public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
+        {
+            if (!Active(s, d)) return PlacementResult.Ok;
+            if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
+            if (def != OutpostDef(d)) return PlacementResult.Ok;
+            if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
+            if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
+            if (Placement.InZone(s, d, 1 - player, origin)) return PlacementResult.EnemyBase;
+            int r = d.fort.outpostReachTiles;
+            foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
+                if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
+            return PlacementResult.NeedsPoint;
+        }
+
+        /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
+        public static bool SkipsZone(MatchState s, GameDefs d, int def) { return Active(s, d) && def >= 0 && def == OutpostDef(d); }
+
+        // ---------------- Commands ----------------
+
+        internal static bool Apply(MatchState s, GameDefs d, Command c)
+        {
+            switch (c)
+            {
+                case BuyTownWall _: Buy(s, d, c.Player); return true;
+                case UpgradeTownWall _: Upgrade(s, d, c.Player); return true;
+                case RepairTownWall _: Repair(s, d, c.Player); return true;
+                case FortifyBuilding fb: Fortify(s, d, c.Player, fb.BuildingId); return true;
+                case SetHaulerEscort e:
+                    if (CheckEscort(s, d, c.Player, e.On) == FortResult.Ok) Side(s, c.Player).Escorts = e.On;
+                    return true;
+                default: return false;
+            }
+        }
+
+        static void Buy(MatchState s, GameDefs d, int player)
+        {
+            if (CheckBuy(s, d, player) != FortResult.Ok) return;
+            var f = Side(s, player);
+            Pay(s.Players[player], LevelPrice(d, 1));
+            f.Level = 1;
+            f.Ring.Clear(); f.Gate.Clear();
+            int gate = Walls.GateDef(s);
+            foreach (var kv in BotWalls.StandardPlan(s, d, player))
+            {
+                if (!Walls.IsPieceDef(s, kv.Key)) continue;
+                f.Ring.Add(kv.Value);
+                f.Gate.Add(kv.Key == gate);
+            }
+            // Each lane gate is widened by fort.gateWidenTiles ring tiles that touch it (edge or corner), so waves file out.
+            for (int pass = 0; pass < d.fort.gateWidenTiles; pass++)
+            {
+                var widen = new List<int>();
+                for (int i = 0; i < f.Ring.Count; i++)
+                {
+                    if (f.Gate[i]) continue;
+                    for (int j = 0; j < f.Ring.Count; j++)
+                        if (f.Gate[j] && Math.Abs(f.Ring[i].X - f.Ring[j].X) <= 1 && Math.Abs(f.Ring[i].Y - f.Ring[j].Y) <= 1) { widen.Add(i); break; }
+                }
+                foreach (int i in widen) f.Gate[i] = true;
+            }
+            f.Raise = 0; f.RaiseTimer = 0;
+            Event(s, FortEventKind.WallBought, player, 0, new TilePos(0, 0), 1);
+        }
+
+        static void Upgrade(MatchState s, GameDefs d, int player)
+        {
+            if (CheckUpgrade(s, d, player) != FortResult.Ok) return;
+            var f = Side(s, player);
+            var price = LevelPrice(d, f.Level + 1);
+            Pay(s.Players[player], price);
+            f.Pending = f.Level + 1;
+            f.JobTicks = Math.Max(1, price.Ticks);
+        }
+
+        static void Repair(MatchState s, GameDefs d, int player)
+        {
+            if (CheckRepair(s, d, player) != FortResult.Ok) return;
+            var f = Side(s, player);
+            Pay(s.Players[player], RepairPrice(s, d, player));
+            int hp = SectionHp(d, f.Level);
+            foreach (var b in s.Buildings)
+                if (b.Owner == player && b.Hp > 0 && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) b.Hp = hp;
+            f.Raise = 0;
+            Event(s, FortEventKind.WallRepaired, player, 0, new TilePos(0, 0), f.Level);
+        }
+
+        static void Fortify(MatchState s, GameDefs d, int player, int buildingId)
+        {
+            if (CheckFortify(s, d, player, buildingId) != FortResult.Ok) return;
+            var b = Find(s, buildingId);
+            var p = s.Players[player];
+            p.Wood -= d.fort.fortifyCostWood * 1000;
+            p.Gold -= d.fort.fortifyCostGold * 1000;
+            GuardSpot(s, d, b, out var at);
+            s.Fort.Fortified.Add(b.Id);
+            b.Hp += (int)((long)d.buildings[b.Def].hp * d.fort.fortifyHpPercent / 100);
+            int gd = GuardDef(d);
+            var g = d.buildings[gd];
+            var post = new Building { Id = s.NextEntityId++, Owner = player, Def = gd, Origin = at, Hp = g.hp, BuildProgress = g.buildTicks, Complete = true };
+            s.Buildings.Add(post);
+            s.Occupancy.Set(post, g);
+            Side(s, player).Fortifies++;
+            Event(s, FortEventKind.Fortified, player, b.Id, b.Origin, 0);
+        }
+
+        // ---------------- Step ----------------
+
+        public static void Step(MatchState s, GameDefs d)
+        {
+            if (!Active(s, d)) return;
+            var r = d.fort;
+            for (int p = 0; p < s.Fort.Sides.Length && p < s.Players.Length; p++)
+            {
+                var f = s.Fort.Sides[p];
+                if (f.Pending != 0 && --f.JobTicks <= 0)
+                {
+                    int before = SectionHp(d, f.Level);
+                    f.Level = f.Pending; f.Pending = 0; f.JobTicks = 0;
+                    int gain = SectionHp(d, f.Level) - before;
+                    foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) b.Hp += gain;
+                    Event(s, FortEventKind.WallUpgraded, p, 0, new TilePos(0, 0), f.Level);
+                }
+                if (f.Level > 0 && f.Raise < f.Ring.Count && --f.RaiseTimer <= 0) RaiseNext(s, d, p, f);
+
+                int sections = 0;
+                if (f.Level > 0) foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) sections++;
+                if (sections < f.Sections)
+                {
+                    f.Lost += f.Sections - sections;
+                    Event(s, FortEventKind.WallBreached, p, 0, new TilePos(0, 0), f.Level);
+                }
+                f.Sections = sections;
+
+                if (f.Escorts)
+                {
+                    if (!HasEscortBuilding(s, d, p)) f.Escorts = false;
+                    else
+                    {
+                        f.EscortRemainder += r.escortGoldPerMinute * 1000;
+                        int take = f.EscortRemainder / TicksPerMinute;
+                        f.EscortRemainder -= take * TicksPerMinute;
+                        if (s.Players[p].Gold < take) f.Escorts = false;
+                        else s.Players[p].Gold -= take;
+                    }
+                }
+            }
+            for (int i = s.Fort.Fortified.Count - 1; i >= 0; i--) if (Find(s, s.Fort.Fortified[i]) == null) s.Fort.Fortified.RemoveAt(i);
+            Alerts(s, d);
+        }
+
+        // The next section that can rise now: gates before any wall (a ring must never close without its gates), a tile
+        // something else stands on is left to it, a tile a unit or builder stands on waits while a later tile of the same
+        // kind can rise instead.
+        static void RaiseNext(MatchState s, GameDefs d, int player, FortSide f)
+        {
+            while (f.Raise < f.Ring.Count && BuildingOn(s, f.Ring[f.Raise]) != null) f.Raise++;
+            if (f.Raise >= f.Ring.Count) { Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level); return; }
+            bool gate = f.Gate[f.Raise];
+            for (int j = f.Raise; j < f.Ring.Count && f.Gate[j] == gate; j++)
+            {
+                var t = f.Ring[j];
+                if (BuildingOn(s, t) != null || Match.UnitOn(s, t) || BuilderOn(s, t)) continue;
+                if (j != f.Raise)
+                {
+                    var tt = f.Ring[j]; f.Ring[j] = f.Ring[f.Raise]; f.Ring[f.Raise] = tt;
+                }
+                // A wall section that would shut the builder in (no way out of town, or no way back to the hall) goes
+                // up as a gate instead, so the ring never blocks the town's own paths.
+                if (!gate && ShutsIn(s, d, player, t)) f.Gate[f.Raise] = true;
+                int def = f.Gate[f.Raise] ? Walls.GateDef(s) : Walls.WallDef(s);
+                var bd = d.buildings[def];
+                var b = new Building { Id = s.NextEntityId++, Owner = player, Def = def, Origin = t, Hp = SectionHp(d, f.Level), BuildProgress = bd.buildTicks, Complete = true };
+                s.Buildings.Add(b);
+                s.Occupancy.Set(b, bd);
+                f.Sections++;
+                f.Raise++;
+                f.RaiseTimer = Math.Max(1, d.fort.raiseTicksPerSection);
+                if (f.Raise >= f.Ring.Count) Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level);
+                return;
+            }
+            f.RaiseTimer = 1;
+        }
+
+        // With a building on t, the builder's 4-connected walk over free tiles and gates reaches no tile far outside
+        // the town (see Walls.Far) or no tile beside the hall.
+        static bool ShutsIn(MatchState s, GameDefs d, int player, TilePos t)
+        {
+            var map = s.Map;
+            int w = map.Width;
+            var bp = s.Builders[player].Pos;
+            int bx = bp.X / Geo.Tile, by = bp.Y / Geo.Tile;
+            if (!map.InBounds(bx, by) || (bx == t.X && by == t.Y)) return false;
+            var hallDef = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            var h = map.TownHalls[player];
+            var reached = new bool[w * map.Height];
+            var queue = new int[reached.Length];
+            int head = 0, tail = 0;
+            reached[by * w + bx] = true; queue[tail++] = by * w + bx;
+            bool far = false, hall = false;
+            while (head < tail && !(far && hall))
+            {
+                int c = queue[head++];
+                int cx = c % w, cy = c / w;
+                if (!far && Walls.Far(s, d, player, cx, cy)) far = true;
+                if (!hall && cx >= h.X - 1 && cx <= h.X + hallDef.width && cy >= h.Y - 1 && cy <= h.Y + hallDef.height) hall = true;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = cx + Placement.Dx[k], ny = cy + Placement.Dy[k];
+                    if ((nx == t.X && ny == t.Y) || !Placement.Walkable(s, nx, ny)) continue;
+                    int n = ny * w + nx;
+                    if (reached[n]) continue;
+                    reached[n] = true;
+                    queue[tail++] = n;
+                }
+            }
+            return !(far && hall);
+        }
+
+        // Each complete Outpost raises RaidersNear when a living enemy (not a neutral monster) is within outpostAlertTiles,
+        // then waits outpostAlertCooldownTicks.
+        static void Alerts(MatchState s, GameDefs d)
+        {
+            int def = OutpostDef(d);
+            if (def < 0) return;
+            var r = d.fort;
+            long reach = (long)r.outpostAlertTiles * Geo.Tile, reachSq = reach * reach;
+            var st = s.Fort;
+            for (int i = st.AlertIds.Count - 1; i >= 0; i--)
+                if (Find(s, st.AlertIds[i]) == null) { st.AlertIds.RemoveAt(i); st.AlertNext.RemoveAt(i); }
+            foreach (var b in s.Buildings)
+            {
+                if (b.Def != def || !b.Complete || b.Hp <= 0) continue;
+                int k = st.AlertIds.IndexOf(b.Id);
+                if (k >= 0 && s.Tick < st.AlertNext[k]) continue;
+                var c = Gathering.Centre(d, b);
+                Unit near = null;
+                long best = 0;
+                foreach (var u in s.Units)
+                {
+                    if (u.Owner == b.Owner || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                    long dist = Geo.DistSq(u.Pos, c);
+                    if (dist > reachSq || (near != null && dist >= best)) continue;
+                    near = u; best = dist;
+                }
+                if (near == null) continue;
+                if (k < 0) { st.AlertIds.Add(b.Id); st.AlertNext.Add(0); k = st.AlertIds.Count - 1; }
+                st.AlertNext[k] = s.Tick + r.outpostAlertCooldownTicks;
+                Event(s, FortEventKind.RaidersNear, b.Owner, b.Id, new TilePos(near.Pos.X / Geo.Tile, near.Pos.Y / Geo.Tile), 0);
+            }
+        }
+
+        /// <summary>
+        /// GatherSystem: an escorted hauler was hit by this unit. The deputy shoots back for escortDamage (never below 1
+        /// health left) and the hauler is down for escortDownPercent of the usual time. Returns the down ticks.
+        /// </summary>
+        public static int EscortHit(MatchState s, GameDefs d, int owner, Unit raider, int downTicks)
+        {
+            var f = Side(s, owner);
+            if (f == null || !f.Escorts || !Active(s, d)) return downTicks;
+            int dmg = d.fort.escortDamage;
+            if (dmg > 0) raider.Hp = Math.Max(1, raider.Hp - dmg);
+            f.EscortHits++;
+            return downTicks * d.fort.escortDownPercent / 100;
+        }
+
+        /// <summary>
+        /// Balance3: the damage the owner's hall or inner lane tower takes when its Town Wall stands: wallShieldPercent of
+        /// it with every raised section up, rising back to the full damage as sections fall and as High noon goes on.
+        /// </summary>
+        public static int WallShield(MatchState s, GameDefs d, Building b, int damage)
+        {
+            if (damage <= 0 || !Active(s, d) || d.fort.wallShieldPercent <= 0 || d.fort.wallShieldPercent >= 100) return damage;
+            // From High noon the shield fades by lane.highNoonShieldStepPercent a step, so matches still end.
+            long fade = 100L - (long)LaneSystem.HighNoonSteps(s, d) * (d.lane == null ? 100 : d.lane.highNoonShieldStepPercent);
+            if (fade <= 0) return damage;
+            int tier = d.buildings[b.Def].laneTier;
+            if (tier < 2) return damage;
+            var f = Side(s, b.Owner);
+            if (f == null || f.Level <= 0 || f.Raise <= 0 || f.Sections <= 0) return damage;
+            long standing = Math.Min(f.Sections, f.Raise);
+            long cut = (100L - d.fort.wallShieldPercent) * standing * fade / (f.Raise * 100L);
+            int scaled = (int)((long)damage * (100 - cut) / 100);
+            return scaled < 1 ? 1 : scaled;
+        }
+
+        // ---------------- Helpers ----------------
+
+        static bool HasEscortBuilding(MatchState s, GameDefs d, int player)
+        {
+            int def = DefIndex.Building(d, d.fort.escortBuilding);
+            if (def < 0) return true;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def && b.Complete && b.Hp > 0) return true;
+            return false;
+        }
+
+        // A free tile beside the building's footprint (not forest, no unit), first in scan order, for its guard post.
+        static bool GuardSpot(MatchState s, GameDefs d, Building b, out TilePos at)
+        {
+            var def = d.buildings[b.Def];
+            for (int y = b.Origin.Y - 1; y <= b.Origin.Y + def.height; y++)
+                for (int x = b.Origin.X - 1; x <= b.Origin.X + def.width; x++)
+                {
+                    bool inside = x >= b.Origin.X && x < b.Origin.X + def.width && y >= b.Origin.Y && y < b.Origin.Y + def.height;
+                    var t = new TilePos(x, y);
+                    if (inside || !s.Map.InBounds(x, y) || s.Map.At(x, y) == Terrain.Forest) continue;
+                    if (s.Occupancy.BuildingAt(t) != 0 || Match.UnitOn(s, t) || BuilderOn(s, t)) continue;
+                    at = t;
+                    return true;
+                }
+            at = new TilePos(-1, -1);
+            return false;
+        }
+
+        static bool BuilderOn(MatchState s, TilePos t)
+        {
+            foreach (var b in s.Builders) if (b.Pos.X / Geo.Tile == t.X && b.Pos.Y / Geo.Tile == t.Y) return true;
+            return false;
+        }
+
+        static Building BuildingOn(MatchState s, TilePos t)
+        {
+            int id = s.Occupancy.BuildingAt(t);
+            return id == 0 ? null : Find(s, id);
+        }
+
+        static Building Find(MatchState s, int id)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) return s.Buildings[i];
+            return null;
+        }
+
+        static bool Affords(PlayerState p, TechPrice price) { return p.Wood >= price.Wood * 1000L && p.Gold >= price.Gold * 1000L; }
+
+        static void Pay(PlayerState p, TechPrice price) { p.Wood -= price.Wood * 1000; p.Gold -= price.Gold * 1000; }
+
+        static void Event(MatchState s, FortEventKind kind, int player, int building, TilePos at, int level)
+        {
+            s.Fort.Add(new FortEvent { Tick = s.Tick, Player = player, BuildingId = building, X = at.X, Y = at.Y, Level = level, Kind = kind });
+        }
+
+        internal static void Checksum(MatchState s, ref Match.Fnv h)
+        {
+            var st = s.Fort;
+            if (st == null) return;
+            foreach (var f in st.Sides)
+            {
+                h.Add(f.Level); h.Add(f.Pending); h.Add(f.JobTicks); h.Add(f.Raise); h.Add(f.RaiseTimer); h.Add(f.Sections); h.Add(f.Lost);
+                h.Add(f.Escorts); h.Add(f.EscortRemainder); h.Add(f.Fortifies); h.Add(f.EscortHits);
+                h.Add(f.Ring.Count);
+                for (int i = 0; i < f.Ring.Count; i++) { h.Add(f.Ring[i].X); h.Add(f.Ring[i].Y); h.Add(f.Gate[i]); }
+            }
+            h.Add(st.Fortified.Count); foreach (int id in st.Fortified) h.Add(id);
+            h.Add(st.AlertIds.Count); for (int i = 0; i < st.AlertIds.Count; i++) { h.Add(st.AlertIds[i]); h.Add(st.AlertNext[i]); }
+            h.Add(st.Dropped); h.Add(st.Events.Count);
+        }
+    }
+}

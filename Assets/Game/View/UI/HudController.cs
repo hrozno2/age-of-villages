@@ -151,6 +151,7 @@ namespace AgeOfVillages.View
             minimap = new Minimap(root.Q("minimap"), runner);
 
             state.Bind(root);
+            HoverCard.Bind(root); // hero-first round: the one hover card, before the parts attach theirs
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
 
@@ -189,6 +190,11 @@ namespace AgeOfVillages.View
                 // Morale
                 new ChatStrip(),
                 // end Morale
+                // Hero-first HUD: the market on the bar
+                new MarketBar(), new ResourceWarning(), new CompareStrip(),
+                // end hero-first HUD
+                new TownPlanPanel(), // loop-town: the Town plan checklist
+                new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
             };
         }
 
@@ -321,7 +327,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Trades";
-                infoOutput.text = "one every " + (d.rules.marketCooldownTicks / 10) + " s";
+                infoOutput.text = MarketSystem.Live(s, d) ? "on the resource bar, at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -373,6 +379,7 @@ namespace AgeOfVillages.View
             }
             minimap.Update(m, cam);
             for (int i = 0; i < parts.Length; i++) parts[i].Refresh();
+            HoverCard.Refresh();
         }
 
         void UpdatePlacementLabels(Match m)
@@ -384,14 +391,14 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
-            reasonLabel.EnableInClassList("hidden", !placing || Placement.Result == PlacementResult.Ok);
+            reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
             if (!placing)
             {
                 for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
                 return;
             }
 
-            if (Placement.Result != PlacementResult.Ok)
+            if (Placement.Result != PlacementResult.Ok || !string.IsNullOrEmpty(Placement.Note))
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
@@ -420,6 +427,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
             if (Placement == null || !Placement.Active) return;
             if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
+            else if (!string.IsNullOrEmpty(Placement.Note)) reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
 
             var preview = Placement.Preview;
             int used = 0;
@@ -524,6 +532,15 @@ namespace AgeOfVillages.View
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
                 case PlacementResult.UnitInTheWay: return "Someone is standing there";
+                // town-wall round
+                case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
+                case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";
+                case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
+                case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
+                case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
+                case PlacementResult.FieldHasMill: return "That field already has its Windmill";
+                case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
+                case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 default: return "Can't build that";
             }
         }

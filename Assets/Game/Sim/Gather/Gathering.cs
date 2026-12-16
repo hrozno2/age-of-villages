@@ -105,6 +105,62 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
+        /// <summary>Standing camps of the point's resource on its claim area, any owner.</summary>
+        public static int CampsOn(MatchState s, GameDefs d, int point)
+        {
+            var p = s.Map.ResourcePoints[point];
+            int n = 0;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Hp <= 0 || CampResource(d, b.Def) != p.Kind) continue;
+                var def = d.buildings[b.Def];
+                if (InClaim(d, p, b.Origin, def.width, def.height)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// How many camps the point takes for this player: gather.homeCampCap for a point inside the player's own build
+        /// zone (a home point), else one.
+        /// </summary>
+        public static int Capacity(MatchState s, GameDefs d, int player, int point)
+        {
+            if (player < 0 || player >= s.Players.Length || !Placement.InZone(s, d, player, s.Map.ResourcePoints[point].Pos)) return 1;
+            return System.Math.Max(1, d.gather.homeCampCap);
+        }
+
+        /// <summary>
+        /// The camp's yield in percent from sharing its point: on a home point the n-th standing camp there (oldest id
+        /// first) gets gather.homeYieldPercent[n]; any other camp 100.
+        /// </summary>
+        public static int ShareYieldPercent(MatchState s, GameDefs d, Building camp)
+        {
+            int point = PointOf(s, d, camp);
+            var list = d.gather.homeYieldPercent;
+            if (point < 0 || list == null || list.Count == 0 || Capacity(s, d, camp.Owner, point) <= 1) return 100;
+            var p = s.Map.ResourcePoints[point];
+            int rank = 0;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Hp <= 0 || b.Id >= camp.Id || CampResource(d, b.Def) != p.Kind) continue;
+                var def = d.buildings[b.Def];
+                if (InClaim(d, p, b.Origin, def.width, def.height)) rank++;
+            }
+            return list[System.Math.Min(rank, list.Count - 1)];
+        }
+
+        /// <summary>The point a camp of this def placed at origin would stand on, or -1.</summary>
+        public static int PointAt(MatchState s, GameDefs d, int def, TilePos origin)
+        {
+            var kind = CampResource(d, def);
+            if (kind == Resource.None || !Active(s, d)) return -1;
+            var b = d.buildings[def];
+            var points = s.Map.ResourcePoints;
+            for (int i = 0; i < points.Length; i++)
+                if (points[i].Kind == kind && InClaim(d, points[i], origin, b.width, b.height)) return i;
+            return -1;
+        }
+
         /// <summary>Whether the point lies in the enemy's build zone, where this player may not claim it.</summary>
         public static bool InEnemyBase(MatchState s, GameDefs d, int player, int point)
         {
@@ -135,7 +191,13 @@ namespace AgeOfVillages.Sim
             {
                 if ((camp && points[i].Kind != kind) || !InClaim(d, points[i], origin, b.width, b.height)) continue;
                 if (InEnemyBase(s, d, player, i)) { enemyOnly = true; continue; }
-                if (camp && ClaimedBy(s, d, i) != null) return PlacementResult.PointTaken;
+                if (camp && ClaimedBy(s, d, i) != null)
+                {
+                    // A home point takes up to gather.homeCampCap camps of its owner's; any other point one.
+                    int cap = Capacity(s, d, player, i);
+                    if (cap <= 1) return PlacementResult.PointTaken;
+                    if (CampsOn(s, d, i) >= cap) return PlacementResult.PointFull;
+                }
                 return PlacementResult.Ok;
             }
             return enemyOnly ? PlacementResult.EnemyBase : PlacementResult.NeedsPoint;
@@ -146,9 +208,10 @@ namespace AgeOfVillages.Sim
         {
             int point = PointOf(s, d, b);
             if (point < 0) return 0;
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b);
             if (percent < 0) percent = 0;
             long load = (long)d.gather.haulerLoad * 1000 * Richness(d, s.Map.ResourcePoints[point]) / 100 * percent / 100;
+            load = load * ShareYieldPercent(s, d, b) / 100;
             return (int)load;
         }
 

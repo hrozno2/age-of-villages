@@ -147,10 +147,14 @@ namespace AgeOfVillages.Sim.Tests
             TestWorld.Run(m, 1);
             Assert.AreEqual("siege", TeamComps.FocusOf(m.State, d, 0).id);
             int gunslinger = DefIndex.Unit(d, "gunslinger"), deputy = DefIndex.Unit(d, "deputy");
-            // 60% x the Powder Gang's siege fit, plus its 50% for Gunslingers.
-            int siege = 60 * TeamComps.Fit(d.comps.comps.Find(c => c.id == "powdergang"), "siege") / 100;
+            // The siege focus's CreepStructure x the Powder Gang's siege fit, plus its signature for Gunslingers.
+            var gang = d.comps.comps.Find(c => c.id == "powdergang");
+            int focusPercent = d.comps.focuses.Find(f => f.id == "siege").bonuses.Find(b => b.kind == "CreepStructure").percent;
+            int signature = gang.signature.Find(b => b.kind == "CreepStructure").percent;
+            int siege = focusPercent * TeamComps.Fit(gang, "siege") / 100;
+            Assert.Greater(siege, 0);
             Assert.AreEqual(siege, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, deputy));
-            Assert.AreEqual(siege + 50, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
+            Assert.AreEqual(siege + signature, TeamComps.Percent(m.State, 0, TeamComps.CreepStructure, gunslinger));
             var creep = new Unit { Owner = 0, Def = deputy };
             Assert.AreEqual(100 + siege, TeamComps.AttackDamage(m.State, creep, 100, true));
             Assert.AreEqual(100, TeamComps.AttackDamage(m.State, creep, 100, false), "only against structures");
@@ -306,21 +310,31 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheCompsItemsLeadEveryHerosWishList()
         {
+            // Loop-shop round: on Badlands the comp's items no longer lead the wish list; each hero starts on the build
+            // path that shares the most items with its comp, and wants that path's items in order.
             var m = Pinned("powdergang", TeamComps.Classic);
             var d = m.Defs;
-            int caps = ShopSystem.ItemIndex(d, "blastingcaps"), dynamite = ShopSystem.ItemIndex(d, "dynamite");
+            var comp = TeamComps.CompOf(m.State, d, 0);
             for (int slot = 0; slot < 5; slot++)
-                Assert.AreEqual(caps, ShopSystem.NextWanted(m.State, d, Teams.At(m.State, 0, slot), false), HeroId(m, 0, slot) + " wants caps first");
-            var h = Teams.At(m.State, 0, 0);
-            h.Items.Add(caps);
-            Assert.AreEqual(dynamite, ShopSystem.NextWanted(m.State, d, h, false), "then dynamite");
-            h.Items.Add(dynamite);
-            var role = d.shop.wishLists.Find(w => w.role == d.heroes[h.Def].role);
-            int expect = role.items.ConvertAll(x => ShopSystem.ItemIndex(d, x)).Find(x => !h.Items.Contains(x));
-            Assert.AreEqual(expect, ShopSystem.NextWanted(m.State, d, h, false), "then its role's list");
-
-            var classic = Teams.At(m.State, 1, 0);
-            Assert.AreEqual(ShopSystem.ItemIndex(d, "trailknife"), ShopSystem.NextWanted(m.State, d, classic, false), "no comp: the role's list");
+            {
+                var h = Teams.At(m.State, 0, slot);
+                int chosen = BuildPaths.ChosenIndex(m.State, d, h);
+                Assert.AreEqual(BuildPaths.DefaultFor(m.State, d, h), chosen, HeroId(m, 0, slot) + " starts on its comp's path");
+                int best = -1;
+                for (int k = 0; k < BuildPaths.Count(d, h.Def); k++)
+                {
+                    int shared = 0;
+                    foreach (int it in BuildPaths.Items(m.State, d, h.Def, k)) if (comp.items.Contains(d.shop.items[it].id)) shared++;
+                    best = System.Math.Max(best, shared);
+                }
+                int mine = 0;
+                foreach (int it in BuildPaths.Items(m.State, d, h.Def, chosen)) if (comp.items.Contains(d.shop.items[it].id)) mine++;
+                Assert.AreEqual(best, mine, HeroId(m, 0, slot) + ": no other path fits the comp better");
+                var path = BuildPaths.Items(m.State, d, h.Def, chosen);
+                Assert.AreEqual(path[0], ShopSystem.NextWanted(m.State, d, h, false), "it wants its path's first item");
+                h.Items.Add(path[0]);
+                Assert.AreEqual(path[1], ShopSystem.NextWanted(m.State, d, h, false), "then the next");
+            }
         }
 
         [Test]

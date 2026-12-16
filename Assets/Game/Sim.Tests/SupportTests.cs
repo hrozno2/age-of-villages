@@ -262,7 +262,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
-            while (session.Match.State.Tick < 9000) // long enough for the bots' tier II buildings
+            // long enough for the bots' tier II buildings (loop-town: or until a hall falls, so it cannot spin)
+            while (session.Match.State.Tick < 9000 && session.Match.State.Winner == Winner.None)
             {
                 if (session.Match.State.Tick % 1500 == 0)
                     session.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 1 });
@@ -272,9 +273,11 @@ namespace AgeOfVillages.Sim.Tests
             var replayed = Replay.Run(save, defs, out var error);
             Assert.IsNotNull(replayed, error);
             Assert.AreEqual(session.Match.Checksum(), replayed.Match.Checksum());
+            // Meeting House round: on Badlands the support buildings are one Meeting House with boons.
             int built = 0;
-            foreach (var b in session.Match.State.Buildings) if (SupportSystem.IsSupport(defs, b.Def)) built++;
-            Assert.Greater(built, 0, "the bots built support buildings");
+            foreach (var b in session.Match.State.Buildings) if (b.Def == SupportSystem.HouseDef(defs)) built++;
+            Assert.Greater(built, 0, "the bots built a Meeting House");
+            Assert.Greater(SupportSystem.Picks(session.Match.State, 0).Count + SupportSystem.Picks(session.Match.State, 1).Count, 0, "and picked boons");
         }
 
         // The point of the building's footprint nearest p.

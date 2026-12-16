@@ -54,6 +54,8 @@ namespace AgeOfVillages.View
             {
                 case MatchEventKind.TowerFell: case MatchEventKind.BossRisen: case MatchEventKind.BossTaken:
                 case MatchEventKind.HighNoon: case MatchEventKind.Sundown: case MatchEventKind.TownAttack:
+                case TownPlanLines.QuestEvent: // loop-town: a sidequest done
+                case MatchEventKind.Supplies: // loop-shop round
                     if (queue.Count < MaxQueue) queue.Enqueue(e);
                     break;
             }
@@ -92,6 +94,8 @@ namespace AgeOfVillages.View
                     ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-boss"; break;
                 case MatchEventKind.BossRisen: ink = "poster--neutral"; glyph = "icon-i-boss"; break;
                 case MatchEventKind.HighNoon: case MatchEventKind.Sundown: ink = "poster--noon"; glyph = "icon-i-sun"; break;
+                case TownPlanLines.QuestEvent: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-town
+                case MatchEventKind.Supplies: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-shop round
                 default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
             }
             poster.RemoveFromClassList("poster--ally"); poster.RemoveFromClassList("poster--enemy");

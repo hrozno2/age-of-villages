@@ -21,13 +21,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++) UnitTurn(s, d, i, hallDef, scratch);
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
+            TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= LaneSystem.StructureDamage(s, d, s.Buildings[i],
-                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]);
+                s.Buildings[i].Hp -= FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
+                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i])); // balance3: the Town Wall shields the hall and inner towers
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
@@ -141,6 +142,7 @@ namespace AgeOfVillages.Sim
             if (h.Stance != HeroStance.Bold) avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
+            else targetUnit = HeroAi.SiegeTarget(s, d, u, System.Math.Max(reach, def.range)); // hero-first: town under attack
             return true;
         }
 

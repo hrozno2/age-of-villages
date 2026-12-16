@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Walls round on screen: on Badlands the Defence tab offers a wall and a gate, and a placed wall line and gate get views.
+    // Walls round on screen: a placed wall line and gate get views. Town-wall round: on Badlands the Defence tab offers the
+    // Town Wall instead of loose pieces, and buying it raises a ring of section models.
     public class WallViewTest
     {
         [UnitySetUp]
@@ -27,8 +28,8 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner);
             var m = runner.Match;
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            Assert.IsNotNull(root.Q<Button>("build-wall"), "the build bar offers a wall on Badlands");
-            Assert.IsNotNull(root.Q<Button>("build-gate"), "and a gate");
+            Assert.IsNull(root.Q<Button>("build-wall"), "loose wall pieces are off the Badlands build bar");
+            Assert.IsNull(root.Q<Button>("build-gate"), "and so are gates");
 
             int wall = Walls.WallDef(m.State), gate = Walls.GateDef(m.State);
             var p = m.State.Players[runner.HumanPlayer];
@@ -52,6 +53,42 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.AreEqual(4, walls);
             Assert.AreEqual(1, gates);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator BuyingTheTownWallRaisesARingOfModels()
+        {
+            yield return MatchScene.Load(); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.Layout = MapLayout.Badlands;
+            runner.Restart();
+            yield return SimWait.Ticks(runner);
+            var m = runner.Match;
+            int me = runner.HumanPlayer;
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.IsNotNull(root.Q<Button>("build-townwall"), "the build bar offers the Town Wall");
+            var p = m.State.Players[me];
+            p.Wood += 1000; p.Gold += 1000;
+            Assert.AreEqual(FortResult.Ok, FortSystem.CheckBuy(m.State, m.Defs, me));
+            runner.Enqueue(new BuyTownWall { Player = me });
+            var f = FortSystem.Side(m.State, me);
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while ((f.Ring.Count == 0 || f.Raise < f.Ring.Count) && Time.realtimeSinceStartup < giveUp) yield return SimWait.Ticks(runner, 10);
+            Assert.AreEqual(1, f.Level, "the wall is bought");
+            Assert.Greater(f.Sections, 10, "and its ring stands");
+            yield return SimWait.Ticks(runner, 2);
+
+            int seen = 0;
+            foreach (var b in m.State.Buildings)
+            {
+                if (b.Owner != me || !Walls.IsPieceDef(m.State, b.Def)) continue;
+                var go = GameObject.Find(m.Defs.buildings[b.Def].id + " #" + b.Id);
+                Assert.IsNotNull(go, "section #" + b.Id + " has a view");
+                Assert.IsNotEmpty(go.GetComponentsInChildren<Renderer>(), "and it draws something");
+                seen++;
+            }
+            Assert.AreEqual(f.Sections, seen, "every raised section is on screen");
             LogAssert.NoUnexpectedReceived();
         }
 

@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
             strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
             // A new match (or a rebuilt HUD) starts from the lines said so far: only new lines go to the feed.
-            if (boundTo != m) { boundTo = m; shownCount = s.Morale.Chat.Count; shownMorale = int.MinValue; }
+            if (boundTo != m) { boundTo = m; shownCount = s.Morale.Chat.Count; shownMorale = int.MinValue; lastChat[0] = lastChat[1] = int.MinValue / 2; }
 
             int team = MoraleSystem.TeamMorale(s, runner.HumanPlayer);
             if (team != shownMorale)
@@ -81,6 +81,15 @@ namespace AgeOfVillages.View
                 var e = chat[shownCount];
                 if (e.Player != runner.HumanPlayer && TownBusiness(e.Event)) continue;
                 if (ev == null) continue;
+                // Hero-first round: the hero cards carry the needs now, so chatter is cut to one line per side every
+                // hud.chatGapSeconds; deaths, kills, towers, the boss and the player's own praise or flame always show.
+                if (!Urgent(e.Event))
+                {
+                    int side = e.Player == runner.HumanPlayer ? 0 : 1;
+                    int gap = (m.Defs.hud != null && m.Defs.hud.chatGapSeconds > 0 ? m.Defs.hud.chatGapSeconds : 40) * 10;
+                    if (s.Tick < lastChat[side] + gap && s.Tick >= lastChat[side]) continue;
+                    lastChat[side] = s.Tick;
+                }
                 var h = Teams.At(s, e.Player, e.Hero);
                 ev.Post(new MatchEvent
                 {
@@ -92,6 +101,15 @@ namespace AgeOfVillages.View
                     AskItem = e.Item, AskBuilding = e.Building, AskUnit = e.Unit,
                 });
             }
+        }
+
+        readonly int[] lastChat = { int.MinValue / 2, int.MinValue / 2 };
+
+        static bool Urgent(ChatEvent e)
+        {
+            return e == ChatEvent.Died || e == ChatEvent.MateDied || e == ChatEvent.Kill || e == ChatEvent.TowerTaken
+                || e == ChatEvent.TowerLost || e == ChatEvent.BossTaken || e == ChatEvent.BossLost || e == ChatEvent.Praised
+                || e == ChatEvent.Flamed;
         }
 
         static bool Request(ChatEvent e)

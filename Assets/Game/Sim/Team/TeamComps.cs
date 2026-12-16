@@ -113,7 +113,7 @@ namespace AgeOfVillages.Sim
             AbilityPower = 6, AbilityHaste = 7, CampReward = 8, TowerSoak = 9, Pin = 10;
         static readonly string[] Kinds = { "TowerDamage", "HeroHp", "HeroDamage", "HeroStructure", "CreepDamage", "CreepStructure",
             "AbilityPower", "AbilityHaste", "CampReward", "TowerSoak", "Pin" };
-        static readonly string[] PartKinds = { "Building", "Research", "Tokens" };
+        static readonly string[] PartKinds = { "Building", "Research", "Tokens", "TownWall" };
 
         static CompState State(MatchState s) { return s.Team == null ? null : s.Team.Comp; }
 
@@ -277,6 +277,8 @@ namespace AgeOfVillages.Sim
                 }
                 case "Research":
                     return TownTech.Done(s, p, TownTech.ResearchIndex(d, part.id));
+                case "TownWall": // town-wall round: the bought ring at this level or higher
+                    return FortSystem.WallLevel(s, p) >= Math.Max(1, part.level);
                 case "Tokens":
                 {
                     int unit = DefIndex.Unit(d, part.id), n = 0;
@@ -373,7 +375,8 @@ namespace AgeOfVillages.Sim
         public static int Percent(MatchState s, int owner, int kind, int unit = -1)
         {
             var side = Side(s, owner);
-            return side == null || side.Comp < 0 ? 0 : Sum(side, kind, unit);
+            return (side == null || side.Comp < 0 ? 0 : Sum(side, kind, unit))
+                + TownPlan.TeamPercent(s, owner, kind, unit); // loop-town: the town plan's sets and pairs
         }
 
         static int Scale(int value, int percent) { return percent == 0 ? value : (int)Math.Max(0, (long)value * (100 + percent) / 100); }
@@ -385,6 +388,7 @@ namespace AgeOfVillages.Sim
             int percent = u.IsHero
                 ? Percent(s, u.Owner, HeroDamage) + (building ? Percent(s, u.Owner, HeroStructure) : 0)
                 : building ? Percent(s, u.Owner, CreepStructure, u.Def) : Percent(s, u.Owner, CreepDamage, u.Def);
+            percent += TownPlan.AttackPercent(s, u, building); // loop-town: a hero's likes, sidequest and sets
             return Scale(damage, percent);
         }
 

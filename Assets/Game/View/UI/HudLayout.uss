@@ -85,11 +85,20 @@
     height: 68px;
 }
 
+/* Hero-first round: under the score header, the you-versus-them strip and its hint line. */
+.region.compare-strip {
+    left: 50%;
+    margin-left: -320px;
+    top: 80px;
+    width: 640px;
+    height: 44px;
+}
+
 /* Under it, between the side columns. */
 .region.announce {
     left: 264px;
     right: 400px;
-    top: 84px;
+    top: 128px;
     height: 64px;
     align-items: center;
     justify-content: center;
@@ -153,10 +162,20 @@
 .region.scoreboard {
     left: 264px;
     right: 400px;
-    top: 88px;
-    max-height: 624px;
+    top: 132px;
+    max-height: 580px;
     display: none;
 }
+
+/* Hero-first round: the one warning line, just over the resource strip. */
+.region.resource-warning {
+    left: 264px;
+    right: 400px;
+    bottom: 180px;
+    height: 26px;
+}
+.hud--collapsed #resource-warning { display: none; }
+.hud--scoreboard #resource-warning { display: none; }
 
 /* ---------- Moved v1 elements: drop their old absolute positions ---------- */
 

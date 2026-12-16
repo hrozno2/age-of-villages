@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     // Chat: a hero's chat line (morale round; posted by ChatStrip; Sub "ask" for a request).
-    public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat }
+    // Supplies: loop-shop round, items handed out in one batch (posted by SupplyMoment).
+    public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat, Supplies }
 
     /// <summary>One thing worth telling the player: who it is about (Side: a player, or -1 for neutral) and the words.</summary>
     public struct MatchEvent

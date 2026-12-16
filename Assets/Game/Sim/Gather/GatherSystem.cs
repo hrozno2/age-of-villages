@@ -70,7 +70,7 @@ namespace AgeOfVillages.Sim
                     h.Carry = 0;
                     h.DropId = 0;
                     h.State = HaulerState.Down;
-                    h.Timer = d.gather.downTicks;
+                    h.Timer = FortSystem.EscortHit(s, d, h.Owner, u, d.gather.downTicks); // town-wall round: the deputy shoots back
                     if (h.Owner >= 0 && h.Owner < g.Drops.Length) g.Drops[h.Owner]++;
                     break;
                 }

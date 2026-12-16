@@ -49,6 +49,9 @@ namespace AgeOfVillages.Sim
         /// since it was last met; a ring, the next entry to replace at AskNext.</summary>
         public int[] AskKeys = { -1, -1, -1, -1 }, AskCounts = new int[4];
         public int AskNext;
+        /// <summary>Balance3: the hero has said its one creep-type ask of the match (the creep board and its Town plan
+        /// lines carry the wish from then on; a Bond ask is otherwise silent, its thanks and complaint too).</summary>
+        public bool BondSaid;
     }
 
     /// <summary>
@@ -404,6 +407,20 @@ namespace AgeOfVillages.Sim
 
         static void SayAsk(MatchState s, GameDefs d, HeroState h, MoraleHero m, ChatEvent e)
         {
+            // Balance3: a creep-type ask is spoken once per match per hero, never complained about.
+            if (m.Ask == AskKind.Bond)
+            {
+                if (m.BondSaid || e != ChatEvent.AskBond) return;
+                int before = s.Morale.Chat.Count;
+                SayAskLine(s, d, h, m, e);
+                if (s.Morale.Chat.Count > before) m.BondSaid = true;
+                return;
+            }
+            SayAskLine(s, d, h, m, e);
+        }
+
+        static void SayAskLine(MatchState s, GameDefs d, HeroState h, MoraleHero m, ChatEvent e)
+        {
             int item = m.Ask == AskKind.Item ? m.AskSubject : m.AskItem;
             int building = m.Ask == AskKind.Building ? m.AskSubject : -1;
             int unit = m.Ask == AskKind.Bond ? m.AskSubject : -1;
@@ -419,7 +436,8 @@ namespace AgeOfVillages.Sim
             int item = m.Ask == AskKind.Item ? m.AskSubject : m.AskItem;
             int building = m.Ask == AskKind.Building ? m.AskSubject : -1;
             int unit = m.Ask == AskKind.Bond ? m.AskSubject : -1;
-            Say(s, d, h, ChatEvent.Thanks, true, m.Ask == AskKind.Building ? -1 : item, building, unit, m.Ask == AskKind.Bond ? m.AskLane : -1, -1, 0);
+            if (m.Ask != AskKind.Bond) // Balance3: no thanks line for creeps put on the board
+                Say(s, d, h, ChatEvent.Thanks, true, m.Ask == AskKind.Building ? -1 : item, building, unit, m.Ask == AskKind.Bond ? m.AskLane : -1, -1, 0);
             ClearAsk(d.morale, m);
         }
 
@@ -746,7 +764,7 @@ namespace AgeOfVillages.Sim
                 h.Add((int)m.Ask); h.Add(m.AskSubject); h.Add(m.AskItem); h.Add(m.AskLane); h.Add(m.AskAge); h.Add(m.AskCooldown);
                 h.Add(m.ChatCooldown); h.Add(m.LastLine); h.Add(m.Asked); h.Add(m.Met); h.Add(m.Ignored);
                 for (int k = 0; k < m.AskKeys.Length; k++) { h.Add(m.AskKeys[k]); h.Add(m.AskCounts[k]); }
-                h.Add(m.AskNext);
+                h.Add(m.AskNext); h.Add(m.BondSaid);
             }
             foreach (var v in st.Towers) h.Add(v);
             foreach (var v in st.Bosses) h.Add(v);
