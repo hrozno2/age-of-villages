@@ -237,6 +237,10 @@ namespace AgeOfVillages.View
             if (cd > lastCountdown || tick - lastTick >= lastCountdown) waveSent = true;
             lastCountdown = cd;
             lastTick = tick;
+            // The pause menu, the end screen and the load card own the screen: the card waits under them.
+            bool covered = Covered();
+            layer.style.display = covered ? DisplayStyle.None : DisplayStyle.Flex;
+            if (covered) return;
             layer.BringToFront();
             var st = steps[index];
             if (Met(st)) { Advance(); return; }
@@ -247,6 +251,18 @@ namespace AgeOfVillages.View
                 if (better != null && OnScreen(better)) target = better;
             }
             Place();
+        }
+
+        EndScreen endScreen;
+        LoadingCard loadingCard;
+
+        bool Covered()
+        {
+            if (endScreen == null) endScreen = GetComponent<EndScreen>() ?? FindAnyObjectByType<EndScreen>();
+            if (loadingCard == null) loadingCard = GetComponent<LoadingCard>();
+            var m = runner != null ? runner.Match : null;
+            return (endScreen != null && endScreen.MenuOpen) || (loadingCard != null && loadingCard.Shown)
+                || (m != null && m.State.Winner != Winner.None);
         }
 
         void Place()
