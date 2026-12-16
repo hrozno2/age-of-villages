@@ -97,7 +97,32 @@ namespace AgeOfVillages.View.Tests
             if (doc == null) { var menu = Object.FindAnyObjectByType<View.MainMenu>(); if (menu != null) doc = menu.GetComponent<UIDocument>(); }
             if (doc == null) doc = Object.FindAnyObjectByType<UIDocument>();
             if (doc == null || doc.rootVisualElement == null || doc.rootVisualElement.panel == null) yield break;
+            var shots = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
+            if (!string.IsNullOrEmpty(shots)) yield return Capture(doc, System.IO.Path.Combine(shots, "screen-" + System.DateTime.Now.ToString("HHmmss-fff") + ".png"));
             yield return AssertDraws(doc, where);
+        }
+
+        /// <summary>The panel of <paramref name="doc"/> drawn at 1920 x 1080 into a PNG (diagnostics).</summary>
+        public static IEnumerator Capture(UIDocument doc, string path)
+        {
+            var settings = doc.panelSettings;
+            var before = settings.targetTexture;
+            bool clearBefore = settings.clearColor;
+            var beforeColor = settings.colorClearValue;
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = Color.black;
+            for (int i = 0; i < 4; i++) yield return null;
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            System.IO.File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.Destroy(t);
+            settings.targetTexture = before; settings.clearColor = clearBefore; settings.colorClearValue = beforeColor;
+            rt.Release(); Object.Destroy(rt);
         }
 
         /// <summary>Characters whose drawn size <see cref="Shapes"/> checks: tall, short, wide, narrow and descending ones.</summary>
@@ -155,6 +180,13 @@ namespace AgeOfVillages.View.Tests
             t.Apply();
             RenderTexture.active = prev;
             var px = t.GetPixels32();
+            // AOV_TEXT_SHOTS=<folder>: each shape probe is written there as a PNG, to look at a failing one.
+            var shots = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
+            if (!string.IsNullOrEmpty(shots))
+            {
+                System.IO.Directory.CreateDirectory(shots);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(shots, "shapes-" + System.DateTime.Now.ToString("HHmmss-fff") + ".png"), t.EncodeToPNG());
+            }
             Object.Destroy(t);
             settings.targetTexture = before;
             settings.clearColor = clearBefore;

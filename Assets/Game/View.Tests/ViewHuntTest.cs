@@ -716,6 +716,36 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator F5AndF9DoNothingUnderTheSaveNoLongerLoadsCard()
+        {
+            ClearSaves();
+            // A good quick save, and an autosave that no longer loads.
+            yield return MatchScene.Load();
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.DebugFastForward(300);
+            runner.Paused = true;
+            Assert.IsTrue(runner.Save(SaveSlots.Quick));
+            string quick = File.ReadAllText(SaveSlots.PathOf(SaveSlots.Quick));
+            File.WriteAllText(SaveSlots.PathOf(SaveSlots.Auto), "version=" + SaveFile.CurrentVersion + "\nlayout=OneLane\nseed=5\nteamSize=1\nhuman=0\ntick=50\nsnapshot\n{");
+            yield return OpenMenu();
+            MatchLaunch.StartLoad(SaveSlots.Auto);
+            yield return WaitForMatch();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return WaitLoaded(runner);
+            for (int i = 0; i < 3; i++) yield return null;
+            var card = Object.FindAnyObjectByType<LoadingCard>();
+            Assert.IsTrue(card.Shown && card.Failed);
+            yield return Press(Key.F5);
+            Assert.AreEqual(quick, File.ReadAllText(SaveSlots.PathOf(SaveSlots.Quick)), "F5 under the card does not overwrite the quick save with the empty match behind it");
+            yield return Press(Key.F9);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(card.Shown && card.Failed, "F9 under the card does not load behind it; the card's buttons decide");
+            ClearSaves();
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
