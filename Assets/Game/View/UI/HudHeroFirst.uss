@@ -522,3 +522,17 @@
 }
 
 #stats-board .chat-strip { margin: 3px 0 0 0; }
+
+/* Glue round: the storage limit on the resource bar, the helps' chips among the strip's notices, the catch-up discount's mark
+   in the posse header, and the call buttons the hint line is about. */
+#resource-bar .stat__value.stat__value--full { color: #E8A33A; }
+.stat__max { font-size: 11px; -unity-font-style: bold; color: #E8A33A; padding: 0 0 3px 2px; margin: 0; }
+#resource-strip .help-chips { flex-direction: row; flex-shrink: 0; align-items: center; }
+#resource-strip .help-chip { flex-shrink: 0; color: var(--text); background-color: rgba(201, 160, 67, 0.28); border-color: var(--brass-dark); }
+#resource-strip .help-chip.help-chip--cooling { color: var(--text-dim); background-color: rgba(0, 0, 0, 0.25); }
+.roster-header__discount {
+    font-size: 12px; -unity-font-style: bold; color: var(--good); padding: 0 4px; margin: 0;
+    border-width: 1px; border-color: var(--good); border-radius: 3px;
+}
+.call-button.call-button--nudge { border-width: 2px; border-color: var(--brass-light); background-color: rgba(120, 78, 30, 0.98); }
+.call-button.call-button--nudge:disabled { opacity: 0.85; }

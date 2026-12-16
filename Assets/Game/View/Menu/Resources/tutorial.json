@@ -24,7 +24,7 @@
     {
       "id": "market",
       "title": "Short of wood or food?",
-      "body": "Build a Marketplace and Buy appears next to wood and food on the resource bar: one click buys 100 at the going price, shift-click or hold buys 5. Each buy raises the price a little; it drifts back. A warning over the bar says when something is blocked.",
+      "body": "Build a Marketplace and Buy appears next to wood and food on the resource bar: one click buys 100 at the going price, shift-click or hold buys 5. Each buy raises the price a little; it drifts back. A warning over the bar says when something is blocked. Your town keeps only so much of each: a stock that turns amber with \"max\" is full and its haulers wait, so spend it, raise the hall tier or build Depots.",
       "target": "resource-bar|build-dock",
       "done": "ack"
     },
@@ -45,7 +45,7 @@
     {
       "id": "shop",
       "title": "Craft for the posse",
-      "body": "Press G to open the Hero Shop and queue an item a hero wishes for. Heroes ride home and buy what is on the shelf.",
+      "body": "Press G to open the Hero Shop and queue an item a hero wishes for. Heroes ride home and buy what is on the shelf. When your heroes fall behind, the shop offers a catch-up discount: turn it on there and they pay less.",
       "target": "shop-slot|build-dock",
       "done": "command:QueueCraft"
     },
@@ -55,6 +55,13 @@
       "body": "The Support tab has one building, the Meeting House. Build it and pick a boon for the posse: faster respawns, more grit, extra xp, quick rides to the lanes, team calls or growing purses. Each level you buy for it (they need a Town, then a Boomtown) gives one more pick, and every boon gets stronger with the house. Picks are for good, so choose the ones your comp's town focus names.",
       "target": "build-dock",
       "done": "command:PickBoon|ack"
+    },
+    {
+      "id": "calls",
+      "title": "Call the posse together",
+      "body": "Your heroes only fight as one when you call it. The buttons beside the minimap are Push here, Fall back, Take the boss and Guard here; they need the Telegraph Desk boon at the Meeting House. The Thunderbird, the big bird over the arroyo, gives every hero of the side that kills it gold and xp: when it is up and your heroes are fit, call Take the boss. The line under the score tells you when it matters.",
+      "target": "team-calls",
+      "done": "command:TeamCall|ack"
     },
     {
       "id": "keys",

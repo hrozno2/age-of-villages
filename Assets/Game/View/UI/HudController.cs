@@ -193,6 +193,7 @@ namespace AgeOfVillages.View
                 // Hero-first HUD: the market on the bar
                 new MarketBar(), new ResourceWarning(), new CompareStrip(),
                 // end hero-first HUD
+                new StorageMarks(), new HelpChips(), // glue round: the storage limit on the bar, the helps' timers
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
@@ -566,6 +567,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.FieldHasMill: return "That field already has its Windmill";
                 case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
                 case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
+                case PlacementResult.OnWallLine: return "On the Town Wall's line: build inside or outside it";
                 default: return "Can't build that";
             }
         }

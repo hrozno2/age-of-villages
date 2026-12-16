@@ -54,6 +54,9 @@ namespace AgeOfVillages.View
         // Town and Defence
         VisualElement compMount;
         Label hall, plan, wall, sections, escorts, fortified;
+        // Glue round: the storage limit and the town's helps.
+        Label storage;
+        readonly Label[] helps = new Label[3];
 
         /// <summary>Whether the board is open.</summary>
         public bool Open { get { return open; } }
@@ -137,6 +140,11 @@ namespace AgeOfVillages.View
             if (enlistedStat != null)
                 foreach (var stat in enlistedStat.Query(className: "stat").ToList())
                     if (stat.Q(className: "icon-enlisted") != null) stat.AddToClassList("stats-moved");
+
+            storage = Row(e, "Storage limit", "stats-storage");
+            helps[0] = Row(e, "Bounty posters", "stats-help-bounty");
+            helps[1] = Row(e, "Hired hands", "stats-help-hire");
+            helps[2] = Row(e, "Provisions", "stats-help-provisions");
 
             var tw = Section(town, "TOWN", "stats-town");
             compMount = HudArt.Box("stats-comp", tw, "stats-comp");
@@ -344,6 +352,18 @@ namespace AgeOfVillages.View
                 Set(heroOrders[i], HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + "  ·  " + h.Stance + ", " + FocusWord(s, h.Focus) + "  ·  " + Doing(h, u));
             }
 
+            // Economy: the storage limit and the helps (Badlands)
+            bool econ = EconSystem.Active(s, d);
+            storage.parent.EnableInClassList("hidden", !econ);
+            for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ);
+            if (econ)
+            {
+                int cap = EconSystem.StorageCap(s, d, me);
+                string full = EconSystem.AnyFull(s, d, me) ? ", full: " + FullList(s, d, me) : "";
+                Set(storage, cap + " of each" + full);
+                for (int i = 0; i < helps.Length; i++) Set(helps[i], HelpChips.StatsLine(s, d, me, i));
+            }
+
             // Town and Defence
             Set(hall, BuyPanel.TierName(d, TownTech.HallTier(s, me)));
             Set(plan, TownPlan.Active(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
@@ -362,6 +382,15 @@ namespace AgeOfVillages.View
                 Set(escorts, (f.Escorts ? "on" : "off") + "  ·  " + f.EscortHits + " hits taken");
                 Set(fortified, f.Fortifies.ToString());
             }
+        }
+
+        static string FullList(MatchState s, GameDefs d, int me)
+        {
+            var list = new List<string>();
+            if (EconSystem.Full(s, d, me, Resource.Food)) list.Add("food");
+            if (EconSystem.Full(s, d, me, Resource.Wood)) list.Add("wood");
+            if (EconSystem.Full(s, d, me, Resource.Gold)) list.Add("gold");
+            return string.Join(", ", list);
         }
 
         static string Name(GameDefs d, HeroState h)
