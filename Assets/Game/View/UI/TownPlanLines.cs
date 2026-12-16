@@ -181,6 +181,11 @@ namespace AgeOfVillages.View
             var c = new CardInfo { Title = d.heroes[h.Def].name + " likes", Icon = "like" };
             for (int k = 0; k < e.likes.Count && k < ph.Likes.Length; k++)
                 c.Effects.Add((ph.Likes[k] ? "[x] " : "[ ] ") + TownPlan.LikeName(d, e.likes[k].id) + ": " + TownPlan.Text(e.likes[k].kind, e.likes[k].percent));
+            // Balance3: the hero's creep wish lives here and on the creep board (its chat says it once a match).
+            var units = TownPlan.LikedUnits(d, h.Def);
+            var names = new List<string>();
+            foreach (int u in units) names.Add(d.units[u].name + "s");
+            if (names.Count > 0) c.WantedBy.Add("Fights best with " + string.Join(" and ", names) + " in its lane (its face is on their creep board stack)");
             c.Hint = "Each gives its bonus while the town has it; boons are picked at the Meeting House.";
             return c;
         }

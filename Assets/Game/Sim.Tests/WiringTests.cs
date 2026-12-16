@@ -60,6 +60,21 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AHeroAsksForItsCreepTypeInChatAtMostOncePerMatch()
+        {
+            // Balance3: the creep wish lives on the creep board and the Town plan; the chat says it once, no complaint.
+            var m = BotMatch(4, 15000, true, out _);
+            var said = new Dictionary<int, int>();
+            foreach (var e in m.State.Morale.Chat)
+            {
+                int key = e.Player * 16 + e.Hero;
+                if (e.Event == ChatEvent.AskBond) { said.TryGetValue(key, out int n); said[key] = n + 1; }
+                Assert.IsFalse(e.Event == ChatEvent.Complain && e.Unit >= 0, "no complaint about creeps");
+            }
+            foreach (var kv in said) Assert.LessOrEqual(kv.Value, 1, "hero " + kv.Key + " asked for its creeps more than once");
+        }
+
+        [Test]
         public void HeroKillsAndAssistsAreCreditedNoMoreThanTheDeaths()
         {
             var m = BotMatch(1, 12000, true, out var deaths);
