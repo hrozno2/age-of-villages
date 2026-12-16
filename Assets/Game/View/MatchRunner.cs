@@ -120,6 +120,9 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The notice when an order is given while a load is in progress (the order is dropped).</summary>
+        /// <summary>The notice when a save was made by a newer version of the game.</summary>
+        public const string NewerSaveMessage = "This save was made by a newer version of the game and can't be loaded here.";
+
         public const string DroppedWhileLoading = "Still loading: that order was not given.";
 
         public void Enqueue(Command c)
@@ -256,6 +259,8 @@ namespace AgeOfVillages.View
             if (IsLoading || defs == null) return;
             var save = SaveSlots.Read(slot, out var error);
             if (error != null) { Notice?.Invoke(error); return; }
+            // As the menu's load list: a save from a newer game, or with no version, is not tried.
+            if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
             if (save.HasSnapshot)
             {
                 restoring = save;
@@ -311,6 +316,13 @@ namespace AgeOfVillages.View
             string error;
             try { session = SaveFile.Load(save, defs, null, out error, notes); }
             catch (Exception e) { session = null; error = SaveFile.UnreadableMessage; Debug.LogWarning("Loading " + replaySlot + " failed: " + e); }
+            // A snapshot cut short (a file that was not written out whole) reads as a fresh match with only its first
+            // fields restored: the tick is the plainest sign. Such a save no longer loads.
+            if (session != null && session.Match.State.Tick != save.Tick)
+            {
+                if (log != null) log.Note("load_failed", "slot", replaySlot + ": the snapshot came back at tick " + session.Match.State.Tick + ", saved at " + save.Tick);
+                session = null; error = SaveFile.UnreadableMessage;
+            }
             if (session == null) { Notice?.Invoke(error ?? SaveFile.UnreadableMessage); return; }
 
             var file = new MatchLogFile();
