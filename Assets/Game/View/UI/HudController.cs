@@ -193,6 +193,7 @@ namespace AgeOfVillages.View
                 // Hero-first HUD: the market on the bar
                 new MarketBar(), new ResourceWarning(), new CompareStrip(),
                 // end hero-first HUD
+                new TownPlanPanel(), // loop-town: the Town plan checklist
             };
         }
 

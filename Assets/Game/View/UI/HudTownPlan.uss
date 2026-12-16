@@ -1,0 +1,138 @@
+/* Loop-town round: the Town plan button on the build bar's tab row and its checklist above the build dock. */
+
+.town-plan-toggle {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 24px;
+    margin: 0 0 0 auto;
+    padding: 0 6px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass);
+    border-radius: 3px;
+}
+
+.town-plan-toggle:hover,
+.town-plan-toggle--open {
+    background-color: rgba(92, 62, 30, 0.96);
+    border-color: var(--brass-light);
+}
+
+.town-plan-toggle__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+}
+
+.town-plan-toggle__text {
+    color: var(--brass-light);
+    font-size: var(--size-small);
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+
+.key-badge.town-plan-toggle__key {
+    min-width: 16px;
+    height: 16px;
+    margin-left: 5px;
+    -unity-text-align: middle-center;
+}
+
+/* Over the world box: above the warning line (bottom 180 + 26) and below the banner (top 128 + 64) at 768 high. */
+.region.town-plan {
+    left: 264px;
+    bottom: 212px;
+    width: 440px;
+    max-height: 356px;
+    padding: 6px 8px 8px 8px;
+    flex-direction: column;
+}
+
+.town-plan__head {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.town-plan__caption {
+    color: var(--brass-light);
+}
+
+.town-plan__close {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 3px;
+    color: var(--text-dim);
+    font-size: var(--size-small);
+    -unity-text-align: middle-center;
+}
+
+.town-plan__body {
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.town-plan__group {
+    margin: 6px 0 2px 0;
+    color: var(--text-dim);
+}
+
+.town-plan__line {
+    flex-direction: row;
+    align-items: center;
+    min-height: 20px;
+    margin: 0;
+    padding: 1px 4px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 3px;
+}
+
+.town-plan__line:hover {
+    background-color: rgba(201, 160, 67, 0.22);
+}
+
+.town-plan__tick {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.town-plan__text {
+    flex-shrink: 1;
+    flex-grow: 1;
+    color: var(--text);
+    font-size: var(--size-small);
+    white-space: normal;
+}
+
+.town-plan__line--done .town-plan__text {
+    color: var(--good);
+}
+
+/* The creep board: the faces of the heroes who like a unit, on its stack. */
+.stack__likers {
+    flex-direction: row;
+    position: absolute;
+    right: 2px;
+    top: 2px;
+}
+
+.stack__liker {
+    width: 16px;
+    height: 16px;
+    margin-left: 1px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: var(--brass);
+}
+

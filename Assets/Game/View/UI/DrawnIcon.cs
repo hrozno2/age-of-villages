@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
             "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
             "workers", "building", "up", "down", "even", "check",
+            "plan", "like", "quest", "set", "pair", // loop-town
         };
 
         string key;
@@ -180,6 +181,37 @@ namespace AgeOfVillages.View
                 case "down": Poly(p, true, P(0.15f, 0.25f), P(0.85f, 0.25f), P(0.5f, 0.8f)); break;
                 case "even": Line(p, P(0.2f, 0.38f), P(0.8f, 0.38f)); Line(p, P(0.2f, 0.62f), P(0.8f, 0.62f)); break;
                 case "check": Line(p, P(0.15f, 0.52f), P(0.4f, 0.78f), P(0.86f, 0.24f)); break;
+                // loop-town: the Town plan's glyphs
+                case "plan": // a surveyor's sheet: a page with three ruled lines and a folded corner
+                    Poly(p, false, P(0.22f, 0.1f), P(0.64f, 0.1f), P(0.8f, 0.26f), P(0.8f, 0.9f), P(0.22f, 0.9f));
+                    Line(p, P(0.64f, 0.1f), P(0.64f, 0.26f), P(0.8f, 0.26f));
+                    for (int row = 0; row < 3; row++) Line(p, P(0.32f, 0.42f + row * 0.15f), P(0.7f, 0.42f + row * 0.15f));
+                    break;
+                case "like": // a horseshoe, points down
+                    Line(p, P(0.28f, 0.84f), P(0.22f, 0.5f), P(0.32f, 0.24f), P(0.5f, 0.14f), P(0.68f, 0.24f), P(0.78f, 0.5f), P(0.72f, 0.84f));
+                    Circle(p, P(0.27f, 0.5f), 0.035f * s, true);
+                    Circle(p, P(0.73f, 0.5f), 0.035f * s, true);
+                    break;
+                case "quest": // a wanted-poster scroll with a seal
+                    Rect(p, 0.24f, 0.16f, 0.52f, 0.68f, P, false);
+                    Line(p, P(0.18f, 0.16f), P(0.82f, 0.16f));
+                    Line(p, P(0.18f, 0.84f), P(0.82f, 0.84f));
+                    Circle(p, P(0.5f, 0.42f), 0.1f * s, true);
+                    Line(p, P(0.34f, 0.64f), P(0.66f, 0.64f));
+                    break;
+                case "set": // three roofs in a row: a street
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float x = 0.08f + k * 0.3f;
+                        Poly(p, false, P(x, 0.82f), P(x, 0.5f), P(x + 0.12f, 0.34f), P(x + 0.24f, 0.5f), P(x + 0.24f, 0.82f));
+                    }
+                    break;
+                case "pair": // two buildings with a link between them
+                    Rect(p, 0.1f, 0.4f, 0.28f, 0.42f, P, false);
+                    Rect(p, 0.62f, 0.4f, 0.28f, 0.42f, P, false);
+                    Line(p, P(0.38f, 0.6f), P(0.62f, 0.6f));
+                    Circle(p, P(0.5f, 0.6f), 0.06f * s, true);
+                    break;
                 default:
                     Star(p, P(0.5f, 0.52f), 0.4f * s);
                     break;

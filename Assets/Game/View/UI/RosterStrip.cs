@@ -171,6 +171,7 @@ namespace AgeOfVillages.View
             {
                 text = "All set";
                 SetIcon(t, "check", null);
+                if (TownPlanLines.QuestRow(s, d, h, out string quest)) { text = quest; SetIcon(t, "quest", null); } // loop-town: the sidequest
             }
             else
             {
@@ -224,6 +225,7 @@ namespace AgeOfVillages.View
         CardInfo NeedCard(Tile t)
         {
             var m = runner != null ? runner.Match : null;
+            if (m != null && t.Open.Kind == NeedKind.None) return TownPlanLines.QuestCard(m.State, m.Defs, Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t))); // loop-town
             if (m == null || t.Open.Kind == NeedKind.None) return null;
             var c = GameCards.ForNeed(m.State, m.Defs, runner.HumanPlayer, t.Open);
             var h = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
@@ -349,6 +351,7 @@ namespace AgeOfVillages.View
                 t.Need.Add(t.NeedButton);
                 var tile = t;
                 HoverCard.Attach(t.Need, () => NeedCard(tile));
+                HoverCard.Attach(t.Box, () => TownPlanLines.HeroCard(runner, pick)); // loop-town: likes, sidequest, creeps
             }
         }
 

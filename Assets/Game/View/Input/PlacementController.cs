@@ -298,6 +298,8 @@ namespace AgeOfVillages.View
             }
             if (Mills.SkipsZone(s, d, def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
                 return "On this field: +" + d.mills.boostPercent[0] + "% food (more with levels)";
+            string pair = TownPlanLines.PairNote(s, d, runner.HumanPlayer, def, origin); // loop-town: neighbour pairs
+            if (pair.Length > 0) return pair;
             return "";
         }
 

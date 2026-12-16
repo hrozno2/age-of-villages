@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
             var p = s.Players[player];
             if (p.Wood < bd.costWood * 1000 || p.Gold < bd.costGold * 1000) c.Blocked = Short(p, bd.costWood, bd.costGold);
             else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + BuyPanel.TierName(d, bd.hallTier);
+            TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
 

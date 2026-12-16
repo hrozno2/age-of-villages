@@ -34,6 +34,7 @@ namespace AgeOfVillages.View.Tests
             "selection-slot", "shop-slot", "enemy-column", "build-dock", "scoreboard",
             // Hero-first round: the you-against-them strip and the one warning line.
             "compare-strip", "resource-warning",
+            "town-plan", // loop-town: the Town plan checklist, when open
         };
 
         PanelSettings settings;
@@ -93,7 +94,7 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 12; state++)
+                for (int state = 0; state < 13; state++) // loop-town: 13, with the Town plan open
                 {
                     placement.Select(0);
                     board.SetOpen(false);
@@ -148,6 +149,7 @@ namespace AgeOfVillages.View.Tests
                             placement.Select(mh.Id);
                             if (rts != null) rts.LookAt(new Vector3(mh.Origin.X + 1.5f, 0f, mh.Origin.Y + 1.5f), 14f);
                             break;
+                        case 12: name = "13-town-plan"; break; // loop-town: opened below, a line's card shown
                         default:
                             name = "7-tower-falls";
                             ev.Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = 1, HeroDef = -1, Text = "Tower destroyed", Sub = "South trail: their tower fell" });
@@ -175,8 +177,24 @@ namespace AgeOfVillages.View.Tests
                         Assert.IsNotNull(cell, "the Meeting House offers its boons");
                         HoverCard.Show(cell, () => BoonActions.Card(s, runner.Match.Defs, 0, mh, (int)Boon.Chapel, false));
                     }
+                    if (state == 12) // loop-town
+                    {
+                        InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName));
+                        for (int f = 0; f < 3; f++) yield return null;
+                        var line = root.Q("town-plan-line-0");
+                        Assert.IsNotNull(line, "the Town plan lists its lines");
+                        var first = TownPlanLines.Lines(s, runner.Match.Defs, 0)[0];
+                        HoverCard.Show(line, () => first.Card);
+                    }
                     for (int f = 0; f < 3; f++) yield return null;
                     CheckLayout(root, name + " at " + size.x);
+                    if (state == 12) // loop-town
+                    {
+                        var r = HoverCard.Card.worldBound;
+                        var screen = root.panel.visualTree.layout;
+                        Check(Shown(HoverCard.Card) && r.xMin >= 0 && r.yMin >= 0 && r.xMax <= screen.width && r.yMax <= screen.height,
+                            name + ": the hover card " + r + " is on the screen at " + size.x);
+                    }
                     if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
                     if (state == 8 || state == 10 || state == 11)
                     {
@@ -188,6 +206,7 @@ namespace AgeOfVillages.View.Tests
                     }
                     if (state == 6) Assert.IsNotEmpty(root.Q<Label>("poster-title").text, "a banner shows");
                     if (shots) Shoot(cam, shownInto, name + "-" + size.x);
+                    if (state == 12) InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName)); // loop-town: closed again
                 }
                 placement.Select(0);
                 board.SetOpen(false);
