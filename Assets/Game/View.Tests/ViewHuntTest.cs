@@ -779,6 +779,80 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator ALoadPutsTheCameraBackWhereTheSaveLeftIt()
+        {
+            ClearSaves();
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var cam = Object.FindAnyObjectByType<RtsCamera>();
+            cam.SetWatching(false);
+            cam.LookAt(new Vector3(30f, 0f, 40f), 30f);
+            yield return null;
+            var at = cam.Focus; float h = cam.Height;
+            Assert.IsTrue(runner.Save(SaveSlots.Quick));
+            cam.LookAt(new Vector3(5f, 0f, 5f), 50f);
+            yield return null;
+            runner.Load(SaveSlots.Quick);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
+            Assert.AreEqual(at.x, cam.Focus.x, 0.6f, "camera x after the load");
+            Assert.AreEqual(at.z, cam.Focus.z, 0.6f, "camera z after the load");
+            Assert.AreEqual(h, cam.Height, 1f, "camera height after the load");
+            ClearSaves();
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator TheTutorialCardNeverCoversTheControlItPointsAtAtAnySize()
+        {
+            yield return OpenMenu();
+            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
+            yield return WaitForMatch();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 2);
+            runner.Paused = false;
+            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            shotSettings = hud.GetComponent<UIDocument>().panelSettings;
+            var problems = new List<string>();
+            var sizes = new List<Vector2Int>(HudOverlapTest.Sizes);
+            sizes.AddRange(HudOverlapTest.OddSizes);
+            foreach (var size in sizes)
+            {
+                shotInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+                shotSettings.targetTexture = shotInto;
+                tut.Begin();
+                for (int guard = 0; guard < 20 && tut.Active; guard++)
+                {
+                    for (int f = 0; f < 4; f++) yield return null;
+                    if (!tut.Active) break;
+                    var card = hud.Root.Q("tutorial-card");
+                    var glow = hud.Root.Q("tutorial-glow");
+                    var screen = hud.Root.panel.visualTree.layout;
+                    var c = card.worldBound;
+                    if (c.xMin < -0.5f || c.yMin < -0.5f || c.xMax > screen.width + 0.5f || c.yMax > screen.height + 0.5f)
+                        problems.Add(tut.StepId + " at " + size.x + "x" + size.y + ": the card " + c + " leaves the screen " + screen.size);
+                    if (glow != null && Shown(glow))
+                    {
+                        var g = glow.worldBound;
+                        var inner = new Rect(g.x + 6f, g.y + 6f, g.width - 12f, g.height - 12f);
+                        var overlap = Rect.MinMaxRect(Mathf.Max(c.xMin, inner.xMin), Mathf.Max(c.yMin, inner.yMin), Mathf.Min(c.xMax, inner.xMax), Mathf.Min(c.yMax, inner.yMax));
+                        if (overlap.width > 0 && overlap.height > 0 && overlap.width * overlap.height > 0.25f * inner.width * inner.height)
+                            problems.Add(tut.StepId + " at " + size.x + "x" + size.y + ": the card " + c + " covers " + (int)(100 * overlap.width * overlap.height / (inner.width * inner.height)) + "% of what it points at " + g);
+                    }
+                    tut.Advance();
+                }
+                shotSettings.targetTexture = null;
+                yield return null;
+                shotInto.Release(); Object.Destroy(shotInto); shotInto = null;
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---------------- The menu ----------------
 
         [UnityTest]
