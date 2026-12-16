@@ -205,7 +205,13 @@ namespace AgeOfVillages.View.Tests
                             name + ": the hover card " + r + " is on the screen at " + size.x);
                     }
                     if (state == 6) Assert.IsNotEmpty(root.Q<Label>("poster-title").text, "a banner shows");
-                    if (shots) Shoot(cam, shownInto, name + "-" + size.x);
+                    if (shots)
+                    {
+                        // The capture first, then a check that text draws at all: a capture without text is never written.
+                        var png = Shoot(cam, shownInto);
+                        yield return TextPixels.AssertDraws(doc, "in the HUD shot " + name + " at " + size.x);
+                        Write(png, name + "-" + size.x);
+                    }
                     if (state == 12) InfoCardControlsTest.Submit(root.Q<Button>(TownPlanPanel.ToggleName)); // loop-town: closed again
                 }
                 placement.Select(0);
@@ -221,6 +227,19 @@ namespace AgeOfVillages.View.Tests
                 shownInto = null;
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+
+            // After every state at both sizes and every character the game writes, the text still draws and the
+            // game's sheets hold every one of those characters with room to spare.
+            string chars = GameFontTest.GameCharacters();
+            var flood = new Label(chars);
+            flood.style.whiteSpace = WhiteSpace.Normal;
+            root.Add(flood);
+            for (int f = 0; f < 4; f++) yield return null;
+            flood.RemoveFromHierarchy();
+            Assert.IsEmpty(GameFontTest.NotOnOurSheets(chars), "every character the game writes is on the game's own sheets");
+            GameFontTest.AssertRoom(GameFont.Asset);
+            GameFontTest.AssertRoom(GameFont.SymbolAsset);
+            yield return TextPixels.AssertDraws(doc, "after every HUD state");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -303,7 +322,7 @@ namespace AgeOfVillages.View.Tests
 
         static Rect Shrink(Rect r) { return new Rect(r.x + 0.5f, r.y + 0.5f, r.width - 1f, r.height - 1f); }
 
-        static void Shoot(Camera cam, RenderTexture ui, string name)
+        static byte[] Shoot(Camera cam, RenderTexture ui)
         {
             int w = ui.width, h = ui.height;
             var world = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
@@ -325,11 +344,17 @@ namespace AgeOfVillages.View.Tests
             }
             a.SetPixels32(pa);
             a.Apply();
-            var folder = Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "hud-built");
-            Directory.CreateDirectory(folder);
-            File.WriteAllBytes(Path.Combine(folder, name + ".png"), a.EncodeToPNG());
+            var png = a.EncodeToPNG();
             Object.Destroy(a); Object.Destroy(b);
             world.Release(); Object.Destroy(world);
+            return png;
+        }
+
+        static void Write(byte[] png, string name)
+        {
+            var folder = Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "hud-built");
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), png);
         }
 
         static Texture2D Read(RenderTexture rt, int w, int h)
