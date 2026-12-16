@@ -1,0 +1,154 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The Graphics setting: Low, Medium or High, kept in PlayerPrefs and applied live. High is the look as authored
+    /// (the project's render pipeline asset untouched). Medium renders the 3D world at no more than 1440 lines (the UI
+    /// stays sharp at the screen's own resolution) with two shadow cascades. Low draws the world at three quarters of
+    /// 1080 lines at most, with short hard shadows, one cascade, a smaller shadow map and no HDR, for integrated graphics.
+    /// Medium and Low change a runtime copy of the asset, never the asset on disk. The first launch picks the level
+    /// from the machine (<see cref="Recommended"/>). Test runs keep High so screenshots stay comparable.
+    /// </summary>
+    public static class GraphicsQuality
+    {
+        public enum Level { Low = 0, Medium = 1, High = 2 }
+
+        public const string Key = "video.graphics";
+        public static readonly string[] Names = { "Low", "Medium", "High" };
+
+        // The tunables of each level: the highest 3D render scale, the most 3D lines, cascades, shadow map, shadow
+        // distance (m), soft shadows, HDR.
+        struct Preset { public float Scale, MaxLines, ShadowDistance; public int Cascades, ShadowRes; public bool Soft, Hdr; }
+
+        static readonly Preset LowPreset = new Preset { Scale = 0.75f, MaxLines = 810f, Cascades = 1, ShadowRes = 1024, ShadowDistance = 35f, Soft = false, Hdr = false };
+        static readonly Preset MediumPreset = new Preset { Scale = 1f, MaxLines = 1440f, Cascades = 2, ShadowRes = 2048, ShadowDistance = 50f, Soft = true, Hdr = true };
+
+        static UniversalRenderPipelineAsset authored, copy;
+        static Level applied = Level.High;
+        static int appliedLines = -1;
+        static bool hooked;
+        static readonly System.Collections.Generic.List<Light> hardened = new System.Collections.Generic.List<Light>();
+
+        public static Level Current
+        {
+            get
+            {
+                if (!PlayerPrefs.HasKey(Key)) return Recommended();
+                return (Level)Mathf.Clamp(PlayerPrefs.GetInt(Key, (int)Level.High), 0, 2);
+            }
+        }
+
+        /// <summary>
+        /// The level for this machine at first launch: integrated or small-memory graphics, or few cores, get Low;
+        /// mid-range Medium; a strong machine High. Never High on a weak one.
+        /// </summary>
+        public static Level Recommended()
+        {
+            int vram = SystemInfo.graphicsMemorySize, cores = SystemInfo.processorCount;
+            string gpu = (SystemInfo.graphicsDeviceName ?? "").ToLowerInvariant();
+            bool apple = gpu.Contains("apple");
+            bool integrated = !apple && (gpu.Contains("intel") || gpu.Contains("uhd") || gpu.Contains("iris")
+                || gpu.Contains("radeon(tm) graphics") || gpu.Contains("radeon graphics") || gpu.Contains("vega") || gpu.Contains("llvmpipe"));
+            if (integrated || cores <= 4 || SystemInfo.systemMemorySize < 6000 || (!apple && vram > 0 && vram < 2000)) return Level.Low;
+            if (cores < 8 || (!apple && vram < 4000)) return Level.Medium;
+            return Level.High;
+        }
+
+        public static void Set(Level level)
+        {
+            PlayerPrefs.SetInt(Key, (int)level);
+            Apply(level);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Init()
+        {
+            if (UnderTest()) return;
+            Apply(Current);
+        }
+
+        /// <summary>Puts a level into effect now (and again whenever the screen's height changes).</summary>
+        public static void Apply(Level level)
+        {
+            if (authored == null)
+            {
+                authored = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+                if (authored == null) authored = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            }
+            if (authored == null) return;
+            if (!hooked)
+            {
+                hooked = true;
+                SceneManager.sceneLoaded += (s, m) => { hardened.Clear(); ApplyLights(); };
+                // The editor keeps a pipeline set in Play mode: put the authored one back when Play stops.
+                Application.quitting += () => { if (Application.isEditor && authored != null) QualitySettings.renderPipeline = authored; };
+                var go = new GameObject("Graphics quality") { hideFlags = HideFlags.HideAndDontSave };
+                Object.DontDestroyOnLoad(go);
+                go.AddComponent<Watcher>();
+            }
+            applied = level;
+            appliedLines = Screen.height;
+            if (level == Level.High)
+            {
+                if (QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
+                ApplyLights();
+                return;
+            }
+            var p = level == Level.Low ? LowPreset : MediumPreset;
+            if (copy == null) { copy = Object.Instantiate(authored); copy.name = authored.name + " (runtime)"; copy.hideFlags = HideFlags.DontSave; }
+            copy.renderScale = Mathf.Clamp(Mathf.Min(p.Scale, p.MaxLines / Mathf.Max(1, Screen.height)), 0.25f, 1f);
+            copy.upscalingFilter = UpscalingFilterSelection.Auto;
+            copy.shadowCascadeCount = Mathf.Min(p.Cascades, authored.shadowCascadeCount);
+            copy.mainLightShadowmapResolution = Mathf.Min(p.ShadowRes, authored.mainLightShadowmapResolution);
+            copy.shadowDistance = Mathf.Min(p.ShadowDistance, authored.shadowDistance);
+            copy.supportsHDR = p.Hdr && authored.supportsHDR;
+            if (QualitySettings.renderPipeline != copy) QualitySettings.renderPipeline = copy;
+            ApplyLights();
+        }
+
+        /// <summary>The render scale in effect (1 on High).</summary>
+        public static float RenderScale
+        {
+            get { var a = QualitySettings.renderPipeline as UniversalRenderPipelineAsset; return a != null ? a.renderScale : 1f; }
+        }
+
+        // Low hardens the sun's soft shadows (a per-light setting, so it is done again in every scene); the other
+        // levels give back what Low hardened and leave the scene's lights as authored.
+        static void ApplyLights()
+        {
+            if (applied != Level.Low)
+            {
+                foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
+                hardened.Clear();
+                return;
+            }
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (l.type != LightType.Directional || l.shadows != LightShadows.Soft) continue;
+                l.shadows = LightShadows.Hard;
+                hardened.Add(l);
+            }
+        }
+
+        static bool UnderTest()
+        {
+            if (Application.isBatchMode) return true;
+            foreach (var a in System.Environment.GetCommandLineArgs())
+                if (a == "-runTests" || a == "-menuShots") return true;
+            return !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS"));
+        }
+
+        // Re-applies the render scale when the window changes size (a resolution or fullscreen change).
+        sealed class Watcher : MonoBehaviour
+        {
+            void Update()
+            {
+                if (applied != Level.High && Screen.height != appliedLines) Apply(applied);
+            }
+        }
+    }
+}
