@@ -52,9 +52,13 @@ namespace AgeOfVillages.View
         /// <summary>The lines shown now (for tests).</summary>
         public IReadOnlyList<PlanLine> Lines { get { return lines; } }
 
+        /// <summary>The part built last (the Advanced stats board closes it, as it shares the world box).</summary>
+        public static TownPlanPanel Current { get; private set; }
+
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
+            Current = this;
             placement = Object.FindAnyObjectByType<PlacementController>();
             foreach (var n in new[] { ToggleName, PanelName })
             {

@@ -85,14 +85,36 @@
     height: 68px;
 }
 
-/* Hero-first round: under the score header, the you-versus-them strip and its hint line. */
+/* Hero-first round: under the score header, the you-versus-them strip and its hint line. UI declutter round: the
+   four numbers moved to the Advanced stats board; only the hint line stays, under the board's button. */
 .region.compare-strip {
     left: 50%;
     margin-left: -320px;
-    top: 80px;
+    top: 104px;
     width: 640px;
-    height: 44px;
+    max-height: 20px;
 }
+#compare-strip > #compare-row { display: none; }
+
+/* UI declutter round: the Advanced stats button under the score header, and its board over the world box, under
+   the banner's top and above the warning line (bottom 180 + 26 at 900 high: 128 + 560 + 6 < 694), so it never covers the build bar. */
+.region.stats-toggle {
+    left: 50%;
+    margin-left: -90px;
+    top: 80px;
+    width: 180px;
+    height: 22px;
+    align-items: center;
+}
+
+.region.stats-board {
+    left: 264px;
+    right: 400px;
+    top: 128px;
+    max-height: 560px;
+}
+.hud--stats #announce { display: none; }
+.hud--scoreboard #stats-board { display: none; }
 
 /* Under it, between the side columns. */
 .region.announce {

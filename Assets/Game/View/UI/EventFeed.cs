@@ -7,14 +7,14 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The telegraph-tape feed under the team column (Hud.uxml "event-feed"): one strip of paper per match event
-    /// (deaths, levels, towers, the Thunderbird, your calls), newest on top, at most six, each fading by its place
+    /// (deaths, levels, towers, the Thunderbird, your calls), newest on top, at most three (the Advanced stats board keeps the recent ones), each fading by its place
     /// and gone after 12 seconds. Ink follows whose event it is. Fed by <see cref="MatchEvents"/>.
     /// Morale round: a hero's chat line is a taller hero-speech tape (face, then the line in its own words, up to two
     /// rows); the feed keeps only as many tapes as fit its height.
     /// </summary>
     public sealed class EventFeed : IHudPart
     {
-        public const int MaxLines = 6;
+        public const int MaxLines = 3; // UI declutter round: six stacked tapes covered the minimap; the rest is on the stats board
         const float LineSeconds = 12f;
         static readonly float[] FadeByPlace = { 1f, 1f, 0.95f, 0.9f, 0.85f, 0.8f }; // wiring: the old tail faded to near nothing
 

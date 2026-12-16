@@ -35,6 +35,7 @@ namespace AgeOfVillages.View.Tests
             // Hero-first round: the you-against-them strip and the one warning line.
             "compare-strip", "resource-warning",
             "town-plan", // loop-town: the Town plan checklist, when open
+            "stats-toggle", "stats-board", // UI declutter round: the Advanced stats button and its board, when open
         };
 
         PanelSettings settings;
@@ -94,10 +95,12 @@ namespace AgeOfVillages.View.Tests
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
 
-                for (int state = 0; state < 14; state++) // 13 the Town plan open, 14 the build paths and the shelf
+                for (int state = 0; state < 16; state++) // 13 the Town plan open, 14 the build paths and the shelf, 15 the stats board, 16 the Defence tab
                 {
                     placement.Select(0);
                     board.SetOpen(false);
+                    AdvancedStats.Current.SetOpen(false); // UI declutter round
+                    hud.BuildBar.SelectTab(0);
                     hud.State.SetCollapsed(false);
                     hud.State.ForceScoreboard = false;
                     HoverCard.Hide();
@@ -150,6 +153,9 @@ namespace AgeOfVillages.View.Tests
                             if (rts != null) rts.LookAt(new Vector3(mh.Origin.X + 1.5f, 0f, mh.Origin.Y + 1.5f), 14f);
                             break;
                         case 12: name = "13-town-plan"; break; // loop-town: opened below, a line's card shown
+                        // UI declutter round: the Advanced stats board open, and the Defence tab (six buttons, the longest titles).
+                        case 14: name = "15-stats-board"; AdvancedStats.Current.SetOpen(true); break;
+                        case 15: name = "16-defence-tab"; hud.BuildBar.SelectTab(3); break;
                         case 13:
                             // Loop-shop round: the build paths and the shelf with items waiting for heroes in the field.
                             name = "14-shop-paths-shelf";
@@ -250,6 +256,8 @@ namespace AgeOfVillages.View.Tests
                 }
                 placement.Select(0);
                 board.SetOpen(false);
+                AdvancedStats.Current.SetOpen(false);
+                hud.BuildBar.SelectTab(0);
                 hud.State.ForceScoreboard = false;
                 HoverCard.Hide();
                 var byHero = root.Q<Button>("shop-view-hero");
