@@ -47,6 +47,10 @@ namespace AgeOfVillages.Sim
         readonly BotController bot, humanBot;
         readonly List<Command> buffer = new List<Command>();
 
+        /// <summary>The enemy bot and the bot that may play the human's side (their memory goes into a save).</summary>
+        internal BotController EnemyBot { get { return bot; } }
+        internal BotController HumanSideBot { get { return humanBot; } }
+
         public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null)
         {
             Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps;
@@ -111,14 +115,19 @@ namespace AgeOfVillages.Sim
 
     /// <summary>
     /// A save: the match setup, the tick reached, the checksum there and every human-side command with its tick, plus
-    /// plain extras (camera, speed, log file) the view keeps. Small line-based text: "key=value" lines, then one
-    /// "cmd=tick b|a Type Field=value ..." line per command.
+    /// plain extras (camera, speed, log file) the view keeps, and (version 2 on) the match itself as it stood (see
+    /// <see cref="Snapshot"/>). Line-based text: "key=value" lines, one "cmd=tick b|a Type Field=value ..." line per
+    /// command, then "snapshot=n" and the snapshot to the end of the file. Loading uses the snapshot, so a save keeps
+    /// loading after the rules change; a version 1 save has none and can only be replayed (see <see cref="Load"/>).
     /// </summary>
     public sealed class SaveFile
     {
-        /// <summary>Raise when the format changes; older files are refused.</summary>
-        public const int CurrentVersion = 1;
-        public const string OlderVersionMessage = "This save was made with an older version of the game and can't be continued.";
+        /// <summary>2: the file carries a snapshot. 1: commands only (an old-format save, loaded by replaying it).</summary>
+        public const int CurrentVersion = 2;
+        public const int FirstSnapshotVersion = 2;
+        /// <summary>Why an old-format save (no snapshot) cannot be continued: replaying it under today's rules went elsewhere.</summary>
+        public const string OlderVersionMessage = "This is an old-format save from before saves kept the match itself, and the game has changed since, so it can't be continued. Saves made from now on keep loading after updates.";
+        public const string UnreadableMessage = "This save could not be read.";
 
         public int Version = CurrentVersion;
         public MapLayout Layout;
@@ -128,6 +137,10 @@ namespace AgeOfVillages.Sim
         public ulong Checksum;
         public Winner Winner;
         public List<RecordedCommand> Commands = new List<RecordedCommand>();
+        /// <summary>Command lines Parse could not read (a command or field this build does not have).</summary>
+        public int SkippedCommands;
+        /// <summary>The match as it stood when saved (see <see cref="Snapshot"/>), or null in an old-format save.</summary>
+        public string Snapshot;
         /// <summary>View-side values, written and read back as they are (keys without '=' or line breaks).</summary>
         public Dictionary<string, string> Extras = new Dictionary<string, string>();
 
@@ -138,8 +151,12 @@ namespace AgeOfVillages.Sim
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
                 Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps,
                 Commands = new List<RecordedCommand>(s.Recorded),
+                Snapshot = Sim.Snapshot.Write(s),
             };
         }
+
+        /// <summary>True when the file has the match itself, so it loads under any later rules.</summary>
+        public bool HasSnapshot { get { return Snapshot != null; } }
 
         public string Extra(string key) { return Extras.TryGetValue(key, out var v) ? v : null; }
 
@@ -157,6 +174,12 @@ namespace AgeOfVillages.Sim
             Line(sb, "winner", Winner.ToString());
             foreach (var kv in Extras) Line(sb, "x." + kv.Key, kv.Value);
             foreach (var c in Commands) Line(sb, "cmd", Num(c.Tick) + (c.AfterBots ? " a " : " b ") + CommandText.Write(c.Command));
+            if (Snapshot != null)
+            {
+                Line(sb, "snapshot", Num(Sim.Snapshot.Version));
+                sb.Append(Snapshot);
+                if (Snapshot.Length > 0 && Snapshot[Snapshot.Length - 1] != '\n') sb.Append('\n');
+            }
             return sb.ToString();
         }
 
@@ -164,9 +187,10 @@ namespace AgeOfVillages.Sim
         public static SaveFile Parse(string text)
         {
             var f = new SaveFile { Version = 0 };
-            foreach (var raw in text.Split('\n'))
+            var lines = text.Split('\n');
+            for (int n = 0; n < lines.Length; n++)
             {
-                var line = raw.TrimEnd('\r');
+                var line = lines[n].TrimEnd('\r');
                 if (line.Length == 0) continue;
                 int eq = line.IndexOf('=');
                 if (eq < 0) throw new FormatException("not a save line: " + line);
@@ -182,14 +206,23 @@ namespace AgeOfVillages.Sim
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
                     case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
+                    case "snapshot":
+                        // The rest of the file is the snapshot, read by Snapshot.Restore.
+                        f.Snapshot = n + 1 < lines.Length ? string.Join("\n", lines, n + 1, lines.Length - n - 1).Replace("\r", "") : "";
+                        n = lines.Length;
+                        break;
                     case "cmd":
                     {
                         var parts = value.Split(new[] { ' ' }, 3);
                         if (parts.Length < 3) throw new FormatException("bad command: " + value);
-                        f.Commands.Add(new RecordedCommand { Tick = Int(parts[0]), AfterBots = parts[1] == "a", Command = CommandText.Parse(parts[2]) });
+                        // A command this build no longer has is left out of the log (the snapshot does not need it;
+                        // a replay of this save then no longer lands, as it would not anyway).
+                        try { f.Commands.Add(new RecordedCommand { Tick = Int(parts[0]), AfterBots = parts[1] == "a", Command = CommandText.Parse(parts[2]) }); }
+                        catch (Exception e) when (e is FormatException || e is ArgumentException || e is OverflowException) { f.SkippedCommands++; }
                         break;
                     }
                     default:
+                        // Unknown keys (a newer file) are skipped.
                         if (key.StartsWith("x.", StringComparison.Ordinal)) f.Extras[key.Substring(2)] = value;
                         break;
                 }
@@ -197,6 +230,38 @@ namespace AgeOfVillages.Sim
             if (f.Version == 0) throw new FormatException("no version line");
             return f;
         }
+
+        /// <summary>
+        /// Loads a save: from its snapshot when it has one (near-instant, and under today's rules even when they changed
+        /// since; notes say what had to be dropped or clamped), else by replaying its commands from tick 0, which only
+        /// lands when the rules are as they were (else <see cref="OlderVersionMessage"/>). Null with a message when it
+        /// cannot be continued. attach gets the session before play goes on (a replay: before its first tick).
+        /// </summary>
+        public static MatchSession Load(SaveFile save, GameDefs defs, Action<MatchSession> attach, out string error, List<string> notes = null)
+        {
+            error = null;
+            if (save == null) { error = UnreadableMessage; return null; }
+            if (save.Snapshot != null)
+            {
+                try
+                {
+                    var session = Sim.Snapshot.Restore(save, defs, notes);
+                    attach?.Invoke(session);
+                    return session;
+                }
+                catch (Exception e)
+                {
+                    notes?.Add("the snapshot could not be read (" + e.GetType().Name + ": " + e.Message + "); trying the replay");
+                    var replayed = Replay.Run(save, defs, attach, out error);
+                    if (replayed != null) return replayed;
+                    error = UnreadableMessage;
+                    return null;
+                }
+            }
+            return Replay.Run(save, defs, attach, out error);
+        }
+
+        public static MatchSession Load(SaveFile save, GameDefs defs, out string error) { return Load(save, defs, null, out error); }
 
         static void Line(StringBuilder sb, string key, string value) { sb.Append(key).Append('=').Append(value).Append('\n'); }
         static string Num(int v) { return v.ToString(CultureInfo.InvariantCulture); }
@@ -323,7 +388,7 @@ namespace AgeOfVillages.Sim
         public static MatchSession Run(SaveFile save, GameDefs defs, Action<MatchSession> attach, out string error)
         {
             error = null;
-            if (save.Version != SaveFile.CurrentVersion) { error = SaveFile.OlderVersionMessage; return null; }
+            if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { error = SaveFile.OlderVersionMessage; return null; }
             try
             {
                 var r = new Replay(save, defs);

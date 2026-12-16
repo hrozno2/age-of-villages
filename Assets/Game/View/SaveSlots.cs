@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             var path = PathOf(slot);
             if (!File.Exists(path)) { error = "There is no " + Title(slot).ToLowerInvariant() + " yet."; return null; }
             try { return SaveFile.Parse(File.ReadAllText(path)); }
-            catch (Exception) { error = SaveFile.OlderVersionMessage; return null; }
+            catch (Exception) { error = SaveFile.UnreadableMessage; return null; }
         }
 
         /// <summary>One line for the load list: "Quick save  ·  Badlands, 12:34  ·  13 Dec 14:05", or "... empty".</summary>
@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
             if (DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at))
                 when = at.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture);
             return Title(slot) + "  -  " + save.Layout + ", " + (seconds / 60) + ":" + (seconds % 60).ToString("00") +
-                (save.Winner != Winner.None ? " (ended)" : "") + "  -  " + when;
+                (save.Winner != Winner.None ? " (ended)" : "") + (save.HasSnapshot ? "" : " (old format)") + "  -  " + when;
         }
 
         public static List<string> Existing()

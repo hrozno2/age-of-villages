@@ -34,14 +34,18 @@ namespace AgeOfVillages.Sim
     public sealed class MoraleHero
     {
         /// <summary>Index into morale.personalities.</summary>
-        public int Personality;
+        [SaveDef(DefList.Personality)] public int Personality;
         /// <summary>morale.min..morale.max (−100..100 by default).</summary>
         public int Morale, DecayRemainder;
         public HeroMode LastMode;
         public AskKind Ask;
         /// <summary>Item index (Item, Tier), building def (Building) or unit def (Bond); AskItem is the item a Building
         /// or Tier ask is for (-1 if none); AskLane the lane a Bond ask names (-1 any).</summary>
-        public int AskSubject, AskItem, AskLane, AskAge, AskCooldown;
+        [SaveDef(DefList.Item, When = nameof(Ask), Is = (int)AskKind.Item), SaveDef(DefList.Building, When = nameof(Ask), Is = (int)AskKind.Building),
+         SaveDef(DefList.Item, When = nameof(Ask), Is = (int)AskKind.Tier), SaveDef(DefList.Unit, When = nameof(Ask), Is = (int)AskKind.Bond)]
+        public int AskSubject;
+        [SaveDef(DefList.Item)] public int AskItem;
+        public int AskLane, AskAge, AskCooldown;
         public int ChatCooldown, LastLine = -1;
         /// <summary>Requests made, met and complained about (for the report).</summary>
         public int Asked, Met, Ignored;
@@ -62,7 +66,10 @@ namespace AgeOfVillages.Sim
     {
         public int Tick, Player, Hero, Group, Line;
         public ChatEvent Event;
-        public int Item, Building, Unit, Lane, Other, Number;
+        [SaveDef(DefList.Item)] public int Item;
+        [SaveDef(DefList.Building)] public int Building;
+        [SaveDef(DefList.Unit)] public int Unit;
+        public int Lane, Other, Number;
     }
 
     [Serializable]

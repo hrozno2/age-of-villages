@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     public sealed class Camp
     {
         /// <summary>Index into lane.campKinds.</summary>
-        public int Kind;
+        [SaveDef(DefList.CampKind)] public int Kind;
         public TilePos Pos;
         /// <summary>True while its monsters stand; false while it waits RespawnTicks to come back.</summary>
         public bool Up;

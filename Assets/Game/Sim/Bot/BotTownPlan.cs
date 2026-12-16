@@ -15,7 +15,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the bot builds toward the town plan (Badlands with the plan only). Default true.</summary>
         public bool FollowsPlan = true;
         int planNextTick;
-        readonly Dictionary<int, int> planWant = new Dictionary<int, int>();
+        [SaveDerived] readonly Dictionary<int, int> planWant = new Dictionary<int, int>();
 
         const int QuestWeight = 3, SetWeight = 2, PairSiteWeight = 30, BoonLikeWeight = 15;
 

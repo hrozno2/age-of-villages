@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
     {
         public int HallTier = 1;
         /// <summary>Per research def: whether it is done.</summary>
-        public bool[] Done;
+        [SaveByDef(DefList.Research)] public bool[] Done;
         /// <summary>Per board slot: the star of its token, 1..3 (1 for an empty slot).</summary>
         public int[] Stars;
         /// <summary>The board slot whose token is being forged, or -1; ticks done and needed.</summary>
@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Bit per board slot whose token the running forge took (so a cancelled forge can put them back).</summary>
         public int ForgeTaken;
         /// <summary>Unit defs with the research done applied; derived from <see cref="Done"/>, so left out of the checksum.</summary>
-        internal UnitDef[] Effective;
+        [NotSaved] internal UnitDef[] Effective;
     }
 
     public enum TechJob : byte { None, Level, Research, Upgrade, Tier }
@@ -38,7 +38,9 @@ namespace AgeOfVillages.Sim
     {
         public int BuildingId, Level = 1;
         public TechJob Job;
-        public int JobWhat, JobTicks, JobTotal;
+        [SaveDef(DefList.Research, When = nameof(Job), Is = (int)TechJob.Research), SaveDef(DefList.Building, When = nameof(Job), Is = (int)TechJob.Upgrade)]
+        public int JobWhat;
+        public int JobTicks, JobTotal;
     }
 
     /// <summary>Why a tech purchase was refused; the checks report the first failure.</summary>

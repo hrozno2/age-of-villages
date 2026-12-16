@@ -31,15 +31,15 @@ namespace AgeOfVillages.Sim
             Dropped += Keep;
         }
         // Per-item counts the shop reuses each step; rewritten before use, so left out of the checksum.
-        internal int[] Count, Claimed;
+        [SaveDerived] internal int[] Count, Claimed;
         // Per hero index: a copy of the hero's unit def with its item speed, and the item count it was made for.
-        internal UnitDef[] Moving;
-        internal int[] MovingItems;
+        [NotSaved] internal UnitDef[] Moving;
+        [NotSaved] internal int[] MovingItems;
         // Loop-shop round: each build path's items as indexes, from the defs; left out of the checksum.
-        internal int[][] PathItems;
+        [NotSaved] internal int[][] PathItems;
         // Scratch reused each step (rewritten before use, so left out of the checksum).
-        internal List<int> Take;
-        internal int[] Tried;
+        [SaveDerived] internal List<int> Take;
+        [SaveDerived] internal int[] Tried;
     }
 
     /// <summary>A town's Hero Shop: its building, the craft queue, the shelf, the toggle and the serving order.</summary>
@@ -48,11 +48,11 @@ namespace AgeOfVillages.Sim
         /// <summary>Entity id of the shop building; 0 when the town has none.</summary>
         public int BuildingId;
         /// <summary>Item indexes waiting to be crafted; the head is being worked on.</summary>
-        public List<int> Queue = new List<int>();
+        [SaveDef(DefList.Item)] public List<int> Queue = new List<int>();
         /// <summary>Work done on the queue's head, in percent-ticks (the item needs ticks x 100).</summary>
         public int Progress;
         /// <summary>Finished items waiting for a hero, at most shelfSlots.</summary>
-        public List<int> Shelf = new List<int>();
+        [SaveDef(DefList.Item)] public List<int> Shelf = new List<int>();
         /// <summary>QA 2 C1: per shelf item, ticks it has sat with no hero wanting it (scrapped at shop.scrapTicks).</summary>
         public List<int> ShelfIdle = new List<int>();
         /// <summary>Items finished and items scrapped (the event list keeps only the recent ones).</summary>
@@ -62,7 +62,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Team slots, first served first.</summary>
         public int[] Serving = new int[0];
         /// <summary>Per team slot: the item (index + 1) the hero last went without, so it says so once; 0 for none.</summary>
-        public int[] WentWithout = new int[0];
+        [SaveDerived] public int[] WentWithout = new int[0];
         /// <summary>Per team slot: the hero is recalling home to shop.</summary>
         public bool[] Trip = new bool[0];
         /// <summary>Per team slot: ticks spent channelling a shopping recall, and shopping recalls started.</summary>
@@ -71,7 +71,7 @@ namespace AgeOfVillages.Sim
         public int Paid, Sold;
         /// <summary>Per team slot: the shelf item the hero may buy this tick (serving order applied), or -1. Recomputed
         /// every step before the heroes decide, so left out of the checksum.</summary>
-        public int[] Reserved = new int[0];
+        [SaveDerived] public int[] Reserved = new int[0];
         // Loop-shop round
         /// <summary>Per team slot: the build path the hero follows (index into its paths), -1 for none.</summary>
         public int[] Path = new int[0];
@@ -95,7 +95,9 @@ namespace AgeOfVillages.Sim
 
     public struct ShopEvent
     {
-        public int Tick, Player, Hero, Item, Gold;
+        public int Tick, Player, Hero;
+        [SaveDef(DefList.Item)] public int Item;
+        public int Gold;
         public ShopEventKind Kind;
         /// <summary>For Queued: queued by the "craft what the team wants" toggle rather than by hand.</summary>
         public bool Auto;

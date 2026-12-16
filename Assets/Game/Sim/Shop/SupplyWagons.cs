@@ -18,7 +18,8 @@ namespace AgeOfVillages.Sim
         /// walking order it heads for, and whether it set out with hauler escorts.</summary>
         public int Lane = -1, Way;
         public bool Escorted;
-        public List<int> Items = new List<int>(), For = new List<int>();
+        [SaveDef(DefList.Item)] public List<int> Items = new List<int>();
+        public List<int> For = new List<int>();
     }
 
     /// <summary>A town's supply wagon: the one on the road (or null), the cooldown and the tallies.</summary>

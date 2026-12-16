@@ -133,7 +133,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("no longer loads", broken.text);
             menu.ShowTitle();
             Assert.IsFalse(root.Q<Button>("menu-continue").enabledSelf, "a broken save is not continued");
-            StringAssert.Contains("older rules", root.Q<Label>("menu-continue-reason").text);
+            StringAssert.Contains("can't be read", root.Q<Label>("menu-continue-reason").text);
 
             // Play a little, quit to the menu (autosaves), Continue.
             yield return MatchScene.Load();

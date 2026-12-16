@@ -3,8 +3,8 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // A save is a replay: the setup plus every human-side command with its tick. Loading re-runs it and must land on
-    // the same state, checked by the checksum.
+    // A save's command log is a replay: the setup plus every human-side command with its tick. Re-running it (old-format
+    // saves, the match report) must land on the same state, checked by the checksum. Snapshots: SnapshotSaveTests.
     public class SaveLoadTests
     {
         static MatchSession NewSession(GameDefs defs, int seed = 3)
@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(SaveFile.OlderVersionMessage, error);
 
             var old = SaveFile.Parse(SaveFile.From(live).Write());
-            old.Version = SaveFile.CurrentVersion - 1;
+            old.Version = SaveFile.CurrentVersion + 1; // a format this build does not know
             Assert.IsNull(Replay.Run(old, defs, out error));
             Assert.AreEqual(SaveFile.OlderVersionMessage, error);
         }

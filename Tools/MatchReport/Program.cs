@@ -46,7 +46,8 @@ static class Program
             }
             else
             {
-                Console.WriteLine("The save does not match this build of the game (" + error + ")");
+                Console.WriteLine("The save's command log does not replay on this build of the game (" + error + ")" +
+                    (save.HasSnapshot ? "; the game still loads it from its snapshot, but the events before the save come from the log." : ""));
                 if (fallback == null && save.Extra("log") != null)
                 {
                     var guess = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(file))), "logs", save.Extra("log"));

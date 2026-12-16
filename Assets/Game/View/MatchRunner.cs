@@ -44,8 +44,12 @@ namespace AgeOfVillages.View
         /// <summary>The match with its bots and the record of the human's commands (what a save holds).</summary>
         public MatchSession Session { get; private set; }
 
-        /// <summary>True while a save is being replayed; the shown match is frozen meanwhile.</summary>
-        public bool IsLoading { get { return replay != null; } }
+        /// <summary>True while a save is being loaded (one frame for a save with its snapshot; an old-format save
+        /// replays over many); the shown match is frozen meanwhile.</summary>
+        public bool IsLoading { get { return replay != null || restoring != null; } }
+
+        /// <summary>True while an old-format save (no snapshot) is being replayed from its first tick.</summary>
+        public bool IsReplaying { get { return replay != null; } }
 
         /// <summary>0..1 while loading.</summary>
         public float LoadProgress { get { return replay != null ? replay.Progress : 0f; } }
@@ -65,6 +69,10 @@ namespace AgeOfVillages.View
         GameDefs defs;
         Replay replay;
         string replaySlot;
+        // A save with its snapshot, restored a frame later (so the loading card shows for a frame).
+        SaveFile restoring;
+        // Frames to wait before restoring, so the loading card is up for at least one frame.
+        int restoreWait;
         float accumulator;
 
         // The event log of the current match, and of a save being replayed (kept in memory until the load succeeds).
@@ -116,8 +124,8 @@ namespace AgeOfVillages.View
 
         public void Enqueue(Command c)
         {
-            if (Session != null && replay == null) Session.Enqueue(c);
-            else if (replay != null) Notice?.Invoke(DroppedWhileLoading);
+            if (Session != null && !IsLoading) Session.Enqueue(c);
+            else if (IsLoading) Notice?.Invoke(DroppedWhileLoading);
         }
 
         /// <summary>
@@ -127,6 +135,7 @@ namespace AgeOfVillages.View
         public void Restart()
         {
             replay = null;
+            restoring = null;
             if (replayLog != null) { replayLog.Detach(); replayLog = null; replayLogFile = null; }
             Seed++;
             CreateMatch();
@@ -161,6 +170,7 @@ namespace AgeOfVillages.View
         {
             if (Match == null) return;
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { logFile.Flush(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; }
+            if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f5Key.wasPressedThisFrame) Save(SaveSlots.Quick);
@@ -197,7 +207,7 @@ namespace AgeOfVillages.View
         void OnApplicationQuit()
         {
             // Also runs when Play mode stops in the editor.
-            if (Session != null && replay == null && Match.State.Tick > 0 && Match.State.Winner == Winner.None)
+            if (Session != null && !IsLoading && Match.State.Tick > 0 && Match.State.Winner == Winner.None)
                 Save(SaveSlots.Auto, false);
             if (logFile != null) logFile.Flush();
         }
@@ -207,9 +217,17 @@ namespace AgeOfVillages.View
         /// <summary>Writes the match to a slot (with the camera and speed as extras). False, with a notice, if it could not.</summary>
         public bool Save(string slot, bool announce = true)
         {
-            if (Session == null || replay != null) return false;
-            var save = SaveFile.From(Session);
+            if (Session == null || IsLoading) return false;
+            SaveFile save;
+            try { save = SaveFile.From(Session); }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Save failed: " + e.Message);
+                if (announce) Notice?.Invoke("Could not save: " + e.Message);
+                return false;
+            }
             save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            save.Extras["game"] = Application.version;
             save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
             var cam = FindAnyObjectByType<RtsCamera>();
             if (cam != null)
@@ -229,15 +247,23 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// Starts loading a slot: the save is replayed over the next frames ("Loading... n%") while the current match stays
-        /// frozen; it is swapped in only if the replay lands on the saved checksum.
+        /// Starts loading a slot. A save with its snapshot is restored a frame or two later, under today's rules. An
+        /// old-format save (no snapshot) is replayed over the next frames ("Loading... n%") while the current match stays
+        /// frozen, and is swapped in only if the replay lands on the saved checksum.
         /// </summary>
         public void Load(string slot)
         {
-            if (replay != null || defs == null) return;
+            if (IsLoading || defs == null) return;
             var save = SaveSlots.Read(slot, out var error);
-            if (save != null && save.Version != SaveFile.CurrentVersion) error = SaveFile.OlderVersionMessage;
             if (error != null) { Notice?.Invoke(error); return; }
+            if (save.HasSnapshot)
+            {
+                restoring = save;
+                restoreWait = 1;
+                replaySlot = slot;
+                Notice?.Invoke("Loading...");
+                return;
+            }
             try
             {
                 replay = new Replay(save, defs);
@@ -272,10 +298,41 @@ namespace AgeOfVillages.View
             replayLogFile.Open(MatchLogFile.NewPath(r.Save.Seed));
             UseSession(r.Session, replayLog, replayLogFile);
             replayLog = null; replayLogFile = null;
-            if (int.TryParse(r.Save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
+            Loaded(r.Save);
+        }
+
+        // A save with its snapshot: the match as it stood, under today's rules (no replay).
+        void FinishRestore()
+        {
+            var save = restoring;
+            restoring = null;
+            var notes = new System.Collections.Generic.List<string>();
+            MatchSession session;
+            string error;
+            try { session = SaveFile.Load(save, defs, null, out error, notes); }
+            catch (Exception e) { session = null; error = SaveFile.UnreadableMessage; Debug.LogWarning("Loading " + replaySlot + " failed: " + e); }
+            if (session == null) { Notice?.Invoke(error ?? SaveFile.UnreadableMessage); return; }
+
+            var file = new MatchLogFile();
+            var matchLog = new MatchLog(session, file.Add);
+            matchLog.Note("load", "slot", replaySlot + (save.Extra("log") != null ? " (made in " + save.Extra("log") + ")" : ""));
+            foreach (var n in notes)
+            {
+                matchLog.Note("load_note", "text", n);
+                Debug.Log("Loading " + replaySlot + ": " + n);
+            }
+            file.Open(MatchLogFile.NewPath(save.Seed));
+            UseSession(session, matchLog, file);
+            Loaded(save);
+        }
+
+        // After a load: the save's speed and camera, then "Loaded".
+        void Loaded(SaveFile save)
+        {
+            if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
-            var parts = r.Save.Extra("camera")?.Split(',');
+            var parts = save.Extra("camera")?.Split(',');
             if (cam != null && parts != null && parts.Length == 3 && TryF(parts[0], out var x) && TryF(parts[1], out var z) && TryF(parts[2], out var h))
                 cam.LookAt(new Vector3(x, 0f, z), h);
             Notice?.Invoke("Loaded: minute " + (int)(Match.State.Tick * TickSeconds / 60f));

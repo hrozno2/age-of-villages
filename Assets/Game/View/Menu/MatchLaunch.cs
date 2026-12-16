@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>What a save slot holds, for the menu's lists: whether it exists, whether it still loads, and one line.</summary>
+    /// <summary>What a save slot holds, for the menu's lists: whether it exists, whether it can be read, and one line.</summary>
     public struct SlotInfo
     {
         public string Slot;
@@ -89,10 +89,10 @@ namespace AgeOfVillages.View
             if (!info.Exists) { info.Text = SaveSlots.Title(slot) + "  -  empty"; return info; }
             info.WrittenUtc = File.GetLastWriteTimeUtc(path);
             var save = SaveSlots.Read(slot, out var error);
-            if (save != null && save.Version != SaveFile.CurrentVersion) save = null;
+            if (save != null && (save.Version < 1 || save.Version > SaveFile.CurrentVersion)) save = null;
             if (save == null)
             {
-                info.Text = SaveSlots.Title(slot) + "  -  made with older rules, it no longer loads";
+                info.Text = SaveSlots.Title(slot) + "  -  this file can't be read, it no longer loads";
                 return info;
             }
             info.Loads = true;
@@ -113,7 +113,7 @@ namespace AgeOfVillages.View
                 anyFile = true;
                 if (info.Loads && info.WrittenUtc > bestAt) { best = slot; bestAt = info.WrittenUtc; }
             }
-            reason = best != null ? null : anyFile ? "Your saves were made with older rules" : "No saved match yet";
+            reason = best != null ? null : anyFile ? "Your saves can't be read" : "No saved match yet";
             return best;
         }
     }

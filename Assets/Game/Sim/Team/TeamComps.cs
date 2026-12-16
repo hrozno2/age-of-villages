@@ -78,19 +78,19 @@ namespace AgeOfVillages.Sim
         /// <summary>Per hero in MatchState.Heroes: ticks it cannot be pinned again.</summary>
         public int[] PinImmune = new int[0];
         /// <summary>Hero indices pinned this tick; empty between ticks, left out of the checksum.</summary>
-        internal readonly List<int> Pins = new List<int>();
+        [SaveDerived] internal readonly List<int> Pins = new List<int>();
     }
 
     public sealed class CompSide
     {
         /// <summary>Index into comps.comps, or -1 for no comp (today's roster, no bonuses).</summary>
-        public int Comp = -1;
+        [SaveDef(DefList.Comp)] public int Comp = -1;
         /// <summary>Index into comps.focuses of the town's focus, or -1 (none or mixed).</summary>
-        public int Focus = -1;
+        [SaveDef(DefList.Focus)] public int Focus = -1;
         /// <summary>Per focus part, flattened in defs order: whether the town has it now.</summary>
-        public bool[] Met = new bool[0];
+        [SaveDerived] public bool[] Met = new bool[0];
         // The bonuses in force, rebuilt from Comp, Focus and the defs every step; derived, left out of the checksum.
-        internal readonly List<Active> Actives = new List<Active>();
+        [SaveDerived] internal readonly List<Active> Actives = new List<Active>();
     }
 
     internal struct Active

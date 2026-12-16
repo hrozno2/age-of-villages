@@ -51,24 +51,24 @@ namespace AgeOfVillages.Sim
 
         // Flow fields for MovementSystem, built from Occupancy, buildings and the static map, and rebuilt when
         // Occupancy.Version changes. Derived from checksummed state, so it is left out of the checksum.
-        internal FlowFieldCache FlowFields;
+        [NotSaved] internal FlowFieldCache FlowFields;
 
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
-        internal CombatSystem.CombatScratch Combat;
+        [NotSaved] internal CombatSystem.CombatScratch Combat;
 
         // Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.
-        internal EconomyScratch Economy;
+        [NotSaved] internal EconomyScratch Economy;
 
         // The generators PowerSystem found running this tick; refilled each tick, so left out of the checksum.
-        internal List<Building> Running;
+        [NotSaved] internal List<Building> Running;
 
         // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
         // HeroAi.UnguardedTowers before every use, so left out of the checksum.
-        internal List<int> HeroAvoid;
+        [NotSaved] internal List<int> HeroAvoid;
 
         // Walls round: where the wall pieces stand and each town's closed ring, derived from Buildings and Occupancy and
         // cached by its version, so left out of the checksum. Null on maps without lanes.
-        internal WallGrid WallGrid;
+        [NotSaved] internal WallGrid WallGrid;
     }
 
     public sealed class PlayerState
@@ -82,16 +82,16 @@ namespace AgeOfVillages.Sim
         /// <summary>0..Points.Length-1 is a capture point; Points.Length is the enemy town; Points.Length+1 home. See <see cref="Targets"/>.</summary>
         public int TargetId;
         /// <summary>Length rows x cols; unit def index, or -1 when empty.</summary>
-        public int[] BoardSlots;
+        [SaveDef(DefList.Unit)] public int[] BoardSlots;
         public bool[] SlotActive;
         /// <summary>Entity id of the living unit fielded from each slot, or 0.</summary>
         public int[] SlotUnitId;
         public int WaveCountdown;
         public bool Resigned;
         /// <summary>Per unit def: the tokens the town owned when automatic enlisting last looked.</summary>
-        public int[] TokensSeen;
+        [SaveByDef(DefList.Unit)] public int[] TokensSeen;
         /// <summary>Per unit def: newly gained tokens still waiting to join the board (too few workers to spare).</summary>
-        public int[] HeldBack;
+        [SaveByDef(DefList.Unit)] public int[] HeldBack;
         /// <summary>
         /// True once the player has set any building's workers by hand. From then on a worker freed by hand stays free:
         /// untouched buildings fill only when they open and from people new to work. See <see cref="EconomySystem"/>.
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The lane the hero belongs to; its unit carries the same lane.</summary>
         public int Lane;
         /// <summary>Index into the defs' heroes.</summary>
-        public int Def;
+        [SaveDef(DefList.Hero)] public int Def;
         /// <summary>Entity id of the living hero unit, or 0 while dead.</summary>
         public int UnitId;
         public int Level = 1, Xp;
@@ -136,12 +136,13 @@ namespace AgeOfVillages.Sim
         public HeroStance Stance = HeroStance.Steady;
         public HeroFocus Focus;
         /// <summary>Hero Shop: the items the hero owns (indexes into shop.items), in order bought; checksummed by ShopSystem.</summary>
-        public List<int> Items = new List<int>();
+        [SaveDef(DefList.Item)] public List<int> Items = new List<int>();
     }
 
     public sealed class Building
     {
-        public int Id, Owner, Def;
+        public int Id, Owner;
+        [SaveDef(DefList.Building)] public int Def;
         public TilePos Origin;
         public int Hp;
         /// <summary>Ticks of work done; complete when at least the def's buildTicks.</summary>
@@ -171,7 +172,10 @@ namespace AgeOfVillages.Sim
 
     public sealed class Unit
     {
-        public int Id, Owner, Def, Slot;
+        public int Id, Owner;
+        /// <summary>Index into the defs' units; for a camp monster (Owner 2), into lane.campUnits; -1 for a hero.</summary>
+        [SaveDef(DefList.CampUnit, When = nameof(Owner), Is = 2), SaveDef(DefList.Unit)] public int Def;
+        public int Slot;
         public Vec2i Pos;
         public int Hp, MaxHp, Damage, CooldownTicks, Cooldown;
         public int TargetEntityId;
@@ -226,7 +230,7 @@ namespace AgeOfVillages.Sim
 
     public struct BuildOrder
     {
-        public int Def;
+        [SaveDef(DefList.Building)] public int Def;
         public TilePos Origin;
         public int BuildingId;
     }

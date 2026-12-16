@@ -12,6 +12,9 @@ namespace AgeOfVillages.Sim
         public MatchState State { get; }
         public GameDefs Defs { get; }
 
+        /// <summary>Commands queued for the next tick, in order (a save keeps them).</summary>
+        internal List<Command> Pending { get { return pending; } }
+
         public Match(MatchSetup setup, GameDefs defs)
         {
             Defs = defs;
