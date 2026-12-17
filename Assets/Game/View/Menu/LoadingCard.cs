@@ -117,7 +117,9 @@ namespace AgeOfVillages.View
                 screen.RemoveFromClassList("hidden");
                 float p = runner.IsReplaying ? Mathf.Clamp01(runner.LoadProgress) : 1f;
                 fill.style.width = Length.Percent(p * 100f);
-                string what = runner.IsReplayingForBrokenSnapshot ? "Rebuilding the save from its orders... " : "Replaying an old-format save... ";
+                var path = runner.ReplayPath;
+                string what = path == SaveFile.LoadPath.ReplayDamaged ? "The save is damaged: rebuilding it from its orders... "
+                    : path == SaveFile.LoadPath.ReplaySnapshotUnreadable ? "Rebuilding the save from its orders... " : "Replaying an old-format save... ";
                 line.text = runner.IsReplaying ? what + Mathf.FloorToInt(p * 100f) + "%  (Esc to cancel)" : "Loading the saved match...";
                 var keyboard = Keyboard.current;
                 if (runner.IsReplaying && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Cancel();

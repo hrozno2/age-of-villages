@@ -57,7 +57,8 @@ namespace AgeOfVillages.View
             if (DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at))
                 when = at.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture);
             return Title(slot) + "  -  " + save.Layout + ", " + (seconds / 60) + ":" + (seconds % 60).ToString("00") +
-                (save.Winner != Winner.None ? " (ended)" : "") + (save.HasSnapshot ? "" : " (old format)") + "  -  " + when;
+                (save.Winner != Winner.None ? " (ended)" : "") + (save.HasSnapshot ? "" : " (old format)") +
+                (save.Integrity == SaveFile.Seal.Damaged ? " (damaged)" : "") + "  -  " + when;
         }
 
         public static List<string> Existing()

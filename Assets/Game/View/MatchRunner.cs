@@ -138,7 +138,7 @@ namespace AgeOfVillages.View
         public void Restart()
         {
             replay = null;
-            replayForBrokenSnapshot = false;
+            replayPath = SaveFile.LoadPath.ReplayOldFormat;
             restoring = null;
             if (replayLog != null) { replayLog.Detach(); replayLog = null; replayLogFile = null; }
             Seed++;
@@ -280,6 +280,16 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
+            replaySlot = slot;
+            // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
+            // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
+            if (save.ExpectedPath == SaveFile.LoadPath.ReplayDamaged)
+            {
+                if (log != null) log.Note("load_note", "text", slot + ": the file is damaged; replaying its orders");
+                if (!StartReplay(save, SaveFile.LoadPath.ReplayDamaged)) { Refuse(save, DamagedMessage); return; }
+                Notice?.Invoke("Loading...");
+                return;
+            }
             if (save.HasSnapshot)
             {
                 restoring = save;
@@ -288,17 +298,41 @@ namespace AgeOfVillages.View
                 Notice?.Invoke("Loading...");
                 return;
             }
-            replaySlot = slot;
-            if (!StartReplay(save, false)) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
+            if (!StartReplay(save, SaveFile.LoadPath.ReplayOldFormat)) { Refuse(save, SaveFile.OlderVersionMessage); return; }
             Notice?.Invoke("Loading...");
         }
 
-        /// <summary>True while the replay under way stands in for a snapshot that could not be read.</summary>
-        public bool IsReplayingForBrokenSnapshot { get { return replay != null && replayForBrokenSnapshot; } }
-        bool replayForBrokenSnapshot;
+        /// <summary>True while the replay under way stands in for a damaged file or a snapshot that could not be read.</summary>
+        public bool IsReplayingForBrokenSnapshot { get { return replay != null && replayPath != SaveFile.LoadPath.ReplayOldFormat; } }
+        /// <summary>Why the replay under way runs (None when none does): a damaged file, an unreadable snapshot or an old format.</summary>
+        public SaveFile.LoadPath ReplayPath { get { return replay != null ? replayPath : SaveFile.LoadPath.None; } }
+        SaveFile.LoadPath replayPath = SaveFile.LoadPath.ReplayOldFormat;
+
+        /// <summary>The notices when a damaged save, or one whose match could not be read, is rebuilt from its orders or not.</summary>
+        public const string RecoveredDamaged = "The save was damaged; it was rebuilt from its orders.";
+        public const string RecoveredUnreadable = "The save's match could not be read; it was rebuilt from its orders.";
+        public const string DamagedMessage = "This save is damaged (cut short or changed) and its orders no longer rebuild it, so it can't be continued.";
+
+        // A load that did not go: the save says so (LoadedBy, LoadReason) and the player gets the message.
+        void Refuse(SaveFile save, string message)
+        {
+            if (save != null)
+            {
+                save.LoadedBy = SaveFile.LoadPath.Refused;
+                save.LoadReason = (save.LoadReason == null ? "" : save.LoadReason + "; ") + "refused: " + message;
+            }
+            if (log != null) log.Note("load_failed", "slot", replaySlot + ": " + message);
+            Notice?.Invoke(message);
+        }
+
+        string RefusalFor(SaveFile.LoadPath path)
+        {
+            if (path == SaveFile.LoadPath.ReplayDamaged) return DamagedMessage;
+            return path == SaveFile.LoadPath.ReplaySnapshotUnreadable ? SaveFile.UnreadableMessage : SaveFile.OlderVersionMessage;
+        }
 
         // Starts replaying a save's commands from tick 0 over the next frames (ContinueLoad); false if it cannot start.
-        bool StartReplay(SaveFile save, bool forBrokenSnapshot)
+        bool StartReplay(SaveFile save, SaveFile.LoadPath path)
         {
             try
             {
@@ -307,7 +341,11 @@ namespace AgeOfVillages.View
                 replayLog = new MatchLog(replay.Session, replayLogFile.Add);
             }
             catch (Exception) { replay = null; replayLog = null; replayLogFile = null; return false; }
-            replayForBrokenSnapshot = forBrokenSnapshot;
+            replayPath = path;
+            save.LoadedBy = path;
+            save.LoadReason = path == SaveFile.LoadPath.ReplayDamaged ? "the file is damaged: replaying its orders"
+                : path == SaveFile.LoadPath.ReplaySnapshotUnreadable ? "the snapshot could not be read: replaying its orders"
+                : "an old-format save with no snapshot: replaying it";
             return true;
         }
 
@@ -337,18 +375,19 @@ namespace AgeOfVillages.View
             {
                 Debug.LogWarning("Replaying " + replaySlot + " failed: " + e.Message);
                 replay = null;
-                Notice?.Invoke(replayForBrokenSnapshot ? SaveFile.UnreadableMessage : SaveFile.OlderVersionMessage);
+                Refuse(r.Save, RefusalFor(replayPath));
                 return;
             }
             if (!r.Done) { Notice?.Invoke("Loading... " + Mathf.FloorToInt(r.Progress * 100f) + "%"); return; }
             replay = null;
-            if (!r.Matches) { Notice?.Invoke(replayForBrokenSnapshot ? SaveFile.UnreadableMessage : SaveFile.OlderVersionMessage); return; }
+            if (!r.Matches) { Refuse(r.Save, RefusalFor(replayPath)); return; }
 
             replayLog.Note("load", "slot", replaySlot + (r.Save.Extra("log") != null ? " (made in " + r.Save.Extra("log") + ")" : ""));
             replayLogFile.Open(MatchLogFile.NewPath(r.Save.Seed));
             UseSession(r.Session, replayLog, replayLogFile);
             replayLog = null; replayLogFile = null;
-            Loaded(r.Save);
+            Loaded(r.Save, replayPath == SaveFile.LoadPath.ReplayDamaged ? RecoveredDamaged
+                : replayPath == SaveFile.LoadPath.ReplaySnapshotUnreadable ? RecoveredUnreadable : null);
         }
 
         // A save with its snapshot: the match as it stood, under today's rules (no replay).
@@ -366,15 +405,15 @@ namespace AgeOfVillages.View
             {
                 why = "the snapshot could not be read (" + e.GetType().Name + ": " + e.Message + ")";
                 if (log != null) log.Note("load_note", "text", replaySlot + ": " + why + "; replaying its orders");
-                if (!StartReplay(save, true)) Notice?.Invoke(SaveFile.UnreadableMessage);
+                if (!StartReplay(save, SaveFile.LoadPath.ReplaySnapshotUnreadable)) Refuse(save, SaveFile.UnreadableMessage);
                 return;
             }
             // A snapshot cut short (a file that was not written out whole) reads as a fresh match with only its first
             // fields restored: the tick is the plainest sign. Such a save no longer loads.
             if (session.Match.State.Tick != save.Tick)
             {
-                if (log != null) log.Note("load_failed", "slot", replaySlot + ": the snapshot came back at tick " + session.Match.State.Tick + ", saved at " + save.Tick);
-                Notice?.Invoke(SaveFile.UnreadableMessage);
+                if (log != null) log.Note("load_note", "text", replaySlot + ": the snapshot came back at tick " + session.Match.State.Tick + ", saved at " + save.Tick);
+                Refuse(save, SaveFile.UnreadableMessage);
                 return;
             }
 
@@ -388,11 +427,13 @@ namespace AgeOfVillages.View
             }
             file.Open(MatchLogFile.NewPath(save.Seed));
             UseSession(session, matchLog, file);
-            Loaded(save);
+            save.LoadedBy = SaveFile.LoadPath.Snapshot;
+            save.LoadReason = "loaded from the snapshot";
+            Loaded(save, null);
         }
 
         // After a load: the save's speed and camera, then "Loaded".
-        void Loaded(SaveFile save)
+        void Loaded(SaveFile save, string recovered)
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             MatchStarted?.Invoke();
@@ -400,7 +441,8 @@ namespace AgeOfVillages.View
             var parts = save.Extra("camera")?.Split(',');
             if (cam != null && parts != null && parts.Length == 3 && TryF(parts[0], out var x) && TryF(parts[1], out var z) && TryF(parts[2], out var h))
                 cam.LookAt(new Vector3(x, 0f, z), h);
-            Notice?.Invoke("Loaded: minute " + (int)(Match.State.Tick * TickSeconds / 60f));
+            // A save rebuilt from its orders says so: the player should know the file was not whole.
+            Notice?.Invoke("Loaded: minute " + (int)(Match.State.Tick * TickSeconds / 60f) + (recovered != null ? ". " + recovered : ""));
         }
 
         static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }

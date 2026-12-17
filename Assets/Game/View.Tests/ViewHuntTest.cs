@@ -918,30 +918,47 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(screen.NoticeText.StartsWith("Loaded"), "a newer save does not load: " + screen.NoticeText);
             Assert.AreEqual(MatchRunner.NewerSaveMessage, screen.NoticeText);
 
-            // A file cut off in its snapshot: the load card says it no longer loads and the menu takes the player back.
+            // A file cut off in its snapshot: the seal says it is damaged, so it is not restored from (a cut snapshot
+            // would come back as a half-fresh match at minute 0); its orders are replayed instead, and the match comes
+            // back at the saved tick with a line saying the save was damaged and rebuilt.
             File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), good.Substring(0, good.Length * 2 / 3));
+            Assert.AreEqual(SaveFile.Seal.Damaged, SaveSlots.Read(SaveSlots.Quick, out _).Integrity);
             yield return OpenMenu();
             menu = Object.FindAnyObjectByType<MainMenu>();
             root = menu.GetComponent<UIDocument>().rootVisualElement;
             menu.ShowLoad();
             var slot = root.Q<Button>("menu-load-" + SaveSlots.Quick);
-            if (slot.enabledSelf)
-            {
-                Click(slot); Click(slot);
-                yield return WaitForMatch();
-                runner = Object.FindAnyObjectByType<MatchRunner>();
-                yield return WaitLoaded(runner);
-                yield return null; yield return null;
-                var card = Object.FindAnyObjectByType<LoadingCard>();
-                // A cut snapshot must not come back as a half-fresh match at minute 0.
-                Assert.IsTrue(card.Shown && card.Failed, "the card says the cut-off save no longer loads (the match is at tick " + runner.Match.State.Tick + ")");
-                yield return Press(Key.Escape);
-                Assert.IsFalse(Object.FindAnyObjectByType<EndScreen>().MenuOpen, "Esc does not open the pause menu under the card");
-                var hud = Object.FindAnyObjectByType<HudController>();
-                Click(hud.Root.Q<Button>("loading-menu"));
-                yield return WaitForMenu();
-            }
-            else StringAssert.Contains("no longer loads", slot.text);
+            StringAssert.Contains("(damaged)", slot.text, "the load list says the file is damaged");
+            Assert.IsTrue(slot.enabledSelf, "a damaged save may still be rebuilt from its orders");
+            Click(slot); Click(slot);
+            yield return WaitForMatch();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return WaitLoaded(runner);
+            yield return null; yield return null;
+            var card = Object.FindAnyObjectByType<LoadingCard>();
+            Assert.IsFalse(card.Shown, "the rebuilt match is shown");
+            Assert.That(runner.Match.State.Tick, Is.InRange(300, 320), "at the saved tick, not minute 0");
+            StringAssert.Contains(MatchRunner.RecoveredDamaged, Object.FindAnyObjectByType<EndScreen>().NoticeText);
+
+            // A file changed so its orders no longer land on its checksum: refused, the card says why, and the menu
+            // takes the player back.
+            string changed = good.Replace("\nchecksum=", "\nchecksum=1");
+            Assert.AreNotEqual(good, changed);
+            File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), changed);
+            yield return OpenMenu();
+            MatchLaunch.StartLoad(SaveSlots.Quick);
+            yield return WaitForMatch();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return WaitLoaded(runner);
+            yield return null; yield return null;
+            card = Object.FindAnyObjectByType<LoadingCard>();
+            Assert.IsTrue(card.Shown && card.Failed, "the card says the changed save no longer loads (the match is at tick " + runner.Match.State.Tick + ")");
+            var hud = Object.FindAnyObjectByType<HudController>();
+            StringAssert.Contains("damaged", hud.Root.Q<Label>("loading-line").text, "and that it is damaged");
+            yield return Press(Key.Escape);
+            Assert.IsFalse(Object.FindAnyObjectByType<EndScreen>().MenuOpen, "Esc does not open the pause menu under the card");
+            Click(hud.Root.Q<Button>("loading-menu"));
+            yield return WaitForMenu();
 
             // An empty file and garbage.
             File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), "");
