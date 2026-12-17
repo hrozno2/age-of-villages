@@ -46,6 +46,8 @@ namespace AgeOfVillages.Sim
         // end loop-shop round
         /// <summary>Economy catch-up round: discount, storage, helps for heroes, level benefits (see <see cref="EconSystem"/>).</summary>
         public EconRules econ;
+        /// <summary>Loss-feedback round: the end screen's "How it went" rules.</summary>
+        public SummaryRules summary;
     }
 
     [Serializable]

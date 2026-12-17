@@ -57,6 +57,7 @@ namespace AgeOfVillages.Sim
             LaneSystem.Step(s, Defs);
             MoraleSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
+            MatchStats.Step(s, Defs); // loss-feedback round: watches only
             s.Tick++;
         }
 
@@ -306,6 +307,7 @@ namespace AgeOfVillages.Sim
             MoraleSystem.Init(s, defs);
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
+            MatchStats.Init(s, defs); // loss-feedback round
             return s;
         }
 

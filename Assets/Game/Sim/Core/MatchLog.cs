@@ -28,6 +28,7 @@ namespace AgeOfVillages.Sim
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
+        int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
         readonly PlanLog planLog = new PlanLog(); // loop-town
@@ -48,6 +49,8 @@ namespace AgeOfVillages.Sim
             shopEvents = s.Shop != null ? s.Shop.Total : 0;
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
+            feasts = new int[s.Econ.Sides.Length];
+            for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
@@ -188,6 +191,15 @@ namespace AgeOfVillages.Sim
             }
 
             SupportLines(s, d, t); // support round
+            // Loss-feedback round: a feast began (food spent, heroes dead at the moment it began).
+            for (int p = 0; p < feasts.Length && p < s.Econ.Sides.Length; p++)
+            {
+                if (s.Econ.Sides[p].Feasts <= feasts[p]) continue;
+                feasts[p] = s.Econ.Sides[p].Feasts;
+                int dead = 0;
+                foreach (var h in s.Heroes) if (h.Owner == p && h.Mode == HeroMode.Dead) dead++;
+                Emit(new Line(t, "feast").N("p", p).N("food", d.econ != null && d.econ.helps != null ? d.econ.helps.feastFood : 0).N("dead", dead));
+            }
 
             // Waves: the countdown was reset this tick; the units are the new non-hero ones of that player.
             for (int p = 0; p < s.Players.Length; p++)

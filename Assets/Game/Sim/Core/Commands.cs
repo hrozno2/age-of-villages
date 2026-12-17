@@ -224,5 +224,11 @@ namespace AgeOfVillages.Sim
     public sealed class HireHands : Command
     {
     }
+
+    /// <summary>Loss-feedback round: a feast for the heroes, paid in food: for a while they hit harder and heal faster,
+    /// and the dead ones come back sooner (see <see cref="EconSystem.CheckFeast"/>).</summary>
+    public sealed class Feast : Command
+    {
+    }
     // end economy catch-up round
 }

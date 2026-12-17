@@ -62,6 +62,10 @@ namespace AgeOfVillages.Sim
         /// <summary>Hired hands: food for hireTokens extra tokens of hireUnit on the board for hireTicks; cooldown after they leave.</summary>
         public int hireFood, hireTokens, hireTicks, hireCooldownTicks;
         public string hireUnit;
+        /// <summary>Loss-feedback round, the feast: food per feast, how long it lasts, the wait from one feast to the next;
+        /// while it lasts the side's heroes deal feastDamagePercent more damage and heal feastRegenPercentPerMinute of
+        /// their max hp a minute; heroes dead when it starts have feastRespawnCutPercent of their wait cut.</summary>
+        public int feastFood, feastTicks, feastCooldownTicks, feastDamagePercent, feastRegenPercentPerMinute, feastRespawnCutPercent;
     }
 
     /// <summary>What building levels give beyond health (index 0 is level 1).</summary>
@@ -81,5 +85,7 @@ namespace AgeOfVillages.Sim
     public class EconBot
     {
         public int provisionAboveFood, repairAboveWood, repairBelowHpPercent, bountyAboveGold, fromTicks, hireAboveFood, hireBelowTokens;
+        /// <summary>Loss-feedback round: feasts with this much food or more while at least feastHeroes of its heroes are in a fight or grouping.</summary>
+        public int feastAboveFood, feastHeroes;
     }
 }

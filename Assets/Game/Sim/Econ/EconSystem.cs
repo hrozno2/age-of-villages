@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim
         public int BountyTicks, BountyCooldown, HireTicks, HireCooldown;
         /// <summary>Counts for the log and the measure.</summary>
         public int Provisioned, Repairs, Bounties, Hires;
+        /// <summary>Loss-feedback round: ticks left of the feast, ticks until the next may start, feasts held.</summary>
+        public int FeastTicks, FeastCooldown, Feasts;
     }
 
     public sealed class EconHero
@@ -94,6 +96,8 @@ namespace AgeOfVillages.Sim
                 else if (side.BountyCooldown > 0) side.BountyCooldown--;
                 if (side.HireTicks > 0 && --side.HireTicks == 0) side.HireCooldown = d.econ.helps.hireCooldownTicks;
                 else if (side.HireCooldown > 0) side.HireCooldown--;
+                if (side.FeastTicks > 0) side.FeastTicks--;
+                if (side.FeastCooldown > 0) side.FeastCooldown--;
                 if (dr != null && dr.checkTicks > 0 && s.Tick % dr.checkTicks == 0) side.Step = s.Tick < dr.startTicks ? 0 : NextStep(s, d, p, side.Step);
                 var sp = ShopSystem.Of(s, p);
                 int pct = side.DiscountOn ? StepPercent(d, side.Step) : 0;
@@ -258,6 +262,9 @@ namespace AgeOfVillages.Sim
                         side.Hires++;
                     }
                     return true;
+                case Feast _:
+                    if (CheckFeast(s, d, c.Player) == EconResult.Ok) StartFeast(s, d, c.Player);
+                    return true;
                 default:
                     return false;
             }
@@ -324,13 +331,54 @@ namespace AgeOfVillages.Sim
             return EconResult.Ok;
         }
 
+        /// <summary>Loss-feedback round: whether the side may hold a feast now.</summary>
+        public static EconResult CheckFeast(MatchState s, GameDefs d, int player)
+        {
+            if (!Active(s, d) || d.econ.helps == null || d.econ.helps.feastTicks <= 0) return EconResult.Off;
+            var side = Side(s, player);
+            if (side == null) return EconResult.Off;
+            if (side.FeastTicks > 0) return EconResult.Active;
+            if (side.FeastCooldown > 0) return EconResult.Cooldown;
+            if (s.Players[player].Food < d.econ.helps.feastFood * 1000L) return EconResult.CannotAfford;
+            return EconResult.Ok;
+        }
+
+        static void StartFeast(MatchState s, GameDefs d, int player)
+        {
+            var r = d.econ.helps;
+            var side = Side(s, player);
+            s.Players[player].Food -= r.feastFood * 1000;
+            side.FeastTicks = r.feastTicks;
+            side.FeastCooldown = Math.Max(r.feastCooldownTicks, r.feastTicks);
+            side.Feasts++;
+            int cut = Math.Max(0, Math.Min(100, r.feastRespawnCutPercent));
+            if (cut <= 0) return;
+            foreach (var h in s.Heroes)
+                if (h.Owner == player && h.Mode == HeroMode.Dead && h.RespawnTicks > 1)
+                    h.RespawnTicks = Math.Max(1, h.RespawnTicks - (int)((long)h.RespawnTicks * cut / 100));
+        }
+
+        /// <summary>Loss-feedback round: whether the side's feast is on now.</summary>
+        public static bool Feasting(MatchState s, GameDefs d, int player)
+        {
+            var side = Active(s, d) ? Side(s, player) : null;
+            return side != null && side.FeastTicks > 0;
+        }
+
+        /// <summary>Loss-feedback round: extra damage percent for the unit (the side's heroes while it feasts; 0 otherwise).</summary>
+        public static int FeastDamagePercent(MatchState s, GameDefs d, Unit u)
+        {
+            return u != null && u.IsHero && Feasting(s, d, u.Owner) ? d.econ.helps.feastDamagePercent : 0;
+        }
+
         // ---------------- Queries the other systems read ----------------
 
         /// <summary>Provisions: extra regeneration (percent of max hp a minute) while the hero's provisions last.</summary>
         public static int RegenPercent(MatchState s, GameDefs d, HeroState h)
         {
             if (!Active(s, d) || h.Index >= s.Econ.Heroes.Length) return 0;
-            return s.Econ.Heroes[h.Index].ProvisionTicks > 0 ? d.econ.helps.provisionRegenPercent : 0;
+            int feast = Feasting(s, d, h.Owner) ? d.econ.helps.feastRegenPercentPerMinute : 0; // loss-feedback round
+            return (s.Econ.Heroes[h.Index].ProvisionTicks > 0 ? d.econ.helps.provisionRegenPercent : 0) + feast;
         }
 
         /// <summary>Bounty posters: extra percent on the purse the side's heroes earn from kills and towers.</summary>
@@ -482,9 +530,14 @@ namespace AgeOfVillages.Sim
                 foreach (var x in p.BoardSlots) if (x >= 0) placed++;
                 if (placed == 0) return "No creeps on your lanes: put tokens on the board so your heroes have creeps to farm";
             }
+            // Loss-feedback round: a full food store with the feast ready names the feast (the HUD adds its button).
+            if (Full(s, d, player, Resource.Food) && CheckFeast(s, d, player) == EconResult.Ok) return FeastHint;
             if (AnyFull(s, d, player)) return "Storage full: spend it on your heroes (Hero Shop, or provisions, bounties and hired hands at the town hall)";
             return "";
         }
+
+        /// <summary>The hint line when the food store is full and a feast is ready.</summary>
+        public const string FeastHint = "Food store full: hold a Feast for your heroes, or spend it at the Hero Shop";
 
         static int Stock(PlayerState p, Resource r)
         {
@@ -561,6 +614,7 @@ namespace AgeOfVillages.Sim
                 h.Add(x.Step); h.Add(x.DiscountOn); h.Add(x.DiscountTicks); h.Add(x.Provisions);
                 h.Add(x.BountyTicks); h.Add(x.BountyCooldown); h.Add(x.HireTicks); h.Add(x.HireCooldown);
                 h.Add(x.Provisioned); h.Add(x.Repairs); h.Add(x.Bounties); h.Add(x.Hires);
+                h.Add(x.FeastTicks); h.Add(x.FeastCooldown); h.Add(x.Feasts); // loss-feedback round
             }
             h.Add(e.Heroes.Length);
             foreach (var x in e.Heroes) { h.Add(x.InZone); h.Add(x.ProvisionTicks); h.Add(x.ProvisionCooldown); }

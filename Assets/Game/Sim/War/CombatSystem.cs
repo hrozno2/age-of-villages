@@ -99,6 +99,8 @@ namespace AgeOfVillages.Sim
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
             damage = MoraleSystem.Damage(s, d, u, damage);
             damage = TeamComps.AttackDamage(s, u, damage, targetUnit < 0);
+            int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
+            if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += Walls.Cover(s, d, u, def, s.Units[targetUnit], damage);

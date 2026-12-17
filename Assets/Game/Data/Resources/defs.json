@@ -2547,16 +2547,21 @@
       "wagonHealPercent": 25,
       "repairWood": 150, "repairPercent": 25, "repairCooldownTicks": 900,
       "bountyGold": 300, "bountyTicks": 1800, "bountyPercent": 50, "bountyCooldownTicks": 1800,
-      "hireFood": 200, "hireTokens": 3, "hireTicks": 2400, "hireCooldownTicks": 1200, "hireUnit": "deputy"
+      "hireFood": 200, "hireTokens": 3, "hireTicks": 2400, "hireCooldownTicks": 1200, "hireUnit": "deputy",
+      "feastFood": 800, "feastTicks": 900, "feastCooldownTicks": 1800, "feastDamagePercent": 15, "feastRegenPercentPerMinute": 60, "feastRespawnCutPercent": 30
     },
     "levels": { "saloonCooldownPercent": [100, 70, 50], "saloonRadiusPlus": [0, 1, 2], "marketPercent": [0, 10, 20], "generatorRadiusPlus": [0, 2, 4] },
-    "bot": { "fromTicks": 4800, "provisionAboveFood": 1200, "repairAboveWood": 400, "repairBelowHpPercent": 60, "bountyAboveGold": 900, "hireAboveFood": 1000, "hireBelowTokens": 6 }
+    "bot": { "fromTicks": 4800, "provisionAboveFood": 1200, "repairAboveWood": 400, "repairBelowHpPercent": 60, "bountyAboveGold": 900, "hireAboveFood": 1000, "hireBelowTokens": 6, "feastAboveFood": 1500, "feastHeroes": 3 }
   },
   "hud": {
     "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
     "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
     "metFlashSeconds": 3,
     "playHintShowSeconds": 15, "playHintGapSeconds": 10, "enemyCallHintSeconds": 10, "enemyCallHintCooldownSeconds": 45, "bossHintSoonSeconds": 30,
-    "bossHintCooldownSeconds": 120, "callReminderMinute": 8, "callReminderDeathsBehind": 3, "focusHintMinute": 6, "focusHintCooldownSeconds": 180
+    "bossHintCooldownSeconds": 120, "callReminderMinute": 8, "callReminderDeathsBehind": 3, "focusHintMinute": 6, "focusHintCooldownSeconds": 180,
+    "promptNoSoldiersSeconds": 120, "promptSoldierBuilding": "sheriff", "promptAskSeconds": 45, "promptNoItemsMinute": 6, "promptAgainSeconds": 90
+  },
+  "summary": {
+    "idleGold": 400, "soldiersGapSeconds": 90, "itemsGap": 3, "deathsGap": 4, "idleSeconds": 90, "fullSeconds": 120, "maxLines": 3
   }
 }

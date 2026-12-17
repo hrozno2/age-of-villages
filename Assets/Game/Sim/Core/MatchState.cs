@@ -38,6 +38,8 @@ namespace AgeOfVillages.Sim
         public PlanState Plan = new PlanState();
         /// <summary>Economy catch-up round: discount, storage, point yields and the helps; empty off Badlands.</summary>
         public EconState Econ = new EconState();
+        /// <summary>Loss-feedback round: what the end screen's summary reads; out of the checksum (see <see cref="MatchStats"/>).</summary>
+        public StatsState Stats = new StatsState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>
