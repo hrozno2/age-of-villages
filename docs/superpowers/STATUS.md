@@ -159,3 +159,20 @@ See "Where we are going" at the top, and `LATER.md` for the order after the firs
 
 ## Working on another machine
 Unity 6000.7.0f1. Open `Assets/Scenes/Match.unity`, press Play. Close the Editor before running `unity test` from a terminal.
+
+## Overnight and playtest-3 round (2026-12-16 to 17), on `integration/night2`, not released
+
+- Text: the scrambled/blank text was a Unity race (first layout of a font on job workers corrupts the built-in
+  font for the process). Fixed for built players (warm-up with workers off) and for the editor (warm-up runs when a
+  panel first shows new sheets). A corrupted editor session still needs a restart.
+- Saves: hold a snapshot of the match, load in milliseconds, sealed against damage, survive updates.
+- Stability: soak harness (`Tools/soak.sh`), 6 sim bugs and 24 view bugs fixed, unit caught on an enemy's new
+  building walks off. Open: the same on its own new building.
+- Performance: frame cap follows the display (never under 60), menus hold 60, Graphics Low/Medium/High. Not measured
+  after the changes.
+- Loss feedback: end screen "How it went" (lines and You/Enemy table), loud prompt (no soldiers, hero waits on a
+  building, no items by minute 6), Feast (800 food: heroes +15% damage, faster healing, shorter respawn).
+- Hero paths (spec `specs/2026-12-17-hero-paths-design.md`): one pick per hero in a posse panel, 24 signatures in two
+  stages, capstone needs the path's home building, bot picks vary. Balance flags: Rawhide wins 15 of 16; full
+  signatures are rarely reached before the match ends.
+- Builds 0.1.1 and 0.1.2 made locally from this branch; the GitHub release still carries v0.1.0 with its warning.
