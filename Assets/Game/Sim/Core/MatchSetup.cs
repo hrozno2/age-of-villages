@@ -12,5 +12,8 @@ namespace AgeOfVillages.Sim
         public string[] Comps;
         /// <summary>campaign-sim: per player, the campaign battle's bonus (see <see cref="MatchBonus"/>); null changes nothing.</summary>
         public MatchBonus[] Bonuses;
+        /// <summary>Objectives lane: an objective id from objectives.json, "random" (rolled from the seed), "events" (random
+        /// events only) or null for none, as before (see <see cref="ObjectiveSystem"/>).</summary>
+        public string Objective;
     }
 }

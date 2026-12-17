@@ -58,6 +58,7 @@ namespace AgeOfVillages.Sim
             MoraleSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
+            ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
             s.Tick++;
         }
 
@@ -110,6 +111,7 @@ namespace AgeOfVillages.Sim
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
+                    if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
                     if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
@@ -309,6 +311,7 @@ namespace AgeOfVillages.Sim
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
             CampaignMatchHook.Init(s, defs, setup); // campaign-sim
+            ObjectiveSystem.Init(s, defs, setup); // objectives lane
             return s;
         }
 
@@ -443,6 +446,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Checksum(s, ref h); // loop-town
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
+            ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
             return h.Value;
         }
 
