@@ -24,7 +24,11 @@ namespace AgeOfVillages.View
         Label note;
         float noteUntil;
         Label title, subtitle, length;
+        VisualElement summary; // loss-feedback round: "How it went"
         bool endShown;
+
+        /// <summary>The summary shown on the end screen now (null before the end), for tests.</summary>
+        public MatchSummary Summary { get; private set; }
 
         /// <summary>True while the pause menu is open.</summary>
         public bool MenuOpen { get; private set; }
@@ -123,6 +127,9 @@ namespace AgeOfVillages.View
             length = new Label { name = "end-length" };
             length.AddToClassList("end-card__length");
             card.Add(title); card.Add(subtitle); card.Add(Rule()); card.Add(length);
+            summary = new VisualElement { name = "end-summary" };
+            summary.AddToClassList("end-summary");
+            card.Add(summary);
             var buttons = Buttons(card);
             buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
             buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
@@ -294,10 +301,48 @@ namespace AgeOfVillages.View
                 : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen.");
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
             length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
+            ShowSummary(s, human, won && !draw);
             endScreen.EnableInClassList("victory", won && !draw);
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");
             endScreen.BringToFront();
+        }
+
+        // Loss-feedback round: a few sentences on the biggest gaps (or what went well), then the table, you against them.
+        void ShowSummary(MatchState s, int human, bool won)
+        {
+            summary.Clear();
+            Summary = s.Players.Length == 2 ? MatchSummary.Of(s, runner.Match.Defs, human, won) : null;
+            summary.EnableInClassList("hidden", Summary == null || Summary.Rows.Count == 0);
+            if (Summary == null || Summary.Rows.Count == 0) return;
+            var head = new Label(won ? "How it went: what went well" : "How it went");
+            head.name = "end-summary-head";
+            head.AddToClassList("end-summary__head");
+            summary.Add(head);
+            for (int i = 0; i < Summary.Lines.Count; i++)
+            {
+                var l = new Label(Summary.Lines[i]) { name = "end-summary-line-" + i };
+                l.AddToClassList("end-summary__line");
+                summary.Add(l);
+            }
+            var table = new VisualElement { name = "end-summary-table" };
+            table.AddToClassList("end-summary__table");
+            summary.Add(table);
+            table.Add(SummaryRowElement("", "You", "Enemy", 0, true));
+            foreach (var r in Summary.Rows) table.Add(SummaryRowElement(r.Name, r.Mine, r.Theirs, r.Better, false));
+        }
+
+        static VisualElement SummaryRowElement(string name, string mine, string theirs, int better, bool header)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("end-summary__row");
+            if (header) row.AddToClassList("end-summary__row--head");
+            var n = new Label(name); n.AddToClassList("end-summary__name"); row.Add(n);
+            var a = new Label(mine); a.AddToClassList("end-summary__value"); row.Add(a);
+            var b = new Label(theirs); b.AddToClassList("end-summary__value"); row.Add(b);
+            a.EnableInClassList("end-summary__value--good", better > 0);
+            a.EnableInClassList("end-summary__value--bad", better < 0);
+            return row;
         }
 
         void HideEnd()

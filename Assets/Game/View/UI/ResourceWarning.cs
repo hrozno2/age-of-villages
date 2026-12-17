@@ -34,6 +34,9 @@ namespace AgeOfVillages.View
         int blockedWood, blockedFood, blockedGold, blockedTick = int.MinValue;
         int idleSince = -1;
 
+        /// <summary>Loss-feedback round: the line shows the town starving or a refused purchase (HeroPrompt then waits).</summary>
+        public static bool Urgent { get; private set; }
+
         /// <summary>The line's text now, for tests ("" when hidden).</summary>
         public static string Text { get { return current != null && current.line != null && !current.line.ClassListContains("hidden") ? current.text.text : ""; } }
 
@@ -69,7 +72,7 @@ namespace AgeOfVillages.View
             var dock = hud.Q("build-dock");
             if (dock != null) hud.Insert(hud.IndexOf(dock) + 1, line); else hud.Add(line);
             shownText = shownFix = "";
-            blockedTick = int.MinValue; idleSince = -1;
+            blockedTick = int.MinValue; idleSince = -1; Urgent = false;
         }
 
         void OnFix()
@@ -120,7 +123,8 @@ namespace AgeOfVillages.View
             bool idle = p.Gold >= idleGold * 1000 && (woodShort || foodShort);
             if (!idle) idleSince = -1;
             else if (idleSince < 0 || idleSince > s.Tick) idleSince = s.Tick;
-            if (msg.Length == 0 && idle && s.Tick - idleSince >= idleTicks)
+            Urgent = msg.Length > 0;
+            if (msg.Length == 0 && idle && s.Tick - idleSince >= idleTicks && !HeroPrompt.Showing) // the louder prompt first
             {
                 good = woodShort ? Resource.Wood : Resource.Food;
                 msg = (p.Gold / 1000) + " gold sits idle while " + (good == Resource.Wood ? "wood" : "food") + " is short.";

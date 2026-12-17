@@ -536,3 +536,87 @@
 }
 .call-button.call-button--nudge { border-width: 2px; border-color: var(--brass-light); background-color: rgba(120, 78, 30, 0.98); }
 .call-button.call-button--nudge:disabled { opacity: 0.85; }
+
+/* Loss-feedback round: the loud prompt in the warning line's slot (just over the resource strip, under the Town plan's
+   bottom at 212), the Feast button among the strip's chips and on the hint line, the hero panel's feast mark, and the
+   end screen's "How it went". */
+.region.hero-prompt {
+    left: 264px;
+    right: 400px;
+    bottom: 180px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+}
+.hud--collapsed #hero-prompt { display: none; }
+.hud--scoreboard #hero-prompt { display: none; }
+.hero-prompt__line {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    max-width: 100%;
+    padding: 0 4px 0 8px;
+    background-color: rgba(138, 42, 32, 0.97);
+    border-width: 2px;
+    border-color: #F5C25A;
+    border-radius: 4px;
+}
+.hero-prompt__line > .drawn-icon { width: 18px; height: 18px; margin-right: 6px; flex-shrink: 0; }
+.hero-prompt__text {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #FFF3DA;
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+}
+.hero-prompt__fix {
+    height: 22px;
+    margin: 0 0 0 10px;
+    padding: 0 10px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: #FFE29A;
+    background-color: #E8A33A;
+    flex-shrink: 0;
+}
+.hero-prompt__fix:hover { background-color: #F5C25A; }
+.hero-prompt__fix-text { font-size: 14px; -unity-font-style: bold; color: #2E2015; padding: 0; margin: 0; white-space: nowrap; }
+.hero-prompt__close {
+    width: 20px;
+    height: 20px;
+    margin: 0 0 0 6px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0.25);
+    color: #FFF3DA;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+.hero-prompt__close:hover { background-color: rgba(0, 0, 0, 0.45); }
+
+#resource-strip .feast-button { height: 20px; margin: 0 0 0 6px; flex-shrink: 0; }
+#resource-strip .feast-button.feast-button--ready { background-color: #E8A33A; border-color: #FFE29A; }
+#resource-strip .feast-button.feast-button--ready .bar-trade__text { color: #2E2015; }
+#resource-strip .feast-button.feast-button--on { background-color: rgba(142, 224, 107, 0.3); border-color: var(--good); }
+.compare-strip__hint.compare-strip__hint--button { padding-right: 60px; }
+.compare-strip__feast { position: absolute; right: 2px; top: 0; height: 16px; background-color: #E8A33A; border-color: #8A5A1C; }
+.compare-strip__feast .bar-trade__text { color: #2E2015; font-size: 12px; }
+.hero-panel__level.hero-panel__level--feast { color: #F5C25A; }
+
+.end-summary { width: 600px; margin: 0 0 12px 0; }
+.end-summary__head { font-size: 18px; -unity-font-style: bold; color: var(--paper-ink); padding: 0; margin: 0 0 4px 0; -unity-text-align: middle-center; }
+.end-summary__line { font-size: 15px; color: var(--paper-ink); white-space: normal; padding: 0; margin: 0 0 4px 0; -unity-text-align: middle-left; }
+.end-summary__table { margin-top: 6px; border-top-width: 1px; border-color: rgba(46, 32, 21, 0.35); }
+.end-summary__row { flex-direction: row; height: 21px; align-items: center; border-bottom-width: 1px; border-color: rgba(46, 32, 21, 0.18); }
+.end-summary__row--head .end-summary__value { -unity-font-style: bold; color: var(--paper-ink-dim); }
+.end-summary__name { flex-grow: 1; font-size: 14px; color: var(--paper-ink); padding: 0 0 0 4px; margin: 0; }
+.end-summary__value { width: 110px; font-size: 14px; -unity-font-style: bold; color: var(--paper-ink); padding: 0; margin: 0; -unity-text-align: middle-center; }
+.end-summary__value.end-summary__value--good { color: #2F6E1F; }
+.end-summary__value.end-summary__value--bad { color: #8A2A20; }

@@ -8,7 +8,8 @@ namespace AgeOfVillages.View
     /// The score header at the top centre (Hud.uxml "score-header"): your emblem, name and gold lead, towers standing
     /// and kills; the match clock with the High noon line (<see cref="EndingClock"/>'s label, mounted in
     /// "score-centre") and the Thunderbird timer under it; then the enemy's side mirrored. Kills are the other side's
-    /// hero deaths seen by <see cref="MatchEvents"/>; the gold lead compares the heroes' purses.
+    /// hero deaths seen by <see cref="MatchEvents"/>; the gold lead compares the purses heroes can still spend (a hero with
+    /// full slots or nothing left to buy has gold that no longer counts).
     /// </summary>
     public sealed class ScoreHeader : IHudPart
     {
@@ -17,6 +18,7 @@ namespace AgeOfVillages.View
         Label clock, boss, allyKills, enemyKills, allyTowers, enemyTowers, lead, enemyNote;
         int shownSeconds = -1, shownBoss = int.MinValue, shownLead = int.MinValue;
         int shownAk = -1, shownEk = -1, shownAt = -1, shownEt = -1;
+        int leadTick = int.MinValue;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -32,7 +34,7 @@ namespace AgeOfVillages.View
             boss = HudArt.Text("", "score-boss__time", bossRow, "score-boss-time");
             var enemy = Side(header, false, out enemyKills, out enemyTowers, out enemyNote);
             enemyNote.text = "";
-            shownSeconds = shownBoss = shownLead = int.MinValue;
+            shownSeconds = shownBoss = shownLead = leadTick = int.MinValue;
             shownAk = shownEk = shownAt = shownEt = -1;
         }
 
@@ -69,13 +71,17 @@ namespace AgeOfVillages.View
                 Set(enemyTowers, ev.TowersStanding(them), ref shownEt);
             }
 
+            // Loss-feedback round: only gold a hero can still spend counts (its slots are not full, its list not done).
             int mine = 0, theirs = 0;
-            for (int i = 0; i < s.Heroes.Length; i++)
+            for (int i = 0; i < s.Heroes.Length && s.Tick != leadTick; i++)
             {
-                if (s.Heroes[i].Owner == me) mine += s.Heroes[i].Purse / 1000;
-                else theirs += s.Heroes[i].Purse / 1000;
+                var h = s.Heroes[i];
+                if (ShopSystem.NextWanted(s, m.Defs, h, false) < 0) continue;
+                if (h.Owner == me) mine += h.Purse / 1000;
+                else theirs += h.Purse / 1000;
             }
-            int diff = mine - theirs;
+            int diff = s.Tick == leadTick ? shownLead : mine - theirs;
+            leadTick = s.Tick;
             if (diff != shownLead)
             {
                 lead.text = diff == 0 ? "even gold" : (diff > 0 ? "+" : "−") + Kilo(Mathf.Abs(diff)) + " gold";
