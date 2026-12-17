@@ -234,17 +234,19 @@ namespace AgeOfVillages.Sim
             camp.RespawnTicks = Math.Max(1, kind.respawnTicks);
             if (!reward) return;
             long r = (long)d.lane.campRewardRadius * Geo.Tile, rSq = r * r;
-            int side = -1;
-            long best = 0;
+            // The nearest living hero of each side; soak round two: when both sides' nearest stand exactly as far, the
+            // tie goes to side (tick + camp slot) % 2 rather than always to player 0 (s.Heroes lists player 0 first).
+            long near0 = long.MaxValue, near1 = long.MaxValue;
             foreach (var h in s.Heroes)
             {
                 var hu = HeroSystem.HeroUnit(s, h);
-                if (hu == null || hu.Hp <= 0) continue;
+                if (hu == null || hu.Hp <= 0 || (h.Owner != 0 && h.Owner != 1)) continue;
                 long dist = Geo.DistSq(hu.Pos, dead.Pos);
-                if (dist > rSq || (side >= 0 && dist >= best)) continue;
-                side = h.Owner; best = dist;
+                if (dist > rSq) continue;
+                if (h.Owner == 0) near0 = Math.Min(near0, dist); else near1 = Math.Min(near1, dist);
             }
-            if (side < 0) return;
+            if (near0 == long.MaxValue && near1 == long.MaxValue) return;
+            int side = near0 < near1 ? 0 : near1 < near0 ? 1 : (int)(((long)s.Tick + dead.Slot) & 1);
             s.Lane.CampsCleared[side]++;
             foreach (var h in s.Heroes)
             {

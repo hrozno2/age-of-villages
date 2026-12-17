@@ -347,11 +347,19 @@ namespace AgeOfVillages.Sim
             return (int)((long)v * s.Support.DepthPct[owner * Ids.Length + k] / 100);
         }
 
+        /// <summary>A loaded save: the cached levels are kept (they are last tick's), unless their lists do not fit.</summary>
+        internal static void FitCache(MatchState s, GameDefs d)
+        {
+            var st = s.Support;
+            int n = s.Players.Length * Ids.Length;
+            if (st.Level == null || st.DepthPct == null || st.Level.Length != n || st.DepthPct.Length != n) RefreshCache(s, d);
+        }
+
         static void RefreshCache(MatchState s, GameDefs d)
         {
             var st = s.Support;
             int n = s.Players.Length * Ids.Length;
-            if (st.Level.Length != n) { st.Level = new int[n]; st.DepthPct = new int[n]; }
+            if (st.Level == null || st.DepthPct == null || st.Level.Length != n || st.DepthPct.Length != n) { st.Level = new int[n]; st.DepthPct = new int[n]; }
             Array.Clear(st.Level, 0, n);
             for (int i = 0; i < s.Buildings.Count; i++)
             {

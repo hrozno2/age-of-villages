@@ -108,8 +108,11 @@ namespace AgeOfVillages.Sim
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));
             var s = session.Match.State;
+            var shape = Shape.Of(s);
+            r.FixedArrays = true;
             if (root.Fields.TryGetValue("state", out var state)) r.Apply(state, s, "state");
             else throw new FormatException("the snapshot has no state");
+            r.FixedArrays = false;
             if (root.Fields.TryGetValue("bot", out var bot)) r.Apply(bot, session.EnemyBot, "bot");
             if (root.Fields.TryGetValue("humanBot", out var humanBot)) r.Apply(humanBot, session.HumanSideBot, "humanBot");
             session.BotPlaysHuman = root.Text("botPlaysHuman") == "1";
@@ -120,6 +123,7 @@ namespace AgeOfVillages.Sim
             s.FlowFields = null;
             s.WallGrid = null;
             Walls.Init(s, d);
+            SupportSystem.FitCache(s, d);
             if (s.Tech != null && s.Tech.Players != null)
                 for (int p = 0; p < s.Tech.Players.Length; p++)
                     if (s.Tech.Players[p] != null && s.Tech.Players[p].Done != null) TownTech.RebuildEffective(s, d, p);
@@ -132,8 +136,23 @@ namespace AgeOfVillages.Sim
                     catch (Exception e) when (e is FormatException || e is ArgumentException || e is OverflowException) { r.Note("dropped a queued command (" + e.Message + ")"); }
                 }
 
-            if (r.SameDefs && r.Count == 0 && save.Checksum != 0 && session.Match.Checksum() != save.Checksum)
-                r.Note("the loaded match differs from the saved checksum (same defs): some state was not restored");
+            // Soak round two: a damaged save is refused (the caller then tries the replay) rather than loaded half right.
+            // The setup's shape must be the new match's, and the state must hold together; under the same defs every
+            // field must read and the checksum agree, so any note there means the file was damaged.
+            if (!Shape.Of(s).Equals(shape)) throw new FormatException("the snapshot's shape does not fit its setup (team size, map or sides)");
+            var broken = Check(s, d);
+            if (broken.Count > 0) throw new FormatException("the snapshot does not hold together: " + string.Join("; ", broken));
+            // Keys this build does not have, or misses, come from another version and are let be (the check above holds);
+            // a value that cannot be read, or a whole save with every key and the wrong checksum, is damage.
+            if (r.SameDefs && r.Unreadable > 0)
+            {
+                var why = new List<string>();
+                r.CopyNotes(why);
+                throw new FormatException("the snapshot is damaged: " + string.Join("; ", why));
+            }
+            if (r.SameDefs && r.Unknown == 0 && r.Missing == 0 && session.Match.Checksum() != save.Checksum)
+                throw new FormatException("the loaded match differs from the saved checksum (same defs): the snapshot is damaged");
+            if (r.Missing > 0) r.Note(r.Missing + " values were missing from the save; the new match's stand");
             r.CopyNotes(notes);
             return session;
         }
@@ -214,7 +233,14 @@ namespace AgeOfVillages.Sim
                 if (h == null) continue;
                 if (nh > 0 && (h.Def < 0 || h.Def >= nh)) { h.Def = 0; r.Note("a hero whose def no longer exists became " + d.heroes[0].id); }
                 if (h.Level > maxLevel) { h.Level = maxLevel; r.Note("clamped a hero level to today's maximum"); }
-                if (h.Items != null && h.Items.RemoveAll(x => x < 0 || x >= ni) > 0) r.Note("dropped a hero's item that no longer exists");
+                int gone = h.Items != null ? h.Items.RemoveAll(x => x < 0 || x >= ni) : 0;
+                if (gone > 0)
+                {
+                    // The shop's tally of items sold goes down with them, so it still adds up to what the heroes own.
+                    var shop = s.Shop != null && s.Shop.Players != null && h.Owner >= 0 && h.Owner < s.Shop.Players.Length ? s.Shop.Players[h.Owner] : null;
+                    if (shop != null) shop.Sold = Math.Max(0, shop.Sold - gone);
+                    r.Note("dropped a hero's item that no longer exists");
+                }
             }
 
             foreach (var p in s.Players)
@@ -328,6 +354,281 @@ namespace AgeOfVillages.Sim
             if (s.Fort != null && d.fort != null && d.fort.wallLevels != null)
                 foreach (var side in s.Fort.Sides)
                     if (side != null && side.Level > d.fort.wallLevels.Count) { side.Level = d.fort.wallLevels.Count; r.Note("clamped a Town Wall level to today's maximum"); }
+        }
+
+        // ---------------- Check: a loaded state must hold together ----------------
+
+        /// <summary>The shape a match of this setup has (fixed for the whole match), taken from the fresh session.</summary>
+        internal struct Shape
+        {
+            public int TeamSize, Players, Heroes, TeamHeroes, Width, Height, Tiles, Builders, Points, Shops, Supports, Forts;
+
+            public static Shape Of(MatchState s)
+            {
+                return new Shape
+                {
+                    TeamSize = s.TeamSize, Players = s.Players.Length, Heroes = s.Heroes.Length,
+                    TeamHeroes = s.Team != null && s.Team.Heroes != null ? s.Team.Heroes.Length : -1,
+                    Width = s.Map.Width, Height = s.Map.Height, Tiles = s.Map.Tiles != null ? s.Map.Tiles.Length : -1,
+                    Builders = s.Builders.Length, Points = s.Points.Length,
+                    Shops = s.Shop != null && s.Shop.Players != null ? s.Shop.Players.Length : -1,
+                    Supports = s.Support != null && s.Support.Sides != null ? s.Support.Sides.Length : -1,
+                    Forts = s.Fort != null && s.Fort.Sides != null ? s.Fort.Sides.Length : -1,
+                };
+            }
+        }
+
+        /// <summary>
+        /// The rules a loaded state must keep for the match to run (soak harness Invariants, the same list): ids unique
+        /// and in range, every reference to a unit or building pointing at one that is there, health, stock, timers and
+        /// counts in range, buildings on their own footprint, the setup's shape unchanged. Broken rules as plain lines;
+        /// empty is good. A save that breaks any is refused rather than loaded half right.
+        /// </summary>
+        public static List<string> Check(MatchState s, GameDefs d)
+        {
+            var bad = new List<string>();
+            try { CheckAll(s, d, bad); }
+            catch (Exception e) { bad.Add("the check threw " + e.GetType().Name + ": " + e.Message); }
+            return bad;
+        }
+
+        static void CheckAll(MatchState s, GameDefs d, List<string> bad)
+        {
+            void Bad(string what) { if (bad.Count < 20) bad.Add(what); }
+            var map = s.Map;
+            if (map == null || map.Tiles == null || map.Width <= 0 || map.Height <= 0 || map.Tiles.Length != map.Width * map.Height) { Bad("the map"); return; }
+            if (s.Occupancy == null || !s.Occupancy.Fits(map.Width, map.Height)) { Bad("the occupancy grid"); return; }
+            if (map.TownHalls == null || map.TownHalls.Length < 2 || map.Points == null || map.LaneTowers == null || map.Lanes == null
+                || map.Arroyo == null) { Bad("a part of the map is missing"); return; } // Camps and ResourcePoints are null on the old maps
+            foreach (var t in map.TownHalls) if (!map.InBounds(t.X, t.Y)) Bad("a town hall site off the map");
+            for (int l = 0; l < map.Lanes.Length; l++)
+            {
+                var lane = map.Lanes[l];
+                if (lane == null || lane.Waypoints == null) { Bad("lane " + l + " has no waypoints"); return; }
+                foreach (var t in lane.Waypoints) if (!map.InBounds(t.X, t.Y)) Bad("lane " + l + " waypoint off the map");
+            }
+            if (s.Players == null || s.Buildings == null || s.Units == null || s.Heroes == null || s.Builders == null || s.Points == null
+                || s.Lane == null || s.Team == null || s.Tech == null || s.Gather == null || s.Support == null || s.Shop == null
+                || s.Morale == null || s.Fort == null || s.Plan == null || s.Econ == null || s.Rng == null) { Bad("a part of the state is missing"); return; }
+            int nb = d.buildings.Count, nu = d.units != null ? d.units.Count : 0, ni = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
+            long w = (long)map.Width * Geo.Tile, h = (long)map.Height * Geo.Tile;
+            bool OnMap(Vec2i p) { return p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h; }
+            int targets = Targets.Count(s);
+
+            var buildings = new Dictionary<int, Building>();
+            var units = new Dictionary<int, Unit>();
+            var ids = new HashSet<int>();
+            foreach (var b in s.Buildings)
+            {
+                if (b == null) { Bad("a null building"); return; }
+                if (b.Id <= 0 || b.Id >= s.NextEntityId || !ids.Add(b.Id)) Bad("building id " + b.Id);
+                buildings[b.Id] = b;
+            }
+            foreach (var u in s.Units)
+            {
+                if (u == null) { Bad("a null unit"); return; }
+                if (u.Id <= 0 || u.Id >= s.NextEntityId || !ids.Add(u.Id)) Bad("unit id " + u.Id);
+                units[u.Id] = u;
+            }
+            if (bad.Count > 0) return;
+
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                var pl = s.Players[p];
+                if (pl == null || pl.BoardSlots == null || pl.SlotActive == null || pl.SlotUnitId == null || pl.HeldBack == null || pl.TokensSeen == null) { Bad("p" + p + " is missing a part"); continue; }
+                if (pl.Food < 0 || pl.Wood < 0 || pl.Gold < 0) Bad("p" + p + " negative stock");
+                if (pl.Population < 0 || pl.Enlisted < 0 || pl.PopulationCap < 0) Bad("p" + p + " negative population");
+                if (pl.WaveCountdown < 0) Bad("p" + p + " negative wave countdown");
+                if (pl.TargetId < 0 || pl.TargetId >= targets) Bad("p" + p + " target " + pl.TargetId);
+                if (pl.SlotActive.Length != pl.BoardSlots.Length || pl.SlotUnitId.Length != pl.BoardSlots.Length) Bad("p" + p + " board lists differ in length");
+                for (int i = 0; i < pl.BoardSlots.Length; i++)
+                {
+                    if (pl.BoardSlots[i] < -1 || pl.BoardSlots[i] >= nu) Bad("p" + p + " board slot " + i + " def " + pl.BoardSlots[i]);
+                    if (i < pl.SlotUnitId.Length && pl.SlotUnitId[i] != 0 && !units.ContainsKey(pl.SlotUnitId[i])) Bad("p" + p + " board slot " + i + " unit " + pl.SlotUnitId[i]);
+                }
+                if (pl.HeldBack.Length != pl.TokensSeen.Length) Bad("p" + p + " token lists differ in length");
+                for (int i = 0; i < pl.HeldBack.Length && i < pl.TokensSeen.Length; i++) if (pl.HeldBack[i] < 0 || pl.TokensSeen[i] < 0) Bad("p" + p + " negative tokens");
+            }
+
+            foreach (var b in s.Buildings)
+            {
+                if (b.Def < 0 || b.Def >= nb) { Bad("building " + b.Id + " def " + b.Def); continue; }
+                var def = d.buildings[b.Def];
+                string tag = "building " + b.Id;
+                if (b.Owner < 0 || b.Owner >= s.Players.Length) { Bad(tag + " owner " + b.Owner); continue; }
+                if (b.Hp <= 0 && !(def.id == Placement.TownHallId && s.Winner != Winner.None)) Bad(tag + " hp " + b.Hp);
+                int max = TownTech.MaxHp(s, d, b);
+                if (b.Hp > max) Bad(tag + " hp " + b.Hp + " above " + max);
+                if (b.Assigned < 0 || b.Assigned > def.workers || b.Workers < 0 || b.Workers > b.Assigned || (!b.Complete && b.Assigned > 0)) Bad(tag + " workers");
+                if (b.BuildProgress < 0 || b.Cooldown < 0) Bad(tag + " negative progress or cooldown");
+                if (b.Origin.X < 0 || b.Origin.Y < 0 || b.Origin.X > map.Width - def.width || b.Origin.Y > map.Height - def.height) { Bad(tag + " off the map"); continue; }
+                for (int y = b.Origin.Y; y < b.Origin.Y + def.height; y++)
+                    for (int x = b.Origin.X; x < b.Origin.X + def.width; x++)
+                        if (s.Occupancy.BuildingAt(new TilePos(x, y)) != b.Id) { Bad(tag + " tile " + x + "," + y); y = int.MaxValue - 1; break; }
+            }
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    int at = s.Occupancy.BuildingAt(new TilePos(x, y));
+                    if (at == 0) continue;
+                    if (!buildings.TryGetValue(at, out var b) || b.Def < 0 || b.Def >= nb) { Bad("tile " + x + "," + y + " held by gone building " + at); continue; }
+                    var def = d.buildings[b.Def];
+                    if (x < b.Origin.X || y < b.Origin.Y || x >= b.Origin.X + def.width || y >= b.Origin.Y + def.height) Bad("tile " + x + "," + y + " held by building " + at + " elsewhere");
+                }
+
+            foreach (var u in s.Units)
+            {
+                string tag = "unit " + u.Id;
+                if (u.Hp <= 0 || u.MaxHp <= 0 || u.Hp > u.MaxHp) Bad(tag + " hp " + u.Hp + "/" + u.MaxHp);
+                if (!OnMap(u.Pos)) Bad(tag + " off the map");
+                if (u.Cooldown < 0 || u.StunTicks < 0) Bad(tag + " negative timer");
+                if (u.Owner < 0 || u.Owner > Camps.Neutral) Bad(tag + " owner " + u.Owner);
+                if (!u.IsHero && (u.Def < 0 || u.Def >= (u.Owner == Camps.Neutral ? (d.lane != null && d.lane.campUnits != null ? d.lane.campUnits.Count : 0) : nu))) Bad(tag + " def " + u.Def);
+                if (u.IsHero && (u.HeroIndex < 0 || u.HeroIndex >= s.Heroes.Length || s.Heroes[u.HeroIndex] == null || s.Heroes[u.HeroIndex].UnitId != u.Id)) Bad(tag + " is not its hero's unit");
+            }
+
+            int nh = d.heroes != null ? d.heroes.Count : 0;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                var e = s.Heroes[i];
+                string tag = "hero " + i;
+                if (e == null || e.Items == null) { Bad(tag + " is missing"); continue; }
+                if (e.Index != i || e.Owner < 0 || e.Owner >= s.Players.Length) Bad(tag + " index or owner");
+                if (e.Level < 1 || e.Xp < 0 || e.Purse < 0) Bad(tag + " level, xp or purse");
+                if (e.RespawnTicks < 0 || e.SaloonCooldown < 0 || e.AggroTicks < 0) Bad(tag + " negative timer");
+                if (e.Goal < 0 || e.Goal >= targets) Bad(tag + " goal " + e.Goal);
+                if (e.Lane < 0 || (map.Lanes.Length > 0 && e.Lane >= map.Lanes.Length)) Bad(tag + " lane " + e.Lane);
+                if (nh > 0 && (e.Def < 0 || e.Def >= nh)) Bad(tag + " def " + e.Def);
+                if (e.UnitId != 0)
+                {
+                    if (!units.TryGetValue(e.UnitId, out var u) || !u.IsHero || u.HeroIndex != i) Bad(tag + " unit " + e.UnitId);
+                    if (e.Mode == HeroMode.Dead) Bad(tag + " dead with a unit");
+                }
+                else if (e.Mode != HeroMode.Dead && nh > 0) Bad(tag + " has no unit in mode " + e.Mode);
+                foreach (int it in e.Items) if (it < 0 || it >= ni) Bad(tag + " item " + it);
+            }
+
+            foreach (var b in s.Builders)
+            {
+                if (b == null || b.Queue == null) { Bad("a builder is missing"); continue; }
+                if (!OnMap(b.Pos)) Bad("builder " + b.Owner + " off the map");
+                foreach (var o in b.Queue)
+                    if (!buildings.TryGetValue(o.BuildingId, out var site) || site.Owner != b.Owner || o.Def < 0 || o.Def >= nb) Bad("builder " + b.Owner + " order for " + o.BuildingId);
+            }
+            foreach (var c in s.Points)
+                if (c == null || c.Owner < -1 || c.Owner >= s.Players.Length || c.Capturer < -1 || c.Capturer >= s.Players.Length || c.Progress < 0) Bad("a capture point");
+
+            var hauls = new HashSet<int>();
+            foreach (var hl in s.Gather.Haulers)
+            {
+                if (hl == null) { Bad("a null hauler"); continue; }
+                if (!hauls.Add(hl.Id) || hl.Owner < 0 || hl.Owner >= s.Players.Length) Bad("hauler " + hl.Id);
+                if (buildings.TryGetValue(hl.CampId, out var camp) && camp.Owner != hl.Owner) Bad("hauler " + hl.Id + " camp");
+                if (hl.Carry < 0 || hl.Timer < 0 || !OnMap(hl.Pos)) Bad("hauler " + hl.Id + " carry, timer or position");
+            }
+
+            for (int p = 0; p < s.Shop.Players.Length; p++)
+            {
+                var sp = s.Shop.Players[p];
+                if (sp == null) continue;
+                string tag = "shop p" + p;
+                if (sp.Queue == null || sp.QueueFor == null || sp.Shelf == null || sp.ShelfIdle == null || sp.ShelfFor == null || sp.ShelfAt == null || sp.Serving == null) { Bad(tag + " is missing a list"); continue; }
+                // A shop that fell stays named (ShopSystem.BuildingOf then finds none); a standing one is the owner's shop.
+                if (sp.BuildingId != 0 && buildings.TryGetValue(sp.BuildingId, out var shopB) && (shopB.Owner != p || shopB.Def < 0 || shopB.Def >= d.buildings.Count || d.buildings[shopB.Def].id != ShopSystem.ShopId)) Bad(tag + " building " + sp.BuildingId);
+                foreach (int it in sp.Queue) if (it < 0 || it >= ni) Bad(tag + " queues " + it);
+                foreach (int it in sp.Shelf) if (it < 0 || it >= ni) Bad(tag + " shelves " + it);
+                if (d.shop != null && sp.Shelf.Count > d.shop.shelfSlots) Bad(tag + " shelf over full");
+                if (sp.Queue.Count != sp.QueueFor.Count) Bad(tag + " queue lists differ");
+                if (sp.Shelf.Count != sp.ShelfIdle.Count || sp.Shelf.Count != sp.ShelfFor.Count || sp.Shelf.Count != sp.ShelfAt.Count) Bad(tag + " shelf lists differ");
+                if (sp.Progress < 0) Bad(tag + " negative progress");
+                int owned = 0;
+                for (int slot = 0; slot < s.TeamSize; slot++) { var th = Teams.At(s, p, slot); if (th != null && th.Items != null) owned += th.Items.Count; }
+                if (owned != sp.Sold) Bad(tag + " sold " + sp.Sold + " but heroes own " + owned);
+                var seen = new HashSet<int>();
+                foreach (int slot in sp.Serving) if (slot < 0 || slot >= s.TeamSize || !seen.Add(slot)) Bad(tag + " serving " + slot);
+                foreach (int f in sp.ShelfFor) if (f < -1 || f >= s.TeamSize) Bad(tag + " shelf for " + f);
+                foreach (int f in sp.QueueFor) if (f < -1 || f >= s.TeamSize) Bad(tag + " queue for " + f);
+                if (sp.Path != null && sp.Path.Length != s.TeamSize) Bad(tag + " build paths");
+                var cart = sp.Wagon != null ? sp.Wagon.Cart : null;
+                if (sp.Wagon != null && sp.Wagon.Cooldown < 0) Bad(tag + " wagon cooldown");
+                if (cart != null)
+                {
+                    if (cart.Items == null || cart.For == null || cart.Items.Count != cart.For.Count) { Bad(tag + " wagon lists"); continue; }
+                    if (cart.Hp <= 0 || cart.Hp > cart.MaxHp || !OnMap(cart.Pos)) Bad(tag + " wagon hp or position");
+                    foreach (int it in cart.Items) if (it < 0 || it >= ni) Bad(tag + " wagon item " + it);
+                    foreach (int f in cart.For) { int slot = f < -1 ? -2 - f : f; if (slot < 0 || slot >= s.TeamSize) Bad(tag + " wagon item for " + f); }
+                }
+            }
+
+            for (int p = 0; p < s.Support.Sides.Length; p++)
+            {
+                var side = s.Support.Sides[p];
+                if (side == null || side.Boons == null || side.Cooldown == null) { Bad("support p" + p + " is missing"); continue; }
+                if (side.Call < 0 || side.Call > TeamCalls.Kinds) Bad("support p" + p + " call " + side.Call);
+                if (side.Call == 1 + (int)TeamCallKind.GroupUp && (side.CallLane < 0 || side.CallLane >= Math.Max(1, map.Lanes.Length))) Bad("support p" + p + " lane");
+                foreach (int b in side.Boons) if (b < 0 || b > (int)Boon.Bank) Bad("support p" + p + " boon " + b);
+            }
+
+            for (int p = 0; p < s.Fort.Sides.Length; p++)
+            {
+                var f = s.Fort.Sides[p];
+                if (f == null || f.Ring == null || f.Gate == null) { Bad("wall p" + p + " is missing"); continue; }
+                if (f.Ring.Count != f.Gate.Count || f.Raise < 0 || f.Raise > f.Ring.Count) Bad("wall p" + p + " ring");
+                if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0 || f.Sections > f.Ring.Count || (f.Pending != 0 && f.Pending != f.Level + 1)) Bad("wall p" + p + " level");
+                if (f.Level == 0 && f.Ring.Count > 0 && f.Pending == 0) Bad("wall p" + p + " has a ring but no level");
+                foreach (var t in f.Ring) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " ring off the map");
+            }
+            if (s.Fort.AlertIds == null || s.Fort.AlertNext == null || s.Fort.AlertIds.Count != s.Fort.AlertNext.Count) Bad("fort alert lists");
+            if (s.Econ.RepairIds == null || s.Econ.RepairReady == null || s.Econ.RepairIds.Count != s.Econ.RepairReady.Count) Bad("econ repair lists");
+            foreach (var c in s.Lane.Camps) if (c == null || c.RespawnTicks < 0) Bad("a camp");
+            if (s.Team.Heroes.Length != s.Heroes.Length) Bad("team list");
+            foreach (var t in s.Team.Heroes) if (t == null || t.HitTick == null) Bad("a team hero is missing");
+
+            // Generic: no timer below zero, no enum value the type does not have, no null list entry.
+            Walk(s, "s", bad, new HashSet<object>(RefEq.Instance), 0);
+        }
+
+        static void Walk(object o, string path, List<string> bad, HashSet<object> seen, int depth)
+        {
+            if (o == null || depth > 8 || bad.Count >= 20 || !seen.Add(o)) return;
+            var t = o.GetType();
+            if (t.Namespace != typeof(MatchState).Namespace || t == typeof(MapDef) || t == typeof(Occupancy) || t == typeof(GameDefs)) return;
+            foreach (var f in Fields(t))
+            {
+                if (!f.Info.IsPublic || (f.Defs.Length > 0 && IsDefObject(f))) continue;
+                var v = f.Info.GetValue(o);
+                if (v == null) continue;
+                var ft = f.Type;
+                if (ft == typeof(int))
+                {
+                    if (Timer(f.Name) && (int)v < 0) bad.Add(path + "." + f.Name + " = " + v);
+                }
+                else if (ft.IsEnum)
+                {
+                    if (!ft.IsDefined(typeof(FlagsAttribute), false) && !Enum.IsDefined(ft, v)) bad.Add(path + "." + f.Name + " = " + v);
+                }
+                else if (v is int[] ai) { if (Timer(f.Name)) foreach (int x in ai) if (x < 0) { bad.Add(path + "." + f.Name + " negative"); break; } }
+                else if (v is List<int> li) { if (Timer(f.Name)) foreach (int x in li) if (x < 0) { bad.Add(path + "." + f.Name + " negative"); break; } }
+                else if (v is IList list && !(v is string))
+                {
+                    var et = ElementOf(ft);
+                    if (et == null || IsAtomic(et) || ElementOf(et) != null) continue;
+                    if (f.Name == "Events") continue;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (list[i] == null) { if (!et.IsValueType) { bad.Add(path + "." + f.Name + "[" + i + "] is null"); return; } continue; }
+                        Walk(list[i], path + "." + f.Name + "[" + i + "]", bad, seen, depth + 1);
+                    }
+                }
+                else if (!ft.IsValueType && !IsDict(ft)) Walk(v, path + "." + f.Name, bad, seen, depth + 1);
+                else if (ft.IsValueType && !IsAtomic(ft)) Walk(v, path + "." + f.Name, bad, seen, depth + 1);
+            }
+        }
+
+        static bool Timer(string n)
+        {
+            return n.EndsWith("Ticks", StringComparison.Ordinal) || n.EndsWith("Cooldown", StringComparison.Ordinal)
+                || n.EndsWith("Timer", StringComparison.Ordinal) || n.EndsWith("Countdown", StringComparison.Ordinal);
         }
 
         // ---------------- Field metadata ----------------
@@ -719,15 +1020,19 @@ namespace AgeOfVillages.Sim
 
             public string Text(string key) { return Fields != null && Fields.TryGetValue(key, out var t) ? t.Value : null; }
 
+            /// <summary>Deeper nesting than any state has: a file nested deeper is refused (not a stack overflow).</summary>
+            public const int MaxDepth = 64;
+
             public static Tree Parse(string text)
             {
                 var lines = (text ?? "").Split('\n');
                 int i = 0;
-                return Object(lines, ref i);
+                return Object(lines, ref i, 0);
             }
 
-            static Tree Object(string[] lines, ref int i)
+            static Tree Object(string[] lines, ref int i, int depth)
             {
+                if (depth > MaxDepth) throw new FormatException("nested deeper than " + MaxDepth);
                 var node = new Tree { Fields = new Dictionary<string, Tree>() };
                 while (i < lines.Length)
                 {
@@ -738,23 +1043,24 @@ namespace AgeOfVillages.Sim
                     if (eq > 0 && (sp < 0 || eq < sp)) { node.Fields[line.Substring(0, eq)] = new Tree { Value = line.Substring(eq + 1) }; continue; }
                     if (sp <= 0) continue; // not a line this reader knows: skipped
                     string key = line.Substring(0, sp), rest = line.Substring(sp + 1);
-                    if (rest == "{") node.Fields[key] = Object(lines, ref i);
-                    else if (rest == "[") node.Fields[key] = List(lines, ref i, null);
+                    if (rest == "{") node.Fields[key] = Object(lines, ref i, depth + 1);
+                    else if (rest == "[") node.Fields[key] = List(lines, ref i, null, depth + 1);
                     else if (rest.StartsWith("[table", StringComparison.Ordinal))
-                        node.Fields[key] = List(lines, ref i, rest.Substring(6).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+                        node.Fields[key] = List(lines, ref i, rest.Substring(6).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), depth + 1);
                 }
                 return node;
             }
 
-            static Tree List(string[] lines, ref int i, string[] cols)
+            static Tree List(string[] lines, ref int i, string[] cols, int depth)
             {
+                if (depth > MaxDepth) throw new FormatException("nested deeper than " + MaxDepth);
                 var node = new Tree { Items = new List<Tree>() };
                 while (i < lines.Length)
                 {
                     var line = lines[i++].Trim();
                     if (line.Length == 0) continue;
                     if (line == "]") break;
-                    if (line == "{") { node.Items.Add(Object(lines, ref i)); continue; }
+                    if (line == "{") { node.Items.Add(Object(lines, ref i, depth + 1)); continue; }
                     if (cols == null) { node.Items.Add(new Tree { Value = line }); continue; }
                     var cells = line.Split(' ');
                     if (cells.Length != cols.Length) continue; // a broken row is skipped
@@ -768,6 +1074,9 @@ namespace AgeOfVillages.Sim
 
         // ---------------- Reader ----------------
 
+        /// <summary>More entries than any list of the state holds (the map's tiles are the most): a longer one is refused.</summary>
+        public const int MaxItems = 1 << 21;
+
         sealed class Reader
         {
             readonly DefTables defs;
@@ -778,6 +1087,11 @@ namespace AgeOfVillages.Sim
             public Reader(DefTables defs, bool sameDefs) { this.defs = defs; SameDefs = sameDefs; }
 
             public int Count { get { return order.Count; } }
+            /// <summary>Values that could not be read or named a def today's defs lack; keys the save has that this build
+            /// does not; fields this build has that the save does not.</summary>
+            public int Unreadable, Unknown, Missing;
+            /// <summary>While reading the state (not the bots' memory, whose lists grow): arrays keep their length.</summary>
+            public bool FixedArrays;
 
             public void Note(string text)
             {
@@ -798,14 +1112,22 @@ namespace AgeOfVillages.Sim
                 var fields = Snapshot.Fields(target.GetType());
                 foreach (var f in fields)
                 {
-                    if (!node.Fields.TryGetValue(f.Name, out var child)) continue;
+                    if (!node.Fields.TryGetValue(f.Name, out var child)) { Missing++; continue; }
                     if (f.Derived && !SameDefs) continue;
                     object cur = f.Info.GetValue(target);
                     object v;
                     try { v = Value(child, f, f.Type, cur, target); }
                     catch (Exception e) when (e is FormatException || e is OverflowException || e is ArgumentException || e is InvalidCastException)
                     {
+                        Unreadable++;
                         Note(target.GetType().Name + "." + f.Name + " could not be read (" + e.Message + "); the new match's value stays");
+                        continue;
+                    }
+                    // Soak round two: in the state, a part the new match has is never taken away by a "~".
+                    if (v == null && cur != null && FixedArrays)
+                    {
+                        Unreadable++;
+                        Note(target.GetType().Name + "." + f.Name + " was empty in the save; the new match's value stays");
                         continue;
                     }
                     if (f.Type.IsValueType || !ReferenceEquals(v, cur)) f.Info.SetValue(target, v);
@@ -815,7 +1137,7 @@ namespace AgeOfVillages.Sim
                     {
                         bool known = false;
                         foreach (var f in fields) if (f.Name == key) { known = true; break; }
-                        if (!known) Note("skipped " + target.GetType().Name + "." + key + ", which this version does not have");
+                        if (!known) { Unknown++; Note("skipped " + target.GetType().Name + "." + key + ", which this version does not have"); }
                     }
             }
 
@@ -891,7 +1213,7 @@ namespace AgeOfVillages.Sim
                 string alias = tok.Substring(0, colon), key = tok.Substring(colon + 1);
                 var table = defs.Get(alias);
                 int index = table != null ? DefTables.Find(table, key) : -1;
-                if (index < 0) Note("dropped " + (DefList.Path(alias) ?? alias) + " '" + Unescape(key) + "', which today's defs do not have");
+                if (index < 0) { Unreadable++; Note("dropped " + (DefList.Path(alias) ?? alias) + " '" + Unescape(key) + "', which today's defs do not have"); }
                 return index;
             }
 
@@ -902,7 +1224,7 @@ namespace AgeOfVillages.Sim
                 var table = defs.Get(f.Defs[0].List);
                 if (colon < 0 || table == null) return null;
                 int index = DefTables.Find(table, tok.Substring(colon + 1));
-                if (index < 0) { Note("dropped " + DefList.Path(f.Defs[0].List) + " '" + Unescape(tok.Substring(colon + 1)) + "', which today's defs do not have"); return null; }
+                if (index < 0) { Unreadable++; Note("dropped " + DefList.Path(f.Defs[0].List) + " '" + Unescape(tok.Substring(colon + 1)) + "', which today's defs do not have"); return null; }
                 return table.Items[index];
             }
 
@@ -916,7 +1238,11 @@ namespace AgeOfVillages.Sim
                     if (part.Length == 0) continue;
                     int star = part.LastIndexOf('*');
                     if (star > 0 && int.TryParse(part.Substring(star + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
-                        for (int k = 0; k < n; k++) list.Add(part.Substring(0, star));
+                    {
+                        if (n < 0 || n > MaxItems - list.Count) throw new FormatException("a repeat count of " + n);
+                        string one = part.Substring(0, star);
+                        for (int k = 0; k < n; k++) list.Add(one);
+                    }
                     else list.Add(part);
                 }
                 return list;
@@ -937,7 +1263,7 @@ namespace AgeOfVillages.Sim
                     int index = key[0] == '#'
                         ? (int.TryParse(key.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int raw) ? raw : -1)
                         : DefTables.Find(table, key);
-                    if (index < 0 || index >= n) { Note("dropped " + DefList.Path(alias) + " '" + Unescape(key) + "', which today's defs do not have"); continue; }
+                    if (index < 0 || index >= n) { Unreadable++; Note("dropped " + DefList.Path(alias) + " '" + Unescape(key) + "', which today's defs do not have"); continue; }
                     arr.SetValue(Atom(entry.Substring(eq + 1), et), index);
                 }
                 return arr;
@@ -983,6 +1309,10 @@ namespace AgeOfVillages.Sim
                 }
                 if (t.IsArray)
                 {
+                    // Soak round two: an array keeps the length the new match gave it (per player, per tile, per slot);
+                    // one of another length is not read, so the match never indexes past its end.
+                    if (FixedArrays && cur is Array fixedLength && fixedLength.Length > 0 && fixedLength.Length != values.Count)
+                        throw new FormatException("a list of " + values.Count + " where the match has " + fixedLength.Length);
                     if (cur is Array same && same.Length == values.Count && IsAtomic(et))
                     {
                         for (int i = 0; i < values.Count; i++) same.SetValue(values[i], i);
