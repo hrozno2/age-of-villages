@@ -10,20 +10,24 @@ namespace AgeOfVillages.View
         public Sound Sound;
         public Vector3 Pos;
         public bool Global;
-        /// <summary>A small number from the source's id, so jitter and pitch differ per voice but replay the same.</summary>
+        /// <summary>A small number from the source's id, so jitter, pitch and variant differ per voice but replay the same.</summary>
         public int Seed;
+        /// <summary>Extra level 0..1 (0 means 1).</summary>
+        public float Gain;
     }
 
     /// <summary>
     /// Turns what changed in a tick into sounds, by the same signals the views and the match log read: a unit's or a
-    /// tower's cooldown restarting (a shot), units gone (a fall), buildings new / finished / gone, hero modes (death,
-    /// respawn), levels and ability cooldowns, a wave's countdown resetting, High noon steps, the Thunderbird's camp
-    /// rising and its kills, and the end of the match. Reads the state only.
+    /// tower's cooldown restarting (a shot, sometimes a ricochet off a building), units gone (a fall), buildings new /
+    /// finished / gone / burning / being built, the human's buildings hurt (an alarm), the human's gold jumping
+    /// (coins), hero modes (death, respawn), levels and ability casts, waves, High noon, the Thunderbird, the train,
+    /// wagons, chat lines, and footsteps and hooves near the camera. Also keeps the fight level the music follows.
+    /// Reads the state only; allocates nothing per tick once its maps are warm.
     /// </summary>
     public sealed class AudioEvents
     {
         struct UnitSeen { public int Cooldown, Stamp; public Vector3 Pos; public bool Hero; }
-        struct BuildingSeen { public bool Complete; public int Cooldown, Stamp, Def; public Vector3 Pos; }
+        struct BuildingSeen { public bool Complete; public int Cooldown, Stamp, Def, Hp, Progress, Owner; public Vector3 Pos; }
 
         readonly AudioTuning tuning;
         readonly Dictionary<int, UnitSeen> units = new Dictionary<int, UnitSeen>();
@@ -34,11 +38,20 @@ namespace AgeOfVillages.View
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
         bool ended;
-        // wiring: the train's events seen so far, Sundown, the chat lines heard, and when the rumble last started.
         int trainSeen, chatSeen, rumbleAt = int.MinValue;
-        int shopSeen; // loop-shop round: the shop's events heard so far
+        int shopSeen;
         bool sundown;
+        int goldSeen, attackAlertAt = int.MinValue;
         public int HumanPlayer;
+        /// <summary>The camera's focus: footsteps, hooves, hammering and fires are sampled from the nearest source to it.</summary>
+        public Vector3 Focus;
+
+        /// <summary>How hard the heroes are fighting: rises with every hero shot and death, decays by half every 2 s.</summary>
+        public float Combat { get; private set; }
+        /// <summary>This tick High noon struck (the music's duel cue).</summary>
+        public bool HighNoonNow { get; private set; }
+        /// <summary>This tick the match ended: 1 the human won, -1 lost, 0 not this tick.</summary>
+        public int EndedNow { get; private set; }
 
         public AudioEvents(AudioTuning tuning) { this.tuning = tuning; }
 
@@ -53,7 +66,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             stamp = 0;
             foreach (var u in s.Units) units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Pos = WorldSpace.FromMilli(u.Pos), Hero = u.IsHero };
-            foreach (var b in s.Buildings) buildings[b.Id] = new BuildingSeen { Complete = b.Complete, Cooldown = b.Cooldown, Def = b.Def, Pos = Centre(d, b) };
+            foreach (var b in s.Buildings) buildings[b.Id] = Seen(d, b, Centre(d, b));
             mode = new HeroMode[s.Heroes.Length]; level = new int[s.Heroes.Length]; abilityCd = new int[s.Heroes.Length];
             for (int i = 0; i < s.Heroes.Length; i++)
             {
@@ -72,6 +85,14 @@ namespace AgeOfVillages.View
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
             sundown = s.Lane.Sundown;
             rumbleAt = int.MinValue;
+            goldSeen = humanPlayer < s.Players.Length ? s.Players[humanPlayer].Gold : 0;
+            attackAlertAt = int.MinValue;
+            Combat = 0f; HighNoonNow = false; EndedNow = 0;
+        }
+
+        static BuildingSeen Seen(GameDefs d, Building b, Vector3 pos)
+        {
+            return new BuildingSeen { Complete = b.Complete, Cooldown = b.Cooldown, Def = b.Def, Hp = b.Hp, Progress = b.BuildProgress, Owner = b.Owner, Pos = pos };
         }
 
         static int BossKills(MatchState s)
@@ -87,9 +108,9 @@ namespace AgeOfVillages.View
             return WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
         }
 
-        void Add(List<AudioEvent> into, Sound sound, Vector3 pos, bool global, int seed)
+        void Add(List<AudioEvent> into, Sound sound, Vector3 pos, bool global, int seed, float gain = 0f)
         {
-            into.Add(new AudioEvent { Sound = sound, Pos = pos, Global = global || !tuning.For(sound).spatial, Seed = seed });
+            into.Add(new AudioEvent { Sound = sound, Pos = pos, Global = global || !tuning.For(sound).spatial, Seed = seed, Gain = gain });
         }
 
         /// <summary>The weapon sound of a unit by its def id, else by its stats: splash zaps, short range hits, long range a rifle.</summary>
@@ -101,27 +122,69 @@ namespace AgeOfVillages.View
             return def.range >= 4000 ? Sound.ShotRifle : Sound.ShotPistol;
         }
 
+        /// <summary>The def id of a unit for its movement sound, without building anything.</summary>
+        static string MoverId(MatchState s, GameDefs d, Unit u)
+        {
+            if (u.IsHero)
+            {
+                if (u.HeroIndex < 0 || u.HeroIndex >= s.Heroes.Length) return null;
+                int hd = s.Heroes[u.HeroIndex].Def;
+                return d.heroes != null && hd >= 0 && hd < d.heroes.Count && d.heroes[hd].unit != null ? d.heroes[hd].unit.id : null;
+            }
+            if (u.Owner == Camps.Neutral) return null;
+            return u.Def >= 0 && u.Def < d.units.Count ? d.units[u.Def].id : null;
+        }
+
+        static float Dist2(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z; }
+
         /// <summary>Appends this tick's sounds. Call once after every tick.</summary>
         public void Collect(Match m, List<AudioEvent> into)
         {
             var s = m.State; var d = m.Defs;
+            var mv = tuning.movement;
             stamp++;
+            HighNoonNow = false; EndedNow = 0;
+            // Halves every 20 ticks (2 s).
+            Combat *= 0.966f;
 
-            // Units: shots and blows from a restarted cooldown, falls from units gone.
+            // Units: shots and blows from a restarted cooldown, falls from units gone, steps and hooves near the camera.
+            float bestFoot = float.MaxValue, bestHoof = float.MaxValue;
+            Vector3 footAt = default, hoofAt = default;
+            int footId = 0, hoofId = 0;
+            bool sampleFeet = s.Tick % mv.stepsEvery == 0, sampleHooves = s.Tick % mv.hoovesEvery == 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
                 var at = WorldSpace.FromMilli(u.Pos);
-                if (units.TryGetValue(u.Id, out var seen) && u.Cooldown > seen.Cooldown)
+                if (units.TryGetValue(u.Id, out var seen))
                 {
-                    var def = UnitStats.Of(s, d, u);
-                    var sound = WeaponOf(def);
-                    Add(into, sound, at, false, u.Id);
-                    if (sound != Sound.ThunderbirdCry && buildings.TryGetValue(u.TargetEntityId, out var tb))
-                        Add(into, Sound.ImpactWood, tb.Pos, false, u.Id + 7);
+                    if (u.Cooldown > seen.Cooldown)
+                    {
+                        var def = UnitStats.Of(s, d, u);
+                        var sound = WeaponOf(def);
+                        Add(into, sound, at, false, u.Id);
+                        if (u.IsHero) Combat += 1f;
+                        if (sound != Sound.ThunderbirdCry && sound != Sound.Melee && sound != Sound.Claw && buildings.TryGetValue(u.TargetEntityId, out var tb))
+                        {
+                            Add(into, Sound.ImpactWood, tb.Pos, false, u.Id + 7);
+                            if ((u.Id + s.Tick) % mv.ricochetOneIn == 0) Add(into, Sound.Ricochet, tb.Pos, false, u.Id + 11);
+                        }
+                    }
+                    else if ((sampleFeet || sampleHooves) && Dist2(at, seen.Pos) > 1e-4f)
+                    {
+                        float dd = Dist2(at, Focus);
+                        if (dd < bestFoot || dd < bestHoof)
+                        {
+                            bool mounted = tuning.Mounted(MoverId(s, d, u));
+                            if (mounted && dd < bestHoof) { bestHoof = dd; hoofAt = at; hoofId = u.Id; }
+                            else if (!mounted && dd < bestFoot) { bestFoot = dd; footAt = at; footId = u.Id; }
+                        }
+                    }
                 }
                 units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Stamp = stamp, Pos = at, Hero = u.IsHero };
             }
+            if (sampleFeet && footId != 0) Add(into, Sound.Footsteps, footAt, false, footId + s.Tick);
+            if (sampleHooves && hoofId != 0) Add(into, Sound.Hooves, hoofAt, false, hoofId + s.Tick);
             stale.Clear();
             foreach (var kv in units) if (kv.Value.Stamp != stamp) stale.Add(kv.Key);
             foreach (var id in stale)
@@ -131,7 +194,12 @@ namespace AgeOfVillages.View
                 if (!gone.Hero) Add(into, Sound.UnitDown, gone.Pos, false, id);
             }
 
-            // Buildings: placed, finished, gone; towers firing.
+            // Buildings: placed, being built, finished, burning, gone; towers firing; the human's town hurt.
+            float bestHammer = float.MaxValue, bestFire = float.MaxValue;
+            Vector3 hammerAt = default, fireAt = default;
+            int hammerId = 0, fireId = 0;
+            bool hurt = false;
+            Vector3 hurtAt = default;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -141,15 +209,32 @@ namespace AgeOfVillages.View
                 var pos = had ? seen.Pos : Centre(d, b);
                 if (!had && !b.Complete) Add(into, Sound.BuildingPlaced, pos, false, b.Id);
                 if (had && !seen.Complete && b.Complete) Add(into, Sound.BuildingFinished, pos, false, b.Id);
+                if (had && !b.Complete && b.BuildProgress > seen.Progress)
+                {
+                    float dd = Dist2(pos, Focus);
+                    if (dd < bestHammer) { bestHammer = dd; hammerAt = pos; hammerId = b.Id; }
+                }
+                if (b.Complete && def.hp > 0 && b.Hp < def.hp * mv.burnBelow)
+                {
+                    float dd = Dist2(pos, Focus);
+                    if (dd < bestFire) { bestFire = dd; fireAt = pos; fireId = b.Id; }
+                }
+                if (had && b.Owner == HumanPlayer && b.Hp < seen.Hp && !hurt) { hurt = true; hurtAt = pos; }
                 if (def.towerDamage > 0 && had && b.Cooldown > seen.Cooldown)
                 {
                     Sound shot;
                     if (b.Powered) shot = Sound.TowerZap;
                     else if (!tuning.Tower(def.id, out shot)) shot = Sound.TowerShot;
-                    var top = pos + Vector3.up * 2f;
-                    Add(into, shot, top, false, b.Id);
+                    Add(into, shot, pos + Vector3.up * 2f, false, b.Id);
                 }
-                buildings[b.Id] = new BuildingSeen { Complete = b.Complete, Cooldown = b.Cooldown, Def = b.Def, Stamp = stamp, Pos = pos };
+                buildings[b.Id] = new BuildingSeen { Complete = b.Complete, Cooldown = b.Cooldown, Def = b.Def, Hp = b.Hp, Progress = b.BuildProgress, Owner = b.Owner, Stamp = stamp, Pos = pos };
+            }
+            if (hammerId != 0 && s.Tick % mv.hammerEvery == 0) Add(into, Sound.Hammer, hammerAt, false, hammerId + s.Tick);
+            if (fireId != 0 && s.Tick % mv.burnEvery == 0) Add(into, Sound.Burning, fireAt, false, fireId + s.Tick);
+            if (hurt && s.Tick - attackAlertAt >= mv.attackAlertTicks)
+            {
+                attackAlertAt = s.Tick;
+                Add(into, Sound.AttackAlert, hurtAt, true, 2200 + s.Tick % 13);
             }
             stale.Clear();
             foreach (var kv in buildings) if (kv.Value.Stamp != stamp) stale.Add(kv.Key);
@@ -170,11 +255,11 @@ namespace AgeOfVillages.View
                 bool ours = h.Owner == HumanPlayer;
                 if (h.Mode != mode[i])
                 {
-                    if (h.Mode == HeroMode.Dead) Add(into, Sound.HeroDeath, at, ours, 1000 + i);
+                    if (h.Mode == HeroMode.Dead) { Add(into, Sound.HeroDeath, at, ours, 1000 + i); Combat += 3f; }
                     else if (mode[i] == HeroMode.Dead) Add(into, Sound.HeroRespawn, at, ours, 1000 + i);
                     mode[i] = h.Mode;
                 }
-                if (h.Level > level[i]) { if (h.Level > 1) Add(into, Sound.LevelUp, at, false, 1100 + i); level[i] = h.Level; }
+                if (h.Level > level[i]) { if (h.Level > 1) Add(into, Sound.LevelUp, at, ours, 1100 + i); level[i] = h.Level; }
                 if (i < s.Team.Heroes.Length)
                 {
                     int cd = s.Team.Heroes[i].AbilityCooldown;
@@ -182,7 +267,8 @@ namespace AgeOfVillages.View
                     {
                         var hd = d.heroes != null && h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def] : null;
                         if (hd != null && hd.ability != null && tuning.Ability(hd.ability.kind, out var cast)) Add(into, cast, at, false, 1200 + i);
-                        else Add(into, Sound.AbilityBurst, at, false, 1200 + i);
+                        else Add(into, Sound.AbilityCast, at, false, 1200 + i);
+                        Combat += 1.5f;
                     }
                     abilityCd[i] = cd;
                 }
@@ -201,6 +287,14 @@ namespace AgeOfVillages.View
                 countdown[p] = now;
             }
 
+            // The human's purse: a big gain or spend rings coins.
+            if (HumanPlayer < s.Players.Length)
+            {
+                int gold = s.Players[HumanPlayer].Gold;
+                if (gold - goldSeen >= mv.coinsAt || goldSeen - gold >= mv.coinsAt) Add(into, Sound.Coins, Vector3.zero, true, 2300 + s.Tick % 17);
+                goldSeen = gold;
+            }
+
             // The Thunderbird: a cry when its camp rises, thunder when it is brought down.
             for (int c = 0; c < campUp.Length && c < s.Lane.Camps.Length; c++)
             {
@@ -213,20 +307,19 @@ namespace AgeOfVillages.View
             bossKills = kills;
 
             int noon = LaneSystem.HighNoonSteps(s, d);
-            if (noon > highNoon) Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600 + noon);
+            if (noon > highNoon) { Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600 + noon); HighNoonNow = true; }
             highNoon = noon;
 
-            // wiring: the Sundown sting at Sundown; the end of the match its own sting, a win or a loss for the human.
             if (s.Lane.Sundown && !sundown) Add(into, Sound.Sundown, Vector3.zero, true, 1700);
             sundown = s.Lane.Sundown;
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
                 bool won = (s.Winner == Winner.Player0 && HumanPlayer == 0) || (s.Winner == Winner.Player1 && HumanPlayer == 1);
-                Add(into, won ? Sound.WinSting : Sound.LoseSting, Vector3.zero, true, 1710);
+                EndedNow = won ? 1 : -1;
             }
 
-            // wiring: the train's whistle on its warning (heard everywhere), then its rumble where it is while it runs.
+            // The train's whistle on its warning (heard everywhere), then its rumble where it is while it runs.
             var train = s.Lane.Train;
             if (train != null)
             {
@@ -243,7 +336,7 @@ namespace AgeOfVillages.View
                 }
             }
 
-            // wiring: a soft blip for each chat line the human's feed shows (its own team's, the enemy's banter).
+            // A soft blip for each chat line the human's feed shows (its own team's, the enemy's banter).
             if (s.Morale != null)
             {
                 var chat = s.Morale.Chat;
@@ -253,18 +346,27 @@ namespace AgeOfVillages.View
                 if (any) Add(into, Sound.ChatBlip, Vector3.zero, true, 2000);
             }
 
-            // Loop-shop round: the human's batch hand-out rings the level-up chime, heard everywhere.
+            // Loop-shop round: the human's batch hand-out rings the level-up chime; buying rings coins; wagons roll.
             if (s.Shop != null)
             {
                 var sh = s.Shop;
                 if (shopSeen < sh.Dropped || shopSeen > sh.Total) shopSeen = shopSeen > sh.Total ? sh.Total : sh.Dropped;
-                bool spike = false;
+                bool spike = false, bought = false;
                 for (; shopSeen < sh.Total; shopSeen++)
                 {
                     var e = sh.Events[shopSeen - sh.Dropped];
-                    if (e.Player == HumanPlayer && e.Kind == ShopEventKind.Delivered) spike = true;
+                    if (e.Player != HumanPlayer) continue;
+                    if (e.Kind == ShopEventKind.Delivered) spike = true;
+                    else if (e.Kind == ShopEventKind.Bought) bought = true;
                 }
                 if (spike) Add(into, Sound.LevelUp, Vector3.zero, true, 2100);
+                if (bought) Add(into, Sound.Coins, Vector3.zero, true, 2400 + s.Tick % 11);
+                if (s.Tick % mv.wagonEvery == 0)
+                    for (int p = 0; p < s.Players.Length; p++)
+                    {
+                        var side = SupplyWagons.Of(s, p);
+                        if (side != null && side.Cart != null) Add(into, Sound.WagonWheels, WorldSpace.FromMilli(side.Cart.Pos), false, side.Cart.Id + s.Tick);
+                    }
             }
         }
     }
