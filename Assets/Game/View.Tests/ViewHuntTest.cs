@@ -942,7 +942,10 @@ namespace AgeOfVillages.View.Tests
 
             // A file changed so its orders no longer land on its checksum: refused, the card says why, and the menu
             // takes the player back.
-            string changed = good.Replace("\nchecksum=", "\nchecksum=1");
+            // (The checksum is changed by one, not by a digit put in front: a 20-digit checksum would then no longer be
+            // a number at all, and the file would fail to parse instead of failing its seal.)
+            string changed = System.Text.RegularExpressions.Regex.Replace(good, "\nchecksum=(\\d+)",
+                x => "\nchecksum=" + unchecked(ulong.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1UL).ToString(System.Globalization.CultureInfo.InvariantCulture));
             Assert.AreNotEqual(good, changed);
             File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), changed);
             yield return OpenMenu();

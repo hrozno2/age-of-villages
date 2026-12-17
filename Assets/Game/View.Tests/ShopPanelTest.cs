@@ -109,6 +109,8 @@ namespace AgeOfVillages.View.Tests
             s.Players[0].Wood = s.Players[0].Gold = 5000 * 1000; // direct test write: a rich town
             runner.Enqueue(new SetWorkers { Player = 0, BuildingId = shop.Id, Count = 3 });
             for (int slot = 0; slot < s.TeamSize; slot++) Teams.At(s, 0, slot).Purse = 0; // direct test write: poor heroes
+            // Hero paths round: heroes start with no build; each takes its default (direct test write of the picks).
+            for (int slot = 0; slot < s.TeamSize; slot++) ShopSystem.Of(s, 0).Path[slot] = BuildPaths.DefaultFor(s, m.Defs, Teams.At(s, 0, slot));
             yield return SimWait.Ticks(runner, 6);
             StringAssert.StartsWith("Waiting on hero gold", root.Q<Label>("shop-auto-next").text);
             Assert.AreEqual(0, ShopSystem.Of(s, 0).Queue.Count, "and nothing is crafting");

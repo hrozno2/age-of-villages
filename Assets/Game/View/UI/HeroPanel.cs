@@ -343,7 +343,7 @@ namespace AgeOfVillages.View
             string tail = stage == 2 ? "" : stage == 1 ? " · full at 6 items" : " · " + System.Math.Min(owned, mark) + "/" + mark + " items";
             int home = Signatures.MissingHome(s, d, h);
             if (stage < 2 && home >= 0) tail += " · needs a " + d.buildings[home].name;
-            return head + ": " + p.signature.text + tail;
+            return head + ": " + PathPicker.Keep(p.signature.text) + tail;
         }
 
         void ShowSignature(MatchState s, GameDefs d, HeroState h)

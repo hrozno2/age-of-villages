@@ -122,7 +122,7 @@ namespace AgeOfVillages.View.Tests
             {
                 var p = BuildPaths.Get(d, h.Def, k);
                 Assert.AreEqual(p.name, hud.Root.Q<Label>("path-card-name-" + k).text);
-                Assert.AreEqual(p.signature.text, hud.Root.Q<Label>("path-card-text-" + k).text);
+                Assert.AreEqual(PathPicker.Keep(p.signature.text), hud.Root.Q<Label>("path-card-text-" + k).text);
                 StringAssert.StartsWith("Needs a " + d.buildings[Signatures.HomeDef(d, p)].name, hud.Root.Q<Label>("path-card-home-" + k).text);
             }
             Assert.AreEqual("Pick a build", hud.Root.Q<Label>("roster-path-text-" + slot).text);
@@ -132,6 +132,8 @@ namespace AgeOfVillages.View.Tests
                 yield return AtSize(hud, size, "path-pick", (root, scr, at) =>
                 {
                     Clear(root, scr, at, root.Q(PathPicker.RegionName), "the pick", problems);
+                    var poster = root.Q("poster");
+                    if (Shown(poster) && Shrink(poster.worldBound).Overlaps(root.Q(PathPicker.RegionName).worldBound)) problems.Add("the pick covers the banner" + at);
                     Clear(root, scr, at, root.Q("roster-path-" + slot), "the posse path row", problems);
                     var column = root.Q("team-column");
                     if (column != null && Shown(column)) Clear(root, scr, at, column, "the posse column", problems);
@@ -160,10 +162,10 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             Assert.AreEqual(1, sp.Stage[slot], "first mark");
             Assert.AreEqual(MatchEvents.HeroName(d, h.Def) + ": " + path.signature.name, SupplyMoment.LastSignature);
-            var announcer = hud.Root.Q<Label>("poster-title");
+            var announcer = hud.Root.Q("poster");
             var sig = hud.Root.Q<Label>("hero-signature");
             Assert.IsNotNull(sig);
-            StringAssert.Contains(path.signature.text, sig.text);
+            StringAssert.Contains(PathPicker.Keep(path.signature.text), sig.text);
             Assert.IsFalse(sig.ClassListContains("hero-ability__signature--off"), "earned: not greyed");
             for (int k = 0; k < 6; k++)
                 Assert.AreEqual(k < 3, hud.Root.Q("roster-pip-" + slot + "-" + k).ClassListContains("roster-pip--owned"), "pip " + k);
@@ -174,7 +176,7 @@ namespace AgeOfVillages.View.Tests
                     Clear(root, scr, at, root.Q("roster-path-" + slot), "the posse path row", problems);
                     if (Shown(sig)) Clear(root, scr, at, sig, "the signature line", problems);
                     else problems.Add("the signature line is not shown" + at);
-                    if (Shown(announcer) && announcer.text.Length > 0) Clear(root, scr, at, announcer, "the banner", problems);
+                    if (Shown(announcer)) Clear(root, scr, at, announcer, "the banner", problems);
                 });
             runner.Paused = false;
             Assert.IsEmpty(problems, string.Join("\n", problems));

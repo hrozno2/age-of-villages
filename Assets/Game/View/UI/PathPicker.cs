@@ -153,6 +153,9 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>"for 5 s" keeps its number and unit on one line.</summary>
+        public static string Keep(string text) { return System.Text.RegularExpressions.Regex.Replace(text ?? "", @"(\d) s\b", "$1\u00a0s"); }
+
         void Fill(Match m, HeroState h)
         {
             var s = m.State; var d = m.Defs;
@@ -169,7 +172,7 @@ namespace AgeOfVillages.View
                 c.Box.ClearClassList();
                 c.Box.AddToClassList("path-card");
                 c.Name = HudArt.Text(p.name, "path-card__name", c.Box, "path-card-name-" + k);
-                c.Text = HudArt.Text(p.signature != null ? p.signature.text : "", "path-card__text", c.Box, "path-card-text-" + k);
+                c.Text = HudArt.Text(p.signature != null ? Keep(p.signature.text) : "", "path-card__text", c.Box, "path-card-text-" + k);
                 c.Home = HudArt.Text("", "path-card__home", c.Box, "path-card-home-" + k);
                 var icons = HudArt.Box("path-card__items", c.Box);
                 var items = BuildPaths.Items(s, d, h.Def, k);

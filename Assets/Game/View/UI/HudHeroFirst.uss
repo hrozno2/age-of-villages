@@ -625,7 +625,7 @@
 
 .path-picker {
     position: absolute;
-    top: 124px;
+    top: 200px;
     left: 50%;
     width: 690px;
     margin-left: -345px;
@@ -653,7 +653,7 @@
 .path-card:hover { border-color: var(--brass-light); background-color: rgba(78, 52, 28, 0.98); }
 .path-card.chosen { border-width: 2px; border-color: #FFD27A; }
 .path-card__name { font-size: 15px; -unity-font-style: bold; color: #FFE7B0; margin: 0; padding: 0; -unity-text-align: upper-left; }
-.path-card__text { font-size: 12.5px; color: var(--text); margin: 2px 0 0 0; padding: 0; white-space: normal; height: 32px; -unity-text-align: upper-left; }
+.path-card__text { font-size: 12.5px; color: var(--text); margin: 2px 0 0 0; padding: 0; white-space: normal; height: 47px; -unity-text-align: upper-left; }
 .path-card__home { font-size: 12px; color: var(--bad); margin: 3px 0 0 0; padding: 0; -unity-text-align: upper-left; }
 .path-card__home.path-card__home--ok { color: var(--good); }
 .path-card__items { flex-direction: row; margin-top: 4px; }

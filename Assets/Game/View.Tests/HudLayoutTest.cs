@@ -352,6 +352,8 @@ namespace AgeOfVillages.View.Tests
             if (sp.Shelf.Count > 0) return;
             for (int slot = 0; slot < 3 && slot < s.TeamSize; slot++)
             {
+                // Hero paths round: a hero still without a build takes its default (direct test write of the pick).
+                if (sp.Path[slot] < 0) sp.Path[slot] = BuildPaths.DefaultFor(s, d, Teams.At(s, 0, slot));
                 var path = BuildPaths.ChosenItems(s, d, Teams.At(s, 0, slot));
                 int item = -1;
                 foreach (int it in path) if (!Teams.At(s, 0, slot).Items.Contains(it)) { item = it; break; }
