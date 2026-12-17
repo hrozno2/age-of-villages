@@ -16,11 +16,47 @@ namespace AgeOfVillages.View
         readonly Dictionary<int, int> seenAt = new Dictionary<int, int>();
         readonly List<int> stale = new List<int>();
         int stamp;
+        // Buildings lane: every view in one list for the per-frame pass (TownLife), and the ruins lying about.
+        readonly List<BuildingView> shown = new List<BuildingView>();
+        readonly List<BuildingView> ruins = new List<BuildingView>();
+        bool shownDirty = true;
+
+        /// <summary>Every building on screen, standing or fallen (rebuilt when one comes or goes; do not keep it).</summary>
+        public List<BuildingView> Shown
+        {
+            get
+            {
+                if (shownDirty)
+                {
+                    shown.Clear();
+                    foreach (var v in views.Values) if (v != null) shown.Add(v);
+                    for (int i = ruins.Count - 1; i >= 0; i--)
+                    {
+                        if (ruins[i] == null) { ruins.RemoveAt(i); continue; }
+                        shown.Add(ruins[i]);
+                    }
+                    shownDirty = false;
+                }
+                return shown;
+            }
+        }
+
+        /// <summary>How many ruins lie on the map now (for tests).</summary>
+        public int Ruins
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < ruins.Count; i++) if (ruins[i] != null) n++;
+                return n;
+            }
+        }
 
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
             effects = GetComponent<CombatEffects>();
+            if (GetComponent<TownLife>() == null) gameObject.AddComponent<TownLife>();
         }
 
         void OnEnable()
@@ -39,11 +75,17 @@ namespace AgeOfVillages.View
 
         public bool TryGet(int id, out BuildingView view) { return views.TryGetValue(id, out view); }
 
+        /// <summary>Draws every building again (a faction skin was forced, a test).</summary>
+        public void Redraw() { Rebuild(); }
+
         void Rebuild()
         {
             foreach (var v in views.Values) if (v != null) Destroy(v.gameObject);
             views.Clear();
             seenAt.Clear();
+            foreach (var r in ruins) if (r != null) r.Clear();
+            ruins.Clear();
+            shownDirty = true;
             Sync();
         }
 
@@ -69,6 +111,7 @@ namespace AgeOfVillages.View
                     Destroy(view.gameObject);
                     views.Remove(b.Id);
                     view = null;
+                    shownDirty = true;
                 }
                 if (views.TryGetValue(b.Id, out view) && view != null && view.Def != b.Def)
                 {
@@ -76,18 +119,27 @@ namespace AgeOfVillages.View
                     Destroy(view.gameObject);
                     views.Remove(b.Id);
                     view = null;
+                    shownDirty = true;
                 }
                 if (view == null)
                 {
                     views.Remove(b.Id);
                     view = Create(b, def, piece, links, gateLinks, wallLevel);
                     views.Add(b.Id, view);
+                    shownDirty = true;
                 }
                 seenAt[b.Id] = stamp;
                 // Levels (and the hall's tier) show as a slightly bigger building.
                 view.Level = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : TownTech.Level(s, b);
-                if (view.Apply(b, def) && effects != null) effects.Dust(view.transform.position, 0.9f, 8);
-                if (def.towerDamage > 0 && view.Fired(b)) TowerShot(s, d, b, def, view);
+                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
+                    effects.Dust(view.transform.position, 0.9f, 8);
+                if (def.towerDamage > 0 && b.Complete)
+                {
+                    // The gun follows the rule the tower shoots by, every tick, and fires from its muzzle.
+                    int target = view.Life != null && view.Life.Turret != null ? CombatSystem.TowerTarget(s, d, b) : -1;
+                    if (target >= 0) view.AimAt(WorldGround.On(WorldSpace.FromMilli(s.Units[target].Pos)) + Vector3.up * 0.4f);
+                    if (view.Fired(b)) TowerShot(s, d, b, def, view);
+                }
             }
 
             stale.Clear();
@@ -98,19 +150,36 @@ namespace AgeOfVillages.View
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
                     view.Collapse(effects);
+                    ruins.Add(view);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
+                shownDirty = true;
             }
         }
 
         BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel)
         {
-            var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(runner.Match.State, b.Def), b.Owner, links, gateLinks, wallLevel)
-                : PlaceholderModels.Building(def.id, b.Owner);
+            var s = runner.Match.State;
+            string skin = FactionLook.Of(s, b.Owner);
+            var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
+                : PlaceholderModels.Building(def.id, b.Owner, skin);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
+            // A new building on the spot clears the rubble lying there.
+            var c = go.transform.localPosition;
+            for (int i = ruins.Count - 1; i >= 0; i--)
+            {
+                var r = ruins[i];
+                if (r == null) { ruins.RemoveAt(i); continue; }
+                var rp = r.transform.localPosition;
+                if (Mathf.Abs(rp.x - c.x) * 2f < def.width + r.Parts.Footprint.x && Mathf.Abs(rp.z - c.z) * 2f < def.height + r.Parts.Footprint.y)
+                {
+                    r.Clear();
+                    ruins.RemoveAt(i);
+                }
+            }
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
             view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel;
@@ -161,10 +230,14 @@ namespace AgeOfVillages.View
             if (effects == null) return;
             int target = CombatSystem.TowerTarget(s, d, b);
             if (target < 0) return;
-            var top = view.transform.position + Vector3.up * (view.Parts.Height * 0.8f);
-            effects.Spark(top + Vector3.up * 0.2f, 0.55f, b.Powered ? Palette.Electric : Palette.Flash);
             var aim = WorldGround.On(WorldSpace.FromMilli(s.Units[target].Pos)) + Vector3.up * 0.4f;
-            if (b.Powered) effects.Shot(top + Vector3.up * 0.5f, aim, CombatEffects.Kind.Arc, Palette.Electric);
+            view.AimAt(aim);
+            bool gun = view.Life != null && view.Life.Turret != null;
+            var top = view.Muzzle;
+            // A muzzle flash and a puff of powder smoke at the gun's mouth.
+            effects.Spark(top, gun ? 0.45f : 0.55f, b.Powered ? Palette.Electric : Palette.Flash);
+            if (gun && TownLife.Detail != GraphicsQuality.Level.Low) effects.Dust(top, 0.25f, 2);
+            if (b.Powered) effects.Shot(top + Vector3.up * 0.3f, aim, CombatEffects.Kind.Arc, Palette.Electric);
             else effects.Shot(top, aim, CombatEffects.Kind.Bullet, Palette.Flash);
         }
     }

@@ -4,8 +4,10 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Draws one building: scaffolding that fills in with build progress, the finished model, its spinning and
-    /// smoking parts once it works, and the electric-blue glow while powered.
+    /// Draws one building: while it is built, a staked site, then its timber frame rising inside the scaffolding, then
+    /// the walls going up; the finished model with its spinning and smoking parts once it works, and the electric-blue
+    /// glow while powered; damage as loose boards, then a lean (smoke and fire are drawn by <see cref="TownLife"/>);
+    /// and when destroyed a shuddering fall into its own dust that leaves rubble lying for a while.
     /// </summary>
     public sealed class BuildingView : MonoBehaviour
     {
@@ -16,8 +18,23 @@ namespace AgeOfVillages.View
         public int Links, GateLinks, WallLevel;
 
         public ModelParts Parts { get; private set; }
+        /// <summary>Buildings lane: the model's live parts (signs, turret, lamps, frame, rubble), or null.</summary>
+        public BuildingLife Life { get; private set; }
         public bool Complete { get; private set; }
         public bool Powered { get; private set; }
+        /// <summary>True while it is finished and has its people at work (or needs none).</summary>
+        public bool Working { get; private set; }
+        /// <summary>0 sound, 1 hurt (loose boards, smoke), 2 badly hurt (fire, a lean).</summary>
+        public int Damage { get; private set; }
+        /// <summary>Health left, 0..1.</summary>
+        public float Health { get; private set; } = 1f;
+        /// <summary>Build progress 0..1 as last shown.</summary>
+        public float Progress { get { return shownProgress; } }
+        /// <summary>True once the collapse has ended and only rubble is left.</summary>
+        public bool Ruined { get; private set; }
+        /// <summary>Time.time when production last pulsed here, for the glow.</summary>
+        public float PulseAt = -100f;
+
         /// <summary>Aim point for shots at this building.</summary>
         public Vector3 Center { get { return transform.position + Vector3.up * (Parts.Height * 0.35f); } }
 
@@ -33,38 +50,46 @@ namespace AgeOfVillages.View
         /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
         public int Level = 1;
 
+        /// <summary>Seconds rubble lies before it sinks away.</summary>
+        public const float RubbleSeconds = 45f;
+
         float shownProgress = -1f;
-        int shownLevel = -1;
+        int shownLevel = -1, shownDamage = -1;
         CombatEffects effects;
         int collapseStep;
-        bool shownComplete, shownPowered, initialised;
-        int lastCooldown;
-        float collapseStart = -1f;
+        bool shownComplete, shownPowered, initialised, smokeOn;
+        int lastCooldown, lastOutput;
+        float collapseStart = -1f, ruinedAt;
 
         public void Init(int id, int owner, int def, ModelParts parts)
         {
             EntityId = id; Owner = owner; Def = def; Parts = parts;
+            Life = parts.GetComponent<BuildingLife>();
         }
 
         /// <summary>Brings the drawing up to date with the building's state. Returns true when it just finished.</summary>
-        public bool Apply(Building b, BuildingDef def)
+        public bool Apply(Building b, BuildingDef def) { return Apply(b, def, b.Hp, def.hp, true); }
+
+        public bool Apply(Building b, BuildingDef def, int hp, int maxHp, bool smokeAllowed)
         {
             Complete = b.Complete;
             Powered = b.Powered;
+            Working = b.Complete && (def.workers <= 0 || b.Workers > 0);
             float progress = b.Complete ? 1f : def.buildTicks <= 0 ? 1f : Mathf.Clamp01(b.BuildProgress / (float)def.buildTicks);
             bool justFinished = initialised && b.Complete && !shownComplete;
-            if (!initialised || b.Complete != shownComplete)
+            bool smoke = b.Complete && smokeAllowed;
+            if (!initialised || b.Complete != shownComplete || smoke != smokeOn)
             {
                 if (Parts.Scaffold != null) Parts.Scaffold.SetActive(!b.Complete);
+                if (Life != null && Life.Frame != null && b.Complete) Life.Frame.SetActive(false);
                 Parts.Spinning = b.Complete;
-                Parts.SetSmoking(b.Complete);
+                Parts.SetSmoking(smoke);
+                smokeOn = smoke;
                 shownComplete = b.Complete;
             }
             if (!Mathf.Approximately(progress, shownProgress) || Level != shownLevel)
             {
-                // Rises out of its foundation inside the scaffolding as the builder works.
-                float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
-                Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.06f, 1f, progress) * grow, grow);
+                Stage(progress);
                 shownProgress = progress;
                 shownLevel = Level;
             }
@@ -74,8 +99,50 @@ namespace AgeOfVillages.View
                 if (Parts.Glow != null) Parts.Glow.SetActive(glow);
                 shownPowered = glow;
             }
+            // Production: the carried output wraps round when a unit of it is made.
+            if (initialised && b.Complete && b.OutputRemainder < lastOutput) PulseAt = Time.time;
+            lastOutput = b.OutputRemainder;
+            Health = maxHp > 0 ? Mathf.Clamp01(hp / (float)maxHp) : 1f;
+            int damage = !b.Complete ? 0 : Health < 0.35f ? 2 : Health < 0.7f ? 1 : 0;
+            if (damage != shownDamage)
+            {
+                Damage = damage;
+                shownDamage = damage;
+                if (Life != null && Life.Boards != null) Life.Boards.SetActive(damage >= 1);
+                if (shownProgress >= 1f) Stage(1f);
+            }
             initialised = true;
             return justFinished;
+        }
+
+        // The building's look at this much progress: a staked site and the frame rising first, then the walls inside
+        // the scaffolding. Damage leans the finished body.
+        void Stage(float progress)
+        {
+            float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+            bool staged = Life != null && Life.Frame != null && progress < 1f;
+            if (staged)
+            {
+                const float frameEnd = 0.35f;
+                float frame = Mathf.Clamp01(progress / frameEnd);
+                Life.Frame.SetActive(progress < 0.85f);
+                Life.Frame.transform.localScale = new Vector3(grow, Mathf.Lerp(0.08f, 1f, frame) * grow, grow);
+                bool walls = progress >= frameEnd;
+                Parts.Body.gameObject.SetActive(walls);
+                if (walls) Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.3f, 1f, (progress - frameEnd) / (1f - frameEnd)) * grow, grow);
+                if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = new Vector3(1f, Mathf.Lerp(0.35f, 1f, frame), 1f);
+                return;
+            }
+            Parts.Body.gameObject.SetActive(true);
+            if (Life == null)
+            {
+                Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.06f, 1f, progress) * grow, grow);
+                return;
+            }
+            Parts.Body.localScale = new Vector3(grow, grow, grow);
+            if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = Vector3.one;
+            if (collapseStart < 0f)
+                Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, 0f, -3.5f) : Quaternion.identity;
         }
 
         /// <summary>True on the tick a tower's cooldown restarts, which is the tick it fired.</summary>
@@ -83,8 +150,32 @@ namespace AgeOfVillages.View
         {
             bool fired = b.Cooldown > lastCooldown;
             lastCooldown = b.Cooldown;
-            if (fired) LastShot = Time.time;
+            if (fired)
+            {
+                LastShot = Time.time;
+                if (Life != null) Life.Recoil = 1f;
+            }
             return fired;
+        }
+
+        /// <summary>Turns the tower's gun toward a point (from the next frames on).</summary>
+        public void AimAt(Vector3 world)
+        {
+            if (Life == null || Life.Turret == null) return;
+            var d = world - Life.Turret.position;
+            if (d.x * d.x + d.z * d.z < 1e-4f) return;
+            Life.AimYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            Life.Aiming = true;
+        }
+
+        /// <summary>Where shots leave the tower: its gun's muzzle, or the top of the model.</summary>
+        public Vector3 Muzzle
+        {
+            get
+            {
+                if (Life != null && Life.Turret != null) return Life.Turret.TransformPoint(Life.Muzzle);
+                return transform.position + Vector3.up * (Parts.Height * 0.8f);
+            }
         }
 
         /// <summary>When this tower last fired (Time.time), or -1: its range ring shows for a while after.</summary>
@@ -97,6 +188,7 @@ namespace AgeOfVillages.View
         {
             effects = fx;
             collapseStart = Time.time;
+            gameObject.name = "Ruin of " + gameObject.name;
             collapseStep = 0;
             if (effects != null)
             {
@@ -109,13 +201,38 @@ namespace AgeOfVillages.View
             Parts.Spinning = false;
             if (Parts.Glow != null) Parts.Glow.SetActive(false);
             if (Parts.Scaffold != null) Parts.Scaffold.SetActive(false);
+            if (Life != null && Life.Frame != null) Life.Frame.SetActive(false);
+            Parts.Body.gameObject.SetActive(true);
         }
+
+        /// <summary>True while it is falling or lying in ruins (it is no longer a building in the match).</summary>
+        public bool Fallen { get { return collapseStart >= 0f; } }
+
+        /// <summary>Clears the rubble at once (a new building on the spot, a new match).</summary>
+        public void Clear() { Destroy(gameObject); }
 
         void Update()
         {
             if (collapseStart < 0f) return;
+            if (Ruined)
+            {
+                // The rubble lies, then settles into the ground and is gone.
+                float left = ruinedAt + RubbleSeconds - Time.time;
+                if (left <= 0f) { Destroy(gameObject); return; }
+                if (left < 3f && Life != null && Life.Rubble != null) Life.Rubble.transform.localPosition = new Vector3(0f, -(3f - left) * 0.12f, 0f);
+                return;
+            }
             float t = (Time.time - collapseStart) / 1.6f;
-            if (t >= 1f) { Destroy(gameObject); return; }
+            if (t >= 1f)
+            {
+                if (Life == null || Life.Rubble == null) { Destroy(gameObject); return; }
+                Ruined = true;
+                ruinedAt = Time.time;
+                Parts.Body.gameObject.SetActive(false);
+                Life.Rubble.SetActive(true);
+                if (effects != null) effects.Dust(transform.position, Mathf.Max(Parts.Footprint.x, Parts.Footprint.y), 6);
+                return;
+            }
             // Two more billows of dust as it goes down.
             if (effects != null && collapseStep < 2 && t > 0.3f + collapseStep * 0.3f)
             {
@@ -127,6 +244,12 @@ namespace AgeOfVillages.View
             float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
             Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
             Parts.Body.localRotation = Quaternion.Euler(sink * 11f, 0f, sink * 7f);
+            if (Life != null && Life.Rubble != null && t > 0.5f)
+            {
+                // The heap shows under the falling walls for the last half.
+                if (!Life.Rubble.activeSelf) Life.Rubble.SetActive(true);
+                Life.Rubble.transform.localScale = new Vector3(1f, Mathf.Clamp01((t - 0.5f) * 2f), 1f);
+            }
         }
     }
 }
