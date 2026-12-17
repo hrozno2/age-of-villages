@@ -3,26 +3,35 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The world-space marks over a hero: a level label and a health bar. Both face the camera. Only the hero's view
-    /// gets one; UnitViews feeds it the hero's level and health every tick.
+    /// The world-space marks over a hero: a level label and a health bar. Both face the camera. The bar has a dark
+    /// frame, the team-coloured fill, tick marks every 250 health so blocks of health read at a glance, and a pale chip
+    /// behind the fill that shows health just lost and drains after it. The marks grow a little as the camera pulls
+    /// back, so they stay readable at any zoom. Only the hero's view gets one; UnitViews feeds it the hero's level and
+    /// health every tick.
     /// </summary>
     public sealed class HeroBars : MonoBehaviour
     {
-        const float BarWidth = 1.1f;
+        const float BarWidth = 1.3f;
+        const int HpPerTick = 250;
 
-        Transform bars, fill;
-        TextMesh label;
-        float lastFill = -1f, height;
-        int stack;
+        Transform bars, fill, chip, label, ticks;
+        MeshFilter tickFilter;
+        TextMesh text;
+        float lastFill = -1f, height, chipFill = 1f, chipHold;
+        int stack, shownTicks = -1;
+        Camera cam;
 
         /// <summary>How many rows the marks are lifted to clear other heroes' marks (0: in place).</summary>
         public int StackRow { get { return stack; } }
 
         /// <summary>What the label says, e.g. "Lv 3".</summary>
-        public string LevelText { get { return label != null ? label.text : ""; } }
+        public string LevelText { get { return text != null ? text.text : ""; } }
 
         /// <summary>How much of the bar is filled, 0..1: Hp / MaxHp.</summary>
         public float Fill { get; private set; }
+
+        /// <summary>How much of the bar the pale chip of recent damage covers, 0..1 (at least <see cref="Fill"/>).</summary>
+        public float Chip { get { return chipFill; } }
 
         public static HeroBars Attach(UnitView view)
         {
@@ -39,25 +48,28 @@ namespace AgeOfVillages.View
             var material = ViewArt.Require().ModelMaterial;
             bars = new GameObject("Bar").transform;
             bars.SetParent(transform, false);
-            bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f, 0f);
             bars.localScale = new Vector3(BarWidth, 1f, 1f);
             AddMesh("Back", bars, PlaceholderModels.HeroBarMesh(0), material);
+            chip = AddMesh("Chip", bars, PlaceholderModels.HeroBarChip(), material);
             fill = AddMesh("Fill", bars, PlaceholderModels.HeroBarFill(owner), material);
+            ticks = AddMesh("Ticks", bars, PlaceholderModels.HeroBarTicks(1), material);
+            tickFilter = ticks.GetComponent<MeshFilter>();
 
             var labelGo = new GameObject("Level");
             labelGo.transform.SetParent(transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, height + 0.8f, 0f);
-            label = labelGo.AddComponent<TextMesh>();
+            label = labelGo.transform;
+            text = labelGo.AddComponent<TextMesh>();
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.font = font;
-            label.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(font);
-            label.anchor = TextAnchor.LowerCenter;
-            label.alignment = TextAlignment.Center;
-            label.characterSize = 0.07f;
-            label.fontSize = 48;
-            label.fontStyle = FontStyle.Bold;
-            label.color = new Color(1f, 0.95f, 0.8f);
-            label.text = "Lv 1";
+            text.font = font;
+            text.GetComponent<MeshRenderer>().sharedMaterial = LabelMaterial(font);
+            text.anchor = TextAnchor.LowerCenter;
+            text.alignment = TextAlignment.Center;
+            text.characterSize = 0.075f;
+            text.fontSize = 48;
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(1f, 0.95f, 0.8f);
+            text.text = "Lv 1";
+            Place();
         }
 
         static Material labelMaterial;
@@ -87,32 +99,61 @@ namespace AgeOfVillages.View
         /// <summary>Called per tick with the hero's current numbers.</summary>
         public void Refresh(int level, int hp, int maxHp)
         {
-            string text = "Lv " + level;
-            if (label.text != text) label.text = text;
+            if (level != shownLevel)
+            {
+                shownLevel = level;
+                text.text = "Lv " + level;
+            }
+            int wantTicks = Mathf.Clamp(maxHp / HpPerTick, 1, 16);
+            if (wantTicks != shownTicks)
+            {
+                shownTicks = wantTicks;
+                tickFilter.sharedMesh = PlaceholderModels.HeroBarTicks(wantTicks);
+            }
             Fill = maxHp > 0 ? Mathf.Clamp01(hp / (float)maxHp) : 0f;
             if (Fill == lastFill) return;
+            if (Fill < lastFill) chipHold = Time.time + 0.35f;
+            if (Fill > chipFill || lastFill < 0f) chipFill = Fill;
             lastFill = Fill;
             fill.localScale = new Vector3(Mathf.Max(Fill, 0.0001f), 1f, 1f);
         }
+
+        int shownLevel = -1;
 
         /// <summary>QA 2: lifts the bar and label by rows so stacked heroes' marks do not overlap.</summary>
         public void Stack(int row)
         {
             if (row == stack || bars == null) return;
             stack = row;
-            float lift = row * StackStep;
-            bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f + lift, 0f);
-            label.transform.localPosition = new Vector3(0f, height + 0.8f + lift, 0f);
+            Place();
         }
 
-        const float StackStep = 0.55f;
+        void Place()
+        {
+            float lift = stack * StackStep;
+            bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f + lift, 0f);
+            label.localPosition = new Vector3(0f, height + 0.62f + lift, 0f);
+        }
+
+        const float StackStep = 0.6f;
 
         void LateUpdate()
         {
-            var cam = Camera.main;
+            if (cam == null) cam = Camera.main;
             if (cam == null) return;
-            // Flat to the screen and upright whatever way the hero faces.
-            transform.rotation = cam.transform.rotation;
+            // Flat to the screen and upright whatever way the hero faces; a little bigger the further the camera is.
+            var ct = cam.transform;
+            transform.rotation = ct.rotation;
+            float dist = Vector3.Distance(ct.position, transform.position);
+            float grow = Mathf.Clamp(dist / 20f, 1f, 1.9f);
+            float parent = transform.parent != null ? transform.parent.lossyScale.x : 1f;
+            transform.localScale = Vector3.one * (grow / Mathf.Max(0.01f, parent));
+            if (Time.time > chipHold && chipFill > Fill)
+            {
+                chipFill = Mathf.MoveTowards(chipFill, Fill, Time.deltaTime * 0.6f);
+                chip.localScale = new Vector3(Mathf.Max(chipFill, 0.0001f), 1f, 1f);
+            }
+            else if (chipFill <= Fill) chip.localScale = new Vector3(Mathf.Max(Fill, 0.0001f), 1f, 1f);
         }
     }
 }

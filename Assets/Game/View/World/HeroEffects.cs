@@ -37,6 +37,8 @@ namespace AgeOfVillages.View
         Camera cam;
 
         int[] lastLevel = new int[0], lastCooldown = new int[0], lastUnit = new int[0], lastHp = new int[0];
+        // Units round: where each hero last stood, for its fall when its unit is gone.
+        Vector3[] lastAt = new Vector3[0];
         // wiring: per hero, the number slot it last wrote (+1; 0 none), so hits close together add up in one number.
         int[] lastNumber = new int[0];
         const float MergeSeconds = 0.45f;
@@ -54,6 +56,32 @@ namespace AgeOfVillages.View
         public int NumberPoolSize { get { return usedNumbers; } }
 
         public const int NumberPoolCapacity = NumberCapacity;
+
+        /// <summary>The settings key for the floating damage and healing numbers over heroes (1 shown, 0 hidden).</summary>
+        public const string NumbersKey = "video.damageNumbers";
+
+        static int numbersRead = -1000;
+        static bool numbersShown = true;
+
+        /// <summary>Whether floating damage and healing numbers are shown over heroes (a player setting, on by default).</summary>
+        public static bool ShowNumbers
+        {
+            get
+            {
+                if (Time.frameCount - numbersRead > 60 || Time.frameCount < numbersRead)
+                {
+                    numbersRead = Time.frameCount;
+                    numbersShown = PlayerPrefs.GetInt(NumbersKey, 1) != 0;
+                }
+                return numbersShown;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(NumbersKey, value ? 1 : 0);
+                numbersShown = value;
+                numbersRead = Time.frameCount;
+            }
+        }
 
         void Awake()
         {
@@ -102,6 +130,7 @@ namespace AgeOfVillages.View
             {
                 int n = s.Heroes.Length;
                 lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n]; lastNumber = new int[n];
+                lastAt = new Vector3[n];
                 for (int i = 0; i < n; i++)
                 {
                     var h0 = s.Heroes[i];
@@ -126,7 +155,9 @@ namespace AgeOfVillages.View
                 {
                     effects.Pillar(at, 3.2f, Gold, 1.3f);
                     effects.Ring(at, 1.6f, Gold, 0.7f);
+                    effects.Rays(at, 2.2f, Gold, 0.9f);
                     effects.Spark(at + Vector3.up * 1.6f, 0.8f, Gold);
+                    effects.Spark(at + Vector3.up * 2.6f, 0.5f, Color.white, 0.15f);
                 }
                 lastLevel[i] = h.Level;
 
@@ -136,10 +167,15 @@ namespace AgeOfVillages.View
                     {
                         effects.Pillar(at, 4f, Respawn, 1.2f);
                         effects.Ring(at, 1.3f, Respawn, 0.8f);
+                        effects.Ring(at, 2f, Palette.Team(hu.Owner), 0.6f, 0.15f);
+                        effects.Rays(at, 1.6f, Respawn, 0.7f, 0.1f);
                         effects.Dust(at, 0.8f, 8);
                     }
                     lastHp[i] = hu.Hp;
                 }
+                // Units round: the hero's fall where it stood, the moment its unit is gone.
+                if (hu == null && lastUnit[i] != 0) effects.Sink(lastAt[i], 3.6f, Palette.Team(h.Owner));
+                if (hu != null) lastAt[i] = at;
                 lastUnit[i] = hu != null ? hu.Id : 0;
 
                 if (hu != null)
@@ -153,7 +189,7 @@ namespace AgeOfVillages.View
                 int cd = t != null ? t.AbilityCooldown : 0;
                 if (hu != null && cd > lastCooldown[i] && h.Def >= 0 && d.heroes != null && h.Def < d.heroes.Count && d.heroes[h.Def].ability != null)
                 {
-                    Cast(s, hu, at, Signatures.AbilityOf(s, d, h)); // hero paths round: the ability as the signature tunes it
+                    Cast(s, hu, at, Signatures.AbilityOf(s, d, h), d.heroes[h.Def].id); // hero paths round: the ability as the signature tunes it
                     SignatureCast(s, h, hu, at);
                 }
                 lastCooldown[i] = cd;
@@ -180,91 +216,189 @@ namespace AgeOfVillages.View
             bossId = boss;
         }
 
-        // A distinct look per ability kind: the Marshal's fan of shots, the Preacher's golden hymn, the Tinkerer's
-        // chained lightning, the Prospector's lobbed dynamite, the Outlaw's shadowed slash. Targets are the nearest
-        // enemies in reach, as the ability itself picks them.
-        void Cast(MatchState s, Unit hu, Vector3 at, AbilityDef a)
+        // A distinct look per hero's ability: the Marshal's fan of shots, the Preacher's golden hymn, the Sawbones'
+        // field surgery, the Tinkerer's forked chain lightning, the Prospector's lobbed dynamite, the Outlaw's shadowed
+        // slash, the Wrangler's lasso and the Sapper's powder keg. Targets are the nearest enemies in reach, as the
+        // ability itself picks them.
+        readonly Vector3[] points = new Vector3[16];
+
+        void Cast(MatchState s, Unit hu, Vector3 at, AbilityDef a, string heroId)
         {
             float range = Mathf.Max(1f, a.range / (float)Geo.Tile);
             float radius = a.radius / (float)Geo.Tile;
-            var chest = at + Vector3.up * 1.1f;
+            UnitView cv = null;
+            if (units != null) units.TryGet(hu.Id, out cv);
+            // The targets as the ability picks them: the nearest enemies in reach, or the allies in the hymn's reach.
+            int n = 0;
             switch (a.kind)
+            {
+                case "Burst": n = Nearest(s, hu, at, range, Mathf.Clamp(a.targets, 1, picked.Length)); break;
+                case "Chain": n = Nearest(s, hu, at, range + radius, Mathf.Clamp(a.targets, 1, picked.Length)); break;
+                case "Ambush": n = Nearest(s, hu, at, range + 0.5f, 1); break;
+                case "Hymn": n = 0; break;
+                default: n = Nearest(s, hu, at, range, 1); break;
+            }
+            for (int k = 0; k < n; k++) points[k] = UnitPoint(s.Units[picked[k]]);
+            if (a.kind == "Hymn")
+                for (int i = 0; i < s.Units.Count && n < points.Length; i++)
+                {
+                    var u = s.Units[i];
+                    if (u.Owner != hu.Owner || u.Id == hu.Id) continue;
+                    var p = UnitPoint(u);
+                    if ((p - at).sqrMagnitude > radius * radius) continue;
+                    points[n++] = p;
+                }
+            Show(a.kind, heroId, hu.Owner, at, cv, radius, n);
+        }
+
+        /// <summary>
+        /// Shows a hero's ability as if cast now by the figure standing at at (view optional), at the given target
+        /// points (enemies, or for a Hymn the allies it heals): for previews and tests.
+        /// </summary>
+        public void Preview(string kind, string heroId, int owner, Vector3 at, UnitView view, float radius, Vector3[] targets)
+        {
+            int n = Mathf.Min(targets.Length, points.Length);
+            for (int k = 0; k < n; k++) points[k] = targets[k];
+            Show(kind, heroId, owner, at, view, radius, n);
+        }
+
+        void Show(string kind, string heroId, int owner, Vector3 at, UnitView cv, float radius, int n)
+        {
+            var chest = cv != null ? cv.Chest : at + Vector3.up * 1.1f;
+            var muzzle = cv != null ? cv.Muzzle : chest;
+            // The hero turns to the first target and goes through its own attack motion.
+            if (cv != null && n > 0 && kind != "Hymn") cv.Attacked(points[0], !FigureStyle.IsRanged(cv.Weapon));
+            switch (kind)
             {
                 case "Burst":
                 {
-                    int n = Nearest(s, hu, at, range, Mathf.Clamp(a.targets, 1, picked.Length));
                     for (int k = 0; k < n; k++)
                     {
-                        var target = UnitPoint(s.Units[picked[k]]);
+                        var target = points[k];
                         for (int r = 0; r < 2; r++)
-                            effects.Shot(chest, target, CombatEffects.Kind.Bullet, Gold, k * 0.07f + r * 0.035f);
+                        {
+                            float delay = k * 0.07f + r * 0.035f;
+                            effects.Muzzle(muzzle, target, 0.34f, Gold, delay);
+                            effects.Shot(muzzle, target, CombatEffects.Kind.Bullet, Gold, delay);
+                        }
                         effects.Spark(target, 0.45f, Gold, k * 0.07f + 0.1f);
+                        effects.Flash(target, 0.5f, Gold, k * 0.07f + 0.1f);
                     }
-                    effects.Spark(chest, 0.7f, Gold);
+                    effects.Spark(muzzle, 0.7f, Gold);
+                    effects.Rays(at, 1.4f, Gold, 0.45f);
                     break;
                 }
                 case "Hymn":
                 {
-                    effects.Ring(at, Mathf.Max(1f, radius), Hymn, 0.9f);
-                    effects.Ring(at, Mathf.Max(1f, radius) * 0.6f, Hymn, 0.7f, 0.12f);
-                    effects.Pillar(at, 2.6f, Hymn, 0.9f);
-                    for (int i = 0; i < s.Units.Count; i++)
+                    bool surgery = heroId == PlaceholderModels.SawbonesId;
+                    var tone = surgery ? Healed : Hymn;
+                    float r = Mathf.Max(1f, radius);
+                    if (surgery)
                     {
-                        var u = s.Units[i];
-                        if (u.Owner != hu.Owner || u.Id == hu.Id) continue;
-                        var p = UnitPoint(u);
-                        if ((p - at).sqrMagnitude > radius * radius) continue;
-                        effects.Spark(p + Vector3.up * 0.4f, 0.4f, Healed, Random.Range(0f, 0.25f));
+                        // Field surgery: a green cross over the doctor, a tight ring of stitches, crosses on the patients.
+                        effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed);
+                        effects.Ring(at, r, Healed, 0.8f);
+                        effects.Rays(at, r * 0.5f, Healed, 0.6f, 0.1f);
                     }
+                    else
+                    {
+                        effects.Ring(at, r, Hymn, 0.9f);
+                        effects.Ring(at, r * 0.6f, Hymn, 0.7f, 0.12f);
+                        effects.Pillar(at, 2.6f, Hymn, 0.9f);
+                    }
+                    for (int i = 0; i < n; i++)
+                    {
+                        var p = points[i];
+                        var feet = p; feet.y = WorldGround.Height(p.x, p.z);
+                        effects.Heal(feet, 1.4f, tone, Random.Range(0f, 0.25f));
+                    }
+                    effects.Heal(at, 1.8f, tone);
                     break;
                 }
                 case "Chain":
                 {
-                    int n = Nearest(s, hu, at, range + radius, Mathf.Clamp(a.targets, 1, picked.Length));
-                    var from = chest + Vector3.up * 0.4f;
+                    var from = chest + Vector3.up * 0.9f;
+                    effects.Spark(from, 0.9f, Palette.Electric);
+                    effects.Rays(at, 1.2f, Palette.Electric, 0.4f);
                     for (int k = 0; k < n; k++)
                     {
-                        var target = UnitPoint(s.Units[picked[k]]);
+                        var target = points[k];
                         effects.Shot(from, target, CombatEffects.Kind.Arc, Palette.Electric, k * 0.08f);
+                        effects.Shot(from, target, CombatEffects.Kind.Arc, Color.white, k * 0.08f + 0.05f);
                         effects.Spark(target, 0.7f, Palette.Electric, k * 0.08f);
+                        effects.Flash(target, 0.6f, Palette.Electric, k * 0.08f);
+                        var ground = target; ground.y = WorldGround.Height(target.x, target.z);
+                        effects.Scorch(ground, 0.4f, k * 0.08f);
                         from = target;
                     }
                     break;
                 }
                 case "Stun":
                 {
-                    int n = Nearest(s, hu, at, range, 1);
-                    var target = n > 0 ? WorldGround.On(WorldSpace.FromMilli(s.Units[picked[0]].Pos)) : at;
-                    effects.Shot(chest, target, CombatEffects.Kind.Lob, Blast);
+                    var target = n > 0 ? Ground(points[0]) : at;
                     float r = Mathf.Max(1f, radius);
-                    effects.Spark(target + Vector3.up * 0.4f, 1.6f, Blast, 0.42f);
-                    effects.Ring(target, r, Blast, 0.6f, 0.42f);
-                    effects.Ring(target, r * 0.6f, Color.white, 0.4f, 0.45f);
-                    effects.Dust(target, 1f, 10);
+                    effects.Dynamite(muzzle + Vector3.up * 0.3f, target, r, 0.55f);
+                    effects.Spark(target + Vector3.up * 0.4f, 1.6f, Blast, 0.55f);
+                    effects.Ring(target, r * 0.6f, Color.white, 0.4f, 0.58f);
+                    effects.Dust(target, 1f, 4);
+                    // Stars over the stunned, once the stick lands.
+                    for (int k = 0; k < n && k < 1; k++)
+                        for (int q = 0; q < 5; q++)
+                        {
+                            float ang = q * Mathf.PI * 0.4f;
+                            effects.Spark(points[k] + new Vector3(Mathf.Cos(ang) * 0.35f, 0.75f, Mathf.Sin(ang) * 0.35f), 0.22f, new Color(1f, 0.9f, 0.35f), 0.6f + q * 0.05f);
+                        }
                     break;
                 }
                 case "Ambush":
                 {
-                    int n = Nearest(s, hu, at, range + 0.5f, 1);
-                    var target = n > 0 ? UnitPoint(s.Units[picked[0]]) : chest;
+                    var target = n > 0 ? points[0] : chest;
+                    effects.Puff(at, 0.7f, 6, new Color(0.35f, 0.25f, 0.45f));
                     effects.Shot(at + Vector3.up * 0.3f, target, CombatEffects.Kind.Bullet, Shadow);
                     effects.Slash(target, Shadow, 0.05f);
+                    effects.Slash(target + Vector3.up * 0.2f, Color.white, 0.12f);
                     effects.Spark(target, 0.9f, Shadow, 0.05f);
-                    effects.Dust(at, 0.6f, 6);
+                    effects.Flash(target, 0.7f, Shadow, 0.05f);
+                    break;
+                }
+                case "Lasso":
+                {
+                    if (n == 0) break;
+                    var target = points[0];
+                    var ground = Ground(target);
+                    effects.Rope(chest + Vector3.up * 0.6f, target, Rope);
+                    effects.Ring(ground, 0.7f, Rope, 0.5f, 0.32f);
+                    effects.Ring(ground, Mathf.Max(0.8f, radius), Rope, 0.6f, 0.36f);
+                    effects.Dust(ground, 0.7f, 6);
+                    break;
+                }
+                case "Demolish":
+                {
+                    // The powder keg: rolled out on a low arc, a great blast, chunks flying, a wide scorch.
+                    var target = n > 0 ? Ground(points[0]) : at + (cv != null ? cv.transform.forward : Vector3.forward) * 2f;
+                    float r = Mathf.Max(1.2f, radius);
+                    effects.Dynamite(muzzle + Vector3.up * 0.2f, target, r, 0.6f);
+                    effects.Ring(target, r * 1.5f, Blast, 0.7f, 0.65f);
+                    effects.Pillar(target, 2.4f, Blast, 0.6f);
+                    effects.Debris(target + Vector3.up * 0.3f, 0.8f, 14);
                     break;
                 }
                 default:
                     // A kind this view does not know yet still shows that something was cast.
-                    effects.Ring(at, Mathf.Max(1.2f, radius), Palette.Team(hu.Owner), 0.7f);
-                    effects.Spark(chest, 0.8f, Palette.Team(hu.Owner));
+                    effects.Ring(at, Mathf.Max(1.2f, radius), Palette.Team(owner), 0.7f);
+                    effects.Spark(chest, 0.8f, Palette.Team(owner));
                     break;
             }
         }
 
-        static readonly Color Brass = new Color(1f, 0.78f, 0.3f);
+        static Vector3 Ground(Vector3 p) { p.y = WorldGround.Height(p.x, p.z); return p; }
 
-        // Hero paths round: a cast with a signature shows it: a brass double ring (bigger at full), and a Lasso Hand's
-        // second rope to its second target.
+        static readonly Color Brass = new Color(1f, 0.78f, 0.3f);
+        static readonly Color Rope = new Color(1f, 0.85f, 0.5f);
+
+        // Hero paths round: a cast with a signature shows it. At the mark (stage 1) a brass double ring with four brass
+        // sparks round it; at full (stage 2) a wider triple ring, brass rays and a column of brass light. A Lasso Hand
+        // throws a second rope to its second target.
         void SignatureCast(MatchState s, HeroState h, Unit hu, Vector3 at)
         {
             if (s.Shop == null || s.Shop.Casts == null) return;
@@ -272,22 +406,44 @@ namespace AgeOfVillages.View
             {
                 var c = s.Shop.Casts[k];
                 if (c.Hero != h.Index || c.Stage <= 0) continue;
-                float r = c.Stage >= 2 ? 2.4f : 1.6f;
-                effects.Ring(at, r, Brass, 0.8f);
-                effects.Ring(at, r * 0.8f, Brass, 0.6f, 0.1f);
-                if (c.Stage >= 2) effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
+                bool second = false;
+                var target = Vector3.zero;
                 if (c.Second != 0)
                     for (int i = 0; i < s.Units.Count; i++)
-                        if (s.Units[i].Id == c.Second)
-                        {
-                            var target = UnitPoint(s.Units[i]);
-                            effects.Shot(at + Vector3.up * 1.1f, target, CombatEffects.Kind.Bullet, Brass, 0.05f);
-                            effects.Shot(at + Vector3.up * 1.0f, target, CombatEffects.Kind.Bullet, Brass, 0.1f);
-                            effects.Spark(target, 0.8f, Brass, 0.15f);
-                            effects.Ring(WorldGround.On(WorldSpace.FromMilli(s.Units[i].Pos)), 0.8f, Brass, 0.6f, 0.1f); // the second one roped
-                            break;
-                        }
+                        if (s.Units[i].Id == c.Second) { target = UnitPoint(s.Units[i]); second = true; break; }
+                Signature(at, c.Stage, second, target);
             }
+        }
+
+        /// <summary>
+        /// Shows a signature stage (1: at the mark, 2: full) at a hero's feet, with a rope and shots out to a second
+        /// target when it has one: for the cast above, previews and tests.
+        /// </summary>
+        public void Signature(Vector3 at, int stage, bool hasSecond, Vector3 second)
+        {
+            bool full = stage >= 2;
+            float r = full ? 2.4f : 1.6f;
+            effects.Ring(at, r, Brass, 0.8f);
+            effects.Ring(at, r * 0.8f, Brass, 0.6f, 0.1f);
+            if (full)
+            {
+                effects.Ring(at, r * 1.25f, Color.white, 0.5f, 0.2f);
+                effects.Rays(at, r * 1.3f, Brass, 0.8f, 0.05f);
+                effects.Pillar(at, 2.8f, Brass, 0.8f);
+                effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
+            }
+            else
+                for (int q = 0; q < 4; q++)
+                {
+                    float a = q * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+                    effects.Spark(at + new Vector3(Mathf.Cos(a) * r, 0.2f, Mathf.Sin(a) * r), 0.35f, Brass, 0.1f + q * 0.04f);
+                }
+            if (!hasSecond) return;
+            effects.Rope(at + Vector3.up * 1.4f, second, Brass, 0.08f);
+            effects.Shot(at + Vector3.up * 1.1f, second, CombatEffects.Kind.Bullet, Brass, 0.05f);
+            effects.Shot(at + Vector3.up * 1.0f, second, CombatEffects.Kind.Bullet, Brass, 0.1f);
+            effects.Spark(second, 0.8f, Brass, 0.15f);
+            effects.Ring(Ground(second), 0.8f, Brass, 0.6f, 0.1f); // the second one roped
         }
 
         Vector3 UnitPoint(Unit u)
@@ -324,6 +480,7 @@ namespace AgeOfVillages.View
 
         void AddNumber(int hero, Vector3 at, int value, Color color)
         {
+            if (!ShowNumbers) return;
             Color32 c32 = color;
             int last = hero >= 0 && hero < lastNumber.Length ? lastNumber[hero] - 1 : -1;
             if (last >= 0)
