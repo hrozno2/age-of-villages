@@ -351,5 +351,29 @@ namespace AgeOfVillages.Sim.Tests
             for (int t = 0; t < 120; t++) m.Tick();
             Assert.AreEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "the unit walked out of the house");
         }
+
+        // Plausible fuzz: ThreeLanes seed 8, human p1 (no human bot), comps hardriders/classic, tick 2919: p1 put a
+        // chapel down over p0's hero, which stood beside p1's hall hitting it, and the hero stood inside the chapel for
+        // the rest of the match. Only a unit with nowhere to walk stepped off a site; one in range of its target stood.
+        [Test]
+        public void AUnitHittingItsTargetFromInsideANewEnemyBuildingWalksOut()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
+            TestWorld.NoHeroes(m);
+            var s = m.State;
+            var hall = s.Map.TownHalls[1];
+            int hx = hall.X - 2, hy = hall.Y; // a 2x2 house just left of p1's hall
+            for (int dy = 0; dy < 2; dy++)
+                for (int dx = 0; dx < 2; dx++) Assert.AreEqual(0, s.Occupancy.BuildingAt(new TilePos(hx + dx, hy + dy)), "a clear spot by the hall");
+            var unit = TestWorld.SpawnUnit(m, 0, m.Defs.units[0].id, new TilePos(hall.X - 1, hall.Y + 1));
+            unit.Hp = unit.MaxHp = 1000000; // the hall's defence must not kill it first
+            for (int t = 0; t < 5; t++) m.Tick();
+            Assert.AreNotEqual(0, unit.TargetEntityId, "the unit hits something from beside the hall");
+            TestWorld.CompleteBuilding(m, 1, "house", hx, hy);
+            Assert.AreNotEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "the house is over the unit");
+            for (int t = 0; t < 60; t++) m.Tick();
+            Assert.IsTrue(s.Units.Contains(unit), "the unit is still alive");
+            Assert.AreEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "the unit walked out of the enemy house");
+        }
     }
 }
