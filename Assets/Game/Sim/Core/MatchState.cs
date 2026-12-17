@@ -40,6 +40,8 @@ namespace AgeOfVillages.Sim
         public EconState Econ = new EconState();
         /// <summary>Loss-feedback round: what the end screen's summary reads; out of the checksum (see <see cref="MatchStats"/>).</summary>
         public StatsState Stats = new StatsState();
+        /// <summary>Objectives lane: the map objective's rounds and the random events; off unless the setup names one.</summary>
+        public ObjectiveState Objective = new ObjectiveState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

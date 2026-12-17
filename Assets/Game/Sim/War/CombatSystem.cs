@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
 
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
+            ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -103,6 +104,7 @@ namespace AgeOfVillages.Sim
             int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
+            damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += Walls.Cover(s, d, u, def, s.Units[targetUnit], damage);
@@ -258,6 +260,7 @@ namespace AgeOfVillages.Sim
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
+            damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);

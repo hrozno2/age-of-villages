@@ -28,6 +28,7 @@ namespace AgeOfVillages.Sim
                 var was = u.Pos;
                 Move(s, d, u);
                 TrainSystem.Hold(s, d, u, was);
+                ObjectiveSystem.Drag(s, u, was); // objectives lane: a sandstorm slows everyone
             }
             Separate(s);
         }

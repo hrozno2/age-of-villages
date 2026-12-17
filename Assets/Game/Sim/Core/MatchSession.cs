@@ -51,10 +51,10 @@ namespace AgeOfVillages.Sim
         internal BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, string objective = null)
         {
             Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps;
-            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps }, defs);
+            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Objective = objective }, defs); // objectives lane: objective
             bot = new BotController(1 - humanPlayer, seed);
             humanBot = new BotController(humanPlayer, seed + 7919);
         }

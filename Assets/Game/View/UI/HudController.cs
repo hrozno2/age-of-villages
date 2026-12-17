@@ -198,6 +198,7 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
+                new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
             };
         }
