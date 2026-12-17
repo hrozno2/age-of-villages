@@ -810,7 +810,8 @@ namespace AgeOfVillages.View.Tests
                     yield return null;
                     Click(hud.Root.Q<Button>("load-" + SaveSlots.Quick));
                     yield return WaitLoaded(runner);
-                    Assert.AreEqual(saved, runner.Match.State.Tick, "the 40-minute save loads where it was made");
+                    // The loaded match runs on during WaitLoaded's two settling frames, so a few ticks past the save.
+                    Assert.That(runner.Match.State.Tick, Is.InRange(saved, saved + 10), "the 40-minute save loads where it was made");
                     Assert.IsFalse(screen.MenuOpen);
                     runner.DebugBotPlaysHuman = true;
                     s = runner.Match.State;
