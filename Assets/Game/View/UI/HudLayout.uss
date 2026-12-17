@@ -90,7 +90,7 @@
 .region.compare-strip {
     left: 50%;
     margin-left: -320px;
-    top: 104px;
+    top: 152px;
     width: 640px;
     max-height: 20px;
 }
@@ -101,7 +101,7 @@
 .region.stats-toggle {
     left: 50%;
     margin-left: -90px;
-    top: 80px;
+    top: 128px;
     width: 180px;
     height: 22px;
     align-items: center;
@@ -110,8 +110,8 @@
 .region.stats-board {
     left: 264px;
     right: 400px;
-    top: 128px;
-    max-height: 560px;
+    top: 176px;
+    max-height: 548px;
 }
 .hud--stats #announce { display: none; }
 .hud--scoreboard #stats-board { display: none; }
@@ -120,7 +120,7 @@
 .region.announce {
     left: 264px;
     right: 400px;
-    top: 128px;
+    top: 176px;
     height: 64px;
     align-items: center;
     justify-content: center;
@@ -171,12 +171,20 @@
     display: none;
 }
 
-/* Bottom centre: resource strip (36) + 4 + build bar (128). */
+/* HUD theme round: under the score header, the resource strip (36), between the side columns. */
+.region.resource-dock {
+    left: 264px;
+    right: 400px;
+    top: 84px;
+    height: 36px;
+}
+
+/* Bottom centre: the build bar (128); the resource strip moved to the top. */
 .region.build-dock {
     left: 264px;
     right: 400px;
     bottom: 8px;
-    height: 168px;
+    height: 128px;
     justify-content: flex-end;
 }
 
@@ -184,8 +192,8 @@
 .region.scoreboard {
     left: 264px;
     right: 400px;
-    top: 132px;
-    max-height: 580px;
+    top: 176px;
+    max-height: 576px;
     display: none;
 }
 
@@ -193,7 +201,7 @@
 .region.resource-warning {
     left: 264px;
     right: 400px;
-    bottom: 180px;
+    bottom: 144px;
     height: 26px;
 }
 .hud--collapsed #resource-warning { display: none; }
@@ -237,7 +245,7 @@
 .hud--shop #selection-slot,
 .hud--shop #board-mount { display: none; }
 
-/* Builder collapsed (`): one-line comp and army header, the dock becomes the resource strip, the enemy five show. */
+/* Builder collapsed (`): one-line comp and army header, the build bar folds away, the enemy five show. */
 .hud--collapsed #build-bar,
 .hud--collapsed #board-mount,
 .hud--collapsed #target-bar,

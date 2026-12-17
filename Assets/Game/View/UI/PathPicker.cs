@@ -23,8 +23,9 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         HudController hudc;
         VisualElement panel, tabsRow, cards, hudRoot;
-        Label title, sub;
+        Label title, sub, town; // HUD theme round: town, the posse's build list under the cards
         int slot = -1, shownDef = -1, shownSlot = -1, askedSeen;
+        int factsTick = int.MinValue, factsDef = -1;
         bool open, manual;
         Match boundTo;
         readonly Card[] shown = new Card[3];
@@ -35,7 +36,7 @@ namespace AgeOfVillages.View
         sealed class Card
         {
             public Button Box;
-            public Label Name, Text, Home;
+            public Label Name, Text, Home, Next;
             public int Path;
         }
 
@@ -73,10 +74,12 @@ namespace AgeOfVillages.View
             close.AddToClassList("path-picker__close");
             head.Add(close);
             cards = HudArt.Box("path-picker__cards", panel, "path-picker-cards");
+            town = HudArt.Text("", "path-picker__town", panel, "path-picker-town");
             var hud = root.Q("hud") ?? root;
             hud.Add(panel);
             hudRoot = hud;
             slot = shownDef = shownSlot = -1;
+            factsTick = int.MinValue; factsDef = -1;
             open = false;
             askedSeen = 0;
             tabs = new Tab[0];
@@ -189,8 +192,10 @@ namespace AgeOfVillages.View
             // The Hero Shop has its own path rows, and the held scoreboard covers the middle: the pick waits behind them.
             if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
             bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || (hudRoot != null && hudRoot.ClassListContains("hud--scoreboard"));
-            panel.EnableInClassList("hidden", !open || slot < 0 || behind);
-            if (!open || slot < 0 || behind) return;
+            bool showing = open && slot >= 0 && !behind;
+            if (showing && panel.ClassListContains("hidden")) HudSkin.Enter(panel); // HUD theme round
+            panel.EnableInClassList("hidden", !showing);
+            if (!showing) return;
             if (tabs.Length != sp.Path.Length) MakeTabs(m, sp.Path.Length);
             var r = Signatures.Rules(d);
             for (int k = 0; k < tabs.Length; k++)
@@ -235,6 +240,22 @@ namespace AgeOfVillages.View
                 c.Home.text = HomeText(s, d, runner.HumanPlayer, p, out bool has);
                 c.Home.EnableInClassList("path-card__home--ok", has);
             }
+            // HUD theme round: the next items and the town's list, once every few ticks (they change on a purchase).
+            if (s.Tick >= factsTick + 5 || s.Tick < factsTick || h.Def != factsDef)
+            {
+                factsTick = s.Tick; factsDef = h.Def;
+                for (int k = 0; k < shown.Length; k++)
+                {
+                    var c = shown[k];
+                    if (c == null) continue;
+                    string next = PathFacts.NextLine(s, d, h, c.Path);
+                    if (c.Next.text != next) c.Next.text = next;
+                }
+                string line = PathFacts.TownLine(s, d, runner.HumanPlayer, out int missing);
+                if (town.text != line) town.text = line;
+                town.EnableInClassList("hidden", line.Length == 0);
+                town.EnableInClassList("path-picker__town--missing", missing > 0);
+            }
         }
 
         /// <summary>"Needs a Stable", with a tick when the town has one ("" for a path without a home).</summary>
@@ -267,6 +288,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             cards.Clear();
             shownDef = h.Def; shownSlot = slot;
+            factsTick = int.MinValue;
             int n = System.Math.Min(shown.Length, BuildPaths.Count(d, h.Def));
             for (int k = 0; k < shown.Length; k++) shown[k] = null;
             for (int k = 0; k < n; k++)
@@ -277,9 +299,14 @@ namespace AgeOfVillages.View
                 c.Box = new Button(() => Choose(pick)) { name = "path-card-" + k, focusable = false };
                 c.Box.ClearClassList();
                 c.Box.AddToClassList("path-card");
+                c.Box.AddToClassList(PathFacts.KindClass(p.kind).Replace("path-kind--", "path-card--")); // HUD theme round
+                // HUD theme round: kind, name, what the signature does, its home building and the next item, so the
+                // three cards differ at a glance.
+                PathFacts.KindTag(p.kind, c.Box, "path-card-kind-" + k);
                 c.Name = HudArt.Text(p.name, "path-card__name", c.Box, "path-card-name-" + k);
                 c.Text = HudArt.Text(p.signature != null ? p.signature.text : "", "path-card__text", c.Box, "path-card-text-" + k);
                 c.Home = HudArt.Text("", "path-card__home", c.Box, "path-card-home-" + k);
+                c.Next = HudArt.Text("", "path-card__next", c.Box, "path-card-next-" + k);
                 var icons = HudArt.Box("path-card__items", c.Box);
                 var items = BuildPaths.Items(s, d, h.Def, k);
                 for (int i = 0; i < items.Length; i++)

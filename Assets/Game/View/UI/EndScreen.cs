@@ -164,6 +164,7 @@ namespace AgeOfVillages.View
             pauseMenu.AddToClassList("hidden");
             endShown = false;
             MenuOpen = false;
+            Hud(false);
         }
 
         static VisualElement Card(VisualElement screen, string cls)
@@ -173,6 +174,7 @@ namespace AgeOfVillages.View
             card.AddToClassList("end-card");
             card.AddToClassList(cls);
             screen.Add(card);
+            HudSkin.Trim(card, FrameTrim.Kind.Paper); // HUD theme round: the paper frame's ink rule
             return card;
         }
 
@@ -248,6 +250,7 @@ namespace AgeOfVillages.View
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
             pauseMenu.BringToFront(); // over the panels the HUD parts add to the HUD after it (stats board, Town plan)
+            HudSkin.Enter(pauseMenu.Q(className: "pause-card")); // HUD theme round
         }
 
         /// <summary>Closes the pause menu and lets the match run.</summary>
@@ -306,6 +309,9 @@ namespace AgeOfVillages.View
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");
             endScreen.BringToFront();
+            // HUD theme round: the docked panels step back (hidden), so the card owns the screen and covers nothing.
+            Hud(true);
+            HudSkin.Enter(endScreen.Q(className: "end-card"));
         }
 
         // Loss-feedback round: a few sentences on the biggest gaps (or what went well), then the table, you against them.
@@ -349,6 +355,14 @@ namespace AgeOfVillages.View
         {
             endShown = false;
             endScreen.AddToClassList("hidden");
+            Hud(false);
+        }
+
+        // HUD theme round: "hud--ended" on #hud while the end screen shows (HudSkin.uss hides the regions under it).
+        void Hud(bool ended)
+        {
+            var hud = endScreen != null ? endScreen.parent : null;
+            if (hud != null) hud.EnableInClassList("hud--ended", ended);
         }
     }
 }

@@ -45,7 +45,7 @@
 /* Over the world box: above the warning line (bottom 180 + 26) and below the banner (top 128 + 64) at 768 high. */
 .region.town-plan {
     left: 264px;
-    bottom: 212px;
+    bottom: 176px;
     width: 440px;
     max-height: 356px;
     padding: 6px 8px 8px 8px;

@@ -35,6 +35,8 @@ namespace AgeOfVillages.View
             public int Hp = int.MinValue, Max = -1, Lv = -1, Gold = -1, Def = -1, Order0 = -1;
             public string LaneText = "", IntentText = "", PurseText = "", AbilityClass;
             public bool Selected, Dead, Fresh = true;
+            // HUD theme round: the purse covers the next item of the hero's build (lit, and a pulse when it starts to).
+            public bool CanBuy;
             // Hero-first round: the hero's one open need under its tile, with the one button that answers it.
             public VisualElement Need;
             public DrawnIcon NeedIcon;
@@ -161,8 +163,29 @@ namespace AgeOfVillages.View
                 if (t.Fresh || sel != t.Selected) { t.Box.EnableInClassList("selected", sel); t.Selected = sel; }
                 ShowNeed(m, h, t);
                 ShowPath(m, h, t);
+                if (t.Fresh || s.Tick % 5 == 0) ShowCanBuy(m, h, t);
                 t.Fresh = false;
             }
+        }
+
+        // ---------------- HUD theme round: can buy ----------------
+
+        /// <summary>True when the hero's purse covers the next item its build wants (and the town makes items).</summary>
+        public static bool CanBuy(MatchState s, GameDefs d, HeroState h)
+        {
+            if (h == null || d.shop == null || s.Shop == null) return false;
+            int next = ShopSystem.NextWanted(s, d, h, false);
+            if (next < 0) return false;
+            return (long)h.Purse >= ShopSystem.Price(d, ShopSystem.Of(s, h.Owner), next);
+        }
+
+        void ShowCanBuy(Match m, HeroState h, Tile t)
+        {
+            bool can = CanBuy(m.State, m.Defs, h);
+            if (can == t.CanBuy && !t.Fresh) return;
+            if (can && !t.CanBuy && !t.Fresh) HudSkin.Pulse(t.Box, "roster-tile--pulse", 700);
+            t.CanBuy = can;
+            t.Box.EnableInClassList("roster-tile--can-buy", can);
         }
 
         // ---------------- Hero paths round: the path row ----------------
