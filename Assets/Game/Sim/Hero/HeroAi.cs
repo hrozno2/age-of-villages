@@ -500,7 +500,7 @@ namespace AgeOfVillages.Sim
         // Soak round two (Badlands): a blocked hero holding at the tower with no creep of its lane to follow counts the
         // ticks; at team.blockedWaitTicks it gives the tower up for now. With creeps of its lane alive somewhere it walks
         // back to meet them (GiveUpPoint); with none there but some on another lane, it takes that lane; with none at
-        // all it holds at its own front tower. Following a creep up to the tower again ends the wait.
+        // all it goes home. Following a creep up to the tower again ends the wait.
         static void UpdateWait(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
         {
             int limit = d.team.blockedWaitTicks;
@@ -570,8 +570,9 @@ namespace AgeOfVillages.Sim
                 best = c; bestDist = dist;
             }
             if (best != null) { follow = best.Id; return best.Pos; }
-            var own = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, lane);
-            return own != null ? MovementSystem.NearestPoint(d, own, hero.Pos) : Defence.HallCentre(s, d, h.Owner);
+            // No creep of the lane anywhere (none on another lane either, or UpdateWait would have moved it there): home,
+            // to heal and shop, rather than standing at a front tower for as long as the lanes stay empty.
+            return Defence.HallCentre(s, d, h.Owner);
         }
 
         // Integration pass: where a blocked hero waits. It follows its lane's creep nearest the tower when that creep is

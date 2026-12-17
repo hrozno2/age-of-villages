@@ -224,7 +224,7 @@ namespace AgeOfVillages.Sim.Tests
         // Soak round one: Badlands seed 10, team of 2, human p1 (bots both sides): hero 0, in Group mode and blocked by
         // the unguarded enemy outer tower of lane 0, stood at tile 37,104 from tick ~7700 to past 11399 waiting for its
         // lane's creeps, which the enemy's lane-0 hero killed further up the lane. With team.blockedWaitTicks it now
-        // gives the tower up and goes to meet them (or takes a lane with creeps, or holds at its own front tower).
+        // gives the tower up and goes to meet them (or takes a lane with creeps, or goes home when there are none).
         [Test]
         public void ABlockedHeroDoesNotWaitForeverForCreepsThatNeverCome()
         {

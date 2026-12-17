@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
         public int modeDwellTicks;
         /// <summary>Soak round two, Badlands: ticks a hero blocked by an unguarded tower waits without a creep to follow
         /// before it gives the tower up for now (walks back to meet its lane's creeps, takes a lane that has some, or
-        /// holds at its own front tower until some come); 0: off.</summary>
+        /// goes home when no lane has any); 0: off.</summary>
         public int blockedWaitTicks;
         /// <summary>Badlands bot: the nearest this many heroes guard an intruder (0: all, as before); a hero's focus then
         /// stays botFocusHoldTicks before the bot changes it again.</summary>
