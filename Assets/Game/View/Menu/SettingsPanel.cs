@@ -8,21 +8,26 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The basic settings as rows of steppers and switches (volume, mute, window, resolution, graphics level, edge-scroll),
     /// built into a menu card; every change is stored at once (<see cref="GameSettings"/>). Shared by the main menu and
-    /// the in-match pause menu.
+    /// the in-match pause menu. The rows read the stored values again while shown, so a change made elsewhere (the M, -
+    /// and = keys in the match) shows at once.
     /// </summary>
     public static class SettingsPanel
     {
+        /// <summary>How often the shown rows re-read the settings (ms).</summary>
+        const long RefreshMs = 100;
+
         public static void Build(VisualElement parent, Action back)
         {
             var rows = MenuUi.Box("settings", parent, "settings");
+            var refresh = new List<Action>();
 
-            Stepper(rows, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
+            Stepper(rows, refresh, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
                 d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
-            Switch(rows, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
-            Switch(rows, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
+            Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Switch(rows, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
 
             var sizes = Resolutions();
-            Stepper(rows, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; },
+            Stepper(rows, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; },
                 d =>
                 {
                     var r = GameSettings.Resolution;
@@ -31,12 +36,13 @@ namespace AgeOfVillages.View
                     GameSettings.SetResolution(sizes[i].x, sizes[i].y);
                 });
 
-            Stepper(rows, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
+            Stepper(rows, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
-            Switch(rows, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
+            Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
             foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 
         static List<Vector2Int> Resolutions()
@@ -53,20 +59,22 @@ namespace AgeOfVillages.View
             return list;
         }
 
-        static void Stepper(VisualElement parent, string name, string title, Func<string> value, Action<int> step)
+        static void Stepper(VisualElement parent, List<Action> refresh, string name, string title, Func<string> value, Action<int> step)
         {
             var row = Row(parent, name, title);
             var shown = MenuUi.Text(value(), "settings__value", null, name + "-value");
+            refresh.Add(() => { string v = value(); if (shown.text != v) shown.text = v; });
             row.Add(MenuUi.Button(name + "-down", "<", () => { step(-1); shown.text = value(); }, false, "menu-button--small"));
             row.Add(shown);
             row.Add(MenuUi.Button(name + "-up", ">", () => { step(1); shown.text = value(); }, false, "menu-button--small"));
         }
 
-        static void Switch(VisualElement parent, string name, string title, Func<bool> get, Action<bool> set, string on, string off)
+        static void Switch(VisualElement parent, List<Action> refresh, string name, string title, Func<bool> get, Action<bool> set, string on, string off)
         {
             var row = Row(parent, name, title);
             Button b = null;
             b = MenuUi.Button(name + "-toggle", get() ? on : off, () => { set(!get()); b.text = get() ? on : off; }, false, "settings__switch");
+            refresh.Add(() => { string v = get() ? on : off; if (b.text != v) b.text = v; });
             row.Add(b);
         }
 
