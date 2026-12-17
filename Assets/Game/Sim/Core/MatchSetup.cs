@@ -10,5 +10,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player, the comp id to field on Badlands with a team of five (<see cref="TeamComps.Classic"/>: today's
         /// roster, no comp); null, or a null entry, draws it from the seed.</summary>
         public string[] Comps;
+        /// <summary>campaign-sim: per player, the campaign battle's bonus (see <see cref="MatchBonus"/>); null changes nothing.</summary>
+        public MatchBonus[] Bonuses;
     }
 }
