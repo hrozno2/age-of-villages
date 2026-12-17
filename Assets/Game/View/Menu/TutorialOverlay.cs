@@ -58,14 +58,24 @@ namespace AgeOfVillages.View
 
         void OnDisable() { if (listening != null) listening.CommandQueued -= OnCommand; listening = null; Unwatch(); }
 
-        // QA 2 M4: Play again and a load make a new session; the overlay moves its ear to it.
-        void Listen()
+        // QA 2 M4: Play again and a load make a new session; the overlay moves its ear to it. True when it moved.
+        bool Listen()
         {
             var now = runner != null ? runner.Session : null;
-            if (now == listening) return;
+            if (now == listening) return false;
             if (listening != null) listening.CommandQueued -= OnCommand;
             listening = now;
             if (listening != null) listening.CommandQueued += OnCommand;
+            return true;
+        }
+
+        // A new session (Play again, a load) starts the step's watch over: its wave clock and tick start elsewhere,
+        // and the hero panel went back to the first hero, none of which is the player doing the step.
+        void Rebase()
+        {
+            heroSlotAtStart = heroPanel != null ? heroPanel.Slot : 0;
+            lastCountdown = Countdown();
+            lastTick = Tick();
         }
 
         void OnCommand(int tick, Command c)
@@ -103,8 +113,10 @@ namespace AgeOfVillages.View
             next = MenuUi.Button("tutorial-next", "Next", Advance, true, "menu-button--small");
             row.Add(skipStep); row.Add(next);
             active = true;
+            Finished = false;
             Listen();
             index = -1;
+            ShownSteps.Clear();
             Advance();
         }
 
@@ -229,8 +241,9 @@ namespace AgeOfVillages.View
 
         void Update()
         {
-            Listen();
+            bool moved = Listen();
             if (!active || layer == null) return;
+            if (moved) Rebase();
             int cd = Countdown();
             int tick = Tick();
             // The clock ran out since last frame: it went back up, or more ticks passed than it had left.
