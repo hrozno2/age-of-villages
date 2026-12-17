@@ -1,0 +1,110 @@
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The screen between the menu and the match: the map's picture, its name and objective, the two factions face to
+    /// face, a tip from frontend.json and a moving bar. For a save, the save's line instead of the map.
+    /// </summary>
+    public static class LoadingScreen
+    {
+        public sealed class Info
+        {
+            public string Heading = "RIDING OUT", Title, Objective, Tip, Line;
+            public bool HasMap;
+            public MapLayout Layout;
+            public int Seed;
+            public string PlayerFaction = "", RivalFaction = "";
+        }
+
+        static int tipCounter = System.Environment.TickCount & 0xffff;
+
+        static string NextTip() { return FrontendText.Load().Tip(tipCounter++); }
+
+        public static Info ForMatch(MainMenu menu, MapLayout layout, int seed, string player, string rival, string line)
+        {
+            return new Info
+            {
+                HasMap = true, Layout = layout, Seed = seed, PlayerFaction = player ?? "", RivalFaction = rival ?? "",
+                Title = menu.TitleOf(layout), Objective = menu.ObjectiveOf(layout), Tip = NextTip(),
+                Line = line ?? "Seed " + seed + ".  Saddling the posse...",
+            };
+        }
+
+        public static Info ForSave(string line)
+        {
+            return new Info { Heading = "BACK IN THE SADDLE", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
+        }
+
+        public static VisualElement Build(VisualElement host, Info info)
+        {
+            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-loading", host, "menu-loading");
+            FrontendArt.Trim(card);
+            var head = MenuUi.Box("fe-head", card);
+            var words = MenuUi.Box("fe-head__words", head);
+            MenuUi.Text(info.Heading, "fe-heading", words, "loading-heading");
+            MenuUi.Text(info.Line ?? "", "fe-heading__sub", words, "loading-line");
+
+            var body = MenuUi.Box("fe-loading__body", card);
+            var frame = MenuUi.Box("fe-map-big fe-loading__map", body);
+            var pic = MenuUi.Box("fe-map-big__pic", frame);
+            if (info.HasMap)
+            {
+                Texture2D tex = null;
+                try { tex = MapPreview.Make(info.Layout, info.Seed, 360); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
+                if (tex != null)
+                {
+                    pic.style.backgroundImage = new StyleBackground(tex);
+                    card.RegisterCallback<DetachFromPanelEvent>(_ => Object.Destroy(tex));
+                }
+            }
+            else
+            {
+                var seal = new FactionEmblem("any");
+                seal.AddToClassList("fe-loading__seal");
+                pic.Add(seal);
+            }
+
+            var side = MenuUi.Box("fe-loading__side", body);
+            MenuUi.Text(info.Title ?? "", "fe-map-title fe-loading__title", side, "loading-title");
+            var obj = MenuUi.Box("fe-objective", side);
+            MenuUi.Text("OBJECTIVE", "fe-key-label", obj);
+            MenuUi.Text(info.Objective ?? "", "fe-body fe-objective__line", obj, "loading-objective");
+            if (info.HasMap)
+            {
+                var vs = MenuUi.Box("fe-versus", side, "loading-versus");
+                Side(vs, info.PlayerFaction, "YOU");
+                MenuUi.Text("VS", "fe-versus__vs", vs);
+                Side(vs, info.RivalFaction, "THE RIVAL");
+            }
+
+            var tip = MenuUi.Box("fe-tip fe-paper", card, "loading-tip");
+            MenuUi.Text("TIP", "fe-tip__key", tip);
+            MenuUi.Text(info.Tip ?? "", "fe-tip__line", tip, "loading-tip-line");
+
+            var bar = MenuUi.Box("fe-bar", card);
+            var run = MenuUi.Box("fe-bar__run fe-bleed", bar);
+            float t = 0f;
+            run.schedule.Execute(() =>
+            {
+                t = (t + 0.018f) % 1.3f;
+                run.style.left = Length.Percent(Mathf.Lerp(-30f, 100f, t / 1.3f));
+            }).Every(16);
+            FrontendArt.Skin(card);
+            return card;
+        }
+
+        static void Side(VisualElement row, string id, string who)
+        {
+            var f = FactionCatalog.Find(id);
+            var box = MenuUi.Box("fe-versus__side", row);
+            var emblem = new FactionEmblem(f != null ? f.id : "any");
+            emblem.AddToClassList("fe-versus__emblem");
+            box.Add(emblem);
+            MenuUi.Text(who, "fe-key-label fe-versus__who", box);
+            MenuUi.Text(f != null ? f.name : (who == "YOU" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
+        }
+    }
+}

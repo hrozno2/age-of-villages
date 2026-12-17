@@ -6,14 +6,19 @@ using UnityEngine.Rendering;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The staged scene behind the main menu: one or two of the game's heroes (the match's own procedural figures) in a
-    /// low, dramatic shot with a rim light, drifting dust and a backdrop of the match's world pieces (a saloon street, a
-    /// water tower, the railway, or a canyon). Heroes, pose, backdrop and time of day are drawn at random on every
-    /// launch (not from any match seed); the camera drifts slowly. Everything is made in code.
+    /// The staged scene behind the main menu. By default a desert town at dusk or sundown (MenuShot.Town.cs): a main
+    /// street of the match's own buildings with lit windows, chimney smoke and street lamps, farms, a water tower and a
+    /// railway on the edge, mesas on the horizon, dust in the air, a few heroes in the street, and the camera drifting
+    /// slowly over it all. The older close-up hero vignettes (a saloon street, a water tower, the railway or a canyon)
+    /// remain for <see cref="ForcedScene"/>. Heroes, pose and light are drawn at random on every launch (not from any
+    /// match seed). Everything is made in code; the Low graphics level drops the dust, the smoke and the outskirts.
     /// </summary>
-    public sealed class MenuShot : MonoBehaviour
+    public sealed partial class MenuShot : MonoBehaviour
     {
-        public enum Backdrop { Street, WaterTower, Railway, Canyon }
+        public enum Backdrop { Street, WaterTower, Railway, Canyon, Town }
+
+        /// <summary>For screenshots: the next shot stages this backdrop instead of the town.</summary>
+        public static Backdrop? ForcedScene;
         public enum TimeOfDay { Noon, Sundown, Dusk, Dawn }
         public enum Pose { Lone, Posse, Standoff }
 
@@ -64,9 +69,12 @@ namespace AgeOfVillages.View
             stage.transform.SetParent(transform, false);
             var art = ViewArt.Require();
 
-            Scene = (Backdrop)rng.Next(4);
-            Time = (TimeOfDay)rng.Next(4);
+            rng.Next(4); // the old backdrop draw, kept so the rest of a seed's shot stays as it was
+            var light = (TimeOfDay)rng.Next(4);
             Stance = (Pose)rng.Next(3);
+            Scene = ForcedScene ?? Backdrop.Town;
+            ForcedScene = null;
+            Time = Scene == Backdrop.Town ? (rng.Next(3) == 0 ? TimeOfDay.Sundown : TimeOfDay.Dusk) : light;
             phase = (float)rng.NextDouble() * 100f;
 
             var ids = HeroIds();
@@ -76,10 +84,21 @@ namespace AgeOfVillages.View
             if (Stance != Pose.Lone) Heroes.Add(ids[b]);
 
             Lighting(rng);
+            if (Scene == Backdrop.Town)
+            {
+                TownMood();
+                TownGround(art, rng);
+                TownProps(art, rng);
+                TownFigures(rng);
+                if (!Low) Dust(art, new Vector3(4f, 0.6f, 3f), new Vector3(46f, 2f, 26f), 46f);
+                Sky(art);
+                TownFrame(rng);
+                return;
+            }
             Ground(art, rng);
             Props(art, rng);
             Figures(rng);
-            Dust(art);
+            Dust(art, new Vector3(0f, 0.4f, 2f), new Vector3(16f, 0.6f, 10f), 20f);
             Sky(art);
             Frame(rng);
         }
@@ -438,18 +457,18 @@ namespace AgeOfVillages.View
 
         // ---------------- Dust and camera ----------------
 
-        void Dust(ViewArt art)
+        void Dust(ViewArt art, Vector3 at, Vector3 box, float rate)
         {
             var go = new GameObject("Dust");
             go.transform.SetParent(stage.transform, false);
-            go.transform.position = new Vector3(0f, 0.4f, 2f);
+            go.transform.position = at;
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 220;
+            main.maxParticles = Mathf.CeilToInt(rate * 11f);
             main.startLifetime = 9f;
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 2.2f);
@@ -458,10 +477,10 @@ namespace AgeOfVillages.View
             main.startColor = dust;
             main.prewarm = true;
             var emission = ps.emission;
-            emission.rateOverTime = 20f;
+            emission.rateOverTime = rate;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(16f, 0.6f, 10f);
+            shape.scale = box;
             var vel = ps.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
@@ -505,7 +524,7 @@ namespace AgeOfVillages.View
         {
             if (cam == null) return;
             float t = UnityEngine.Time.time;
-            Place(t);
+            if (Scene == Backdrop.Town) TownPlace(t); else Place(t);
             // The heroes breathe: a tiny rise and fall, out of step.
             for (int i = 0; i < figures.Count; i++)
                 if (figures[i] != null)

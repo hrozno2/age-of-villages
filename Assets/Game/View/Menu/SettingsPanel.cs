@@ -45,6 +45,76 @@ namespace AgeOfVillages.View
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 
+        /// <summary>
+        /// The main menu's settings: the same rows (same names) in three groups, Sound, Display and Controls, with what
+        /// the picked graphics level does spelled out under it and the game's keys listed. Back is "settings-back".
+        /// </summary>
+        public static void BuildGrouped(VisualElement parent, Action back)
+        {
+            var fe = FrontendText.Load();
+            var rows = MenuUi.Box("settings settings--grouped", parent, "settings");
+            var refresh = new List<Action>();
+            var cols = MenuUi.Box("fe-settings__cols", rows);
+            var left = MenuUi.Box("fe-settings__col", cols);
+            var right = MenuUi.Box("fe-settings__col", cols);
+
+            var sound = Group(left, "SOUND");
+            Stepper(sound, refresh, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
+                d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
+            Switch(sound, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+
+            var controls = Group(left, "CONTROLS");
+            Switch(controls, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
+            foreach (var key in fe.keys)
+            {
+                var row = MenuUi.Box("fe-key", controls);
+                MenuUi.Text(key.name, "fe-key__cap", row);
+                MenuUi.Text(key.line, "fe-key__line", row);
+            }
+
+            var display = Group(right, "DISPLAY");
+            Switch(display, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
+            var sizes = Resolutions();
+            Stepper(display, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; },
+                d =>
+                {
+                    var r = GameSettings.Resolution;
+                    int i = sizes.FindIndex(v => v == r);
+                    i = i < 0 ? sizes.Count - 1 : Mathf.Clamp(i + d, 0, sizes.Count - 1);
+                    GameSettings.SetResolution(sizes[i].x, sizes[i].y);
+                });
+            Stepper(display, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
+                d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
+            var levels = MenuUi.Box("fe-levels", display);
+            var pips = new List<VisualElement>();
+            for (int i = 0; i < 3; i++)
+            {
+                var pip = MenuUi.Box("fe-levels__pip", levels);
+                MenuUi.Text(GraphicsQuality.Names[i], "fe-levels__name", pip);
+                pips.Add(pip);
+            }
+            var explain = MenuUi.Text(fe.Graphics(GraphicsQuality.Current), "fe-explain", display, "settings-quality-explain");
+            Action showLevel = () =>
+            {
+                string t = fe.Graphics(GraphicsQuality.Current);
+                if (explain.text != t) explain.text = t;
+                for (int i = 0; i < pips.Count; i++) pips[i].EnableInClassList("fe-levels__pip--on", i == (int)GraphicsQuality.Current);
+            };
+            showLevel();
+            refresh.Add(showLevel);
+
+            var foot = MenuUi.Box("menu-row menu-row--end", rows);
+            foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
+        }
+
+        static VisualElement Group(VisualElement parent, string title)
+        {
+            var g = MenuUi.Box("fe-group", parent);
+            MenuUi.Text(title, "fe-group__title", g);
+            return g;
+        }
+
         static List<Vector2Int> Resolutions()
         {
             var list = new List<Vector2Int>();

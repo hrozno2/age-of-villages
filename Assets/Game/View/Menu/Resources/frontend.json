@@ -1,0 +1,86 @@
+{
+  "factions": [
+    {
+      "id": "compact", "name": "The Frontier Compact",
+      "idea": "Lawmen and homesteaders who hold the line with fences, deeds and a steady rifle.",
+      "bonus": "Houses and walls cost less; towns grow faster.",
+      "favoured": ["marshal", "preacher"]
+    },
+    {
+      "id": "saints", "name": "The Rust Saints",
+      "idea": "Salvagers who pray to the old machines of the First Landing and strip every wreck.",
+      "bonus": "Scrap back from anything destroyed near town; Tesla and Smithy cheaper and stronger.",
+      "favoured": ["tinkerer", "sapper"]
+    },
+    {
+      "id": "kin", "name": "The Dune Kin",
+      "idea": "Nomad riders and herders of the deep desert, gone before the dust settles.",
+      "bonus": "Stables cheaper, units faster, gather from further; buildings cheap but weaker.",
+      "favoured": ["outlaw", "wrangler"]
+    },
+    {
+      "id": "dominion", "name": "The Brass Dominion",
+      "idea": "A steam-and-rail company state that buys the land it cannot take.",
+      "bonus": "Buildings dearer but much tougher; trains carry more; towers hit harder.",
+      "favoured": ["prospector", "sawbones"]
+    }
+  ],
+  "tips": [
+    "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",
+    "A building without workers makes nothing. Staff it, or let it fill itself.",
+    "Read the comp first: every posse wants a different town, and the wrong one lets it down.",
+    "The Hero Shop only sells what is on the shelf. Queue the items your heroes wish for.",
+    "A Smithy forges guns and coats; a Stable breeds spurs and saddles; a Tesla Workshop wires the lightning.",
+    "Short on wood or food? A Marketplace buys it, but every buy raises the price a little.",
+    "Walls slow a push on your town. They buy time; they do not win the fight.",
+    "Mind the train on the arroyo. It does not stop for anyone.",
+    "When the posse falls behind, the shop offers a catch-up discount. Take it.",
+    "The Meeting House gives one boon at a time. Pick the one the posse needs now.",
+    "Your heroes only fight as one when you call it: Push here, Fall back, Take the boss, Guard here.",
+    "The wave clock counts down to the soldiers on your board marching out. Set the board before it hits zero.",
+    "Press I for the Advanced stats board: red means behind.",
+    "F5 saves quickly, F9 loads. Esc pauses and saves.",
+    "Lane towers guard every trail. Break them before you can reach the town behind.",
+    "On the Badlands, three trails lead to each town. Watch the one the enemy posse is not on.",
+    "Gold spent on a hero's wish list comes back as kills.",
+    "The Thunderbird is worth a detour, but not a lost lane."
+  ],
+  "towns": [
+    "Dry Creek", "Bitterwell", "Salt Hollow", "Copperend", "Red Mesa", "Last Water", "Cinder Flats", "Broken Spur",
+    "Glassridge", "Lantern Gap", "Tumbleford", "Hollow Bell"
+  ],
+  "maps": [
+    {
+      "layout": "Badlands",
+      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub, a Thunderbird in the hills and a railway down the dry arroyo.",
+      "objective": "Push a trail through two lane towers and burn the rival Town Hall. If neither falls by sundown, the side with more standing wins."
+    },
+    {
+      "layout": "ThreeLanes",
+      "description": "The original open range: many ways in, and capture points worth fighting over.",
+      "objective": "Burn the rival Town Hall. The capture points on the range are worth a fight on the way."
+    },
+    {
+      "layout": "OneLane",
+      "description": "One road, two towns, nowhere to hide. A short duel between one hero a side.",
+      "objective": "Break the lane towers on the one road and burn the rival Town Hall."
+    }
+  ],
+  "difficulty": [
+    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds slowly and forgives mistakes." },
+    { "id": "regular", "name": "Regular", "line": "A fair fight against a town that knows its trade." },
+    { "id": "hardcase", "name": "Hardcase", "line": "The rival plays tight and punishes a slow start." }
+  ],
+  "graphics": [
+    { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },
+    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines with two shadow cascades and soft shadows. A good balance for most machines." },
+    { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
+  ],
+  "keys": [
+    { "id": "esc", "name": "Esc", "line": "Back, or pause and save in a match" },
+    { "id": "mute", "name": "M,  -  =", "line": "Mute, volume down and up" },
+    { "id": "save", "name": "F5  F9", "line": "Quick save and quick load" },
+    { "id": "stats", "name": "I", "line": "Advanced stats board" },
+    { "id": "nav", "name": "Arrows  Enter", "line": "Move between buttons and press one (a gamepad works too)" }
+  ]
+}

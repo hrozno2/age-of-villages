@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    // The seams where other lanes plug into the front end. Each has a default here, so the menu works on its own.
+
+    /// <summary>
+    /// The campaign's screen inside the main menu. The menu hands it a host element covering the screen and a way back
+    /// to the title; it fills the host and calls back when the player leaves. Set <see cref="CampaignScreens.Factory"/>
+    /// to plug in the real one; until then a placeholder card shows.
+    /// </summary>
+    public interface ICampaignScreen
+    {
+        void Show(VisualElement host, Action back);
+        void Hide();
+    }
+
+    public static class CampaignScreens
+    {
+        /// <summary>Makes the campaign screen; null shows <see cref="CampaignPlaceholder"/>.</summary>
+        public static Func<ICampaignScreen> Factory;
+
+        public static ICampaignScreen Make()
+        {
+            ICampaignScreen s = null;
+            try { if (Factory != null) s = Factory(); }
+            catch (Exception e) { Debug.LogWarning("Campaign screen failed to open: " + e.Message); }
+            return s ?? new CampaignPlaceholder();
+        }
+    }
+
+    /// <summary>What a faction card shows. favoured holds hero ids (defs.json heroes).</summary>
+    [Serializable]
+    public sealed class FactionInfo
+    {
+        public string id, name, idea, bonus;
+        public List<string> favoured = new List<string>();
+    }
+
+    /// <summary>Where the skirmish screen reads the factions from. Set <see cref="FactionCatalog.Source"/> to the real data.</summary>
+    public interface IFactionCatalog
+    {
+        IReadOnlyList<FactionInfo> All { get; }
+    }
+
+    public static class FactionCatalog
+    {
+        public static IFactionCatalog Source;
+
+        /// <summary>The factions to offer: the source's, else the four of the roadmap (from frontend.json).</summary>
+        public static IReadOnlyList<FactionInfo> All
+        {
+            get
+            {
+                IReadOnlyList<FactionInfo> list = null;
+                try { if (Source != null) list = Source.All; } catch (Exception e) { Debug.LogWarning(e.Message); }
+                if (list != null && list.Count > 0) return list;
+                return FrontendText.Load().factions;
+            }
+        }
+
+        public static FactionInfo Find(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var f in All) if (f.id == id) return f;
+            return null;
+        }
+    }
+
+    /// <summary>The menu's sounds. Set <see cref="MenuSounds.Override"/> to route them elsewhere (the sound lane).</summary>
+    public interface IMenuSounds
+    {
+        void Hover();
+        void Press();
+        void Back();
+        void Open();
+    }
+
+    public static class MenuSounds
+    {
+        public static IMenuSounds Override;
+        internal static MenuAudio Local;
+
+        public static void Hover() { if (Override != null) Override.Hover(); else if (Local != null) Local.Play(MenuAudio.Cue.Hover); }
+        public static void Press() { if (Override != null) Override.Press(); else if (Local != null) Local.Play(MenuAudio.Cue.Press); }
+        public static void Back() { if (Override != null) Override.Back(); else if (Local != null) Local.Play(MenuAudio.Cue.Back); }
+        public static void Open() { if (Override != null) Override.Open(); else if (Local != null) Local.Play(MenuAudio.Cue.Open); }
+    }
+
+    public enum Difficulty { Tenderfoot = 0, Regular = 1, Hardcase = 2 }
+
+    /// <summary>
+    /// What the skirmish screen set up for the next match. The map, seed and comp reach the match today; the factions
+    /// and the difficulty are recorded here for the lanes that make them count (factions, bot), which read
+    /// <see cref="Last"/> when a match starts. A tutorial or a loaded save sets <see cref="Last"/> to null.
+    /// </summary>
+    public sealed class SkirmishSetup
+    {
+        public MapLayout Layout = MapLayout.Badlands;
+        public int Seed = 1;
+        /// <summary>Faction ids; empty for none (the rival: any, drawn by the game).</summary>
+        public string PlayerFaction = "", RivalFaction = "";
+        /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
+        public string Comp;
+        public Difficulty Difficulty = Difficulty.Regular;
+
+        public static SkirmishSetup Last { get; internal set; }
+
+        public const string FactionKey = "skirmish.faction", RivalKey = "skirmish.rival", DifficultyKey = "skirmish.difficulty";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Last = null; }
+
+        public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }
+    }
+}
