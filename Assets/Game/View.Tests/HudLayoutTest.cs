@@ -34,6 +34,7 @@ namespace AgeOfVillages.View.Tests
             "selection-slot", "shop-slot", "enemy-column", "build-dock", "scoreboard",
             // Hero-first round: the you-against-them strip and the one warning line.
             "compare-strip", "resource-warning",
+            "hero-prompt", // loss-feedback round: the loud prompt, in the warning line's place
             "town-plan", // loop-town: the Town plan checklist, when open
             "stats-toggle", "stats-board", // UI declutter round: the Advanced stats button and its board, when open
         };

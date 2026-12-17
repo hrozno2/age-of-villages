@@ -118,6 +118,8 @@ namespace AgeOfVillages.View.Tests
                     // The build buttons stay off the resource strip above them.
                     CheckApart(root, root.Q("build-bar"), root.Q("resource-strip"), tab.name + at);
                 }
+                // Loss-feedback round: the hero prompt's buttons, when it shows, stay inside it and off the regions around.
+                CheckControls(root, HeroPrompt.RegionName, new[] { "build-dock", "resource-strip", "selection-slot", "minimap", "team-column", "event-feed", "compare-strip" }, "hero prompt" + at);
                 foreach (var b in buildings)
                 {
                     placement.Select(b.Id);
