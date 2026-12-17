@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
             panel = new VisualElement { name = "comp-panel" };
             panel.AddToClassList("comp-panel");
             open = false;
-            var toggle = new Button(() => { open = !open; shown = null; Refresh(); }) { name = "comp-toggle" };
+            var toggle = new Button(() => { open = !open; shown = null; Refresh(); }) { name = "comp-toggle", focusable = false }; // Space (jump to hero) must not flip it
             toggle.AddToClassList("comp-panel__toggle");
             header = new Label { name = "comp-name" };
             header.AddToClassList("comp-panel__name");
