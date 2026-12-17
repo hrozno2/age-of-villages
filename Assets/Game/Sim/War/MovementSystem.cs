@@ -55,6 +55,10 @@ namespace AgeOfVillages.Sim
             u.Blocker = 0;
             if (u.StunTicks > 0) return;
             if (u.Hp <= 0) return;
+            // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
+            // standing in range of its target, or a hero holding, would otherwise stay inside for good.
+            int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
+            if (site != 0 && OwnerOf(s, site) != u.Owner) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             var def = UnitStats.Of(s, d, u);
             if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
 
