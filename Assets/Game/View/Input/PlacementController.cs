@@ -505,6 +505,19 @@ namespace AgeOfVillages.View
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
 
+        // The window lost focus (alt-tab) mid-drag: the Input System lets go of the mouse button, which would read as a
+        // release and build the whole line. The drag is dropped; the wall stays picked for another one.
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused || !dragging) return;
+            dragging = false;
+            line.Clear();
+            ground.Begin();
+            ground.End();
+            leftWasDown = false;
+            Version++;
+        }
+
         /// <summary>An 8-connected line from a to b (both included): diagonal steps where both axes still need one,
         /// so a dragged diagonal still blocks (no unit cuts between two pieces that touch at a corner).</summary>
         public static void LineTiles(TilePos a, TilePos b, List<TilePos> into)
