@@ -5,11 +5,14 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Hero paths round (Badlands): the three-card pick. Opens by itself when one of the human's heroes asks for a build
-    /// (its starter delivered, or at 2:00), and from the hero's path row in the posse column at any time until the path
-    /// locks. A card: path name, what its signature does, the building its capstone needs ("Needs a Stable", ticked when
-    /// the town has one) and the six items as icons. A click picks it; the x hides the panel (the hero then picks its
-    /// team's default by itself when the wait runs out). The match does not pause.
+    /// Hero paths round (Badlands): one pick panel for the whole posse. A row of hero tabs across the top (each the
+    /// hero's name and "Pick a build", its countdown while it asks, its path's name once picked, or "Locked"), and the
+    /// three cards of the selected hero below: path name, what its signature does, the building its capstone needs
+    /// ("Needs a Stable", ticked when the town has one) and the six items as icons. It opens by itself when a hero asks
+    /// (its starter delivered, or 2:00 plus its slot's stagger) on the hero asking longest; a card click picks and moves
+    /// on to the next hero still asking, and the panel closes itself when none is left. The posse column's path row
+    /// opens it on that hero at any time until its path locks. The x hides it until another hero asks; a hero left
+    /// unpicked takes its team's default by itself when its own wait runs out. The match does not pause.
     /// </summary>
     public sealed class PathPicker : IHudPart
     {
@@ -19,13 +22,15 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HudController hudc;
-        VisualElement panel, cards, hudRoot;
+        VisualElement panel, tabsRow, cards, hudRoot;
         Label title, sub;
-        int slot = -1, shownDef = -1, shownSlot = -1;
-        bool manual;
-        bool[] dismissed = new bool[Teams.MaxSize];
+        int slot = -1, shownDef = -1, shownSlot = -1, askedSeen;
+        bool open, manual;
         Match boundTo;
         readonly Card[] shown = new Card[3];
+        Tab[] tabs = new Tab[0];
+        // Per slot: the tick a pick was sent from here (it lands on the next step), so the panel moves on at once.
+        int[] sentAt = new int[0];
 
         sealed class Card
         {
@@ -34,13 +39,19 @@ namespace AgeOfVillages.View
             public int Path;
         }
 
+        sealed class Tab
+        {
+            public Button Box;
+            public Label Name, State;
+        }
+
         /// <summary>The part built last (tests).</summary>
         public static PathPicker Current { get { return current; } }
 
         /// <summary>Whether the panel shows.</summary>
         public bool IsOpen { get { return panel != null && !panel.ClassListContains("hidden"); } }
 
-        /// <summary>The team slot the panel picks for (-1: closed).</summary>
+        /// <summary>The team slot whose cards show (-1: closed).</summary>
         public int Slot { get { return IsOpen ? slot : -1; } }
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -51,6 +62,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             panel = HudArt.Box("region path-picker hidden", null, RegionName);
             panel.pickingMode = PickingMode.Position;
+            tabsRow = HudArt.Box("path-picker__tabs", panel, "path-picker-tabs");
             var head = HudArt.Box("path-picker__head", panel);
             var words = HudArt.Box("path-picker__words", head);
             title = HudArt.Text("", "path-picker__title", words, "path-picker-title");
@@ -65,12 +77,14 @@ namespace AgeOfVillages.View
             hud.Add(panel);
             hudRoot = hud;
             slot = shownDef = shownSlot = -1;
-            manual = false;
-            dismissed = new bool[Teams.MaxSize];
+            open = false;
+            askedSeen = 0;
+            tabs = new Tab[0];
+            sentAt = new int[0];
             boundTo = null;
         }
 
-        /// <summary>Opens the pick for the hero in this team slot (the posse row's button), unless its path is locked.</summary>
+        /// <summary>Opens the panel on the hero in this team slot (the posse row's button), unless its path is locked.</summary>
         public void Open(int teamSlot)
         {
             var m = runner != null ? runner.Match : null;
@@ -78,29 +92,71 @@ namespace AgeOfVillages.View
             var h = Teams.At(m.State, runner.HumanPlayer, teamSlot);
             if (h == null || BuildPaths.Count(m.Defs, h.Def) == 0 || Signatures.Locked(m.State, m.Defs, h)) return;
             slot = teamSlot;
+            open = true;
             manual = true;
-            panel.RemoveFromClassList("hidden");
             Refresh();
         }
 
-        /// <summary>The x: hides the panel; a hero still without a path does not open it again by itself.</summary>
+        /// <summary>The x: hides the panel until another hero asks.</summary>
         public void Close()
         {
-            if (slot >= 0 && slot < dismissed.Length) dismissed[slot] = true;
-            slot = -1;
-            manual = false;
+            open = false;
             if (panel != null) panel.AddToClassList("hidden");
         }
 
-        /// <summary>Picks the card's path for the hero shown (a click on the card; tests).</summary>
+        /// <summary>Shows this hero's cards (a click on its tab), unless its path is locked.</summary>
+        public void SelectTab(int teamSlot)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var h = Teams.At(m.State, runner.HumanPlayer, teamSlot);
+            if (h == null || Signatures.Locked(m.State, m.Defs, h)) return;
+            slot = teamSlot;
+            Refresh();
+        }
+
+        /// <summary>Picks the card's path for the hero shown (a click on the card; tests), then moves to the next hero
+        /// still asking, or closes when none is left.</summary>
         public void Choose(int card)
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || slot < 0 || card < 0 || card >= shown.Length || shown[card] == null) return;
             runner.Enqueue(new SetBuildPath { Player = runner.HumanPlayer, Hero = slot, Path = shown[card].Path });
-            slot = -1;
-            manual = false;
-            panel.AddToClassList("hidden");
+            if (slot < sentAt.Length) sentAt[slot] = m.State.Tick;
+            int next = NextAsking(m, slot);
+            slot = next;
+            if (next < 0) Close();
+            else Refresh();
+        }
+
+        // Still waiting on a pick: no path, and no pick sent from here that has yet to land.
+        bool Waiting(MatchState s, ShopPlayer sp, int k)
+        {
+            if (sp.Path[k] >= 0) return false;
+            return k >= sentAt.Length || sentAt[k] == int.MinValue || s.Tick - sentAt[k] > 5;
+        }
+
+        // The hero asking longest (other than skip), or -1.
+        int NextAsking(Match m, int skip)
+        {
+            var s = m.State;
+            var sp = Player(m);
+            if (sp == null) return -1;
+            int best = -1, bestAt = int.MaxValue;
+            for (int k = 0; k < sp.Path.Length && k < sp.AskedAt.Length; k++)
+            {
+                if (k == skip || sp.AskedAt[k] < 0 || !Waiting(s, sp, k)) continue;
+                if (sp.AskedAt[k] < bestAt) { best = k; bestAt = sp.AskedAt[k]; }
+            }
+            return best;
+        }
+
+        ShopPlayer Player(Match m)
+        {
+            var s = m.State;
+            int me = runner.HumanPlayer;
+            var sp = s.Shop != null && me >= 0 && me < s.Shop.Players.Length ? s.Shop.Players[me] : null;
+            return sp != null && sp.AskedAt.Length >= sp.Path.Length ? sp : null;
         }
 
         public void Refresh()
@@ -108,36 +164,66 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || panel == null) return;
             var s = m.State; var d = m.Defs;
-            if (boundTo != m) { boundTo = m; dismissed = new bool[Teams.MaxSize]; slot = -1; manual = false; panel.AddToClassList("hidden"); }
-            int me = runner.HumanPlayer;
-            var sp = s.Shop != null && me >= 0 && me < s.Shop.Players.Length ? s.Shop.Players[me] : null;
-            if (sp != null && sp.AskedAt.Length < sp.Path.Length) sp = null;
+            if (boundTo != m) { boundTo = m; slot = -1; open = false; manual = false; askedSeen = 0; tabs = new Tab[0]; panel.AddToClassList("hidden"); }
+            var sp = Player(m);
             if (!Signatures.Active(d) || sp == null || s.Winner != Winner.None) { panel.AddToClassList("hidden"); return; }
-            // A shown hero that got its path (or locked) closes; then the first hero that asks and was not waved off opens.
-            if (slot >= 0)
+            if (sentAt.Length != sp.Path.Length) { sentAt = new int[sp.Path.Length]; for (int k = 0; k < sentAt.Length; k++) sentAt[k] = int.MinValue; }
+            // A new ask opens the panel (on the hero asking longest when none is shown).
+            int asked = 0;
+            for (int k = 0; k < sp.Path.Length && k < sp.AskedAt.Length; k++) if (sp.AskedAt[k] >= 0) asked++;
+            if (asked > askedSeen && NextAsking(m, -1) >= 0) { if (!open) slot = -1; open = true; manual = false; }
+            askedSeen = asked;
+            // Opened by an ask: it follows the heroes still asking (one that picked itself is passed over) and closes
+            // when none is left.
+            if (open && !manual)
             {
-                var hs = Teams.At(s, me, slot);
-                bool done = hs == null || Signatures.Locked(s, d, hs) || (!manual && sp.Path[slot] >= 0);
-                if (done) { slot = -1; manual = false; }
+                if (slot < 0 || !Waiting(s, sp, slot)) slot = NextAsking(m, -1);
+                if (slot < 0) open = false;
             }
-            if (slot < 0)
-                for (int k = 0; k < sp.Path.Length && k < dismissed.Length; k++)
-                    if (sp.Path[k] < 0 && k < sp.AskedAt.Length && sp.AskedAt[k] >= 0 && !dismissed[k]) { slot = k; break; }
+            if (open && slot >= 0)
+            {
+                var hs = Teams.At(s, runner.HumanPlayer, slot);
+                if (hs == null || Signatures.Locked(s, d, hs)) slot = NextAsking(m, slot);
+            }
+            if (open && slot < 0) { slot = NextAsking(m, -1); if (slot < 0) open = false; }
             // The Hero Shop has its own path rows, and the held scoreboard covers the middle: the pick waits behind them.
             if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
             bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || (hudRoot != null && hudRoot.ClassListContains("hud--scoreboard"));
-            panel.EnableInClassList("hidden", slot < 0 || behind);
-            if (slot < 0 || behind) return;
-            var h = Teams.At(s, me, slot);
+            panel.EnableInClassList("hidden", !open || slot < 0 || behind);
+            if (!open || slot < 0 || behind) return;
+            if (tabs.Length != sp.Path.Length) MakeTabs(m, sp.Path.Length);
+            var r = Signatures.Rules(d);
+            for (int k = 0; k < tabs.Length; k++)
+            {
+                var t = tabs[k];
+                var hk = Teams.At(s, runner.HumanPlayer, k);
+                if (hk == null) continue;
+                t.Name.text = HudArt.ShortName(MatchEvents.HeroName(d, hk.Def));
+                bool locked = Signatures.Locked(s, d, hk);
+                var p = Signatures.PathOf(s, d, hk);
+                bool asks = sp.AskedAt[k] >= 0 && Waiting(s, sp, k);
+                string state;
+                if (locked && p != null) state = "Locked: " + p.name;
+                else if (p != null) state = p.name;
+                else if (!Waiting(s, sp, k)) state = "Picked";
+                else if (asks) state = "Asks · " + HudArt.Seconds(System.Math.Max(0, sp.AskedAt[k] + r.timeoutTicks - s.Tick)) + " s";
+                else state = "Pick a build";
+                t.State.text = state;
+                t.Box.EnableInClassList("path-tab--asking", asks);
+                t.Box.EnableInClassList("path-tab--picked", p != null);
+                t.Box.EnableInClassList("path-tab--locked", locked);
+                t.Box.EnableInClassList("selected", k == slot);
+            }
+            var h = Teams.At(s, runner.HumanPlayer, slot);
             if (h.Def != shownDef || slot != shownSlot) Fill(m, h);
             string name = MatchEvents.HeroName(d, h.Def);
             title.text = name + ": pick a build";
-            var r = Signatures.Rules(d);
-            if (sp.Path[slot] < 0)
+            if (sp.Path[slot] < 0 && sp.AskedAt[slot] >= 0)
             {
-                int left = sp.AskedAt[slot] >= 0 ? sp.AskedAt[slot] + r.timeoutTicks - s.Tick : r.timeoutTicks;
+                int left = sp.AskedAt[slot] + r.timeoutTicks - s.Tick;
                 sub.text = "Wait " + HudArt.Seconds(System.Math.Max(0, left)) + " s and the hero picks one. A build locks at " + r.lockItems + " items.";
             }
+            else if (sp.Path[slot] < 0) sub.text = "A build locks at " + r.lockItems + " items of it.";
             else sub.text = "You can change it until the hero owns " + r.lockItems + " items of it.";
             int chosen = sp.Path[slot];
             for (int k = 0; k < shown.Length; k++)
@@ -146,10 +232,33 @@ namespace AgeOfVillages.View
                 if (c == null) continue;
                 c.Box.EnableInClassList("chosen", c.Path == chosen);
                 var p = BuildPaths.Get(d, h.Def, c.Path);
-                int home = Signatures.HomeDef(d, p);
-                bool has = home >= 0 && Signatures.HasComplete(s, me, home);
-                c.Home.text = home >= 0 ? "Needs a " + d.buildings[home].name + (has ? " ✔" : "") : "";
+                c.Home.text = HomeText(s, d, runner.HumanPlayer, p, out bool has);
                 c.Home.EnableInClassList("path-card__home--ok", has);
+            }
+        }
+
+        /// <summary>"Needs a Stable", with a tick when the town has one ("" for a path without a home).</summary>
+        public static string HomeText(MatchState s, GameDefs d, int player, BuildPathDef p, out bool has)
+        {
+            int home = p != null ? Signatures.HomeDef(d, p) : -1;
+            has = home >= 0 && Signatures.HasComplete(s, player, home);
+            return home >= 0 ? "Needs a " + d.buildings[home].name + (has ? " ✔" : "") : "";
+        }
+
+        void MakeTabs(Match m, int n)
+        {
+            tabsRow.Clear();
+            tabs = new Tab[n];
+            for (int k = 0; k < n; k++)
+            {
+                int pick = k;
+                var t = tabs[k] = new Tab();
+                t.Box = new Button(() => SelectTab(pick)) { name = "path-tab-" + k, focusable = false };
+                t.Box.ClearClassList();
+                t.Box.AddToClassList("path-tab");
+                t.Name = HudArt.Text("", "path-tab__name", t.Box, "path-tab-name-" + k);
+                t.State = HudArt.Text("", "path-tab__state", t.Box, "path-tab-state-" + k);
+                tabsRow.Add(t.Box);
             }
         }
 

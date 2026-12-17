@@ -21,11 +21,14 @@ namespace AgeOfVillages.Sim
         public int Hero, Stage, Second;
     }
 
-    /// <summary>Hero paths round: the pick's numbers (ticks; items owned of the path).</summary>
+    /// <summary>
+    /// Hero paths round: the pick's numbers (ticks; items owned of the path). A hero asks when its starter arrives, or at
+    /// askTicks + its slot × askStaggerTicks. The bot picks at botPickTicks.
+    /// </summary>
     [Serializable]
     public class PathPickRules
     {
-        public int askTicks, timeoutTicks, lockItems, markItems, botPickTicks, bannerTicks;
+        public int askTicks, timeoutTicks, lockItems, markItems, botPickTicks, askStaggerTicks;
     }
 
     /// <summary>A path's signature: its name, the one line a card shows, and what it changes.</summary>
@@ -373,7 +376,7 @@ namespace AgeOfVillages.Sim
                     if (BuildPaths.ChosenIndex(s, d, h) < 0)
                     {
                         int starter = Starter(s, d, h);
-                        if (sp.AskedAt[slot] < 0 && (s.Tick >= r.askTicks || (starter >= 0 && h.Items.Contains(starter))))
+                        if (sp.AskedAt[slot] < 0 && (s.Tick >= r.askTicks + slot * r.askStaggerTicks || (starter >= 0 && h.Items.Contains(starter))))
                         {
                             sp.AskedAt[slot] = s.Tick;
                             sh.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.PathAsked, Player = p, Hero = slot, Item = -1 });

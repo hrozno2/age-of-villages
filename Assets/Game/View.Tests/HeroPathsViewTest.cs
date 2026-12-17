@@ -9,7 +9,8 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Hero paths round (Badlands): the three-card pick opens when a hero asks, a card click picks the build, the posse
+    // Hero paths round (Badlands): one pick panel for the posse opens when the heroes ask (staggered, one tab each), a
+    // card click picks the build and moves to the next hero still asking, the panel closes when none is left, the posse
     // row shows the path and its six pips, the hero panel has the signature line, and the first mark puts up a banner.
     // Checked at 1366 x 768 and 1920 x 1080: on screen, off the other regions, no text cut. With AOV_TEXT_SHOTS=<folder>
     // each size is also written there as a PNG (the HUD over black).
@@ -108,7 +109,12 @@ namespace AgeOfVillages.View.Tests
             var sp = ShopSystem.Of(m.State, me);
             Assert.IsTrue(Signatures.Active(d));
             Assert.AreEqual(-1, sp.Path[0], "no build at the start");
-            runner.DebugFastForward(d.shopLoop.pick.askTicks + 5);
+            var r = d.shopLoop.pick;
+            runner.DebugFastForward(r.askTicks + 5);
+            yield return SimWait.Ticks(runner, 2);
+            int askedFirst = sp.AskedAt.Count(t => t >= 0);
+            Assert.Less(askedFirst, sp.Path.Length, "the asks are staggered: not all five at 2:00");
+            runner.DebugFastForward(r.askTicks + (sp.Path.Length - 1) * r.askStaggerTicks + 5 - m.State.Tick);
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 3; f++) yield return null;
             var s = m.State;
@@ -116,6 +122,18 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(picker);
             Assert.IsTrue(picker.IsOpen, "a hero asked: the pick opens");
             int slot = picker.Slot;
+            for (int k = 0; k < sp.Path.Length; k++) Assert.GreaterOrEqual(sp.AskedAt[k], 0, "hero " + k + " asked");
+            int earliest = 0;
+            for (int k = 1; k < sp.Path.Length; k++) if (sp.AskedAt[k] < sp.AskedAt[earliest]) earliest = k;
+            Assert.AreEqual(sp.AskedAt[earliest], sp.AskedAt[slot], "the panel starts on the hero asking longest");
+            for (int k = 0; k < sp.Path.Length; k++)
+            {
+                var hk = Teams.At(s, me, k);
+                Assert.AreEqual(HudArt.ShortName(MatchEvents.HeroName(d, hk.Def)), hud.Root.Q<Label>("path-tab-name-" + k).text);
+                StringAssert.StartsWith("Asks · ", hud.Root.Q<Label>("path-tab-state-" + k).text);
+                Assert.IsTrue(hud.Root.Q("path-tab-" + k).ClassListContains("path-tab--asking"));
+                Assert.AreEqual(k == slot, hud.Root.Q("path-tab-" + k).ClassListContains("selected"));
+            }
             var h = Teams.At(s, me, slot);
             Assert.AreEqual(MatchEvents.HeroName(d, h.Def) + ": pick a build", hud.Root.Q<Label>("path-picker-title").text);
             for (int k = 0; k < 3; k++)
@@ -132,6 +150,7 @@ namespace AgeOfVillages.View.Tests
                 yield return AtSize(hud, size, "path-pick", (root, scr, at) =>
                 {
                     Clear(root, scr, at, root.Q(PathPicker.RegionName), "the pick", problems);
+                    for (int k = 0; k < sp.Path.Length; k++) Clear(root, scr, at, root.Q("path-tab-" + k), "tab " + k, problems);
                     var poster = root.Q("poster");
                     if (Shown(poster) && Shrink(poster.worldBound).Overlaps(root.Q(PathPicker.RegionName).worldBound)) problems.Add("the pick covers the banner" + at);
                     Clear(root, scr, at, root.Q("roster-path-" + slot), "the posse path row", problems);
@@ -141,15 +160,36 @@ namespace AgeOfVillages.View.Tests
             runner.Paused = false;
             Assert.IsEmpty(problems, string.Join("\n", problems));
 
-            // A card picks the build; the panel closes and the row names the path.
+            // A card picks the build and moves on to the next hero still asking; its tab and the row name the path.
             picker.Choose(1);
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 2; f++) yield return null;
             Assert.AreEqual(1, sp.Path[slot]);
             Assert.AreEqual(1, sp.PickedBy[slot], "picked by the player");
-            Assert.AreNotEqual(slot, picker.Slot, "the pick closed for that hero");
+            Assert.IsTrue(picker.IsOpen, "four heroes still ask: the panel stays");
+            Assert.AreNotEqual(slot, picker.Slot, "it moved to the next hero");
+            Assert.AreEqual(-1, sp.Path[picker.Slot], "the next one still asks");
             var path = BuildPaths.Get(d, h.Def, 1);
+            Assert.AreEqual(path.name, hud.Root.Q<Label>("path-tab-state-" + slot).text);
             Assert.AreEqual(path.name, hud.Root.Q<Label>("roster-path-text-" + slot).text);
+            runner.Paused = true;
+            foreach (var size in Sizes)
+                yield return AtSize(hud, size, "path-pick-next", (root, scr, at) =>
+                {
+                    Clear(root, scr, at, root.Q(PathPicker.RegionName), "the pick", problems);
+                    for (int k = 0; k < sp.Path.Length; k++) Clear(root, scr, at, root.Q("path-tab-" + k), "tab " + k, problems);
+                });
+            runner.Paused = false;
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+            // The rest pick in turn; the panel closes itself when none is left.
+            for (int guard = 0; guard < 8 && picker.IsOpen; guard++)
+            {
+                picker.Choose(0);
+                yield return SimWait.Ticks(runner, 2);
+                for (int f = 0; f < 2; f++) yield return null;
+            }
+            Assert.IsFalse(picker.IsOpen, "all picked: the panel closed");
+            for (int k = 0; k < sp.Path.Length; k++) Assert.GreaterOrEqual(sp.Path[k], 0, "hero " + k + " has a build");
 
             // Three items of the path: the first mark, a banner, the hero panel's signature line lit.
             runner.Paused = true;

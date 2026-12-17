@@ -63,9 +63,13 @@ namespace AgeOfVillages.Sim.Tests
             var h = Teams.At(s, 0, 1);
             Assert.AreEqual(-1, sp.Path[1]);
             Assert.AreEqual(-1, sp.AskedAt[1]);
+            // Without its starter a hero asks at 2:00 plus its slot's stagger, so the five do not ask at once.
             TestWorld.Run(m, r.askTicks - s.Tick + 1);
-            Assert.GreaterOrEqual(sp.AskedAt[1], 0, "asked by 2:00");
-            Assert.LessOrEqual(sp.AskedAt[1], r.askTicks);
+            if (!h.Items.Contains(Signatures.Starter(s, d, h))) Assert.AreEqual(-1, sp.AskedAt[1], "slot 1 waits its stagger");
+            TestWorld.Run(m, r.askTicks + r.askStaggerTicks - s.Tick + 1);
+            Assert.GreaterOrEqual(sp.AskedAt[1], 0, "asked by 2:10");
+            Assert.LessOrEqual(sp.AskedAt[1], r.askTicks + r.askStaggerTicks);
+            Assert.Greater(r.askStaggerTicks, 0);
             TestWorld.Run(m, sp.AskedAt[1] + r.timeoutTicks - s.Tick + 1);
             Assert.AreEqual(BuildPaths.DefaultFor(s, d, h), sp.Path[1], "picked its team's default by itself");
             Assert.AreEqual(2, sp.PickedBy[1]);
