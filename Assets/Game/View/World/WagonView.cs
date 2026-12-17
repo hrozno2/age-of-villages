@@ -21,6 +21,18 @@ namespace AgeOfVillages.View
 
         void Awake() { runner = GetComponent<MatchRunner>(); }
 
+        void OnEnable() { if (runner != null) runner.MatchStarted += Clear; }
+
+        void OnDisable() { if (runner != null) runner.MatchStarted -= Clear; }
+
+        // A new match (Play again, a load): the wagons are made again where they stand, not eased over from where the
+        // last match had them (ids repeat across matches, possibly for the other side's wagon).
+        void Clear()
+        {
+            foreach (var kv in carts) if (kv.Value != null) Destroy(kv.Value.gameObject);
+            carts.Clear();
+        }
+
         void LateUpdate()
         {
             var m = runner != null ? runner.Match : null;

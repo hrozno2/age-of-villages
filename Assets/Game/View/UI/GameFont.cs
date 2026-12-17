@@ -154,9 +154,13 @@ namespace AgeOfVillages.View
         static void First()
         {
             ApplyToAll();
-            var keeper = new GameObject("Game font keeper") { hideFlags = HideFlags.HideAndDontSave };
+            // Hidden objects outlive Play mode in the editor: the keeper of an earlier play goes, so there is one.
+            foreach (var old in Resources.FindObjectsOfTypeAll<Keeper>()) if (old != null) Object.DestroyImmediate(old.gameObject);
+            var keeper = new GameObject(KeeperName) { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(keeper);
             keeper.AddComponent<Keeper>();
+            Application.quitting -= DropKeeper;
+            Application.quitting += DropKeeper;
             Warm();
         }
 
@@ -327,6 +331,17 @@ namespace AgeOfVillages.View
             foreach (var p in t.GetPixels32()) if (p.a > 8 || p.r > 8) lit++;
             Object.Destroy(t);
             return lit;
+        }
+
+        /// <summary>The name of the hidden object that checks the sheets (for tests).</summary>
+        public const string KeeperName = "Game font keeper";
+
+        // Play stops in the editor: the keeper is not left behind in edit mode.
+        static void DropKeeper()
+        {
+            Application.quitting -= DropKeeper;
+            if (!Application.isEditor) return;
+            foreach (var k in Resources.FindObjectsOfTypeAll<Keeper>()) if (k != null) Object.DestroyImmediate(k.gameObject);
         }
 
         /// <summary>Checks the sheets every few seconds while the game runs.</summary>

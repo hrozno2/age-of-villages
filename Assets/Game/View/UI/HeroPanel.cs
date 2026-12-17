@@ -172,7 +172,8 @@ namespace AgeOfVillages.View
             shownPointsButton = true;
             toastReady = false;
             shownLaneWord = false;
-            if (Slot >= runner.Match.State.TeamSize) Slot = 0;
+            // A new match (Play again, a load) starts on the first hero, not on the slot the last match had picked.
+            Slot = 0;
         }
 
         static Button AddButton(VisualElement row, string name, string text, System.Action click)
