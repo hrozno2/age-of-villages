@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
             if (site != 0 && OwnerOf(s, site) != u.Owner) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             var def = UnitStats.Of(s, d, u);
+            if (TerrainRules.Stranded(s, u)) { TerrainRules.WadeOut(s, u, def.speed); return; } // maps round: pulled or pushed onto water or mesa
             if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
 
             int targetId = s.Players[u.Owner].TargetId;
@@ -68,7 +69,8 @@ namespace AgeOfVillages.Sim
             // Stream A: a creep on a map with lanes follows its own lane's field (heroes never take it).
             var field = u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId);
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
-                && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos)))
+                && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
+                && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
             {
                 long range = def.range;
                 if (Geo.DistSq(u.Pos, aim) > range * range) Chase(s, u, aim, def.speed, def.range);
@@ -251,7 +253,7 @@ namespace AgeOfVillages.Sim
         static bool Blocks(MatchState s, TilePos t, int except)
         {
             int id = s.Occupancy.BuildingAt(t);
-            return id != 0 && id != except;
+            return (id != 0 && id != except) || TerrainRules.Blocks(s, t); // maps round: water and mesa
         }
 
         // Moves up to budget toward the point without passing it. Returns the budget left: some only on arrival.
@@ -312,6 +314,7 @@ namespace AgeOfVillages.Sim
             if (dest.X != from.X && dest.Y != from.Y
                 && (s.Occupancy.BuildingAt(new TilePos(dest.X, from.Y)) != 0 || s.Occupancy.BuildingAt(new TilePos(from.X, dest.Y)) != 0))
                 return false;
+            if (moved && TerrainRules.BlocksStep(s, from, dest)) return false; // maps round: water and mesa
             u.Pos = to;
             return true;
         }

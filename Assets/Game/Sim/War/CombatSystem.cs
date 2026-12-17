@@ -105,7 +105,7 @@ namespace AgeOfVillages.Sim
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
-            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += Walls.Cover(s, d, u, def, s.Units[targetUnit], damage);
+            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
             else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
