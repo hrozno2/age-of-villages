@@ -48,6 +48,8 @@ namespace AgeOfVillages.Sim
         public EconRules econ;
         /// <summary>Loss-feedback round: the end screen's "How it went" rules.</summary>
         public SummaryRules summary;
+        /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
+        public QaRules qa;
     }
 
     [Serializable]

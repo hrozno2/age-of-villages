@@ -10,5 +10,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player, the comp id to field on Badlands with a team of five (<see cref="TeamComps.Classic"/>: today's
         /// roster, no comp); null, or a null entry, draws it from the seed.</summary>
         public string[] Comps;
+        /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
+        public string BotLevel;
     }
 }

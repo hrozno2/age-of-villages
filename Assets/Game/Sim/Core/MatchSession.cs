@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
         public int HumanPlayer { get; }
         /// <summary>The comps pinned for this match (see <see cref="MatchSetup.Comps"/>); null when drawn from the seed.</summary>
         public string[] Comps { get; }
+        /// <summary>QA round: the enemy bot's level (see <see cref="MatchSetup.BotLevel"/>); null plays as today.</summary>
+        public string BotLevel { get; }
         public Match Match { get; }
 
         /// <summary>Every human-side command so far, in the order queued.</summary>
@@ -51,11 +53,11 @@ namespace AgeOfVillages.Sim
         internal BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, string botLevel = null)
         {
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps;
-            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps }, defs);
-            bot = new BotController(1 - humanPlayer, seed);
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; BotLevel = botLevel;
+            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, BotLevel = botLevel }, defs);
+            bot = new BotController(1 - humanPlayer, seed) { Level = botLevel };
             humanBot = new BotController(humanPlayer, seed + 7919);
         }
 
@@ -168,6 +170,8 @@ namespace AgeOfVillages.Sim
         public int Seed, TeamSize, HumanPlayer, Tick;
         /// <summary>The pinned comps, or null when the match drew them from the seed.</summary>
         public string[] Comps;
+        /// <summary>QA round: the enemy bot's level, or null (today's bot).</summary>
+        public string BotLevel;
         public ulong Checksum;
         public Winner Winner;
         public List<RecordedCommand> Commands = new List<RecordedCommand>();
@@ -183,7 +187,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, BotLevel = s.BotLevel,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -204,6 +208,7 @@ namespace AgeOfVillages.Sim
             Line(sb, "teamSize", Num(TeamSize));
             Line(sb, "human", Num(HumanPlayer));
             if (Comps != null) Line(sb, "comps", string.Join(",", Array.ConvertAll(Comps, c => c ?? "*")));
+            if (BotLevel != null) Line(sb, "botLevel", BotLevel);
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
             Line(sb, "winner", Winner.ToString());
@@ -295,6 +300,7 @@ namespace AgeOfVillages.Sim
                     case "teamSize": f.TeamSize = Int(value); break;
                     case "human": f.HumanPlayer = Int(value); break;
                     case "comps": f.Comps = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
+                    case "botLevel": f.BotLevel = value; break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
                     case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
@@ -462,7 +468,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.BotLevel);
         }
 
         public bool Done { get; private set; }

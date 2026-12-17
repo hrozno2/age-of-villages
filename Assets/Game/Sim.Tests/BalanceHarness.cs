@@ -1,0 +1,388 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>
+    /// QA round: the balance batch. Plays N seeded bot-against-bot matches on a layout (each side's bot at a level, see
+    /// <see cref="BotLevels"/>) and prints one table: win split, match length, per hero and per path pick / win / mark /
+    /// full rates, items by minute, hero deaths, gold left unspent, comebacks, lead changes, the first tower and a
+    /// snowball score. Run it with Tools/balance.sh (no Unity); the numbers are explained in that script's header.
+    /// Public members of the sim only.
+    /// </summary>
+    public static class BalanceHarness
+    {
+        public sealed class Spec
+        {
+            public MapLayout Layout = MapLayout.Badlands;
+            public int Seeds = 24, From = 1, TeamSize = 5, Threads = 4;
+            /// <summary>Bot levels per seat (null: today's bot). With Swap, odd seeds play the two levels on swapped seats.</summary>
+            public string Level0, Level1;
+            public bool Swap;
+            /// <summary>defs overrides, "path=value;path=value" (see <see cref="Override"/>).</summary>
+            public string Set;
+            public int MaxTicks = 30000;
+        }
+
+        public sealed class Hero
+        {
+            public int Side;
+            public string Id, Path;
+            public int PickedBy, MarkAt, FullAt, Deaths, Kills, Items;
+        }
+
+        public sealed class Match1
+        {
+            public int Seed, Tick;
+            public Winner Winner;
+            public bool Sundown;
+            public string[] Levels = new string[2];
+            public string[] Comps = new string[2];
+            public List<Hero> Heroes = new List<Hero>();
+            public int[] Deaths = new int[2];
+            public int[,] ItemsAt = new int[2, Minutes.Length];
+            public long[] BankSum = new long[2]; // town gold, whole units, summed over minute samples
+            public int BankSamples;
+            public int[] PurseEnd = new int[2], GoldEnd = new int[2];
+            public int FirstTower = -1;
+            public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
+            public List<int> Total = new List<int>();
+            public int[] Feasts = new int[2];
+            public Exception Error;
+            public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
+        }
+
+        /// <summary>Minutes the item counts are taken at.</summary>
+        public static readonly int[] Minutes = { 4, 8, 12, 16, 20 };
+        /// <summary>The minute the comeback and snowball scores look at the lead, and the one they compare it with.</summary>
+        public const int EarlyMinute = 8, LateMinute = 16;
+
+        static int Env(string name, int fallback) { return int.TryParse(Environment.GetEnvironmentVariable(name), out var n) ? n : fallback; }
+        static string EnvS(string name) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrEmpty(v) ? null : v; }
+
+        /// <summary>The spec from BAL_* environment variables (see Tools/balance.sh).</summary>
+        public static Spec FromEnv()
+        {
+            var s = new Spec
+            {
+                Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Set = EnvS("BAL_SET"),
+            };
+            var layout = EnvS("BAL_LAYOUT");
+            if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
+            return s;
+        }
+
+        public static List<Match1> Run(Spec spec)
+        {
+            var list = new Match1[spec.Seeds];
+            Parallel.For(0, spec.Seeds, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, spec.Threads) }, i =>
+            {
+                int seed = spec.From + i;
+                bool swap = spec.Swap && seed % 2 == 1;
+                list[i] = Play(spec, seed, swap ? spec.Level1 : spec.Level0, swap ? spec.Level0 : spec.Level1);
+            });
+            return list.ToList();
+        }
+
+        static int Towers(MatchState s, GameDefs d, int player)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings)
+            {
+                var def = d.buildings[b.Def];
+                if (b.Owner == player && b.Hp > 0 && def.laneTier > 0 && def.id != Placement.TownHallId) n++;
+            }
+            return n;
+        }
+
+        /// <summary>A side's worth, in gold: hero items at their price, 100 a hero kill, 300 an enemy lane tower down.</summary>
+        static int Worth(MatchState s, GameDefs d, int p, int enemyTowersAtStart)
+        {
+            int w = 0;
+            foreach (var h in s.Heroes)
+            {
+                if (h.Owner != p) continue;
+                foreach (var it in h.Items) w += d.shop.items[it].price;
+                w += 100 * KillCredit.Kills(s, h);
+            }
+            w += 300 * (enemyTowersAtStart - Towers(s, d, 1 - p));
+            return w;
+        }
+
+        /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
+        /// the human side's bot, seed + 7919; the enemy thinks first).</summary>
+        public static Match1 Play(Spec spec, int seed, string level0, string level1)
+        {
+            var r = new Match1 { Seed = seed };
+            r.Levels[0] = level0 ?? "normal"; r.Levels[1] = level1 ?? "normal";
+            try
+            {
+                var defs = SoakHarness.Defs();
+                if (spec.Set != null) Override(defs, spec.Set);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize }, defs);
+                var s = m.State;
+                var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
+                for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
+                int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
+                var wasDead = new bool[s.Heroes.Length];
+                var buffer = new List<Command>();
+                while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
+                {
+                    if (s.Tick % MatchSession.BotThinkInterval == 0)
+                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                    m.Tick();
+                    if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
+                    for (int i = 0; i < s.Heroes.Length; i++)
+                    {
+                        bool dead = s.Heroes[i].Mode == HeroMode.Dead;
+                        if (dead && !wasDead[i]) r.Deaths[s.Heroes[i].Owner]++;
+                        wasDead[i] = dead;
+                    }
+                    if (s.Tick % 600 == 0)
+                    {
+                        int minute = s.Tick / 600;
+                        int w0 = Worth(s, m.Defs, 0, towersAtStart[1]), w1 = Worth(s, m.Defs, 1, towersAtStart[0]);
+                        r.Lead.Add(w0 - w1); r.Total.Add(w0 + w1);
+                        for (int p = 0; p < 2; p++) r.BankSum[p] += s.Players[p].Gold / 1000;
+                        r.BankSamples++;
+                        int k = Array.IndexOf(Minutes, minute);
+                        if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
+                    }
+                }
+                r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane != null && s.Lane.Sundown;
+                // A match that ended before a sampled minute keeps its last item counts there.
+                int ended = s.Tick / 600;
+                for (int k = 0; k < Minutes.Length; k++)
+                    if (Minutes[k] > ended) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
+                for (int p = 0; p < 2; p++) r.GoldEnd[p] = s.Players[p].Gold / 1000;
+                if (s.Econ != null && s.Econ.Sides != null) for (int p = 0; p < 2 && p < s.Econ.Sides.Length; p++) r.Feasts[p] = s.Econ.Sides[p].Feasts;
+                foreach (var h in s.Heroes)
+                {
+                    r.PurseEnd[h.Owner] += h.Purse / 1000;
+                    var sp = s.Shop != null && s.Shop.Players.Length > h.Owner ? s.Shop.Players[h.Owner] : null;
+                    var hr = new Hero { Side = h.Owner, Id = m.Defs.heroes[h.Def].id, Path = "none", MarkAt = -1, FullAt = -1, Deaths = KillCredit.Deaths(s, h), Kills = KillCredit.Kills(s, h), Items = h.Items.Count };
+                    if (sp != null && h.Slot < sp.Path.Length)
+                    {
+                        var path = sp.Path[h.Slot] >= 0 ? BuildPaths.Get(m.Defs, h.Def, sp.Path[h.Slot]) : null;
+                        if (path != null) hr.Path = path.id;
+                        hr.PickedBy = h.Slot < sp.PickedBy.Length ? sp.PickedBy[h.Slot] : 0;
+                        hr.MarkAt = h.Slot < sp.Stage.Length && sp.Stage[h.Slot] >= 1 ? sp.MarkAt[h.Slot] : -1;
+                        hr.FullAt = h.Slot < sp.Stage.Length && sp.Stage[h.Slot] >= 2 ? sp.FullAt[h.Slot] : -1;
+                    }
+                    r.Heroes.Add(hr);
+                }
+            }
+            catch (Exception e) { r.Error = e; }
+            return r;
+        }
+
+        // ---------------- defs overrides ----------------
+
+        /// <summary>
+        /// Sets defs values for an experiment, "a.b[c].d=v;..." : fields by name, a list entry by index or by its id (or
+        /// hero+id for build paths, "paths[rawhide]"), ints, bools and strings. Throws on a path that does not exist.
+        /// </summary>
+        public static void Override(GameDefs d, string set)
+        {
+            foreach (var part in set.Split(';'))
+            {
+                var p = part.Trim();
+                if (p.Length == 0) continue;
+                int eq = p.IndexOf('=');
+                if (eq < 0) throw new FormatException("override without '=': " + p);
+                string path = p.Substring(0, eq).Trim(), value = p.Substring(eq + 1).Trim();
+                object at = d;
+                var segs = path.Split('.');
+                for (int i = 0; i < segs.Length; i++)
+                {
+                    string seg = segs[i], key = null;
+                    int br = seg.IndexOf('[');
+                    if (br >= 0) { key = seg.Substring(br + 1, seg.Length - br - 2); seg = seg.Substring(0, br); }
+                    var f = at.GetType().GetField(seg, BindingFlags.Public | BindingFlags.Instance);
+                    if (f == null) throw new FormatException("no field " + seg + " in " + path);
+                    bool last = i == segs.Length - 1 && key == null;
+                    if (last) { f.SetValue(at, Convert(value, f.FieldType)); break; }
+                    at = f.GetValue(at);
+                    if (key != null)
+                    {
+                        var listObj = (IList)at;
+                        object found = null;
+                        if (int.TryParse(key, out int idx)) found = listObj[idx];
+                        else
+                            foreach (var e in listObj)
+                            {
+                                var idf = e.GetType().GetField("id");
+                                if (idf != null && (string)idf.GetValue(e) == key) { found = e; break; }
+                            }
+                        if (found == null) throw new FormatException("no entry " + key + " in " + path);
+                        if (i == segs.Length - 1) throw new FormatException("a list entry needs a field: " + path);
+                        at = found;
+                    }
+                }
+            }
+        }
+
+        static object Convert(string v, Type t)
+        {
+            if (t == typeof(int)) return int.Parse(v);
+            if (t == typeof(bool)) return v == "1" || v == "true";
+            if (t == typeof(string)) return v;
+            if (t.IsEnum) return Enum.Parse(t, v);
+            throw new FormatException("cannot set a " + t.Name);
+        }
+
+        // ---------------- the table ----------------
+
+        static string Pct(int n, int of) { return of == 0 ? "  -" : (n * 100 / of).ToString().PadLeft(3) + "%"; }
+
+        static int Median(List<int> xs) { if (xs.Count == 0) return 0; var o = xs.OrderBy(x => x).ToList(); return o[o.Count / 2]; }
+
+        /// <summary>Lead changes in one match: times the side ahead (by more than 5% of all worth, at least 150) changes.</summary>
+        public static int LeadChanges(Match1 r)
+        {
+            int changes = 0, side = 0;
+            for (int i = 0; i < r.Lead.Count; i++)
+            {
+                int band = Math.Max(150, r.Total[i] / 20);
+                int now = r.Lead[i] > band ? 1 : r.Lead[i] < -band ? -1 : 0;
+                if (now == 0) continue;
+                if (side != 0 && now != side) changes++;
+                side = now;
+            }
+            return changes;
+        }
+
+        /// <summary>The side ahead at the minute (by the same band), or -1.</summary>
+        public static int Ahead(Match1 r, int minute)
+        {
+            int i = minute - 1;
+            if (i < 0 || i >= r.Lead.Count) return -1;
+            int band = Math.Max(150, r.Total[i] / 20);
+            return r.Lead[i] > band ? 0 : r.Lead[i] < -band ? 1 : -1;
+        }
+
+        public sealed class Summary
+        {
+            public int Matches, Errors, Wins0, Wins1, Draws, MedianMinutes, MedianLeadChanges, Comebacks, LeaderAt8, FirstTowerMedian;
+            public int SnowballPercent;
+            public List<(string path, string hero, int picks, int wins, int marks, int fulls)> Paths = new List<(string, string, int, int, int, int)>();
+            public string Text;
+        }
+
+        public static Summary Table(Spec spec, List<Match1> results)
+        {
+            var sum = new Summary();
+            var ok = results.Where(r => r.Error == null).ToList();
+            sum.Matches = ok.Count; sum.Errors = results.Count - ok.Count;
+            var sb = new StringBuilder();
+            sb.Append("## Balance batch: ").Append(spec.Layout).Append(", seeds ").Append(spec.From).Append("..").Append(spec.From + spec.Seeds - 1)
+                .Append(", levels p0 ").Append(spec.Level0 ?? "normal").Append(" / p1 ").Append(spec.Level1 ?? "normal").Append(spec.Swap ? " (seats swapped on odd seeds)" : "")
+                .Append(spec.Set != null ? ", set " + spec.Set : "").Append('\n');
+            foreach (var r in results.Where(r => r.Error != null)) sb.Append("ERROR seed ").Append(r.Seed).Append(": ").Append(r.Error.GetType().Name).Append(' ').Append(r.Error.Message).Append('\n');
+            if (ok.Count == 0) { sum.Text = sb.ToString(); return sum; }
+
+            sum.Wins0 = ok.Count(r => r.Winner == Winner.Player0); sum.Wins1 = ok.Count(r => r.Winner == Winner.Player1);
+            sum.Draws = ok.Count - sum.Wins0 - sum.Wins1;
+            // By level (when the seats swap, a level's wins are counted wherever it sat).
+            var levelWins = new SortedDictionary<string, (int played, int won)>(StringComparer.Ordinal);
+            foreach (var r in ok)
+                for (int p = 0; p < 2; p++)
+                {
+                    levelWins.TryGetValue(r.Levels[p], out var lw);
+                    levelWins[r.Levels[p]] = (lw.played + 1, lw.won + (r.WinnerSide == p ? 1 : 0));
+                }
+            var minutes = ok.Select(r => r.Tick / 600).ToList();
+            sum.MedianMinutes = Median(minutes);
+            var changes = ok.Select(LeadChanges).ToList();
+            sum.MedianLeadChanges = Median(changes);
+            int comebacks = 0, led = 0, snowball = 0, snowSamples = 0;
+            foreach (var r in ok)
+            {
+                int a = Ahead(r, EarlyMinute);
+                if (a < 0 || r.WinnerSide < 0) continue;
+                led++;
+                if (r.WinnerSide != a) comebacks++;
+                // Snowball: the early leader's share of the lead grew by the late minute (or it had already won by then).
+                int e = EarlyMinute - 1, l = LateMinute - 1;
+                if (l < r.Lead.Count)
+                {
+                    snowSamples++;
+                    long early = (long)Math.Abs(r.Lead[e]) * 1000 / Math.Max(1, r.Total[e]);
+                    long late = (long)(a == 0 ? r.Lead[l] : -r.Lead[l]) * 1000 / Math.Max(1, r.Total[l]);
+                    if (late > early) snowball++;
+                }
+                else if (r.WinnerSide == a) { snowSamples++; snowball++; }
+            }
+            sum.Comebacks = comebacks; sum.LeaderAt8 = led;
+            sum.SnowballPercent = snowSamples == 0 ? 0 : snowball * 100 / snowSamples;
+            var towers = ok.Where(r => r.FirstTower >= 0).Select(r => r.FirstTower).ToList();
+            sum.FirstTowerMedian = Median(towers);
+
+            sb.Append("\n| measure | value |\n|---|---|\n");
+            sb.Append("| matches | ").Append(ok.Count).Append(sum.Errors > 0 ? " (" + sum.Errors + " threw)" : "").Append(" |\n");
+            sb.Append("| wins p0 / p1 / draw | ").Append(sum.Wins0).Append(" / ").Append(sum.Wins1).Append(" / ").Append(sum.Draws).Append(" |\n");
+            foreach (var kv in levelWins) sb.Append("| level ").Append(kv.Key).Append(" wins | ").Append(kv.Value.won).Append(" of ").Append(kv.Value.played).Append(" (").Append(Pct(kv.Value.won, kv.Value.played).Trim()).Append(") |\n");
+            sb.Append("| ended by Sundown | ").Append(ok.Count(r => r.Sundown)).Append(" |\n");
+            var mo = minutes.OrderBy(x => x).ToList();
+            sb.Append("| length min / p25 / median / p75 / max (minutes) | ").Append(mo[0]).Append(" / ").Append(mo[mo.Count / 4]).Append(" / ").Append(sum.MedianMinutes)
+                .Append(" / ").Append(mo[mo.Count * 3 / 4]).Append(" / ").Append(mo[mo.Count - 1]).Append(" |\n");
+            sb.Append("| length histogram (minutes: matches) | ");
+            foreach (var g in minutes.GroupBy(x => x / 2 * 2).OrderBy(g => g.Key)) sb.Append(g.Key).Append('-').Append(g.Key + 1).Append(": ").Append(g.Count()).Append("  ");
+            sb.Append("|\n");
+            sb.Append("| lead changes median (mean) | ").Append(sum.MedianLeadChanges).Append(" (").Append((changes.Sum() * 10 / ok.Count) / 10.0).Append(") |\n");
+            sb.Append("| comeback (behind at minute ").Append(EarlyMinute).Append(" and won) | ").Append(comebacks).Append(" of ").Append(led).Append(" (").Append(Pct(comebacks, led).Trim()).Append(") |\n");
+            sb.Append("| snowball (minute-").Append(EarlyMinute).Append(" leader's share grew by minute ").Append(LateMinute).Append(") | ").Append(sum.SnowballPercent).Append("% |\n");
+            sb.Append("| first tower down, median minute | ").Append(towers.Count == 0 ? "never" : (sum.FirstTowerMedian / 600.0).ToString("0.0")).Append(" |\n");
+            sb.Append("| hero deaths per side, mean | ").Append((ok.Sum(r => r.Deaths[0] + r.Deaths[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
+            sb.Append("| town gold banked, mean per minute sample | ").Append(ok.Sum(r => (r.BankSum[0] + r.BankSum[1]) / Math.Max(1, r.BankSamples)) / (2 * ok.Count)).Append(" |\n");
+            sb.Append("| gold unspent at the end per side: town / hero purses | ").Append(ok.Sum(r => r.GoldEnd[0] + r.GoldEnd[1]) / (2 * ok.Count)).Append(" / ").Append(ok.Sum(r => r.PurseEnd[0] + r.PurseEnd[1]) / (2 * ok.Count)).Append(" |\n");
+            sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
+            sb.Append("| items per side at minute ").Append(string.Join("/", Minutes)).Append(" | ");
+            for (int k = 0; k < Minutes.Length; k++) sb.Append(k > 0 ? " / " : "").Append((ok.Sum(r => r.ItemsAt[0, k] + r.ItemsAt[1, k]) * 5 / ok.Count) / 10.0);
+            sb.Append(" |\n");
+
+            // Per hero and per path.
+            var heroes = ok.SelectMany(r => r.Heroes.Select(h => (r, h))).ToList();
+            sb.Append("\n| hero | picks | win | deaths/match |\n|---|---|---|---|\n");
+            foreach (var g in heroes.GroupBy(x => x.h.Id).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                int n = g.Count(), w = g.Count(x => x.r.WinnerSide == x.h.Side);
+                sb.Append("| ").Append(g.Key).Append(" | ").Append(n).Append(" | ").Append(Pct(w, n).Trim()).Append(" | ").Append((g.Sum(x => x.h.Deaths) * 10 / n) / 10.0).Append(" |\n");
+            }
+            sb.Append("\n| hero | path | picks | win | mark | full | self-picked |\n|---|---|---|---|---|---|---|\n");
+            foreach (var g in heroes.GroupBy(x => x.h.Id + "/" + x.h.Path).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                var any = g.First().h;
+                int n = g.Count(), w = g.Count(x => x.r.WinnerSide == x.h.Side), mk = g.Count(x => x.h.MarkAt >= 0), fu = g.Count(x => x.h.FullAt >= 0);
+                int self = g.Count(x => x.h.PickedBy == 2);
+                sum.Paths.Add((any.Path, any.Id, n, w, mk, fu));
+                sb.Append("| ").Append(any.Id).Append(" | ").Append(any.Path).Append(" | ").Append(n).Append(" | ").Append(Pct(w, n).Trim()).Append(" | ")
+                    .Append(Pct(mk, n).Trim()).Append(" | ").Append(Pct(fu, n).Trim()).Append(" | ").Append(self).Append(" |\n");
+            }
+            int picks = heroes.Count(x => x.h.Path != "none"), fulls = heroes.Count(x => x.h.FullAt >= 0), marks = heroes.Count(x => x.h.MarkAt >= 0);
+            sb.Append("\nall paths: ").Append(picks).Append(" picks, first mark ").Append(Pct(marks, picks).Trim()).Append(", full ").Append(Pct(fulls, picks).Trim()).Append('\n');
+            // Paths of the roster never picked.
+            var defs = SoakHarness.Defs();
+            if (defs.shopLoop != null && defs.shopLoop.paths != null)
+            {
+                var seen = new HashSet<string>(heroes.Select(x => x.h.Id + "/" + x.h.Path));
+                var rosterHeroes = new HashSet<string>(heroes.Select(x => x.h.Id));
+                var never = defs.shopLoop.paths.Where(p => rosterHeroes.Contains(p.hero) && !seen.Contains(p.hero + "/" + p.id)).Select(p => p.hero + "/" + p.id).ToList();
+                sb.Append("never picked: ").Append(never.Count == 0 ? "none" : string.Join(", ", never)).Append('\n');
+            }
+            sb.Append("\nper match: seed levels comps -> winner minute leadchanges ahead@8 first-tower\n");
+            foreach (var r in ok)
+                sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1]).Append(' ').Append(r.Comps[0]).Append('/').Append(r.Comps[1])
+                    .Append(" -> ").Append(r.Winner).Append(r.Sundown ? " (sundown)" : "").Append(' ').Append(r.Tick / 600).Append(" min, ").Append(LeadChanges(r))
+                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString()).Append('\n');
+            sum.Text = sb.ToString();
+            return sum;
+        }
+    }
+}

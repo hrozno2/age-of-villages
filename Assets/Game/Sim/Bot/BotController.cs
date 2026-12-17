@@ -85,6 +85,12 @@ namespace AgeOfVillages.Sim
         // Badlands: per hero slot, the tick of the bot's last focus command for it.
         int[] focusSetTick;
 
+        /// <summary>QA round: the level this bot plays at (see <see cref="BotLevels"/>); null plays as today.</summary>
+        public string Level;
+        [NotSaved] BotLevelDef level;
+        [NotSaved] bool levelResolved;
+        int thinks; // QA round: thinks asked for, for the level's thinkEvery
+
         public BotController(int player, int seed)
         {
             this.player = player;
@@ -113,11 +119,14 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < noSiteVersion.Length; i++) noSiteVersion[i] = -1;
             }
 
+            if (!levelResolved) { level = BotLevels.Get(d, Level); levelResolved = true; }
+            if (level != null && level.thinkEvery > 1 && thinks++ % level.thinkEvery != 0) return;
+            int firstOut = output.Count;
             if (!focusResolved) ResolveFocus(s, d);
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
-            bool placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            bool placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
@@ -130,6 +139,7 @@ namespace AgeOfVillages.Sim
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
+            BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
@@ -302,7 +312,9 @@ namespace AgeOfVillages.Sim
             var b = d.buildings[def];
             var p = s.Players[player];
             var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
-            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold) * 1000L) return; // wait for it
+            if (level != null && s.Tick < level.soldiersFromTicks && BotLevels.IsSoldierBuilding(d, def)) return; // QA round: late soldiers
+            int idle = level != null && b.costGold > 0 ? level.idleGold : 0; // QA round: gold left idle
+            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold + idle) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -550,6 +562,8 @@ namespace AgeOfVillages.Sim
         {
             if (!BuysTechOn(s) || s.Tech == null || d.tech == null) return;
             var p = s.Players[player];
+            if (level != null && level.techReserve != 0) // QA round: the level keeps more (or less) back from tech
+                p = new PlayerState { Wood = p.Wood - level.techReserve * 1000, Gold = p.Gold - level.techReserve * 1000, BoardSlots = p.BoardSlots };
 
             // Fusing costs nothing, so it is not the purchase.
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)

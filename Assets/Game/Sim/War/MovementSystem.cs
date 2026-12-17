@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
             if (site != 0 && OwnerOf(s, site) != u.Owner) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
+            // QA round: the same on its own new site (an own gate is open, so a unit may stand in one).
+            if (site != 0 && !Walls.IsOwnGate(s, TileOf(u.Pos), u.Owner)) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             var def = UnitStats.Of(s, d, u);
             if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
 

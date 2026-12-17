@@ -375,5 +375,26 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(s.Units.Contains(unit), "the unit is still alive");
             Assert.AreEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "the unit walked out of the enemy house");
         }
+
+        // QA round: the same with the unit's OWN new building put down over it while it hit its target in range: it stood
+        // inside for good, as only an enemy's site made a unit walk off first.
+        [Test]
+        public void AUnitHittingItsTargetFromInsideItsOwnNewBuildingWalksOut()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
+            TestWorld.NoHeroes(m);
+            var s = m.State;
+            var hall = s.Map.TownHalls[1];
+            int hx = hall.X - 2, hy = hall.Y;
+            var unit = TestWorld.SpawnUnit(m, 0, m.Defs.units[0].id, new TilePos(hall.X - 1, hall.Y + 1));
+            unit.Hp = unit.MaxHp = 1000000;
+            for (int t = 0; t < 5; t++) m.Tick();
+            Assert.AreNotEqual(0, unit.TargetEntityId, "the unit hits something from beside the hall");
+            TestWorld.CompleteBuilding(m, 0, "house", hx, hy);
+            Assert.AreNotEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "its own house is over the unit");
+            for (int t = 0; t < 60; t++) m.Tick();
+            Assert.IsTrue(s.Units.Contains(unit), "the unit is still alive");
+            Assert.AreEqual(0, s.Occupancy.BuildingAt(new TilePos(unit.Pos.X / Geo.Tile, unit.Pos.Y / Geo.Tile)), "the unit walked out of its own house");
+        }
     }
 }
