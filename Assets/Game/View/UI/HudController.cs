@@ -199,6 +199,7 @@ namespace AgeOfVillages.View
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
+                new Cine.CineAlertChips(), // cine: clickable alert chips for big moments
             };
         }
 
