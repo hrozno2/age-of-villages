@@ -416,7 +416,9 @@ namespace AgeOfVillages.View.Tests
             int at = text.IndexOf("\nsnapshot=", System.StringComparison.Ordinal);
             Assert.Greater(at, 0, "the save has a snapshot");
             int lineEnd = text.IndexOf('\n', at + 1);
-            File.WriteAllText(path, text.Substring(0, lineEnd + 1) + "this is not a snapshot {[(\n");
+            // Sealed anew, so the file is whole and only its snapshot is bad.
+            File.WriteAllText(path, SaveFile.Reseal(text.Substring(0, lineEnd + 1) + "this is not a snapshot {[(\n"));
+            Assert.AreEqual(SaveFile.Seal.Whole, SaveSlots.Read(SaveSlots.Quick, out _).Integrity);
 
             // From the menu: the bar moves over several frames, then the match is there.
             yield return OpenMenu();
@@ -432,7 +434,11 @@ namespace AgeOfVillages.View.Tests
             {
                 if (runner.IsReplaying) replayFrames++;
                 yield return null;
-                if (runner.IsReplaying && card.Shown && Text(hud.Root, "loading-line").Contains("%")) cardWithBar = true;
+                if (runner.IsReplaying && card.Shown && Text(hud.Root, "loading-line").Contains("%"))
+                {
+                    cardWithBar = true;
+                    StringAssert.StartsWith("Rebuilding the save from its orders", Text(hud.Root, "loading-line"));
+                }
             }
             Assert.Greater(replayFrames, 2, "the broken snapshot's replay runs over several frames, not in one");
             Assert.IsTrue(cardWithBar, "the loading card shows the replay's progress");
@@ -440,6 +446,7 @@ namespace AgeOfVillages.View.Tests
             Assert.That(runner.Match.State.Tick, Is.InRange(savedTick, savedTick + 20), "the replay lands on the saved tick (and plays on)");
             Assert.IsFalse(card.Shown, "the card goes when the match is there");
             StringAssert.StartsWith("Loaded", Object.FindAnyObjectByType<EndScreen>().NoticeText);
+            StringAssert.Contains(MatchRunner.RecoveredUnreadable, Object.FindAnyObjectByType<EndScreen>().NoticeText, "the player is told the save was rebuilt");
 
             // In the match (as F9 does): the card shows, Esc calls it off and the match shown before stays.
             int tickBefore = runner.Match.State.Tick;
@@ -1082,39 +1089,79 @@ namespace AgeOfVillages.View.Tests
     
         // ---------------- Placing ----------------
 
-        // The window loses focus mid-drag of a wall line (alt-tab): the Input System lets go of the mouse button, which
-        // read as a release and built the whole line. The drag is dropped instead; placing goes on.
+        // Hand-placing a wall or gate piece on Badlands is refused by the sim (TownWallOnly): the Town Wall is bought and
+        // upgraded whole. The build bar offers no pieces there, and a piece asked for anyway (a stale hotkey, another
+        // panel) does not start placing.
         [UnityTest]
-        public IEnumerator LosingFocusMidWallDragPlacesNothing()
+        public IEnumerator BadlandsOffersNoHandPlacedWallPieces()
         {
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var placement = Object.FindAnyObjectByType<PlacementController>();
+            var hud = Object.FindAnyObjectByType<HudController>();
             var s = runner.Match.State; var d = runner.Match.Defs;
-            int wall = -1;
-            for (int i = 0; i < d.buildings.Count && wall < 0; i++) if (Walls.IsPieceDef(s, i)) wall = i;
-            Assume.That(wall, Is.GreaterThanOrEqualTo(0), "the map has wall pieces");
-            HudOverlapTest.LateMatch(runner);
-            AllowKeys();
-            if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
-            placement.Begin(wall);
-            Assert.IsTrue(placement.Active);
-            var flags = BindingFlags.NonPublic | BindingFlags.Instance;
-            var line = (List<TilePos>)typeof(PlacementController).GetField("line", flags).GetValue(placement);
-            typeof(PlacementController).GetField("dragging", flags).SetValue(placement, true);
-            var hall = s.Map.TownHalls[0];
-            line.Add(new TilePos(hall.X + 4, hall.Y + 4)); line.Add(new TilePos(hall.X + 5, hall.Y + 4));
-            int queued = 0;
-            System.Action<int, Command> count = (t, c) => { if (c is PlaceBuilding) queued++; };
-            runner.Session.CommandQueued += count;
-            placement.SendMessage("OnApplicationFocus", false);
-            yield return null; yield return null;
-            runner.Session.CommandQueued -= count;
-            Assert.AreEqual(0, queued, "losing focus mid-drag builds nothing");
-            Assert.AreEqual(0, placement.Line.Count, "the dragged line is dropped");
-            Assert.IsTrue(placement.Active, "and the wall stays picked for another drag");
-            placement.Cancel();
+            var pieces = new List<int>();
+            for (int i = 0; i < d.buildings.Count; i++) if (Walls.IsPieceDef(s, i)) pieces.Add(i);
+            Assert.IsNotEmpty(pieces, "Badlands has the wall and gate defs");
+            foreach (int def in hud.BuildBar.ButtonDefs) CollectionAssert.DoesNotContain(pieces, def, "no build button places a wall piece");
+            foreach (int def in pieces)
+            {
+                placement.Begin(def);
+                Assert.IsFalse(placement.Active, "asking for a piece does not start placing it");
+            }
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+    
+        // ---------------- Disabled things say why ----------------
+
+        static void MoveOver(VisualElement target, Vector2 at)
+        {
+            var ev = new Event { type = EventType.MouseMove, mousePosition = at };
+            using (var e = PointerMoveEvent.GetPooled(ev)) target.SendEvent(e);
+        }
+
+        // A greyed Town Wall button or team-call button says why on its hover card (a disabled button gets no pointer
+        // events itself, and a tooltip shows only in the editor; the wall's said "CannotAfford").
+        [UnityTest]
+        public IEnumerator GreyedTownWallAndCallButtonsSayWhyOnHover()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var s = runner.Match.State;
+            s.Players[0].Wood = s.Players[0].Gold = 0; // direct test write: broke
+            yield return SimWait.Ticks(runner, 3);
+            int defence = -1;
+            for (int c = 0; c < DefIndex.Categories.Count; c++) if (DefIndex.Categories[c] == "Defence") defence = c;
+            hud.BuildBar.SelectTab(defence);
+            yield return Frames(3);
+            var wall = hud.Root.Q<Button>(BuildBar.WallButton);
+            Assert.IsNotNull(wall, "Badlands has the Town Wall button");
+            Assert.IsTrue(Shown(wall));
+            Assert.IsFalse(wall.enabledSelf, "broke: the Town Wall cannot be bought");
+            MoveOver(hud.Root.panel.Pick(wall.worldBound.center) ?? wall, wall.worldBound.center);
+            yield return null;
+            Assert.IsTrue(HoverCard.Open, "the greyed Town Wall shows its card");
+            string blocked = hud.Root.Q<Label>("hover-card-blocked").text;
+            StringAssert.StartsWith("Needs", blocked, "and says what it needs");
+            StringAssert.DoesNotContain("CannotAfford", wall.tooltip);
+
+            var call = hud.Root.Q<Button>("call-push");
+            Assert.IsNotNull(call);
+            yield return SimWait.Ticks(runner, 2);
+            Assert.IsFalse(call.enabledSelf, "no Telegraph Desk yet: Push here is greyed");
+            var picked = hud.Root.panel.Pick(call.worldBound.center);
+            Assert.IsNotNull(picked, "something is under the pointer at the call button");
+            // Straight from the build bar's card to the call: the build bar's leave (which comes after) keeps the call's card.
+            MoveOver(picked, call.worldBound.center);
+            Assert.IsTrue(HoverCard.Open, "the greyed call shows its card");
+            yield return null;
+            Assert.IsTrue(HoverCard.Open, "and keeps it a frame on");
+            StringAssert.Contains("Telegraph", hud.Root.Q<Label>("hover-card-blocked").text);
+            HoverCard.Hide();
             LogAssert.NoUnexpectedReceived();
         }
     }

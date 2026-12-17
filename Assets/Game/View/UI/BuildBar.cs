@@ -51,9 +51,18 @@ namespace AgeOfVillages.View
                     if (hovered != i || !HoverCard.Open) { hovered = i; int k = i; HoverCard.Show(buttons[i], () => Card(k)); }
                     return;
                 }
+                // The Town Wall buttons too: a greyed one says why (its tooltip shows only in the editor).
+                for (int i = 0; i < fortButtons.Count; i++)
+                {
+                    if (fortButtons[i].resolvedStyle.display == DisplayStyle.None || !fortButtons[i].worldBound.Contains(e.position)) continue;
+                    if (hovered != FortHover + i || !HoverCard.Open) { hovered = FortHover + i; int k = i; HoverCard.Show(fortButtons[i], () => FortCard(k)); }
+                    return;
+                }
                 if (hovered >= 0) { hovered = -1; HoverCard.Hide(); }
             }, TrickleDown.TrickleDown);
-            buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; HoverCard.Hide(); });
+            // Only its own card: the leave comes after the pointer is already over the next thing (the team calls), whose
+            // card must stay.
+            buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; if (HoverCard.IsFor(buttonRow)) HoverCard.Hide(); });
 
             var categories = DefIndex.Categories;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
@@ -128,7 +137,22 @@ namespace AgeOfVillages.View
 
         readonly List<Button> fortButtons = new List<Button>();
         readonly List<Label> fortTitles = new List<Label>(), fortDescs = new List<Label>(), fortWood = new List<Label>(), fortGold = new List<Label>();
-        int fortTab = -1;
+        readonly List<string> fortReasons = new List<string>();
+        readonly List<TechPrice> fortPrices = new List<TechPrice>();
+        const int FortHover = 1000;
+
+        /// <summary>Why the Town Wall button i cannot be used now ("" when it can), as its hover card says.</summary>
+        public string FortReason(int i) { return i >= 0 && i < fortReasons.Count ? fortReasons[i] : ""; }
+
+        CardInfo FortCard(int i)
+        {
+            var info = new CardInfo { Title = fortTitles[i].text, Hint = fortDescs[i].text, Icon = "boon" };
+            info.Wood = fortPrices[i].Wood; info.Gold = fortPrices[i].Gold;
+            info.Blocked = fortReasons[i];
+            return info;
+        }
+        int fortTab = -1, fortLevel = 1;
+        readonly ActionContext fortContext = new ActionContext();
         public const string WallButton = "build-townwall", RepairButton = "build-repairwall", EscortButton = "build-escorts", FortifyButton = "build-fortify";
 
         void AddFortButtons(GameDefs d, int tabIndex)
@@ -157,6 +181,7 @@ namespace AgeOfVillages.View
             button.Add(title); button.Add(cost); button.Add(desc);
             buttonRow.Add(button);
             fortButtons.Add(button); fortTitles.Add(title); fortDescs.Add(desc); fortWood.Add(wood); fortGold.Add(gold);
+            fortReasons.Add(""); fortPrices.Add(new TechPrice());
             button.EnableInClassList("hidden", fortTab != tab);
         }
 
@@ -184,6 +209,8 @@ namespace AgeOfVillages.View
             if (f == null) return;
             int max = FortSystem.MaxLevel(d);
             // The Town Wall: buy, then each level; while a level is building it shows the time left.
+            fortContext.S = s; fortContext.D = d; fortContext.Player = p; fortContext.Runner = runner; fortContext.Placement = placement;
+            fortLevel = f.Level + 1;
             if (f.Level == 0) SetFort(0, "Town Wall: " + d.fort.wallLevels[0].name, d.fort.wallLevels[0].text, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
             else if (f.Pending != 0) SetFort(0, "Building " + d.fort.wallLevels[f.Pending - 1].name, (f.JobTicks / 10) + " s left", new TechPrice(), FortResult.Busy);
             else if (f.Level >= max) SetFort(0, d.fort.wallLevels[f.Level - 1].name, "The Town Wall is at its best", new TechPrice(), FortResult.MaxLevel);
@@ -208,7 +235,11 @@ namespace AgeOfVillages.View
             fortGold[i].parent.EnableInClassList("hidden", price.Gold <= 0);
             bool on = r == FortResult.Ok;
             if (fortButtons[i].enabledSelf != on) fortButtons[i].SetEnabled(on);
-            fortButtons[i].tooltip = on ? desc : r.ToString();
+            // The reason in words (it was the result's name, "CannotAfford").
+            string why = on ? "" : FortActions.Reason(fortContext, r, price, fortLevel);
+            fortReasons[i] = why;
+            fortPrices[i] = price;
+            fortButtons[i].tooltip = on ? desc : why;
         }
 
         /// <summary>wiring: opens the tab with this building's button and flashes the button; false when it has none.</summary>

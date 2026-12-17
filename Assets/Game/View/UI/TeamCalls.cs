@@ -53,6 +53,40 @@ namespace AgeOfVillages.View
                 shownResult[i] = CallResult.Ok;
             }
             shownTick = int.MinValue;
+            // The hover card for every call button, greyed ones included (a disabled button gets no pointer events and
+            // its tooltip shows only in the editor): its name, how to aim it and why it cannot be called now.
+            column.UnregisterCallback<PointerMoveEvent>(OnColumnMove, TrickleDown.TrickleDown);
+            column.UnregisterCallback<PointerLeaveEvent>(OnColumnLeave);
+            column.RegisterCallback<PointerMoveEvent>(OnColumnMove, TrickleDown.TrickleDown);
+            column.RegisterCallback<PointerLeaveEvent>(OnColumnLeave);
+            hovered = -1;
+        }
+
+        int hovered = -1;
+
+        void OnColumnMove(PointerMoveEvent e)
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var b = buttons[i];
+                if (b == null || b.resolvedStyle.display == DisplayStyle.None || !b.worldBound.Contains(e.position)) continue;
+                if (hovered != i || !HoverCard.Open) { hovered = i; int k = i; HoverCard.Show(b, () => Card(k)); }
+                return;
+            }
+            if (hovered >= 0) { hovered = -1; if (HoverCard.IsFor(column)) HoverCard.Hide(); }
+        }
+
+        void OnColumnLeave(PointerLeaveEvent e) { if (hovered >= 0) { hovered = -1; if (HoverCard.IsFor(column)) HoverCard.Hide(); } }
+
+        /// <summary>The hover card of call button i: its name, Alt+click, and why it cannot be called now.</summary>
+        public CardInfo Card(int i)
+        {
+            var info = new CardInfo { Title = Names[i], Icon = "boon", Hint = "Click to call it where the view is centred, or Alt+click the map" };
+            string tip = Tip(i, shownResult[i]);
+            int nl = tip.IndexOf('\n');
+            string why = nl >= 0 ? tip.Substring(nl + 1) : "";
+            if (shownResult[i] == CallResult.NotHere) info.Effects.Add(why); else info.Blocked = why;
+            return info;
         }
 
         public void Refresh()
@@ -89,6 +123,7 @@ namespace AgeOfVillages.View
                 case CallResult.NoTelegraph: return tip + "\nNeeds the Telegraph Desk boon at a staffed Meeting House (or a staffed Telegraph Office)";
                 case CallResult.Cooldown: return tip + "\nCooling down";
                 case CallResult.NoBoss: return tip + "\nThe Thunderbird is not up";
+                case CallResult.BadLane: return tip + "\nAim it at a lane";
                 case CallResult.NotHere: return call == GuardCall ? tip + "\nThe two heroes nearest the spot guard the town" : tip;
                 default: return tip;
             }

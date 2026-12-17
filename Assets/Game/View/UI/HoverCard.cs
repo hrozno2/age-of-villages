@@ -76,6 +76,13 @@ namespace AgeOfVillages.View
         /// <summary>Wall-edge round: the name of the element the card is showing for ("" when none), for the wall preview.</summary>
         public static string AnchorName { get { return anchor != null ? anchor.name ?? "" : ""; } }
 
+        /// <summary>Whether the card showing is for an element inside this one (so a part hides only its own card).</summary>
+        public static bool IsFor(VisualElement container)
+        {
+            for (var e = anchor; e != null; e = e.parent) if (e == container) return true;
+            return false;
+        }
+
         /// <summary>Whether the card is showing.</summary>
         public static bool Open { get { return card != null && !card.ClassListContains("hidden"); } }
 
