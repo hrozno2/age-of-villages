@@ -8,21 +8,24 @@ namespace AgeOfVillages.Sim
         bool pathsPicked;
         int repathed; // bit per team slot: moved onto its Survival path once
 
-        // Hero paths round: the path the bot picks for a hero: the most items shared with its comp's list, then a home
-        // the town has or a teammate's path already needs (cheaper town), ties by a turn of the bot's build order and the
-        // slot (so bots vary between matches, deterministically).
+        int pickRoll;
+
+        // Hero paths round: the path the bot picks for a hero, a weighted draw (deterministic: the bot's seed, the slot
+        // and the hero) so every path comes up: a base weight each, more per item shared with its comp's list, more for a
+        // home the town has or a teammate's path already needs (cheaper town). Weights in shopLoop.pick.
         int Pick(MatchState s, GameDefs d, ShopPlayer sp, HeroState h)
         {
             int n = BuildPaths.Count(d, h.Def);
             if (n == 0) return -1;
+            var r = Signatures.Rules(d);
             var comp = TeamComps.CompOf(s, d, player);
-            int best = -1, bestScore = int.MinValue;
-            for (int j = 0; j < n; j++)
+            var weight = new int[n];
+            int total = 0;
+            for (int k = 0; k < n; k++)
             {
-                int k = (j + OrderIndex + h.Slot) % n;
                 var p = BuildPaths.Get(d, h.Def, k);
-                int score = 0;
-                if (comp != null && comp.items != null && p.items != null) foreach (var x in comp.items) if (p.items.Contains(x)) score += 2;
+                int score = System.Math.Max(1, r.botWeightBase);
+                if (comp != null && comp.items != null && p.items != null) foreach (var x in comp.items) if (p.items.Contains(x)) score += r.botWeightCompItem;
                 int home = Signatures.HomeDef(d, p);
                 bool shared = home >= 0 && Signatures.HasComplete(s, player, home);
                 for (int slot = 0; slot < sp.Path.Length && !shared; slot++)
@@ -31,10 +34,14 @@ namespace AgeOfVillages.Sim
                     if (o == null || o == h || sp.Path[slot] < 0) continue;
                     shared = Signatures.HomeDef(d, BuildPaths.Get(d, o.Def, sp.Path[slot])) == home;
                 }
-                if (shared) score += 3;
-                if (score > bestScore) { best = k; bestScore = score; }
+                if (shared) score += r.botWeightHome;
+                weight[k] = score; total += score;
             }
-            return best;
+            uint x0 = unchecked((uint)pickRoll * 2654435761u ^ (uint)(h.Slot + 1) * 0x85EBCA6Bu ^ (uint)(h.Def + 7) * 0xC2B2AE35u);
+            x0 ^= x0 >> 16; x0 = unchecked(x0 * 0x7FEB352Du); x0 ^= x0 >> 15;
+            int roll = (int)(x0 % (uint)total);
+            for (int k = 0; k < n; k++) { if (roll < weight[k]) return k; roll -= weight[k]; }
+            return n - 1;
         }
 
         // Paths: each hero on the path that fits the comp (the one it starts on, so normally no command); a hero that

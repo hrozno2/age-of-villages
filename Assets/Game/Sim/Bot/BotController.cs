@@ -92,6 +92,7 @@ namespace AgeOfVillages.Sim
             OrderIndex = rng.Next(BotBuildOrders.All.Length);
             order = BotBuildOrders.All[OrderIndex];
             Walls.Roll = (int)rng.Next(100); // town-wall round: whether a town without the wall focus walls too
+            pickRoll = (int)rng.Next(1 << 30); // hero paths round: the draw behind the bot's build picks
         }
 
         public int Player { get { return player; } }

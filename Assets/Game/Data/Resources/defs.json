@@ -2408,7 +2408,7 @@
     "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 250, "speed": 300, "reach": 1500, "maxTicks": 1500,
       "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 35 },
     "botWagonMinItems": 3, "botWagonWaitTicks": 450, "botWagonReserveGold": 60, "botSurvivalDeaths": 4,
-    "pick": { "askTicks": 1200, "timeoutTicks": 900, "lockItems": 3, "markItems": 3, "botPickTicks": 1200, "askStaggerTicks": 100 },
+    "pick": { "askTicks": 1200, "timeoutTicks": 900, "lockItems": 3, "markItems": 3, "botPickTicks": 1200, "askStaggerTicks": 100, "botWeightBase": 4, "botWeightCompItem": 2, "botWeightHome": 4 },
     "paths": [
       { "hero": "marshal", "id": "deadeye", "name": "Deadeye", "kind": "Damage", "home": "range", "items": ["trailknife", "spyglass", "horseshoe", "scope", "pearlgrips", "hangmanrifle"],
         "signature": { "name": "Deadeye", "text": "Fan the hammer hits 5 targets instead of 3", "effects": [{ "kind": "Targets", "mark": 1, "full": 2 }] } },
