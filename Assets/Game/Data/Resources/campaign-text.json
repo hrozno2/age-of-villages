@@ -1,0 +1,382 @@
+{
+  "factions": {
+    "compact": {
+      "name": "The Frontier Compact",
+      "leader": "Tamsin Hollis",
+      "title": "Marshal-General of the Compact",
+      "blurb": "Forty homestead towns bound by one old agreement: water is a right, land is a deed, a word is a contract. Slow to start, hard to move.",
+      "quotes": {
+        "greet": [
+          "Marshal-General Hollis, for the Compact. State your business plain and we will get along.",
+          "You came to the front door. I respect that. Most come round the back with a rifle.",
+          "The Compact keeps a seat at the table for anyone who wipes their boots. Sit.",
+          "I know your name and your record. Let us see if you live up to either.",
+          "Water at the door, as the law says. Drink first. Then we talk.",
+          "I am told you are a fair dealer. I will decide that myself.",
+          "Hollis. I speak for forty towns and I do not repeat myself.",
+          "You have the look of someone who wants something. Good. So do I."
+        ],
+        "trade": [
+          "Fair weight, fair price, a witness on both sides. That is how the Compact trades.",
+          "I will sign for that. Read it twice before you sign under me.",
+          "We have grain to spare and wells to keep. Name what you can give.",
+          "A trade is a small pact. Break it and I will treat it as a large one.",
+          "Done. It is in the ledger now, and the ledger has a long memory.",
+          "Bring it to the deed office. We weigh it in front of witnesses, then we shake.",
+          "Good terms. Better than I expected from you, if I may say so.",
+          "Keep your side of it and you will find the Compact an easy neighbour."
+        ],
+        "pact": [
+          "Then we are bound. My word is in it, and I have never taken it back.",
+          "A pact with the Compact is a deed. It holds after the ink is dry.",
+          "Agreed. Your enemies are now my business. Do not make me regret that.",
+          "We will stand with you. Stand where we can see you.",
+          "Signed and witnessed. I will hold my end until you drop yours.",
+          "Good. Forty towns sleep easier tonight, and so, I expect, do you.",
+          "I do not make many pacts. I have never broken one. Mark that.",
+          "Shake on it. Firm. I judge people by their hand."
+        ],
+        "betray": [
+          "You broke your word. The Compact keeps a record of who does that. You are in it now.",
+          "I have hanged men for less than what you just did. I will not need a rope for you.",
+          "A pact is a deed. You tore it. Every town I hold will know your name by sundown.",
+          "I gave you my word and you spent it. You will not get another.",
+          "We were your neighbours. Now we are your witnesses.",
+          "That was the last fair chance anyone in the Compact will give you.",
+          "No speeches. Just know I will remember this when you ask for water.",
+          "You chose this. I want that on the record."
+        ],
+        "war": [
+          "The Compact declares against you. Lawfully, and in full.",
+          "You have been warned twice. There is no third warning in the book.",
+          "We will come by daylight, by the road, with our names on. That is fair notice.",
+          "Every deputy I have is riding. I hope your walls are better than your judgement.",
+          "I take no joy in this. I take no rest from it either.",
+          "You wanted the land. Come and claim it. Bring a pen and a shovel.",
+          "The law is slow. It has never once failed to arrive.",
+          "Surrender is open to you at any hour. After that, so is the ground."
+        ],
+        "win": [
+          "The field is ours. Your wounded will be cared for. That is the law, not a kindness.",
+          "You fought well. You lost. Both go in the record.",
+          "Go home and count your people. I already counted mine.",
+          "The Compact holds. It usually does.",
+          "We put up a fence and you ran into it. I am not sure what you expected.",
+          "That ground is under deed again. Do not test the deed.",
+          "I do not gloat. I just want you to remember how this felt.",
+          "Pull back to your line and we will leave it there. Today."
+        ],
+        "lose": [
+          "You took it fair. I will not pretend otherwise.",
+          "We lost the ground. We did not lose the claim. Paper outlasts powder.",
+          "Bury our dead decent and I will owe you that much.",
+          "A setback. The Compact has had them since the first well. We are still here.",
+          "Well fought. Do not get used to it.",
+          "I will be back for that town, and I will tell you the day.",
+          "You won. Now you have to hold it. That is the hard part.",
+          "Note the date. I will want it when this is settled."
+        ],
+        "taunt": [
+          "You fight like someone who has never had to rebuild.",
+          "Big army. Small reasons.",
+          "I have seen dust storms with more discipline.",
+          "The law will still be here when your money runs out.",
+          "You are not the first to want our wells. The others are buried near them.",
+          "Keep coming. Every attack you make is evidence.",
+          "I would offer you terms, but you would only break them.",
+          "We built these towns with our hands. You are trying to take them with your mouth."
+        ]
+      }
+    },
+    "saints": {
+      "name": "The Rust Saints",
+      "leader": "Ottoline Spar",
+      "title": "Keeper of the Ninth Engine, Mother of Hullfield",
+      "blurb": "Salvagers who keep the First Landing engines turning by hand and believe the engines are only asleep. Rust, to them, is patience.",
+      "quotes": {
+        "greet": [
+          "Come in, child. Mind the step, it is older than your people.",
+          "The engines are asleep, so we speak softly. What do you need?",
+          "Ottoline Spar, Keeper of the Ninth. I have oil on my hands, so I will not shake yours.",
+          "You smell of road and gunpowder. We will see if you smell of anything better.",
+          "Welcome to Hullfield. Everything here has been mended at least twice. So have I.",
+          "Sit by the seat. The part on it has been still for three hundred years. Be as patient.",
+          "Have you come to help, or to take? Both are allowed. Only one is forgiven.",
+          "Every visitor is a bolt the engines have not yet tightened. Let us see where you fit."
+        ],
+        "trade": [
+          "Scrap for grain, coil for water. The engines wanted things to move. So we move them.",
+          "This part is clean and true. Treat it gently and it will outlive your grandchildren.",
+          "We do not sell. We pass things on. You may pass something back.",
+          "A fair exchange, measured to the hair. A loose fit wears out both sides.",
+          "Take it. Oil it every season. If you do not, I will know.",
+          "I will trade you what you need for what you do not understand. That is a kindness.",
+          "Good. It is seated. Do not overtighten it by asking for more.",
+          "The Saints keep no money. We keep tools. Tools remember who used them well."
+        ],
+        "pact": [
+          "Two hands on one bolt. That is how we marry, and that is how we ally.",
+          "We are joined now, true and seated. If you work loose, I will feel it.",
+          "Our coils will hum for you. Do not ask them to hum against the engines.",
+          "I will pray over your walls tonight. You will not hear it. They will.",
+          "Agreed. Stand with us when the Ninth wakes and you will drink first.",
+          "You are part of the work now. The work is long. Pace yourself.",
+          "Bless the joint. May it carry load without cracking.",
+          "Good, child. Patience will be asked of you. Patience will be repaid."
+        ],
+        "betray": [
+          "You have stripped the thread. There is no tightening a stripped thread.",
+          "I am not angry. I am taking you apart in my head, carefully, to see what failed.",
+          "The engines will not forget a broken joint. Neither, I am sorry to say, will I.",
+          "Rust is patience, child. I have a great deal of rust.",
+          "You were seated true. You chose to shake loose. That is a failure of the part.",
+          "I will pray for you at the Long Shaft. It is where we lay down what cannot be mended.",
+          "There was grace for you here. You poured it in the sand.",
+          "Go. You will not be let back into Hullfield while I am Keeper."
+        ],
+        "war": [
+          "Then we will strip you for parts, gently, and put every piece to better use.",
+          "The coils are warming. They sing before they strike. Listen.",
+          "I would rather mend you. You have given me no part to hold.",
+          "Fitters, to the front. Keep your tools clean. Keep your hearts cleaner.",
+          "Whatever you break of ours, we will rebuild. Whatever we break of yours stays broken.",
+          "You stand between the Saints and the Ninth Engine. That is not a place to stand.",
+          "This is not anger, child. This is maintenance.",
+          "Every machine you burn is a saint you kill in its sleep. We have come about that."
+        ],
+        "win": [
+          "There. Still now. We will gather what you left; nothing should be wasted.",
+          "Your guns were poorly kept. That is why they failed you. Do better next time.",
+          "Lie down, child. The field will rust over you kindly.",
+          "We have taken back what was taken. The engines are a little closer to waking.",
+          "Nothing is lost that is kept. We will keep your scrap. You may keep your life.",
+          "That is the hum of a sound victory. Learn to hear it.",
+          "I prayed for you before the battle. I will pray for you after. Both were needed.",
+          "The work is done for today. Tomorrow there is always more work."
+        ],
+        "lose": [
+          "Ah. A poor fit on our side. I will find it and file it down.",
+          "Take the ground. The engines under it do not know your name.",
+          "We will be back with better tolerances.",
+          "Patience. Rust takes a hundred years. I can wait a season.",
+          "You broke the line, but not the work. The work is older than either of us.",
+          "Please do not loot the ruin. If you must, at least do not drop anything.",
+          "A lesson. I dislike lessons, but I keep every one.",
+          "Well. The engines have slept through worse than me losing."
+        ],
+        "taunt": [
+          "Your wagons squeal, child. Even your axles are asking for help.",
+          "You fight like a gear with a missing tooth. Loud, and always slipping.",
+          "So much powder. So little patience.",
+          "Your towers are leaning. I can see it from here. I tell you only out of kindness.",
+          "The Ninth Engine will wake. You may want to be somewhere else when it does.",
+          "I have mended pumps with more fight in them.",
+          "Pray to something, child. I would recommend something with moving parts.",
+          "You leave everything you touch a little worse. That is not a strategy."
+        ]
+      }
+    },
+    "kin": {
+      "name": "The Dune Kin",
+      "leader": "Mags Tallow",
+      "title": "Trail Boss of the Tallow Herd",
+      "blurb": "Riders and hookback herders of the deep dunes. They own nothing that cannot walk, know every well worth knowing and sell the knowledge by the cup.",
+      "quotes": {
+        "greet": [
+          "Mags Tallow, Tallow herd. Sit in the shade, it's free. The water isn't.",
+          "Neighbour! I haven't decided about you yet. Let's fix that with a deal.",
+          "You found us. That means somebody sold you a map. I hope it was me.",
+          "Hello, friend. Friend means customer. Don't take it personal.",
+          "The herd smelled you coming two dunes back. They're not impressed yet.",
+          "Welcome to camp. Don't get comfortable, we're leaving at noon.",
+          "Ah, a new face with an old problem. Water, is it? Always water.",
+          "Talk fast, neighbour. The wind's turning and so am I."
+        ],
+        "trade": [
+          "Ten cups. Fine, eight. Seven if you smile, and you're not smiling.",
+          "That's a fair price. I know because I'm the one who set it.",
+          "Count your change twice. Everyone does with me, and they're right to.",
+          "I'll take the gold. Gold's heavy, but it never dies of thirst.",
+          "Done! Don't tell the Dominion what you paid. They'll want the same.",
+          "Hard bargain. Not as hard as mine, but I'll let you feel proud of it.",
+          "Map's yours. It's right this season. Next season, come back and pay again.",
+          "Everything walks out here, friend. Goods walk fastest when they're paid for."
+        ],
+        "pact": [
+          "A pact! Lovely. My herd fights for yours until it doesn't pay. I'll warn you first.",
+          "We ride together now. Keep up, we don't wait for slow friends.",
+          "Shake on it. My hand's dusty but it's honest about what it wants.",
+          "Allies, then. I'll put you down as a good season.",
+          "Fine, I'm yours. Rented, not bought. Mind the difference.",
+          "Pact's sealed. Water at my fire for your people. Not your horses, they drink too much.",
+          "Good. Two herds are harder to rob than one. Even by me.",
+          "There. Now we both get rich or both get buried. Either way, company."
+        ],
+        "betray": [
+          "Oh, friend. You sold me short. Nobody sells me short twice.",
+          "That one's going on the tally cord, neighbour. It's a long cord and I keep it knotted.",
+          "I'm the one who's meant to do that. You stole my trick and I want it back.",
+          "Fine. I know every well between here and your capital. So do my riders, now.",
+          "You broke it. I'd have broken it too, eventually, but I'd have told you first.",
+          "My herd liked you. They're very upset. They bite when they're upset.",
+          "Price just went up. For everything. Forever.",
+          "You should have asked what my trust cost. It was cheap. Now it isn't for sale."
+        ],
+        "war": [
+          "Nothing personal, neighbour. Today my business is your supply line.",
+          "We're coming. You won't see us until we've gone.",
+          "Sorry, friend. Someone paid more for your wagons than you'd pay to keep them.",
+          "Riders out! Hit what's soft, take what's light, leave the rest to the sand.",
+          "I'd say surrender, but you'd only charge me for it.",
+          "You've got walls. Good. We don't come through walls. We come round them.",
+          "The dunes are moving tonight. So are we.",
+          "War's just trading with fewer words. I'm good at both."
+        ],
+        "win": [
+          "Thank you kindly for the wagons. We'll put them to good use somewhere far away.",
+          "Told you we'd go round. Nobody listens.",
+          "That went well. For me. Try being on my side some time, it's lovely here.",
+          "We're gone by sundown. Don't bother chasing, the tracks lead to a dry well.",
+          "The herd's fed, the riders are rich and you're on foot. A good day.",
+          "Pleasure fighting you, neighbour. Same time next season?",
+          "You held the middle beautifully. We took everything else.",
+          "Keep the field. We only wanted the wagons."
+        ],
+        "lose": [
+          "Fine, take it. It's not like we were going to stay.",
+          "Ouch. You got me fair. I'll want a rematch, and a discount.",
+          "We're leaving, and not because you won. Well. Mostly because you won.",
+          "That's the herd counted short. I'll remember who did the counting.",
+          "You can have the ground. I'm keeping the shortcut.",
+          "The wind's on your side today. It changes. I've watched it for years.",
+          "All right. You're a better neighbour than I thought. That's not a compliment yet.",
+          "Lost a battle, kept the herd. Kin call that a draw."
+        ],
+        "taunt": [
+          "Your army walks like a herd with no lead animal.",
+          "Those wagons look heavy. Want me to lighten them? I'll do it for free.",
+          "You built a fort. In the dunes. Give it a season.",
+          "I'd sell you a map of where your scouts went, but they're not coming back.",
+          "You count your gold twice. I count it once, after I've got it.",
+          "Lovely walls. Shame about the open road behind them.",
+          "Everyone out here's thirsty, friend. You're just the one who looks it.",
+          "Don't worry, I won't hurt you. I'll just leave you somewhere very sunny."
+        ]
+      }
+    },
+    "dominion": {
+      "name": "The Brass Dominion",
+      "leader": "Augustin Felk",
+      "title": "Director of the Brass Dominion, Chairman of the Board",
+      "blurb": "A steam-and-rail company state that claims every drop on Caldera under an old charter. Its trains run on time. Nothing else is promised.",
+      "quotes": {
+        "greet": [
+          "Augustin Felk, Director. You have four minutes. The Board is billing for the fifth.",
+          "Ah. The account from the far side of the line. Sit. Do not touch the upholstery.",
+          "You came by rail, I trust. Everyone does, eventually. It is my rail.",
+          "State your business. If it is not profitable, state it quickly.",
+          "Speak up. I hear what pays and very little else.",
+          "Welcome aboard the Board car. It does not stop for visitors. You may jump.",
+          "I have your file. It is mostly arrears. Let us discuss arrears.",
+          "A customer at last. I was beginning to think you would rather go thirsty."
+        ],
+        "trade": [
+          "My price is on the board. The board does not haggle and neither do I.",
+          "Delivered by tank car, on the hour, with a receipt. That is civilisation.",
+          "Agreed. Late payment accrues at a rate you will find instructive.",
+          "You are buying water from a man who owns water. Try to look grateful.",
+          "Sign here, here and here. The fourth line is your future. Initial it.",
+          "A sensible transaction. I may revise my opinion of you to merely poor.",
+          "Freight charges apply. They always apply. That is what freight is for.",
+          "Good. Profit is the only peace that lasts. Everything else is a ceasefire."
+        ],
+        "pact": [
+          "A contract, then. Mutual defence, renewable, with penalties. Read the penalties.",
+          "You are under Dominion protection. That is a service. Services are invoiced.",
+          "Agreed. Your enemies are now in breach of my interests. I take that personally.",
+          "The Board approves. The Board always approves when I tell it to.",
+          "We stand together. You stand slightly behind, out of the way of my trains.",
+          "Signed. Should you default, the clauses become very interesting.",
+          "A partnership. You bring the ground, I bring the guns, and we split it as written.",
+          "Welcome to the Dominion's preferred list. Membership is not permanent."
+        ],
+        "betray": [
+          "Default. The ugliest word in the charter. I will have it painted on your gates.",
+          "You broke a contract with the Dominion. The collections department is on its way.",
+          "I have foreclosed on towns for a missed payment. You missed considerably more.",
+          "Breach of contract. Remedies follow. My remedies have artillery.",
+          "No one walks out on the Board. They are carried out, or they are billed.",
+          "I will run a train through every promise you ever made me. The timetable is ready.",
+          "Your account is closed. The balance is due in full, today, in whatever you have left.",
+          "I was told you could not be trusted. I invoiced for the risk. Now I collect."
+        ],
+        "war": [
+          "Notice of foreclosure. Your territory reverts to the Company at noon.",
+          "The trains are loaded. The guns are paid for. You are behind schedule.",
+          "I do not make threats. I issue timetables. Yours ends today.",
+          "Every building I put up costs more than yours and stands twice as long. Watch.",
+          "You are not a rival. You are a line item I have decided to remove.",
+          "The Company owns the water, the rail and, by this evening, your hall.",
+          "Arbitration has failed. Mainly because I did not attend it.",
+          "Stand on the tracks, by all means. The train is never late."
+        ],
+        "win": [
+          "Possession recorded. Your claim is void, as I said it would be.",
+          "On time and under budget. The Board will be pleased.",
+          "Clear the debris. That land is Company stock now and I want it tidy.",
+          "You lost, account. The terms of surrender are on the back of your last invoice.",
+          "Brass holds. It always has. Iron and paper behind it.",
+          "Do write to the Board. They enjoy complaints. They have them framed.",
+          "Your towers fell. Mine stood. That is the difference between cost and value.",
+          "Pay what you owe and you may keep what is left. I am feeling generous. It will pass."
+        ],
+        "lose": [
+          "A temporary loss. I have already written it down. I will write you down next.",
+          "You will find that ground expensive to hold. I set its price.",
+          "Damages noted. Interest accrues from today.",
+          "Send the guns back to the yard. We will return with larger ones.",
+          "The Board will want to know how you did that. So, frankly, do I.",
+          "A write-off. I have survived worse write-offs. You have not survived me yet.",
+          "Do not celebrate. Nothing on Caldera is ever paid off.",
+          "You have won a field. I own the rail running past it. Think about that."
+        ],
+        "taunt": [
+          "Your whole territory would not cover my coal bill.",
+          "You fight like a company with no accountant.",
+          "I have bought towns bigger than your army. Some of them were yours.",
+          "Your walls are wood. My receipts are brass.",
+          "Take your time. Delay is billed by the hour.",
+          "I can hear you whining from here, and I am deaf in one ear.",
+          "Your best rider is slower than my slowest freight.",
+          "Every bullet you fire, somebody sold you. Guess who."
+        ]
+      }
+    }
+  },
+  "territories": {
+    "t01": { "name": "Patience Well", "blurb": "The deep well where the Compact was signed. The brass pump still works and everyone knows what it draws a day." },
+    "t02": { "name": "The Whitepan", "blurb": "Salt flat as far as you can see. You can watch an army coming for a day and still not get out of its way." },
+    "t03": { "name": "Kettle Mesa", "blurb": "A red mesa that holds the heat till midnight. One road up, and somebody always owns it." },
+    "t04": { "name": "Sixty Mile Yard", "blurb": "Rail head where the Dominion charter was found in a strongbox. The yard clock is the only one in the county that is right." },
+    "t05": { "name": "The Long Comb", "blurb": "Dune sea in long straight ridges, combed by one wind for three hundred years. Roads here last a week." },
+    "t06": { "name": "Ninebell", "blurb": "First Landing ruin of nine hollow towers. When the wind blows they ring, and the Saints stop work to listen." },
+    "t07": { "name": "Hatchet Canyon", "blurb": "Narrow canyon with a sharp turn halfway. Whoever holds the turn decides who gets through." },
+    "t08": { "name": "Cutbank Ford", "blurb": "Shallow crossing on a living river. The banks are steep, the water is brown and the toll is not optional." },
+    "t09": { "name": "Bitter Glass", "blurb": "Salt flat glazed to a hard crust, fought over in the Salt War. Nobody won. The salt is still bad." },
+    "t10": { "name": "Tin Cup Springs", "blurb": "Three small springs in a rock bowl, each with its own owner and its own grudge." },
+    "t11": { "name": "The Anvils", "blurb": "A cluster of flat black mesas. Sound carries oddly here; you hear the guns before you see the smoke." },
+    "t12": { "name": "The Glass Hollow", "blurb": "Old basin burned to green glass, a First Landing valve house sealed beneath. The glass hums at night." },
+    "t13": { "name": "Halfbridge", "blurb": "River crossing with half an iron bridge. The other half went in the river in the Salt War. Ferries do the rest." },
+    "t14": { "name": "Driftback", "blurb": "Dune sea that buries anything left standing. Clear a road and the sand is back on it by morning." },
+    "t15": { "name": "Brass Gate Terminus", "blurb": "The Dominion's great rail head: brick sheds, water towers and a clock over every door." },
+    "t16": { "name": "Chimney Canyon", "blurb": "Canyon of tall rock chimneys. Riders hide in them. So do things that eat riders." },
+    "t17": { "name": "Greywater Ferry", "blurb": "Cable ferry on the widest living river. By the Ferry Pact no army crosses here with fire. Mostly kept." },
+    "t18": { "name": "Lantern Mesa", "blurb": "Mesa crowned with a First Landing beacon that the Saints keep lit with oil carried up by hand." },
+    "t19": { "name": "Hullfield", "blurb": "Rows of half-buried landing hulls, home of the Rust Saints. Every roof here once flew." },
+    "t20": { "name": "The Scour", "blurb": "Salt flat swept by a wind that strips paint, skin and patience. Wagons cross it at night or not at all." },
+    "t21": { "name": "Endline", "blurb": "Rail head where the track simply stops. The Dominion says it will continue. It has said so for forty years." },
+    "t22": { "name": "Ember Dunes", "blurb": "Red dune sea that glows at sundown. The Kin calve their hookbacks here because nobody else will follow." },
+    "t23": { "name": "Lockjaw Canyon", "blurb": "A canyon that narrows to one wagon wide. Easy to close, hard to open, worse to be caught inside." },
+    "t24": { "name": "Last Bucket", "blurb": "The last well before the deep dunes. Everybody fills up here, and everybody pays Mags Tallow for it." }
+  }
+}
