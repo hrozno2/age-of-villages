@@ -620,3 +620,63 @@
 .end-summary__value { width: 110px; font-size: 14px; -unity-font-style: bold; color: var(--paper-ink); padding: 0; margin: 0; -unity-text-align: middle-center; }
 .end-summary__value.end-summary__value--good { color: #2F6E1F; }
 .end-summary__value.end-summary__value--bad { color: #8A2A20; }
+
+/* ---------- Hero paths round: the three-card pick and the posse path row ---------- */
+
+.path-picker {
+    position: absolute;
+    top: 124px;
+    left: 50%;
+    width: 690px;
+    margin-left: -345px;
+    padding: 6px 8px 8px 8px;
+    background-color: rgba(28, 18, 10, 0.95);
+    border-width: 2px;
+    border-color: var(--brass);
+    border-radius: 4px;
+}
+.path-picker__head { flex-direction: row; align-items: flex-start; margin-bottom: 6px; }
+.path-picker__words { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.path-picker__title { font-size: 16px; -unity-font-style: bold; color: var(--brass-light); margin: 0; padding: 0; }
+.path-picker__sub { font-size: 12.5px; color: var(--text-dim); margin: 1px 0 0 0; padding: 0; white-space: normal; }
+.path-picker__cards { flex-direction: row; justify-content: space-between; }
+.path-card {
+    width: 218px;
+    padding: 5px 6px 6px 6px;
+    margin: 0;
+    background-color: rgba(58, 38, 22, 0.95);
+    border-width: 1px;
+    border-color: rgba(122, 90, 34, 0.8);
+    border-radius: 3px;
+    align-items: stretch;
+}
+.path-card:hover { border-color: var(--brass-light); background-color: rgba(78, 52, 28, 0.98); }
+.path-card.chosen { border-width: 2px; border-color: #FFD27A; }
+.path-card__name { font-size: 15px; -unity-font-style: bold; color: #FFE7B0; margin: 0; padding: 0; -unity-text-align: upper-left; }
+.path-card__text { font-size: 12.5px; color: var(--text); margin: 2px 0 0 0; padding: 0; white-space: normal; height: 32px; -unity-text-align: upper-left; }
+.path-card__home { font-size: 12px; color: var(--bad); margin: 3px 0 0 0; padding: 0; -unity-text-align: upper-left; }
+.path-card__home.path-card__home--ok { color: var(--good); }
+.path-card__items { flex-direction: row; margin-top: 4px; }
+.path-card__item { width: 26px; height: 26px; margin-right: 6px; border-width: 1px; border-color: rgba(122, 90, 34, 0.7); border-radius: 2px; background-color: rgba(20, 13, 8, 0.9); }
+.path-card__item.path-card__item--stage { border-color: #FFD27A; border-width: 2px; }
+
+.roster-path {
+    flex-direction: row;
+    align-items: center;
+    height: 14px;
+    margin: 0;
+    padding: 0 4px 0 6px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 0 1px 0 1px;
+    border-color: rgba(122, 90, 34, 0.6);
+    border-radius: 0;
+}
+.roster-path:hover { background-color: rgba(70, 46, 24, 0.96); }
+.roster-path__text { flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0; padding: 0; font-size: 11.5px; color: var(--brass-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.roster-path--ask .roster-path__text { color: #FFE29A; -unity-font-style: bold; }
+.roster-path--ask { background-color: rgba(150, 86, 20, 0.95); }
+.roster-path__pips { flex-direction: row; flex-shrink: 0; }
+.roster-pip { width: 7px; height: 7px; margin-left: 3px; border-width: 1px; border-color: rgba(201, 160, 67, 0.8); background-color: rgba(0, 0, 0, 0.3); }
+.roster-pip.roster-pip--stage { width: 9px; height: 9px; border-color: #FFD27A; border-radius: 5px; }
+.roster-pip.roster-pip--owned { background-color: var(--brass-light); }
+.roster-pip.roster-pip--stage.roster-pip--owned { background-color: #FFD27A; }

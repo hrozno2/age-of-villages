@@ -197,6 +197,7 @@ namespace AgeOfVillages.View
                 new FeastButton(), // loss-feedback round: the feast among the strip's chips
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
+                new PathPicker(), // hero paths round: the three-card pick
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
             };
         }

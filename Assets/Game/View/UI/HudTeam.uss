@@ -426,6 +426,17 @@
     white-space: normal;
 }
 
+/* Hero paths round: the signature line under the ability, greyed until earned. */
+.hero-ability__signature {
+    font-size: 12.5px;
+    color: var(--brass-light);
+    padding: 0;
+    margin: 1px 0 0 0;
+    white-space: normal;
+}
+.hero-ability__signature--off { color: var(--text-dim); }
+.hero-ability__signature--full { color: #FFD27A; -unity-font-style: bold; }
+
 .hero-panel__lower {
     flex-direction: row;
     margin-bottom: 4px;

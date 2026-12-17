@@ -152,7 +152,10 @@ namespace AgeOfVillages.View
 
                 int cd = t != null ? t.AbilityCooldown : 0;
                 if (hu != null && cd > lastCooldown[i] && h.Def >= 0 && d.heroes != null && h.Def < d.heroes.Count && d.heroes[h.Def].ability != null)
-                    Cast(s, hu, at, d.heroes[h.Def].ability);
+                {
+                    Cast(s, hu, at, Signatures.AbilityOf(s, d, h)); // hero paths round: the ability as the signature tunes it
+                    SignatureCast(s, h, hu, at);
+                }
                 lastCooldown[i] = cd;
             }
 
@@ -258,6 +261,34 @@ namespace AgeOfVillages.View
             }
         }
 
+        static readonly Color Brass = new Color(1f, 0.78f, 0.3f);
+
+        // Hero paths round: a cast with a signature shows it: a brass double ring (bigger at full), and a Lasso Hand's
+        // second rope to its second target.
+        void SignatureCast(MatchState s, HeroState h, Unit hu, Vector3 at)
+        {
+            if (s.Shop == null || s.Shop.Casts == null) return;
+            for (int k = 0; k < s.Shop.Casts.Count; k++)
+            {
+                var c = s.Shop.Casts[k];
+                if (c.Hero != h.Index || c.Stage <= 0) continue;
+                float r = c.Stage >= 2 ? 2.4f : 1.6f;
+                effects.Ring(at, r, Brass, 0.8f);
+                effects.Ring(at, r * 0.8f, Brass, 0.6f, 0.1f);
+                if (c.Stage >= 2) effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
+                if (c.Second != 0)
+                    for (int i = 0; i < s.Units.Count; i++)
+                        if (s.Units[i].Id == c.Second)
+                        {
+                            var target = UnitPoint(s.Units[i]);
+                            effects.Shot(at + Vector3.up * 1.1f, target, CombatEffects.Kind.Bullet, Brass, 0.05f);
+                            effects.Shot(at + Vector3.up * 1.0f, target, CombatEffects.Kind.Bullet, Brass, 0.1f);
+                            effects.Spark(target, 0.8f, Brass, 0.15f);
+                            break;
+                        }
+            }
+        }
+
         Vector3 UnitPoint(Unit u)
         {
             if (units != null && units.TryGet(u.Id, out var v)) return v.Current + Vector3.up * (v.Parts.Height * 0.55f);
@@ -353,6 +384,18 @@ namespace AgeOfVillages.View
                         var col = (Color32)new Color(Palette.Electric.r, Palette.Electric.g, Palette.Electric.b, 1f - rise);
                         marks.Billboard(p, right * 0.12f, up * 0.12f, col);
                     }
+                }
+
+            // Hero paths round: a brass ring (armor), a green one (speed) or a red one (damage) under units a signature buffs.
+            if (s.Shop != null && s.Shop.Buffs != null && units != null)
+                for (int i = 0; i < s.Shop.Buffs.Count; i++)
+                {
+                    var b = s.Shop.Buffs[i];
+                    if (!units.TryGet(b.UnitId, out var v) || v.Dying) continue;
+                    var c = b.Stat == BuffStat.Armor ? Brass : b.Stat == BuffStat.Speed ? new Color(0.45f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f);
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f + i);
+                    c = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.5f + 0.3f * pulse);
+                    Ring(glow, v.transform.position, 0.7f + 0.12f * (int)b.Stat + pulse * 0.06f, 0.05f, c, 20);
                 }
 
             // Stars circling stunned heads.

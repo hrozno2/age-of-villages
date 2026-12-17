@@ -108,7 +108,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(3, sum.Lines.Count, string.Join("\n", sum.Lines));
             StringAssert.StartsWith("Your waves had no soldiers until 11:00; theirs marched from 2:00. Build a Sheriff's Office early.", sum.Lines[0]);
             StringAssert.Contains("Your heroes had 2 items at 10:00; theirs had 9.", string.Join("\n", sum.Lines));
-            Assert.AreEqual(7, sum.Rows.Count);
+            Assert.AreEqual(8, sum.Rows.Count, "seven rows and the hero paths round's builds row");
+            Assert.AreEqual("Builds picked · marks · full", sum.Rows[7].Name);
             Assert.AreEqual("11:00", sum.Rows[0].Mine); Assert.AreEqual("2:00", sum.Rows[0].Theirs); Assert.AreEqual(-1, sum.Rows[0].Better);
             Assert.AreEqual("17", sum.Rows[3].Mine);
             var problems = new List<string>();

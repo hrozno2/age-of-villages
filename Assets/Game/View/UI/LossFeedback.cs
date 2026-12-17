@@ -349,6 +349,11 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
             sum.Rows.Add(Row("Gold idle while heroes asked", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
             sum.Rows.Add(Row("Time with a full store", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
+            if (Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
+            {
+                Paths(s, me, out string pa, out int fa); Paths(s, 1 - me, out string pb, out int fb);
+                sum.Rows.Add(Row("Builds picked · marks · full", pa, pb, fa - fb, 1));
+            }
 
             int soldiersGap = (r.soldiersGapSeconds > 0 ? r.soldiersGapSeconds : 90) * 10;
             int itemsGap = r.itemsGap > 0 ? r.itemsGap : 3, deathsGap = r.deathsGap > 0 ? r.deathsGap : 4;
@@ -386,6 +391,20 @@ namespace AgeOfVillages.View
             for (int i = 0; i < found.Count && i < max; i++) sum.Lines.Add(found[i].Value);
             if (sum.Lines.Count == 0) sum.Lines.Add(won ? "A close win: no single big lead." : "A close match: no single big gap. Keep the waves full and the heroes geared.");
             return sum;
+        }
+
+        // Hero paths round: "4 · 3 · 1": heroes whose build was picked (not left to pick itself), first marks, full signatures.
+        static void Paths(MatchState s, int player, out string text, out int full)
+        {
+            var sp = s.Shop.Players[player];
+            int picked = 0, marks = 0; full = 0;
+            for (int k = 0; k < sp.Path.Length; k++)
+            {
+                if (sp.Path[k] >= 0 && k < sp.PickedBy.Length && sp.PickedBy[k] != 2) picked++;
+                if (k < sp.Stage.Length && sp.Stage[k] >= 1) marks++;
+                if (k < sp.Stage.Length && sp.Stage[k] >= 2) full++;
+            }
+            text = picked + " · " + marks + " · " + full;
         }
 
         static KeyValuePair<int, string> Pair(int weight, string text) { return new KeyValuePair<int, string>(weight, text); }

@@ -653,11 +653,13 @@ namespace AgeOfVillages.View
             }
             int chosen = BuildPaths.ChosenIndex(s, d, h);
             bool blocked = Blocked;
+            bool locked = Signatures.Active(d) && Signatures.Locked(s, d, h);
             foreach (var pr in row.Paths)
             {
                 bool on = pr.Index == chosen;
                 pr.Box.EnableInClassList("chosen", on);
-                if (pr.Box.enabledSelf == blocked) pr.Box.SetEnabled(!blocked);
+                bool off = blocked || (locked && !on); // hero paths round: a locked path's other rows are greyed
+                if (pr.Box.enabledSelf == off) pr.Box.SetEnabled(!off);
                 // The first item not owned on this path is its "next".
                 int first = -1;
                 foreach (var st in pr.List) if (first < 0 && !h.Items.Contains(st.Item)) first = st.Item;

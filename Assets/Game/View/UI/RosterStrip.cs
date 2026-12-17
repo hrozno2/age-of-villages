@@ -45,6 +45,12 @@ namespace AgeOfVillages.View
             public int NeedKey = -1, MetUntil = int.MinValue, NeedSince;
             public string NeedShown = "", WhyShown = "", ImageClass;
             public Match NeedMatch;
+            // Hero paths round: the path row under the tile: path name (or "Pick a build") and six pips.
+            public Button PathRow;
+            public Label PathText;
+            public VisualElement[] Pips;
+            public string PathShown = "";
+            public int PipsShown = -1;
         }
 
         PlacementController placement;
@@ -154,8 +160,51 @@ namespace AgeOfVillages.View
                 bool sel = slot == selected;
                 if (t.Fresh || sel != t.Selected) { t.Box.EnableInClassList("selected", sel); t.Selected = sel; }
                 ShowNeed(m, h, t);
+                ShowPath(m, h, t);
                 t.Fresh = false;
             }
+        }
+
+        // ---------------- Hero paths round: the path row ----------------
+
+        /// <summary>The words of a hero's path row: "Pick a build", or the path's name ("Deadeye", "Deadeye: locked").</summary>
+        public static string PathRowText(MatchState s, GameDefs d, HeroState h)
+        {
+            var p = Signatures.PathOf(s, d, h);
+            if (p == null) return "Pick a build";
+            return p.name;
+        }
+
+        void ShowPath(Match m, HeroState h, Tile t)
+        {
+            if (t.PathRow == null) return;
+            var s = m.State; var d = m.Defs;
+            var sp = s.Shop != null && h.Owner >= 0 && h.Owner < s.Shop.Players.Length ? s.Shop.Players[h.Owner] : null;
+            bool on = Signatures.Active(d) && BuildPaths.Count(d, h.Def) > 0 && sp != null && h.Slot < sp.Path.Length && h.Slot < sp.AskedAt.Length;
+            t.PathRow.EnableInClassList("hidden", !on);
+            if (!on) return;
+            string text = PathRowText(s, d, h);
+            if (text != t.PathShown) { t.PathText.text = text; t.PathShown = text; }
+            bool asks = sp != null && sp.Path[h.Slot] < 0 && sp.AskedAt[h.Slot] >= 0;
+            t.PathRow.EnableInClassList("roster-path--ask", asks);
+            int k = BuildPaths.ChosenIndex(s, d, h);
+            int owned = 0;
+            if (k >= 0 && sp.Path[h.Slot] >= 0)
+            {
+                var items = BuildPaths.Items(s, d, h.Def, k);
+                for (int i = 0; i < items.Length && i < t.Pips.Length; i++) if (h.Items.Contains(items[i])) owned |= 1 << i;
+            }
+            else if (h.Items.Contains(Signatures.Starter(s, d, h))) owned = 1;
+            if (owned != t.PipsShown)
+            {
+                for (int i = 0; i < t.Pips.Length; i++) t.Pips[i].EnableInClassList("roster-pip--owned", (owned & (1 << i)) != 0);
+                t.PipsShown = owned;
+            }
+        }
+
+        void OpenPick(int slot)
+        {
+            if (PathPicker.Current != null) PathPicker.Current.Open(slot);
         }
 
         // ---------------- Hero-first round: needs ----------------
@@ -239,6 +288,22 @@ namespace AgeOfVillages.View
                 case NeedKind.Bond: return MoraleSystem.BondOnBoard(s, d, h);
                 default: return false;
             }
+        }
+
+        CardInfo PathCard(int slot)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return null;
+            var h = Teams.At(m.State, runner.HumanPlayer, slot);
+            if (h == null) return null;
+            string sig = HeroPanel.SignatureText(m.State, m.Defs, h, out _);
+            var p = Signatures.PathOf(m.State, m.Defs, h);
+            bool locked = Signatures.Locked(m.State, m.Defs, h);
+            return new CardInfo
+            {
+                Title = p != null ? p.name : "Pick a build", Icon = "buy",
+                Hint = sig + (locked ? "\nLocked for the match." : "\nClick to pick or change the build."),
+            };
         }
 
         CardInfo NeedCard(Tile t)
@@ -352,6 +417,18 @@ namespace AgeOfVillages.View
                 // Hero-first round: each card is the tile with its need row under it.
                 var heroCard = HudArt.Box("roster-card", strip, "roster-card-" + slot);
                 heroCard.Add(t.Box);
+
+                // Hero paths round: the path row between the tile and its need.
+                t.PathRow = new Button(() => OpenPick(pick)) { name = "roster-path-" + slot, focusable = false };
+                t.PathRow.ClearClassList();
+                t.PathRow.AddToClassList("roster-path");
+                t.PathRow.AddToClassList("hidden");
+                t.PathText = HudArt.Text("", "roster-path__text", t.PathRow, "roster-path-text-" + slot);
+                var pips = HudArt.Box("roster-path__pips", t.PathRow);
+                t.Pips = new VisualElement[6];
+                for (int i = 0; i < 6; i++) t.Pips[i] = HudArt.Box("roster-pip" + (i == 2 || i == 5 ? " roster-pip--stage" : ""), pips, "roster-pip-" + slot + "-" + i);
+                heroCard.Add(t.PathRow);
+                HoverCard.Attach(t.PathRow, () => PathCard(pick));
 
                 t.Need = HudArt.Box("roster-need", heroCard, "roster-need-" + slot);
                 t.Need.pickingMode = PickingMode.Position;

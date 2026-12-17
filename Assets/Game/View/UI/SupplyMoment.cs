@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
             boundTo = null;
             tiles.Bind(root);
             if (runner != null && runner.GetComponent<WagonView>() == null) runner.gameObject.AddComponent<WagonView>();
-            Batches = 0; LastBanner = "";
+            Batches = 0; LastBanner = ""; LastSignature = "";
         }
 
         public void Refresh()
@@ -53,6 +53,7 @@ namespace AgeOfVillages.View
             for (; seen < sh.Total; seen++)
             {
                 var e = sh.Events[seen - sh.Dropped];
+                if (e.Kind == ShopEventKind.SignatureMark || e.Kind == ShopEventKind.SignatureFull) { Signature(m, e, me); continue; } // hero paths round
                 if (e.Player != me) continue;
                 if (e.Kind == ShopEventKind.Delivered && e.Count > 0) Spike(m, e);
                 else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
@@ -65,6 +66,36 @@ namespace AgeOfVillages.View
                 var tile = tiles.Get(slot);
                 if (tile != null) tile.EnableInClassList("roster-tile--geared", now < glowUntil[slot]);
             }
+        }
+
+        /// <summary>Hero paths round: the words of the last signature banner (tests).</summary>
+        public static string LastSignature { get; private set; }
+
+        /// <summary>
+        /// Hero paths round: "The Wrangler: Lasso Hand" with "First mark: ..." or "Full signature: ..." under it, for
+        /// either side ("Enemy" in front for theirs), and a brass ring on the hero.
+        /// </summary>
+        void Signature(Match m, ShopEvent e, int me)
+        {
+            var s = m.State; var d = m.Defs;
+            var h = Teams.At(s, e.Player, e.Hero);
+            if (h == null) return;
+            var p = BuildPaths.Get(d, h.Def, e.Count);
+            if (p == null || p.signature == null) return;
+            bool full = e.Kind == ShopEventKind.SignatureFull;
+            string text = (e.Player == me ? "" : "Enemy ") + MatchEvents.HeroName(d, h.Def) + ": " + p.signature.name;
+            string sub = (full ? "Full signature: " : "First mark: ") + p.signature.text;
+            LastSignature = text;
+            if (effects == null) effects = Object.FindAnyObjectByType<CombatEffects>();
+            var u = HeroSystem.HeroUnit(s, h);
+            if (u != null && effects != null)
+            {
+                var at = WorldGround.On(WorldSpace.FromMilli(u.Pos));
+                effects.Ring(at, full ? 2.6f : 1.8f, HudArt.Brass, 1.0f);
+                if (full) effects.Pillar(at, 4f, HudArt.Brass, 1.4f);
+            }
+            if (MatchEvents.Current != null)
+                MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Signature, Side = e.Player, HeroDef = h.Def, Text = text, Sub = sub });
         }
 
         void Spike(Match m, ShopEvent e)

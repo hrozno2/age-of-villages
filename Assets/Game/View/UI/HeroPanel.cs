@@ -42,6 +42,8 @@ namespace AgeOfVillages.View
         bool shownLaneWord;
         HeroPortrait portrait;
         Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityText, abilityState;
+        Label signatureLabel; // hero paths round
+        string shownSignature = "";
         VisualElement hpTicks, abilityIcon;
         RadialCooldown abilitySweep;
         readonly VisualElement[] itemSlots = new VisualElement[6];
@@ -150,6 +152,8 @@ namespace AgeOfVillages.View
             abilityName = HudArt.Text("", "hero-ability__name", line, "hero-ability-name");
             abilityState = HudArt.Text("", "hero-ability__state", line, "hero-ability-state");
             abilityText = HudArt.Text("", "hero-ability__text", words);
+            signatureLabel = HudArt.Text("", "hero-ability__signature hidden", words, "hero-signature"); // hero paths round
+            shownSignature = "";
             var items = doc.Q("hero-items"); items.Clear();
             for (int i = 0; i < itemSlots.Length; i++) { itemSlots[i] = HudArt.Box("item-slot", items, "hero-item-" + i); itemShown[i] = -2; }
             shownAbilityClass = null; shownRole = shownNext = "";
@@ -302,9 +306,10 @@ namespace AgeOfVillages.View
                 abilityText.text = ab != null ? AbilityText(ab) : "";
                 shownAbilityDef = h.Def;
             }
+            ShowSignature(s, d, h);
             if (ab != null && plan != null)
             {
-                int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, ab.cooldownTicks));
+                int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, Signatures.AbilityOf(s, d, h).cooldownTicks));
                 int left = alive ? plan.AbilityCooldown : full;
                 abilitySweep.SetRemaining(left / (float)full);
                 abilityState.text = !alive ? "" : left <= 0 ? "ready" : HudArt.Seconds(left) + " s";
@@ -318,6 +323,39 @@ namespace AgeOfVillages.View
             int off = EconSystem.DiscountPercent(s, d, h.Owner); // glue round: the price above is already the discounted one
             if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
             SetText(nextLabel, nextText, ref shownNext);
+        }
+
+        /// <summary>
+        /// Hero paths round: the line under the ability, e.g. "Lasso Hand: Lasso jumps to a second target · 2/3 items",
+        /// "First mark: ... · full at 6 items", "Full: ...", with "· needs a Stable" while the capstone waits for its
+        /// home. Greyed until the first mark. "Pick a build for a signature" before the pick.
+        /// </summary>
+        public static string SignatureText(MatchState s, GameDefs d, HeroState h, out int stage)
+        {
+            stage = 0;
+            if (!Signatures.Active(d) || BuildPaths.Count(d, h.Def) == 0) return "";
+            var p = Signatures.PathOf(s, d, h);
+            if (p == null || p.signature == null) return "Pick a build for a signature";
+            stage = Signatures.Stage(s, d, h);
+            int owned = Signatures.OwnedOf(s, d, h, BuildPaths.ChosenIndex(s, d, h));
+            int mark = Signatures.Rules(d).markItems;
+            string head = stage == 2 ? "Full " + p.signature.name : stage == 1 ? p.signature.name + ", first mark" : p.signature.name;
+            string tail = stage == 2 ? "" : stage == 1 ? " · full at 6 items" : " · " + System.Math.Min(owned, mark) + "/" + mark + " items";
+            int home = Signatures.MissingHome(s, d, h);
+            if (stage < 2 && home >= 0) tail += " · needs a " + d.buildings[home].name;
+            return head + ": " + p.signature.text + tail;
+        }
+
+        void ShowSignature(MatchState s, GameDefs d, HeroState h)
+        {
+            if (signatureLabel == null) return;
+            string text = SignatureText(s, d, h, out int stage);
+            if (text == shownSignature) return;
+            shownSignature = text;
+            signatureLabel.text = text;
+            signatureLabel.EnableInClassList("hidden", text.Length == 0);
+            signatureLabel.EnableInClassList("hero-ability__signature--off", stage == 0);
+            signatureLabel.EnableInClassList("hero-ability__signature--full", stage == 2);
         }
 
         static string AbilityText(AbilityDef a)
