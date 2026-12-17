@@ -63,6 +63,8 @@ namespace AgeOfVillages.Sim.Tests
             public List<string> Stalls = new List<string>();
             public int Commands, FuzzCommands, Saves, TwinTicks;
             public int MaxUnits, MaxHaulers;
+            /// <summary>Hero paths round: per hero "p0 marshal=deadeye@1201 m@8000 f@14000" (Badlands), for the balance batch.</summary>
+            public string Paths;
             public long Millis;
             public bool Failed => Error != null || Broken.Count > 0;
 
@@ -73,11 +75,32 @@ namespace AgeOfVillages.Sim.Tests
                     .Append(" cs ").Append(Checksum.ToString("x16")).Append(" cmds ").Append(Commands).Append(" fuzz ").Append(FuzzCommands)
                     .Append(" saves ").Append(Saves).Append(" twin ").Append(TwinTicks)
                     .Append(" units<=").Append(MaxUnits).Append(" haulers<=").Append(MaxHaulers).Append(' ').Append(Millis).Append("ms");
+                if (!string.IsNullOrEmpty(Paths)) sb.Append("\n  PATHS ").Append(Paths);
                 if (Error != null) sb.Append("\n  EXCEPTION at tick ").Append(ErrorTick).Append(": ").Append(Error);
                 if (Broken.Count > 0) sb.Append("\n  BROKEN from tick ").Append(FirstBrokenTick).Append(":\n    ").Append(string.Join("\n    ", Broken));
                 if (Stalls.Count > 0) sb.Append("\n  STALLS:\n    ").Append(string.Join("\n    ", Stalls));
                 return sb.ToString();
             }
+        }
+
+        /// <summary>Hero paths round: each hero's path, when it got it, and the ticks its signature's stages arrived.</summary>
+        public static string PathsText(MatchState s, GameDefs d)
+        {
+            if (s.Shop == null || s.Shop.Players.Length == 0 || !Signatures.Active(d)) return null;
+            var sb = new StringBuilder();
+            for (int p = 0; p < s.Shop.Players.Length; p++)
+            {
+                var sp = s.Shop.Players[p];
+                for (int slot = 0; slot < sp.Path.Length; slot++)
+                {
+                    var h = Teams.At(s, p, slot);
+                    var path = sp.Path[slot] >= 0 ? BuildPaths.Get(d, h.Def, sp.Path[slot]) : null;
+                    sb.Append(sb.Length > 0 ? "; " : "").Append('p').Append(p).Append(' ').Append(d.heroes[h.Def].id).Append('=')
+                        .Append(path != null ? path.id : "none").Append(sp.PickedBy[slot] == 2 ? "(self)" : "")
+                        .Append(" m@").Append(sp.MarkAt[slot]).Append(" f@").Append(sp.FullAt[slot]).Append(" items ").Append(h.Items.Count);
+                }
+            }
+            return sb.ToString();
         }
 
         static string defsText;
@@ -213,6 +236,7 @@ namespace AgeOfVillages.Sim.Tests
                     if (m.Checksum() != before) r.Broken.Add("the state changed after the match had a winner");
                 }
                 if (stalls != null) stalls.Report(m.State, m.Defs, r.Stalls);
+                r.Paths = PathsText(m.State, m.Defs); // hero paths round
                 r.Tick = m.State.Tick;
                 r.Winner = m.State.Winner;
                 r.Sundown = m.State.Lane.Sundown;
