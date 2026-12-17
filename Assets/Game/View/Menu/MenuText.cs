@@ -61,6 +61,8 @@ namespace AgeOfVillages.View
         public MapBlurb Map(MapLayout layout)
         {
             foreach (var m in maps) if (m.layout == layout.ToString()) return m;
+            var info = MapCatalog.Info(layout); // maps round: the family's words
+            if (info != null) return new MapBlurb { layout = layout.ToString(), title = info.Name, line = info.Line, special = new List<string>(info.Chips) };
             return new MapBlurb { layout = layout.ToString(), title = layout.ToString(), line = "", special = new List<string>() };
         }
 

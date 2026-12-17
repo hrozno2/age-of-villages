@@ -232,13 +232,13 @@ namespace AgeOfVillages.Sim
             var map = s.Map;
             for (int y = windowY0; y <= windowY1; y++)
                 for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++)
-                    enter[i] = map.Tiles[i] == Terrain.Forest && haulTo == 0 ? 2 : 1; // haulers walk forest at full speed
+                    enter[i] = TerrainRules.EnterCost(d, map, i, haulTo != 0); // haulers walk forest at full speed; maps round: water and mesa Impassable
             if (lane >= 0)
             {
                 var corridor = LaneCorridor.Mask(s, d, lane);
                 int factor = d.lane.offLanePathFactor;
                 for (int i = 0; i < enter.Length; i++)
-                    if (!corridor[i]) enter[i] *= factor;
+                    if (!corridor[i] && enter[i] > 0) enter[i] *= factor;
             }
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
@@ -260,7 +260,7 @@ namespace AgeOfVillages.Sim
 
         static bool Free(MatchState s, int x, int y)
         {
-            return s.Occupancy.BuildingAt(new TilePos(x, y)) == 0;
+            return s.Occupancy.BuildingAt(new TilePos(x, y)) == 0 && !TerrainRules.Blocks(s, new TilePos(x, y)); // maps round: no corner of water or mesa
         }
     }
 

@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Teams of five on Badlands, one elsewhere: what a new match in the game uses.</summary>
-        public static int DefaultTeamSize(MapLayout layout) { return layout == MapLayout.Badlands ? 5 : 1; }
+        public static int DefaultTeamSize(MapLayout layout) { return layout == MapLayout.Badlands || BadlandsFamily.Owns(layout) ? 5 : 1; }
 
         /// <summary>Queues a human-side command; it is applied on the next tick, which is the tick recorded.</summary>
         public void Enqueue(Command c) { Queue(c, false); }

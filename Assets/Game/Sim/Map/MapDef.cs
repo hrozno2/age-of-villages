@@ -1,12 +1,16 @@
 namespace AgeOfVillages.Sim
 {
-    public enum Terrain : byte { Dirt, Grass, Forest, Fertile, GoldVein }
+    /// <summary>Maps round (see <see cref="TerrainRules"/>): Water and Mesa block every ground unit, Ford and Dune slow, Bridge
+    /// crosses water, Ruins give cover, Salt is open flat. Only the Badlands-family layouts use them.</summary>
+    public enum Terrain : byte { Dirt, Grass, Forest, Fertile, GoldVein, Water, Ford, Bridge, Mesa, Dune, Ruins, Salt }
 
     /// <summary>
     /// OneLane: one road between the towns with two lane towers a side and no points. ThreeLanes: the original open
     /// map. Badlands: a 128x128 map with three lanes (north trail, main street, south trail).
     /// </summary>
-    public enum MapLayout : byte { OneLane, ThreeLanes, Badlands }
+    /// Maps round: Splitwater, SawtoothGorge, BitterFlats and CrownMesa are Badlands-family layouts (see <see cref="BadlandsFamily"/>);
+    /// their MapDef.Layout reads Badlands (so every Badlands rule applies) and MapDef.Features.Shape names the layout.
+    public enum MapLayout : byte { OneLane, ThreeLanes, Badlands, Splitwater, SawtoothGorge, BitterFlats, CrownMesa }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
     public struct LaneTowerSite
@@ -49,6 +53,8 @@ namespace AgeOfVillages.Sim
         public CampSite[] Camps;
         /// <summary>Spots camps are built on (gathering round); null or empty on OneLane and ThreeLanes.</summary>
         public ResourcePoint[] ResourcePoints;
+        /// <summary>Maps round: the terrain features and named points of a Badlands-family layout; null on every other map.</summary>
+        public MapFeatures Features;
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 

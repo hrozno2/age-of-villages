@@ -223,7 +223,7 @@ namespace AgeOfVillages.View
             var card = OpenCenter("menu-maps");
             MenuUi.Text("PICK A MAP", "menu-heading menu-heading--ink", card);
             var row = MenuUi.Box("map-row", card);
-            foreach (var l in new[] { MapLayout.Badlands, MapLayout.OneLane, MapLayout.ThreeLanes })
+            foreach (var l in MapCatalog.Menu)
                 row.Add(MapCard(l));
 
             var foot = MenuUi.Box("menu-row", card);
@@ -282,7 +282,7 @@ namespace AgeOfVillages.View
         {
             foreach (var t in previews.Values) if (t != null) Destroy(t);
             previews.Clear();
-            foreach (var l in new[] { MapLayout.Badlands, MapLayout.OneLane, MapLayout.ThreeLanes })
+            foreach (var l in MapCatalog.Menu)
             {
                 var pic = center.Q("map-preview-" + l);
                 if (pic != null) pic.style.backgroundImage = new StyleBackground(Preview(l));
@@ -291,7 +291,7 @@ namespace AgeOfVillages.View
 
         void Highlight()
         {
-            foreach (var l in new[] { MapLayout.Badlands, MapLayout.OneLane, MapLayout.ThreeLanes })
+            foreach (var l in MapCatalog.Menu)
             {
                 var c = center.Q("map-" + l);
                 if (c != null) c.EnableInClassList("map-card--picked", l == layout);

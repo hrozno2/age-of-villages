@@ -2590,5 +2590,9 @@
   },
   "summary": {
     "idleGold": 400, "soldiersGapSeconds": 90, "itemsGap": 3, "deathsGap": 4, "idleSeconds": 90, "fullSeconds": 120, "maxLines": 3
+  },
+  "maps": {
+    "duneSpeedPercent": 75, "fordSpeedPercent": 60, "dunePathCost": 2, "fordPathCost": 3, "ruinsPathCost": 1,
+    "ruinsCoverPercent": 70, "bridgeCoverPercent": 80, "coverMinRange": 2000
   }
 }

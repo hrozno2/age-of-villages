@@ -48,6 +48,8 @@ namespace AgeOfVillages.Sim
         public EconRules econ;
         /// <summary>Loss-feedback round: the end screen's "How it went" rules.</summary>
         public SummaryRules summary;
+        /// <summary>Maps round: the terrain features' numbers (see <see cref="TerrainRules"/>); a missing block turns slowing and cover off.</summary>
+        public MapRules maps;
     }
 
     [Serializable]

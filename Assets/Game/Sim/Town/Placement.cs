@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
                 for (int x = site.X; x < site.X + site.W; x++)
                 {
                     var t = map.At(x, y);
-                    if (t == Terrain.Forest || (needsTerrain && t != required)) return PlacementResult.WrongTerrain;
+                    if (t == Terrain.Forest || TerrainRules.Unbuildable(t) || (needsTerrain && t != required)) return PlacementResult.WrongTerrain; // maps round: water, mesa, ruins and the rest
                 }
 
             var p = s.Players[player];

@@ -197,7 +197,7 @@ namespace AgeOfVillages.Sim
                 var tile = new TilePos(p.X / Geo.Tile, p.Y / Geo.Tile);
                 if (tile.X != prev.X || tile.Y != prev.Y)
                 {
-                    if (Blocks(s, h, tile, goal, camp)) return false;
+                    if (Blocks(s, h, tile, goal, camp) || TerrainRules.BlocksStep(s, prev, tile)) return false; // maps round: water and mesa
                     if (tile.X != prev.X && tile.Y != prev.Y
                         && (Blocks(s, h, new TilePos(tile.X, prev.Y), goal, camp) || Blocks(s, h, new TilePos(prev.X, tile.Y), goal, camp)))
                         return false;

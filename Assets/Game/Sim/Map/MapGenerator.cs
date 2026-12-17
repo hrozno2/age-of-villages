@@ -24,6 +24,7 @@ namespace AgeOfVillages.Sim
         public static MapDef Create(MapLayout layout, int seed)
         {
             if (layout == MapLayout.Badlands) return CreateBadlands(seed);
+            if (BadlandsFamily.Owns(layout)) return BadlandsFamily.Create(layout, seed); // maps round
             return layout == MapLayout.OneLane ? CreateOneLane(seed) : CreateThreeLanes(seed);
         }
 
@@ -266,7 +267,7 @@ namespace AgeOfVillages.Sim
         // The first player's zone: the hall's dirt footprint and ring, a forest, fertile soil and two gold veins.
         static void AuthorZone(Terrain[] tiles) { AuthorZone(tiles, DuelSize, new TilePos(18, 18)); }
 
-        static void AuthorZone(Terrain[] tiles, int n, TilePos vein)
+        internal static void AuthorZone(Terrain[] tiles, int n, TilePos vein)
         {
             // Hall footprint and a one-tile ring around it.
             Fill(tiles, n, Hall0.X - 1, Hall0.Y - 1, 5, 5, Terrain.Dirt);
@@ -299,7 +300,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Within ZoneRadius of the first hall's centre tile (13,13).
-        static bool InZone(int x, int y)
+        internal static bool InZone(int x, int y)
         {
             int dx = x - (Hall0.X + 1), dy = y - (Hall0.Y + 1);
             return dx * dx + dy * dy <= (ZoneRadius + 1) * (ZoneRadius + 1);

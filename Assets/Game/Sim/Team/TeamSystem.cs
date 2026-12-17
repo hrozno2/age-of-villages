@@ -140,7 +140,7 @@ namespace AgeOfVillages.Sim
                     if (def >= 0)
                     {
                         h.Def = def;
-                        h.Lane = slot.lane;
+                        h.Lane = LaneRoles.OnMap(s.Map, slot.lane, h.Slot); // maps round: layouts with fewer lanes
                         t.Roams = slot.roams;
                         if (unit != null)
                         {
