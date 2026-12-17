@@ -122,7 +122,7 @@ namespace AgeOfVillages.View.Tests
             {
                 var p = BuildPaths.Get(d, h.Def, k);
                 Assert.AreEqual(p.name, hud.Root.Q<Label>("path-card-name-" + k).text);
-                Assert.AreEqual(PathPicker.Keep(p.signature.text), hud.Root.Q<Label>("path-card-text-" + k).text);
+                Assert.AreEqual(p.signature.text, hud.Root.Q<Label>("path-card-text-" + k).text);
                 StringAssert.StartsWith("Needs a " + d.buildings[Signatures.HomeDef(d, p)].name, hud.Root.Q<Label>("path-card-home-" + k).text);
             }
             Assert.AreEqual("Pick a build", hud.Root.Q<Label>("roster-path-text-" + slot).text);
@@ -165,7 +165,7 @@ namespace AgeOfVillages.View.Tests
             var announcer = hud.Root.Q("poster");
             var sig = hud.Root.Q<Label>("hero-signature");
             Assert.IsNotNull(sig);
-            StringAssert.Contains(PathPicker.Keep(path.signature.text), sig.text);
+            StringAssert.Contains(path.signature.text, sig.text);
             Assert.IsFalse(sig.ClassListContains("hero-ability__signature--off"), "earned: not greyed");
             for (int k = 0; k < 6; k++)
                 Assert.AreEqual(k < 3, hud.Root.Q("roster-pip-" + slot + "-" + k).ClassListContains("roster-pip--owned"), "pip " + k);
