@@ -119,7 +119,8 @@ namespace AgeOfVillages.Sim
             if (t.Abilities == null) t.Abilities = new Scratch();
             var sc = t.Abilities;
             int n = s.Units.Count;
-            if (sc.Damage.Length < n)
+            // A loaded save's scratch may come with lists of other lengths: all four are checked (soak round two).
+            if (sc.Damage == null || sc.Damage.Length < n || sc.Heal == null || sc.Stun == null || sc.Picked == null || sc.Heal.Length != sc.Damage.Length || sc.Stun.Length != sc.Damage.Length || sc.Picked.Length != sc.Damage.Length)
             {
                 sc.Damage = new int[n * 2]; sc.Heal = new int[n * 2]; sc.Stun = new int[n * 2]; sc.Picked = new int[n * 2];
                 sc.Stamp = 0;

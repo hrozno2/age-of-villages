@@ -240,10 +240,10 @@ namespace AgeOfVillages.Sim.Tests
             lines.RemoveAt(food);
             lines.Insert(0, "someNewTopKey=1");
             lines.Insert(1, "cmd=10 b SomeFutureCommand Player=0 Strength=3");
-            Assert.AreEqual(1, SaveFile.Parse(string.Join("\n", lines)).SkippedCommands, "a command this build lacks is skipped");
+            Assert.AreEqual(1, SaveFile.Parse(SaveFile.Reseal(string.Join("\n", lines))).SkippedCommands, "a command this build lacks is skipped");
 
             var notes = new List<string>();
-            var loaded = LoadText(string.Join("\n", lines), defs, notes);
+            var loaded = LoadText(SaveFile.Reseal(string.Join("\n", lines)), defs, notes);
             Assert.IsTrue(notes.Any(n => n.Contains("FutureField")), string.Join("; ", notes));
             var fresh = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs);
             Assert.AreNotEqual(fresh.Match.State.Players[0].Food, live.Match.State.Players[0].Food, "the live town's food has moved");

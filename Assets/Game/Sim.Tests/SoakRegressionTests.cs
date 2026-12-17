@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
@@ -68,6 +70,155 @@ namespace AgeOfVillages.Sim.Tests
                     Assert.GreaterOrEqual(f.RaiseTimer, 0, "round " + round + " tick " + s.Tick);
                 }
             }
+        }
+
+        // ---- Round two: hostile saves (SoakTests.HostileSaves). Before the fixes 244 of 605 broken files either loaded
+        // a match that broke the invariants or threw once played; a file nested a million deep overflowed the stack.
+
+        static string BadlandsSave(int tick)
+        {
+            var s = new MatchSession(MapLayout.Badlands, 1, 2, 1, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            while (s.Match.State.Tick < tick) s.Step();
+            return SaveFile.From(s).Write();
+        }
+
+        static void LoadsWholeOrRefuses(string label, string text)
+        {
+            var o = SoakTests.TryLoad(text, 50);
+            Assert.IsNull(o.Problem, label);
+            Assert.IsTrue(o.Loaded || o.Refused, label);
+        }
+
+        // Hostile, badlands2 s1, truncated at 2/50 to 41/50: loaded with buildings whose ids were past NextEntityId.
+        [Test]
+        public void ATruncatedSaveIsRefusedOrLoadsWhole()
+        {
+            string text = BadlandsSave(3000);
+            for (int k = 1; k < 50; k += 6) LoadsWholeOrRefuses("truncated at " + k + "/50", text.Substring(0, text.Length * k / 50));
+            var whole = SoakTests.TryLoad(text, 50);
+            Assert.IsTrue(whole.Loaded && whole.Problem == null, "the whole file loads");
+        }
+
+        // Hostile: a hero's UnitId pointing at nothing, a board slot's unit gone, a player's target out of range,
+        // a shelf item for slot -2147483648: each loaded as it stood.
+        [Test]
+        public void ASaveWithIdsPointingAtNothingIsRefused()
+        {
+            string text = BadlandsSave(3000);
+            var lines = text.Split('\n');
+            int edits = 0;
+            for (int i = 0; i < lines.Length && edits < 3; i++)
+            {
+                string t = lines[i].Trim();
+                if (!t.StartsWith("UnitId=", StringComparison.Ordinal) && !t.StartsWith("TargetId=", StringComparison.Ordinal)) continue;
+                var copy = (string[])lines.Clone();
+                copy[i] = lines[i].Substring(0, lines[i].IndexOf('=') + 1) + "900123";
+                // Same defs: the snapshot is refused and the commands replay the match instead (it loads whole).
+                LoadsWholeOrRefuses(t, string.Join("\n", copy));
+                // Changed defs: no replay fits, so the file is refused.
+                var o = SoakTests.TryLoad(string.Join("\n", copy), 20, true);
+                Assert.IsNull(o.Problem, t);
+                Assert.IsTrue(o.Refused, t + " is refused under changed defs");
+                edits++;
+            }
+            Assert.Greater(edits, 0);
+        }
+
+        // Hostile: "10 MB of nested objects" overflowed the stack (the process died); a repeat count of 2000000000
+        // allocated gigabytes; a header tick of 2147483647 with no snapshot replayed for ever; teamSize=0 loaded a
+        // match that threw on its first tick.
+        [Test]
+        public void HostileFilesAreRefusedQuickly()
+        {
+            var nested = new System.Text.StringBuilder("version=2\nlayout=Badlands\nseed=1\nteamSize=5\nhuman=0\ntick=10\nsnapshot=1\n");
+            for (int i = 0; i < 200000; i++) nested.Append("state {\n");
+            LoadsWholeOrRefuses("nested", nested.ToString());
+            string text = BadlandsSave(1500);
+            int at = text.IndexOf("*", text.IndexOf("\nsnapshot=", StringComparison.Ordinal), StringComparison.Ordinal);
+            int end = at + 1;
+            while (end < text.Length && char.IsDigit(text[end])) end++;
+            var huge = SoakTests.TryLoad(text.Substring(0, at + 1) + "2000000000" + text.Substring(end), 20);
+            Assert.IsNull(huge.Problem, "a huge repeat count");
+            Assert.Less(huge.Bytes, 1L << 30);
+            string head = text.Substring(0, text.IndexOf("\nsnapshot=", StringComparison.Ordinal) + 1);
+            var forever = SoakTests.TryLoad(head.Replace("tick=1500", "tick=2147483647"), 20);
+            Assert.IsTrue(forever.Refused, "a replay longer than any match is not started");
+            Assert.Less(forever.Millis, 20000);
+            LoadsWholeOrRefuses("team of 0", text.Replace("teamSize=2", "teamSize=0"));
+            LoadsWholeOrRefuses("team of 0, no snapshot", head.Replace("teamSize=2", "teamSize=0"));
+        }
+
+        // Hostile, badlands2 s1, "Stun=[0*0]" and "DepthPct=[100*0]": scratch lists of the wrong length in a loaded save
+        // threw on the first tick; and a hero's item removed by changed defs left the shop's Sold above what the heroes
+        // own (loaded, it broke the invariants).
+        [Test]
+        public void ScratchListsOfTheWrongLengthDoNotBreakALoadedMatch()
+        {
+            string text = BadlandsSave(3000);
+            foreach (var key in new[] { "Stun=", "DepthPct=", "Level=" })
+            {
+                var lines = text.Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                    if (lines[i].Trim().StartsWith(key, StringComparison.Ordinal)) { lines[i] = lines[i].Substring(0, lines[i].IndexOf('=') + 1) + "[]"; break; }
+                LoadsWholeOrRefuses(key, string.Join("\n", lines));
+                var o = SoakTests.TryLoad(string.Join("\n", lines), 30, true);
+                Assert.IsNull(o.Problem, key + " under changed defs");
+            }
+        }
+
+        // Soak round two (view bug hunt): a snapshot cut short parsed, and Restore left the fields after the cut at a
+        // new match's values, so a truncated file could load half saved, half fresh; the view only caught a cut that
+        // lost the tick. A save is now sealed (a line count and hash as its last line): a cut or changed file is
+        // Damaged, is not restored from, and Load says which way it went. A complete file without a seal (from before
+        // seals) still loads from its snapshot.
+        [Test]
+        public void ASaveCutShortIsNotRestoredHalfFreshAndLoadSaysWhichWayItWent()
+        {
+            string text = BadlandsSave(1500);
+            var whole = SaveFile.Parse(text);
+            Assert.AreEqual(SaveFile.Seal.Whole, whole.Integrity);
+            Assert.AreEqual(SaveFile.LoadPath.Snapshot, whole.ExpectedPath);
+            Assert.IsNotNull(SaveFile.Load(whole, TestWorld.LoadDefs(), out _));
+            Assert.AreEqual(SaveFile.LoadPath.Snapshot, whole.LoadedBy, whole.LoadReason);
+
+            // Cut in the middle of the state: the tick line stays, the tail is gone.
+            var lines = text.Split('\n');
+            string cut = string.Join("\n", lines, 0, lines.Length * 2 / 3) + "\n";
+            var damaged = SaveFile.Parse(cut);
+            Assert.AreEqual(1500, damaged.Tick, "the cut kept the tick");
+            Assert.AreEqual(SaveFile.Seal.Damaged, damaged.Integrity);
+            Assert.AreEqual(SaveFile.LoadPath.ReplayDamaged, damaged.ExpectedPath);
+            var notes = new List<string>();
+            var loaded = SaveFile.Load(damaged, TestWorld.LoadDefs(), null, out var error, notes);
+            Assert.IsTrue(damaged.LoadedBy == SaveFile.LoadPath.ReplayDamaged || damaged.LoadedBy == SaveFile.LoadPath.Refused, damaged.LoadedBy + ": " + damaged.LoadReason);
+            if (loaded != null)
+            {
+                // The replay is checked against the save's checksum, so what loads is the whole match.
+                Assert.AreEqual(damaged.Checksum, loaded.Match.Checksum());
+                Assert.AreEqual(SaveFile.LoadPath.ReplayDamaged, damaged.LoadedBy);
+            }
+            else Assert.IsNotNull(error);
+
+            // One changed digit anywhere is damage too.
+            int at = text.IndexOf("Gold=", text.IndexOf("state {", StringComparison.Ordinal), StringComparison.Ordinal) + 5;
+            string changed = text.Substring(0, at) + (text[at] == '9' ? '8' : '9') + text.Substring(at + 1);
+            Assert.AreEqual(SaveFile.Seal.Damaged, SaveFile.Parse(changed).Integrity);
+
+            // A complete file from before seals: no seal lines, loads from its snapshot as before.
+            var old = new List<string>(text.Split('\n'));
+            old.RemoveAll(l => l == "sealed=1" || l.StartsWith("end=", StringComparison.Ordinal));
+            var unsealed = SaveFile.Parse(string.Join("\n", old));
+            Assert.AreEqual(SaveFile.Seal.Unsealed, unsealed.Integrity);
+            Assert.IsNotNull(SaveFile.Load(unsealed, TestWorld.LoadDefs(), out _));
+            Assert.AreEqual(SaveFile.LoadPath.Snapshot, unsealed.LoadedBy);
+
+            // A sealed file that lost only its end line is damaged, not taken for an old one.
+            var noEnd = new List<string>(text.Split('\n'));
+            noEnd.RemoveAll(l => l.StartsWith("end=", StringComparison.Ordinal));
+            Assert.AreEqual(SaveFile.Seal.Damaged, SaveFile.Parse(string.Join("\n", noEnd)).Integrity);
+
+            // Written again, a save is the same file (the seal included).
+            Assert.AreEqual(text, SaveFile.Parse(text).Write());
         }
 
         // Soak: Badlands seed 19, human p1, comps classic/powdergang, from tick ~3450: a stable was put down over a hero
