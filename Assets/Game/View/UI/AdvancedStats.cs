@@ -29,6 +29,10 @@ namespace AgeOfVillages.View
         /// <summary>The board's state for the session: closed until the player opens it.</summary>
         static bool remembered;
 
+        // Domain reload is off in the editor: each play starts with the board closed and no Esc used.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { remembered = false; EscapeUsedFrame = -1; Current = null; }
+
         /// <summary>The part built last (for the pause menu's Esc and the tutorial).</summary>
         public static AdvancedStats Current { get; private set; }
 

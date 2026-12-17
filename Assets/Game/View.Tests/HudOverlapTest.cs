@@ -73,8 +73,19 @@ namespace AgeOfVillages.View.Tests
             return list;
         }
 
+        /// <summary>View hunt: ultrawide screens and a small 4:3 window, beyond the common sizes.</summary>
+        public static readonly Vector2Int[] OddSizes =
+        {
+            new Vector2Int(1024, 768), new Vector2Int(2560, 1080), new Vector2Int(3440, 1440), new Vector2Int(3840, 2160),
+        };
+
         [UnityTest]
-        public IEnumerator NoControlOverlapsOrLeavesItsPlaceAtAnySize()
+        public IEnumerator NoControlOverlapsOrLeavesItsPlaceAtAnySize() { return Run(Sizes); }
+
+        [UnityTest]
+        public IEnumerator NoControlOverlapsOrLeavesItsPlaceOnUltrawideOrSmallScreens() { return Run(OddSizes); }
+
+        IEnumerator Run(Vector2Int[] sizes)
         {
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
@@ -89,7 +100,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             var d = runner.Match.Defs;
 
-            foreach (var size in Sizes)
+            foreach (var size in sizes)
             {
                 into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = into;
@@ -121,6 +132,7 @@ namespace AgeOfVillages.View.Tests
                 into.Release(); Object.Destroy(into); into = null;
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+            yield return TextPixels.AssertDrawsOnScreen("at the end of Run");
             LogAssert.NoUnexpectedReceived();
         }
 

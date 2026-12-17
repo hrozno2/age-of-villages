@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
                 text.AddToClassList("build-tab__name");
                 var key = new Label("F" + (t + 1)) { pickingMode = PickingMode.Ignore };
                 key.AddToClassList("build-tab__key");
+                if (t >= 4) key.AddToClassList("hidden"); // F5 is quick save: the fifth tab has no key
                 b.Add(HudArt.Icon(HudArt.Category(categories[t]), "build-tab__icon"));
                 b.Add(text); b.Add(key);
                 tabRow.Add(b);
@@ -288,7 +289,8 @@ namespace AgeOfVillages.View
             if (keyboard == null || placement == null || placement.InputBlocked) return;
             var focused = bar.panel != null ? bar.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
-            for (int t = 0; t < tabs.Count && t < 12; t++)
+            // F1-F4 only: F5 and F9 are quick save and quick load.
+            for (int t = 0; t < tabs.Count && t < 4; t++)
                 if (keyboard[Key.F1 + t].wasPressedThisFrame) SelectTab(t);
             for (int i = 0; i < buttons.Count; i++)
             {

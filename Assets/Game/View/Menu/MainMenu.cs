@@ -177,7 +177,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             var card = OpenCenter("menu-offer");
             MenuUi.Text("First time in town?", "menu-heading menu-heading--ink", card);
-            MenuUi.Text("A short guided match shows the job in eight steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
+            MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(MenuUi.Button("offer-no", "No thanks", ShowMaps, false));
             row.Add(MenuUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));

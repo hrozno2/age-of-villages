@@ -86,6 +86,7 @@ namespace AgeOfVillages.View.Tests
             var entry = root.Q("build-" + m.Defs.buildings[clickDef].id);
             Assert.IsNotNull(entry, "the build menu has the building");
             Assert.IsTrue(entry.ClassListContains("build-button--asked"), "the click opens its build entry");
+            yield return TextPixels.AssertDrawsOnScreen("at the end of TheTownPlanTicksASetAndOpensABuildEntry");
             LogAssert.NoUnexpectedReceived();
         }
     }

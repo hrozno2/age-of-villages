@@ -74,6 +74,7 @@ namespace AgeOfVillages.View.Tests
             InfoCardControlsTest.Submit(root.Q<Button>("shop-close"));
             yield return null; yield return null;
             Assert.AreEqual(DisplayStyle.None, root.Q("shop-panel").resolvedStyle.display, "Close shuts it");
+            yield return TextPixels.AssertDrawsOnScreen("at the end of SelectingTheShopOpensItAndACraftLandsOnTheShelf");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -92,6 +93,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 6);
             CollectionAssert.AreEqual(new[] { 2, 0, 1, 3, 4 }, sp.Serving);
             StringAssert.StartsWith("1. The Tinkerer", root.Q("shop-hero-0").Q<Label>(className: "info-row__value").text);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of TheServingOrderMovesWithItsButtons");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -120,6 +122,7 @@ namespace AgeOfVillages.View.Tests
             h.Purse = (int)ShopSystem.CraftAheadGold(m.Defs, item) + 1000;
             yield return SimWait.Ticks(runner, 6);
             Assert.Greater(ShopSystem.Of(s, 0).Queue.Count, 0, "the shop starts it");
+            yield return TextPixels.AssertDrawsOnScreen("at the end of WithPoorHeroesTheToggleLineSaysItWaitsOnHeroGold");
             LogAssert.NoUnexpectedReceived();
         }
     }

@@ -228,6 +228,7 @@ namespace AgeOfVillages.View
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
+            if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
             OpenMenu();
         }
 
@@ -237,7 +238,9 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = true;
             runner.Paused = true;
+            HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
+            pauseMenu.BringToFront(); // over the panels the HUD parts add to the HUD after it (stats board, Town plan)
         }
 
         /// <summary>Closes the pause menu and lets the match run.</summary>
@@ -275,6 +278,7 @@ namespace AgeOfVillages.View
             endShown = true;
             if (MenuOpen) { MenuOpen = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
+            HoverCard.Hide();
             if (board != null) board.CancelPick();
 
             int human = runner.HumanPlayer;
@@ -293,6 +297,7 @@ namespace AgeOfVillages.View
             endScreen.EnableInClassList("victory", won && !draw);
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");
+            endScreen.BringToFront();
         }
 
         void HideEnd()

@@ -70,6 +70,7 @@ namespace AgeOfVillages.View.Tests
             string logText = File.ReadAllText(runner.LogPath);
             StringAssert.Contains("\"e\":\"start\"", logText);
             StringAssert.Contains("\"e\":\"load\"", logText);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of SaveRestartLoadEndsOnTheSameTickAndChecksum");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -111,6 +112,7 @@ namespace AgeOfVillages.View.Tests
             while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
             Assert.AreEqual(tick, runner.Match.State.Tick, "the shown match stays");
             StringAssert.Contains("old-format", Object.FindAnyObjectByType<EndScreen>().NoticeText);
+            yield return TextPixels.AssertDrawsOnScreen("at the end of ASnapshotLoadsAtOnceAndAnOldFormatSaveSaysWhatItIs");
             LogAssert.NoUnexpectedReceived();
         }
     }

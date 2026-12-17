@@ -315,6 +315,8 @@ namespace AgeOfVillages.View
             var offset = new Vector2((float)x / sheet.width, (float)y / sheet.height);
             Graphics.Blit(sheet, rt, scale, offset);
             var prev = RenderTexture.active;
+            // A temporary texture released while still active comes back here: do not leave it active once released.
+            if (prev == rt) prev = null;
             RenderTexture.active = rt;
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
             t.ReadPixels(new Rect(0, 0, w, h), 0, 0);

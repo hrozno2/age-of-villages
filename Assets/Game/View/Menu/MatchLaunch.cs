@@ -39,6 +39,20 @@ namespace AgeOfVillages.View
         /// <summary>True from the moment the menu starts the tutorial until the next match starts from the menu.</summary>
         public static bool Tutorial { get; private set; }
 
+        // Domain reload is off on entering play mode in the editor: what the last play left here (a tutorial that was
+        // running when play stopped, a load the menu asked for) must not reach the next one.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            PendingLoad = null;
+            loadAsked = false;
+            Tutorial = false;
+            MatchRunner.StartLayout = null;
+            MatchRunner.StartSeed = null;
+            MatchRunner.PinComps = null;
+            MenuShot.ForcedSeed = null;
+        }
+
         public static void StartNew(MapLayout layout, int seed, bool tutorial = false)
         {
             MatchRunner.StartLayout = layout;
