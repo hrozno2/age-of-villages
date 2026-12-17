@@ -574,6 +574,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
                 case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 case PlacementResult.OnWallLine: return "On the Town Wall's line: build inside or outside it";
+                case PlacementResult.TownWallOnly: return "Here the Town Wall is bought and upgraded as one piece (Defence tab)";
                 default: return "Can't build that";
             }
         }

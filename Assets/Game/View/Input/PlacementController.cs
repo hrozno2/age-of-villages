@@ -136,6 +136,8 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null || buildingDef < 0 || buildingDef >= m.Defs.buildings.Count) return;
             if (m.Defs.buildings[buildingDef].id == Placement.TownHallId) return;
+            // Where the Town Wall is bought whole, a wall or gate piece is not placed by hand (the sim refuses it).
+            if (Walls.IsPieceDef(m.State, buildingDef) && FortSystem.Active(m.State, m.Defs)) return;
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;

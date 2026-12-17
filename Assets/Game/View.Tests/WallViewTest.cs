@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Walls round on screen: a placed wall line and gate get views. Town-wall round: on Badlands the Defence tab offers the
+    // Walls round on screen: loose pieces are refused on Badlands (soak round two). Town-wall round: on Badlands the Defence tab offers the
     // Town Wall instead of loose pieces, and buying it raises a ring of section models.
     public class WallViewTest
     {
@@ -18,8 +18,10 @@ namespace AgeOfVillages.View.Tests
             while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
         }
 
+        // Soak round two: on Badlands (the one map with wall pieces) a hand-placed piece is refused (TownWallOnly); the
+        // Town Wall is bought and raised as one, and its sections get views (BuyingTheTownWallRaisesARingOfModels).
         [UnityTest]
-        public IEnumerator AWallLineAndAGateArePlacedAndSeen()
+        public IEnumerator LooseWallPiecesAreNeitherOfferedNorBuilt()
         {
             yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -34,25 +36,15 @@ namespace AgeOfVillages.View.Tests
             int wall = Walls.WallDef(m.State), gate = Walls.GateDef(m.State);
             var p = m.State.Players[runner.HumanPlayer];
             p.Wood += 500; p.Gold += 500;
-            var line = new System.Collections.Generic.List<TilePos>();
             var start = FreeRun(m, runner.HumanPlayer, wall, 5);
-            PlacementController.LineTiles(start, new TilePos(start.X, start.Y + 3), line);
-            Assert.AreEqual(4, line.Count, "a dragged line covers every tile from end to end");
-            foreach (var t in line) runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = wall, Origin = t });
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            placement.Begin(wall);
+            Assert.IsFalse(placement.Active, "asking for a wall piece does not start placing it");
+            for (int k = 0; k < 4; k++) runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = wall, Origin = new TilePos(start.X, start.Y + k) });
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = gate, Origin = new TilePos(start.X, start.Y + 4) });
             yield return SimWait.Ticks(runner, 3);
-
-            int walls = 0, gates = 0;
             foreach (var b in m.State.Buildings)
-            {
-                if (b.Def != wall && b.Def != gate) continue;
-                var go = GameObject.Find(m.Defs.buildings[b.Def].id + " #" + b.Id);
-                Assert.IsNotNull(go, "piece #" + b.Id + " has a view");
-                Assert.IsNotEmpty(go.GetComponentsInChildren<Renderer>(), "and it draws something");
-                if (b.Def == wall) walls++; else gates++;
-            }
-            Assert.AreEqual(4, walls);
-            Assert.AreEqual(1, gates);
+                Assert.IsFalse(b.Owner == runner.HumanPlayer && (b.Def == wall || b.Def == gate), "no loose piece was built");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -176,7 +168,7 @@ namespace AgeOfVillages.View.Tests
             rt.Release(); Object.Destroy(rt);
         }
 
-        // A column of free tiles in the player's build zone where a piece may go on each.
+        // A column of free tiles in the player's build zone where a piece could go on each but for the Town Wall rule.
         static TilePos FreeRun(Match m, int player, int def, int length)
         {
             for (int x = 2; x < 30; x++)
@@ -184,7 +176,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     bool ok = true;
                     for (int k = 0; k < length && ok; k++)
-                        ok = Placement.Validate(m.State, m.Defs, player, def, new TilePos(x, y + k)) == PlacementResult.Ok;
+                        ok = Placement.Validate(m.State, m.Defs, player, def, new TilePos(x, y + k)) == PlacementResult.TownWallOnly;
                     if (ok) return new TilePos(x, y);
                 }
             Assert.Fail("no free run of tiles for a wall line");
