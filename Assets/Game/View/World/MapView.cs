@@ -54,10 +54,10 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return;
-            if (built.Count > 0 && builtSeed == runner.Seed && builtLayout == m.State.Map.Layout) return;
+            if (built.Count > 0 && builtSeed == runner.Seed && builtLayout == MapTerrainView.LayoutOf(m.State.Map)) return;
             Clear();
             builtSeed = runner.Seed;
-            builtLayout = m.State.Map.Layout;
+            builtLayout = MapTerrainView.LayoutOf(m.State.Map);
             var map = m.State.Map;
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = RoadLines(map);
@@ -68,6 +68,7 @@ namespace AgeOfVillages.View
             BuildHills(map, art);
             BuildScenery(m, art);
             BuildLandmarks(m, art);
+            MapTerrainView.Build(map, transform, built, owned, art); // maps round
         }
 
         void Clear()
