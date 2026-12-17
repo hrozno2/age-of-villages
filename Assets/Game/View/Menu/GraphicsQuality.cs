@@ -31,6 +31,10 @@ namespace AgeOfVillages.View
         static Level applied = Level.High;
         static int appliedLines = -1;
         static bool hooked;
+        static GameObject watcher;
+
+        /// <summary>The name of the hidden object that re-applies the level on a window change (for tests).</summary>
+        public const string WatcherName = "Graphics quality";
         static readonly System.Collections.Generic.List<Light> hardened = new System.Collections.Generic.List<Light>();
 
         public static Level Current
@@ -83,12 +87,14 @@ namespace AgeOfVillages.View
             if (!hooked)
             {
                 hooked = true;
-                SceneManager.sceneLoaded += (s, m) => { hardened.Clear(); ApplyLights(); };
+                SceneManager.sceneLoaded += OnSceneLoaded;
                 // The editor keeps a pipeline set in Play mode: put the authored one back when Play stops.
-                Application.quitting += () => { if (Application.isEditor && authored != null) QualitySettings.renderPipeline = authored; };
-                var go = new GameObject("Graphics quality") { hideFlags = HideFlags.HideAndDontSave };
-                Object.DontDestroyOnLoad(go);
-                go.AddComponent<Watcher>();
+                Application.quitting += EndPlay;
+                // A watcher left by an earlier play (hidden objects outlive Play mode in the editor) is not doubled.
+                foreach (var old in Resources.FindObjectsOfTypeAll<Watcher>()) if (old != null) Object.DestroyImmediate(old.gameObject);
+                watcher = new GameObject(WatcherName) { hideFlags = HideFlags.HideAndDontSave };
+                Object.DontDestroyOnLoad(watcher);
+                watcher.AddComponent<Watcher>();
             }
             applied = level;
             appliedLines = Screen.height;
@@ -108,6 +114,28 @@ namespace AgeOfVillages.View
             copy.supportsHDR = p.Hdr && authored.supportsHDR;
             if (QualitySettings.renderPipeline != copy) QualitySettings.renderPipeline = copy;
             ApplyLights();
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { hardened.Clear(); ApplyLights(); }
+
+        /// <summary>
+        /// When Play stops (and for tests): the authored pipeline asset goes back in, Low's hardened lights go soft
+        /// again, and the runtime copy and the watcher are destroyed, so nothing of this play is left in the editor.
+        /// </summary>
+        public static void EndPlay()
+        {
+            if (authored != null && QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
+            foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
+            hardened.Clear();
+            applied = Level.High;
+            if (copy != null) { Object.DestroyImmediate(copy); copy = null; }
+            if (watcher != null) { Object.DestroyImmediate(watcher); watcher = null; }
+            if (hooked)
+            {
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+                Application.quitting -= EndPlay;
+                hooked = false;
+            }
         }
 
         /// <summary>The render scale in effect (1 on High).</summary>
