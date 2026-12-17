@@ -94,6 +94,29 @@ namespace AgeOfVillages.View
 
         static int RandomSeed() { return 1 + (int)((uint)System.Environment.TickCount % 99999u); }
 
+        /// <summary>The most digits a seed may have (any 9-digit number fits an int).</summary>
+        public const int SeedDigits = 9;
+
+        /// <summary>The digits of a typed or pasted seed: everything else and leading zeros dropped, at most <see cref="SeedDigits"/>.</summary>
+        public static string SeedDigitsOf(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (text != null)
+                foreach (char c in text)
+                {
+                    if (c < '0' || c > '9') continue;
+                    if (c == '0' && sb.Length == 0) continue;
+                    if (sb.Length < SeedDigits) sb.Append(c);
+                }
+            return sb.ToString();
+        }
+
+        // The seed field back to the seed in use (after it was left empty).
+        void ShowSeed()
+        {
+            if (seedField != null && seedField.value != seed.ToString()) seedField.SetValueWithoutNotify(seed.ToString());
+        }
+
         /// <summary>QA 2 I4: Esc goes back one screen: the posse to the map picker, any other screen to the title.</summary>
         public void Back()
         {
@@ -205,12 +228,17 @@ namespace AgeOfVillages.View
 
             var foot = MenuUi.Box("menu-row", card);
             MenuUi.Text("Seed", "menu-label", foot);
-            seedField = new TextField { name = "map-seed", value = seed.ToString(), isDelayed = false, maxLength = 9 };
+            seedField = new TextField { name = "map-seed", value = seed.ToString(), isDelayed = false, maxLength = SeedDigits };
             seedField.AddToClassList("menu-seed");
+            // The field shows the seed the match will use: only digits stay (typed or pasted), without leading zeros;
+            // left empty, it shows the seed in use again when it loses focus.
             seedField.RegisterValueChangedCallback(e =>
             {
-                if (int.TryParse(e.newValue, out int v) && v > 0) { seed = v; RefreshPreviews(); }
+                string digits = SeedDigitsOf(e.newValue);
+                if (digits != e.newValue) seedField.SetValueWithoutNotify(digits);
+                if (digits.Length > 0 && int.TryParse(digits, out int v) && v > 0 && v != seed) { seed = v; RefreshPreviews(); }
             });
+            seedField.RegisterCallback<FocusOutEvent>(_ => ShowSeed());
             foot.Add(seedField);
             foot.Add(MenuUi.Button("map-random", "Random", () => { seed = RandomSeed(); seedField.SetValueWithoutNotify(seed.ToString()); RefreshPreviews(); }, false));
             var gap = MenuUi.Box("menu-grow", foot);
@@ -277,6 +305,7 @@ namespace AgeOfVillages.View
 
         public void ShowTeam()
         {
+            ShowSeed();
             Showing = Screen.Team;
             var card = OpenCenter("menu-team");
             MenuUi.Text("YOUR POSSE", "menu-heading menu-heading--ink", card);
