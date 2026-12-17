@@ -220,6 +220,96 @@ namespace AgeOfVillages.Sim.Tests
             if (failures.Count > 0) Assert.Fail(string.Join("\n", failures));
         }
 
+        // ---------------- Extreme states (soak round two) ----------------
+
+        static readonly string[] Extremes = { "no population", "only the halls stand", "no stock", "every hero dead", "boss and hall fall together", "both halls fall together" };
+
+        /// <summary>
+        /// Puts a bot-vs-bot match into one extreme state by direct writes (no population; every building but the halls
+        /// gone; no food, wood or gold; every hero dead at once; the Thunderbird and player 1's hall killed on the same
+        /// tick; both halls killed on the same tick), then plays on with the bots, checking the invariants every tick
+        /// from the one after the write. Returns null or what broke.
+        /// </summary>
+        public static string Extreme(MapLayout layout, int seed, int teamSize, int kind, int at, int ticks, out int played)
+        {
+            played = 0;
+            var defs = TestWorld.LoadDefs();
+            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs) { BotPlaysHuman = true };
+            var s = session.Match.State; var d = session.Match.Defs;
+            try
+            {
+                while (s.Tick < at && s.Winner == Winner.None) session.Step();
+                if (s.Winner != Winner.None) return null;
+                var halls = new List<Building>();
+                foreach (var b in s.Buildings) if (d.buildings[b.Def].id == Placement.TownHallId) halls.Add(b);
+                switch (kind)
+                {
+                    case 0:
+                        foreach (var p in s.Players) { p.Population = 0; p.Enlisted = 0; p.Food = 0; }
+                        break;
+                    case 1:
+                        foreach (var b in s.Buildings) if (d.buildings[b.Def].id != Placement.TownHallId) b.Hp = 0;
+                        break;
+                    case 2:
+                        foreach (var p in s.Players) { p.Food = 0; p.Wood = 0; p.Gold = 0; }
+                        break;
+                    case 3:
+                        foreach (var h in s.Heroes) { var u = HeroSystem.HeroUnit(s, h); if (u != null) u.Hp = 0; }
+                        break;
+                    case 4:
+                    {
+                        bool boss = false;
+                        foreach (var u in s.Units)
+                            if (u.Owner == Camps.Neutral && u.Hp > 0 && u.Slot >= 0 && u.Slot < s.Lane.Camps.Length && Camps.IsBoss(s, d, u.Slot)) { u.Hp = 0; boss = true; }
+                        if (!boss) return null; // no Thunderbird up (or not Badlands)
+                        foreach (var b in halls) if (b.Owner == 1) b.Hp = 0;
+                        break;
+                    }
+                    case 5:
+                        foreach (var b in halls) b.Hp = 0;
+                        break;
+                }
+                session.Step();
+                played++;
+                if (kind == 5 && s.Winner != Winner.Draw) return "both halls fell on one tick but the winner is " + s.Winner;
+                if (kind == 4 && s.Winner != Winner.Player0) return "player 1's hall fell but the winner is " + s.Winner;
+                for (int i = 0; i < ticks; i++)
+                {
+                    var bad = Invariants.Check(s, d);
+                    if (bad.Count > 0) return "t" + s.Tick + ": " + string.Join("; ", bad.GetRange(0, Math.Min(5, bad.Count)));
+                    if (s.Winner != Winner.None) break;
+                    session.Step();
+                    played++;
+                }
+                var save = SaveFile.Parse(SaveFile.From(session).Write());
+                var loaded = SaveFile.Load(save, TestWorld.LoadDefs(), null, out var error);
+                if (loaded == null) return "the save after the extreme state does not load: " + error;
+                if (loaded.Match.Checksum() != session.Match.Checksum()) return "the save after the extreme state loads with another checksum";
+                return null;
+            }
+            catch (Exception e) { return "t" + s.Tick + " threw " + e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace; }
+        }
+
+        [Test]
+        public void ExtremeStates()
+        {
+            var failures = new List<string>();
+            int ticks = 0, n = Seeds * Extremes.Length;
+            Parallel.For(0, n, Parallelism, i =>
+            {
+                int seed = From + i / Extremes.Length, kind = i % Extremes.Length;
+                var layout = seed % 4 == 3 ? MapLayout.ThreeLanes : seed % 4 == 2 ? MapLayout.OneLane : MapLayout.Badlands;
+                int team = layout == MapLayout.Badlands ? 1 + seed % Teams.MaxSize : 1;
+                int at = 2000 + (seed * 997) % 9000;
+                string why = Extreme(layout, seed, team, kind, at, 1500, out int played);
+                string tag = layout + " seed " + seed + " team " + team + " at t" + at + ": " + Extremes[kind];
+                lock (failures) { ticks += played; if (why != null) failures.Add(tag + ": " + why); }
+                Write("[extreme] " + (why == null ? "ok   " : "FAIL ") + tag + " played " + played + (why == null ? "" : "\n  " + why));
+            });
+            Write("[extreme] " + n + " cases, " + ticks + " ticks, " + failures.Count + " failed");
+            if (failures.Count > 0) Assert.Fail(string.Join("\n", failures));
+        }
+
         // ---------------- Hostile saves ----------------
 
         /// <summary>What loading a (possibly broken) save text came to.</summary>

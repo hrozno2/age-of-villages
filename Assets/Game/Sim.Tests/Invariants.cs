@@ -179,7 +179,10 @@ namespace AgeOfVillages.Sim.Tests
                 var sp = s.Shop.Players[p];
                 if (sp == null) continue;
                 string tag = "shop p" + p;
-                if (sp.BuildingId != 0 && !buildings.ContainsKey(sp.BuildingId)) bad.Add(tag + " building " + sp.BuildingId + " is gone");
+                // Soak round two (extreme states): a shop that fell stays named, by design (ShopSystem.BuildingOf then
+                // finds none and the shop stands idle); a standing one must be the owner's Hero Shop.
+                if (sp.BuildingId != 0 && buildings.TryGetValue(sp.BuildingId, out var shopB) && (shopB.Owner != p || shopB.Def < 0 || shopB.Def >= d.buildings.Count || d.buildings[shopB.Def].id != ShopSystem.ShopId))
+                    bad.Add(tag + " building " + sp.BuildingId + " is not its shop");
                 if (d.shop != null)
                 {
                     foreach (int it in sp.Queue) if (it < 0 || it >= d.shop.items.Count) bad.Add(tag + " queues item " + it);

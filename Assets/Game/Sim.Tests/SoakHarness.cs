@@ -532,6 +532,16 @@ namespace AgeOfVillages.Sim.Tests
             return 0;
         }
 
+        static int OwnBuilding(SimRandom rng, MatchState s, int player, Func<Building, bool> fits, int otherwise)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && fits(b)) n++;
+            if (n == 0) return otherwise;
+            int pick = rng.Next(n);
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && fits(b) && pick-- == 0) return b.Id;
+            return otherwise;
+        }
+
         /// <summary>A command of a random type with fields drawn from what is legal (own ids, real slots, valid enums).</summary>
         public static void PlausibleCommands(SimRandom rng, Match m, int player, List<Command> into)
         {
@@ -570,11 +580,23 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 f.SetValue(c, v);
             }
+            // Soak round two: the towers and camps these act on, not any own building.
+            if (c is RepairLaneTower rl) rl.BuildingId = OwnBuilding(rng, s, player, b => d.buildings[b.Def].laneTier > 0, rl.BuildingId);
+            if (c is FortifyBuilding fb) fb.BuildingId = OwnBuilding(rng, s, player, b => Gathering.IsCamp(d, b.Def), fb.BuildingId);
             if (c is PlaceBuilding pb)
             {
-                // A placeable def at a spot that passes, near the hall, if one is found in a few tries.
+                // A placeable def at a spot that passes, near the hall, if one is found in a few tries. Soak round two:
+                // one time in three the spot is first tried under a unit that stands there (own, enemy or neutral).
                 var hall = s.Map.TownHalls[player];
                 bool found = false;
+                if (rng.Next(3) == 0 && s.Units.Count > 0)
+                    for (int tries = 0; tries < 20 && !found; tries++)
+                    {
+                        var u = s.Units[rng.Next(s.Units.Count)];
+                        if (u.Hp <= 0) continue;
+                        var o = new TilePos(u.Pos.X / Geo.Tile - rng.Next(2), u.Pos.Y / Geo.Tile - rng.Next(2));
+                        if (Placement.Validate(s, d, player, pb.Def, o) == PlacementResult.Ok) { pb.Origin = o; found = true; }
+                    }
                 for (int tries = 0; tries < 40 && !found; tries++)
                 {
                     var o = new TilePos(hall.X + rng.Next(41) - 20, hall.Y + rng.Next(41) - 20);

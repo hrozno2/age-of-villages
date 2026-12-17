@@ -533,7 +533,8 @@ namespace AgeOfVillages.Sim
                 if (sp == null) continue;
                 string tag = "shop p" + p;
                 if (sp.Queue == null || sp.QueueFor == null || sp.Shelf == null || sp.ShelfIdle == null || sp.ShelfFor == null || sp.ShelfAt == null || sp.Serving == null) { Bad(tag + " is missing a list"); continue; }
-                if (sp.BuildingId != 0 && !buildings.ContainsKey(sp.BuildingId)) Bad(tag + " building " + sp.BuildingId);
+                // A shop that fell stays named (ShopSystem.BuildingOf then finds none); a standing one is the owner's shop.
+                if (sp.BuildingId != 0 && buildings.TryGetValue(sp.BuildingId, out var shopB) && (shopB.Owner != p || shopB.Def < 0 || shopB.Def >= d.buildings.Count || d.buildings[shopB.Def].id != ShopSystem.ShopId)) Bad(tag + " building " + sp.BuildingId);
                 foreach (int it in sp.Queue) if (it < 0 || it >= ni) Bad(tag + " queues " + it);
                 foreach (int it in sp.Shelf) if (it < 0 || it >= ni) Bad(tag + " shelves " + it);
                 if (d.shop != null && sp.Shelf.Count > d.shop.shelfSlots) Bad(tag + " shelf over full");
