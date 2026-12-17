@@ -73,7 +73,11 @@ namespace AgeOfVillages.Sim.Campaign
         public int Betrayals, Broken, WarsDeclared, Taken, Trades, Helped, Refused, LastBetrayal;
     }
 
-    /// <summary>The quote keys a <see cref="CampaignEvent"/> carries, matching campaign-text.json's "quotes".</summary>
+    /// <summary>
+    /// The quote keys a <see cref="CampaignEvent"/> carries, matching campaign-text.json's "quotes". "win" and "lose" are
+    /// the speaking leader's own result; "betray" is the player breaking faith with the speaker (a leader who breaks
+    /// faith with the player says "taunt").
+    /// </summary>
     public static class CampaignEvents
     {
         public const string Greet = "greet", Trade = "trade", Pact = "pact", Betray = "betray", War = "war", Win = "win",

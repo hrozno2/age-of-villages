@@ -604,8 +604,11 @@ namespace AgeOfVillages.Sim.Campaign
             Shift(d, f, -Rules.BetrayPenalty * Temper(d).Grudge / 100);
             for (int c = 0; c < FactionCount; c++)
                 if (c != f && c != d && State.Factions[c].Alive) Shift(c, f, -Rules.BetrayWitnessPenalty * Temper(c).Grudge / 100);
-            Add(EventKind.Betrayed, f, d, -1, 0, CampaignEvents.Betray, Speaker(d, f));
+            Add(EventKind.Betrayed, f, d, -1, 0, BetrayQuote(f), Speaker(d, f));
         }
+
+        // "betray" is a leader's line about the player breaking faith with it; a leader who breaks faith taunts.
+        string BetrayQuote(int doer) { return doer == State.Player ? CampaignEvents.Betray : CampaignEvents.Taunt; }
 
         void DeclareWar(int f, int d)
         {
@@ -620,7 +623,7 @@ namespace AgeOfVillages.Sim.Campaign
             SetStance(f, d, Stance.Peace);
             MemoryOf(d, f).Broken++;
             Shift(d, f, -Rules.BreakPactPenalty * Temper(d).Grudge / 100);
-            Add(EventKind.PactBroken, f, d, -1, 0, CampaignEvents.Betray, Speaker(d, f));
+            Add(EventKind.PactBroken, f, d, -1, 0, BetrayQuote(f), Speaker(d, f));
         }
 
         void MakePact(int a, int b, int speaker)
