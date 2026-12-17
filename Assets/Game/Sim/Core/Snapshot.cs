@@ -458,7 +458,6 @@ namespace AgeOfVillages.Sim
                 if (b.Owner < 0 || b.Owner >= s.Players.Length) { Bad(tag + " owner " + b.Owner); continue; }
                 if (b.Hp <= 0 && !(def.id == Placement.TownHallId && s.Winner != Winner.None)) Bad(tag + " hp " + b.Hp);
                 int max = TownTech.MaxHp(s, d, b);
-                if (Walls.IsPieceDef(s, b.Def) && def.hp > max) max = def.hp; // removed with the wall fix
                 if (b.Hp > max) Bad(tag + " hp " + b.Hp + " above " + max);
                 if (b.Assigned < 0 || b.Assigned > def.workers || b.Workers < 0 || b.Workers > b.Assigned || (!b.Complete && b.Assigned > 0)) Bad(tag + " workers");
                 if (b.BuildProgress < 0 || b.Cooldown < 0) Bad(tag + " negative progress or cooldown");
@@ -574,7 +573,7 @@ namespace AgeOfVillages.Sim
                 var f = s.Fort.Sides[p];
                 if (f == null || f.Ring == null || f.Gate == null) { Bad("wall p" + p + " is missing"); continue; }
                 if (f.Ring.Count != f.Gate.Count || f.Raise < 0 || f.Raise > f.Ring.Count) Bad("wall p" + p + " ring");
-                if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0 || (f.Pending != 0 && f.Pending != f.Level + 1)) Bad("wall p" + p + " level");
+                if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0 || f.Sections > f.Ring.Count || (f.Pending != 0 && f.Pending != f.Level + 1)) Bad("wall p" + p + " level");
                 if (f.Level == 0 && f.Ring.Count > 0 && f.Pending == 0) Bad("wall p" + p + " has a ring but no level");
                 foreach (var t in f.Ring) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " ring off the map");
             }

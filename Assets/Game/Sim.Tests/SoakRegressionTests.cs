@@ -245,6 +245,49 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(longest, defs.team.blockedWaitTicks + 600, "hero 0 stood still outside its town for " + longest + " ticks");
         }
 
+        // Soak round one, plausible fuzz, Badlands seed 5, team 5, human p0, t12145: "building 267 (gate, p0) hp 1749 above
+        // max 1500". A hand-built gate rose to its def's hp (2000) while its max was the Town Wall's section hp, an
+        // upgrade added on top, and every owned piece counted as a section (55 > a ring of 54). Now Badlands refuses
+        // hand-built pieces, a piece already standing is clamped to the section hp on buy and upgrade, and only pieces on
+        // the ring count.
+        [Test]
+        public void HandBuiltWallPiecesAreRefusedOnBadlandsAndNeverPassTheSectionHp()
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 1);
+            m.Tick();
+            TestWorld.NoHeroes(m);
+            var s = m.State; var d = m.Defs;
+            TestWorld.Give(m, 0, 5000, 9000, 9000);
+            s.Tech.Players[0].HallTier = TownTech.MaxTier(d); // direct test write: every building unlocked
+
+            // The command is refused with its reason, inside the town where nothing else stops it.
+            var spot = new TilePos(s.Map.TownHalls[0].X + 5, s.Map.TownHalls[0].Y + 5);
+            Assert.AreEqual(PlacementResult.TownWallOnly, Placement.Validate(s, d, 0, Walls.GateDef(s), spot));
+            int queued = s.Builders[0].Queue.Count;
+            m.Enqueue(new PlaceBuilding { Player = 0, Def = Walls.GateDef(s), Origin = spot });
+            m.Tick();
+            Assert.AreEqual(queued, s.Builders[0].Queue.Count, "a hand-built gate is refused");
+
+            // An older save's hand-built gate at its def's full hp, off the ring.
+            var old = TestWorld.CompleteBuilding(m, 0, "gate", spot.X, spot.Y);
+            old.Hp = d.buildings[old.Def].hp;
+            m.Enqueue(new BuyTownWall { Player = 0 });
+            m.Tick();
+            var f = FortSystem.Side(s, 0);
+            for (int i = 0; i < 3000 && f.Raise < f.Ring.Count; i++) m.Tick();
+            Assert.AreEqual(f.Ring.Count, f.Raise, "the ring is up");
+            Assert.LessOrEqual(old.Hp, TownTech.MaxHp(s, d, old), "the old gate is clamped when the wall is bought");
+            Assert.LessOrEqual(f.Sections, f.Ring.Count, "the gate off the ring is no section");
+
+            TestWorld.Give(m, 0, 5000, 9000, 9000);
+            m.Enqueue(new UpgradeTownWall { Player = 0 });
+            TestWorld.Run(m, d.fort.wallLevels[1].ticks + 2);
+            Assert.AreEqual(2, f.Level);
+            foreach (var b in s.Buildings)
+                if (Walls.IsPieceDef(s, b.Def)) Assert.LessOrEqual(b.Hp, TownTech.MaxHp(s, d, b), "building " + b.Id + " after the upgrade");
+            Assert.IsEmpty(Invariants.Check(s, d));
+        }
+
         // Soak: Badlands seed 19, human p1, comps classic/powdergang, from tick ~3450: a stable was put down over a hero
         // healing beside the hall, and with the hall and another building on its other sides the hero stood inside the
         // stable for the rest of the match. A unit caught on a new site could only step onto a free tile next to its

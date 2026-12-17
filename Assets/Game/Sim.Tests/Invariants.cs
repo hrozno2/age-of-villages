@@ -81,9 +81,6 @@ namespace AgeOfVillages.Sim.Tests
                 // A fallen hall stays listed on the tick that decides the match.
                 if (b.Hp <= 0 && !(def.id == Placement.TownHallId && s.Winner != Winner.None)) bad.Add(tag + " still listed at hp " + b.Hp);
                 int max = TownTech.MaxHp(s, d, b);
-                // Known, reported: a hand-built wall or gate rises to its def's hp even after the Town Wall's section hp
-                // (lower at level 1) became its max.
-                if (Walls.IsPieceDef(s, b.Def) && def.hp > max) max = def.hp;
                 if (b.Hp > max) bad.Add(tag + " hp " + b.Hp + " above max " + max);
                 if (b.Assigned < 0 || b.Assigned > def.workers) bad.Add(tag + " assigned " + b.Assigned + " of " + def.workers);
                 if (b.Workers < 0 || b.Workers > b.Assigned) bad.Add(tag + " workers " + b.Workers + " vs assigned " + b.Assigned);
@@ -231,8 +228,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0) bad.Add(tag + " negative level/sections/lost/gaps");
                 if (f.Pending != 0 && f.Pending != f.Level + 1) bad.Add(tag + " pending " + f.Pending + " at level " + f.Level);
                 if (f.Level == 0 && f.Ring.Count > 0 && f.Pending == 0) bad.Add(tag + " has a ring but no level");
-                // Not checked: Sections > Ring.Count. Sections counts every standing wall or gate piece the side owns,
-                // hand-built ones off the ring included (plausible fuzz, Badlands seeds 30 and 37: 55 > 54).
+                if (f.Sections > f.Ring.Count) bad.Add(tag + " sections " + f.Sections + " above the ring's " + f.Ring.Count);
             }
             if (s.Fort.AlertIds.Count != s.Fort.AlertNext.Count) bad.Add("fort alert lists differ");
             if (s.Econ.RepairIds.Count != s.Econ.RepairReady.Count) bad.Add("econ repair lists differ");
