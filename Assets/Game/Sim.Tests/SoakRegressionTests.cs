@@ -288,6 +288,39 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsEmpty(Invariants.Check(s, d));
         }
 
+        // Soak round one: a camp's reward went to the side of the nearest hero, and when one hero of each side stood
+        // exactly as near, always to player 0 (s.Heroes lists it first). Now the tie goes by (tick + camp slot) % 2.
+        [Test]
+        public void ATiedCampRewardIsNotAlwaysPlayerZeros()
+        {
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 1);
+            m.Tick();
+            var s = m.State; var d = m.Defs;
+            Assert.Greater(s.Lane.Camps.Length, 0);
+            TestWorld.Run(m, d.lane.campKinds[0].firstSpawnTicks + 1);
+            var won = new int[2];
+            for (int round = 0; round < 2; round++)
+            {
+                Unit last = s.Units.Find(u => u.Owner == Camps.Neutral && u.Hp > 0);
+                Assert.IsNotNull(last, "a camp is up");
+                int slot = last.Slot;
+                if (((s.Tick + slot) & 1) != round) m.Tick(); // one tie of each parity
+                s.Units.RemoveAll(u => u.Owner == Camps.Neutral && u.Slot == slot && u != last);
+                var h0 = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
+                var h1 = HeroSystem.HeroUnit(s, Teams.At(s, 1, 0));
+                h0.Pos = new Vec2i(last.Pos.X + 1000, last.Pos.Y);
+                h1.Pos = new Vec2i(last.Pos.X - 1000, last.Pos.Y);
+                int before0 = s.Lane.CampsCleared[0], before1 = s.Lane.CampsCleared[1];
+                last.Hp = 0;
+                HeroRewards.UnitDied(s, d, last);
+                s.Units.Remove(last);
+                won[0] += s.Lane.CampsCleared[0] - before0;
+                won[1] += s.Lane.CampsCleared[1] - before1;
+            }
+            Assert.AreEqual(1, won[0], "player 0 wins one tie");
+            Assert.AreEqual(1, won[1], "player 1 wins the other");
+        }
+
         // Soak: Badlands seed 19, human p1, comps classic/powdergang, from tick ~3450: a stable was put down over a hero
         // healing beside the hall, and with the hall and another building on its other sides the hero stood inside the
         // stable for the rest of the match. A unit caught on a new site could only step onto a free tile next to its
