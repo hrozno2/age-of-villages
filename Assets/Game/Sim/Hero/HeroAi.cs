@@ -178,6 +178,7 @@ namespace AgeOfVillages.Sim
         static void DecideOnLanes(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
         {
             UpdateBlocked(s, d, h, hero, t);
+            UpdateWait(s, d, h, hero, t);
             var best = HeroMode.Lane;
             int bestScore = -1;
             var plan = default(Plan);
@@ -291,6 +292,7 @@ namespace AgeOfVillages.Sim
                     {
                         plan.Walk = true;
                         plan.To = WaitPoint(s, d, h, hero, t.BlockedBy, out plan.Follow);
+                        if (plan.Follow == 0 && GaveUp(s, d, t)) plan.To = GiveUpPoint(s, d, h, hero, out plan.Follow);
                         return score;
                     }
                     if (!t.Roams || RotateLane(s, d, h, hero, t, out _) >= 0) return -1;
@@ -493,6 +495,83 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[unguarded[i]];
                 if (InTowerRange(d, b, look)) { t.BlockedBy = b.Id; return; }
             }
+        }
+
+        // Soak round two (Badlands): a blocked hero holding at the tower with no creep of its lane to follow counts the
+        // ticks; at team.blockedWaitTicks it gives the tower up for now. With creeps of its lane alive somewhere it walks
+        // back to meet them (GiveUpPoint); with none there but some on another lane, it takes that lane; with none at
+        // all it holds at its own front tower. Following a creep up to the tower again ends the wait.
+        static void UpdateWait(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
+        {
+            int limit = d.team.blockedWaitTicks;
+            if (s.Map.Layout != MapLayout.Badlands || limit <= 0 || t.BlockedBy == 0 || h.Stance == HeroStance.Bold) { t.BlockedWait = 0; return; }
+            WaitPoint(s, d, h, hero, t.BlockedBy, out int follow);
+            if (follow != 0) { t.BlockedWait = 0; return; }
+            if (t.BlockedWait >= limit || !NearTower(s, d, hero, t.BlockedBy) || ++t.BlockedWait < limit) return;
+            int lane = WalkLane(s, d, h, h.Lane);
+            if (CreepsOn(s, h.Owner, lane) > 0) return;
+            int best = -1, most = 0;
+            for (int l = 0; l < s.Map.Lanes.Length; l++)
+            {
+                if (l == lane) continue;
+                int n = CreepsOn(s, h.Owner, l);
+                if (n > most) { best = l; most = n; }
+            }
+            if (best < 0) return;
+            h.Lane = best;
+            hero.Lane = best;
+            t.BlockedBy = 0;
+            t.BlockedWait = 0;
+        }
+
+        // Within the distance WaitPoint holds at (the tower's range plus twice towerLookAhead) of the tower.
+        static bool NearTower(MatchState s, GameDefs d, Unit hero, int towerId)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Id != towerId) continue;
+                long wait = d.buildings[b.Def].towerRange + 2L * d.team.towerLookAhead;
+                return Geo.DistSq(MovementSystem.NearestPoint(d, b, hero.Pos), hero.Pos) <= wait * wait;
+            }
+            return false;
+        }
+
+        static bool GaveUp(MatchState s, GameDefs d, TeamHero t)
+        {
+            return s.Map.Layout == MapLayout.Badlands && d.team.blockedWaitTicks > 0 && t.BlockedWait >= d.team.blockedWaitTicks;
+        }
+
+        static int CreepsOn(MatchState s, int owner, int lane)
+        {
+            int n = 0;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var c = s.Units[i];
+                if (c.Owner == owner && !c.IsHero && c.Hp > 0 && c.Lane == lane) n++;
+            }
+            return n;
+        }
+
+        // Where a hero that gave its tower up goes: to the creep of its lane nearest it (ties lowest id), following it;
+        // with none, to its own front structure on the lane; with none of those, home.
+        static Vec2i GiveUpPoint(MatchState s, GameDefs d, HeroState h, Unit hero, out int follow)
+        {
+            follow = 0;
+            int lane = WalkLane(s, d, h, h.Lane);
+            Unit best = null;
+            long bestDist = 0;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var c = s.Units[i];
+                if (c.Owner != h.Owner || c.IsHero || c.Hp <= 0 || c.Lane != lane) continue;
+                long dist = Geo.DistSq(c.Pos, hero.Pos);
+                if (best != null && (dist > bestDist || (dist == bestDist && c.Id > best.Id))) continue;
+                best = c; bestDist = dist;
+            }
+            if (best != null) { follow = best.Id; return best.Pos; }
+            var own = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, lane);
+            return own != null ? MovementSystem.NearestPoint(d, own, hero.Pos) : Defence.HallCentre(s, d, h.Owner);
         }
 
         // Integration pass: where a blocked hero waits. It follows its lane's creep nearest the tower when that creep is

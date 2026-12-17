@@ -25,6 +25,9 @@ namespace AgeOfVillages.Sim
         public int AbilityCooldown, RecallTicks, LastHp, QuietTicks, PlazaRemainder, PlazaPause, FollowId, Dealt;
         /// <summary>The unguarded enemy tower that blocked the hero's lane walk (0 for none); it stays until guarded.</summary>
         public int BlockedBy;
+        /// <summary>Soak round two (Badlands): ticks the hero has waited at BlockedBy with no creep of its lane to follow,
+        /// capped at team.blockedWaitTicks (at the cap it has given the tower up for now).</summary>
+        public int BlockedWait;
         /// <summary>Ticks since the hero's mode last changed (scorer, Badlands dwell), capped at 10000.</summary>
         public int ModeTicks;
         public bool RecallArrive, HasWalk, Roams;
@@ -54,6 +57,10 @@ namespace AgeOfVillages.Sim
         public int rotateNeedScore, rotateScoreCap;
         /// <summary>Badlands: ticks a hero stays in a calm mode (Lane, Rotate, Group, Jungle) before another calm one; 0: off.</summary>
         public int modeDwellTicks;
+        /// <summary>Soak round two, Badlands: ticks a hero blocked by an unguarded tower waits without a creep to follow
+        /// before it gives the tower up for now (walks back to meet its lane's creeps, takes a lane that has some, or
+        /// holds at its own front tower until some come); 0: off.</summary>
+        public int blockedWaitTicks;
         /// <summary>Badlands bot: the nearest this many heroes guard an intruder (0: all, as before); a hero's focus then
         /// stays botFocusHoldTicks before the bot changes it again.</summary>
         public int botGuardHeroes, botFocusHoldTicks;
@@ -106,6 +113,7 @@ namespace AgeOfVillages.Sim
             t.HasWalk = false;
             t.FollowId = 0;
             t.BlockedBy = 0;
+            t.BlockedWait = 0;
             t.PlazaPause = 0;
             t.LastHp = 0;
             KillCredit.Forget(t); // wiring: a train death credits nobody; a fight death was credited first
@@ -269,7 +277,7 @@ namespace AgeOfVillages.Sim
             foreach (var t in all)
             {
                 h.Add(t.AbilityCooldown); h.Add(t.RecallTicks); h.Add(t.LastHp); h.Add(t.QuietTicks);
-                h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt); h.Add(t.BlockedBy);
+                h.Add(t.PlazaRemainder); h.Add(t.PlazaPause); h.Add(t.FollowId); h.Add(t.Dealt); h.Add(t.BlockedBy); h.Add(t.BlockedWait);
                 h.Add(t.ModeTicks);
                 h.Add(t.RecallArrive); h.Add(t.HasWalk); h.Add(t.Roams);
                 h.Add(t.WalkTo.X); h.Add(t.WalkTo.Y);

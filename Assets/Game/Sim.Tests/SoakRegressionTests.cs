@@ -221,6 +221,30 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(text, SaveFile.Parse(text).Write());
         }
 
+        // Soak round one: Badlands seed 10, team of 2, human p1 (bots both sides): hero 0, in Group mode and blocked by
+        // the unguarded enemy outer tower of lane 0, stood at tile 37,104 from tick ~7700 to past 11399 waiting for its
+        // lane's creeps, which the enemy's lane-0 hero killed further up the lane. With team.blockedWaitTicks it now
+        // gives the tower up and goes to meet them (or takes a lane with creeps, or holds at its own front tower).
+        [Test]
+        public void ABlockedHeroDoesNotWaitForeverForCreepsThatNeverCome()
+        {
+            var defs = TestWorld.LoadDefs();
+            Assert.Greater(defs.team.blockedWaitTicks, 0);
+            var session = new MatchSession(MapLayout.Badlands, 10, 2, 1, defs) { BotPlaysHuman = true };
+            var s = session.Match.State;
+            int longest = 0, since = 0;
+            Vec2i at = default(Vec2i);
+            while (s.Tick < 11400 && s.Winner == Winner.None)
+            {
+                session.Step();
+                var u = HeroSystem.HeroUnit(s, s.Heroes[0]);
+                bool still = u != null && u.Pos.X == at.X && u.Pos.Y == at.Y && !Defence.InZone(s, defs, 0, u.Pos);
+                if (!still) { since = s.Tick; if (u != null) at = u.Pos; }
+                if (s.Tick >= 6000 && s.Tick - since > longest) longest = s.Tick - since;
+            }
+            Assert.Less(longest, defs.team.blockedWaitTicks + 600, "hero 0 stood still outside its town for " + longest + " ticks");
+        }
+
         // Soak: Badlands seed 19, human p1, comps classic/powdergang, from tick ~3450: a stable was put down over a hero
         // healing beside the hall, and with the hall and another building on its other sides the hero stood inside the
         // stable for the rest of the match. A unit caught on a new site could only step onto a free tile next to its
