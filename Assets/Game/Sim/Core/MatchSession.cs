@@ -129,6 +129,40 @@ namespace AgeOfVillages.Sim
         public const string OlderVersionMessage = "This is an old-format save from before saves kept the match itself, and the game has changed since, so it can't be continued. Saves made from now on keep loading after updates.";
         public const string UnreadableMessage = "This save could not be read.";
 
+        /// <summary>
+        /// Whether the file is as it was written. Since soak round two a save is sealed: a "sealed=1" header line, and
+        /// as its last line "end=n hash", n the number of lines before it and hash the FNV-1a of those lines (each
+        /// ended by a line break, carriage returns dropped). A file cut short or changed no longer matches its seal.
+        /// Unsealed: a file from before seals (loaded as before); Whole: the seal matches; Damaged: it does not, or a
+        /// sealed file lost its end line.
+        /// </summary>
+        public enum Seal : byte { Unsealed, Whole, Damaged }
+
+        /// <summary>How <see cref="Load"/> went (see <see cref="LoadedBy"/>): from the snapshot; by a replay because the
+        /// file is damaged, because its snapshot could not be read, or because it is an old-format save with no snapshot;
+        /// or refused.</summary>
+        public enum LoadPath : byte { None, Snapshot, ReplayDamaged, ReplaySnapshotUnreadable, ReplayOldFormat, Refused }
+
+        /// <summary>Set by Parse: whether the file matched its seal.</summary>
+        public Seal Integrity = Seal.Whole;
+        /// <summary>Set by Load: the way it went, and why in words (for the view's message or progress bar).</summary>
+        public LoadPath LoadedBy;
+        public string LoadReason;
+
+        /// <summary>
+        /// The way Load will try first, known before it runs: Snapshot for a whole (or unsealed) file with a snapshot,
+        /// else one of the replay paths (a replay runs every tick from 0, so the view may want a progress bar). A
+        /// snapshot that fails while restoring still falls back to ReplaySnapshotUnreadable.
+        /// </summary>
+        public LoadPath ExpectedPath
+        {
+            get
+            {
+                if (Integrity == Seal.Damaged) return LoadPath.ReplayDamaged;
+                return Snapshot != null ? LoadPath.Snapshot : LoadPath.ReplayOldFormat;
+            }
+        }
+
         public int Version = CurrentVersion;
         public MapLayout Layout;
         public int Seed, TeamSize, HumanPlayer, Tick;
@@ -164,6 +198,7 @@ namespace AgeOfVillages.Sim
         {
             var sb = new StringBuilder();
             Line(sb, "version", Version.ToString(CultureInfo.InvariantCulture));
+            Line(sb, "sealed", "1");
             Line(sb, "layout", Layout.ToString());
             Line(sb, "seed", Num(Seed));
             Line(sb, "teamSize", Num(TeamSize));
@@ -180,14 +215,70 @@ namespace AgeOfVillages.Sim
                 sb.Append(Snapshot);
                 if (Snapshot.Length > 0 && Snapshot[Snapshot.Length - 1] != '\n') sb.Append('\n');
             }
+            string body = sb.ToString().Replace("\r", "");
+            int count = 0;
+            foreach (char ch in body) if (ch == '\n') count++;
+            Line(sb, "end", Num(count) + " " + Hash(body).ToString(CultureInfo.InvariantCulture));
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// The text sealed anew, as a writer of any version seals what it writes: an old end line dropped, a "sealed=1"
+        /// line put after the first line when missing, and a fresh end line added. For tools and tests that write a
+        /// save by hand (one from another version, say); a file that was damaged stays damaged in what it says.
+        /// </summary>
+        public static string Reseal(string text)
+        {
+            var lines = new List<string>(Unseal(text ?? "", out _));
+            while (lines.Count > 0 && lines[lines.Count - 1].Length == 0) lines.RemoveAt(lines.Count - 1);
+            if (!lines.Contains("sealed=1")) lines.Insert(Math.Min(1, lines.Count), "sealed=1");
+            var sb = new StringBuilder();
+            foreach (var l in lines) sb.Append(l).Append('\n');
+            string body = sb.ToString();
+            Line(sb, "end", Num(lines.Count) + " " + Hash(body).ToString(CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        // FNV-1a 64 over the UTF-16 code units of the text.
+        static ulong Hash(string text)
+        {
+            ulong h = 14695981039346656037UL;
+            foreach (char ch in text) { h ^= ch; h *= 1099511628211UL; }
+            return h;
+        }
+
+        // Checks the seal; returns the lines without the end line (and trailing empty lines).
+        static string[] Unseal(string text, out Seal seal)
+        {
+            var lines = text.Replace("\r", "").Split('\n');
+            int last = lines.Length - 1;
+            while (last >= 0 && lines[last].Length == 0) last--;
+            bool sealedHeader = false;
+            for (int i = 0; i <= last; i++)
+                if (lines[i] == "sealed=1") { sealedHeader = true; break; }
+                else if (lines[i].StartsWith("snapshot=", StringComparison.Ordinal)) break; // the header ends there
+            if (last < 0 || !lines[last].StartsWith("end=", StringComparison.Ordinal))
+            {
+                seal = sealedHeader ? Seal.Damaged : Seal.Unsealed;
+                return lines;
+            }
+            var parts = lines[last].Substring(4).Split(' ');
+            var body = new StringBuilder();
+            for (int i = 0; i < last; i++) body.Append(lines[i]).Append('\n');
+            string b = body.ToString();
+            seal = parts.Length == 2 && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n == last
+                && ulong.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong h) && h == Hash(b) && sealedHeader
+                ? Seal.Whole : Seal.Damaged;
+            var kept = new string[last];
+            Array.Copy(lines, kept, last);
+            return kept;
         }
 
         /// <summary>Reads a save; throws FormatException when it cannot.</summary>
         public static SaveFile Parse(string text)
         {
             var f = new SaveFile { Version = 0 };
-            var lines = text.Split('\n');
+            var lines = Unseal(text ?? "", out f.Integrity);
             for (int n = 0; n < lines.Length; n++)
             {
                 var line = lines[n].TrimEnd('\r');
@@ -198,6 +289,7 @@ namespace AgeOfVillages.Sim
                 switch (key)
                 {
                     case "version": f.Version = Int(value); break;
+                    case "sealed": break; // checked by Unseal
                     case "layout": f.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), value); break;
                     case "seed": f.Seed = Int(value); break;
                     case "teamSize": f.TeamSize = Int(value); break;
@@ -228,6 +320,12 @@ namespace AgeOfVillages.Sim
                 }
             }
             if (f.Version == 0) throw new FormatException("no version line");
+            // Soak round two: a header no match can have is refused here, not met later as a crash or a hang.
+            if (!Enum.IsDefined(typeof(MapLayout), f.Layout)) throw new FormatException("unknown layout " + f.Layout);
+            if (!Enum.IsDefined(typeof(Winner), f.Winner)) throw new FormatException("unknown winner " + f.Winner);
+            if (f.TeamSize < 1 || f.TeamSize > Teams.MaxSize) throw new FormatException("team size " + f.TeamSize);
+            if (f.HumanPlayer < 0 || f.HumanPlayer > 1) throw new FormatException("human player " + f.HumanPlayer);
+            if (f.Tick < 0) throw new FormatException("tick " + f.Tick);
             return f;
         }
 
@@ -241,24 +339,53 @@ namespace AgeOfVillages.Sim
         {
             error = null;
             if (save == null) { error = UnreadableMessage; return null; }
+            save.LoadedBy = LoadPath.None;
+            save.LoadReason = null;
+            if (save.Integrity == Seal.Damaged)
+            {
+                // Soak round two: a file cut short or changed is not restored from (its later fields would keep a new
+                // match's values); a replay of its commands, checked against its checksum, is the only way left.
+                Said(save, notes, LoadPath.ReplayDamaged, "the file is damaged (cut short or changed since it was written); trying the replay");
+                return Replayed(save, defs, attach, out error, UnreadableMessage);
+            }
             if (save.Snapshot != null)
             {
                 try
                 {
                     var session = Sim.Snapshot.Restore(save, defs, notes);
+                    save.LoadedBy = LoadPath.Snapshot;
+                    save.LoadReason = save.Integrity == Seal.Unsealed ? "loaded from the snapshot (a save from before seals)" : "loaded from the snapshot";
                     attach?.Invoke(session);
                     return session;
                 }
                 catch (Exception e)
                 {
-                    notes?.Add("the snapshot could not be read (" + e.GetType().Name + ": " + e.Message + "); trying the replay");
-                    var replayed = Replay.Run(save, defs, attach, out error);
-                    if (replayed != null) return replayed;
-                    error = UnreadableMessage;
-                    return null;
+                    Said(save, notes, LoadPath.ReplaySnapshotUnreadable, "the snapshot could not be read (" + e.GetType().Name + ": " + e.Message + "); trying the replay");
+                    return Replayed(save, defs, attach, out error, UnreadableMessage);
                 }
             }
-            return Replay.Run(save, defs, attach, out error);
+            save.LoadedBy = LoadPath.ReplayOldFormat;
+            save.LoadReason = "an old-format save with no snapshot: replaying it";
+            return Replayed(save, defs, attach, out error, null);
+        }
+
+        static void Said(SaveFile save, List<string> notes, LoadPath path, string why)
+        {
+            save.LoadedBy = path;
+            save.LoadReason = why;
+            notes?.Add(why);
+        }
+
+        // The replay; refused (LoadedBy Refused, LoadReason says why) when it does not land. With message set, that is
+        // the error shown instead of the replay's own.
+        static MatchSession Replayed(SaveFile save, GameDefs defs, Action<MatchSession> attach, out string error, string message)
+        {
+            var replayed = Replay.Run(save, defs, attach, out error);
+            if (replayed != null) return replayed;
+            if (message != null) error = message;
+            save.LoadReason = (save.LoadReason == null ? "" : save.LoadReason + "; ") + "the replay did not land: refused";
+            save.LoadedBy = LoadPath.Refused;
+            return null;
         }
 
         public static MatchSession Load(SaveFile save, GameDefs defs, out string error) { return Load(save, defs, null, out error); }
@@ -301,6 +428,7 @@ namespace AgeOfVillages.Sim
                 if (f.FieldType == typeof(TilePos))
                 {
                     var xy = v.Split(',');
+                    if (xy.Length != 2) throw new FormatException("bad tile " + parts[i]);
                     f.SetValue(c, new TilePos(int.Parse(xy[0], CultureInfo.InvariantCulture), int.Parse(xy[1], CultureInfo.InvariantCulture)));
                 }
                 else if (f.FieldType == typeof(int)) f.SetValue(c, int.Parse(v, CultureInfo.InvariantCulture));
@@ -338,6 +466,9 @@ namespace AgeOfVillages.Sim
         }
 
         public bool Done { get; private set; }
+
+        /// <summary>The longest replay Run starts: four hours of play at ten ticks a second.</summary>
+        public const int MaxTicks = 4 * 60 * 60 * 10;
 
         /// <summary>0..1.</summary>
         public float Progress { get { return Save.Tick <= 0 ? 1f : Math.Min(1f, Session.Match.State.Tick / (float)Save.Tick); } }
@@ -389,6 +520,8 @@ namespace AgeOfVillages.Sim
         {
             error = null;
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { error = SaveFile.OlderVersionMessage; return null; }
+            // Soak round two: a replay longer than any match is not started (a damaged tick would run for hours).
+            if (save.Tick > MaxTicks) { error = SaveFile.UnreadableMessage; return null; }
             try
             {
                 var r = new Replay(save, defs);

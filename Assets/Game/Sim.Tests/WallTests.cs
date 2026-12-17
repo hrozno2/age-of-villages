@@ -192,7 +192,8 @@ namespace AgeOfVillages.Sim.Tests
             }
             // The builder stands beside the hall, inside.
             Assert.AreEqual(PlacementResult.BlocksTownHall, Placement.Validate(s, m.Defs, 0, Walls.WallDef(s), lastTile));
-            Assert.AreEqual(PlacementResult.Ok, Placement.Validate(s, m.Defs, 0, Walls.GateDef(s), lastTile));
+            // Soak round two: nothing else stops the gate, so the one reason left is that pieces come only with the Town Wall.
+            Assert.AreEqual(PlacementResult.TownWallOnly, Placement.Validate(s, m.Defs, 0, Walls.GateDef(s), lastTile));
             var u = TestWorld.SpawnUnit(m, 1, "deputy", lastTile);
             Assert.AreEqual(PlacementResult.UnitInTheWay, Placement.Validate(s, m.Defs, 0, Walls.GateDef(s), lastTile));
             u.Hp = 0;

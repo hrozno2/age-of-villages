@@ -32,6 +32,13 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>Stop at the first broken invariant (else collect up to 20).</summary>
             public bool StopAtFirst = true;
             public bool WatchStalls = true;
+            /// <summary>
+            /// Save points per match (at random ticks): the save is parsed and loaded, must load clean (same checksum,
+            /// invariants, a second save identical), and the loaded copy is then played in step with the original for
+            /// TwinTicks ticks with the same commands. A match that ends is also saved and loaded once more.
+            /// </summary>
+            public int SaveChecks = 2;
+            public int TwinTicks = 400;
 
             public override string ToString()
             {
@@ -54,7 +61,7 @@ namespace AgeOfVillages.Sim.Tests
             public List<string> Broken = new List<string>();
             public int FirstBrokenTick = -1;
             public List<string> Stalls = new List<string>();
-            public int Commands, FuzzCommands;
+            public int Commands, FuzzCommands, Saves, TwinTicks;
             public int MaxUnits, MaxHaulers;
             public long Millis;
             public bool Failed => Error != null || Broken.Count > 0;
@@ -64,6 +71,7 @@ namespace AgeOfVillages.Sim.Tests
                 var sb = new StringBuilder();
                 sb.Append(Spec).Append(": tick ").Append(Tick).Append(' ').Append(Winner).Append(Sundown ? " (sundown)" : "")
                     .Append(" cs ").Append(Checksum.ToString("x16")).Append(" cmds ").Append(Commands).Append(" fuzz ").Append(FuzzCommands)
+                    .Append(" saves ").Append(Saves).Append(" twin ").Append(TwinTicks)
                     .Append(" units<=").Append(MaxUnits).Append(" haulers<=").Append(MaxHaulers).Append(' ').Append(Millis).Append("ms");
                 if (Error != null) sb.Append("\n  EXCEPTION at tick ").Append(ErrorTick).Append(": ").Append(Error);
                 if (Broken.Count > 0) sb.Append("\n  BROKEN from tick ").Append(FirstBrokenTick).Append(":\n    ").Append(string.Join("\n    ", Broken));
@@ -110,11 +118,17 @@ namespace AgeOfVillages.Sim.Tests
                 session.CommandQueued += (t, c) => r.Commands++;
                 var staleFor = new Dictionary<string, int>();
                 var staleNow = new Dictionary<string, int>();
+                // Save points: their own random stream, so the match itself plays exactly as without them.
+                var saveRng = new SimRandom((uint)(spec.Seed * 13 + 777 + spec.TeamSize * 101 + (int)spec.Layout * 7 + (int)spec.Fuzzer * 3));
+                var saveAt = new List<int>();
+                int lastTick = Math.Min(spec.MaxTicks, spec.Layout == MapLayout.Badlands ? 23500 : 20000);
+                for (int k = 0; k < spec.SaveChecks; k++) saveAt.Add(50 + saveRng.Next(Math.Max(1, lastTick - 50)));
+                var twins = new List<Twin>();
                 while (m.State.Winner == Winner.None && m.State.Tick < spec.MaxTicks)
                 {
+                    fuzz.Clear();
                     if (spec.Fuzzer != Fuzz.None && rng.Next(100) < spec.FuzzPercent)
                     {
-                        fuzz.Clear();
                         if (spec.Fuzzer == Fuzz.Wild) WildCommands(rng, m, spec, fuzz);
                         else PlausibleCommands(rng, m, spec.Human, fuzz);
                         foreach (var c in fuzz)
@@ -124,8 +138,29 @@ namespace AgeOfVillages.Sim.Tests
                             session.Enqueue(c);
                         }
                     }
+                    // The twins get the same commands (copies), the new save point gets them in its pending queue.
+                    foreach (var tw in twins) foreach (var c in fuzz) tw.Session.Enqueue(CommandText.Parse(CommandText.Write(c)));
+                    if (saveAt.Contains(m.State.Tick))
+                    {
+                        r.Saves++;
+                        var tw = SavePoint(session, r);
+                        if (tw != null) { tw.Until = m.State.Tick + spec.TwinTicks; twins.Add(tw); }
+                    }
                     r.ErrorTick = m.State.Tick;
                     session.Step();
+                    for (int k = twins.Count - 1; k >= 0; k--)
+                    {
+                        var tw = twins[k];
+                        try { tw.Session.Step(); }
+                        catch (Exception e) { Broke(r, m.State.Tick, "twin loaded at t" + tw.From + " threw: " + e); twins.RemoveAt(k); continue; }
+                        r.TwinTicks++;
+                        if (tw.Session.Match.Checksum() != m.Checksum())
+                        {
+                            Broke(r, m.State.Tick, "twin loaded at t" + tw.From + " diverged from the original by t" + m.State.Tick + Diff(session, tw.Session));
+                            twins.RemoveAt(k);
+                        }
+                        else if (m.State.Tick >= tw.Until || m.State.Winner != Winner.None) twins.RemoveAt(k);
+                    }
                     afterTick?.Invoke(session);
                     if (m.State.Units.Count > r.MaxUnits) r.MaxUnits = m.State.Units.Count;
                     if (m.State.Gather.Haulers.Count > r.MaxHaulers) r.MaxHaulers = m.State.Gather.Haulers.Count;
@@ -150,6 +185,19 @@ namespace AgeOfVillages.Sim.Tests
                     }
                 }
                 r.ErrorTick = -1;
+                // A save taken after the winner is decided loads ended and stays ended.
+                if (m.State.Winner != Winner.None && spec.SaveChecks > 0)
+                {
+                    r.Saves++;
+                    var tw = SavePoint(session, r);
+                    if (tw != null)
+                    {
+                        if (tw.Session.Match.State.Winner != m.State.Winner) Broke(r, m.State.Tick, "the ended save loaded with winner " + tw.Session.Match.State.Winner);
+                        ulong before = tw.Session.Match.Checksum();
+                        for (int i = 0; i < 5; i++) { tw.Session.Enqueue(new Resign { Player = 0 }); tw.Session.Step(); }
+                        if (tw.Session.Match.Checksum() != before) Broke(r, m.State.Tick, "the ended save played on after loading");
+                    }
+                }
                 // After the end: commands and ticks must do nothing.
                 if (m.State.Winner != Winner.None && spec.Fuzzer == Fuzz.Wild)
                 {
@@ -177,6 +225,72 @@ namespace AgeOfVillages.Sim.Tests
             }
             r.Millis = clock.ElapsedMilliseconds;
             return r;
+        }
+
+        public sealed class Twin { public MatchSession Session; public int From, Until; }
+
+        static void Broke(Result r, int tick, string what)
+        {
+            if (r.FirstBrokenTick < 0) r.FirstBrokenTick = tick;
+            if (r.Broken.Count < 20) r.Broken.Add("t" + tick + " " + what);
+        }
+
+        /// <summary>The first line where the two states' snapshots differ (for a report), or "".</summary>
+        public static string Diff(MatchSession a, MatchSession b)
+        {
+            try
+            {
+                var sa = Snapshot.Write(a).Split('\n');
+                var sb = Snapshot.Write(b).Split('\n');
+                for (int i = 0; i < Math.Min(sa.Length, sb.Length); i++)
+                    if (sa[i] != sb[i])
+                    {
+                        // The path: the nearest opening lines above at a smaller indent.
+                        var path = new List<string>();
+                        int indent = sa[i].Length - sa[i].TrimStart().Length;
+                        for (int j = i - 1; j >= 0 && indent > 0; j--)
+                        {
+                            int ind = sa[j].Length - sa[j].TrimStart().Length;
+                            if (ind < indent) { path.Insert(0, sa[j].Trim()); indent = ind; }
+                        }
+                        string Cut(string x) { x = x.Trim(); return x.Length > 300 ? x.Substring(0, 300) + "..." : x; }
+                        return "; first difference at " + string.Join(" / ", path) + ": original " + Cut(sa[i]) + " | loaded " + Cut(sb[i]);
+                    }
+                return sa.Length == sb.Length ? "; snapshots equal (a field the checksum has and the snapshot not?)" : "; snapshots differ in length";
+            }
+            catch (Exception e) { return "; diff failed: " + e.Message; }
+        }
+
+        /// <summary>
+        /// Saves the session, parses and loads the text with fresh defs, and checks the loaded match: no error or note,
+        /// the same checksum, the invariants, and a second save identical to the first. The loaded session, or null.
+        /// </summary>
+        public static Twin SavePoint(MatchSession session, Result r)
+        {
+            var m = session.Match;
+            int tick = m.State.Tick;
+            string text;
+            try { text = SaveFile.From(session).Write(); }
+            catch (Exception e) { Broke(r, tick, "save threw: " + e); return null; }
+            var notes = new List<string>();
+            MatchSession loaded;
+            string error;
+            try { loaded = SaveFile.Load(SaveFile.Parse(text), Defs(), null, out error, notes); }
+            catch (Exception e) { Broke(r, tick, "load threw: " + e); return null; }
+            if (loaded == null) { Broke(r, tick, "load refused: " + error + " notes " + string.Join("; ", notes)); return null; }
+            if (notes.Count > 0) Broke(r, tick, "load notes: " + string.Join("; ", notes));
+            if (loaded.Match.Checksum() != m.Checksum()) { Broke(r, tick, "loaded checksum differs" + Diff(session, loaded)); return null; }
+            var bad = Invariants.Check(loaded.Match.State, loaded.Match.Defs);
+            if (bad.Count > 0) Broke(r, tick, "loaded match breaks invariants: " + string.Join("; ", bad));
+            string again = SaveFile.From(loaded).Write();
+            if (again != text)
+            {
+                var a = text.Split('\n'); var b = again.Split('\n');
+                int i = 0;
+                while (i < a.Length && i < b.Length && a[i] == b[i]) i++;
+                Broke(r, tick, "save, load, save gave a different file at line " + i + ": " + (i < a.Length ? a[i] : "<end>") + " | " + (i < b.Length ? b[i] : "<end>"));
+            }
+            return new Twin { Session = loaded, From = tick };
         }
 
         /// <summary>Plays the spec with no checks and no observers at all: the plain final checksum and tick.</summary>
@@ -418,6 +532,16 @@ namespace AgeOfVillages.Sim.Tests
             return 0;
         }
 
+        static int OwnBuilding(SimRandom rng, MatchState s, int player, Func<Building, bool> fits, int otherwise)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && fits(b)) n++;
+            if (n == 0) return otherwise;
+            int pick = rng.Next(n);
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && fits(b) && pick-- == 0) return b.Id;
+            return otherwise;
+        }
+
         /// <summary>A command of a random type with fields drawn from what is legal (own ids, real slots, valid enums).</summary>
         public static void PlausibleCommands(SimRandom rng, Match m, int player, List<Command> into)
         {
@@ -456,11 +580,23 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 f.SetValue(c, v);
             }
+            // Soak round two: the towers and camps these act on, not any own building.
+            if (c is RepairLaneTower rl) rl.BuildingId = OwnBuilding(rng, s, player, b => d.buildings[b.Def].laneTier > 0, rl.BuildingId);
+            if (c is FortifyBuilding fb) fb.BuildingId = OwnBuilding(rng, s, player, b => Gathering.IsCamp(d, b.Def), fb.BuildingId);
             if (c is PlaceBuilding pb)
             {
-                // A placeable def at a spot that passes, near the hall, if one is found in a few tries.
+                // A placeable def at a spot that passes, near the hall, if one is found in a few tries. Soak round two:
+                // one time in three the spot is first tried under a unit that stands there (own, enemy or neutral).
                 var hall = s.Map.TownHalls[player];
                 bool found = false;
+                if (rng.Next(3) == 0 && s.Units.Count > 0)
+                    for (int tries = 0; tries < 20 && !found; tries++)
+                    {
+                        var u = s.Units[rng.Next(s.Units.Count)];
+                        if (u.Hp <= 0) continue;
+                        var o = new TilePos(u.Pos.X / Geo.Tile - rng.Next(2), u.Pos.Y / Geo.Tile - rng.Next(2));
+                        if (Placement.Validate(s, d, player, pb.Def, o) == PlacementResult.Ok) { pb.Origin = o; found = true; }
+                    }
                 for (int tries = 0; tries < 40 && !found; tries++)
                 {
                     var o = new TilePos(hall.X + rng.Next(41) - 20, hall.Y + rng.Next(41) - 20);

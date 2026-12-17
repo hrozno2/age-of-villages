@@ -402,6 +402,8 @@ namespace AgeOfVillages.Sim
                 foreach (int i in widen) f.Gate[i] = true;
             }
             f.Raise = 0; f.RaiseTimer = 0;
+            // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
+            ClampPieces(s, d, player, SectionHp(d, 1));
             Event(s, FortEventKind.WallBought, player, 0, new TilePos(0, 0), 1);
         }
 
@@ -461,12 +463,15 @@ namespace AgeOfVillages.Sim
                     f.Level = f.Pending; f.Pending = 0; f.JobTicks = 0;
                     int gain = SectionHp(d, f.Level) - before;
                     foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) b.Hp += gain;
+                    ClampPieces(s, d, p, SectionHp(d, f.Level));
                     Event(s, FortEventKind.WallUpgraded, p, 0, new TilePos(0, 0), f.Level);
                 }
                 if (f.Level > 0 && f.Raise < f.Ring.Count && --f.RaiseTimer <= 0) RaiseNext(s, d, p, f);
 
+                // Soak round two: only the ring's own pieces are sections (a piece off the ring is not part of the wall).
                 int sections = 0;
-                if (f.Level > 0) foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) sections++;
+                if (f.Level > 0)
+                    for (int i = 0; i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on != null && on.Owner == p && on.Hp > 0 && Walls.IsPieceDef(s, on.Def)) sections++; }
                 int gaps = 0;
                 if (f.Level > 0)
                     for (int i = 0; i < f.Raise && i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on == null || on.Hp <= 0) gaps++; }
@@ -660,6 +665,13 @@ namespace AgeOfVillages.Sim
         }
 
         // ---------------- Helpers ----------------
+
+        // The player's wall pieces never above the section's full health.
+        static void ClampPieces(MatchState s, GameDefs d, int player, int hp)
+        {
+            if (hp <= 0) return;
+            foreach (var b in s.Buildings) if (b.Owner == player && Walls.IsPieceDef(s, b.Def) && b.Hp > hp) b.Hp = hp;
+        }
 
         static bool HasEscortBuilding(MatchState s, GameDefs d, int player)
         {

@@ -1024,6 +1024,7 @@
     "rotateNeedScore": 10,
     "rotateScoreCap": 599,
     "modeDwellTicks": 30,
+    "blockedWaitTicks": 2400,
     "botGuardHeroes": 2,
     "assistWindowTicks": 100,
     "botFocusHoldTicks": 60,

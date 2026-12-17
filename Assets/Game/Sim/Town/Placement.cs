@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -65,6 +65,10 @@ namespace AgeOfVillages.Sim
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
             if (SealsHall(s, d, player, zone, blocked)) return PlacementResult.BlocksTownHall;
             if (StrandsBuilder(s, d, player, zone, site, blocked)) return PlacementResult.Unreachable;
+            // Soak round two: the wall is the one Town Wall along the town's edge (bought, raised and upgraded as one);
+            // a hand-built wall or gate piece is not part of it, so a piece that could otherwise go up is refused here,
+            // last, so the preview still names any other reason first. Wall pieces exist only on Badlands.
+            if (Walls.IsPieceDef(s, def) && FortSystem.Active(s, d)) return PlacementResult.TownWallOnly;
             return PlacementResult.Ok;
         }
 

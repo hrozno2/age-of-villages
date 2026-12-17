@@ -16,6 +16,9 @@ namespace AgeOfVillages.Sim
             ids = new int[width * height];
         }
 
+        /// <summary>Whether the grid is the map's size (a loaded save is checked with it).</summary>
+        internal bool Fits(int w, int h) { return width == w && height == h && ids != null && ids.Length == w * h; }
+
         /// <summary>Entity id of the building on this tile, or 0 for none or off the map.</summary>
         public int BuildingAt(TilePos p)
         {
