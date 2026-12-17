@@ -48,6 +48,8 @@ namespace AgeOfVillages.Sim
         public EconRules econ;
         /// <summary>Loss-feedback round: the end screen's "How it went" rules.</summary>
         public SummaryRules summary;
+        /// <summary>Factions round: read from its own file, Resources/factions.json (not defs.json); null means no factions.</summary>
+        [NonSerialized] public FactionRules factions;
     }
 
     [Serializable]

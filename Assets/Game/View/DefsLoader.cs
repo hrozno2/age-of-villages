@@ -15,6 +15,7 @@ namespace AgeOfVillages.View
             var defs = JsonUtility.FromJson<GameDefs>(asset.text);
             var errors = DefIndex.Validate(defs);
             if (errors.Count > 0) throw new System.InvalidOperationException("defs.json is inconsistent: " + string.Join("; ", errors));
+            defs.factions = FactionsLoader.Load(defs); // factions round: its own file
             return defs;
         }
     }

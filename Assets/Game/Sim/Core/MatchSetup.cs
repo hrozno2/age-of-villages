@@ -10,5 +10,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player, the comp id to field on Badlands with a team of five (<see cref="TeamComps.Classic"/>: today's
         /// roster, no comp); null, or a null entry, draws it from the seed.</summary>
         public string[] Comps;
+        /// <summary>Factions round: per player, the faction id it plays (see <see cref="FactionSystem"/>); null, or a null
+        /// entry, plays none (today's game).</summary>
+        public string[] Factions;
     }
 }

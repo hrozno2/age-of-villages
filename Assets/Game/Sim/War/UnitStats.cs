@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
         {
             if (u.Owner == Camps.Neutral) return Camps.DefOf(d, u);
             var def = u.IsHero ? SupportSystem.HeroDef(s, d, Teams.Of(s, u), ShopSystem.MovingDef(s, d, Teams.Of(s, u))) : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
-            return Signatures.Faster(s, u, def); // hero paths round: Speed buffs
+            return FactionSystem.Speed(s, d, u, Signatures.Faster(s, u, def)); // hero paths round: Speed buffs; factions round
         }
     }
 }

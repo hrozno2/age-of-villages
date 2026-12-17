@@ -15,6 +15,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
+            FactionSystem.UnitDied(s, d, dead); // factions round: scrap, bounties, Salvage Blessing
             if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
@@ -35,6 +36,7 @@ namespace AgeOfVillages.Sim
             own.Mode = HeroMode.Dead;
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+            FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             MatchStats.HeroDied(s, own); // loss-feedback round
             KillCredit.Credit(s, d, own); // wiring
             TeamSystem.HeroDied(s, own);
@@ -43,6 +45,7 @@ namespace AgeOfVillages.Sim
         /// <summary>A building has been destroyed: every enemy hero alive within heroXpRadius tiles of it gains heroXpBuilding.</summary>
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
+            FactionSystem.BuildingDestroyed(s, d, b); // factions round: Saints scrap
             if (d.heroes == null || d.heroes.Count == 0) return;
             if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
@@ -79,6 +82,7 @@ namespace AgeOfVillages.Sim
         public static void AddXp(MatchState s, GameDefs d, HeroState h, int xp)
         {
             if (xp <= 0) return;
+            xp = FactionSystem.Xp(s, d, h, xp); // factions round: favoured heroes
             h.Xp += xp;
             var table = d.rules.heroLevelXp;
             int max = table == null ? 1 : table.Count;

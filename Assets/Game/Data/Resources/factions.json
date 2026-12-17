@@ -1,0 +1,109 @@
+{
+  "factions": [
+    {
+      "id": "compact",
+      "name": "The Frontier Compact",
+      "blurb": "Lawmen and homesteaders. Cheap houses, quick-growing towns, and a court that pays for every outlaw brought down.",
+      "colour": "#3E6FA8", "colourDark": "#1F3A5C", "mark": "star",
+      "buildings": [
+        { "id": "house", "cost": -30, "buildTime": -30 },
+        { "id": "sheriff", "cost": -15 }
+      ],
+      "units": [ { "id": "deputy", "hp": 20 } ],
+      "changedUnit": "deputy", "changedUnitName": "Sworn Deputy",
+      "growthPercent": 25,
+      "wallRefundPercent": 30,
+      "unique": {
+        "id": "courthouse", "name": "Courthouse", "category": "Town",
+        "width": 3, "height": 3, "costWood": 100, "costGold": 80, "buildTicks": 160, "hp": 700
+      },
+      "uniqueEffect": "Courthouse",
+      "uniqueText": "Every enemy hero brought down pays the town 60 gold and each living hero 40 purse gold.",
+      "uniqueGold": 60, "uniquePurse": 40,
+      "passive": "PosseLaw", "passiveName": "Posse Law",
+      "passiveText": "Heroes are back in the saddle 20% sooner after they fall.",
+      "passivePercent": 20,
+      "favoured": [ "marshal", "preacher" ], "favouredXpPercent": 15, "favouredPurse": 50,
+      "bot": { "uniqueFromTick": 2400, "uniqueCount": 1, "extraFromTick": 4800, "extra": [ "sheriff", "sheriff", "saloon" ], "reserveWood": 40, "reserveGold": 40 }
+    },
+    {
+      "id": "saints",
+      "name": "The Rust Saints",
+      "blurb": "Salvagers who keep the First Landing machines holy. Whatever breaks near their town is stripped for gold.",
+      "colour": "#B5562B", "colourDark": "#5E2A14", "mark": "gear",
+      "buildings": [
+        { "id": "teslaworkshop", "cost": -25, "hp": 30 },
+        { "id": "smithy", "cost": -25, "hp": 30 },
+        { "id": "generator", "cost": -20, "hp": 30 }
+      ],
+      "units": [ { "id": "sparker", "damage": 20, "hp": 10 } ],
+      "changedUnit": "sparker", "changedUnitName": "Relic Sparker",
+      "scrapRadius": 18, "scrapUnitGold": 3, "scrapBuildingPercent": 25,
+      "unique": {
+        "id": "reliquary", "name": "Reliquary", "category": "Town",
+        "width": 2, "height": 2, "costWood": 80, "costGold": 120, "buildTicks": 160, "hp": 500
+      },
+      "uniqueEffect": "Reliquary",
+      "uniqueText": "While it stands heroes' abilities recharge 30% faster, twice that within 6 tiles of it.",
+      "uniqueRadius": 6, "uniquePercent": 30,
+      "passive": "SalvageBlessing", "passiveName": "Salvage Blessing",
+      "passiveText": "An enemy that falls within 6 tiles of a hero heals that hero 3% of its health.",
+      "passivePercent": 3, "passiveRadius": 6,
+      "favoured": [ "tinkerer", "sapper" ], "favouredXpPercent": 15, "favouredPurse": 50,
+      "bot": { "uniqueFromTick": 2400, "uniqueCount": 1, "extraFromTick": 4800, "extra": [ "generator", "teslaworkshop", "smithy" ], "reserveWood": 40, "reserveGold": 40 }
+    },
+    {
+      "id": "kin",
+      "name": "The Dune Kin",
+      "blurb": "Nomad riders and herders of the deep desert. Light camps, fast riders, and haulers who never walk the last stretch.",
+      "colour": "#C9A23A", "colourDark": "#6B5518", "mark": "crescent",
+      "allBuildings": { "cost": -15, "hp": -20 },
+      "buildings": [ { "id": "stable", "cost": -30 } ],
+      "allUnits": { "speed": 12 },
+      "units": [ { "id": "rider", "speed": 10, "hp": 15 } ],
+      "changedUnit": "rider", "changedUnitName": "Dune Lancer",
+      "gatherReach": 1500,
+      "unique": {
+        "id": "waystation", "name": "Waystation", "category": "Town",
+        "width": 2, "height": 2, "costWood": 60, "costGold": 40, "buildTicks": 120, "hp": 400
+      },
+      "uniqueEffect": "Waystation",
+      "uniqueText": "A hero riding past within 4 tiles of it goes 25% faster for 30 seconds.",
+      "uniqueRadius": 4, "uniquePercent": 25, "uniqueTicks": 300,
+      "passive": "HitAndRun", "passiveName": "Hit and Run",
+      "passiveText": "A hero under half health moves 20% faster.",
+      "passivePercent": 20,
+      "favoured": [ "wrangler", "outlaw" ], "favouredXpPercent": 15, "favouredPurse": 50,
+      "bot": { "uniqueFromTick": 1800, "uniqueCount": 1, "extraFromTick": 3600, "extra": [ "stable", "stable" ], "reserveWood": 40, "reserveGold": 40 }
+    },
+    {
+      "id": "dominion",
+      "name": "The Brass Dominion",
+      "blurb": "A steam-and-rail company state. Everything costs more and stands far longer, and the company pays its heroes in scrip.",
+      "colour": "#7C6A9E", "colourDark": "#3A2F4F", "mark": "cog-crown",
+      "allBuildings": { "cost": 15, "hp": 40 },
+      "buildings": [
+        { "id": "watchtower", "strength": 25 },
+        { "id": "gatlingtower", "strength": 25 },
+        { "id": "sharpshootertower", "strength": 25 },
+        { "id": "outertower", "strength": 15 },
+        { "id": "innertower", "strength": 15 }
+      ],
+      "units": [ { "id": "gunslinger", "hp": 25, "speed": -10, "cost": 10 } ],
+      "changedUnit": "gunslinger", "changedUnitName": "Company Rifleman",
+      "carryPercent": 25, "wagonHpPercent": 50,
+      "unique": {
+        "id": "boilerhouse", "name": "Boiler House", "category": "Defence",
+        "width": 3, "height": 3, "costWood": 120, "costGold": 140, "buildTicks": 200, "hp": 900
+      },
+      "uniqueEffect": "BoilerHouse",
+      "uniqueText": "The town's towers within 8 tiles of it hit 30% harder.",
+      "uniqueRadius": 8, "uniquePercent": 30,
+      "passive": "CompanyScrip", "passiveName": "Company Scrip",
+      "passiveText": "Every minute each hero is paid 12 gold into the purse.",
+      "passiveTicks": 600, "passivePurse": 12,
+      "favoured": [ "prospector", "sawbones" ], "favouredXpPercent": 15, "favouredPurse": 50,
+      "bot": { "uniqueFromTick": 3000, "uniqueCount": 1, "extraFromTick": 4200, "extra": [ "watchtower", "watchtower", "watchtower" ], "reserveWood": 40, "reserveGold": 40 }
+    }
+  ]
+}

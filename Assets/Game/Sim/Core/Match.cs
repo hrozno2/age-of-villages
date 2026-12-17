@@ -58,6 +58,7 @@ namespace AgeOfVillages.Sim
             MoraleSystem.Step(s, Defs);
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
+            FactionSystem.Step(s, Defs); // factions round
             s.Tick++;
         }
 
@@ -167,10 +168,12 @@ namespace AgeOfVillages.Sim
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
-            p.Wood -= def.costWood * 1000;
-            p.Gold -= def.costGold * 1000;
+            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
+            p.Wood -= costWood * 1000;
+            p.Gold -= costGold * 1000;
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
+            FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             s.Buildings.Add(b);
             s.Occupancy.Set(b, def);
             s.Builders[player].Queue.Add(new BuildOrder { Def = defIndex, Origin = origin, BuildingId = b.Id });
@@ -308,6 +311,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
+            FactionSystem.Init(s, defs, setup); // factions round
             return s;
         }
 
@@ -441,6 +445,7 @@ namespace AgeOfVillages.Sim
             FortSystem.Checksum(s, ref h);
             TownPlan.Checksum(s, ref h); // loop-town
             EconSystem.Checksum(s, ref h); // economy catch-up round
+            FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             return h.Value;
         }
 

@@ -212,7 +212,7 @@ namespace AgeOfVillages.Sim
             if (percent < 0) percent = 0;
             long load = (long)d.gather.haulerLoad * 1000 * Richness(d, s.Map.ResourcePoints[point]) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
-            return (int)load;
+            return FactionSystem.Load(s, d, b.Owner, (int)load); // factions round: Dominion wagons carry more
         }
 
         /// <summary>The owner's nearest complete, standing drop-off (Town Hall or Depot) to the point; ties to the lowest id. Null for none.</summary>
@@ -250,7 +250,7 @@ namespace AgeOfVillages.Sim
             if (drop == null || r.haulerSpeed <= 0) return 0;
             var at = MovementSystem.NearestPoint(d, drop, Centre(d, camp));
             var from = MovementSystem.NearestPoint(d, camp, at);
-            long dist = Sqrt(Geo.DistSq(at, from)) - r.deliverReach;
+            long dist = Sqrt(Geo.DistSq(at, from)) - r.deliverReach - FactionSystem.GatherReach(s, d, camp.Owner); // factions round
             if (dist < 0) dist = 0;
             long walk = (dist + r.haulerSpeed - 1) / r.haulerSpeed;
             return r.loadTicks + (int)(2 * walk);

@@ -145,7 +145,8 @@ namespace AgeOfVillages.Sim
         {
             var aim = MovementSystem.NearestPoint(d, b, h.Pos);
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
-            if (dist <= r.deliverReach) return true;
+            int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away
+            if (dist <= reach) return true;
             if (!Clear(s, h, h.Pos, aim, b.Id, camp.Id))
             {
                 var field = FlowField.GetHaul(s, d, h.Owner, b);
@@ -172,11 +173,11 @@ namespace AgeOfVillages.Sim
                 }
                 // No way round (or still inside its own camp): straight on, as before.
             }
-            long step = dist - r.deliverReach;
+            long step = dist - reach;
             if (step > r.haulerSpeed) step = r.haulerSpeed;
             long dx = aim.X - h.Pos.X, dy = aim.Y - h.Pos.Y;
             h.Pos = new Vec2i(h.Pos.X + (int)(dx * step / dist), h.Pos.Y + (int)(dy * step / dist));
-            return Gathering.Sqrt(Geo.DistSq(h.Pos, aim)) <= r.deliverReach + 1;
+            return Gathering.Sqrt(Geo.DistSq(h.Pos, aim)) <= reach + 1;
         }
 
         // Whether the straight walk crosses no building other than the goal, its own camp and the owner's gates
