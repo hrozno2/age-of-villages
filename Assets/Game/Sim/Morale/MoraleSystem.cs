@@ -8,6 +8,8 @@ namespace AgeOfVillages.Sim
     {
         AskItem, AskBuilding, AskTier, AskBond, LaneCall, Thanks, Complain, WentWithout,
         Died, MateDied, Kill, TowerTaken, TowerLost, BossTaken, BossLost, Praised, Flamed,
+        /// <summary>Hero paths round: the hero wants a build path picked; nobody picked, so it chose ({path}).</summary>
+        AskPath, PickedPath,
     }
 
     /// <summary>What a hero is waiting on from its town.</summary>
@@ -463,7 +465,13 @@ namespace AgeOfVillages.Sim
         {
             int next = ShopSystem.NextWanted(s, d, h, false);
             var sp = ShopSystem.Of(s, h.Owner);
-            if (next >= 0 && sp != null && ShopSystem.BuildingOf(s, h.Owner) != null)
+            // Hero paths round: the capstone waits for the path's home building: ask for that.
+            int home = Signatures.Blocks(s, d, h, next) ? Signatures.MissingHome(s, d, h) : -1;
+            if (home >= 0 && sp != null)
+            {
+                if (!Placed(s, h.Owner, home) && Fresh(d, m, AskKind.Building, home, next)) { Set(m, AskKind.Building, home, next, -1); return true; }
+            }
+            else if (next >= 0 && sp != null && ShopSystem.BuildingOf(s, h.Owner) != null)
             {
                 var it = d.shop.items[next];
                 int blocker = sp.Shelf.Contains(next) ? -1 : ShopSystem.Blocker(s, d, h.Owner, next);
@@ -724,6 +732,13 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Says a line if the side and hero may speak (urgent lines skip the hero's own gap); picks it deterministically.</summary>
+        /// <summary>Hero paths round: the hero asks for a path (picked false) or says which it chose for itself (path k).</summary>
+        internal static void PathSaid(MatchState s, GameDefs d, HeroState h, bool picked, int k)
+        {
+            if (!Active(s) || h == null) return;
+            Say(s, d, h, picked ? ChatEvent.PickedPath : ChatEvent.AskPath, picked, -1, -1, -1, -1, -1, k);
+        }
+
         static void Say(MatchState s, GameDefs d, HeroState h, ChatEvent e, bool urgent, int item, int building, int unit, int lane, int other, int number)
         {
             var m = Of(s, h);

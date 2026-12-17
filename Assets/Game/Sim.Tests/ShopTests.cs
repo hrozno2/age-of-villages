@@ -16,6 +16,10 @@ namespace AgeOfVillages.Sim.Tests
             m.Enqueue(new SetShopAuto { Player = 0, On = false });
             m.Enqueue(new SetShopAuto { Player = 1, On = false });
             m.Tick();
+            // Hero paths round: heroes start with no build; these tests run with each hero on its comp's default
+            // (direct test write of the pick).
+            for (int p = 0; p < 2; p++)
+                for (int slot = 0; slot < 5; slot++) ShopSystem.Of(m.State, p).Path[slot] = BuildPaths.DefaultFor(m.State, m.Defs, Teams.At(m.State, p, slot));
             return m;
         }
 
@@ -119,9 +123,11 @@ namespace AgeOfVillages.Sim.Tests
             int knife = Item(m, "trailknife");
             var marshal = Teams.At(m.State, 0, 0);
             var tinkerer = Teams.At(m.State, 0, 2);
-            // Direct test writes: the tinkerer already has its first two items, so it wants the knife next too.
+            // Direct test writes: the tinkerer on Livewire already has its first two items, so it wants the knife next too.
+            // (Hero paths round: Livewire is spyglass, blasting caps, knife.)
+            sp.Path[2] = 0;
             tinkerer.Items.Add(Item(m, "spyglass"));
-            tinkerer.Items.Add(Item(m, "horseshoe"));
+            tinkerer.Items.Add(Item(m, "blastingcaps"));
             Assert.AreEqual(knife, ShopSystem.NextWanted(m.State, m.Defs, tinkerer, false));
             marshal.Purse = tinkerer.Purse = 1000 * 1000;
 
@@ -146,13 +152,17 @@ namespace AgeOfVillages.Sim.Tests
             int hp = u.MaxHp, damage = u.Damage, cooldown = u.CooldownTicks, speed = UnitStats.Of(s, m.Defs, u).speed;
             var sp = ShopSystem.Of(s, 0);
             marshal.Purse = 1000 * 1000;
-            foreach (var id in new[] { "trailknife", "spyglass", "dustercoat" })
+            // Hero paths round: on Deadeye (knife, spyglass, horseshoe) it buys the three from the shelf; the coat is
+            // not on that path, so it is a direct test write like the spurs below.
+            sp.Path[0] = 0;
+            foreach (var id in new[] { "trailknife", "spyglass", "horseshoe" })
             {
                 sp.Shelf.Add(Item(m, id)); // direct test write: crafted
                 m.Tick();
             }
             Assert.AreEqual(3, marshal.Items.Count);
-            Assert.AreEqual(hp + 110, u.MaxHp);
+            marshal.Items.Add(Item(m, "dustercoat")); // direct test write: the health item (it shows from the respawn on)
+            Assert.AreEqual(hp, u.MaxHp);
             Assert.AreEqual(damage + 5, u.Damage);
             Assert.AreEqual(cooldown * 100 / 112, u.CooldownTicks);
             marshal.Items.Add(Item(m, "spurs")); // direct test write: the speed item

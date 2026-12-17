@@ -22,6 +22,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
+            Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -101,6 +102,7 @@ namespace AgeOfVillages.Sim
             damage = TeamComps.AttackDamage(s, u, damage, targetUnit < 0);
             int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
+            damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += Walls.Cover(s, d, u, def, s.Units[targetUnit], damage);

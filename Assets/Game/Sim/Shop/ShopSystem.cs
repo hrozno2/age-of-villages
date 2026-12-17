@@ -40,6 +40,13 @@ namespace AgeOfVillages.Sim
         // Scratch reused each step (rewritten before use, so left out of the checksum).
         [SaveDerived] internal List<int> Take;
         [SaveDerived] internal int[] Tried;
+        /// <summary>Hero paths round: timed signature buffs on units (checksummed by Signatures).</summary>
+        public List<PathBuff> Buffs = new List<PathBuff>();
+        /// <summary>Hero paths round: signature casts of the last tick, for the view only.</summary>
+        [NotSaved] public List<SigCast> Casts = new List<SigCast>();
+        // Hero paths round: per hero its signature at its stage, and sped-up copies of unit defs; derived from the defs.
+        [NotSaved] internal SigMods[] Mods;
+        [NotSaved] internal List<KeyValuePair<UnitDef, UnitDef>> Fast;
     }
 
     /// <summary>A town's Hero Shop: its building, the craft queue, the shelf, the toggle and the serving order.</summary>
@@ -89,9 +96,15 @@ namespace AgeOfVillages.Sim
         public int Deliveries;
         public WagonSide Wagon = new WagonSide();
         // end loop-shop round
+        // Hero paths round (see Signatures): per team slot, the tick the hero asked for a path (-1 not yet), how it got
+        // its path (0 not yet, 1 by command, 2 by itself), the signature stage it has reached and the ticks of each (-1).
+        public int[] AskedAt = new int[0], PickedBy = new int[0], Stage = new int[0], MarkAt = new int[0], FullAt = new int[0];
     }
 
-    public enum ShopEventKind : byte { Queued, Finished, Bought, WentWithout, Scrapped, Delivered, WagonSent, WagonLost, WagonHome }
+    public enum ShopEventKind : byte { Queued, Finished, Bought, WentWithout, Scrapped, Delivered, WagonSent, WagonLost, WagonHome,
+        /// <summary>Hero paths round: a hero asked for a path, got one (Count: the path; Auto: by itself), reached its
+        /// signature's first mark or full stage (Count: the path).</summary>
+        PathAsked, PathPicked, SignatureMark, SignatureFull }
 
     public struct ShopEvent
     {
@@ -235,7 +248,9 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < team; i++) sp.Reserved[i] = -1;
                 // Loop-shop round: every hero starts on the path that fits its comp, and the shop crafts along it.
                 sp.Path = new int[team];
-                for (int i = 0; i < team; i++) sp.Path[i] = BuildPaths.DefaultFor(s, d, Teams.At(s, p, i));
+                // Hero paths round: with picks, a hero starts on no path and asks for one (see Signatures).
+                for (int i = 0; i < team; i++) sp.Path[i] = Signatures.Active(d) ? -1 : BuildPaths.DefaultFor(s, d, Teams.At(s, p, i));
+                Signatures.Fit(sp, team);
                 if (BuildPaths.Active(d)) sp.Auto = true;
             }
         }
@@ -296,7 +311,10 @@ namespace AgeOfVillages.Sim
                     var sp = Unplaced(s, c.Player);
                     var h = bp.Hero >= 0 ? Teams.At(s, c.Player, bp.Hero) : null;
                     if (sp == null || h == null || bp.Hero >= sp.Path.Length || bp.Path < 0 || bp.Path >= BuildPaths.Count(d, h.Def)) return true;
-                    sp.Path[bp.Hero] = bp.Path;
+                    if (!Signatures.Active(d)) { sp.Path[bp.Hero] = bp.Path; return true; }
+                    // Hero paths round: locked once the hero owns lockItems of its path.
+                    if (sp.Path[bp.Hero] == bp.Path || Signatures.Locked(s, d, h)) return true;
+                    Signatures.Choose(s, d, sp, h, bp.Path, 1);
                     return true;
                 }
                 case SendSupplyWagon _:
@@ -511,6 +529,7 @@ namespace AgeOfVillages.Sim
             var all = s.Shop.Players;
             if (all.Length == 0) return;
             if (!s.Shop.Placed) PlaceShops(s, d);
+            Signatures.Step(s, d); // hero paths round
             int n = ItemCount(d);
             if (s.Shop.Count == null || s.Shop.Count.Length != n) { s.Shop.Count = new int[n]; s.Shop.Claimed = new int[n]; }
             for (int p = 0; p < all.Length; p++)
@@ -581,6 +600,7 @@ namespace AgeOfVillages.Sim
                 var h = Teams.At(s, player, sp.Serving[k]);
                 var path = BuildPaths.ChosenItems(s, d, h);
                 if (path == null || Array.IndexOf(path, item) < 0 || h.Items.Contains(item) || PendingItem(sp, h.Slot, item)) continue;
+                if (Signatures.Blocks(s, d, h, item)) continue; // hero paths round: no capstone without its home
                 int count = h.Items.Count + Pending(sp, h.Slot);
                 if (count >= d.shop.heroSlots || count >= bestCount) continue;
                 best = h.Slot; bestCount = count;
@@ -761,6 +781,13 @@ namespace AgeOfVillages.Sim
             if (h == null || sp == null) return -1;
             if (h.Items.Count + Pending(sp, h.Slot) >= d.shop.heroSlots) return -1;
             var path = BuildPaths.ChosenItems(s, d, h);
+            if (path == null && Signatures.Active(d))
+            {
+                // Hero paths round: a hero with no path gets only its starter.
+                int starter = Signatures.Starter(s, d, h);
+                if (starter < 0 || h.Items.Contains(starter) || PendingItem(sp, h.Slot, starter) || Blocker(s, d, h.Owner, starter) >= 0) return -1;
+                return SpareGold(d, sp, h) >= CraftAheadGold(d, sp, starter) ? starter : -1;
+            }
             if (path == null)
             {
                 int buy = NextBuy(s, d, h);
@@ -770,6 +797,7 @@ namespace AgeOfVillages.Sim
             {
                 int item = path[i];
                 if (h.Items.Contains(item) || PendingItem(sp, h.Slot, item)) continue;
+                if (Signatures.Blocks(s, d, h, item)) return -1; // hero paths round: the capstone waits for its home
                 if (Blocker(s, d, h.Owner, item) >= 0) continue;
                 return SpareGold(d, sp, h) >= CraftAheadGold(d, sp, item) ? item : -1;
             }
@@ -794,6 +822,7 @@ namespace AgeOfVillages.Sim
                 if (hu != null && Defence.InZone(s, d, player, hu.Pos))
                 {
                     int want = NextWanted(s, d, h, false);
+                    if (Signatures.Blocks(s, d, h, want)) want = -1; // hero paths round
                     if (want >= 0 && !PendingItem(sp, slot, want) && (long)h.Purse >= Price(d, sp, want))
                         for (int i = 0; i < sp.Shelf.Count; i++)
                             if (sp.Shelf[i] == want && sp.ShelfFor[i] < 0) { sp.ShelfFor[i] = slot; break; }
@@ -915,6 +944,13 @@ namespace AgeOfVillages.Sim
                 }
                 return -1;
             }
+            if (Signatures.Active(d))
+            {
+                // Hero paths round: with no path yet, only the starter.
+                int starter = Signatures.Starter(s, d, h);
+                if (starter < 0 || h.Items.Contains(starter)) return -1;
+                return !unlockedOnly || Locked(s, d, h.Owner, starter) == ShopResult.Ok || (sp != null && sp.Shelf.Contains(starter)) ? starter : -1;
+            }
             string role = d.heroes[h.Def].role;
             ShopWishList list = null;
             for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
@@ -943,6 +979,7 @@ namespace AgeOfVillages.Sim
                     if (!h.Items.Contains(path[i]) && Available(s, d, h.Owner, sp, path[i])) return path[i];
                 return -1;
             }
+            if (Signatures.Active(d)) return -1; // hero paths round: the starter only, once it can be made
             string role = d.heroes[h.Def].role;
             ShopWishList list = null;
             for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
@@ -1147,6 +1184,7 @@ namespace AgeOfVillages.Sim
                 h.Add(p.AutoStaffed); h.Add(p.Deliveries); h.Add(p.Discount);
                 SupplyWagons.Checksum(p.Wagon, ref h);
             }
+            Signatures.Checksum(s, ref h); // hero paths round
             foreach (var e in s.Heroes)
             {
                 h.Add(e.Items.Count);

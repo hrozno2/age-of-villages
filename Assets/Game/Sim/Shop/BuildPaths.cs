@@ -9,6 +9,9 @@ namespace AgeOfVillages.Sim
     {
         public string hero, id, name, kind;
         public List<string> items;
+        /// <summary>Hero paths round: the building the capstone (the last item) needs, and the path's signature.</summary>
+        public string home;
+        public SignatureDef signature;
     }
 
     /// <summary>The supply wagon's numbers: cost, cooldown, health, speed (milli-tiles a tick), hand-over reach
@@ -38,6 +41,8 @@ namespace AgeOfVillages.Sim
         public int craftAheadPercent, tripMinItems, tripWaitTicks;
         public WagonRules wagon;
         public int botWagonMinItems, botWagonWaitTicks, botWagonReserveGold, botSurvivalDeaths;
+        /// <summary>Hero paths round: the pick's timing and the item counts for the lock and the first mark.</summary>
+        public PathPickRules pick;
         public List<BuildPathDef> paths;
     }
 
@@ -138,6 +143,7 @@ namespace AgeOfVillages.Sim
                 if (p.items == null || p.items.Count == 0) { errors.Add("shopLoop.paths '" + p.id + "' has no items"); continue; }
                 foreach (var x in p.items) if (ShopSystem.ItemIndex(d, x) < 0) errors.Add("shopLoop.paths '" + p.id + "' wants unknown item '" + x + "'");
             }
+            Signatures.Validate(d, errors);
         }
     }
 }

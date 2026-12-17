@@ -47,11 +47,13 @@ namespace AgeOfVillages.Sim.Tests
             if (s.Support.Sides.Any(x => x.Call != 0)) yield return "team call in flight";
             if (s.Econ.Sides.Any(e => e.FeastTicks > 0)) yield return "feast"; // loss-feedback round
             if (s.Stats.Sides.Any(x => x.FirstSoldiersTick >= 0 && x.HeroDeaths > 0 && x.EmptyWaves > 0)) yield return "stats";
+            if (s.Shop.Players.Any(p => p.Stage.Any(x => x >= 1))) yield return "signature"; // hero paths round
+            if (s.Shop.Buffs.Count > 0) yield return "path buff";
         }
 
         static readonly string[] AllFeatures =
         {
-            "hero items", "shelf items", "wagon out", "town wall with a breach", "market trades", "discount", "help running", "team call in flight", "feast", "stats",
+            "hero items", "shelf items", "wagon out", "town wall with a breach", "market trades", "discount", "help running", "team call in flight", "feast", "stats", "signature", "path buff",
         };
 
         [Test]

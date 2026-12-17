@@ -251,6 +251,20 @@ namespace AgeOfVillages.Sim
                         Emit(new Line(e.Tick, "wagon_lost").N("p", e.Player)); break;
                     case ShopEventKind.WagonHome:
                         Emit(new Line(e.Tick, "wagon_home").N("p", e.Player)); break;
+                    // Hero paths round: the pick and the signature's stages.
+                    case ShopEventKind.PathAsked:
+                        Emit(HeroLine(e.Tick, "path_asked", Teams.At(s, e.Player, e.Hero), d)); break;
+                    case ShopEventKind.PathPicked:
+                    case ShopEventKind.SignatureMark:
+                    case ShopEventKind.SignatureFull:
+                    {
+                        var ph = Teams.At(s, e.Player, e.Hero);
+                        var pd = ph != null ? BuildPaths.Get(d, ph.Def, e.Count) : null;
+                        string kind = e.Kind == ShopEventKind.PathPicked ? "path_picked" : e.Kind == ShopEventKind.SignatureMark ? "signature_mark" : "signature_full";
+                        var line = HeroLine(e.Tick, kind, ph, d).S("path", pd != null ? pd.id : "");
+                        if (e.Kind == ShopEventKind.PathPicked) line.N("self", e.Auto ? 1 : 0);
+                        Emit(line); break;
+                    }
                     default:
                         Emit(HeroLine(e.Tick, "went_without", Teams.At(s, e.Player, e.Hero), d).S("item", item)); break;
                 }

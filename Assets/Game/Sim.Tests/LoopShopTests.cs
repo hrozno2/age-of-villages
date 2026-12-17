@@ -36,9 +36,9 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var h = Teams.At(s, 0, slot);
                 Assert.GreaterOrEqual(BuildPaths.Count(d, h.Def), 2, d.heroes[h.Def].id + " has two or three paths");
-                Assert.AreEqual(BuildPaths.DefaultFor(s, d, h), sp.Path[slot]);
-                var path = BuildPaths.ChosenItems(s, d, h);
-                Assert.AreEqual(path[0], ShopSystem.NextWanted(s, d, h, false), "it wants its path's first item");
+                // Hero paths round: a hero starts on no path and wants only its starter (every path's first item).
+                Assert.AreEqual(-1, sp.Path[slot], "no path before the pick");
+                Assert.AreEqual(BuildPaths.Items(s, d, h.Def, 0)[0], ShopSystem.NextWanted(s, d, h, false), "it wants its starter");
             }
             m.Enqueue(new SetBuildPath { Player = 0, Hero = 2, Path = 1 });
             m.Enqueue(new SetBuildPath { Player = 0, Hero = 3, Path = 9 }); // no such path: ignored
@@ -79,12 +79,18 @@ namespace AgeOfVillages.Sim.Tests
             var h = Teams.At(s, 0, forSlot);
             Assert.AreEqual(0, h.Items.Count);
             Assert.AreEqual(sp.Serving[1], forSlot, "of the heroes with nothing, the first in the serving order");
-            Assert.Contains(sp.Queue[0], BuildPaths.ChosenItems(s, d, h), "an item of its own path");
+            Assert.AreEqual(Signatures.Starter(s, d, h), sp.Queue[0], "its starter (no path picked yet)");
 
             // Let it run: every crafted item that the shelf holds for a hero is on that hero's path.
             TestWorld.Run(m, 900);
             for (int i = 0; i < sp.Shelf.Count; i++)
-                if (sp.ShelfFor[i] >= 0) Assert.Contains(sp.Shelf[i], BuildPaths.ChosenItems(s, d, Teams.At(s, 0, sp.ShelfFor[i])));
+                if (sp.ShelfFor[i] >= 0)
+                {
+                    var owner = Teams.At(s, 0, sp.ShelfFor[i]);
+                    var path = BuildPaths.ChosenItems(s, d, owner);
+                    if (path == null) Assert.AreEqual(Signatures.Starter(s, d, owner), sp.Shelf[i]);
+                    else Assert.Contains(sp.Shelf[i], path);
+                }
         }
 
         [Test]

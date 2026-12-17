@@ -318,8 +318,10 @@ namespace AgeOfVillages.Sim.Tests
             for (int slot = 0; slot < 5; slot++)
             {
                 var h = Teams.At(m.State, 0, slot);
-                int chosen = BuildPaths.ChosenIndex(m.State, d, h);
-                Assert.AreEqual(BuildPaths.DefaultFor(m.State, d, h), chosen, HeroId(m, 0, slot) + " starts on its comp's path");
+                // Hero paths round: a hero starts with no build; the one it takes by itself is its comp's (direct test write of that pick).
+                Assert.AreEqual(-1, BuildPaths.ChosenIndex(m.State, d, h), HeroId(m, 0, slot) + " starts with no build");
+                int chosen = BuildPaths.DefaultFor(m.State, d, h);
+                m.State.Shop.Players[0].Path[slot] = chosen;
                 int best = -1;
                 for (int k = 0; k < BuildPaths.Count(d, h.Def); k++)
                 {

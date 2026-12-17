@@ -36,6 +36,14 @@ namespace AgeOfVillages.Sim
             public int HitCount;
             /// <summary>The caster's AbilityPower comp bonus, in percent (0 without a comp).</summary>
             public int Power;
+            /// <summary>Hero paths round: the caster's signature (null for none), its unit index, and the stun every
+            /// hit of an ability without its own stun gives.</summary>
+            [NotSaved] public SigMods Mods;
+            public int Caster, StunAll;
+            /// <summary>Hero paths round: heroes whose cast may give back its cooldown on a kill (hero index, hit unit index).</summary>
+            public readonly System.Collections.Generic.List<int> ResetHero = new System.Collections.Generic.List<int>(),
+                ResetHit = new System.Collections.Generic.List<int>();
+            public int Second;
             /// <summary>Lasso pulls (unit index, where to) and Demolish blasts (building index, damage), this tick.</summary>
             public readonly System.Collections.Generic.List<int> PullIndex = new System.Collections.Generic.List<int>(),
                 BlastIndex = new System.Collections.Generic.List<int>(), BlastDamage = new System.Collections.Generic.List<int>();
@@ -46,6 +54,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Map.Lanes == null || s.Map.Lanes.Length == 0 || d.heroes == null) return;
             var sc = Prepare(s);
+            if (s.Shop != null) s.Shop.Casts.Clear();
             bool any = false;
             for (int i = 0; i < s.Heroes.Length; i++)
             {
@@ -57,6 +66,15 @@ namespace AgeOfVillages.Sim
                 if (!SupportSystem.HasGrit(s, d, h)) continue; // support round: no grit, no ability
                 var a = d.heroes[h.Def].ability;
                 if (a == null) continue;
+                // Hero paths round: the signature changes the ability's numbers and adds its own touches.
+                sc.Mods = s.Shop != null && s.Shop.Players.Length > 0 ? Signatures.Mods(s, d, h) : null;
+                if (sc.Mods != null)
+                {
+                    a = sc.Mods.Ability;
+                    sc.Caster = s.Units.IndexOf(hu);
+                }
+                sc.StunAll = sc.Mods != null && a.kind != "Stun" && a.kind != "Lasso" ? a.stunTicks : 0;
+                sc.Second = 0;
                 int n = a.bondCap > 0 ? Bonds.CountNear(s, d, h, hu, a.bondCap) : 0;
                 sc.HitCount = 0;
                 sc.HealCast = false;
@@ -69,7 +87,7 @@ namespace AgeOfVillages.Sim
                     case "Burst": dealt = Burst(s, sc, hu, a, n); break;
                     case "Hymn": dealt = Hymn(s, sc, hu, a, n); break;
                     case "Chain": dealt = Chain(s, sc, hu, a, n); break;
-                    case "Stun": dealt = StunBlast(s, sc, hu, a, n); break;
+                    case "Stun": dealt = StunBlast(s, d, sc, hu, a, n); break;
                     case "Ambush": dealt = Ambush(s, sc, hu, a, t, n); break;
                     case "Lasso": dealt = Lasso(s, sc, hu, a, n); break;
                     case "Demolish": dealt = Demolish(s, d, sc, hu, a, n); break;
@@ -80,16 +98,39 @@ namespace AgeOfVillages.Sim
                 t.AbilityCooldown = TownPlan.Haste(s, h, t.AbilityCooldown); // loop-town: likes, sidequest
                 SupportSystem.SpendGrit(s, d, h);
                 TeamSystem.NoteDealt(s, hu, dealt);
+                if (sc.Mods != null)
+                {
+                    Signatures.AfterCast(s, d, h, hu, sc.Mods);
+                    s.Shop.Casts.Add(new SigCast { Hero = h.Index, Stage = sc.Mods.Stage, Second = sc.Second });
+                    if (sc.Mods.ResetOnKill > 0)
+                        for (int k = 0; k < sc.HitCount; k++) { sc.ResetHero.Add(i); sc.ResetHit.Add(sc.Hit[k]); }
+                }
                 for (int k = 0; k < sc.HitCount; k++)
                 {
                     var victim = s.Units[sc.Hit[k]];
                     if (victim.IsHero) CombatSystem.MarkForTowers(s, d, hu, victim);
                 }
             }
+            // Between ticks the scratch is as a new match has it (it is saved with the match): a hit list grown by a
+            // wide cast goes back to its first size, and no signature stays attached.
+            if (sc.Hit.Length != 8) sc.Hit = new int[8];
+            sc.Mods = null;
             if (!any) return;
 
             TownPlan.Soften(s, sc.Damage); // loop-town: heroes' HeroTough
+            Signatures.Soften(s, sc.Damage); // hero paths round: Armor buffs
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= sc.Damage[i];
+            // Hero paths round: a cast that killed gives back part of its cooldown (ResetOnKill).
+            for (int k = 0; k < sc.ResetHero.Count; k++)
+            {
+                if (sc.ResetHero[k] < 0 || s.Units[sc.ResetHit[k]].Hp > 0) continue;
+                var rh = s.Heroes[sc.ResetHero[k]];
+                var rt = TeamSystem.Of(s, rh);
+                var rm = Signatures.Mods(s, d, rh);
+                if (rt == null || rm == null) continue;
+                rt.AbilityCooldown = (int)((long)rt.AbilityCooldown * (100 - System.Math.Min(100, rm.ResetOnKill)) / 100);
+                for (int j = k + 1; j < sc.ResetHero.Count; j++) if (sc.ResetHero[j] == sc.ResetHero[k]) sc.ResetHero[j] = -1;
+            }
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -130,6 +171,7 @@ namespace AgeOfVillages.Sim
             System.Array.Clear(sc.Stun, 0, n);
             sc.HealCast = false;
             sc.PullIndex.Clear(); sc.PullTo.Clear(); sc.BlastIndex.Clear(); sc.BlastDamage.Clear();
+            sc.ResetHero.Clear(); sc.ResetHit.Clear(); sc.Mods = null;
             return sc;
         }
 
@@ -145,6 +187,18 @@ namespace AgeOfVillages.Sim
 
         static void Queue(MatchState s, Scratch sc, int index, int damage)
         {
+            var m = sc.Mods;
+            if (m != null)
+            {
+                // Hero paths round: first-hit bonus and stun, bonus on heroes, the stun of an ability without its own,
+                // and the caster's heal per hit.
+                if (sc.HitCount == 0 && m.FirstHit > 0) damage = (int)((long)damage * (100 + m.FirstHit) / 100);
+                if (m.VsHeroes > 0 && s.Units[index].IsHero) damage = (int)((long)damage * (100 + m.VsHeroes) / 100);
+                int stun = sc.StunAll > 0 ? Powered(sc, sc.StunAll) : 0;
+                if (sc.HitCount == 0 && m.FirstStun > stun) stun = m.FirstStun;
+                if (stun > sc.Stun[index]) sc.Stun[index] = stun;
+                if (m.HealOnHit > 0 && sc.Caster >= 0) sc.Heal[sc.Caster] += (int)((long)s.Units[sc.Caster].MaxHp * m.HealOnHit / 100);
+            }
             sc.Damage[index] += Powered(sc, damage);
             if (sc.HitCount == sc.Hit.Length) System.Array.Resize(ref sc.Hit, sc.Hit.Length * 2);
             sc.Hit[sc.HitCount++] = index;
@@ -224,7 +278,26 @@ namespace AgeOfVillages.Sim
             return 0;
         }
 
-        static int StunBlast(MatchState s, Scratch sc, Unit hu, AbilityDef a, int n)
+        // Hero paths round: the nearest enemy tower or hall within range (as Demolish picks), for a blast with no troops.
+        static bool NearestStructure(MatchState s, GameDefs d, Unit hu, long range, out Vec2i at)
+        {
+            at = hu.Pos;
+            int hallDef = DefIndex.Building(d, Placement.TownHallId), pick = -1;
+            long best = 0, rangeSq = range * range;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                if (d.buildings[b.Def].towerDamage <= 0 && b.Def != hallDef) continue;
+                var p = MovementSystem.NearestPoint(d, b, hu.Pos);
+                long dist = Geo.DistSq(hu.Pos, p);
+                if (dist > rangeSq || (pick >= 0 && (dist > best || (dist == best && b.Id > s.Buildings[pick].Id)))) continue;
+                pick = i; best = dist; at = p;
+            }
+            return pick >= 0;
+        }
+
+        static int StunBlast(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, int n)
         {
             long rangeSq = (long)a.range * a.range, radiusSq = (long)a.radius * a.radius;
             int centre = -1, bestCount = 0;
@@ -245,9 +318,23 @@ namespace AgeOfVillages.Sim
                     || (count == bestCount && (dist < bestDist || (dist == bestDist && e.Id < s.Units[centre].Id)));
                 if (better) { centre = i; bestCount = count; bestDist = dist; }
             }
-            if (centre < 0) return 0;
+            int vsBuildings = sc.Mods != null ? sc.Mods.VsBuildings : 0;
+            Vec2i at;
+            if (centre >= 0) at = s.Units[centre].Pos;
+            else if (vsBuildings <= 0 || !NearestStructure(s, d, hu, a.range, out at)) return 0;
             int damage = Scaled(a.damage, a.bondPercent, n), stun = Powered(sc, Scaled(a.stunTicks, a.bondPercent, n)), dealt = 0;
-            var at = s.Units[centre].Pos;
+            // Hero paths round (Rockfall): the blast also strikes enemy buildings in its radius, harder.
+            if (vsBuildings > 0)
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                    if (Geo.DistSq(at, MovementSystem.NearestPoint(d, b, at)) > radiusSq) continue;
+                    int hit = Powered(sc, (int)((long)damage * (100 + vsBuildings) / 100));
+                    sc.BlastIndex.Add(i);
+                    sc.BlastDamage.Add(hit);
+                    dealt += hit;
+                }
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var o = s.Units[i];
@@ -296,6 +383,42 @@ namespace AgeOfVillages.Sim
             Queue(s, sc, pick, damage);
             int stun = Powered(sc, Scaled(a.stunTicks, a.bondPercent, n));
             if (stun > sc.Stun[pick]) sc.Stun[pick] = stun;
+            int extra = sc.Mods != null ? sc.Mods.ExtraTarget : 0;
+            int total = Powered(sc, damage);
+            if (extra > 0)
+            {
+                // Hero paths round (Lasso Hand): the rope jumps to a second target, the next weakest enemy hero in range,
+                // else the nearest other enemy; at extra percent of the damage and stun, pulled too at 100.
+                int second = -1;
+                for (int i = 0; i < s.Units.Count; i++)
+                {
+                    var e = s.Units[i];
+                    if (i == pick || !e.IsHero || e.Owner == hu.Owner || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                    if (second < 0 || e.Hp < s.Units[second].Hp || (e.Hp == s.Units[second].Hp && e.Id < s.Units[second].Id)) second = i;
+                }
+                if (second < 0)
+                {
+                    sc.Stamp++;
+                    sc.Picked[pick] = sc.Stamp;
+                    second = NearestEnemy(s, sc, hu.Owner, hu.Pos, a.range, true);
+                }
+                if (second >= 0)
+                {
+                    int d2 = (int)((long)damage * extra / 100);
+                    Queue(s, sc, second, d2);
+                    total += Powered(sc, d2);
+                    int st2 = (int)((long)stun * extra / 100);
+                    if (st2 > sc.Stun[second]) sc.Stun[second] = st2;
+                    sc.Second = s.Units[second].Id;
+                    if (extra >= 100) Pull(s, sc, hu, a, second);
+                }
+            }
+            Pull(s, sc, hu, a, pick);
+            return total;
+        }
+
+        static void Pull(MatchState s, Scratch sc, Unit hu, AbilityDef a, int pick)
+        {
             var v = s.Units[pick].Pos;
             long dist = (long)System.Math.Sqrt((double)Geo.DistSq(hu.Pos, v));
             if (dist > a.radius && dist > 0)
@@ -309,7 +432,6 @@ namespace AgeOfVillages.Sim
                     sc.PullTo.Add(to);
                 }
             }
-            return Powered(sc, damage);
         }
 
         // Demolish: the nearest enemy tower or hall within range takes the damage; enemy units within radius of the
@@ -332,6 +454,7 @@ namespace AgeOfVillages.Sim
             }
             if (pick < 0) return 0;
             int damage = Powered(sc, Scaled(a.damage, a.bondPercent, n));
+            if (sc.Mods != null && sc.Mods.VsBuildings > 0) damage = (int)((long)damage * (100 + sc.Mods.VsBuildings) / 100); // hero paths round
             sc.BlastIndex.Add(pick);
             sc.BlastDamage.Add(damage);
             long radiusSq = (long)a.radius * a.radius;

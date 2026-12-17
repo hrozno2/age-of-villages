@@ -90,6 +90,8 @@ namespace AgeOfVillages.Sim
             sb.Replace("{unit}", BondText(d, h, e.Unit));
             sb.Replace("{lane}", LaneName(d, e.Lane));
             sb.Replace("{other}", e.Other >= 0 && e.Other < s.Heroes.Length ? HeroName(d, s.Heroes[e.Other]) : "partner");
+            var path = h != null && e.Number >= 0 ? BuildPaths.Get(d, h.Def, e.Number) : null; // hero paths round
+            sb.Replace("{path}", path != null ? path.name : "my own road");
             sb.Replace("{number}", e.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return sb.ToString();
         }

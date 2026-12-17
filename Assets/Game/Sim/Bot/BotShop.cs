@@ -8,6 +8,35 @@ namespace AgeOfVillages.Sim
         bool pathsPicked;
         int repathed; // bit per team slot: moved onto its Survival path once
 
+        // Hero paths round: the path the bot picks for a hero: the most items shared with its comp's list, then a home
+        // the town has or a teammate's path already needs (cheaper town), ties by a turn of the bot's build order and the
+        // slot (so bots vary between matches, deterministically).
+        int Pick(MatchState s, GameDefs d, ShopPlayer sp, HeroState h)
+        {
+            int n = BuildPaths.Count(d, h.Def);
+            if (n == 0) return -1;
+            var comp = TeamComps.CompOf(s, d, player);
+            int best = -1, bestScore = int.MinValue;
+            for (int j = 0; j < n; j++)
+            {
+                int k = (j + OrderIndex + h.Slot) % n;
+                var p = BuildPaths.Get(d, h.Def, k);
+                int score = 0;
+                if (comp != null && comp.items != null && p.items != null) foreach (var x in comp.items) if (p.items.Contains(x)) score += 2;
+                int home = Signatures.HomeDef(d, p);
+                bool shared = home >= 0 && Signatures.HasComplete(s, player, home);
+                for (int slot = 0; slot < sp.Path.Length && !shared; slot++)
+                {
+                    var o = Teams.At(s, player, slot);
+                    if (o == null || o == h || sp.Path[slot] < 0) continue;
+                    shared = Signatures.HomeDef(d, BuildPaths.Get(d, o.Def, sp.Path[slot])) == home;
+                }
+                if (shared) score += 3;
+                if (score > bestScore) { best = k; bestScore = score; }
+            }
+            return best;
+        }
+
         // Paths: each hero on the path that fits the comp (the one it starts on, so normally no command); a hero that
         // keeps dying while still early on its path moves to its Survival path, once. Wagon: sent once enough items
         // (or one old enough) wait for heroes in the field and the town keeps its reserve after paying.
@@ -20,7 +49,11 @@ namespace AgeOfVillages.Sim
                 var h = Teams.At(s, player, slot);
                 if (h == null) continue;
                 int want = sp.Path[slot];
-                if (!pathsPicked) want = BuildPaths.DefaultFor(s, d, h);
+                bool picks = Signatures.Active(d);
+                if (!pathsPicked && !picks) want = BuildPaths.DefaultFor(s, d, h);
+                // Hero paths round: no path until botPickTicks, then the bot's pick (by comp, then a shared home).
+                if (picks && want < 0) { if (s.Tick < r.pick.botPickTicks) continue; want = Pick(s, d, sp, h); }
+                if (picks && Signatures.Locked(s, d, h)) continue;
                 if ((repathed & (1 << slot)) == 0 && r.botSurvivalDeaths > 0 && KillCredit.Deaths(s, h) >= r.botSurvivalDeaths && h.Items.Count <= 2)
                 {
                     repathed |= 1 << slot;
