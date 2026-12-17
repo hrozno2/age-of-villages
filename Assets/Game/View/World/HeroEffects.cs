@@ -284,6 +284,7 @@ namespace AgeOfVillages.View
                             effects.Shot(at + Vector3.up * 1.1f, target, CombatEffects.Kind.Bullet, Brass, 0.05f);
                             effects.Shot(at + Vector3.up * 1.0f, target, CombatEffects.Kind.Bullet, Brass, 0.1f);
                             effects.Spark(target, 0.8f, Brass, 0.15f);
+                            effects.Ring(WorldGround.On(WorldSpace.FromMilli(s.Units[i].Pos)), 0.8f, Brass, 0.6f, 0.1f); // the second one roped
                             break;
                         }
             }
@@ -386,13 +387,14 @@ namespace AgeOfVillages.View
                     }
                 }
 
-            // Hero paths round: a brass ring (armor), a green one (speed) or a red one (damage) under units a signature buffs.
+            // Hero paths round: a brass ring (armor), a green one (speed) or a pink one (damage; not the team's red) under
+            // units a signature buffs.
             if (s.Shop != null && s.Shop.Buffs != null && units != null)
                 for (int i = 0; i < s.Shop.Buffs.Count; i++)
                 {
                     var b = s.Shop.Buffs[i];
                     if (!units.TryGet(b.UnitId, out var v) || v.Dying) continue;
-                    var c = b.Stat == BuffStat.Armor ? Brass : b.Stat == BuffStat.Speed ? new Color(0.45f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f);
+                    var c = b.Stat == BuffStat.Armor ? Brass : b.Stat == BuffStat.Speed ? new Color(0.45f, 1f, 0.5f) : new Color(1f, 0.35f, 0.8f);
                     float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f + i);
                     c = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.5f + 0.3f * pulse);
                     Ring(glow, v.transform.position, 0.7f + 0.12f * (int)b.Stat + pulse * 0.06f, 0.05f, c, 20);
