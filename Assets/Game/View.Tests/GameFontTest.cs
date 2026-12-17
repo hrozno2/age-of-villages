@@ -186,6 +186,37 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(doc.rootVisualElement.panel.visualTree.Q("game-font-warm"), "the warm-up text is gone");
         }
 
+        // A test run (or Play from a scene with no panel) has no panel at launch: the launch's warm-up ran on no panel,
+        // and the first panel laid the font out with every worker thread on, spoiling it in about one run in three. New
+        // sheets are warmed when a panel first shows them, however late that is.
+        [UnityTest]
+        public IEnumerator SheetsMadeWithNoPanelUpAreWarmedWhenTheFirstPanelShowsThem()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            for (int i = 0; i < 100 && GameFont.Warming; i++) yield return null;
+            int workers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+            var menu = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("GameFontTest no panel"));
+            yield return SceneManager.UnloadSceneAsync(menu);
+            Assert.IsNull(Object.FindAnyObjectByType<UIDocument>(), "no panel is up");
+
+            LogAssert.Expect(LogType.Log, new Regex("Game font: .*made the font sheets anew"));
+            GameFont.Rebuild("the test made new sheets with no panel up");
+            for (int i = 0; i < GameFont.WarmFrames + 2; i++) yield return null;
+            Assert.IsFalse(GameFont.Warming, "with no panel there is nothing to warm yet");
+            Assert.AreEqual(workers, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, "and the worker threads stay");
+
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            Assert.IsTrue(GameFont.Warming, "the first panel to show the new sheets warms them");
+            Assert.AreEqual(0, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, "no worker threads while warming");
+            var doc = Object.FindAnyObjectByType<UIDocument>();
+            Assert.IsNotNull(doc.rootVisualElement.panel.visualTree.Q("game-font-warm"), "the panel holds the warm-up text");
+            for (int i = 0; i < GameFont.WarmFrames + 2; i++) yield return null;
+            Assert.AreEqual(workers, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, "the worker threads are back");
+            yield return TextPixels.AssertDraws(doc, "on the first panel after sheets made with no panel up");
+        }
+
         // What the blank captures looked like: panels, frames and buttons drawn, every glyph missing. A sheet whose GPU
         // copy loses its glyphs never gets them back (glyphs are sent one by one as they are added), so the game looks
         // for that and makes the sheets anew, and every text already on screen draws again.

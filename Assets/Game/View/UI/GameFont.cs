@@ -22,6 +22,11 @@ namespace AgeOfVillages.View
     /// text was blank, missing some letters or scrambled into stretched fragments, the same in every panel, while our
     /// sheets and their GPU copies were bit for bit those of a good launch, and a new font asset made from the same font
     /// file drew just as wrongly. With no worker threads for those first frames no launch went wrong (see the fix's commit).
+    /// The data that goes wrong belongs to the Font object, which lives as long as the process (in the editor, through
+    /// every play session): sheets made from a copy of the font (<c>Object.Instantiate</c>, which Unity does not support
+    /// for dynamic fonts) drew right where new sheets from the built-in font drew wrong. So the warm-up runs whenever new
+    /// sheets reach a panel, not only at launch: a test run, or Play in the editor from a scene with no panel, has no
+    /// panel at launch, and its first panel laid the font out with every worker thread on.
     ///
     /// Glyphs reach the GPU copy of a sheet one by one as they are added, and nothing ever writes the whole sheet again.
     /// So if that GPU copy loses its contents, every text in every panel stops drawing (boxes and frames still draw)
@@ -46,6 +51,8 @@ namespace AgeOfVillages.View
         public const int WarmFrames = 10;
 
         static int warmUntil = -1, savedWorkers;
+        // The sheets were made and no panel has yet laid out their first texts with no worker threads.
+        static bool cold;
         static readonly List<VisualElement> warmText = new List<VisualElement>();
 
         /// <summary>True while the first texts are laid out with no job worker threads.</summary>
@@ -107,6 +114,7 @@ namespace AgeOfVillages.View
                 AtlasPopulationMode.Dynamic, true);
             asset.name = "Game font";
             asset.TryAddCharacters(Prefill, out string _);
+            cold = true;
 
             symbols = MakeSymbols();
             if (symbols != null) asset.fallbackFontAssetTable = new List<FontAsset> { symbols };
@@ -143,7 +151,7 @@ namespace AgeOfVillages.View
         {
             // Domain reload is off on entering play mode: the last play's sheets are dropped here, not reused.
             EndWarm();
-            asset = null; symbols = null; settings = null; Rebuilds = 0;
+            asset = null; symbols = null; settings = null; Rebuilds = 0; cold = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
             Application.focusChanged -= OnFocus;
@@ -171,6 +179,10 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Warm()
         {
+            var panels = Panels();
+            // No panel yet (a test run starts in an empty scene): nothing lays out text, so the warm-up waits for one.
+            if (panels.Count == 0) return;
+            cold = false;
             if (warmUntil < 0)
             {
                 savedWorkers = JobsUtility.JobWorkerCount;
@@ -179,7 +191,7 @@ namespace AgeOfVillages.View
             warmUntil = Time.frameCount + WarmFrames;
             RemoveWarmText();
             string all = Prefill + Symbols;
-            foreach (var panel in Panels())
+            foreach (var panel in panels)
             {
                 var box = new VisualElement { name = "game-font-warm", pickingMode = PickingMode.Ignore };
                 box.style.position = Position.Absolute;
@@ -234,6 +246,8 @@ namespace AgeOfVillages.View
         {
             foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 Apply(doc.panelSettings);
+            // Sheets made just now (the first scene with a panel, or a rebuild) are warmed before any panel lays them out.
+            if (cold) Warm();
         }
 
         public static void Apply(PanelSettings panel)
@@ -352,6 +366,7 @@ namespace AgeOfVillages.View
             void Update()
             {
                 if (warmUntil >= 0 && Time.frameCount >= warmUntil) EndWarm();
+                if (cold && asset != null) Warm();
                 if (Time.unscaledTime < next) return;
                 next = Time.unscaledTime + CheckEvery;
                 if (asset != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null) CheckSheets();
