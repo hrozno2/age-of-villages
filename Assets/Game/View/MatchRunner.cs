@@ -138,6 +138,7 @@ namespace AgeOfVillages.View
         public void Restart()
         {
             replay = null;
+            replayForBrokenSnapshot = false;
             restoring = null;
             if (replayLog != null) { replayLog.Detach(); replayLog = null; replayLogFile = null; }
             Seed++;
@@ -215,9 +216,13 @@ namespace AgeOfVillages.View
         {
             Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
+            bool wasOn = Match.State.Winner == Winner.None;
             Session.Step();
             PerfProbe.End(PerfProbe.Section.Sim, t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None) Save(SaveSlots.Auto, false);
+            // The tick the match ends on: the autosave becomes the ended match, so Continue opens its end screen
+            // (Play again, Main menu) instead of resuming an older autosave of a match that is over.
+            if (wasOn && Match.State.Winner != Winner.None) Save(SaveSlots.Auto, false);
             Ticked?.Invoke();
         }
 
@@ -283,15 +288,41 @@ namespace AgeOfVillages.View
                 Notice?.Invoke("Loading...");
                 return;
             }
+            replaySlot = slot;
+            if (!StartReplay(save, false)) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
+            Notice?.Invoke("Loading...");
+        }
+
+        /// <summary>True while the replay under way stands in for a snapshot that could not be read.</summary>
+        public bool IsReplayingForBrokenSnapshot { get { return replay != null && replayForBrokenSnapshot; } }
+        bool replayForBrokenSnapshot;
+
+        // Starts replaying a save's commands from tick 0 over the next frames (ContinueLoad); false if it cannot start.
+        bool StartReplay(SaveFile save, bool forBrokenSnapshot)
+        {
             try
             {
                 replay = new Replay(save, defs);
                 replayLogFile = new MatchLogFile();
                 replayLog = new MatchLog(replay.Session, replayLogFile.Add);
             }
-            catch (Exception) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
-            replaySlot = slot;
-            Notice?.Invoke("Loading...");
+            catch (Exception) { replay = null; replayLog = null; replayLogFile = null; return false; }
+            replayForBrokenSnapshot = forBrokenSnapshot;
+            return true;
+        }
+
+        /// <summary>The notice when a load is called off.</summary>
+        public const string LoadCancelled = "Load cancelled.";
+
+        /// <summary>Calls off a load in progress (Esc on the loading card); the match shown before stays.</summary>
+        public void CancelLoad()
+        {
+            if (!IsLoading) return;
+            replay = null;
+            restoring = null;
+            if (replayLog != null) { replayLog.Detach(); replayLog = null; replayLogFile = null; }
+            if (log != null) log.Note("load_cancelled", "slot", replaySlot);
+            Notice?.Invoke(LoadCancelled);
         }
 
         void ContinueLoad()
@@ -306,12 +337,12 @@ namespace AgeOfVillages.View
             {
                 Debug.LogWarning("Replaying " + replaySlot + " failed: " + e.Message);
                 replay = null;
-                Notice?.Invoke(SaveFile.OlderVersionMessage);
+                Notice?.Invoke(replayForBrokenSnapshot ? SaveFile.UnreadableMessage : SaveFile.OlderVersionMessage);
                 return;
             }
             if (!r.Done) { Notice?.Invoke("Loading... " + Mathf.FloorToInt(r.Progress * 100f) + "%"); return; }
             replay = null;
-            if (!r.Matches) { Notice?.Invoke(SaveFile.OlderVersionMessage); return; }
+            if (!r.Matches) { Notice?.Invoke(replayForBrokenSnapshot ? SaveFile.UnreadableMessage : SaveFile.OlderVersionMessage); return; }
 
             replayLog.Note("load", "slot", replaySlot + (r.Save.Extra("log") != null ? " (made in " + r.Save.Extra("log") + ")" : ""));
             replayLogFile.Open(MatchLogFile.NewPath(r.Save.Seed));
@@ -326,18 +357,26 @@ namespace AgeOfVillages.View
             var save = restoring;
             restoring = null;
             var notes = new System.Collections.Generic.List<string>();
-            MatchSession session;
-            string error;
-            try { session = SaveFile.Load(save, defs, null, out error, notes); }
-            catch (Exception e) { session = null; error = SaveFile.UnreadableMessage; Debug.LogWarning("Loading " + replaySlot + " failed: " + e); }
+            MatchSession session = null;
+            string why = null;
+            // The snapshot only: when it cannot be read, the save's commands are replayed from tick 0 over the next
+            // frames behind the loading card's bar (as an old-format save is), never in one frozen frame.
+            try { session = Snapshot.Restore(save, defs, notes); }
+            catch (Exception e)
+            {
+                why = "the snapshot could not be read (" + e.GetType().Name + ": " + e.Message + ")";
+                if (log != null) log.Note("load_note", "text", replaySlot + ": " + why + "; replaying its orders");
+                if (!StartReplay(save, true)) Notice?.Invoke(SaveFile.UnreadableMessage);
+                return;
+            }
             // A snapshot cut short (a file that was not written out whole) reads as a fresh match with only its first
             // fields restored: the tick is the plainest sign. Such a save no longer loads.
-            if (session != null && session.Match.State.Tick != save.Tick)
+            if (session.Match.State.Tick != save.Tick)
             {
                 if (log != null) log.Note("load_failed", "slot", replaySlot + ": the snapshot came back at tick " + session.Match.State.Tick + ", saved at " + save.Tick);
-                session = null; error = SaveFile.UnreadableMessage;
+                Notice?.Invoke(SaveFile.UnreadableMessage);
+                return;
             }
-            if (session == null) { Notice?.Invoke(error ?? SaveFile.UnreadableMessage); return; }
 
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
