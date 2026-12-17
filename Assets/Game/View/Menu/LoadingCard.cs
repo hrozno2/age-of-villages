@@ -1,5 +1,6 @@
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -9,7 +10,9 @@ namespace AgeOfVillages.View
     /// The load screen in the match: while a save loads (Continue or Load from the main menu) a card covers the HUD; a
     /// save with its snapshot takes a frame, an old-format save replays behind a progress bar. If the save cannot be
     /// continued it says so and offers the main menu or the fresh match behind it, instead of dropping the player into a
-    /// match they did not ask for. Adds itself to the HUD.
+    /// match they did not ask for. A replay (an old-format save, or a save whose snapshot could not be read) also shows
+    /// the card when started in the match (F9, the pause menu's Load); Esc calls it off: back to the menu when the menu
+    /// asked for the load, else back to the match shown before. Adds itself to the HUD.
     /// </summary>
     [DefaultExecutionOrder(130)]
     public sealed class LoadingCard : MonoBehaviour
@@ -18,7 +21,7 @@ namespace AgeOfVillages.View
         VisualElement screen, fill;
         Label line, title;
         VisualElement buttons;
-        bool watching, failed;
+        bool watching, failed, inMatch;
         string lastNotice = "";
 
         /// <summary>Whether the card is up (loading or showing why the load failed).</summary>
@@ -73,6 +76,21 @@ namespace AgeOfVillages.View
             buttons.Add(MenuUi.Button("loading-play", "Play a new match", Dismiss, true));
         }
 
+        /// <summary>Esc while a save replays: calls the load off; back to the menu if the menu asked for it.</summary>
+        public void Cancel()
+        {
+            if (runner == null || !runner.IsLoading) return;
+            runner.CancelLoad();
+            if (inMatch)
+            {
+                watching = inMatch = false;
+                if (screen != null) screen.AddToClassList("hidden");
+                return;
+            }
+            watching = false;
+            MatchLaunch.ToMenu();
+        }
+
         void Dismiss()
         {
             failed = false;
@@ -81,18 +99,35 @@ namespace AgeOfVillages.View
             if (runner != null) runner.Paused = false;
         }
 
+        /// <summary>The card's line while a save replays.</summary>
+        public string Line { get { return line != null ? line.text : ""; } }
+
         void Update()
         {
-            if (!watching || runner == null) return;
+            if (runner == null) return;
+            // A replay started in the match (F9 or the pause menu's Load) shows the card too, so it can be called off.
+            if (!watching && runner.IsReplaying) { watching = true; inMatch = true; failed = false; }
+            if (!watching) return;
             if (screen == null) Build();
             if (screen == null) return;
             screen.BringToFront();
             if (runner.IsLoading)
             {
+                if (failed) { failed = false; buttons.AddToClassList("hidden"); title.text = "LOADING THE SAVED MATCH"; }
                 screen.RemoveFromClassList("hidden");
                 float p = runner.IsReplaying ? Mathf.Clamp01(runner.LoadProgress) : 1f;
                 fill.style.width = Length.Percent(p * 100f);
-                line.text = runner.IsReplaying ? "Replaying an old-format save... " + Mathf.FloorToInt(p * 100f) + "%" : "Loading the saved match...";
+                string what = runner.IsReplayingForBrokenSnapshot ? "Rebuilding the save from its orders... " : "Replaying an old-format save... ";
+                line.text = runner.IsReplaying ? what + Mathf.FloorToInt(p * 100f) + "%  (Esc to cancel)" : "Loading the saved match...";
+                var keyboard = Keyboard.current;
+                if (runner.IsReplaying && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Cancel();
+                return;
+            }
+            if (inMatch)
+            {
+                // The match shown before the load is still there (or the loaded one is): the notice says how it went.
+                watching = inMatch = false;
+                screen.AddToClassList("hidden");
                 return;
             }
             if (failed) return;
