@@ -113,9 +113,12 @@ namespace AgeOfVillages.View
             Show(cells[2], Thousands(a.Gold) + " v " + Thousands(b.Gold), a.Gold - b.Gold, 150);
             Show(cells[3], a.Towers + " v " + b.Towers, a.Towers - b.Towers, 1);
 
-            Moments.Paused = tutorial != null && tutorial.Active; // never over the tutorial's own steps
+            if (tutorial == null) tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
+            bool teaching = tutorial != null && tutorial.Active;
+            Moments.Paused = teaching; // never over the tutorial's own steps
             string h = Moments.Update(s, d, me);
             if (h.Length == 0) h = HintText(s, d, me, a, b);
+            if (teaching) h = ""; // the tutorial's cards are the help while it runs: no line of advice beside them
             Hint = h;
             if (h != shownHint) { hint.text = h; shownHint = h; hint.EnableInClassList("hidden", h.Length == 0); }
         }
