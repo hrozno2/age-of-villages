@@ -40,6 +40,8 @@ namespace AgeOfVillages.Sim
         public EconState Econ = new EconState();
         /// <summary>Loss-feedback round: what the end screen's summary reads; out of the checksum (see <see cref="MatchStats"/>).</summary>
         public StatsState Stats = new StatsState();
+        /// <summary>campaign-sim: the first-wave boost a campaign battle gave; empty otherwise (see <see cref="CampaignMatchHook"/>).</summary>
+        public BoostState Boost = new BoostState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

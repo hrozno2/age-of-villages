@@ -308,6 +308,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
+            CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             return s;
         }
 
@@ -441,6 +442,7 @@ namespace AgeOfVillages.Sim
             FortSystem.Checksum(s, ref h);
             TownPlan.Checksum(s, ref h); // loop-town
             EconSystem.Checksum(s, ref h); // economy catch-up round
+            CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             return h.Value;
         }
 

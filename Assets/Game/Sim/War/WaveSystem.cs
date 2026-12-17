@@ -77,8 +77,9 @@ namespace AgeOfVillages.Sim
         {
             var player = s.Players[p];
             // Board traits are read once: the active set does not change during the wave.
-            int hpPercent = Board.TraitPercent(s, d, p, "Hp");
-            int damagePercent = Board.TraitPercent(s, d, p, "Damage");
+            int hpPercent = Board.TraitPercent(s, d, p, "Hp") + CampaignMatchHook.WavePercent(s, p); // campaign-sim
+            int damagePercent = Board.TraitPercent(s, d, p, "Damage") + CampaignMatchHook.WavePercent(s, p); // campaign-sim
+            int firstId = s.NextEntityId; // campaign-sim
             int speedPercent = Board.TraitPercent(s, d, p, "AttackSpeed");
             var claimed = new List<TilePos>();
 
@@ -128,6 +129,7 @@ namespace AgeOfVillages.Sim
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }
+            CampaignMatchHook.AfterWave(s, p, s.NextEntityId != firstId); // campaign-sim
         }
 
         // value * percent / 100, with a negative percent treated as 0.
