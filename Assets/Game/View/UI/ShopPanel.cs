@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
         sealed class PathRow
         {
             public Button Box;
-            public Label Name;
+            public Label Name, Sig, Home;
             public VisualElement Steps;
             public readonly List<PathStep> List = new List<PathStep>();
             public int Index = -1;
@@ -601,7 +601,8 @@ namespace AgeOfVillages.View
         /// <summary>Picks a build path for the hero in the given serving position, as a click on its row would (tests).</summary>
         public void PickPath(int position, int path) { SelectPath(position, path); }
 
-        // The hero's paths, one row each: name and kind, then the item icons; the chosen one lit.
+        // The hero's paths, one row each: name and the item icons, under them what the signature does and the building
+        // its capstone needs (as on the pick's cards); the chosen one lit.
         void ShowPaths(HeroRow row, MatchState s, GameDefs d, ShopPlayer sp, HeroState h, int next)
         {
             int n = BuildPaths.Count(d, h.Def);
@@ -620,10 +621,13 @@ namespace AgeOfVillages.View
                     pr.Box.ClearClassList();
                     pr.Box.AddToClassList("shop-path-row");
                     var def = BuildPaths.Get(d, h.Def, k);
-                    var label = HudArt.Box("shop-path-row__label", pr.Box);
+                    var top = HudArt.Box("shop-path-row__top", pr.Box);
+                    var label = HudArt.Box("shop-path-row__label", top);
                     pr.Name = HudArt.Text(def.name, "shop-path-row__name", label);
-                    HudArt.Text(def.kind ?? "", "shop-path-row__kind", label);
-                    pr.Steps = HudArt.Box("shop-path", pr.Box);
+                    pr.Steps = HudArt.Box("shop-path", top);
+                    if (def.signature != null && !string.IsNullOrEmpty(def.signature.text))
+                        pr.Sig = HudArt.Text(def.signature.text, "shop-path-row__sig", pr.Box, "shop-path-sig-" + position + "-" + k);
+                    pr.Home = HudArt.Text("", "shop-path-row__home", pr.Box, "shop-path-home-" + position + "-" + k);
                     var items = BuildPaths.Items(s, d, h.Def, k);
                     for (int i = 0; i < items.Length; i++)
                     {
@@ -658,6 +662,12 @@ namespace AgeOfVillages.View
             {
                 bool on = pr.Index == chosen;
                 pr.Box.EnableInClassList("chosen", on);
+                if (pr.Home != null)
+                {
+                    pr.Home.text = PathPicker.HomeText(s, d, runner.HumanPlayer, BuildPaths.Get(d, h.Def, pr.Index), out bool has);
+                    pr.Home.EnableInClassList("shop-path-row__home--ok", has);
+                    pr.Home.EnableInClassList("hidden", pr.Home.text.Length == 0);
+                }
                 bool off = blocked || (locked && !on); // hero paths round: a locked path's other rows are greyed
                 if (pr.Box.enabledSelf == off) pr.Box.SetEnabled(!off);
                 // The first item not owned on this path is its "next".

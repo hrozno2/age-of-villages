@@ -55,6 +55,10 @@ namespace AgeOfVillages.View.Tests
             string button = "shop-path-" + pos + "-" + path;
             var pick = root.Q<Button>(button);
             Assert.IsNotNull(pick, "the shop shows the hero's paths");
+            // Each path row says what its signature does and the building its capstone needs, as the pick's cards do.
+            var pathDef = BuildPaths.Get(d, h.Def, path);
+            Assert.AreEqual(pathDef.signature.text, root.Q<Label>("shop-path-sig-" + pos + "-" + path).text);
+            StringAssert.StartsWith("Needs a " + d.buildings[Signatures.HomeDef(d, pathDef)].name, root.Q<Label>("shop-path-home-" + pos + "-" + path).text);
             Submit(pick);
             yield return SimWait.Ticks(runner, 8); // the panel refreshes every few ticks
             Assert.AreEqual(path, sp.Path[slot], "the picked path is the hero's");
