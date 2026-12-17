@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         float baseIntensity;
         Quaternion baseRotation;
         Volume volume;
-        VolumeProfile profile;
+        VolumeProfile profile, gradeProfile;
         ColorAdjustments grade;
         WhiteBalance balance;
         Camera cam;
@@ -45,6 +45,7 @@ namespace AgeOfVillages.View
             if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
             sun = RenderSettings.sun;
             if (sun == null) sun = FindAnyObjectByType<Light>();
+            DesertKeyLight();
             if (sun != null) { baseSun = sun.color; baseIntensity = sun.intensity; baseRotation = sun.transform.rotation; }
             baseHaze = RenderSettings.fogColor;
             baseSky = RenderSettings.ambientSkyColor;
@@ -66,11 +67,57 @@ namespace AgeOfVillages.View
             volume.priority = 5f;
             volume.weight = 0f;
             volume.sharedProfile = profile;
+            DesertGrade();
+        }
+
+        // The Long Dry's key light: a warm sun lower in the sky than the scene's, so shadows fall long, soft and a
+        // little lighter (terrain.json). The time of day then moves it from there.
+        void DesertKeyLight()
+        {
+            if (sun == null) return;
+            var t = TerrainTuning.Current;
+            sun.color = TerrainTuning.Col(t.sunColor, sun.color);
+            sun.intensity = t.sunIntensity;
+            sun.shadowStrength = t.shadowStrength;
+            sun.transform.rotation = Quaternion.Euler(t.sunPitch, t.sunYaw, 0f);
+        }
+
+        // A low-priority desert grade under the time of day: highlights pushed sun-warm and shadows a touch cool, with a
+        // little contrast and hardly any saturation change, so the land reads hot and dry and team colours keep their punch.
+        void DesertGrade()
+        {
+            var t = TerrainTuning.Current;
+            if (t.gradeWeight <= 0f) return;
+            gradeProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            gradeProfile.name = "Desert grade (runtime)";
+            var smh = gradeProfile.Add<ShadowsMidtonesHighlights>(false);
+            smh.highlights.overrideState = true;
+            smh.highlights.value = V4(t.gradeHighlights, new Vector4(1f, 1f, 1f, 0f));
+            smh.shadows.overrideState = true;
+            smh.shadows.value = V4(t.gradeShadows, new Vector4(1f, 1f, 1f, 0f));
+            var adjust = gradeProfile.Add<ColorAdjustments>(false);
+            adjust.contrast.overrideState = true;
+            adjust.contrast.value = t.gradeContrast;
+            adjust.saturation.overrideState = true;
+            adjust.saturation.value = t.gradeSaturation;
+            var go = new GameObject("Desert grade volume");
+            go.transform.SetParent(transform, false);
+            var v = go.AddComponent<Volume>();
+            v.isGlobal = true;
+            v.priority = 3f;
+            v.weight = t.gradeWeight;
+            v.sharedProfile = gradeProfile;
+        }
+
+        static Vector4 V4(float[] c, Vector4 fallback)
+        {
+            return c != null && c.Length >= 4 ? new Vector4(c[0], c[1], c[2], c[3]) : fallback;
         }
 
         void OnDestroy()
         {
             if (profile != null) Destroy(profile);
+            if (gradeProfile != null) Destroy(gradeProfile);
             WindowGlow.Level = 0f;
         }
 

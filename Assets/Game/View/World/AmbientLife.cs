@@ -7,12 +7,15 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Cheap ambient life around wherever the camera looks, view only: dust motes drifting in the light, a few
-    /// tumbleweeds bowling along on the breeze, and buzzards circling high overhead. Fixed counts, reused forever.
+    /// tumbleweeds bowling along on the breeze, and buzzards circling high overhead. Fixed counts per graphics level
+    /// (terrain.json), reused forever. It also brings in the desert's dressing (<see cref="DesertScape"/>) and its
+    /// smaller life (<see cref="DesertLife"/>).
     /// </summary>
     public sealed class AmbientLife : MonoBehaviour
     {
-        const int Tumbleweeds = 4, Birds = 5;
-        static readonly Vector3 Wind = new Vector3(0.85f, 0f, 0.35f).normalized;
+        const int MaxTumbleweeds = 8, MaxBirds = 8;
+        int Tumbleweeds = 4, Birds = 5;
+        Vector3 Wind = new Vector3(0.85f, 0f, 0.35f).normalized;
 
         struct Weed
         {
@@ -30,8 +33,8 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         RtsCamera rts;
-        readonly Weed[] weeds = new Weed[Tumbleweeds];
-        readonly Bird[] birds = new Bird[Birds];
+        readonly Weed[] weeds = new Weed[MaxTumbleweeds];
+        readonly Bird[] birds = new Bird[MaxBirds];
         ParticleSystem motes;
         Mesh weedMesh, birdBody, birdWing;
         bool built;
@@ -40,6 +43,8 @@ namespace AgeOfVillages.View
         {
             runner = GetComponent<MatchRunner>();
             if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
+            if (GetComponent<DesertScape>() == null) gameObject.AddComponent<DesertScape>();
+            if (GetComponent<DesertLife>() == null) gameObject.AddComponent<DesertLife>();
         }
 
         void Start() { Build(); }
@@ -55,6 +60,10 @@ namespace AgeOfVillages.View
         {
             if (built) return;
             built = true;
+            var tune = TerrainDetail.Tuning;
+            Tumbleweeds = Mathf.Clamp(tune.tumbleweeds, 0, MaxTumbleweeds);
+            Birds = Mathf.Clamp(tune.buzzards, 0, MaxBirds);
+            Wind = TerrainTuning.Current.Wind;
             var art = ViewArt.Require();
             var k = new MeshKit();
             // A tumbleweed: a loose ball of dry twigs, several jittered blobs inside one another.
