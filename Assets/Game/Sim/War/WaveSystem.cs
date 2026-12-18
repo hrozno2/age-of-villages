@@ -90,8 +90,8 @@ namespace AgeOfVillages.Sim
                 var def = d.units[defIndex];
                 int lane = Lanes.OfSlot(d, s.Map, slot);
                 int star = Board.Star(s, p, slot);
-                int costFood = def.costFood * 1000 * Board.Weight(d, star);
-                int costGold = def.costGold * 1000 * Board.Weight(d, star);
+                int costFood = FactionSystem.UnitCost(s, d, p, defIndex, def.costFood * 1000 * Board.Weight(d, star)); // factions round
+                int costGold = FactionSystem.UnitCost(s, d, p, defIndex, def.costGold * 1000 * Board.Weight(d, star));
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
                 if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
@@ -126,6 +126,7 @@ namespace AgeOfVillages.Sim
                     PlainDamage = plainDamage,
                     Star = star,
                 };
+                FactionSystem.Spawned(s, d, u); // factions round
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }

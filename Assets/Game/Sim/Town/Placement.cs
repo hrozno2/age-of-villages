@@ -19,6 +19,7 @@ namespace AgeOfVillages.Sim
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
             if (b.id == TownHallId || b.laneTier > 0 || !string.IsNullOrEmpty(b.upgradeOf) || b.prebuilt) return PlacementResult.UnknownBuilding;
+            if (!FactionSystem.Offered(s, d, player, def)) return PlacementResult.UnknownBuilding; // factions round: another faction's own building
             if (b.hallTier > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier;
 
             var map = s.Map;
@@ -59,7 +60,8 @@ namespace AgeOfVillages.Sim
                 }
 
             var p = s.Players[player];
-            if (p.Wood < b.costWood * 1000 || p.Gold < b.costGold * 1000) return PlacementResult.CannotAfford;
+            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
+            if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;

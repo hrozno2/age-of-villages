@@ -123,6 +123,7 @@ namespace AgeOfVillages.Sim
             if (section > 0) return section;
             int percent = Rules(d).levelHpPercent * (Level(s, b) - 1) + FortSystem.HpPercent(s, d, b);
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
+            percent += FactionSystem.HpPercent(s, d, b); // factions round
             return Scale(def.hp, percent);
         }
 
@@ -158,7 +159,7 @@ namespace AgeOfVillages.Sim
         {
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
-                + FortSystem.TowerDamagePercent(s, d, b);
+                + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b); // factions round
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100;
             int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);

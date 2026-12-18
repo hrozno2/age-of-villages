@@ -332,6 +332,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text(who, "team-enemy__line", enemy, "team-enemy-line");
             }
 
+            FactionPicker.Add(card, defs); // factions round
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(MenuUi.Button("team-back", "Back", ShowMaps, false));
             foot.Add(MenuUi.Button("team-continue", "Continue", StartMatch, true));

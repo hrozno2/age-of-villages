@@ -50,6 +50,8 @@ namespace AgeOfVillages.Sim
         public SummaryRules summary;
         /// <summary>Maps round: the terrain features' numbers (see <see cref="TerrainRules"/>); a missing block turns slowing and cover off.</summary>
         public MapRules maps;
+        /// <summary>Factions round: read from its own file, Resources/factions.json (not defs.json); null means no factions.</summary>
+        [NonSerialized] public FactionRules factions;
     }
 
     [Serializable]

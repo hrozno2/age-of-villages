@@ -59,6 +59,7 @@ namespace AgeOfVillages.Sim
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
             ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
+            FactionSystem.Step(s, Defs); // factions round
             s.Tick++;
         }
 
@@ -169,10 +170,12 @@ namespace AgeOfVillages.Sim
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
-            p.Wood -= def.costWood * 1000;
-            p.Gold -= def.costGold * 1000;
+            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
+            p.Wood -= costWood * 1000;
+            p.Gold -= costGold * 1000;
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
+            FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             s.Buildings.Add(b);
             s.Occupancy.Set(b, def);
             s.Builders[player].Queue.Add(new BuildOrder { Def = defIndex, Origin = origin, BuildingId = b.Id });
@@ -312,6 +315,7 @@ namespace AgeOfVillages.Sim
             MatchStats.Init(s, defs); // loss-feedback round
             CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
+            FactionSystem.Init(s, defs, setup); // factions round
             return s;
         }
 
@@ -447,6 +451,7 @@ namespace AgeOfVillages.Sim
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
+            FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             return h.Value;
         }
 

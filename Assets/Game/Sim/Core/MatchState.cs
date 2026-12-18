@@ -44,6 +44,8 @@ namespace AgeOfVillages.Sim
         public BoostState Boost = new BoostState();
         /// <summary>Objectives lane: the map objective's rounds and the random events; off unless the setup names one.</summary>
         public ObjectiveState Objective = new ObjectiveState();
+        /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
+        public FactionState Faction = new FactionState();
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

@@ -15,5 +15,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Objectives lane: an objective id from objectives.json, "random" (rolled from the seed), "events" (random
         /// events only) or null for none, as before (see <see cref="ObjectiveSystem"/>).</summary>
         public string Objective;
+        /// <summary>Factions round: per player, the faction id it plays (see <see cref="FactionSystem"/>); null, or a null
+        /// entry, plays none (today's game).</summary>
+        public string[] Factions;
     }
 }
