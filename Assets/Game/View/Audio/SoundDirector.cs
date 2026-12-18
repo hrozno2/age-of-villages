@@ -12,33 +12,42 @@ namespace AgeOfVillages.View
         public bool Everywhere;
     }
 
-    /// <summary>A voice to start: which pooled source, how loud (AudioSource volume), pan, pitch and start delay.</summary>
+    /// <summary>A voice to start: which pooled source, which clip variant, how loud (before the bus), pan, pitch and start delay.</summary>
     public struct PlannedVoice
     {
-        public int Slot;
+        public int Slot, Variant;
         public Sound Sound;
-        public float Volume, Pan, Pitch, Delay;
+        public float Volume, Pan, Pitch, Delay, Seconds;
+        public bool Ducks;
     }
 
     /// <summary>
-    /// Turns sound events into voices: the distance and zoom from the camera, the per-sound gain, jitter and pitch
-    /// spread from audio.json, and the <see cref="VoiceLimiter"/> that keeps the mix under its peak budget (the beds'
-    /// share is reserved first). Pure apart from Vector3, so tests drive it without an audio device.
+    /// Turns sound events into voices: the distance and zoom from the camera, the per-sound gain, variant, jitter and
+    /// pitch spread from audio.json, and the <see cref="VoiceLimiter"/> that keeps the mix under its peak budget (the
+    /// beds' share is reserved first). Pure apart from Vector3, so tests drive it without an audio device.
     /// </summary>
     public sealed class SoundDirector
     {
         readonly AudioTuning tuning;
         readonly float[] peak, seconds;
         public readonly VoiceLimiter Limiter;
-        /// <summary>The peak the two beds can add together (reserved from the mix budget).</summary>
+        /// <summary>The peak the beds (music layers, wind, positional loops) can add together, reserved from the budget.</summary>
         public readonly float BedAmp;
 
-        public SoundDirector(AudioTuning tuning, float[] clipPeak, float[] clipSeconds)
+        /// <summary>clipPeak and clipSeconds per sound: the loudest and the longest of its variants.</summary>
+        public SoundDirector(AudioTuning tuning, float[] clipPeak, float[] clipSeconds, float bedAmp)
         {
             this.tuning = tuning;
             peak = clipPeak; seconds = clipSeconds;
-            BedAmp = peak[(int)Sound.Music] * tuning.musicGain + peak[(int)Sound.Wind] * tuning.windGain;
+            BedAmp = bedAmp;
             Limiter = new VoiceLimiter(tuning.maxVoices, peak.Length, Mathf.Max(0f, tuning.mixBudget - BedAmp), tuning.minGrant);
+        }
+
+        /// <summary>The most the music and ambience beds add to the mix: two music layers blended, the wind, two emitters.</summary>
+        public static float BedsPeak(AudioTuning t)
+        {
+            float music = Synth.OneShotPeak * 0.75f * t.music.gain * (1f + t.music.townUnderTension);
+            return music + Beds.BedPeak * (t.ambience.windGain + 2f * t.ambience.emitterGain);
         }
 
         /// <summary>0..1 loudness of a world sound for this pose, and its stereo pan.</summary>
@@ -61,7 +70,7 @@ namespace AgeOfVillages.View
             return zoom * edge / (1f + q * q);
         }
 
-        static float Hash01(int a, int b)
+        public static float Hash01(int a, int b)
         {
             unchecked
             {
@@ -79,14 +88,20 @@ namespace AgeOfVillages.View
             float pan = 0f;
             float att = e.Global ? 1f : Attenuation(e.Pos, pose, tuning.listener, out pan);
             float clipPeak = peak[(int)e.Sound];
-            float amp = clipPeak * st.gain * att;
+            float amp = clipPeak * st.gain * att * (e.Gain > 0f ? e.Gain : 1f);
             if (amp < 0.002f) return false;
             float pitch = 1f + (Hash01(e.Seed, salt) * 2f - 1f) * st.pitchSpread;
             float delay = st.jitter * Hash01(e.Seed + 17, salt);
+            int variants = Synth.Variants(e.Sound);
+            int variant = Math.Min(variants - 1, (int)(Hash01(e.Seed + 31, salt) * variants));
             double start = now + delay, end = start + seconds[(int)e.Sound] / pitch;
             int slot = Limiter.Start((int)e.Sound, now, start, end, amp, st.priority, st.maxVoices, st.minInterval, out float granted);
             if (slot < 0) return false;
-            v = new PlannedVoice { Slot = slot, Sound = e.Sound, Volume = Math.Min(1f, granted / clipPeak), Pan = pan, Pitch = pitch, Delay = delay };
+            v = new PlannedVoice
+            {
+                Slot = slot, Sound = e.Sound, Variant = variant, Volume = Math.Min(1f, granted / clipPeak), Pan = pan, Pitch = pitch, Delay = delay,
+                Seconds = seconds[(int)e.Sound], Ducks = st.priority >= tuning.duck.minPriority && Synth.BusOf(e.Sound) == Bus.Fx,
+            };
             return true;
         }
     }
