@@ -205,3 +205,13 @@ retested. Builds for Mac, Windows and Linux succeed. Frame rate of the merged bu
 - Not wired: volume sliders, faction music motifs, river sounds, the build bar still offers other factions'
   unique buildings, objective picker in the menu.
 
+
+## Playtest 4 and v0.2.0 (2026-12-18), released as a pre-release from `integration/night2`
+
+The owner's Badlands match (lost at 28 min) was replayed from its save. Fixed: heroes swinging in place behind their
+own wall or tower (a field to their own walk target), a wood dead end (relief once a minute), map text over its
+tags, alert chips over panels, one icon per kind of research, "Report a bug" and "Send match log" (a filled-in
+GitHub issue; the game holds no key, so nothing uploads by itself). Suites: sim 746, EditMode 746, PlayMode 171 of
+172 with the one failure fixed. Side effect: an idle town now falls at about 15:50, before High noon.
+Builds for Mac, Windows and Linux are on the v0.2.0 release; none was launched after building (screen locked).
+Open items from the playtest are in `LATER.md` under "Playtest 4".
