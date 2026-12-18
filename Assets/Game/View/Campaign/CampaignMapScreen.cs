@@ -9,13 +9,21 @@ namespace AgeOfVillages.View
     /// Slice 3: the campaign map. Shows the Vitroseau political map as background, one marker per territory
     /// placed at its x/y percent (tinted by owner, capitals marked), and links drawn between linked regions.
     /// Markers are built once; on state change only their classes are updated.
+    /// OnEndTurn fires when the player clicks the "End Turn" button. OnMarkerClick fires when a territory marker is clicked.
     /// </summary>
     public sealed class CampaignMapScreen : ICampaignScreen
     {
         VisualElement root, mapBg, markersLayer, linksLayer;
+        VisualElement endTurnBtn;
 
         /// <summary>The active game instance. Set by the caller before Show().</summary>
-        public static Sim.Campaign.CampaignGame Game;
+        public Sim.Campaign.CampaignGame Game { get; set; }
+
+        /// <summary>Fired when the player clicks "End Turn".</summary>
+        public event Action OnEndTurn;
+
+        /// <summary>Fired when a territory marker is clicked, with the territory index.</summary>
+        public event Action<int> OnMarkerClick;
 
         // Per-territory marker elements (built once in Show()).
         VisualElement[] markers;
@@ -27,6 +35,7 @@ namespace AgeOfVillages.View
             host.Clear();
             root = new VisualElement { name = "campaign-map" };
             root.AddToClassList("fe");
+            root.AddToClassList("campaign-map-screen");
             host.Add(root);
 
             // Map background.
@@ -59,6 +68,20 @@ namespace AgeOfVillages.View
 
             DrawLinks(defs);
             UpdateMarkers();
+
+            // End Turn button.
+            var foot = MenuUi.Box("menu-row menu-row--end", root, "campaign-map__foot");
+            endTurnBtn = FrontendUi.Button("campaign-end-turn", "End Turn", () => { OnEndTurn?.Invoke(); }, false);
+            foot.Add(endTurnBtn);
+
+            // Back button.
+            foot.Add(FrontendUi.Button("campaign-map-back", "Back", () => { back(); }, false));
+
+            // Style the map root.
+            root.style.flexGrow = 1;
+            root.style.flexShrink = 1;
+            root.style.flexBasis = Length.Percent(100);
+            root.style.width = Length.Percent(100);
         }
 
         VisualElement CreateMarker(int index, Sim.Campaign.TerritoryDef t)
@@ -75,7 +98,10 @@ namespace AgeOfVillages.View
             m.style.marginTop = new StyleLength(new Length(-8, Pixel));
 
             // Click handler.
-            m.RegisterCallback<PointerDownEvent>(evt => OnMarkerClick(index));
+            m.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                OnMarkerClick?.Invoke(index);
+            });
 
             markersLayer.Add(m);
             return m;
@@ -136,7 +162,7 @@ namespace AgeOfVillages.View
             linksLayer.Add(line);
         }
 
-        void UpdateMarkers()
+        public void UpdateMarkers()
         {
             var defs = Game.Defs;
             for (int i = 0; i < markers.Length; i++)
@@ -162,12 +188,6 @@ namespace AgeOfVillages.View
                 if (!Game.IsDiscovered(i))
                     m.AddToClassList("campaign-map__marker--hidden");
             }
-        }
-
-        void OnMarkerClick(int territoryIndex)
-        {
-            // For now, just log; Slice 4 will show the region panel.
-            Debug.Log("CampaignMapScreen: clicked territory " + Game.Defs.Territories[territoryIndex].Id);
         }
 
         public void Hide() { if (root != null) root.RemoveFromHierarchy(); root = null; }
