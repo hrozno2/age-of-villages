@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim.Campaign
     public enum ActionResult : byte
     {
         Ok, NotYourTurn, Unknown, NotNeighbour, OwnTerritory, NotYours, CannotAfford, AtMax, AlreadyActed, Refused,
-        WrongStance, NoPact,
+        WrongStance, NoPact, Locked,
     }
 
     public enum BuyKind : byte { StartGold, FirstWave, FreeBuilding }
@@ -42,11 +42,11 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 Player = d.Faction(playerFaction) < 0 ? 0 : d.Faction(playerFaction),
                 Rng = Mix((uint)seed),
-                Owner = new int[t], Fort = new int[t],
+                Owner = new int[t], Fort = new int[t], DiscoveredBy = new int[t],
                 Factions = new FactionState[n],
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
-            for (int i = 0; i < t; i++) s.Owner[i] = -1;
+            for (int i = 0; i < t; i++) { s.Owner[i] = -1; s.DiscoveredBy[i] = -1; }
             for (int i = 0; i < n * n; i++) s.Memories[i] = new Memory();
             for (int f = 0; f < n; f++)
             {
@@ -73,6 +73,46 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>What b has done to a, as a remembers it.</summary>
         public Memory MemoryOf(int a, int b) { return State.Memories[State.Pair(a, b)]; }
         public IReadOnlyList<Offer> Offers { get { return State.Offers; } }
+        public IReadOnlyList<int> Discoveries { get { return State.DiscoveredOrder; } }
+        public int DiscoveredCount { get { return State.DiscoveredOrder.Count; } }
+        public bool IsDiscovered(int territory) { return State.DiscoveredBy != null && territory >= 0 && territory < State.DiscoveredBy.Length && State.DiscoveredBy[territory] >= 0; }
+        public int DiscoveredBy(int territory) { return State.DiscoveredBy != null && territory >= 0 && territory < State.DiscoveredBy.Length ? State.DiscoveredBy[territory] : -1; }
+
+        public int MaxSpine
+        {
+            get
+            {
+                int m = 0;
+                foreach (var t in Defs.Territories) if (t.Spine > m) m = t.Spine;
+                return m;
+            }
+        }
+
+        public int SpineTerritory(int order)
+        {
+            for (int i = 0; i < Defs.Territories.Count; i++) if (Defs.Territories[i].Spine == order) return i;
+            return -1;
+        }
+
+        public bool SpineLocked(int territory, out int requiredTerritory)
+        {
+            requiredTerritory = -1;
+            if (territory < 0 || territory >= TerritoryCount) return false;
+            int spine = Defs.Territories[territory].Spine;
+            if (spine <= 1) return false;
+            int prev = SpineTerritory(spine - 1);
+            if (prev < 0 || IsDiscovered(prev)) return false;
+            requiredTerritory = prev;
+            return true;
+        }
+
+        public bool FinalSpineDiscovered()
+        {
+            int max = MaxSpine;
+            if (max <= 0) return true;
+            int last = SpineTerritory(max);
+            return last < 0 || IsDiscovered(last);
+        }
 
         public int Held(int faction)
         {
@@ -98,12 +138,12 @@ namespace AgeOfVillages.Sim.Campaign
             return false;
         }
 
-        /// <summary>The territories the player can attack now (joined to one it holds, not its own).</summary>
+        /// <summary>The territories the player can attack now (joined to one it holds, not its own, and unlocked).</summary>
         public List<int> Targets(int faction)
         {
             var r = new List<int>();
             for (int i = 0; i < State.Owner.Length; i++)
-                if (State.Owner[i] != faction && Borders(faction, i)) r.Add(i);
+                if (State.Owner[i] != faction && Borders(faction, i) && !SpineLocked(i, out _)) r.Add(i);
             return r;
         }
 
@@ -177,6 +217,10 @@ namespace AgeOfVillages.Sim.Campaign
                 b.StartGold += fs.BuyGold * Rules.BuyGoldAmount;
                 b.WavePercent += fs.BuyWave * Rules.BuyWavePercent;
                 for (int i = 0; i < fs.BuyBuilding; i++) b.FreeBuildings.Add(Rules.BuyBuilding);
+                if (State.DiscoveredBy != null)
+                    for (int i = 0; i < State.DiscoveredBy.Length && i < Defs.Territories.Count; i++)
+                        if (State.DiscoveredBy[i] == faction && !string.IsNullOrEmpty(Defs.Territories[i].DiscoveryModifier))
+                            AddModifier(b, Defs.Territories[i].DiscoveryModifier, attacking);
             }
             if (ally >= 0) { b.StartGold += Rules.AllyStartGold; b.WavePercent += Rules.AllyWavePercent; }
             if (!attacking)
@@ -290,6 +334,7 @@ namespace AgeOfVillages.Sim.Campaign
             int p = State.Player;
             if (State.Owner[territory] == p) return ActionResult.OwnTerritory;
             if (!Borders(p, territory)) return ActionResult.NotNeighbour;
+            if (SpineLocked(territory, out _)) return ActionResult.Locked;
             var fs = State.Factions[p];
             if (fs.Attacks >= 1) return ActionResult.AlreadyActed;
             if (fs.Food < Rules.AttackFood || fs.Gold < Rules.AttackGold) return ActionResult.CannotAfford;
@@ -577,6 +622,15 @@ namespace AgeOfVillages.Sim.Campaign
             int speaker = o >= 0 ? Speaker(f, o) : f;
             if (o < 0 && f == State.Player) { quote = ""; speaker = -1; }
             Add(EventKind.Captured, f, o, territory, 0, quote, speaker);
+            var t = Defs.Territories[territory];
+            if (t.Unknown && State.DiscoveredBy != null && State.DiscoveredBy[territory] < 0)
+            {
+                State.DiscoveredBy[territory] = f;
+                State.DiscoveredOrder.Add(territory);
+                if (t.DiscoveryGold > 0) State.Factions[f].Gold += t.DiscoveryGold;
+                if (t.DiscoveryFood > 0) State.Factions[f].Food += t.DiscoveryFood;
+                Add(EventKind.Discovered, f, -1, territory, t.Spine, t.Id, -1);
+            }
             if (o < 0) return;
             MemoryOf(o, f).Taken++;
             Shift(o, f, -Rules.TakenPenalty);
@@ -782,11 +836,11 @@ namespace AgeOfVillages.Sim.Campaign
             Add(EventKind.TurnStart, State.Player, -1, -1, State.Turn, "", -1);
         }
 
-        /// <summary>Whether this faction meets a win condition: every rival capital held, or WinTerritories held.</summary>
+        /// <summary>Whether this faction meets a win condition: every rival capital held, or WinTerritories held (plus final spine when required).</summary>
         public bool Wins(int f)
         {
             if (!State.Factions[f].Alive) return false;
-            if (Held(f) >= Rules.WinTerritories) return true;
+            if (Held(f) >= Rules.WinTerritories && (Rules.WinNeedsFinalSpine == 0 || FinalSpineDiscovered())) return true;
             for (int g = 0; g < FactionCount; g++)
                 if (g != f && State.Owner[Capital(g)] != f) return false;
             return true;

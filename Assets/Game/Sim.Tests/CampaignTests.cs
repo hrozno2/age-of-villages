@@ -212,7 +212,9 @@ namespace AgeOfVillages.Sim.Tests
             var g = CampaignGame.New(d, 13, "kin");
             for (int i = 6; i < 24; i++) g.State.Owner[i] = 3;
             Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
-            Assert.IsTrue(g.Wins(3));
+            Assert.IsFalse(g.Wins(3), "18 territories alone do not win while the final spine discovery is unfound");
+            g.State.DiscoveredBy[T(d, "t32")] = 3;
+            Assert.IsTrue(g.Wins(3), "holding 18 territories after the final spine discovery wins");
             var h = CampaignGame.New(d, 13, "kin");
             foreach (var id in new[] { "t02", "t06", "t07", "t08" }) h.State.Owner[T(d, id)] = 2;
             h.State.Relation[h.State.Pair(2, 3)] = h.State.Relation[h.State.Pair(3, 2)] = -90;
@@ -226,6 +228,76 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(h.Over);
             Assert.IsFalse(h.PlayerWon);
             Assert.IsTrue(CountEvents(h, EventKind.Lost) == 1);
+        }
+
+        [Test] public void SpineOpensInOrderAndDiscoveriesTriggerOnceAndSave()
+        {
+            var d = Defs();
+            int unknown = 0, spine = 0;
+            foreach (var t in d.Territories)
+            {
+                if (t.Unknown) unknown++;
+                if (t.Spine > 0) { spine++; Assert.IsTrue(t.Unknown, t.Id); }
+                if (!string.IsNullOrEmpty(t.DiscoveryModifier)) Assert.IsNotNull(d.Modifier(t.DiscoveryModifier), t.Id);
+            }
+            Assert.AreEqual(13, unknown, "8 Kade + 5 Outer Cabals unknown regions");
+            Assert.AreEqual(8, spine, "8 spine discoveries");
+            for (int s = 1; s <= 8; s++) Assert.GreaterOrEqual(d.Territories.FindIndex(t => t.Spine == s), 0, "spine " + s);
+
+            var g = CampaignGame.New(d, 21, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t25 = T(d, "t25"), t26 = T(d, "t26"), t28 = T(d, "t28");
+            // Player borders t25 -> t24 (spine 2) if holding t25, but spine 2 is locked until spine 1 (t21) is found.
+            g.State.Owner[t25] = 2;
+            Assert.IsTrue(g.SpineLocked(t24, out int req));
+            Assert.AreEqual(t21, req);
+            Assert.AreEqual(ActionResult.Locked, g.Attack(t24));
+            Assert.IsFalse(g.Targets(2).Contains(t24));
+
+            // Discover spine 1 (t21): grants +80 food once and unlocks spine 2.
+            int foodBefore = g.Food(2);
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t21));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsTrue(g.IsDiscovered(t21));
+            Assert.AreEqual(2, g.DiscoveredBy(t21));
+            Assert.AreEqual(foodBefore - d.Rules.AttackFood + d.Territories[t21].DiscoveryFood, g.Food(2));
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+            Assert.IsFalse(g.SpineLocked(t24, out _));
+            Assert.IsTrue(g.Targets(2).Contains(t24));
+
+            // Discover a modifier region (t26 -> openGround: attacker +50 startGold) and save/load mid-campaign.
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t26));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.DiscoveredCount);
+            CollectionAssert.AreEqual(new[] { t21, t26 }, g.Discoveries);
+
+            string saved = g.Save();
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save());
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            CollectionAssert.AreEqual(new[] { t21, t26 }, loaded.Discoveries);
+
+            // A subsequent battle on t28 uses the discovered openGround attacker bonus (+50 startGold on top of held railheads).
+            loaded.State.Owner[T(d, "t14")] = 2;
+            loaded.State.Factions[2].Attacks = 0;
+            // t28 (spine 4) is still locked while spine 3 (t27) is unfound.
+            Assert.AreEqual(ActionResult.Locked, loaded.Attack(t28));
+            // Mark spine 2 & 3 found by rival: anyone can now attack t28.
+            loaded.State.DiscoveredBy[t24] = 0;
+            loaded.State.DiscoveredBy[T(d, "t27")] = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t28));
+            var b = loaded.State.Pending;
+            Assert.GreaterOrEqual(b.PlayerBonus.StartGold, 50, "openGround discovery modifier applies to battles");
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+
+            // Losing and retaking t21 never fires its discovery a second time.
+            loaded.State.Owner[t21] = 3;
+            loaded.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t21));
+            int foodAgain = loaded.Food(2);
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(foodAgain, loaded.Food(2), "discovery reward only fires once");
+            Assert.AreEqual(3, loaded.DiscoveredCount);
         }
 
         [Test] public void TheSameSeedPlaysTheSameCampaign()

@@ -71,6 +71,9 @@ namespace AgeOfVillages.Sim.Campaign
                     Id = n.StringOr("id", ""), X = n.IntOr("x", 0), Y = n.IntOr("y", 0), Terrain = n.StringOr("terrain", ""),
                     Gold = n.IntOr("gold", 0), Food = n.IntOr("food", 0), Special = n.StringOr("special", ""),
                     Layout = n.StringOr("layout", ""), Modifiers = n.Strings("modifiers"), Capital = n.BoolOr("capital", false),
+                    Unknown = n.BoolOr("unknown", false), Spine = n.IntOr("spine", 0),
+                    DiscoveryGold = n.IntOr("discoveryGold", 0), DiscoveryFood = n.IntOr("discoveryFood", 0),
+                    DiscoveryModifier = n.StringOr("discoveryModifier", ""),
                 });
                 links.Add(n.Strings("links"));
             });
@@ -135,6 +138,10 @@ namespace AgeOfVillages.Sim.Campaign
         public int AiMinChance = 300;
         /// <summary>Value of a unit of food in gold, for trades, in percent.</summary>
         public int FoodValuePercent = 100;
+        /// <summary>When non-zero, winning by territory count also requires the final spine discovery.</summary>
+        public int WinNeedsFinalSpine = 1;
+        /// <summary>Extra AI score for attacking an unlocked spine territory.</summary>
+        public int SpineTargetBonus = 120;
 
         public static CampaignRules From(JsonNode n)
         {
@@ -221,7 +228,11 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>Map position in percentage (0 to 100, origin top left).</summary>
         public int X, Y;
         public int Gold, Food;
-        public bool Capital;
+        public bool Capital, Unknown;
+        /// <summary>1..N for the ordered story spine; 0 if outside the spine.</summary>
+        public int Spine;
+        public int DiscoveryGold, DiscoveryFood;
+        public string DiscoveryModifier = "";
         public string[] Modifiers = new string[0];
         /// <summary>Indexes of joined territories, ascending.</summary>
         public int[] Links = new int[0];

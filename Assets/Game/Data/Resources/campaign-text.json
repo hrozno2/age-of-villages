@@ -386,5 +386,59 @@
     "t30": { "name": "Redbough", "blurb": "Brown earth and scarlet-leafed woods on the eastern coast, guarded by a broken stone wall above the surf." },
     "t31": { "name": "Frostvault", "blurb": "Cold northern slopes ending at a carved ice cave where pale conduits hum under the frost." },
     "t32": { "name": "The Black Spire", "blurb": "A scorched volcanic shelf beyond the snow, crowned by a black iron tower beside a smoking crater." }
+  },
+  "discoveries": {
+    "t20": {
+      "title": "Driftwood Cairns",
+      "text": "Three drystone cairns face west with nothing behind them but salt water and wind. Under the middle stone sits a waxed crate of salted pork, dry as the day it was packed."
+    },
+    "t21": {
+      "title": "Old Pine Survey",
+      "text": "Somebody hammered oak survey pegs into the shingle ten winters ago and left half a crate of brass measuring chains beside them. The tide took their boat, not their stakes. Whoever wrote the tally marks expected timber wagons before frost."
+    },
+    "t22": {
+      "title": "Snowline Cache",
+      "text": "A frozen wagon tongue sticks out of the drift above the bay, its axle grease still soft enough to smell. The driver unhitched the team and walked north without taking the heavy coats packed under the bench."
+    },
+    "t23": {
+      "title": "Watch-Stone Ridge",
+      "text": "Earlier scouts stacked slate windbreaks along the high ridge so a rifleman could watch three valleys at once. The ashes in the fire ring are fifty years cold, and the sightlines still hold."
+    },
+    "t24": {
+      "title": "The Stamped Ledger",
+      "text": "Halfway up the saddle, iron rail ties stick out of the shale, spiked straight into bedrock with no rail laid on top. Under a loose plate lies a wax-sealed ledger listing freight bound for a harbour past the southern sea."
+    },
+    "t25": {
+      "title": "Brine Pans",
+      "text": "Wide stone pans along the tide line catch clean salt without digging. A sound windlass waits by the bank with coiled rope kept dry inside a tarred barrel."
+    },
+    "t26": {
+      "title": "Red Bluff Crossing",
+      "text": "Flat rock shelves slope gently down to the gravel beach, wide enough to roll cannon onto barges without bogging an axle. Earlier scouts marked the easiest grade with whitewash."
+    },
+    "t27": {
+      "title": "The Blue Beacon",
+      "text": "At the end of the stone jetty stands a squat lantern burning cold blue salt without oil or wick, aimed south-east across the strait. Two flat-bottomed barges wait chained below it, freshly tarred."
+    },
+    "t28": {
+      "title": "Landing Past the Mist",
+      "text": "Past a lone castle in the western surf and storm-wrapped islands hanging in the sky, the south harbour sits quiet under a tall lighthouse. Up the trail, a red whirl churns slow in the turf while a dark blue barrier hums across the eastern road."
+    },
+    "t29": {
+      "title": "Under the Great Tree",
+      "text": "The blue wall drops onto an autumn valley where one enormous tree spans half the sky and keeps its leaves all year. Two canvas airships hang moored near its southern roots beside wooden crates of brass fittings."
+    },
+    "t30": {
+      "title": "The Broken Seawall",
+      "text": "Scarlet trees drop stiff dry leaves onto brown dirt behind a coastal wall shattered from the sea side. Cold forge hammers and iron tongs lie neatly by the gate, as if the smiths stepped out for dinner."
+    },
+    "t31": {
+      "title": "The Conduit Cave",
+      "text": "North of the autumn pass, snow packs around pale blue pipes hammered straight into an arched ice cave. Whoever built this vault wired every barrier on the continent from these ice-locked mains."
+    },
+    "t32": {
+      "title": "The Switch at the Crater",
+      "text": "Inside the black iron tower beside the smoking crater, five copper levers sit under a frosted glass plate etched with the five borders. Pull the master pin and the blue walls across the Outer Cabals drop with a dull click, leaving nothing magic except the ground you hold."
+    }
   }
 }
