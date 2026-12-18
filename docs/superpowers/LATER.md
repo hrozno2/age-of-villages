@@ -99,3 +99,14 @@ hero panel, roster column, Town Hall card open):
 F5 quick save, F9 quick load, autosave every 2 match-minutes and on quit, Save/Load in the Esc menu. A save is a
 replay, so it stops loading when rules or numbers change. Logs: one JSON-lines file per match. Both under
 `~/Library/Application Support/DefaultCompany/age of villages/`. Report: `bash Tools/match-report.sh <.sav or .jsonl>`.
+
+## After the full-game wave (added 2026-12-18)
+
+- Campaign map screen behind `ICampaignScreen`, then tune the campaign AI and length.
+- Terrain round two: wood as sparse groves with open sand between, fix the blocky red ground, a real Low path.
+- Hero gold: about 14,000 unspent a side at the end; give late gold something to buy or speed up unlocks.
+- A harder Hardcase bot (needs bot code, not numbers); put newplayer below easy.
+- Faction tuning (Saints weak), Bitter Flats leaning east.
+- Cinematics: fix frame capture, then look at every scene.
+- Sound: cache generated clips on disk; listen to the score.
+- HUD: one alerts column, minimap lanes and pings, thin out the left roster.
