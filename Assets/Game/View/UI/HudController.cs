@@ -202,6 +202,7 @@ namespace AgeOfVillages.View
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
+                new Cine.CineAlertChips(), // cine: clickable alert chips for big moments
             };
         }
 

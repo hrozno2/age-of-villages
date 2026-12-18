@@ -1,0 +1,1018 @@
+using System;
+using System.Text;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Cine
+{
+    /// <summary>
+    /// Plays the scenes of cine.json. It takes the camera from the player (the RTS camera is switched off, so its keys
+    /// do nothing meanwhile), runs the shots (eased camera moves and hard cuts, letterbox, cards, slow motion, the
+    /// warm grade and vignette), and gives the camera back exactly where the player had it: after a short glide when
+    /// a scene ends, at once when it is skipped (Esc). View only: the match's outcome never changes. In this single
+    /// player game a scene may hold the match through <see cref="MatchRunner.Paused"/> (the intro, the duel's held
+    /// beat and alert replays do) and slows it with <c>Time.timeScale</c>, which the runner's tick clock follows, so
+    /// slow motion only spaces the same ticks out in time. Costs nothing while no scene plays.
+    ///
+    /// Scenes: the match intro (on a new match from the menu), the High noon duel (first High noon, then when
+    /// opposing heroes meet in it), the end scenes (the hall falls, the camera pulls back, then the end screen),
+    /// short replays of big moments (clicked from <see cref="CineAlertChips"/>), and the campaign's leader card and
+    /// territory scenes (<see cref="CineCampaign"/>). Attached by itself to the match scene's runner.
+    /// </summary>
+    [DefaultExecutionOrder(125)]
+    public sealed class CineDirector : MonoBehaviour
+    {
+        public const int MaxShots = 48;
+
+        public static CineDirector Current { get; private set; }
+
+        // ---------------- attaching ----------------
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Current = null;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AfterFirstScene() { Attach(); }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            // A scene cut off by a scene change never leaves the game in slow motion.
+            if (Current == null || !Current.Playing) Time.timeScale = 1f;
+            Attach();
+        }
+
+        /// <summary>Puts a director on the scene's match runner if it has none (no runner: nothing).</summary>
+        public static CineDirector Attach()
+        {
+            var runner = FindAnyObjectByType<MatchRunner>();
+            if (runner == null) return null;
+            var d = runner.GetComponent<CineDirector>();
+            if (d == null) d = runner.gameObject.AddComponent<CineDirector>();
+            return d;
+        }
+
+        /// <summary>A director for a screen with no match (the campaign screen): one on its own object.</summary>
+        public static CineDirector ForOverlay()
+        {
+            if (Current != null) return Current;
+            var d = Attach();
+            if (d != null) return d;
+            var go = new GameObject("Cine director");
+            return go.AddComponent<CineDirector>();
+        }
+
+        // ---------------- public state (tests) ----------------
+
+        public bool Playing { get { return scene != null; } }
+        public string PlayingId { get { return scene != null ? scene.id : null; } }
+        /// <summary>The shot playing now, as an index into cine.json's list for the scene (-1 during the glide back).</summary>
+        public int ShotNow { get { return scene != null && !returning && cur < count ? plan[cur] : -1; } }
+        public int PlanLength { get { return count; } }
+        public bool Returning { get { return returning; } }
+        public float SceneTime { get; private set; }
+        public string LastFinished { get; private set; }
+        public bool LastSkipped { get; private set; }
+        public int Finishes { get; private set; }
+        /// <summary>Tests: a fixed number of seconds each frame advances a scene by (frame sequences).</summary>
+        public float StepOverride;
+        /// <summary>Bytes this director allocated in its frame work while scenes played (after each scene's first frames).</summary>
+        public long AllocatedWhilePlaying { get; private set; }
+        /// <summary>Bytes this director allocated in its last playing frame.</summary>
+        public long AllocatedLastFrame { get; private set; }
+        public CineOverlay Overlay { get { return overlay; } }
+        public CineMoments Moments { get { return moments; } }
+        /// <summary>The duelling heroes of the last duel (indices into the match's heroes).</summary>
+        public int DuelA { get { return ctxA; } }
+        public int DuelB { get { return ctxB; } }
+
+        public event Action<string, bool> Finished;
+
+        // ---------------- parts ----------------
+
+        MatchRunner runner;
+        RtsCamera rts;
+        Camera cam;
+        UnitViews units;
+        EndScreen endScreen;
+        VisualElement hudRoot;
+        CineOverlay overlay;
+        CineGrade grade;
+        AudioSource audioSource;
+        CineMoments moments;
+
+        // ---------------- the scene playing ----------------
+
+        CineSceneData scene;
+        Action onDone;
+        readonly int[] plan = new int[MaxShots];
+        readonly float[] planDur = new float[MaxShots];
+        readonly CineOverlay.Style[] planStyle = new CineOverlay.Style[MaxShots];
+        readonly bool[] planCarries = new bool[MaxShots];
+        readonly string[] kicker = new string[MaxShots], title = new string[MaxShots], sub = new string[MaxShots], stamp = new string[MaxShots];
+        readonly string[][] typed = new string[MaxShots][];
+        int count, cur, framesPlaying;
+        float shotT, returnT, bars, flashT = -1f, shakeT = -1f, stampT = -1f;
+        bool returning, overlayOnly, cardCarried;
+
+        struct Pose { public Vector3 Target; public float Dist, Pitch, Yaw, Fov, Lat; }
+        Pose frozen, last;
+        bool fromFrozen, haveLast;
+        float yawFrom, yawTo, sepNow;
+        Vector3 retPos; Quaternion retRot; float retFov;
+
+        // What the scene is about.
+        int ctxA = -1, ctxB = -1, ctxLoser = -1, ctxSeed;
+        CineAlert ctxAlert;
+        readonly Vector3[] trail = new Vector3[CineAlert.TrailCapacity];
+        int trailCount;
+        Vector3 ctxEvent, lastA, lastB;
+        readonly System.Collections.Generic.List<string> tokenKeys = new System.Collections.Generic.List<string>();
+        readonly System.Collections.Generic.List<string> tokenValues = new System.Collections.Generic.List<string>();
+
+        // What is given back at the end.
+        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f, savedListener = 1f;
+        bool savedRtsEnabled, savedWatching, savedPaused, pausedByMe, menuWasOpen, ducked, hudHidden, timeTaken;
+
+        // Triggers.
+        bool introPending; int introWait;
+        Match seenMatch;
+        bool noonSeen, wasOver;
+        int duels;
+        float nextDuelAt;
+
+        void Awake()
+        {
+            Current = this;
+            runner = GetComponent<MatchRunner>();
+            if (runner != null) moments = new CineMoments(runner);
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
+            audioSource.ignoreListenerPause = true;
+        }
+
+        void OnEnable()
+        {
+            if (runner == null) return;
+            runner.MatchStarted += OnMatchStarted;
+            runner.Ticked += OnTicked;
+            // Attached after the runner's Start (a scene opened in the editor): a match that is already on.
+            if (runner.Match != null && seenMatch == null) OnMatchStarted();
+        }
+
+        void OnDisable()
+        {
+            if (Playing) Finish(true);
+            if (runner == null) return;
+            runner.MatchStarted -= OnMatchStarted;
+            runner.Ticked -= OnTicked;
+        }
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+            if (moments != null) moments.Release();
+            if (overlay != null) overlay.Destroy();
+            if (grade != null) grade.Destroy();
+        }
+
+        void OnMatchStarted()
+        {
+            bool was = Playing;
+            if (was) Finish(true);
+            var m = runner.Match;
+            if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
+            // A scene was cut short by a new match: the camera missed its own move home.
+            if (was && rts != null && m != null && m.State.Tick == 0) rts.FocusOnHome();
+            // The same match again (this director attached itself before the runner's Start): only a load to come
+            // can call the intro off.
+            if (m == seenMatch)
+            {
+                if (MatchLaunch.PendingLoad != null || runner.IsLoading) introPending = false;
+                return;
+            }
+            seenMatch = m;
+            bool fresh = m != null && m.State.Tick == 0 && !runner.IsLoading && MatchLaunch.PendingLoad == null;
+            noonSeen = m != null && LaneSystem.HighNoonSteps(m.State, m.Defs) > 0;
+            wasOver = m != null && m.State.Winner != Winner.None;
+            duels = 0;
+            nextDuelAt = 0f;
+            introPending = fresh && CineSettings.Auto && !MatchLaunch.Tutorial;
+            introWait = 2;
+        }
+
+        void OnTicked()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            if (moments != null) moments.Tick();
+            var s = m.State;
+            if (s.Winner != Winner.None)
+            {
+                if (!wasOver)
+                {
+                    wasOver = true;
+                    if (CineSettings.Auto) PlayOutro();
+                }
+                return;
+            }
+            wasOver = false;
+            if (Playing || !CineSettings.Auto || s.Lane == null) return;
+            int steps = LaneSystem.HighNoonSteps(s, m.Defs);
+            if (steps <= 0) { noonSeen = false; return; }
+            var set = CineData.File.settings;
+            if (!noonSeen)
+            {
+                noonSeen = true;
+                // The first High noon: a duel, with the nearest pair if no pair is close.
+                if (duels == 0 && NearestPair(s, out int a, out int b, out _)) PlayDuel(a, b);
+                return;
+            }
+            if (s.Tick % 5 != 0 || duels >= set.duelMax || Time.unscaledTime < nextDuelAt) return;
+            if (NearestPair(s, out int a2, out int b2, out float dist) && dist <= set.duelRange) PlayDuel(a2, b2);
+        }
+
+        /// <summary>The closest living pair of a human hero and an enemy hero (indices into the match's heroes).</summary>
+        public bool NearestPair(MatchState s, out int a, out int b, out float tiles)
+        {
+            a = b = -1; tiles = float.MaxValue;
+            if (runner == null) return false;
+            int me = runner.HumanPlayer;
+            long best = long.MaxValue;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                if (s.Heroes[i].Owner != me) continue;
+                var ui = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                if (ui == null) continue;
+                for (int j = 0; j < s.Heroes.Length; j++)
+                {
+                    if (s.Heroes[j].Owner == me) continue;
+                    var uj = HeroSystem.HeroUnit(s, s.Heroes[j]);
+                    if (uj == null) continue;
+                    long dx = ui.Pos.X - uj.Pos.X, dy = ui.Pos.Y - uj.Pos.Y;
+                    long d2 = dx * dx + dy * dy;
+                    if (d2 < best) { best = d2; a = i; b = j; }
+                }
+            }
+            if (a < 0) return false;
+            tiles = Mathf.Sqrt(best) / Geo.Tile;
+            return true;
+        }
+
+        // ---------------- starting scenes ----------------
+
+        public bool PlayIntro()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return false;
+            BeginTokens(runner.Seed);
+            MatchTokens(m);
+            var heroes = new StringBuilder();
+            var s = m.State;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                if (s.Heroes[i].Owner != runner.HumanPlayer) continue;
+                if (heroes.Length > 0) heroes.Append("  ·  ");
+                heroes.Append(HudArt.ShortName(MatchEvents.HeroName(m.Defs, s.Heroes[i].Def)));
+            }
+            Token("heroes", heroes.ToString());
+            return Play("intro", null);
+        }
+
+        public bool PlayDuel(int heroA, int heroB)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || heroA < 0 || heroB < 0 || heroA >= m.State.Heroes.Length || heroB >= m.State.Heroes.Length) return false;
+            var s = m.State;
+            var text = CineData.File.text;
+            BeginTokens(runner.Seed * 31 + s.Tick / 600 + heroA * 7 + heroB * 13);
+            MatchTokens(m);
+            ctxA = heroA; ctxB = heroB;
+            Token("heroA", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def));
+            Token("heroB", MatchEvents.HeroName(m.Defs, s.Heroes[heroB].Def));
+            Token("sideA", SideName(m, s.Heroes[heroA].Owner));
+            Token("sideB", SideName(m, s.Heroes[heroB].Owner));
+            Token("duelKicker", text.duelKicker);
+            Token("duelTitle", text.duelTitle);
+            Token("duelDraw", text.duelDraw);
+            lastA = SimPos(s, heroA); lastB = SimPos(s, heroB);
+            if (!Play("duel", null)) return false;
+            duels++;
+            nextDuelAt = Time.unscaledTime + CineData.File.settings.duelCooldownSeconds;
+            return true;
+        }
+
+        public bool PlayAlert(CineAlert a)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || a == null || Playing) return false;
+            BeginTokens(a.Serial * 977 + runner.Seed);
+            MatchTokens(m);
+            ctxAlert = a;
+            ctxEvent = a.At;
+            trailCount = Mathf.Min(a.TrailCount, trail.Length);
+            Array.Copy(a.Trail, trail, trailCount);
+            Token("title", a.Title);
+            Token("meaning", a.Meaning);
+            int ago = Mathf.Max(0, (m.State.Tick - a.Tick) / 10);
+            var text = CineData.File.text;
+            Token("ago", ago < 3 ? text.justNow : text.ago.Replace("{n}", ago.ToString()));
+            return Play("alert", null);
+        }
+
+        public bool PlayOutro()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || m.State.Winner == Winner.None) return false;
+            if (Playing) Finish(true);
+            var s = m.State;
+            var text = CineData.File.text;
+            BeginTokens(runner.Seed);
+            MatchTokens(m);
+            int me = runner.HumanPlayer;
+            bool draw = s.Winner == Winner.Draw;
+            bool won = !draw && ((s.Winner == Winner.Player0 && me == 0) || (s.Winner == Winner.Player1 && me == 1));
+            ctxLoser = draw ? me : won ? 1 - me : me;
+            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
+            Token("result", draw ? text.draw : won ? text.victory : text.defeat);
+            Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
+                : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
+                : won ? text.victoryLine : text.defeatLine);
+            return Play("outro", null);
+        }
+
+        /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
+        public bool PlayLeader(string factionId, string quoteKind, int seed, Action done)
+        {
+            var f = CineText.FactionOf(factionId);
+            BeginTokens(seed);
+            Token("factionName", f.Name);
+            Token("leader", f.Leader);
+            Token("leaderTitle", f.Title);
+            Token("quote", "“" + CineText.Quote(factionId, quoteKind, seed) + "”");
+            var art = overlayArt(CineOverlay.Style.Leader);
+            if (art != null) { art.InkColor = f.Ink; art.PaperColor = f.Paper; art.Variant = VariantOf(f.Id); }
+            return Play("leader", done);
+        }
+
+        /// <summary>The campaign's territory taken scene: the territory's plate filled in the taker's ink, stamped.</summary>
+        public bool PlayTerritory(string territoryId, string factionId, Action done)
+        {
+            var f = CineText.FactionOf(factionId);
+            int seed = territoryId != null ? territoryId.GetHashCode() : 0;
+            BeginTokens(seed);
+            Token("factionName", f.Name);
+            Token("territory", CineText.TerritoryName(territoryId));
+            Token("territoryBlurb", CineText.TerritoryBlurb(territoryId));
+            var art = overlayArt(CineOverlay.Style.Territory);
+            if (art != null) { art.InkColor = f.Ink; art.PaperColor = f.Paper; art.Seed = seed; }
+            return Play("territory", done);
+        }
+
+        static int VariantOf(string faction)
+        {
+            switch (faction) { case "saints": return 1; case "kin": return 2; case "dominion": return 3; default: return 0; }
+        }
+
+        Painted overlayArt(CineOverlay.Style s)
+        {
+            EnsureOverlay();
+            var c = overlay.Get(s);
+            return c != null ? c.Art : null;
+        }
+
+        string SideName(Match m, int player)
+        {
+            var text = CineData.File.text;
+            string n = CineText.SideName != null ? CineText.SideName(player) : null;
+            if (string.IsNullOrEmpty(n))
+            {
+                var comp = TeamComps.CompOf(m.State, m.Defs, player);
+                if (comp != null && !string.IsNullOrEmpty(comp.name) && comp.id != TeamComps.Classic) n = comp.name.StartsWith("The ") ? comp.name : "The " + comp.name;
+            }
+            if (string.IsNullOrEmpty(n)) n = player == runner.HumanPlayer ? text.ownFallback : text.enemyFallback;
+            return n;
+        }
+
+        void BeginTokens(int seed)
+        {
+            tokenKeys.Clear(); tokenValues.Clear();
+            ctxSeed = seed;
+            ctxA = ctxB = ctxLoser = -1;
+            ctxAlert = null;
+            trailCount = 0;
+        }
+
+        void MatchTokens(Match m)
+        {
+            var text = CineData.File.text;
+            int me = runner.HumanPlayer;
+            Token("own", SideName(m, me));
+            Token("enemy", SideName(m, 1 - me));
+            Token("map", m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
+            Token("objective", text.objective);
+            Token("objectiveSub", text.objectiveSub);
+        }
+
+        void Token(string key, string value) { tokenKeys.Add(key); tokenValues.Add(value ?? ""); }
+
+        string Fill(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.IndexOf('{') < 0) return s ?? "";
+            var sb = new StringBuilder(s);
+            for (int i = 0; i < tokenKeys.Count; i++) sb.Replace("{" + tokenKeys[i] + "}", tokenValues[i]);
+            return sb.ToString();
+        }
+
+        // ---------------- playing ----------------
+
+        /// <summary>Plays a scene of cine.json by id (tokens set by the Play... methods). False if it has no shots.</summary>
+        public bool Play(string id, Action done)
+        {
+            var data = CineData.File.Scene(id);
+            if (data == null || data.shots == null || data.shots.Count == 0) return false;
+            if (Playing) Finish(true);
+            bool shorter = CineSettings.Current == CineSettings.Mode.Short;
+            var set = CineData.File.settings;
+            count = 0;
+            for (int i = 0; i < data.shots.Count && count < MaxShots; i++)
+            {
+                var sh = data.shots[i];
+                if (shorter && sh.@long) continue;
+                if (!string.IsNullOrEmpty(sh.pick) && !Picked(data, i)) continue;
+                plan[count] = i;
+                planDur[count] = Mathf.Max(0.05f, sh.dur * (shorter ? set.shortScale : 1f));
+                planStyle[count] = StyleOf(sh.card);
+                kicker[count] = Fill(sh.card.kicker).ToUpperInvariant();
+                title[count] = Fill(sh.card.title);
+                if (planStyle[count] == CineOverlay.Style.Title || planStyle[count] == CineOverlay.Style.Clock || planStyle[count] == CineOverlay.Style.Name
+                    || planStyle[count] == CineOverlay.Style.Territory)
+                    title[count] = title[count].ToUpperInvariant();
+                sub[count] = Fill(sh.card.sub);
+                stamp[count] = Fill(sh.card.stamp).ToUpperInvariant();
+                typed[count] = Prefixes(Fill(sh.card.quote));
+                count++;
+            }
+            if (count == 0) return false;
+            // A card carried on from the shot before (same style and words) does not fade out and back in.
+            for (int i = 0; i < count; i++)
+                planCarries[i] = i > 0 && planStyle[i] != CineOverlay.Style.None && planStyle[i] == planStyle[i - 1] && title[i] == title[i - 1];
+            scene = data;
+            onDone = done;
+            overlayOnly = !string.IsNullOrEmpty(data.overlay);
+            SceneTime = 0f;
+            framesPlaying = 0;
+            returning = false;
+            haveLast = false;
+            bars = 0f;
+            flashT = shakeT = stampT = -1f;
+            TakeOver();
+            StartShot(0);
+            Evaluate(0f);
+            return true;
+        }
+
+        bool Picked(CineSceneData data, int index)
+        {
+            string group = data.shots[index].pick;
+            int n = 0, k = 0;
+            for (int i = 0; i < data.shots.Count; i++)
+            {
+                if (data.shots[i].pick != group) continue;
+                if (i == index) k = n;
+                n++;
+            }
+            uint h = (uint)ctxSeed * 2654435761u ^ (uint)group.GetHashCode();
+            h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+            return n <= 1 || (int)(h % (uint)n) == k;
+        }
+
+        string[] Prefixes(string q)
+        {
+            if (string.IsNullOrEmpty(q)) return null;
+            var p = new string[q.Length + 1];
+            for (int i = 0; i <= q.Length; i++) p[i] = q.Substring(0, i);
+            return p;
+        }
+
+        static CineOverlay.Style StyleOf(CineCard c)
+        {
+            if (c == null || c.Empty) return CineOverlay.Style.None;
+            switch (c.style)
+            {
+                case "title": return CineOverlay.Style.Title;
+                case "lower": return CineOverlay.Style.Lower;
+                case "name": return CineOverlay.Style.Name;
+                case "line": return CineOverlay.Style.Line;
+                case "clock": return CineOverlay.Style.Clock;
+                case "leader": return CineOverlay.Style.Leader;
+                case "territory": return CineOverlay.Style.Territory;
+                default: return CineOverlay.Style.None;
+            }
+        }
+
+        void EnsureOverlay()
+        {
+            if (overlay == null) overlay = new CineOverlay(transform);
+        }
+
+        void TakeOver()
+        {
+            EnsureOverlay();
+            overlay.Show(CineData.File.text.skipHint);
+            if (overlayOnly) return;
+            if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
+            cam = rts != null ? rts.GetComponent<Camera>() : null;
+            if (cam == null) cam = Camera.main;
+            if (units == null && runner != null) units = runner.GetComponent<UnitViews>();
+            if (endScreen == null) endScreen = FindAnyObjectByType<EndScreen>();
+            if (cam != null)
+            {
+                savedPos = cam.transform.position; savedRot = cam.transform.rotation; savedFov = cam.fieldOfView;
+                if (grade == null) grade = new CineGrade(transform, CineData.File.look);
+            }
+            if (rts != null)
+            {
+                savedRtsEnabled = rts.enabled; savedFocus = rts.Focus; savedHeight = rts.Height; savedWatching = rts.Watching;
+                rts.enabled = false;
+            }
+            savedTimeScale = Time.timeScale;
+            timeTaken = true;
+            savedPaused = runner != null && runner.Paused;
+            pausedByMe = false;
+            menuWasOpen = endScreen != null && endScreen.MenuOpen;
+            var hud = FindAnyObjectByType<HudController>();
+            var doc = hud != null ? hud.GetComponent<UIDocument>() : null;
+            hudRoot = doc != null ? doc.rootVisualElement : null;
+            if (hudRoot != null) { hudRoot.style.visibility = Visibility.Hidden; hudHidden = true; }
+            HoverCard.Hide();
+        }
+
+        void StartShot(int i)
+        {
+            cur = i;
+            shotT = 0f;
+            var sh = scene.shots[plan[i]];
+            if (!overlayOnly)
+            {
+                sepNow = Separation();
+                yawFrom = BaseYaw(sh.from.yawMode) + sh.from.yaw;
+                yawTo = BaseYaw(sh.to.yawMode) + sh.to.yaw;
+                fromFrozen = !sh.cut && i > 0 && haveLast;
+                if (fromFrozen) frozen = last;
+                if (sh.cut || i == 0) SetScale(sh.slow, true);
+            }
+            var style = planStyle[i];
+            var card = overlay.SetCard(style);
+            cardCarried = planCarries[i];
+            if (card != null)
+            {
+                CineOverlay.SetText(card.Kicker, kicker[i]);
+                CineOverlay.SetText(card.Title, title[i]);
+                CineOverlay.SetText(card.Sub, sub[i]);
+                if (card.Quote != null) CineOverlay.SetText(card.Quote, typed[i] != null ? typed[i][0] : "");
+                // The quote keeps its room while it waits to be typed, so the card does not jump when it starts.
+                if (card.Quote != null) card.Quote.style.display = DisplayStyle.Flex;
+                if (card.Stamp != null)
+                {
+                    CineOverlay.SetText(card.Stamp, stamp[i]);
+                    stampT = string.IsNullOrEmpty(stamp[i]) ? -1f : 0f;
+                }
+                if (!cardCarried) overlay.CardIn(0f, 14f);
+            }
+            switch (sh.fx)
+            {
+                case "bell": if (audioSource != null) audioSource.PlayOneShot(CineBell.Clip, 0.9f); break;
+                case "flash": flashT = 0f; break;
+                case "shake": shakeT = 0f; break;
+                case "silence":
+                    if (!ducked) { savedListener = AudioListener.volume; AudioListener.volume = savedListener * 0.2f; ducked = true; }
+                    break;
+            }
+            if (sh.fx != "silence" && ducked) { AudioListener.volume = savedListener; ducked = false; }
+            ApplyHold(sh);
+        }
+
+        void ApplyHold(CineShot sh)
+        {
+            if (runner == null || runner.Match == null || overlayOnly) return;
+            if (runner.Match.State.Winner != Winner.None) return;
+            bool hold = sh.hold || (scene.pause && !sh.run);
+            if (hold)
+            {
+                if (!runner.Paused) { runner.Paused = true; pausedByMe = true; }
+            }
+            else ReleasePause();
+        }
+
+        void ReleasePause()
+        {
+            if (runner == null || !pausedByMe) return;
+            pausedByMe = false;
+            if (runner.Match != null && runner.Match.State.Winner != Winner.None) return;
+            if (endScreen != null && endScreen.MenuOpen) return;
+            runner.Paused = savedPaused;
+        }
+
+        void SetScale(float slow, bool now)
+        {
+            if (runner == null || overlayOnly) return;
+            float target = Mathf.Clamp(slow, 0.05f, 1f) * savedTimeScale;
+            Time.timeScale = now ? target : Mathf.Lerp(Time.timeScale, target, 1f - Mathf.Exp(-Dt * 5f));
+        }
+
+        float Dt { get { return StepOverride > 0f ? StepOverride : Time.unscaledDeltaTime; } }
+
+        /// <summary>Ends the scene now and gives everything back (the Esc key does this).</summary>
+        public void Skip() { if (Playing) Finish(true); }
+
+        void LateUpdate()
+        {
+            if (!Playing)
+            {
+                if (introPending && --introWait <= 0)
+                {
+                    introPending = false;
+                    if (CineSettings.Auto) PlayIntro();
+                }
+                return;
+            }
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            framesPlaying++;
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && framesPlaying > 1) { Finish(true); return; }
+            float dt = Mathf.Min(Dt, 0.25f);
+            if (StepOverride > 0f) dt = StepOverride;
+            SceneTime += dt;
+            if (!returning)
+            {
+                shotT += dt;
+                while (!returning && shotT >= planDur[cur])
+                {
+                    float over = shotT - planDur[cur];
+                    // The pose the shot ended on, for a blend into the next.
+                    Evaluate(planDur[cur]);
+                    if (cur + 1 >= count) { BeginReturn(); break; }
+                    StartShot(cur + 1);
+                    shotT = over;
+                }
+            }
+            if (returning)
+            {
+                returnT += dt;
+                float ret = overlayOnly ? CineData.File.settings.barsOutSeconds : CineData.File.settings.returnSeconds;
+                float u = Mathf.Clamp01(returnT / Mathf.Max(0.01f, ret));
+                GlideBack(u);
+                if (u >= 1f) { Finish(false); return; }
+            }
+            else Evaluate(shotT);
+            Frame(dt);
+            AllocatedLastFrame = GC.GetAllocatedBytesForCurrentThread() - a0;
+            if (framesPlaying > 2) AllocatedWhilePlaying += AllocatedLastFrame;
+        }
+
+        void BeginReturn()
+        {
+            returning = true;
+            returnT = 0f;
+            overlay.SetCard(CineOverlay.Style.None);
+            if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
+            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            SetScale(1f, true);
+            ReleasePause();
+        }
+
+        void GlideBack(float u)
+        {
+            float e = Ease("inout", u);
+            if (cam != null)
+                cam.transform.SetPositionAndRotation(Vector3.Lerp(retPos, savedPos, e), Quaternion.Slerp(retRot, savedRot, e));
+            if (cam != null) cam.fieldOfView = Mathf.Lerp(retFov, savedFov, e);
+            if (grade != null) grade.Set(1f - e);
+        }
+
+        // Bars, cards, flash and the time scale, once a frame.
+        void Frame(float dt)
+        {
+            var set = CineData.File.settings;
+            float want = returning || overlayOnly ? 0f : scene.shots[plan[cur]].letterbox;
+            float rate = want > bars ? 1f / Mathf.Max(0.01f, set.barsInSeconds) : 1f / Mathf.Max(0.01f, set.barsOutSeconds);
+            bars = Mathf.MoveTowards(bars, want, dt * rate);
+            overlay.Bars(Ease("inout", bars), set.letterbox);
+            if (overlayOnly)
+            {
+                float a = Mathf.Clamp01(SceneTime / 0.4f) * (returning ? 1f - Mathf.Clamp01(returnT / Mathf.Max(0.01f, set.barsOutSeconds)) : 1f);
+                overlay.Backdrop(a);
+            }
+            else if (!returning && grade != null) grade.Set(Mathf.Clamp01(SceneTime / 0.5f));
+            if (flashT >= 0f)
+            {
+                flashT += dt;
+                overlay.Flash(0.85f * (1f - flashT / 0.35f));
+                if (flashT > 0.35f) { flashT = -1f; overlay.Flash(0f); }
+            }
+            if (returning) return;
+            var sh = scene.shots[plan[cur]];
+            if (!overlayOnly && !sh.cut) SetScale(sh.slow, false);
+            var card = overlay.Get(planStyle[cur]);
+            if (card == null) return;
+            float fade = Mathf.Max(0.01f, set.cardFadeSeconds);
+            float since = shotT - sh.card.at;
+            float aIn = cardCarried ? 1f : Mathf.Clamp01(since / fade);
+            bool nextCarries = cur + 1 < count && planCarries[cur + 1];
+            float aOut = nextCarries ? 1f : Mathf.Clamp01((planDur[cur] - shotT) / fade);
+            overlay.CardIn(Mathf.Min(aIn, aOut), 14f);
+            var t = typed[cur];
+            if (t != null && card.Quote != null)
+            {
+                int n = Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0f, since) * set.typeCharsPerSecond), 0, t.Length - 1);
+                if (!ReferenceEquals(card.Quote.text, t[n])) card.Quote.text = t[n];
+            }
+            if (card.Art != null)
+            {
+                switch (planStyle[cur])
+                {
+                    case CineOverlay.Style.Clock:
+                        card.Art.Progress = Mathf.Clamp01(since / 1.1f);
+                        card.Art.Pulse = since > 1.1f ? Mathf.Clamp01(1f - (since - 1.1f) / 0.9f) : 0f;
+                        break;
+                    default:
+                        card.Art.Progress = Mathf.Clamp01(SceneTime / 1.2f);
+                        break;
+                }
+                card.Art.MarkDirtyRepaint();
+            }
+            if (card.Stamp != null && stampT >= 0f)
+            {
+                stampT += dt;
+                float k = Mathf.Clamp01(stampT / 0.22f);
+                float sc = Mathf.Lerp(1.8f, 1f, k * k);
+                card.Stamp.style.scale = new Scale(new Vector3(sc, sc, 1f));
+                card.Stamp.style.opacity = k;
+            }
+        }
+
+        // ---------------- the camera ----------------
+
+        void Evaluate(float t)
+        {
+            if (overlayOnly || cam == null) return;
+            var sh = scene.shots[plan[cur]];
+            float u = Ease(sh.ease, Mathf.Clamp01(t / planDur[cur]));
+            var a = fromFrozen ? frozen : Resolve(sh.from, yawFrom);
+            var b = Resolve(sh.to, yawTo);
+            var p = new Pose
+            {
+                Target = Vector3.Lerp(a.Target, b.Target, u),
+                Dist = Mathf.Lerp(a.Dist, b.Dist, u),
+                Pitch = Mathf.Lerp(a.Pitch, b.Pitch, u),
+                Yaw = Mathf.LerpAngle(a.Yaw, b.Yaw, u),
+                Fov = Mathf.Lerp(a.Fov, b.Fov, u),
+                Lat = Mathf.Lerp(a.Lat, b.Lat, u),
+            };
+            last = p;
+            haveLast = true;
+            var rot = Quaternion.Euler(p.Pitch, p.Yaw, 0f);
+            var pos = p.Target - rot * Vector3.forward * p.Dist + rot * Vector3.right * p.Lat;
+            float floor = WorldGround.Height(pos.x, pos.z) + CineData.File.settings.groundClearance;
+            if (pos.y < floor) pos.y = floor;
+            if (shakeT >= 0f)
+            {
+                shakeT += Dt;
+                float k = Mathf.Clamp01(1f - shakeT / 2.2f) * 0.22f;
+                pos += new Vector3(Mathf.Sin(SceneTime * 53f) * k, Mathf.Sin(SceneTime * 71f + 1.3f) * k * 0.6f, Mathf.Sin(SceneTime * 61f + 2.1f) * k);
+                if (k <= 0f) shakeT = -1f;
+            }
+            var look = p.Target - pos;
+            cam.transform.SetPositionAndRotation(pos, look.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(look) : rot);
+            cam.fieldOfView = p.Fov;
+            if (sh.face) FaceOff();
+        }
+
+        Pose Resolve(CinePose c, float yaw)
+        {
+            float dist = c.dist + c.sep * sepNow;
+            if (c.maxDist > 0f) dist = Mathf.Min(dist, c.maxDist);
+            return new Pose { Target = Anchor(c), Dist = dist, Pitch = c.pitch, Yaw = yaw, Fov = c.fov, Lat = c.lat };
+        }
+
+        Vector3 Anchor(CinePose c)
+        {
+            Vector3 at;
+            var s = runner != null && runner.Match != null ? runner.Match.State : null;
+            int me = runner != null ? runner.HumanPlayer : 0;
+            switch (c.at)
+            {
+                case "enemyHall": at = Hall(s, 1 - me); break;
+                case "ownHall": at = Hall(s, me); break;
+                case "loserHall": at = Hall(s, ctxLoser >= 0 ? ctxLoser : me); break;
+                case "mapCentre": at = s != null ? new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f) : Vector3.zero; break;
+                case "lane": at = LanePoint(s, c.lane, c.along); break;
+                case "team": at = Team(s, me); break;
+                case "heroA": at = HeroAt(ctxA, ref lastA); break;
+                case "heroB": at = HeroAt(ctxB, ref lastB); break;
+                case "pair": at = (HeroAt(ctxA, ref lastA) + HeroAt(ctxB, ref lastB)) * 0.5f; break;
+                case "event": at = ctxEvent; break;
+                case "trail": at = TrailPoint(c.along); break;
+                default: at = Hall(s, me); break;
+            }
+            at.x += c.ox; at.z += c.oz;
+            at.y = WorldGround.Height(at.x, at.z) + c.oy;
+            return at;
+        }
+
+        static Vector3 Hall(MatchState s, int p)
+        {
+            if (s == null || p < 0 || p >= s.Map.TownHalls.Length) return Vector3.zero;
+            var h = s.Map.TownHalls[p];
+            return new Vector3(h.X + 1.5f, 0f, h.Y + 1.5f);
+        }
+
+        // Along a lane from your hall (0) to theirs (1); a straight line between the halls on maps without lanes.
+        Vector3 LanePoint(MatchState s, int lane, float along)
+        {
+            if (s == null) return Vector3.zero;
+            int me = runner.HumanPlayer;
+            var lanes = s.Map.Lanes;
+            if (lanes == null || lane < 0 || lane >= lanes.Length || lanes[lane].Waypoints == null || lanes[lane].Waypoints.Length < 2)
+                return Vector3.Lerp(Hall(s, me), Hall(s, 1 - me), along);
+            var w = lanes[lane].Waypoints;
+            // Waypoints run from player 0's hall to player 1's.
+            float f = me == 0 ? along : 1f - along;
+            float total = 0f;
+            for (int i = 1; i < w.Length; i++) total += Dist(w[i - 1], w[i]);
+            float goal = Mathf.Clamp01(f) * total, run = 0f;
+            for (int i = 1; i < w.Length; i++)
+            {
+                float seg = Dist(w[i - 1], w[i]);
+                if (run + seg >= goal || i == w.Length - 1)
+                {
+                    float k = seg > 0f ? Mathf.Clamp01((goal - run) / seg) : 0f;
+                    return Vector3.Lerp(WorldSpace.TileCenter(w[i - 1]), WorldSpace.TileCenter(w[i]), k);
+                }
+                run += seg;
+            }
+            return WorldSpace.TileCenter(w[w.Length - 1]);
+        }
+
+        static float Dist(TilePos a, TilePos b) { float dx = a.X - b.X, dy = a.Y - b.Y; return Mathf.Sqrt(dx * dx + dy * dy); }
+
+        Vector3 Team(MatchState s, int me)
+        {
+            if (s == null) return Vector3.zero;
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                if (s.Heroes[i].Owner != me) continue;
+                var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                if (u == null) continue;
+                sum += View(u.Id, WorldSpace.FromMilli(u.Pos));
+                n++;
+            }
+            return n > 0 ? sum / n : Hall(s, me);
+        }
+
+        Vector3 View(int unitId, Vector3 fallback)
+        {
+            if (units != null && units.TryGet(unitId, out var v) && v != null) { var p = v.transform.position; p.y = 0f; return p; }
+            return fallback;
+        }
+
+        Vector3 SimPos(MatchState s, int hero)
+        {
+            var u = hero >= 0 && hero < s.Heroes.Length ? HeroSystem.HeroUnit(s, s.Heroes[hero]) : null;
+            return u != null ? WorldSpace.FromMilli(u.Pos) : Hall(s, hero >= 0 && hero < s.Heroes.Length ? s.Heroes[hero].Owner : 0);
+        }
+
+        // A duelling hero's place; where it was last seen if it has fallen since.
+        Vector3 HeroAt(int hero, ref Vector3 lastSeen)
+        {
+            var s = runner != null && runner.Match != null ? runner.Match.State : null;
+            if (s == null || hero < 0 || hero >= s.Heroes.Length) return lastSeen;
+            var u = HeroSystem.HeroUnit(s, s.Heroes[hero]);
+            if (u != null) lastSeen = View(u.Id, WorldSpace.FromMilli(u.Pos));
+            return lastSeen;
+        }
+
+        Vector3 TrailPoint(float along)
+        {
+            if (trailCount == 0) return ctxEvent;
+            if (trailCount == 1) return trail[0];
+            float f = Mathf.Clamp01(along) * (trailCount - 1);
+            int i = Mathf.Min(trailCount - 2, Mathf.FloorToInt(f));
+            return Vector3.Lerp(trail[i], trail[i + 1], f - i);
+        }
+
+        float Separation()
+        {
+            if (ctxA < 0 || ctxB < 0) return 0f;
+            var a = HeroAt(ctxA, ref lastA); var b = HeroAt(ctxB, ref lastB);
+            a.y = b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        float BaseYaw(string mode)
+        {
+            var s = runner != null && runner.Match != null ? runner.Match.State : null;
+            switch (mode)
+            {
+                case "world": return 0f;
+                case "side": return Angle(HeroAt(ctxB, ref lastB) - HeroAt(ctxA, ref lastA)) - 90f;
+                case "behindB": case "faceA": return Angle(HeroAt(ctxA, ref lastA) - HeroAt(ctxB, ref lastB));
+                case "behindA": case "faceB": return Angle(HeroAt(ctxB, ref lastB) - HeroAt(ctxA, ref lastA));
+                case "trail":
+                    if (trailCount >= 2)
+                    {
+                        var d = trail[trailCount - 1] - trail[0];
+                        d.y = 0f;
+                        if (d.sqrMagnitude > 4f) return Angle(d);
+                    }
+                    goto default;
+                default:
+                    if (s == null) return 0f;
+                    int me = runner.HumanPlayer;
+                    return Angle(Hall(s, 1 - me) - Hall(s, me));
+            }
+        }
+
+        static float Angle(Vector3 v) { return v.sqrMagnitude < 1e-6f ? 0f : Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; }
+
+        // The two duelling heroes turn to face each other (the view only; their next steps turn them back).
+        void FaceOff()
+        {
+            var s = runner != null && runner.Match != null ? runner.Match.State : null;
+            if (s == null || units == null || ctxA < 0 || ctxB < 0) return;
+            var ua = HeroSystem.HeroUnit(s, s.Heroes[ctxA]);
+            var ub = HeroSystem.HeroUnit(s, s.Heroes[ctxB]);
+            if (ua == null || ub == null) return;
+            if (!units.TryGet(ua.Id, out var va) || !units.TryGet(ub.Id, out var vb) || va == null || vb == null) return;
+            var d = vb.transform.position - va.transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 1e-4f) return;
+            va.transform.rotation = Quaternion.LookRotation(d);
+            vb.transform.rotation = Quaternion.LookRotation(-d);
+        }
+
+        public static float Ease(string kind, float t)
+        {
+            t = Mathf.Clamp01(t);
+            switch (kind)
+            {
+                case "linear": return t;
+                case "in": return t * t * t;
+                case "out": { float k = 1f - t; return 1f - k * k * k; }
+                case "hold": return 0f;
+                default: return t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) * 0.5f;
+            }
+        }
+
+        // ---------------- ending ----------------
+
+        void Finish(bool skipped)
+        {
+            if (scene == null) return;
+            string id = scene.id;
+            var done = onDone;
+            scene = null;
+            onDone = null;
+            returning = false;
+            if (!overlayOnly && cam != null)
+            {
+                cam.transform.SetPositionAndRotation(savedPos, savedRot);
+                cam.fieldOfView = savedFov;
+            }
+            if (!overlayOnly && rts != null)
+            {
+                rts.enabled = savedRtsEnabled;
+                rts.LookAt(savedFocus, savedHeight);
+                rts.SetWatching(savedWatching);
+                // LookAt places the camera from the same focus and height: the very pose the player had.
+                if (cam != null) cam.transform.SetPositionAndRotation(savedPos, savedRot);
+            }
+            if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
+            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.
+            if (skipped && endScreen != null && endScreen.MenuOpen && !menuWasOpen) endScreen.Resume();
+            ReleasePause();
+            if (hudHidden && hudRoot != null) hudRoot.style.visibility = StyleKeyword.Null;
+            hudHidden = false;
+            if (grade != null) grade.Set(0f);
+            if (overlay != null) overlay.Hide();
+            LastFinished = id;
+            LastSkipped = skipped;
+            Finishes++;
+            Finished?.Invoke(id, skipped);
+            done?.Invoke();
+        }
+    }
+}

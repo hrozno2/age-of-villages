@@ -1,0 +1,434 @@
+using System.Collections;
+using System.IO;
+using AgeOfVillages.Sim;
+using AgeOfVillages.View.Cine;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    // Cine lane: every scene plays to its end, gives the camera back exactly, and can be skipped; the intro, the
+    // duel and the end scene start by themselves; an alert chip plays its scene when clicked and expires quietly
+    // when not; the director allocates nothing per frame. With AOV_TEXT_SHOTS=<folder> each scene is also written
+    // there as a frame sequence, one frame every half second of the scene (world and overlay together).
+    public class CineScenesTest
+    {
+        const float GiveUp = 60f;
+        static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
+
+        [UnitySetUp]
+        public IEnumerator WaitForStartupSignIn()
+        {
+            Debug.Log("[cine-test] start " + TestContext.CurrentContext.Test.Name);
+            float giveUp = Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            CineSettings.ForceAuto = false;
+        }
+
+        [TearDown]
+        public void PutThingsBack()
+        {
+            CineSettings.ForceAuto = null;
+            Time.timeScale = 1f;
+            Time.captureDeltaTime = 0f;
+            CineData.Reload();
+            MatchRunner.PinComps = null;
+        }
+
+        struct CamPose { public Vector3 Pos; public Quaternion Rot; public float Fov; }
+
+        static CamPose PoseOf(Camera c) { return new CamPose { Pos = c.transform.position, Rot = c.transform.rotation, Fov = c.fieldOfView }; }
+
+        // The camera somewhere the player might leave it (not the home view), then its pose.
+        static IEnumerator ParkCamera(RtsCamera rts)
+        {
+            rts.LookAt(new Vector3(52f, 0f, 61f), 31f);
+            yield return null;
+            yield return null;
+        }
+
+        static void AssertGivenBack(CineDirector d, RtsCamera rts, Camera cam, CamPose before, MatchRunner runner, bool paused, string what)
+        {
+            Assert.IsFalse(d.Playing, what + ": the scene is over");
+            Assert.IsTrue(rts.enabled, what + ": the RTS camera is the player's again");
+            Assert.Less(Vector3.Distance(cam.transform.position, before.Pos), 1e-3f, what + ": the camera is back where it was");
+            Assert.Less(Quaternion.Angle(cam.transform.rotation, before.Rot), 0.05f, what + ": and looks the same way");
+            Assert.AreEqual(before.Fov, cam.fieldOfView, 1e-3f, what + ": with the same field of view");
+            Assert.AreEqual(1f, Time.timeScale, 1e-4f, what + ": time runs at its speed");
+            if (runner != null) Assert.AreEqual(paused, runner.Paused, what + ": the match is held or running as before");
+            Assert.IsFalse(d.Overlay != null && d.Overlay.Visible, what + ": the overlay is gone");
+            var hud = Object.FindAnyObjectByType<HudController>();
+            if (hud != null) Assert.AreNotEqual(Visibility.Hidden, hud.Root.resolvedStyle.visibility, what + ": the HUD shows again");
+        }
+
+        static IEnumerator Match(int fastForward = 400)
+        {
+            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            if (fastForward > 0) runner.DebugFastForward(fastForward);
+            yield return SimWait.Ticks(runner, 2);
+        }
+
+        // Plays the scene started by start to its end: quickly, or as a frame sequence when shots are asked for.
+        static IEnumerator PlayThrough(CineDirector d, string name, System.Func<bool> start)
+        {
+            string folder = string.IsNullOrEmpty(Folder) ? null : Path.Combine(Folder, "cine", name);
+            Capture cap = folder != null ? new Capture(folder) : null;
+            d.StepOverride = folder != null ? 0.5f : 0.1f;
+            if (folder != null) Time.captureDeltaTime = 0.5f;
+            Assert.IsTrue(start(), name + " starts");
+            int frame = 0;
+            float giveUp = Time.realtimeSinceStartup + GiveUp;
+            while (d.Playing && Time.realtimeSinceStartup < giveUp)
+            {
+                if (cap != null) { yield return new WaitForEndOfFrame(); cap.Shot(frame++); }
+                yield return null;
+            }
+            if (cap != null) cap.Dispose();
+            Time.captureDeltaTime = 0f;
+            d.StepOverride = 0f;
+            Assert.IsFalse(d.Playing, name + " played to its end in time");
+            Assert.AreEqual(name, d.LastFinished);
+            Assert.IsFalse(d.LastSkipped, name + " was not skipped");
+        }
+
+        // A frame of world and overlay: the camera into one texture, the panel (HUD and overlay) into another, laid over.
+        sealed class Capture : System.IDisposable
+        {
+            const int W = 1280, H = 720;
+            readonly string folder;
+            readonly RenderTexture world, ui;
+            readonly PanelSettings panel;
+            readonly Texture2D a, b;
+
+            public Capture(string folder)
+            {
+                this.folder = folder;
+                Directory.CreateDirectory(folder);
+                foreach (var f in Directory.GetFiles(folder, "*.png")) File.Delete(f);
+                world = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+                ui = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+                var hud = Object.FindAnyObjectByType<HudController>();
+                panel = hud != null ? hud.GetComponent<UIDocument>().panelSettings : null;
+                if (panel != null) { panel.targetTexture = ui; panel.clearColor = true; panel.colorClearValue = new Color(0f, 0f, 0f, 0f); }
+                a = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                b = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            }
+
+            public void Shot(int n)
+            {
+                var cam = Camera.main;
+                if (cam == null) return;
+                var old = cam.targetTexture;
+                cam.targetTexture = world;
+                cam.Render();
+                cam.targetTexture = old;
+                var prev = RenderTexture.active;
+                RenderTexture.active = world; a.ReadPixels(new Rect(0, 0, W, H), 0, 0); a.Apply();
+                RenderTexture.active = ui; b.ReadPixels(new Rect(0, 0, W, H), 0, 0); b.Apply();
+                RenderTexture.active = prev;
+                var pw = a.GetPixels32();
+                var pu = b.GetPixels32();
+                for (int i = 0; i < pw.Length; i++)
+                {
+                    int al = pu[i].a, inv = 255 - al;
+                    pw[i].r = (byte)Mathf.Min(255, pu[i].r + pw[i].r * inv / 255);
+                    pw[i].g = (byte)Mathf.Min(255, pu[i].g + pw[i].g * inv / 255);
+                    pw[i].b = (byte)Mathf.Min(255, pu[i].b + pw[i].b * inv / 255);
+                    pw[i].a = 255;
+                }
+                a.SetPixels32(pw);
+                a.Apply();
+                File.WriteAllBytes(Path.Combine(folder, n.ToString("000") + ".png"), a.EncodeToPNG());
+            }
+
+            public void Dispose()
+            {
+                if (panel != null) { panel.targetTexture = null; panel.clearColor = false; }
+                world.Release(); ui.Release();
+                Object.Destroy(world); Object.Destroy(ui); Object.Destroy(a); Object.Destroy(b);
+            }
+        }
+
+        static void Parts(out MatchRunner runner, out CineDirector d, out RtsCamera rts, out Camera cam)
+        {
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            d = runner.GetComponent<CineDirector>();
+            rts = Object.FindAnyObjectByType<RtsCamera>();
+            cam = rts.GetComponent<Camera>();
+            Assert.IsNotNull(d, "the match scene's runner has a director (attached by itself)");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheIntroPlaysToItsEndAndGivesTheCameraBack()
+        {
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            yield return PlayThrough(d, "intro", d.PlayIntro);
+            AssertGivenBack(d, rts, cam, before, runner, false, "intro");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheIntroStartsByItselfOnANewMatch()
+        {
+            CineSettings.ForceAuto = true;
+            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
+            yield return MatchScene.Load(MapLayout.Badlands);
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var d = runner.GetComponent<CineDirector>();
+            Assert.IsNotNull(d);
+            float giveUp = Time.realtimeSinceStartup + 5f;
+            while (!d.Playing && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual("intro", d.PlayingId, "the intro plays on a new match");
+            Assert.IsTrue(runner.Paused, "and holds the match meanwhile");
+            Assert.AreEqual(Visibility.Hidden, Object.FindAnyObjectByType<HudController>().Root.resolvedStyle.visibility, "with the HUD out of the picture");
+            var rts = Object.FindAnyObjectByType<RtsCamera>();
+            Assert.IsFalse(rts.enabled, "the player's camera keys rest");
+            yield return null;
+            d.Skip();
+            yield return null;
+            Assert.IsFalse(d.Playing);
+            Assert.IsTrue(d.LastSkipped);
+            Assert.IsFalse(runner.Paused, "the match runs after the intro");
+            // The camera is at home: the pose its focus and height give.
+            var rot = Quaternion.Euler(rts.Pitch, 0f, 0f);
+            var want = rts.Focus - rot * Vector3.forward * (rts.Height / Mathf.Sin(rts.Pitch * Mathf.Deg2Rad));
+            Assert.Less(Vector3.Distance(rts.transform.position, want), 1e-3f, "the camera is the player's home view");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator EveryCameraSceneCanBeSkippedAndGivesTheCameraBack()
+        {
+            yield return Match();
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var s = runner.Match.State;
+            Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _));
+            CineAlert alert = null;
+            d.Moments.Raised += x => alert = x;
+            CineMoments.Report(1 - runner.HumanPlayer, new Vector3(64f, 0f, 64f), "the Well");
+            yield return null;
+            Assert.IsNotNull(alert, "the objective was recorded");
+            string[] names = { "intro", "duel", "alert", "leader", "territory" };
+            foreach (var name in names)
+            {
+                yield return ParkCamera(rts);
+                var before = PoseOf(cam);
+                bool started = name == "intro" ? d.PlayIntro() : name == "duel" ? d.PlayDuel(a, b) : name == "alert" ? d.PlayAlert(alert)
+                    : name == "leader" ? CineCampaign.LeaderCard("kin", "war") : CineCampaign.TerritoryTaken("t07", "saints");
+                Assert.IsTrue(started, name + " starts");
+                for (int f = 0; f < 20; f++) yield return null;
+                Assert.IsTrue(d.Playing, name + " is still playing after 20 frames");
+                d.Skip();
+                yield return null;
+                Assert.IsTrue(d.LastSkipped, name + " was skipped");
+                AssertGivenBack(d, rts, cam, before, runner, false, name + " skipped");
+            }
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheDuelPlaysToItsEndWithBothHeroesAndAllocatesNothingPerFrame()
+        {
+            yield return Match();
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var s = runner.Match.State;
+            Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _), "there is a pair to duel");
+            Assert.AreEqual(runner.HumanPlayer, s.Heroes[a].Owner, "hero A is yours");
+            Assert.AreNotEqual(runner.HumanPlayer, s.Heroes[b].Owner, "hero B is theirs");
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            long worst = 0;
+            int steady = 0;
+            bool sawSlow = false, sawHold = false;
+            System.Func<bool> start = () => d.PlayDuel(a, b);
+            // Watch the frames while it plays (in the quick run).
+            if (string.IsNullOrEmpty(Folder))
+            {
+                d.StepOverride = 0.05f;
+                Assert.IsTrue(start());
+                int shot = d.ShotNow, frames = 0;
+                float giveUp = Time.realtimeSinceStartup + GiveUp;
+                while (d.Playing && Time.realtimeSinceStartup < giveUp)
+                {
+                    yield return null;
+                    if (!d.Playing) break;
+                    if (Time.timeScale < 0.5f) sawSlow = true;
+                    if (runner.Paused) sawHold = true;
+                    if (d.ShotNow == shot && ++frames > 3) { worst = System.Math.Max(worst, d.AllocatedLastFrame); steady++; }
+                    else if (d.ShotNow != shot) { shot = d.ShotNow; frames = 0; }
+                }
+                d.StepOverride = 0f;
+                Assert.IsFalse(d.Playing);
+                Assert.AreEqual("duel", d.LastFinished);
+            }
+            else
+            {
+                yield return PlayThrough(d, "duel", start);
+                sawSlow = sawHold = true;
+                steady = 1;
+            }
+            Assert.IsTrue(sawSlow, "the duel slows time");
+            Assert.IsTrue(sawHold, "and holds the match for its beat");
+            Assert.Greater(steady, 0, "steady frames were measured");
+            Assert.AreEqual(0, worst, "the director allocates nothing in a steady frame");
+            AssertGivenBack(d, rts, cam, before, runner, false, "duel");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheDuelStartsByItselfAtTheFirstHighNoon()
+        {
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var lane = runner.Match.Defs.lane;
+            runner.DebugFastForward(lane.highNoonStartTicks - 3 - runner.Match.State.Tick);
+            yield return null;
+            CineSettings.ForceAuto = true;
+            float giveUp = Time.realtimeSinceStartup + 10f;
+            while (!d.Playing && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual("duel", d.PlayingId, "High noon brings the duel");
+            Assert.GreaterOrEqual(LaneSystem.HighNoonSteps(runner.Match.State, runner.Match.Defs), 1);
+            d.Skip();
+            yield return null;
+            Assert.IsFalse(d.Playing);
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AnAlertChipPlaysItsSceneWhenClickedAndExpiresWhenNot()
+        {
+            yield return Match();
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var chips = CineAlertChips.Current;
+            Assert.IsNotNull(chips, "the HUD part is built");
+            Assert.AreEqual(0, chips.Showing);
+            // An enemy lane tower falls (a direct write): the moment is seen and a chip comes up.
+            var s = runner.Match.State;
+            var d0 = runner.Match.Defs;
+            Building tower = null;
+            foreach (var bld in s.Buildings) if (bld.Owner != runner.HumanPlayer && d0.buildings[bld.Def].laneTier == 1 && bld.Hp > 0) { tower = bld; break; }
+            Assert.IsNotNull(tower, "the enemy has an outer tower");
+            tower.Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+            Assert.AreEqual(1, chips.Showing, "one chip for the tower");
+            StringAssert.Contains("TOWER", chips.NewestText);
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            yield return PlayThrough(d, "alert", chips.ClickNewest);
+            AssertGivenBack(d, rts, cam, before, runner, false, "alert");
+            Assert.AreEqual(0, chips.Showing, "the clicked chip is gone");
+
+            // Unclicked, a chip goes by itself.
+            CineData.File.settings.alertSeconds = 1f;
+            CineMoments.Report(runner.HumanPlayer, new Vector3(60f, 0f, 60f), "the Well");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, chips.Showing, "a chip for the objective");
+            StringAssert.Contains("WELL", chips.NewestText);
+            float giveUp = Time.realtimeSinceStartup + 4f;
+            while (chips.Showing > 0 && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual(0, chips.Showing, "it expired quietly");
+            Assert.IsFalse(d.Playing, "and played nothing");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheEndScenePlaysBeforeTheEndScreen()
+        {
+            yield return Match();
+            Parts(out var runner, out var d, out var rts, out var cam);
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            CineSettings.ForceAuto = true;
+            // The enemy hall falls (a direct write).
+            var s = runner.Match.State;
+            int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[1 - runner.HumanPlayer]);
+            Building h = null;
+            foreach (var bld in s.Buildings) if (bld.Id == hall) h = bld;
+            Assert.IsNotNull(h);
+            h.Hp = 0;
+            float giveUp = Time.realtimeSinceStartup + 10f;
+            while (!d.Playing && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreNotEqual(Winner.None, s.Winner, "the match is over");
+            Assert.AreEqual("outro", d.PlayingId, "the end scene plays");
+            var hud = Object.FindAnyObjectByType<HudController>();
+            Assert.AreEqual(Visibility.Hidden, hud.Root.resolvedStyle.visibility, "the end screen waits behind it");
+            CineSettings.ForceAuto = false;
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                d.Skip();
+                yield return null;
+                yield return PlayThrough(d, "outro", d.PlayOutro);
+            }
+            else
+            {
+                d.StepOverride = 0.1f;
+                giveUp = Time.realtimeSinceStartup + GiveUp;
+                while (d.Playing && Time.realtimeSinceStartup < giveUp) yield return null;
+                d.StepOverride = 0f;
+                Assert.IsFalse(d.LastSkipped);
+            }
+            Assert.AreEqual("outro", d.LastFinished);
+            AssertGivenBack(d, rts, cam, before, null, false, "outro");
+            yield return null;
+            var end = hud.Root.Q("end-screen");
+            Assert.IsNotNull(end);
+            Assert.IsFalse(end.ClassListContains("hidden"), "then the end screen shows");
+            Assert.IsTrue(runner.Paused, "over a held match");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheCampaignScenesPlayToTheirEndAndSayDone()
+        {
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            bool done = false;
+            yield return PlayThrough(d, "leader", () => CineCampaign.LeaderCard("dominion", "war", 2, () => done = true));
+            Assert.IsTrue(done, "the leader card says when it is done");
+            AssertGivenBack(d, rts, cam, before, runner, false, "leader");
+            done = false;
+            yield return PlayThrough(d, "territory", () => CineCampaign.TerritoryTaken("t11", "kin", () => done = true));
+            Assert.IsTrue(done, "so does the territory card");
+            AssertGivenBack(d, rts, cam, before, runner, false, "territory");
+            // Built-in lines when campaign-text.json has none.
+            Assert.IsNotEmpty(CineText.FactionOf("nobody").Leader);
+            Assert.IsNotEmpty(CineText.Quote("saints", "betray", 5));
+            Assert.IsNotEmpty(CineText.TerritoryName("t24"));
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator ShortDropsTheLongShotsAndTheSettingsRowShowsTheChoice()
+        {
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var was = CineSettings.Current;
+            try
+            {
+                CineSettings.Set(CineSettings.Mode.Full);
+                Assert.IsTrue(d.PlayIntro());
+                int full = d.PlanLength;
+                d.Skip();
+                CineSettings.Set(CineSettings.Mode.Short);
+                Assert.IsTrue(d.PlayIntro());
+                int shorter = d.PlanLength;
+                d.Skip();
+                Assert.Less(shorter, full, "Short drops the long shots");
+                var rows = new VisualElement();
+                SettingsPanel.Build(rows, () => { });
+                var toggle = rows.Q<Button>("settings-cine-toggle");
+                Assert.IsNotNull(toggle, "the settings have a Cinematics row");
+                Assert.AreEqual("Short", toggle.text);
+                CineSettings.Set(CineSettings.Mode.Off);
+                CineSettings.ForceAuto = null;
+                Assert.IsFalse(CineSettings.Auto, "Off: no scene starts by itself");
+            }
+            finally { CineSettings.Set(was); }
+            yield return null;
+        }
+
+    }
+}
