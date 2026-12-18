@@ -141,7 +141,11 @@ namespace AgeOfVillages.View
             cont.SetEnabled(newest != null);
             list.Add(cont);
             MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
-            list.Add(FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item"));
+            // Grey until a real campaign screen is plugged in (CampaignScreens.Factory); the placeholder is not a mode to play.
+            var camp = FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item");
+            camp.SetEnabled(CampaignScreens.Factory != null);
+            list.Add(camp);
+            if (CampaignScreens.Factory == null) MenuUi.Text("Not built yet", "menu-hint fe-item__hint", list, "menu-campaign-reason");
             list.Add(FrontendUi.Button("menu-new", "Skirmish", NewGame, newest == null, "fe-item"));
             list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
