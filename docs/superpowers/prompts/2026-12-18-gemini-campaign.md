@@ -38,7 +38,16 @@ where the map needs them.
 - The white unclaimed lands are the unknown, and conquering them is what the campaign is about. The long
   south-western continent with the islands west of it is **Kade**, the frontier. The south-eastern land with
   the volcano is the **Outer Cabals**: a continent ruled by magic, a mix of every landscape, the hardest and
-  last. Split Kade into 8 to 10 regions and the Outer Cabals into 4 to 5; they start neutral.
+  last. Split Kade into 8 to 10 regions and the Outer Cabals into 5 (below); they start neutral.
+- The owner's close map of the Outer Cabals is `docs/superpowers/reference/outer-cabals.webp`; look at it.
+  It shows five lands walled off from each other by dark blue barriers, which is why they open one at a time:
+  a green western land of woods with a harbour on its south tip (the landing), a lighthouse and a red
+  whirl in the ground; a golden autumn middle around one enormous tree; a snow land to the north ending in an
+  ice cave; a small volcanic land beyond it with a black tower; and an eastern land of red trees and brown
+  earth with a ruined wall on its south coast. Off the north-west coast hang storm-wrapped floating islands,
+  and a castle stands alone in the western sea. Use these five as the Outer Cabals regions, in an order the
+  barriers suggest (the green land first, the volcanic tower last), and take the discoveries there from what
+  the map shows. Each region's battles use the landscape of its land.
 - The settled nations are home ground: fewer regions there (1 to 2 each, 3 for Alalbata and Bomyardia).
 - 26 to 32 regions in total. `x` and `y` are percentages of the map image (0 to 100, origin top left) at the
   centre of the region. Links join regions that share a border, and a few sea lanes join the nearest coasts
