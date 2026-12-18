@@ -2594,5 +2594,13 @@
   "maps": {
     "duneSpeedPercent": 75, "fordSpeedPercent": 60, "dunePathCost": 2, "fordPathCost": 3, "ruinsPathCost": 1,
     "ruinsCoverPercent": 70, "bridgeCoverPercent": 80, "coverMinRange": 2000
+  },
+  "qa": {
+    "levels": [
+      { "id": "easy", "thinkEvery": 3, "soldiersFromTicks": 3000, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
+      { "id": "normal" },
+      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
+      { "id": "newplayer", "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+    ]
   }
 }

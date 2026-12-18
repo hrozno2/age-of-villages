@@ -237,5 +237,23 @@ namespace AgeOfVillages.Sim.Tests
                 if (i % 100 == 99) Assert.AreEqual(a.Match.Checksum(), loaded.Match.Checksum(), "diverged by tick " + a.Match.State.Tick);
             }
         }
+    
+        [Test]
+        public void TheObjectiveIsKeptInASaveAndItsReplay()
+        {
+            var defs = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, objective: "random") { BotPlaysHuman = true };
+            for (int i = 0; i < 400; i++) live.Step();
+            var text = SaveFile.From(live).Write();
+            var save = SaveFile.Parse(text);
+            Assert.AreEqual("random", save.Objective);
+            var loaded = SaveFile.Load(save, TestWorld.LoadDefs(), null, out var error, null);
+            Assert.IsNull(error, error);
+            Assert.AreEqual("random", loaded.Objective);
+            var replayed = Replay.Run(SaveFile.Parse(text), TestWorld.LoadDefs(), out error);
+            Assert.IsNull(error, error);
+            Assert.AreEqual(live.Match.Checksum(), replayed.Match.Checksum());
+            Assert.IsFalse(SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 5, 0, defs)).Write().Contains("objective="), "no objective, no line");
+        }
     }
 }

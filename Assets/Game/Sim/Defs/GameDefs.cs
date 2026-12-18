@@ -52,6 +52,8 @@ namespace AgeOfVillages.Sim
         public MapRules maps;
         /// <summary>Factions round: read from its own file, Resources/factions.json (not defs.json); null means no factions.</summary>
         [NonSerialized] public FactionRules factions;
+        /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
+        public QaRules qa;
     }
 
     [Serializable]

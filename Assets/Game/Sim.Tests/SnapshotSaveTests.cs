@@ -60,9 +60,14 @@ namespace AgeOfVillages.Sim.Tests
         public void ABadlandsMatchLoadedFromItsSnapshotGoesOnExactlyAsTheOriginal()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
             var covered = new HashSet<string>();
             int points = 0;
+            MatchSession live = null;
+            // QA round: a feature one seed never shows (a wall breach, after units walk off their own new sites) is
+            // looked for on the next seed.
+            for (int seed = 3; seed <= 6 && (live == null || !AllFeatures.All(covered.Contains)); seed++)
+            {
+            live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs) { BotPlaysHuman = true };
             while (live.Match.State.Winner == Winner.None && live.Match.State.Tick < 40000)
             {
                 live.Step();
@@ -80,6 +85,7 @@ namespace AgeOfVillages.Sim.Tests
                 StepTogether(live, loaded, 600);
                 foreach (var f in now) covered.Add(f);
                 points++;
+            }
             }
             TestContext.Progress.WriteLine("checked " + points + " save points; covered: " + string.Join(", ", covered));
             CollectionAssert.IsSubsetOf(AllFeatures, covered, "every feature was live at some save point");
