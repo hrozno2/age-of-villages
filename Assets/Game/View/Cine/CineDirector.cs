@@ -231,9 +231,10 @@ namespace AgeOfVillages.View.Cine
             var set = CineData.File.settings;
             if (!noonSeen)
             {
-                noonSeen = true;
-                // The first High noon: a duel, with the nearest pair if no pair is close.
-                if (duels == 0 && NearestPair(s, out int a, out int b, out _)) PlayDuel(a, b);
+                // The first High noon: a duel, with the nearest pair if no pair is close. Playtest 4: with one side's
+                // heroes all down at that moment it waits for the first pair instead of skipping the duel for good.
+                if (duels > 0) noonSeen = true;
+                else if (NearestPair(s, out int a, out int b, out _)) { noonSeen = true; PlayDuel(a, b); }
                 return;
             }
             if (s.Tick % 5 != 0 || duels >= set.duelMax || Time.unscaledTime < nextDuelAt) return;
