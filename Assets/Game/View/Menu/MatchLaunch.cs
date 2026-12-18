@@ -63,8 +63,20 @@ namespace AgeOfVillages.View
             SceneManager.LoadScene(MatchSceneName);
         }
 
+        /// <summary>
+        /// A match from the skirmish screen: its map and seed, and the posse's comp pinned when one was picked (the
+        /// rival's is drawn). The whole setup, factions and difficulty included, is left in <see cref="SkirmishSetup.Last"/>.
+        /// </summary>
+        public static void StartSkirmish(SkirmishSetup setup)
+        {
+            SkirmishSetup.Last = setup.Copy();
+            MatchRunner.PinComps = setup.Comp != null ? new[] { setup.Comp, null } : null;
+            StartNew(setup.Layout, setup.Seed);
+        }
+
         public static void StartLoad(string slot)
         {
+            SkirmishSetup.Last = null;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
             PendingLoad = slot;

@@ -1,10 +1,11 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- The main menu, in the HUD's look: the HUD sheets for panels, buttons, icons and portraits, Menu.uss for the rest.
-         MainMenu.cs fills #menu. -->
+    <!-- The main menu, in the HUD's look: the HUD sheets for panels, buttons, icons and portraits, Menu.uss for the rest,
+         Frontend.uss (the front end's own look, scoped under .fe) last. MainMenu.cs fills #menu. -->
     <ui:Style src="../UI/Hud.uss" />
     <ui:Style src="../UI/HudLayout.uss" />
     <ui:Style src="../UI/HudIcons.uss" />
     <ui:Style src="../UI/HudTeam.uss" />
     <ui:Style src="Menu.uss" />
+    <ui:Style src="Frontend.uss" />
     <ui:VisualElement name="menu" class="menu" />
 </ui:UXML>

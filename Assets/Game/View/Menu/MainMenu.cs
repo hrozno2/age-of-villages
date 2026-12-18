@@ -2,37 +2,39 @@ using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The main menu (MainMenu scene, the first in the build), over the <see cref="MenuShot"/>: Continue (the newest
-    /// save that still loads), New game (map picker, then the team screen "Your posse" with a tip per hero, then the
-    /// match), Tutorial, Load (the save slots, broken ones shown as such), Settings and Quit. The first New game offers
-    /// the tutorial once.
+    /// The front end (MainMenu scene, the first in the build), over the dusk town of <see cref="MenuShot"/>. The title
+    /// has the drawn wordmark and a short menu: Continue (the newest save that still loads), Campaign (a seam:
+    /// <see cref="ICampaignScreen"/>), Skirmish, Settings and Quit, with Tutorial and Load under it. Skirmish is one
+    /// screen (MainMenu.Skirmish.cs): the ground, the flags and the posse, a seed with a die, and Ride out, which shows
+    /// the loading screen (<see cref="LoadingScreen"/>) and starts the match. Screens fade in; buttons tick and click
+    /// (<see cref="MenuSounds"/>); arrows, Tab, Enter, Esc and a gamepad move a focus ring (<see cref="MenuNav"/>).
+    /// The first Skirmish offers the tutorial once. The look is Frontend.uss.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class MainMenu : MonoBehaviour
+    public sealed partial class MainMenu : MonoBehaviour
     {
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving }
+        /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign }
 
         UIDocument document;
-        VisualElement root, side, center;
+        VisualElement root, side, center, fader;
         Label caption;
         GameDefs defs;
         MenuText text;
-        MapLayout layout = MapLayout.Badlands;
-        int seed;
-        TextField seedField;
-        readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
+        FrontendText fe;
+        MenuNav nav;
+        ICampaignScreen campaign;
+        int captionSeed = int.MinValue;
 
         public Screen Showing { get; private set; }
 
-        /// <summary>The map and seed picked (for tests).</summary>
-        public MapLayout Layout { get { return layout; } }
-        public int Seed { get { return seed; } }
+        /// <summary>The focus ring (tests drive it).</summary>
+        public MenuNav Nav { get { return nav; } }
 
         void Awake()
         {
@@ -40,7 +42,10 @@ namespace AgeOfVillages.View
             GameSettings.ApplyAll();
             try { defs = DefsLoader.Load(); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
             text = MenuText.Load();
+            fe = FrontendText.Load();
             seed = RandomSeed();
+            LoadChoices();
+            if (GetComponent<MenuAudio>() == null) gameObject.AddComponent<MenuAudio>();
         }
 
         void OnEnable() { Bind(); }
@@ -49,8 +54,8 @@ namespace AgeOfVillages.View
 
         void OnDestroy()
         {
-            foreach (var t in previews.Values) if (t != null) Destroy(t);
-            previews.Clear();
+            ClearPreviews();
+            if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
         }
 
         void Bind()
@@ -59,30 +64,45 @@ namespace AgeOfVillages.View
             if (r == null) return;
             root = r.Q("menu") ?? r;
             root.Clear();
-            side = MenuUi.Box("menu-side panel-wood", root, "menu-side");
+            root.AddToClassList("fe");
+            var vignette = MenuUi.Box("fe-vignette", root, "fe-vignette");
+            vignette.pickingMode = PickingMode.Ignore;
+            side = MenuUi.Box("menu-side fe-title fe-shade", root, "menu-side");
             center = MenuUi.Box("menu-center hidden", root, "menu-center");
             caption = MenuUi.Text("", "menu-caption", root, "menu-caption");
+            fader = MenuUi.Box("fe-fader", root, "fe-fader");
+            fader.pickingMode = PickingMode.Ignore;
+            FrontendArt.Skin(root);
+            nav = new MenuNav(root);
+            FrontendUi.Nav = nav;
             ShowTitle();
+            // The scene opens from black.
+            fader.AddToClassList("fe-fader--on");
+            fader.schedule.Execute(() => fader.RemoveFromClassList("fe-fader--on")).StartingIn(60);
         }
 
         void Update()
         {
             if (caption == null) return;
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
+            if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
-            string c = shot != null && shot.Heroes.Count > 0 ? Caption(shot) : "";
-            if (caption.text != c) caption.text = c;
+            int at = shot != null ? shot.ShotSeed : int.MinValue;
+            if (at != captionSeed && shot != null && shot.Heroes.Count > 0)
+            {
+                captionSeed = at;
+                caption.text = Caption(shot);
+            }
         }
 
         string Caption(MenuShot shot)
         {
             var names = new List<string>();
             foreach (var id in shot.Heroes) names.Add(HeroName(id));
-            string where = shot.Scene == MenuShot.Backdrop.Street ? "on Main Street" : shot.Scene == MenuShot.Backdrop.WaterTower ? "by the water tower"
-                : shot.Scene == MenuShot.Backdrop.Railway ? "at the railway" : "in the canyon";
             string when = shot.Time.ToString().ToLowerInvariant();
             string who = shot.Stance == MenuShot.Pose.Standoff && names.Count > 1 ? names[0] + " faces " + names[1] : string.Join(" and ", names);
+            if (shot.Scene == MenuShot.Backdrop.Town) return who + ", " + when + " in " + shot.TownName;
+            string where = shot.Scene == MenuShot.Backdrop.Street ? "on Main Street" : shot.Scene == MenuShot.Backdrop.WaterTower ? "by the water tower"
+                : shot.Scene == MenuShot.Backdrop.Railway ? "at the railway" : "in the canyon";
             return who + ", " + when + " " + where;
         }
 
@@ -92,38 +112,14 @@ namespace AgeOfVillages.View
             return id;
         }
 
-        static int RandomSeed() { return 1 + (int)((uint)System.Environment.TickCount % 99999u); }
-
-        /// <summary>The most digits a seed may have (any 9-digit number fits an int).</summary>
-        public const int SeedDigits = 9;
-
-        /// <summary>The digits of a typed or pasted seed: everything else and leading zeros dropped, at most <see cref="SeedDigits"/>.</summary>
-        public static string SeedDigitsOf(string text)
-        {
-            var sb = new System.Text.StringBuilder();
-            if (text != null)
-                foreach (char c in text)
-                {
-                    if (c < '0' || c > '9') continue;
-                    if (c == '0' && sb.Length == 0) continue;
-                    if (sb.Length < SeedDigits) sb.Append(c);
-                }
-            return sb.ToString();
-        }
-
-        // The seed field back to the seed in use (after it was left empty).
-        void ShowSeed()
-        {
-            if (seedField != null && seedField.value != seed.ToString()) seedField.SetValueWithoutNotify(seed.ToString());
-        }
-
-        /// <summary>QA 2 I4: Esc goes back one screen: the posse to the map picker, any other screen to the title.</summary>
+        /// <summary>Esc (or the pad's east button) goes back one screen: the posse to the ground, any other screen to the title.</summary>
         public void Back()
         {
             switch (Showing)
             {
-                case Screen.Team: ShowMaps(); break;
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: ShowTitle(); break;
+                case Screen.Team: MenuSounds.Back(); ShowMaps(); break;
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign:
+                    MenuSounds.Back(); ShowTitle(); break;
             }
         }
 
@@ -131,63 +127,135 @@ namespace AgeOfVillages.View
 
         public void ShowTitle()
         {
+            CloseCampaign();
             Showing = Screen.Title;
             side.RemoveFromClassList("hidden");
             center.AddToClassList("hidden");
             caption.RemoveFromClassList("hidden");
             side.Clear();
-            MenuUi.Text("AGE OF VILLAGES", "menu-title", side, "menu-title");
-            MenuUi.Text("Build the town. Back the posse.", "menu-tagline", side);
-            MenuUi.Rule(side);
+            side.Add(new Wordmark("Age of", "Villages", "Build the town  -  back the posse"));
 
+            var list = MenuUi.Box("fe-items", side, "fe-items");
             string newest = MatchLaunch.Newest(out string reason);
-            var cont = MenuUi.Button("menu-continue", "Continue", ContinueSave, newest != null);
+            var cont = FrontendUi.Button("menu-continue", "Continue", ContinueSave, newest != null, "fe-item");
             cont.SetEnabled(newest != null);
-            side.Add(cont);
-            MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint", side, "menu-continue-reason");
-            side.Add(MenuUi.Button("menu-new", "New game", NewGame, newest == null));
-            side.Add(MenuUi.Button("menu-tutorial", "Tutorial", StartTutorial, false));
-            side.Add(MenuUi.Button("menu-load", "Load", ShowLoad, false));
-            side.Add(MenuUi.Button("menu-settings", "Settings", ShowSettings, false));
-            side.Add(MenuUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false));
+            list.Add(cont);
+            MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
+            list.Add(FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item"));
+            list.Add(FrontendUi.Button("menu-new", "Skirmish", NewGame, newest == null, "fe-item"));
+            list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
+            list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
+            var links = MenuUi.Box("fe-links", side);
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
+            MenuUi.Text("|", "fe-links__dot", links);
+            links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("You are the town behind five heroes you do not control.", "menu-foot", side);
+            MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);
+            MenuUi.Text("Caldera  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
+            FrontendUi.FadeIn(side);
+            nav.Reset();
         }
+
+        VisualElement OpenCenter(string cls, string name)
+        {
+            CloseCampaign();
+            side.AddToClassList("hidden");
+            caption.AddToClassList("hidden");
+            center.RemoveFromClassList("hidden");
+            center.RemoveFromClassList("fe-center--solid");
+            center.Clear();
+            var card = MenuUi.Box("menu-card " + cls, center, name);
+            FadeCenter();
+            nav.Reset();
+            return card;
+        }
+
+        void FadeCenter() { FrontendUi.FadeIn(center); }
+
+        // ---------------- Campaign ----------------
+
+        public void ShowCampaign()
+        {
+            Showing = Screen.Campaign;
+            CloseCampaign();
+            side.AddToClassList("hidden");
+            caption.AddToClassList("hidden");
+            center.RemoveFromClassList("hidden");
+            center.RemoveFromClassList("fe-center--solid");
+            center.Clear();
+            campaign = CampaignScreens.Make();
+            campaign.Show(center, ShowTitle);
+            FrontendArt.Skin(center);
+            FadeCenter();
+            nav.Reset();
+        }
+
+        void CloseCampaign()
+        {
+            if (campaign == null) return;
+            var c = campaign;
+            campaign = null;
+            try { c.Hide(); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
+        }
+
+        // ---------------- Load ----------------
 
         public void ShowLoad()
         {
             Showing = Screen.Load;
-            side.Clear();
-            MenuUi.Text("LOAD", "menu-heading", side);
-            MenuUi.Rule(side);
+            var card = OpenCenter("fe-sheet fe-leather fe-load", "menu-load-card");
+            FrontendArt.Trim(card);
+            Head(card, "LOAD A SAVE", "Every save keeps the whole match: pick up where you left it.");
+            var list = MenuUi.Box("fe-load__list", card);
             foreach (var slot in SaveSlots.All)
             {
                 var info = MatchLaunch.Describe(slot);
                 string pick = slot;
-                var b = MenuUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick)), false, "menu-button--slot");
+                var b = FrontendUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick), LoadingScreen.ForSave(info.Text)),
+                    false, "menu-button--slot fe-slot");
                 b.SetEnabled(info.Loads);
                 if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                side.Add(b);
+                list.Add(b);
             }
-            side.Add(MenuUi.Button("menu-load-back", "Back", ShowTitle, true));
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("menu-load-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
+            FrontendArt.Skin(card);
         }
+
+        // ---------------- Settings ----------------
 
         public void ShowSettings()
         {
             Showing = Screen.Settings;
-            side.Clear();
-            MenuUi.Text("SETTINGS", "menu-heading", side);
-            MenuUi.Rule(side);
-            SettingsPanel.Build(side, ShowTitle);
+            var card = OpenCenter("fe-sheet fe-leather fe-settings", "menu-settings-card");
+            FrontendArt.Trim(card);
+            Head(card, "SETTINGS", "Changes take hold at once and are kept.");
+            SettingsPanel.BuildGrouped(card, () => { MenuSounds.Back(); ShowTitle(); });
+            card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
+            FrontendArt.Skin(card);
         }
+
+        static VisualElement Head(VisualElement card, string title, string sub)
+        {
+            var head = MenuUi.Box("fe-head", card);
+            var words = MenuUi.Box("fe-head__words", head);
+            MenuUi.Text(title, "fe-heading", words);
+            if (!string.IsNullOrEmpty(sub)) MenuUi.Text(sub, "fe-heading__sub", words);
+            return head;
+        }
+
+        // ---------------- Tutorial offer ----------------
 
         public void StartTutorial()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            Leave(() => MatchLaunch.StartNew(MapLayout.Badlands, MatchLaunch.TutorialSeed, true));
+            SkirmishSetup.Last = null;
+            Leave(() => MatchLaunch.StartNew(MapLayout.Badlands, MatchLaunch.TutorialSeed, true),
+                LoadingScreen.ForMatch(this, MapLayout.Badlands, MatchLaunch.TutorialSeed, "", "", "The tutorial: one guided match on the Badlands."));
         }
 
+        /// <summary>The title's Skirmish: the tutorial offer the first time, then the skirmish screen.</summary>
         public void NewGame()
         {
             if (PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey, 0) == 0) { ShowOffer(); return; }
@@ -198,250 +266,63 @@ namespace AgeOfVillages.View
         {
             Showing = Screen.Offer;
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            var card = OpenCenter("menu-offer");
-            MenuUi.Text("First time in town?", "menu-heading menu-heading--ink", card);
+            var card = OpenCenter("fe-sheet fe-paper menu-offer", "menu-offer");
+            FrontendArt.Trim(card, false);
+            MenuUi.Text("First time in town?", "menu-heading menu-heading--ink fe-offer__title", card);
             MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
-            row.Add(MenuUi.Button("offer-no", "No thanks", ShowMaps, false));
-            row.Add(MenuUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));
+            row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
+            row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));
+            FrontendArt.Skin(card);
         }
-
-        VisualElement OpenCenter(string cls)
-        {
-            side.AddToClassList("hidden");
-            caption.AddToClassList("hidden");
-            center.RemoveFromClassList("hidden");
-            center.Clear();
-            return MenuUi.Box("menu-card panel-paper " + cls, center, cls);
-        }
-
-        // ---------------- Map picker ----------------
-
-        public void ShowMaps()
-        {
-            Showing = Screen.Maps;
-            var card = OpenCenter("menu-maps");
-            MenuUi.Text("PICK A MAP", "menu-heading menu-heading--ink", card);
-            var row = MenuUi.Box("map-row", card);
-            foreach (var l in MapCatalog.Menu)
-                row.Add(MapCard(l));
-
-            var foot = MenuUi.Box("menu-row", card);
-            MenuUi.Text("Seed", "menu-label", foot);
-            seedField = new TextField { name = "map-seed", value = seed.ToString(), isDelayed = false, maxLength = SeedDigits };
-            seedField.AddToClassList("menu-seed");
-            // The field shows the seed the match will use: only digits stay (typed or pasted), without leading zeros;
-            // left empty, it shows the seed in use again when it loses focus.
-            seedField.RegisterValueChangedCallback(e =>
-            {
-                string digits = SeedDigitsOf(e.newValue);
-                if (digits != e.newValue) seedField.SetValueWithoutNotify(digits);
-                if (digits.Length > 0 && int.TryParse(digits, out int v) && v > 0 && v != seed) { seed = v; RefreshPreviews(); }
-            });
-            seedField.RegisterCallback<FocusOutEvent>(_ => ShowSeed());
-            foot.Add(seedField);
-            foot.Add(MenuUi.Button("map-random", "Random", () => { seed = RandomSeed(); seedField.SetValueWithoutNotify(seed.ToString()); RefreshPreviews(); }, false));
-            var gap = MenuUi.Box("menu-grow", foot);
-            gap.pickingMode = PickingMode.Ignore;
-            foot.Add(MenuUi.Button("map-back", "Back", ShowTitle, false));
-            foot.Add(MenuUi.Button("map-next", "Your posse", ShowTeam, true));
-            Highlight();
-        }
-
-        VisualElement MapCard(MapLayout l)
-        {
-            var blurb = text.Map(l);
-            var card = new Button(() => { layout = l; Highlight(); }) { name = "map-" + l, focusable = false };
-            card.ClearClassList();
-            card.AddToClassList("map-card");
-            if (l == MapLayout.Badlands)
-            {
-                card.AddToClassList("map-card--featured");
-                MenuUi.Text("FEATURED", "map-card__ribbon", card);
-            }
-            var pic = MenuUi.Box("map-card__preview", card, "map-preview-" + l);
-            pic.pickingMode = PickingMode.Ignore;
-            pic.style.backgroundImage = new StyleBackground(Preview(l));
-            MenuUi.Text(blurb.title, "map-card__title", card);
-            MenuUi.Text(blurb.line, "map-card__line", card);
-            var chips = MenuUi.Box("map-card__chips", card);
-            chips.pickingMode = PickingMode.Ignore;
-            if (blurb.special != null) foreach (var s in blurb.special) MenuUi.Text(s, "map-chip", chips);
-            return card;
-        }
-
-        Texture2D Preview(MapLayout l)
-        {
-            if (previews.TryGetValue(l, out var t) && t != null) return t;
-            t = MapPreview.Make(l, seed, 160);
-            previews[l] = t;
-            return t;
-        }
-
-        void RefreshPreviews()
-        {
-            foreach (var t in previews.Values) if (t != null) Destroy(t);
-            previews.Clear();
-            foreach (var l in MapCatalog.Menu)
-            {
-                var pic = center.Q("map-preview-" + l);
-                if (pic != null) pic.style.backgroundImage = new StyleBackground(Preview(l));
-            }
-        }
-
-        void Highlight()
-        {
-            foreach (var l in MapCatalog.Menu)
-            {
-                var c = center.Q("map-" + l);
-                if (c != null) c.EnableInClassList("map-card--picked", l == layout);
-            }
-        }
-
-        /// <summary>Picks a map (as clicking its card does).</summary>
-        public void PickMap(MapLayout l) { layout = l; Highlight(); }
-
-        // ---------------- Team screen ----------------
-
-        public void ShowTeam()
-        {
-            ShowSeed();
-            Showing = Screen.Team;
-            var card = OpenCenter("menu-team");
-            MenuUi.Text("YOUR POSSE", "menu-heading menu-heading--ink", card);
-            string sub = text.Map(layout).title + "  -  seed " + seed + "  -  the heroes fight on their own; the town is your job.";
-            if (layout == MapLayout.Badlands) sub += "  Mind the train on the arroyo; walls slow a push on your town.";
-            MenuUi.Text(sub, "menu-sub", card, "team-sub");
-
-            List<int> ours = new List<int>(), theirs = new List<int>();
-            CompDef ourComp, theirComp;
-            Draw(ours, theirs, out ourComp, out theirComp);
-            if (ourComp != null) CompBlock(card, ourComp);
-            var grid = MenuUi.Box("team-grid", card, "team-grid");
-            for (int i = 0; i < ours.Count; i++) grid.Add(HeroCard(ours[i], i));
-
-            if (theirs.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (var d in theirs) names.Add(HudArt.ShortName(defs.heroes[d].name));
-                var enemy = MenuUi.Box("team-enemy", card);
-                MenuUi.Text("FACING YOU", "team-enemy__key", enemy);
-                var tip = text.Tip(defs.heroes[theirs[0]].id, defs.heroes[theirs[0]].role);
-                string who = theirComp != null ? theirComp.name + ": " + string.Join(", ", names) + ".  " + theirComp.line + " Weak at " + theirComp.lacks + "."
-                    : string.Join(", ", names) + ".  " + tip.enemy;
-                MenuUi.Text(who, "team-enemy__line", enemy, "team-enemy-line");
-            }
-
-            FactionPicker.Add(card, defs); // factions round
-            var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(MenuUi.Button("team-back", "Back", ShowMaps, false));
-            foot.Add(MenuUi.Button("team-continue", "Continue", StartMatch, true));
-        }
-
-        static string A(string word, bool capital)
-        {
-            bool vowel = !string.IsNullOrEmpty(word) && "AEIOUaeiou".IndexOf(word[0]) >= 0;
-            return (vowel ? (capital ? "An " : "an ") : (capital ? "A " : "a ")) + word;
-        }
-
-        // The drawn comp: its name and identity, and the town focus it wants (and the one that lets it down).
-        void CompBlock(VisualElement card, CompDef comp)
-        {
-            var box = MenuUi.Box("team-comp", card, "team-comp");
-            var left = MenuUi.Box("team-comp__who", box);
-            MenuUi.Text("YOUR COMP", "team-enemy__key team-comp__key", left);
-            MenuUi.Text(comp.name, "team-comp__name", left, "team-comp-name");
-            MenuUi.Text(comp.line + "  Good at " + comp.good + "; lacks " + comp.lacks + ".", "team-comp__line", box, "team-comp-line");
-            var best = Focus(comp.best);
-            var worst = Focus(comp.worst);
-            string wants = best != null ? "Build " + A(best.name, false) + " town: " + Parts(best) + "." : "";
-            if (worst != null) wants += "  " + A(worst.name, true) + " town lets it down.";
-            if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
-        }
-
-        FocusDef Focus(string id)
-        {
-            if (defs == null || defs.comps == null || defs.comps.focuses == null) return null;
-            foreach (var f in defs.comps.focuses) if (f.id == id) return f;
-            return null;
-        }
-
-        static string Parts(FocusDef f)
-        {
-            var list = new List<string>();
-            if (f.parts != null) foreach (var p in f.parts) if (!string.IsNullOrEmpty(p.text)) list.Add(p.text.ToLowerInvariant());
-            return list.Count > 0 ? string.Join(", ", list) : f.line;
-        }
-
-        /// <summary>The team screen's Continue: starts the match on the picked map and seed.</summary>
-        public void StartMatch() { Leave(() => MatchLaunch.StartNew(layout, seed)); }
 
         /// <summary>The title's Continue: loads the newest save that still loads (nothing when there is none).</summary>
         public void ContinueSave()
         {
             string newest = MatchLaunch.Newest(out _);
-            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest));
-        }
-
-        // The heroes and comp each side fields for this map and seed, read from a match created the way the game creates it.
-        void Draw(List<int> ours, List<int> theirs, out CompDef ourComp, out CompDef theirComp)
-        {
-            ourComp = theirComp = null;
-            if (defs == null || defs.heroes == null || defs.heroes.Count == 0) return;
-            try
-            {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = MatchSession.DefaultTeamSize(layout) }, defs);
-                var s = m.State;
-                for (int slot = 0; slot < s.TeamSize; slot++)
-                {
-                    var a = Teams.At(s, 0, slot); if (a != null) ours.Add(a.Def);
-                    var b = Teams.At(s, 1, slot); if (b != null) theirs.Add(b.Def);
-                }
-                ourComp = TeamComps.CompOf(s, defs, 0);
-                theirComp = TeamComps.CompOf(s, defs, 1);
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogWarning("Team draw failed: " + e.Message);
-                for (int i = 0; i < MatchSession.DefaultTeamSize(layout); i++) ours.Add(i % defs.heroes.Count);
-            }
-        }
-
-        VisualElement HeroCard(int def, int index)
-        {
-            var h = defs.heroes[def];
-            var tip = text.Tip(h.id, h.role);
-            var card = MenuUi.Box("hero-card", null, "hero-card-" + index);
-            var head = MenuUi.Box("hero-card__head", card);
-            var portrait = MenuUi.Box("portrait portrait--menu portrait--ally", head);
-            portrait.Add(HudArt.Icon(HudArt.Portrait(defs, def), "portrait__face"));
-            var names = MenuUi.Box("hero-card__names", head);
-            MenuUi.Text(h.name, "hero-card__name", names);
-            MenuUi.Text(tip.role, "hero-card__role", names);
-            MenuUi.Text(tip.fights, "hero-card__fights", card);
-            var town = MenuUi.Box("hero-card__town", card);
-            MenuUi.Text("THE TOWN HELPS", "hero-card__key", town);
-            MenuUi.Text(tip.town, "hero-card__tip", town, "hero-tip-" + index);
-            return card;
+            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest), LoadingScreen.ForSave(MatchLaunch.Describe(newest).Text));
         }
 
         // ---------------- Leaving ----------------
 
-        // Shows the loading card for a frame, then loads the match scene.
-        void Leave(System.Action go)
+        /// <summary>Shows the loading screen for this match without leaving (screenshots).</summary>
+        public void ShowLoadingPreview()
+        {
+            Showing = Screen.Leaving;
+            ShowLoading(LoadingScreen.ForMatch(this, layout, seed, playerFaction, rivalFaction, null));
+        }
+
+        void ShowLoading(LoadingScreen.Info info)
+        {
+            CloseCampaign();
+            side.AddToClassList("hidden");
+            caption.AddToClassList("hidden");
+            center.RemoveFromClassList("hidden");
+            center.Clear();
+            center.AddToClassList("fe-center--solid");
+            LoadingScreen.Build(center, info);
+            FrontendArt.Skin(center);
+            FadeCenter();
+            nav.Reset();
+        }
+
+        // Shows the loading screen, lets it settle a moment, then loads the match scene.
+        void Leave(System.Action go, LoadingScreen.Info info)
         {
             if (Showing == Screen.Leaving) return;
             Showing = Screen.Leaving;
-            var card = OpenCenter("menu-loading");
-            MenuUi.Text("RIDING OUT", "menu-heading menu-heading--ink", card);
-            MenuUi.Text("Saddling the posse...", "menu-body", card);
+            MenuSounds.Open();
+            ShowLoading(info);
             StartCoroutine(After(go));
         }
 
         static IEnumerator After(System.Action go)
         {
+            // Long enough to read the objective in a player; two frames in tests and batch runs.
+            float until = Time.realtimeSinceStartup + (Application.isBatchMode ? 0f : 1.1f);
             yield return null;
             yield return null;
+            while (Time.realtimeSinceStartup < until) yield return null;
             go();
         }
     }

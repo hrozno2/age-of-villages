@@ -9,7 +9,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// DEBUG: a player started with <c>-menuShots &lt;folder&gt;</c> walks the front end on its own and writes a screenshot
-    /// of every screen (several hero shots, map picker, team screen, settings, the tutorial's cards, the pause menu)
+    /// of every screen (several title backdrops, the skirmish screen on every map and faction, the loading screen, the
+    /// campaign seam, settings, the tutorial's cards, the pause menu)
     /// into the folder, then quits. Saves go to that folder too and the player's tutorial flag is put back, so nothing
     /// of the player's own is touched. Without the argument it does nothing.
     /// </summary>
@@ -52,6 +53,17 @@ namespace AgeOfVillages.View
             menu.NewGame(); yield return Shoot("4-tutorial-offer-" + size);
             menu.ShowMaps(); yield return Shoot("5-maps-" + size);
             menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); yield return Shoot("6-team-" + size);
+            // The skirmish screen on every layout, and with each faction and the comp picks.
+            string keepFaction = menu.PlayerFaction, keepRival = menu.RivalFaction;
+            var keepLevel = menu.Level;
+            foreach (var l in MainMenu.Layouts()) { menu.PickMap(l); yield return Shoot("5-maps-" + l + "-" + size); }
+            menu.PickMap(MapLayout.Badlands);
+            foreach (var f in FactionCatalog.All) { menu.PickFaction(f.id); yield return Shoot("5-faction-" + f.id + "-" + size); }
+            menu.PickRival(FactionArt.Dominion); menu.PickDifficulty(Difficulty.Hardcase); menu.PickComp(TeamComps.Classic);
+            yield return Shoot("6-team-classic-" + size);
+            menu.ShowLoadingPreview(); yield return Shoot("9-loading-" + size);
+            menu.PickFaction(keepFaction); menu.PickRival(keepRival); menu.PickDifficulty(keepLevel); menu.PickComp(null);
+            menu.ShowCampaign(); yield return Shoot("2-campaign-" + size);
             menu.ShowTitle(); yield return Shoot("1-title-" + size);
 
             menu.StartTutorial();

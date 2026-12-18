@@ -151,7 +151,8 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: ObjectiveChoice.ForNewMatch(), factions: FactionPicker.ForMatch(HumanPlayer)); // objectives lane; factions round
+            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: ObjectiveChoice.ForNewMatch(), factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel()); // objectives lane; factions round; QA round
+            MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
             file.Open(MatchLogFile.NewPath(Seed));
