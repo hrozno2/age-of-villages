@@ -35,9 +35,12 @@ where the map needs them.
 - Nations on the political map: Bomyardia, Ingen, Qiaatia, Cantia, Cadia, Estig, Alalbata, Loshia, Boria,
   Ruiz, Acostia. Large nations get several regions (Alalbata and Bomyardia 3 to 4, small ones 1 to 2).
   Estig, Ruiz, Cadia and Cantia hold land in more than one place; give each separate piece its own region.
-- The three grey unclaimed lands (the long south-western continent, the islands west of it, the volcanic
-  south-east) are neutral frontier: the prize. Split them into regions too.
-- 24 to 30 regions in total. `x` and `y` are percentages of the map image (0 to 100, origin top left) at the
+- The white unclaimed lands are the unknown, and conquering them is what the campaign is about. The long
+  south-western continent with the islands west of it is **Kade**, the frontier. The south-eastern land with
+  the volcano is the **Outer Cabals**: a continent ruled by magic, a mix of every landscape, the hardest and
+  last. Split Kade into 8 to 10 regions and the Outer Cabals into 4 to 5; they start neutral.
+- The settled nations are home ground: fewer regions there (1 to 2 each, 3 for Alalbata and Bomyardia).
+- 26 to 32 regions in total. `x` and `y` are percentages of the map image (0 to 100, origin top left) at the
   centre of the region. Links join regions that share a border, and a few sea lanes join the nearest coasts
   so that no region is cut off. The link graph must be connected and symmetric.
 - Landscape from the regional map decides `terrain`: Bomyardia's south is dry badlands with a marsh on its
@@ -50,7 +53,25 @@ where the map needs them.
 - Extend `CampaignTests` to check the new data: connected, symmetric links, every capital and start exists,
   every terrain and layout resolves, 100 seeded auto-played campaigns (`CampaignAutoPlayer`) all end.
 
-### 2. The campaign screen (view)
+### 2. The story: what is found along the way (data and a little sim)
+
+The owner's picture: the territory map of a conquest campaign, with a told story like a classic mission
+campaign layered on it. The four factions race into the unknown lands, and the story is what they find there.
+
+- Each unknown region has a **discovery**: a title, two or three sentences, and at most one effect from the
+  existing modifiers or a one-off gain of gold or food. It shows once, to the faction that first takes the
+  region. All of it in `campaign-text.json` / `campaign.json`; the sim records which discoveries were made
+  (saved with the campaign, covered by tests, deterministic).
+- A spine of 6 to 8 discoveries forms one story in order: landing in Kade, what the earlier settlers left,
+  signs of the Outer Cabals, the crossing, the magic that rules there, and an ending at its heart. A spine
+  region can only be attacked once the one before it has been found by anyone. Winning the campaign needs the
+  last one as well as the existing territory count; put the rule's numbers in `rules`.
+- Outer Cabals regions defend harder (data) and their battles may use any layout.
+- Write the story yourself in a dry frontier voice: short, concrete, no prophecy, no chosen one. Magic there is
+  strange and practical. Use no names from published settings.
+- Keep the existing diplomacy and economy as they are.
+
+### 3. The campaign screen (view)
 
 A new folder `Assets/Game/View/Campaign/`, plugged in through `CampaignScreens.Factory`.
 
@@ -67,6 +88,7 @@ A new folder `Assets/Game/View/Campaign/`, plugged in through `CampaignScreens.F
   skirmish on the region's layout with the battle's bonuses and reports the winner back through `Resolve`;
   "Settle it" calls `AutoResolve`. After either, the map shows again.
 - An event log of the turn from `Events`.
+- A discovery card when the player finds one, and a journal that lists those found so far in order.
 - Save on every End turn to one campaign slot under `Application.persistentDataPath`, and offer Continue
   when a save exists. Victory and defeat cards when `Over`.
 - Esc and a Back button return to the title through the `back` callback.
