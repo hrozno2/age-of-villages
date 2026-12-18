@@ -6,12 +6,13 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Keeps one <see cref="UnitView"/> per living unit and one per master builder. Samples positions every tick
-    /// so movement can be smoothed with TickAlpha, and spots attacks from each unit's cooldown restarting.
+    /// so movement can be smoothed with TickAlpha, spots attacks from each unit's cooldown restarting and hits from its
+    /// health dropping, tells each view how soon its next blow comes (for the wind-up), and fires the shot effect of
+    /// the unit's weapon: rifle and pistol tracers with a muzzle flash, a shotgun's spread, a melee sweep, a zap, a
+    /// lobbed stick of dynamite or tonic.
     /// </summary>
     public sealed class UnitViews : MonoBehaviour
     {
-        const int MeleeRange = 1500;
-
         MatchRunner runner;
         BuildingViews buildings;
         CombatEffects effects;
@@ -19,14 +20,29 @@ namespace AgeOfVillages.View
         readonly Dictionary<int, int> seenAt = new Dictionary<int, int>();
         readonly List<int> stale = new List<int>();
         readonly List<UnitView> dying = new List<UnitView>();
+        readonly List<UnitView> live = new List<UnitView>();
         UnitView[] builders = new UnitView[0];
         int stamp;
+        readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
+
+        /// <summary>Milliseconds spent animating the figures last frame (for the frame-time test).</summary>
+        public double LastRenderMs { get; private set; }
+
+        /// <summary>Bytes the figures' animation allocated last frame (should stay 0).</summary>
+        public long LastRenderBytes { get; private set; }
+
+        /// <summary>Milliseconds spent in the last tick's sync.</summary>
+        public double LastSyncMs { get; private set; }
+
+        static readonly Color Pellet = new Color(1f, 0.8f, 0.45f);
+        static readonly Color Tracer = new Color(1f, 0.86f, 0.55f);
 
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
             buildings = GetComponent<BuildingViews>();
             effects = GetComponent<CombatEffects>();
+            if (GetComponent<UnitMarks>() == null) gameObject.AddComponent<UnitMarks>();
         }
 
         void OnEnable()
@@ -47,6 +63,9 @@ namespace AgeOfVillages.View
 
         public UnitView Builder(int player) { return player >= 0 && player < builders.Length ? builders[player] : null; }
 
+        /// <summary>How many unit views are drawn (living units, not counting builders and the dying).</summary>
+        public int Count { get { return views.Count; } }
+
         void Rebuild()
         {
             foreach (var v in views.Values) if (v != null) Destroy(v.gameObject);
@@ -55,6 +74,7 @@ namespace AgeOfVillages.View
             views.Clear();
             seenAt.Clear();
             dying.Clear();
+            live.Clear();
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
@@ -66,6 +86,8 @@ namespace AgeOfVillages.View
                 go.transform.SetParent(transform, false);
                 var view = go.AddComponent<UnitView>();
                 view.Init(-1 - p, p, -1, go.GetComponent<ModelParts>(), WorldSpace.FromMilli(s.Builders[p].Pos), 0);
+                view.Setup(PlaceholderModels.BuilderId, !FigureStyle.Low);
+                view.Fx = effects;
                 builders[p] = view;
             }
             Sync();
@@ -75,6 +97,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return;
+            clock.Restart();
             var s = m.State;
             var d = m.Defs;
             stamp++;
@@ -88,6 +111,7 @@ namespace AgeOfVillages.View
                 v.Step(at);
             }
 
+            bool changed = false;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -96,6 +120,7 @@ namespace AgeOfVillages.View
                 {
                     view = Create(u, UnitStats.Of(s, d, u).id, at);
                     views.Add(u.Id, view);
+                    changed = true;
                 }
                 view.Step(at);
                 var hero = view.Bars != null ? Teams.Of(s, u) : null;
@@ -107,6 +132,11 @@ namespace AgeOfVillages.View
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
+                view.WindUp(u.TargetEntityId != 0 ? u.Cooldown * MatchRunner.TickSeconds : -1f);
+                view.Stunned = u.StunTicks > 0;
+                if (view.Stunned && effects != null && view.IsVisible) Dazed(effects, view, s.Tick);
+                if (view.LastHp >= 0 && u.Hp < view.LastHp) Hurt(view, u);
+                view.LastHp = u.Hp;
             }
 
             stale.Clear();
@@ -122,7 +152,15 @@ namespace AgeOfVillages.View
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
+                changed = true;
             }
+            if (changed)
+            {
+                live.Clear();
+                foreach (var v in views.Values) live.Add(v);
+            }
+            clock.Stop();
+            LastSyncMs = clock.Elapsed.TotalMilliseconds;
         }
 
         // QA 2: heroes standing together each get their level label and bar a row higher than the hero before them
@@ -148,9 +186,22 @@ namespace AgeOfVillages.View
             go.transform.SetParent(transform, false);
             var view = go.AddComponent<UnitView>();
             view.Init(u.Id, u.Owner, u.Def, go.GetComponent<ModelParts>(), at, u.Cooldown);
+            view.Setup(defId, !FigureStyle.Low);
+            view.Fx = effects;
+            view.LastHp = u.Hp;
             if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
             return view;
+        }
+
+        // A hit: the figure flinches and flashes white for a moment.
+        void Hurt(UnitView view, Unit u)
+        {
+            if (view.SinceHit < 0.12f) return;
+            view.Hit();
+            if (effects == null) return;
+            float h = view.Parts.Height;
+            effects.Flash(view.Chest, h * (u.IsHero ? 0.42f : 0.36f), Color.white);
         }
 
         void Attack(Unit u, UnitDef def, UnitView view)
@@ -159,32 +210,99 @@ namespace AgeOfVillages.View
             if (views.TryGetValue(u.TargetEntityId, out var tv)) target = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f);
             else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv)) target = bv.SurfaceToward(view.Current);
             else return;
-            bool melee = def.range <= MeleeRange && def.splashRadius <= 0;
-            view.Attacked(target, melee);
+            view.Attacked(target, !FigureStyle.IsRanged(view.Weapon));
             if (effects == null) return;
-            var from = view.Current + Vector3.up * (view.Parts.Height * 0.55f);
-            if (def.splashRadius > 0)
+            Fire(effects, view, target, def.splashRadius / (float)Geo.Tile, u.Owner == Camps.Neutral);
+        }
+
+        static readonly Color Daze = new Color(1f, 0.9f, 0.35f);
+
+        /// <summary>Stun stars: small sparks circling over a stunned figure's head, a few each tick (one on Low).</summary>
+        public static void Dazed(CombatEffects effects, UnitView view, int tick)
+        {
+            var top = view.transform.position + Vector3.up * (view.Parts.Height + 0.15f);
+            int n = FigureStyle.Low ? 1 : 3;
+            float r = 0.22f + view.Parts.Height * 0.08f;
+            for (int k = 0; k < n; k++)
+            {
+                float a = tick * 0.9f + k * (Mathf.PI * 2f / 3f);
+                effects.Spark(top + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a * 2f) * 0.05f, Mathf.Sin(a) * r), 0.16f, Daze, k * 0.03f);
+            }
+        }
+
+        /// <summary>
+        /// The shot effect of a view's weapon toward a target point: a splash bolt (splash, in tiles, above 0), a melee
+        /// sweep, a shotgun spread, a zap, a lobbed stick of dynamite or tonic, or a rifle or pistol tracer.
+        /// </summary>
+        public static void Fire(CombatEffects effects, UnitView view, Vector3 target, float splash, bool neutral)
+        {
+            var from = view.Muzzle;
+            bool low = FigureStyle.Low;
+            if (splash > 0f)
             {
                 // Splash: the bolt, and the area it hits marked on the ground.
-                effects.Shot(from + Vector3.up * 0.2f, target, CombatEffects.Kind.Arc, Palette.Electric);
+                effects.Shot(from + Vector3.up * 0.15f, target, CombatEffects.Kind.Arc, Palette.Electric);
                 var ground = target;
                 ground.y = WorldGround.Height(ground.x, ground.z);
-                effects.Ring(ground, def.splashRadius / (float)Geo.Tile, Palette.Electric, 0.4f);
+                effects.Ring(ground, splash, Palette.Electric, 0.4f);
+                if (!low) effects.Scorch(ground, 0.45f, 0.05f);
+                return;
             }
-            else if (melee) effects.Shot(from, target, CombatEffects.Kind.Melee, Palette.Flash);
-            else effects.Shot(from, target, CombatEffects.Kind.Bullet, Palette.Flash);
+            switch (view.Weapon)
+            {
+                case Weapon.Melee:
+                case Weapon.Bite:
+                    effects.Shot(view.Chest, target, CombatEffects.Kind.Melee, neutral ? Palette.Dust : Palette.Flash, 0.06f);
+                    break;
+                case Weapon.Shotgun:
+                {
+                    // A short spread of pellets and a big flash.
+                    effects.Muzzle(from, target, 0.32f, Pellet);
+                    var side = Vector3.Cross(Vector3.up, target - from).normalized;
+                    int n = low ? 2 : 3;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float off = (k - (n - 1) * 0.5f) * 0.22f;
+                        effects.Shot(from, target + side * off + Vector3.up * (off * 0.4f), CombatEffects.Kind.Bullet, Pellet, k * 0.012f);
+                    }
+                    break;
+                }
+                case Weapon.Zap:
+                case Weapon.Flyer:
+                    effects.Shot(from, target, CombatEffects.Kind.Arc, Palette.Electric);
+                    break;
+                case Weapon.Thrown:
+                    if (IsSawbones(view)) effects.Vial(from + Vector3.up * 0.2f, target, 0.38f);
+                    else effects.Dynamite(from + Vector3.up * 0.25f, target, 0.5f, 0.4f, 0.05f);
+                    break;
+                default:
+                {
+                    // Rifles and pistols: a muzzle flash and a tracer.
+                    bool rifle = view.Weapon == Weapon.Rifle;
+                    effects.Muzzle(from, target, rifle ? 0.3f : 0.22f, Tracer);
+                    effects.Shot(from, target, CombatEffects.Kind.Bullet, Palette.Flash);
+                    break;
+                }
+            }
         }
+
+        static bool IsSawbones(UnitView v) { return v.DefId == PlaceholderModels.SawbonesId; }
 
         void LateUpdate()
         {
+            clock.Restart();
+            long bytes = System.GC.GetAllocatedBytesForCurrentThread();
             float alpha = runner.TickAlpha, dt = Time.deltaTime;
             for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].Render(alpha, dt);
-            foreach (var v in views.Values) v.Render(alpha, dt);
+            for (int i = 0; i < live.Count; i++) if (live[i] != null) live[i].Render(alpha, dt);
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 if (dying[i] == null) { dying.RemoveAt(i); continue; }
                 dying[i].Render(alpha, dt);
             }
+            LastRenderBytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes;
+            clock.Stop();
+            LastRenderMs = clock.Elapsed.TotalMilliseconds;
         }
     }
 }

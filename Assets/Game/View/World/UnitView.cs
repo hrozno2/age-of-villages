@@ -3,8 +3,13 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Draws one unit (or a builder): glides between its last two tick positions, faces where it walks or what it
-    /// shoots, bobs as it walks, and topples when it dies.
+    /// Draws one unit (or a builder) and moves it like a character: glides between its last two tick positions, turns
+    /// smoothly toward where it walks or what it fights, and swings its jointed limbs from what the sim says it is doing:
+    /// a walk or run cycle paced to the ground it covers (a gallop for riders, a trot on four legs), breathing and
+    /// looking about while idle, a wind-up and a strike or recoil per weapon, a flinch when hit, a wobble when stunned,
+    /// hammering for the builder, and a fall, a short linger and a sink into the dust when it dies.
+    /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
+    /// figure is one mesh that only bobs and leans.
     /// </summary>
     public sealed class UnitView : MonoBehaviour
     {
@@ -15,30 +20,95 @@ namespace AgeOfVillages.View
         public ModelParts Parts { get; private set; }
         public Vector3 Previous { get; private set; }
         public Vector3 Current { get; private set; }
-        /// <summary>Where shots leave from and arrive at.</summary>
+        /// <summary>Where shots arrive at.</summary>
         public Vector3 Chest { get { return transform.position + Vector3.up * (Parts.Height * 0.55f); } }
+
+        /// <summary>Where this figure's shots leave from: the weapon in its hand, roughly.</summary>
+        public Vector3 Muzzle
+        {
+            get
+            {
+                float h = Parts.Height;
+                if (style.Gait == Gait.Rider) return transform.position + transform.rotation * new Vector3(0.2f * h, 0.85f * h, 0.3f * h);
+                float side = style.Weapon == Weapon.TwoPistols && (shots & 1) == 1 ? -1f : 1f;
+                return transform.position + transform.rotation * new Vector3(0.17f * h * side, 0.5f * h, 0.42f * h);
+            }
+        }
+
         public int LastCooldown;
+        /// <summary>Health at the last tick, to spot hits.</summary>
+        public int LastHp = -1;
         /// <summary>The level label and health bar; only on a hero.</summary>
         public HeroBars Bars { get; set; }
         /// <summary>Set by the "working" builder: swings its hammer instead of walking.</summary>
         public bool Working;
+        /// <summary>Set while the unit is stunned: it reels.</summary>
+        public bool Stunned;
+        /// <summary>Where landing dust goes when the figure hits the ground (optional).</summary>
+        public CombatEffects Fx;
 
-        float yaw, phase, attackUntil, attackAt = -10f, dyingSince = -1f;
-        bool attackMelee;
-        Vector3 faceTarget;
+        public Weapon Weapon { get { return style.Weapon; } }
+        /// <summary>The figure's def id (as given to <see cref="Setup"/>).</summary>
+        public string DefId { get; private set; }
+        public Gait Gait { get { return style.Gait; } }
+        /// <summary>Whether the figure is drawn in jointed pieces (Medium and High).</summary>
+        public bool Rigged { get { return limbs != null; } }
+        /// <summary>The jointed limb transforms (by <see cref="PlaceholderModels.Limb"/>), or null when not rigged.</summary>
+        public Transform[] Limbs { get { return limbs; } }
+
+        FigureStyle.Style style = FigureStyle.Of("");
+        Transform[] limbs;
+        Transform upper, head, armL, armR, legL, legR, legFL, legFR, legBL, legBR, neck;
+        Vector3 upperRest;
+        Renderer cull;
+
+        /// <summary>The figure is on screen (or cannot tell).</summary>
+        public bool IsVisible { get { return cull == null || cull.isVisible; } }
+
+        float yaw, yawVel, phase, speed, seed;
+        float attackAt = -10f, hitAt = -10f, dyingSince = -1f, nextAttackAt = -1f, combatUntil = -10f, aim;
+        bool attackMelee, landed;
+        int shots;
+        Vector3 faceTarget, lastPos;
+        float fallPitch, fallRoll;
 
         public void Init(int id, int owner, int def, ModelParts parts, Vector3 at, int cooldown)
         {
             EntityId = id; Owner = owner; Def = def; Parts = parts;
             at = WorldGround.On(at);
-            Previous = Current = at;
+            Previous = Current = lastPos = at;
             LastCooldown = cooldown;
-            phase = (id * 0.618f) % 1f * 10f;
+            seed = Mathf.Abs(id * 0.618f) % 1f * 10f;
+            phase = seed;
             // Fresh recruits face the enemy's side of the map.
             yaw = owner == 0 ? 45f : 225f;
             transform.localPosition = at;
             transform.localRotation = Quaternion.Euler(0, yaw, 0);
         }
+
+        /// <summary>
+        /// Picks the figure's weapon and gait by its def id and, when rig is set, swaps the one-mesh body for its
+        /// jointed limbs (see <see cref="PlaceholderModels.RigUnit"/>).
+        /// </summary>
+        public void Setup(string id, bool rig)
+        {
+            DefId = id;
+            style = FigureStyle.Of(id);
+            if (!rig) return;
+            limbs = PlaceholderModels.RigUnit(gameObject, id, Owner);
+            if (limbs == null) return;
+            upper = Limb(PlaceholderModels.Limb.Upper); head = Limb(PlaceholderModels.Limb.Head);
+            armL = Limb(PlaceholderModels.Limb.ArmL); armR = Limb(PlaceholderModels.Limb.ArmR);
+            legL = Limb(PlaceholderModels.Limb.LegL); legR = Limb(PlaceholderModels.Limb.LegR);
+            legFL = Limb(PlaceholderModels.Limb.LegFL); legFR = Limb(PlaceholderModels.Limb.LegFR);
+            legBL = Limb(PlaceholderModels.Limb.LegBL); legBR = Limb(PlaceholderModels.Limb.LegBR);
+            neck = Limb(PlaceholderModels.Limb.Neck);
+            if (upper != null) upperRest = upper.localPosition;
+            var probe = upper != null ? upper : legFL != null ? legFL : null;
+            cull = probe != null ? probe.GetComponent<Renderer>() : null;
+        }
+
+        Transform Limb(PlaceholderModels.Limb l) { return limbs[(int)l]; }
 
         /// <summary>Called once per tick with the new sim position.</summary>
         public void Step(Vector3 at)
@@ -47,16 +117,30 @@ namespace AgeOfVillages.View
             Current = WorldGround.On(at);
         }
 
+        /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
+        public void WindUp(float seconds)
+        {
+            nextAttackAt = seconds >= 0f ? Time.time + seconds : -1f;
+            if (seconds >= 0f && seconds < 0.5f) combatUntil = Mathf.Max(combatUntil, Time.time + 0.6f);
+        }
+
         public void Attacked(Vector3 target) { Attacked(target, false); }
 
-        /// <summary>Turns to the target and leans into the blow (melee) or rocks back from the recoil (ranged).</summary>
+        /// <summary>Turns to the target and strikes (melee) or fires (ranged): the motion depends on the weapon.</summary>
         public void Attacked(Vector3 target, bool melee)
         {
             faceTarget = target;
-            attackUntil = Time.time + 0.6f;
             attackAt = Time.time;
+            combatUntil = Time.time + 1.6f;
             attackMelee = melee;
+            shots++;
         }
+
+        /// <summary>The unit was hurt this tick: a quick flinch.</summary>
+        public void Hit() { hitAt = Time.time; }
+
+        /// <summary>Seconds since the last hit (large when never hit).</summary>
+        public float SinceHit { get { return Time.time - hitAt; } }
 
         public bool Dying { get { return dyingSince >= 0f; } }
 
@@ -66,56 +150,301 @@ namespace AgeOfVillages.View
             if (Bars != null) Bars.gameObject.SetActive(false);
             var marker = transform.Find("Marker");
             if (marker != null) marker.gameObject.SetActive(false);
+            // Riders and beasts go over sideways; people fall back, mostly, from the blow.
+            bool side = style.Gait != Gait.Biped || (EntityId & 3) == 0;
+            float dir = (EntityId & 1) == 0 ? 1f : -1f;
+            fallPitch = side ? 0f : -84f;
+            fallRoll = side ? 82f * dir : 0f;
         }
 
-        /// <summary>Per frame: interpolate, turn, bob. alpha is the runner's TickAlpha.</summary>
+        // A quick rise then an exponential fall: recoils, flinches, strikes.
+        static float Kick(float t, float rise, float decay)
+        {
+            if (t < 0f) return 0f;
+            if (t < rise) return t / rise;
+            return Mathf.Exp(-(t - rise) * decay);
+        }
+
+        /// <summary>Per frame: interpolate, turn, animate. alpha is the runner's TickAlpha.</summary>
         public void Render(float alpha, float dt)
         {
-            if (Dying)
-            {
-                float t = Time.time - dyingSince;
-                if (t > 1.9f) { Destroy(gameObject); return; }
-                // Topple sideways, then sink and shrink away into the dust.
-                float fall = Mathf.Clamp01(t / 0.35f);
-                float gone = Mathf.Clamp01((t - 1.1f) / 0.8f);
-                Parts.Body.localRotation = Quaternion.Euler(0f, 0f, 88f * fall * fall);
-                Parts.Body.localPosition = new Vector3(0f, -gone * 0.6f, 0f);
-                Parts.Body.localScale = Vector3.one * (1f - gone * 0.7f);
-                return;
-            }
+            float now = Time.time;
+            if (Dying) { RenderDeath(now); return; }
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
+            float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;
+            float moved = Mathf.Sqrt(dx * dx + dz * dz);
+            if (moved > 2f) moved = 0f; // a teleport (respawn), not a stride
+            lastPos = pos;
+            if (dt > 1e-5f) speed = Mathf.Lerp(speed, Mathf.Min(moved / dt, 6f), 1f - Mathf.Exp(-dt * 10f));
             var move = Current - Previous;
+            move.y = 0f;
             bool moving = move.sqrMagnitude > 1e-6f;
+
             float want = yaw;
-            if (Time.time < attackUntil)
+            bool engaged = now < combatUntil;
+            if (engaged)
             {
                 var toward = faceTarget - pos;
-                if (toward.sqrMagnitude > 1e-4f) want = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg;
+                if (toward.x * toward.x + toward.z * toward.z > 1e-4f) want = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg;
             }
             else if (moving) want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
-            yaw = Mathf.MoveTowardsAngle(yaw, want, 540f * dt);
-
-            phase += dt * (moving ? 11f : Working ? 7f : 1.6f);
-            float bob = moving ? Mathf.Abs(Mathf.Sin(phase)) * 0.05f : 0f;
-            float lean = moving ? Mathf.Sin(phase) * 3f : Working ? Mathf.Max(0f, Mathf.Sin(phase)) * 14f : 0f;
-            float breathe = moving ? 1f : 1f + Mathf.Sin(phase) * 0.012f;
+            if (dt > 1e-5f) yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.1f, 1000f, dt);
             transform.localPosition = pos;
             transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            // The blow: a quick lean forward into a melee swing, a sharp rock back from a shot's recoil.
-            float since = Time.time - attackAt;
+
+            aim = Mathf.MoveTowards(aim, engaged ? 1f : 0f, dt * 5f);
+            float walk = Mathf.Clamp01(speed / 0.45f);
+            float run = Mathf.Clamp01((speed - 1.7f) / 0.8f);
+            phase += moved / style.Stride * (Mathf.PI * 2f);
+
+            if (limbs == null || (cull != null && !cull.isVisible))
+            {
+                Simple(now, walk, moving, dt);
+                return;
+            }
+            switch (style.Gait)
+            {
+                case Gait.Rider: Rider(now, walk, run); break;
+                case Gait.Quadruped: Quadruped(now, walk); break;
+                default: Biped(now, walk, run); break;
+            }
+        }
+
+        // The one-mesh path (Low, off screen, the Thunderbird): bob, lean, rock with the blow.
+        void Simple(float now, float walk, bool moving, float dt)
+        {
+            float since = now - attackAt;
             float strike = since < 0.3f ? Mathf.Sin(Mathf.Clamp01(since / 0.3f) * Mathf.PI) : 0f;
-            float pitch = Working ? lean : strike * (attackMelee ? 18f : -9f);
-            Parts.Body.localPosition = new Vector3(0f, bob, strike * (attackMelee ? 0.12f : -0.05f));
-            Parts.Body.localRotation = Quaternion.Euler(pitch, 0f, Working ? 0f : lean);
-            Parts.Body.localScale = new Vector3(1f, breathe, 1f);
+            float hit = Kick(now - hitAt, 0.04f, 9f);
+            float bob = walk * Mathf.Abs(Mathf.Sin(phase)) * Parts.Height * (style.Gait == Gait.Rider ? 0.06f : 0.04f);
+            float lean = walk * Mathf.Sin(phase) * 3f;
+            float work = Working ? Mathf.Max(0f, Mathf.Sin(now * 9f + seed)) * 14f : 0f;
+            float pitch = Working ? work : strike * (attackMelee ? 16f : -8f) - hit * 10f;
+            Parts.Body.localPosition = new Vector3(0f, bob, strike * (attackMelee ? 0.12f : -0.05f) - hit * 0.05f);
+            Parts.Body.localRotation = Quaternion.Euler(pitch, 0f, Working ? 0f : lean + (Stunned ? Mathf.Sin(now * 7f) * 8f : 0f));
+            Parts.Body.localScale = Vector3.one;
             if (Parts.Flaps != null)
                 for (int i = 0; i < Parts.Flaps.Length; i++)
                 {
                     // Slow great beats, faster when it strikes.
-                    float beat = Mathf.Sin(Time.time * (strike > 0f ? 9f : 3.2f) + EntityId) * (strike > 0f ? 40f : 22f);
+                    float beat = Mathf.Sin(now * (strike > 0f ? 9f : 3.2f) + EntityId) * (strike > 0f ? 40f : 22f);
                     Parts.Flaps[i].localRotation = Quaternion.Euler(0f, 0f, beat * Parts.FlapSides[i]);
                 }
+        }
+
+        void Biped(float now, float walk, float run)
+        {
+            bool high = FigureStyle.High;
+            float s = Mathf.Sin(phase), c = Mathf.Cos(phase);
+            float h = Parts.Height;
+            float idle = 1f - walk;
+
+            // Legs: a stride swing, wider when running.
+            float legA = walk * (28f + run * 18f);
+            if (legL != null) legL.localRotation = Quaternion.Euler(-s * legA, 0f, 0f);
+            if (legR != null) legR.localRotation = Quaternion.Euler(s * legA, 0f, 0f);
+
+            float since = now - attackAt;
+            float hit = Kick(now - hitAt, 0.04f, 8f);
+            float wind = nextAttackAt > 0f && aim > 0.5f ? 1f - Mathf.Clamp01((nextAttackAt - now) / 0.35f) : 0f;
+            float recoil = Kick(since, 0.04f, 11f);
+            float strike = 0f, upperPitch = 0f, upperYaw = 0f, lunge = 0f;
+            float rPitch = 0f, lPitch = 0f, rRoll = 0f, lRoll = 0f;
+
+            // Arms swing against the legs; a fighting stance raises the weapon.
+            float armA = walk * (24f + run * 20f) * (1f - aim * 0.8f);
+            rPitch = -s * armA;
+            lPitch = s * armA;
+            switch (style.Weapon)
+            {
+                case Weapon.Rifle:
+                case Weapon.Shotgun:
+                    rPitch += aim * -22f - recoil * 22f;
+                    lPitch += aim * -28f - recoil * 18f;
+                    upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 12f : 8f);
+                    lunge -= recoil * 0.05f;
+                    upperYaw += aim * 10f;
+                    break;
+                case Weapon.Pistol:
+                    rPitch += aim * -12f - recoil * 38f;
+                    upperYaw += aim * 14f;
+                    upperPitch -= recoil * 4f;
+                    break;
+                case Weapon.TwoPistols:
+                {
+                    bool left = (shots & 1) == 1;
+                    rPitch += aim * -14f - (left ? 0f : recoil * 36f);
+                    lPitch += aim * -14f - (left ? recoil * 36f : 0f);
+                    upperYaw += (left ? -6f : 6f) * recoil;
+                    break;
+                }
+                case Weapon.Zap:
+                    rPitch += aim * -18f - recoil * 42f;
+                    upperPitch += recoil * 7f;
+                    lunge += recoil * 0.05f;
+                    break;
+                case Weapon.Melee:
+                {
+                    // Raised overhead through the wind-up, brought down hard, back to guard.
+                    float swing = since < 0.12f ? since / 0.12f : 1f;
+                    float back = since < 0.12f ? 0f : Mathf.Clamp01((since - 0.12f) / 0.35f);
+                    // An arm drawn raised (pickaxe, lariat) is drawn further back, then brought down in front.
+                    float raised = style.ArmUp ? 45f : -150f, hitPose = style.ArmUp ? -115f : 25f;
+                    float down = since >= 0f && since < 0.47f ? Mathf.Lerp(raised, hitPose, swing) * (1f - back) : 0f;
+                    strike = since >= 0f && since < 0.47f ? 1f - back : 0f;
+                    rPitch = Mathf.Lerp(rPitch, raised, wind * (1f - strike)) + down * strike + aim * -10f * (1f - strike);
+                    lPitch += aim * -20f;
+                    upperPitch += -8f * wind * (1f - strike) + 10f * strike * (1f - back);
+                    lunge += 0.1f * strike * (1f - back);
+                    break;
+                }
+                case Weapon.Thrown:
+                {
+                    // Drawn back behind the shoulder, then hurled overhand.
+                    float t = Mathf.Clamp01(since / 0.16f);
+                    float after = Mathf.Clamp01((since - 0.16f) / 0.35f);
+                    bool throwing = since >= 0f && since < 0.51f;
+                    float arc = throwing ? Mathf.Lerp(70f, -120f, t) * (1f - after) : 0f;
+                    rPitch = Mathf.Lerp(rPitch, 70f, wind * (throwing ? 0f : 1f)) + (throwing ? arc : 0f);
+                    upperYaw += -16f * wind * (throwing ? 0f : 1f) + (throwing ? 18f * (1f - after) : 0f);
+                    upperPitch += throwing ? 10f * (1f - after) * t : -4f * wind;
+                    lPitch += aim * -30f;
+                    break;
+                }
+                case Weapon.None:
+                    if (Working)
+                    {
+                        // The builder's hammer: a slow lift and a quick blow, the body bending into it.
+                        float cyc = Mathf.Repeat(now / 0.7f + seed, 1f);
+                        float lift = cyc < 0.65f ? cyc / 0.65f : 1f - (cyc - 0.65f) / 0.1f;
+                        if (cyc > 0.75f) lift = 0f;
+                        rPitch = Mathf.Lerp(-20f, -140f, Mathf.Clamp01(lift));
+                        upperPitch += cyc > 0.65f && cyc < 0.85f ? 14f : 4f;
+                        lPitch = -30f;
+                    }
+                    break;
+            }
+
+            if (Stunned)
+            {
+                rRoll += 18f; lRoll -= 18f;
+                rPitch = Mathf.Lerp(rPitch, 10f, 0.7f); lPitch = Mathf.Lerp(lPitch, 10f, 0.7f);
+            }
+            if (armR != null) armR.localRotation = Quaternion.Euler(rPitch, 0f, rRoll);
+            if (armL != null) armL.localRotation = Quaternion.Euler(lPitch, 0f, lRoll);
+
+            float lean = walk * 3f + run * 10f;
+            float roll = high ? Mathf.Clamp(-yawVel * 0.01f, -8f, 8f) * walk : 0f;
+            if (Stunned) roll += Mathf.Sin(now * 7f + seed) * 9f;
+            float bob = walk * Mathf.Abs(c) * h * (0.028f + run * 0.03f);
+            Parts.Body.localPosition = new Vector3(0f, bob, lunge * h - hit * 0.05f * h);
+            Parts.Body.localRotation = Quaternion.identity;
+            if (upper != null)
+            {
+                upper.localRotation = Quaternion.Euler(lean + upperPitch - hit * 16f, upperYaw + (walk * s * 5f), roll);
+                float breathe = high ? 1f + Mathf.Sin(now * 2.3f + seed) * 0.014f * idle : 1f;
+                upper.localScale = new Vector3(1f, breathe, 1f);
+            }
+            if (head != null)
+            {
+                float look = high ? Mathf.Sin(now * 0.43f + seed) * Mathf.Sin(now * 0.17f + seed * 1.7f) * 55f * idle * (1f - aim) : 0f;
+                float nod = -hit * 12f + (Stunned ? Mathf.Sin(now * 5f) * 10f : 0f) + walk * c * 2f;
+                head.localRotation = Quaternion.Euler(nod, look - upperYaw * 0.5f, Stunned ? Mathf.Cos(now * 6f) * 10f : 0f);
+            }
+        }
+
+        void Rider(float now, float walk, float run)
+        {
+            float s = Mathf.Sin(phase);
+            float h = Parts.Height;
+            // A gallop: each leg a step behind the next, the barrel rocking fore and aft.
+            float a = walk * (32f + run * 10f);
+            if (legFL != null) legFL.localRotation = Quaternion.Euler(-Mathf.Sin(phase) * a, 0f, 0f);
+            if (legFR != null) legFR.localRotation = Quaternion.Euler(-Mathf.Sin(phase - 0.7f) * a, 0f, 0f);
+            if (legBL != null) legBL.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI) * a, 0f, 0f);
+            if (legBR != null) legBR.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI - 0.7f) * a, 0f, 0f);
+            float rock = Mathf.Sin(phase + 0.6f) * 6f * walk;
+            float bob = Mathf.Abs(Mathf.Sin(phase)) * h * 0.05f * walk;
+            float hit = Kick(now - hitAt, 0.04f, 8f);
+            Parts.Body.localPosition = new Vector3(0f, bob, -hit * 0.04f * h);
+            Parts.Body.localRotation = Quaternion.Euler(rock - hit * 6f, 0f, Stunned ? Mathf.Sin(now * 6f) * 6f : 0f);
+            if (neck != null)
+            {
+                float graze = FigureStyle.High ? Mathf.Max(0f, Mathf.Sin(now * 0.3f + seed) - 0.6f) * 60f * (1f - walk) : 0f;
+                neck.localRotation = Quaternion.Euler(-s * 10f * walk + graze + hit * 8f, 0f, 0f);
+            }
+
+            // The rider sits the rock and swings the saber.
+            float since = now - attackAt;
+            float wind = nextAttackAt > 0f && aim > 0.5f ? 1f - Mathf.Clamp01((nextAttackAt - now) / 0.35f) : 0f;
+            float swing = since < 0.14f ? since / 0.14f : 1f;
+            float back = since < 0.14f ? 0f : Mathf.Clamp01((since - 0.14f) / 0.35f);
+            float strike = since >= 0f && since < 0.49f ? 1f - back : 0f;
+            float rPitch = Mathf.Lerp(0f, -140f, wind * (1f - strike)) + Mathf.Lerp(-140f, 40f, swing) * strike;
+            if (armR != null) armR.localRotation = Quaternion.Euler(rPitch, 0f, strike * -20f);
+            if (armL != null) armL.localRotation = Quaternion.Euler(-s * 6f * walk, 0f, 0f);
+            if (upper != null) upper.localRotation = Quaternion.Euler(-rock * 0.7f + walk * 6f + strike * 12f - hit * 14f, strike * 20f, 0f);
+            if (head != null) head.localRotation = Quaternion.Euler(-hit * 10f, 0f, 0f);
+        }
+
+        void Quadruped(float now, float walk)
+        {
+            float s = Mathf.Sin(phase);
+            float h = Parts.Height;
+            // A trot: diagonal pairs together.
+            float a = walk * 30f;
+            if (legFL != null) legFL.localRotation = Quaternion.Euler(-s * a, 0f, 0f);
+            if (legBR != null) legBR.localRotation = Quaternion.Euler(-s * a, 0f, 0f);
+            if (legFR != null) legFR.localRotation = Quaternion.Euler(s * a, 0f, 0f);
+            if (legBL != null) legBL.localRotation = Quaternion.Euler(s * a, 0f, 0f);
+            float since = now - attackAt;
+            float bite = since >= 0f && since < 0.35f ? Mathf.Sin(since / 0.35f * Mathf.PI) : 0f;
+            float hit = Kick(now - hitAt, 0.04f, 8f);
+            float bob = Mathf.Abs(Mathf.Cos(phase)) * h * 0.05f * walk;
+            Parts.Body.localPosition = new Vector3(0f, bob, (bite * 0.12f - hit * 0.05f) * h);
+            Parts.Body.localRotation = Quaternion.Euler(bite * 6f - hit * 5f, 0f, Stunned ? Mathf.Sin(now * 6f) * 7f : 0f);
+            if (neck != null)
+            {
+                float sniff = FigureStyle.High ? Mathf.Sin(now * 0.7f + seed) * 10f * (1f - walk) : 0f;
+                neck.localRotation = Quaternion.Euler(bite * 22f - s * 5f * walk + hit * 10f, sniff, 0f);
+            }
+        }
+
+        void RenderDeath(float now)
+        {
+            float t = now - dyingSince;
+            if (t > 3f) { Destroy(gameObject); return; }
+            // Over it goes, as if under its own weight, a small bounce on the ground, a while lying there, then down
+            // into the dust.
+            float fall = Mathf.Clamp01(t / 0.42f);
+            float e = fall * fall;
+            float bounce = t > 0.42f && t < 0.62f ? Mathf.Sin((t - 0.42f) / 0.2f * Mathf.PI) : 0f;
+            float k = e - bounce * 0.07f;
+            float gone = Mathf.Clamp01((t - 2.2f) / 0.8f);
+            Parts.Body.localRotation = Quaternion.Euler(fallPitch * k, 0f, fallRoll * k);
+            Parts.Body.localPosition = new Vector3(0f, -gone * Parts.Height * 0.45f, 0f);
+            Parts.Body.localScale = Vector3.one * (1f - gone * 0.4f);
+            if (limbs != null)
+            {
+                if (armL != null) armL.localRotation = Quaternion.Euler(-30f * e, 0f, -55f * e);
+                if (armR != null) armR.localRotation = Quaternion.Euler(-40f * e, 0f, 60f * e);
+                if (legL != null) legL.localRotation = Quaternion.Euler(-12f * e, 0f, -6f * e);
+                if (legR != null) legR.localRotation = Quaternion.Euler(-24f * e, 0f, 5f * e);
+                if (head != null) head.localRotation = Quaternion.Euler(-20f * e, 0f, 0f);
+                if (upper != null) upper.localRotation = Quaternion.Euler(-8f * e, 0f, 0f);
+                if (legFL != null) { legFL.localRotation = Quaternion.Euler(-25f * e, 0f, 0f); legBR.localRotation = Quaternion.Euler(20f * e, 0f, 0f); }
+                if (neck != null) neck.localRotation = Quaternion.Euler(25f * e, 0f, 0f);
+            }
+            if (!landed && t >= 0.42f)
+            {
+                landed = true;
+                if (Fx != null)
+                {
+                    var side = transform.rotation * new Vector3(fallRoll > 0f ? -1f : fallRoll < 0f ? 1f : 0f, 0f, fallPitch < 0f ? -1f : 0f);
+                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.45f, FigureStyle.Low ? 2 : 5);
+                }
+            }
         }
     }
 }
