@@ -121,7 +121,7 @@ namespace AgeOfVillages.View
         {
             if (runner.Match == null) return;
             Acquire();
-            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             diff.Start();
             pending.Clear();
             if (engine != null) events.Focus = engine.ListenerNow().Focus;
@@ -129,7 +129,7 @@ namespace AgeOfVillages.View
             Requested += pending.Count;
             diff.Stop();
             ticks++;
-            TickAllocatedBytes += System.GC.GetAllocatedBytesForCurrentThread() - before;
+            TickAllocatedBytes += System.Math.Max(0L, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
             if (engine == null) return;
             engine.PlayAll(pending);
             engine.SetIntensity(events.Combat / Mathf.Max(0.1f, tuning.music.tensionAt));

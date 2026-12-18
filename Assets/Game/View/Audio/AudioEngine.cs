@@ -294,23 +294,23 @@ namespace AgeOfVillages.View
         /// <summary>Plays a sound event (from the match or the API). False if refused (distance, limits, not made yet).</summary>
         public bool Play(AudioEvent e)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             work.Start();
             bool ok = PlayInner(e, ListenerNow());
             work.Stop();
-            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated += Math.Max(0L, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
             return ok;
         }
 
         /// <summary>Plays a batch of events for one tick under one pose.</summary>
         public void PlayAll(List<AudioEvent> list)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             work.Start();
             var pose = ListenerNow();
             for (int i = 0; i < list.Count; i++) PlayInner(list[i], pose);
             work.Stop();
-            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated += Math.Max(0L, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
         }
 
         bool PlayInner(AudioEvent e, ListenerPose pose)
@@ -618,7 +618,7 @@ namespace AgeOfVillages.View
             bool loading = sfxReady < Synth.Count || (done.Count > 0);
             if (loading) TakeFinished();
 
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             work.Start();
             double now = Now;
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime);
@@ -626,7 +626,7 @@ namespace AgeOfVillages.View
             UpdateMusic(dt, now);
             UpdateAmbience(now, pose);
             work.Stop();
-            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated += Math.Max(0L, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
             frames++;
         }
     }

@@ -400,7 +400,8 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(engine.TensionLevel + engine.TownLevel, 0.05f, "the layers are silent under it");
 
             engine.Duck(2f);
-            for (int i = 0; i < 20; i++) yield return null;
+            until = Time.realtimeSinceStartup + 0.4f;
+            while (Time.realtimeSinceStartup < until) yield return null;
             Assert.Less(engine.DuckLevel, 0.8f, "a big moment ducks the music");
             runner.Paused = false;
             LogAssert.NoUnexpectedReceived();
@@ -441,9 +442,9 @@ namespace AgeOfVillages.View.Tests
             TestContext.WriteLine(line);
             var dir = ShotDir;
             if (dir != null) File.WriteAllText(Path.Combine(dir, "late-match-cpu.txt"), line + "\n");
-            long g0 = GC.GetAllocatedBytesForCurrentThread();
+            long g0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             var probe = new byte[4000];
-            long g1 = GC.GetAllocatedBytesForCurrentThread();
+            long g1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             Assert.GreaterOrEqual(g1 - g0, probe.Length, "the allocation gauge sees allocations, so 0 below means none");
             Assert.Greater(audio.Requested - requested, 100, "the late match was busy");
             Assert.AreEqual(0, engine.AllocatedBytes, "the mixer allocates nothing per frame");
