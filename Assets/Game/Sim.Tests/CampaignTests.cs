@@ -15,16 +15,16 @@ namespace AgeOfVillages.Sim.Tests
 
         static int T(CampaignDefs d, string id) { return d.Territory(id); }
 
-        [Test] public void TheMapHas24TerritoriesJoinedIntoOneContinent()
+        [Test] public void TheMapHasVitroseauTerritoriesConnectedAndValid()
         {
             var d = Defs();
-            Assert.AreEqual(24, d.Territories.Count);
-            for (int i = 0; i < 24; i++)
+            Assert.That(d.Territories.Count, Is.InRange(26, 32));
+            for (int i = 0; i < d.Territories.Count; i++)
             {
                 var t = d.Territories[i];
                 Assert.AreEqual("t" + (i + 1).ToString("00"), t.Id);
-                Assert.That(t.X, Is.InRange(0, 1000), t.Id);
-                Assert.That(t.Y, Is.InRange(0, 700), t.Id);
+                Assert.That(t.X, Is.InRange(0, 100), t.Id);
+                Assert.That(t.Y, Is.InRange(0, 100), t.Id);
                 Assert.IsTrue(d.Terrains.Exists(x => x.Id == t.Terrain), t.Id + " terrain " + t.Terrain);
                 Assert.IsTrue(d.Specials.Exists(x => x.Id == t.Special), t.Id + " special " + t.Special);
                 Assert.IsTrue(new BattleSetup { Layout = t.Layout }.TryLayout(out _), t.Id + " layout " + t.Layout + " exists today");
@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (int k in t.Links) Assert.IsTrue(d.Adjacent(k, i), "links go both ways");
             }
             foreach (var te in d.Terrains) foreach (var m in te.Modifiers) Assert.IsNotNull(d.Modifier(m), te.Id + " modifier " + m);
-            var seen = new bool[24];
+            var seen = new bool[d.Territories.Count];
             var queue = new Queue<int>();
             queue.Enqueue(0); seen[0] = true;
             while (queue.Count > 0) foreach (int k in d.Territories[queue.Dequeue()].Links) if (!seen[k]) { seen[k] = true; queue.Enqueue(k); }
@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(specials.SetEquals(new[] { "river", "ruin", "railhead", "well" }));
         }
 
-        [Test] public void FourFactionsStartInTheCornersWithFourTemperaments()
+        [Test] public void FourFactionsStartInHomeNationsWithFourTemperaments()
         {
             var d = Defs();
             CollectionAssert.AreEqual(new[] { "dominion", "saints", "compact", "kin" }, d.Factions.ConvertAll(f => f.Id));
@@ -52,15 +52,15 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var cap = d.Territories[d.Territory(f.Capital)];
                 Assert.IsTrue(cap.Capital, f.Id);
-                Assert.IsTrue((cap.X < 200 || cap.X > 800) && (cap.Y < 150 || cap.Y > 550), f.Id + " capital in a corner");
+                foreach (var sid in f.Start) Assert.GreaterOrEqual(d.Territory(sid), 0, f.Id + " start " + sid);
                 temps.Add(f.Temperament);
                 Assert.IsNotNull(d.Temperaments.Find(t => t.Id == f.Temperament), f.Temperament);
             }
             Assert.AreEqual(4, temps.Count, "four distinct temperaments");
             var g = CampaignGame.New(d, 1, "compact");
             Assert.AreEqual(2, g.Player);
-            for (int f = 0; f < 4; f++) Assert.AreEqual(3, g.Held(f));
-            Assert.AreEqual(12, g.Held(-1), "half the land starts unclaimed");
+            for (int f = 0; f < 4; f++) Assert.AreEqual(2, g.Held(f));
+            Assert.AreEqual(d.Territories.Count - 8, g.Held(-1), "settled outsiders and unknown lands start neutral");
             Assert.AreEqual(3, CountEvents(g, EventKind.Greet), "every rival leader greets the player");
         }
 
@@ -75,28 +75,27 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
-            Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(T(d, "t09")));
-            Assert.AreEqual(ActionResult.OwnTerritory, g.Attack(T(d, "t13")));
+            Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(T(d, "t15")));
+            Assert.AreEqual(ActionResult.OwnTerritory, g.Attack(T(d, "t03")));
             int food = g.Food(2);
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t14")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t02")));
             Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
             Assert.AreEqual(food - d.Rules.AttackFood, g.Food(2));
             var b = g.State.Pending;
-            Assert.AreEqual("t14", b.TerritoryId);
+            Assert.AreEqual("t02", b.TerritoryId);
             Assert.AreEqual("compact", b.AttackerId);
             Assert.AreEqual("", b.DefenderId, "unclaimed land");
             Assert.IsTrue(b.PlayerAttacks);
-            // compact holds a river (wave +10), a well (free saloon) and a railhead (gold +150).
+            // compact holds t01 (well -> free saloon) and t03 (railhead -> gold +150); t02 marsh grants fords (attacker wave +5).
             Assert.AreEqual(150, b.PlayerBonus.StartGold);
-            Assert.AreEqual(10, b.PlayerBonus.WavePercent);
+            Assert.AreEqual(5, b.PlayerBonus.WavePercent);
             CollectionAssert.AreEqual(new[] { "saloon" }, b.PlayerBonus.FreeBuildings);
-            Assert.AreEqual("Badlands", b.Layout);
-            CollectionAssert.Contains(b.Modifiers, "highGround");
-            Assert.AreEqual(10, b.EnemyBonus.WavePercent, "the mesa's high ground helps the defender");
+            Assert.AreEqual("Splitwater", b.Layout);
+            CollectionAssert.Contains(b.Modifiers, "fords");
             Assert.AreEqual(ActionResult.NotYourTurn, g.EndTurn(), "the battle must be fought first");
             g.Resolve(new BattleResult { PlayerWon = true });
-            Assert.AreEqual(2, g.Owner(T(d, "t14")));
-            Assert.AreEqual(ActionResult.AlreadyActed, g.Attack(T(d, "t15")), "one attack a turn");
+            Assert.AreEqual(2, g.Owner(T(d, "t02")));
+            Assert.AreEqual(ActionResult.AlreadyActed, g.Attack(T(d, "t06")), "one attack a turn");
         }
 
         [Test] public void BuyingAndFortifyingSpendGoldAndShowInTheNextBattle()
@@ -104,20 +103,20 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
             int gold = g.Gold(2);
-            Assert.AreEqual(ActionResult.Ok, g.Fortify(T(d, "t19")));
-            Assert.AreEqual(1, g.FortLevel(T(d, "t19")));
-            Assert.AreEqual(ActionResult.NotYours, g.Fortify(T(d, "t01")));
+            Assert.AreEqual(ActionResult.Ok, g.Fortify(T(d, "t01")));
+            Assert.AreEqual(1, g.FortLevel(T(d, "t01")));
+            Assert.AreEqual(ActionResult.NotYours, g.Fortify(T(d, "t11")));
             g.State.Factions[2].Gold = 1000;
             Assert.AreEqual(ActionResult.Ok, g.Buy(BuyKind.FirstWave));
             Assert.AreEqual(ActionResult.Ok, g.Buy(BuyKind.FreeBuilding));
             Assert.AreEqual(1000 - d.Rules.BuyWavePrice - d.Rules.BuyBuildingPrice, g.Gold(2));
             Assert.Less(g.Gold(2), gold + 1000);
-            g.Attack(T(d, "t14"));
+            g.Attack(T(d, "t02"));
             var b = g.State.Pending.PlayerBonus;
-            Assert.AreEqual(10 + d.Rules.BuyWavePercent, b.WavePercent);
+            Assert.AreEqual(5 + d.Rules.BuyWavePercent, b.WavePercent);
             CollectionAssert.Contains(b.FreeBuildings, d.Rules.BuyBuilding);
             g.Resolve(new BattleResult { PlayerWon = false });
-            Assert.AreEqual(-1, g.Owner(T(d, "t14")), "a lost battle takes nothing");
+            Assert.AreEqual(-1, g.Owner(T(d, "t02")), "a lost battle takes nothing");
             Assert.AreEqual(0, g.State.Factions[2].BuyWave, "bought bonuses are spent on the battle");
         }
 
@@ -126,12 +125,10 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 5, "compact");
             int kin = 3;
-            // Make kin a neighbour with a pact.
-            g.State.Owner[T(d, "t17")] = 2;
             g.State.Relation[g.State.Pair(2, kin)] = g.State.Relation[g.State.Pair(kin, 2)] = 60;
             Assert.AreEqual(ActionResult.Ok, g.ProposePact(kin));
             Assert.AreEqual(Stance.Pact, g.StanceOf(2, kin));
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t18")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t04")));
             Assert.AreEqual(Stance.War, g.StanceOf(2, kin));
             Assert.AreEqual(1, g.MemoryOf(kin, 2).Betrayals);
             Assert.Less(g.Relation(kin, 2), 60 + d.Rules.PactGain - d.Rules.BetrayPenalty / 2, "the fickle kin still feel it");
@@ -163,7 +160,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 9, "compact");
-            foreach (var id in new[] { "t14", "t15", "t16", "t21", "t22", "t08", "t09" }) g.State.Owner[T(d, id)] = 2;
+            foreach (var id in new[] { "t02", "t06", "t07", "t08", "t09", "t12", "t20", "t21", "t25", "t26" }) g.State.Owner[T(d, id)] = 2;
             Assert.AreEqual(2, g.FarAhead());
             for (int f = 0; f < 4; f++)
                 if (f != 2) g.State.Relation[g.State.Pair(f, 2)] = g.State.Relation[g.State.Pair(2, f)] = 50;
@@ -183,8 +180,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 11, "compact");
-            // kin lose two of three territories to the player.
-            g.State.Owner[T(d, "t23")] = 2; g.State.Owner[T(d, "t18")] = 2; g.State.Owner[T(d, "t22")] = 2;
+            // kin lose t04 to the player, leaving only t05.
+            g.State.Owner[T(d, "t04")] = 2;
             g.EndTurn();
             while (g.State.Phase == CampaignPhase.Battle) g.Resolve(new BattleResult { PlayerWon = true });
             bool offered = false;
@@ -200,10 +197,9 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 13, "compact");
-            g.State.Owner[T(d, "t01")] = 2; g.State.Owner[T(d, "t06")] = 2;
-            g.State.Owner[T(d, "t18")] = 2; g.State.Owner[T(d, "t23")] = 2; g.State.Owner[T(d, "t17")] = 2;
+            g.State.Owner[T(d, "t11")] = 2; g.State.Owner[T(d, "t16")] = 2;
             Assert.IsFalse(g.Wins(2));
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t24")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t05")));
             g.Resolve(new BattleResult { PlayerWon = true });
             Assert.IsTrue(g.Over);
             Assert.IsTrue(g.PlayerWon);
@@ -215,11 +211,10 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 13, "kin");
             for (int i = 6; i < 24; i++) g.State.Owner[i] = 3;
-            Assert.AreEqual(18, g.Held(3));
+            Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
             Assert.IsTrue(g.Wins(3));
             var h = CampaignGame.New(d, 13, "kin");
-            foreach (var id in new[] { "t18", "t23" }) h.State.Owner[T(d, id)] = 2;
-            h.State.Owner[T(d, "t17")] = 2;
+            foreach (var id in new[] { "t02", "t06", "t07", "t08" }) h.State.Owner[T(d, id)] = 2;
             h.State.Relation[h.State.Pair(2, 3)] = h.State.Relation[h.State.Pair(3, 2)] = -90;
             h.State.Stances[h.State.Pair(2, 3)] = h.State.Stances[h.State.Pair(3, 2)] = Stance.War;
             // The player fights every defence and loses it; sooner or later the compact take the capital.
@@ -275,13 +270,13 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // The soak: 50 seeded campaigns, the player rotating through the factions, played to an end by the auto-player.
-        [Test] public void FiftyCampaignsPlayToAnEnd()
+        // The soak: 100 seeded campaigns, the player rotating through the factions, played to an end by the auto-player.
+        [Test] public void OneHundredCampaignsPlayToAnEnd()
         {
             var d = Defs();
             var wins = new int[4];
             int playerWins = 0, timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, total = 0;
-            for (int seed = 1; seed <= 50; seed++)
+            for (int seed = 1; seed <= 100; seed++)
             {
                 string faction = d.Factions[seed % 4].Id;
                 var g = CampaignGame.New(d, seed, faction);
@@ -296,10 +291,10 @@ namespace AgeOfVillages.Sim.Tests
                 total += turns;
             }
             TestContext.Out.WriteLine("campaign soak: wins dominion " + wins[0] + ", saints " + wins[1] + ", compact " + wins[2] + ", kin " + wins[3]
-                + "; player won " + playerWins + "/50; turns min " + minTurns + ", mean " + total / 50 + ", max " + maxTurns + "; time-ups " + timeUps);
+                + "; player won " + playerWins + "/100; turns min " + minTurns + ", mean " + total / 100 + ", max " + maxTurns + "; time-ups " + timeUps);
             for (int f = 0; f < 4; f++) Assert.Greater(wins[f], 0, d.Factions[f].Id + " wins some");
-            Assert.That(total / 50, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
-            Assert.LessOrEqual(timeUps, 5, "few campaigns run to the turn limit");
+            Assert.That(total / 100, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
+            Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
         }
 
         // ---- the match hook -----------------------------------------------------------------------------------
@@ -309,18 +304,17 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
-            g.Attack(T(d, "t14"));
+            g.Attack(T(d, "t02"));
             var setup = g.State.Pending.ToMatchSetup(0);
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
+            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
             var m = new Match(setup, defs);
             Assert.AreEqual(plain.State.Players[0].Gold + 150 * 1000, m.State.Players[0].Gold, "extra starting gold");
             int saloon = TestWorld.Def(m, "saloon");
             int Count(Match x, int p) { int c = 0; foreach (var b in x.State.Buildings) if (b.Owner == p && b.Def == saloon && b.Complete) c++; return c; }
             Assert.AreEqual(Count(plain, 0) + 1, Count(m, 0), "a free saloon, complete");
-            Assert.AreEqual(10, CampaignMatchHook.WavePercent(m.State, 0));
-            Assert.AreEqual(10, CampaignMatchHook.WavePercent(m.State, 1), "the mesa's defender gets its wave bonus");
+            Assert.AreEqual(5, CampaignMatchHook.WavePercent(m.State, 0), "fords gives the attacker a wave bonus");
             Assert.AreNotEqual(plain.Checksum(), m.Checksum());
-            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
+            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
             Assert.AreEqual(plain.Checksum(), none.Checksum(), "no bonus changes nothing");
         }
 

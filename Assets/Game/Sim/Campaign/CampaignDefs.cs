@@ -218,7 +218,7 @@ namespace AgeOfVillages.Sim.Campaign
     public sealed class TerritoryDef
     {
         public string Id = "", Terrain = "", Special = "", Layout = "";
-        /// <summary>Map position in a 1000 x 700 space, (0,0) top left.</summary>
+        /// <summary>Map position in percentage (0 to 100, origin top left).</summary>
         public int X, Y;
         public int Gold, Food;
         public bool Capital;
