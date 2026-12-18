@@ -163,3 +163,17 @@ alert chips may show things in the fog. Needs a frame-rate check on the Low sett
 
 Also from this playtest: the owner reports their own heroes are not always visible on the minimap. Today a hero's
 head is hidden only while the hero is dead; what covered it was not found.
+
+## Owner's asks of 2026-12-18 (after the races pass), not started
+
+- **Race looks.** New figures and new buildings per race (elves, orcs of Bomyardia's south, Glacians); today all
+  four use the human ones. Proposed order: one race first (orcs: fist-throwing pistols), figures before buildings.
+- **Landscape maps.** Skirmish maps with the cowboy theme across Vitroseau's landscapes, from the regional map
+  (`docs/superpowers/reference/vitroseau-regional.webp`): Bomyardia's dry south and marsh, Ingen woodland, Qiaatia
+  dark forest, Cantia mining craters, Alalbata's red desert, Loshia and Boria snow forest, the ice mountains of the
+  south-west, the volcanic south-east.
+- **Weather with its own mechanics.** Per landscape (dust storm, snow, rain, heat, ash). Rules not designed yet;
+  must stay deterministic and live in data.
+- **Campaign on the world map.** Handed to Gemini: brief in `docs/superpowers/prompts/2026-12-18-gemini-campaign.md`,
+  worktree `.worktrees/gemini-campaign`, branch `gemini/campaign`. Reviewed and merged here afterwards.
+  Assumed, not confirmed by the owner: the grey unclaimed lands are the neutral frontier (Kade).
