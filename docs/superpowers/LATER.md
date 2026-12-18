@@ -100,6 +100,20 @@ F5 quick save, F9 quick load, autosave every 2 match-minutes and on quit, Save/L
 replay, so it stops loading when rules or numbers change. Logs: one JSON-lines file per match. Both under
 `~/Library/Application Support/DefaultCompany/age of villages/`. Report: `bash Tools/match-report.sh <.sav or .jsonl>`.
 
+## Order of work after the full-game wave (added 2026-12-18)
+
+Adopted from the outside audit, minus its first phase (the thirteen lanes are already merged and green).
+
+1. Make skirmish sing, by numbers: first marks by minute 8 to 10 and full signatures by 16 to 20; every path and
+   faction inside 40 to 60% on 60 seeds; hero gold spent, not hoarded; objectives that are not coin-flips; a
+   Hardcase bot that is harder. Fix "unit stuck on its own new building" if the soak still shows it.
+2. Clarity and feel, with a person: play a full match; if town synergy still feels like too much, sets go first
+   (as the core-loop design said). The HUD must answer "what does my hero team need next, and what changed in the
+   fight because I built it". Label the team-call buttons, uncover the resource bar in the tutorial. Listen to the
+   score, watch every cutscene.
+3. Then the campaign map screen, the skirmish replay hooks (matchup preview, post-match takeaway), and a release:
+   smoke-test Windows and Linux builds on real machines before tagging.
+
 ## After the full-game wave (added 2026-12-18)
 
 - Campaign map screen behind `ICampaignScreen`, then tune the campaign AI and length.

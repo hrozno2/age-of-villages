@@ -44,3 +44,15 @@ streams one at a time and re-run the tests after each merge.
 3. Hero Shop with about a dozen recipes, shelf, price slider and reactions (tropes §8, §10 first two bullets).
 4. Personalities, praise/flame and chat (tropes §2, §3).
 Play it before building anything further.
+
+## Rules after the full-game wave (2026-12-18)
+
+Taken from an outside code audit and from what the thirteen-lane merge taught. Skills in `.claude/skills/` carry the
+how: `merging-game-lanes`, `balancing-by-batch`, `measuring-frame-rate`, `judging-game-feel`.
+
+1. Merge and verify before inventing. No new feature lane while a finished lane is unmerged.
+2. One merge, one read test result, then the next merge.
+3. Show the numbers. A balance change carries a before and an after table from `Tools/balance.sh` (60 seeds,
+   `BAL_SWAP=1`), never one match.
+4. Play before adding. After a clarity pass, a person plays a full match, and what confused or pleased them picks
+   the next cut.
