@@ -27,11 +27,7 @@ namespace AgeOfVillages.View
             {
                 click = Clip(Sound.UiClick, rate);
                 ui = Source(false);
-                if (!Application.isBatchMode)
-                {
-                    music = Source(true); music.clip = Clip(Sound.Music, rate); music.volume = 0f; music.Play();
-                    wind = Source(true); wind.clip = Clip(Sound.Wind, rate); wind.volume = 0f; wind.Play();
-                }
+                // The title theme and the wind now come from the sound lane's music and ambience; this keeps the clicks.
             }
             catch (Exception e) { Debug.Log("Menu audio is off: " + e.Message); }
         }
@@ -45,7 +41,7 @@ namespace AgeOfVillages.View
 
         static AudioClip Clip(Sound s, int rate)
         {
-            var samples = Synth.Make(s, rate);
+            var samples = Synth.Make(s, 0, rate);
             var clip = AudioClip.Create("Menu " + s, samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;
