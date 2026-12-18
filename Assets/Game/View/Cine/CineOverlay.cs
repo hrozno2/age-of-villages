@@ -221,7 +221,7 @@ namespace AgeOfVillages.View.Cine
             l.style.textShadow = new TextShadow { offset = new Vector2(0f, 3f), blurRadius = 6f, color = new Color(0f, 0f, 0f, 0.65f) };
         }
 
-        // "━━━ ◆ ━━━": a brass rule with a diamond in the middle.
+        // "--- ◆ ---": a brass rule with a diamond in the middle.
         static VisualElement Rule(VisualElement parent, float width)
         {
             var row = Box(parent, "cine-rule");

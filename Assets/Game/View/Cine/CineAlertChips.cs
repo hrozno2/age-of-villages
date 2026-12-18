@@ -115,7 +115,7 @@ namespace AgeOfVillages.View.Cine
             b.borderTopColor = b.borderRightColor = b.borderBottomColor = new Color(0.79f, 0.63f, 0.26f, 0.55f);
             b.borderTopLeftRadius = 3; b.borderBottomLeftRadius = 3; b.borderTopRightRadius = 3; b.borderBottomRightRadius = 3;
             b.display = DisplayStyle.None;
-            var play = new Label("▶") { pickingMode = PickingMode.Ignore };
+            var play = new Label("»") { pickingMode = PickingMode.Ignore };
             play.style.fontSize = 13; play.style.color = new Color(0.96f, 0.9f, 0.78f);
             play.style.marginRight = 7; play.style.paddingLeft = 0; play.style.paddingRight = 0;
             c.Box.Add(play);
