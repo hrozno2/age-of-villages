@@ -38,10 +38,28 @@ namespace AgeOfVillages.View
         /// <summary>The four faction buildings (any skin may show them; each is drawn in its own faction's look).</summary>
         public static readonly string[] UniqueIds = { "courthouse", "reliquary", "waystation", "boilerhouse" };
 
+        /// <summary>
+        /// Building ids (any case, spaces, '_' or '-' ignored) that draw as a unique faction building, by the model
+        /// they use. Configurable: the factions lane can add its own id strings here ("Boiler House" already matches).
+        /// </summary>
+        public static readonly Dictionary<string, string> UniqueAliases = new Dictionary<string, string>
+        {
+            { "courthouse", "courthouse" }, { "reliquary", "reliquary" }, { "waystation", "waystation" }, { "boilerhouse", "boilerhouse" },
+        };
+
+        /// <summary>The model id a building id draws as: a unique faction building's canonical id, else the id itself.</summary>
+        public static string ModelId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return id;
+            if (UniqueAliases.TryGetValue(id, out var c)) return c;
+            var n = id.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
+            return UniqueAliases.TryGetValue(n, out c) ? c : id;
+        }
+
         /// <summary>The skin a faction's unique building is always drawn in, or null for any other id.</summary>
         public static string UniqueSkin(string id)
         {
-            switch (id)
+            switch (ModelId(id))
             {
                 case "courthouse": return FactionLook.Compact;
                 case "reliquary": return FactionLook.Saints;
@@ -57,6 +75,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static GameObject Building(string id, int owner, string skin)
         {
+            id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
             string key = "bs:" + id + ":" + owner + ":" + skin;
             var spec = SpecFor(key, () =>
@@ -207,10 +226,10 @@ namespace AgeOfVillages.View
                     body.Pop();
                     // A scrap mast at the back with a signal lamp, and a ring of an old machine half in the ground.
                     var mast = new Vector3(hx * 0.75f, 0f, hz * 0.7f);
-                    body.Beam(mast, mast + Vector3.up * (h + 0.45f), 0.06f, Swatch.Timber);
-                    body.Beam(mast + new Vector3(-0.18f, h + 0.2f, 0), mast + new Vector3(0.18f, h + 0.2f, 0), 0.03f, Swatch.Iron);
-                    body.Block(mast + Vector3.up * (h + 0.45f), new Vector3(0.12f, 0.1f, 0.12f), Swatch.Brass, Swatch.Iron);
-                    life.Lamps.Add(mast + Vector3.up * (h + 0.5f));
+                    body.Beam(mast, mast + Vector3.up * (h * 0.8f + 0.2f), 0.05f, Swatch.Timber);
+                    body.Beam(mast + new Vector3(-0.15f, h * 0.8f, 0), mast + new Vector3(0.15f, h * 0.8f, 0), 0.03f, Swatch.Iron);
+                    body.Block(mast + Vector3.up * (h * 0.8f + 0.2f), new Vector3(0.12f, 0.1f, 0.12f), Swatch.Brass, Swatch.Iron);
+                    life.Lamps.Add(mast + Vector3.up * (h * 0.8f + 0.25f));
                     body.Push(Matrix4x4.TRS(new Vector3(-hx - 0.1f, 0.18f, hz * 0.55f), Quaternion.Euler(0f, 0f, 90f), Vector3.one));
                     body.Ring(Vector3.zero, 0.16f, 0.3f, 10, Swatch.Iron);
                     body.Pop();
@@ -230,8 +249,7 @@ namespace AgeOfVillages.View
                         body.Beam(foot, top + (top - foot) * 0.12f, 0.045f, Swatch.Timber);
                     }
                     body.Cylinder(top + Vector3.down * 0.08f, 0.07f, 0.07f, 0.08f, 6, Swatch.Leather, Swatch.Leather);
-                    FlagPole(s, new Vector3(-hx, 0f, -hz + 0.1f), h * 0.55f + 0.7f);
-                    FlagPole(s, new Vector3(hx, 0f, -hz + 0.1f), h * 0.45f + 0.6f);
+                    FlagPole(s, new Vector3(-hx, 0f, -hz + 0.1f), h * 0.5f + 0.5f);
                     // A bright cloth swag across the front and a hide flap over the door.
                     for (int i = 0; i < 4; i++)
                     {
@@ -239,7 +257,7 @@ namespace AgeOfVillages.View
                         body.Beam(new Vector3(x0, wall, -hz - 0.1f), new Vector3((x0 + x1) * 0.5f, wall - 0.16f, -hz - 0.12f), 0.05f, Swatch.Paint);
                         body.Beam(new Vector3((x0 + x1) * 0.5f, wall - 0.16f, -hz - 0.12f), new Vector3(x1, wall, -hz - 0.1f), 0.05f, Swatch.Paint);
                     }
-                    body.Block(new Vector3(-hx * 0.9f, 0.02f, -hz - 0.25f), new Vector3(0.5f, 0.02f, 0.4f), Swatch.Brick);
+                    if (fp.x >= 3f) body.Block(new Vector3(-hx * 0.6f, 0.02f, -hz - 0.2f), new Vector3(0.36f, 0.015f, 0.26f), Swatch.Brick);
                     Barrel(new Vector3(hx * 0.8f, 0.02f, -hz - 0.22f), 0.7f);
                     break;
                 case FactionLook.Dominion:
@@ -257,10 +275,10 @@ namespace AgeOfVillages.View
                     body.Cylinder(Vector3.zero, 0.09f, 0.09f, 0.04f, 10, Swatch.Brass, Swatch.Canvas);
                     body.Pop();
                     var stack = new Vector3(-hx * 0.55f, h * 0.5f, hz * 0.55f);
-                    float sh = h * 0.55f + 0.6f;
-                    body.Cylinder(stack, 0.12f, 0.1f, sh, 8, Swatch.TimberDark, Swatch.Iron);
-                    body.Cylinder(stack + Vector3.up * (sh * 0.6f), 0.13f, 0.13f, 0.05f, 8, Swatch.Brass, Swatch.Brass, false);
-                    body.Cylinder(stack + Vector3.up * sh, 0.15f, 0.12f, 0.08f, 8, Swatch.Brass, Swatch.Iron);
+                    float sh = h * 0.3f + 0.35f;
+                    body.Cylinder(stack, 0.08f, 0.07f, sh, 8, Swatch.TimberDark, Swatch.Iron);
+                    body.Cylinder(stack + Vector3.up * (sh * 0.6f), 0.09f, 0.09f, 0.04f, 8, Swatch.Brass, Swatch.Brass, false);
+                    body.Cylinder(stack + Vector3.up * sh, 0.1f, 0.08f, 0.06f, 8, Swatch.Brass, Swatch.Iron);
                     s.Smoke.Add(stack + Vector3.up * (sh + 0.12f));
                     // A brick plinth line and a brass lamp post at the front corner.
                     body.Block(new Vector3(0f, 0f, -hz - 0.02f), new Vector3(hx * 2f + 0.1f, 0.13f, 0.06f), Swatch.Brick, Swatch.Stone);
