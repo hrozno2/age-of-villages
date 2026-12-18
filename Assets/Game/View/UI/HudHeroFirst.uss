@@ -546,7 +546,7 @@
 .region.hero-prompt {
     left: 264px;
     right: 400px;
-    bottom: 180px;
+    bottom: 144px;
     height: 30px;
     align-items: center;
     justify-content: center;

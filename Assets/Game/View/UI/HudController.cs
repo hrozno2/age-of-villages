@@ -154,6 +154,7 @@ namespace AgeOfVillages.View
             HoverCard.Bind(root); // hero-first round: the one hover card, before the parts attach theirs
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
+            HudSkin.Apply(root); // HUD theme round: the frames' trim and the Low preset's stillness, after the parts
 
             rates = new ResourceRates(foodRate, woodRate, goldRate);
             for (int i = 0; i < 3; i++) shownValue[i] = int.MinValue;
@@ -199,6 +200,7 @@ namespace AgeOfVillages.View
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
+                new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
             };
         }

@@ -1,0 +1,493 @@
+/* HUD theme round: the one visual language of the match HUD, loaded after every chunk sheet (Hud.uxml).
+   Direction: a frontier ledger. Three frames only: worn walnut planks with brass corner brackets (the docked panels),
+   tooled leather with a stitch (the heroes: posse column and hero panel), parchment with an ink rule (anything you
+   read: cards, the shop, the end screen). One type scale, one spacing scale, and colour that means one thing each:
+   gold is money, green-wheat is food, rust is wood, red is danger, orange is your side, sky blue is theirs, brass is
+   "you can act on this". FrameTrim (HudSkin.cs) draws the brackets, rules and stitches.
+   Sizes are at the panel's reference resolution (1600 x 900). */
+
+:root {
+    /* Surfaces */
+    --walnut: #22160D;
+    --walnut-2: #2E1E12;
+    --walnut-3: #3D2817;
+    --leather: #3A2315;
+    --leather-2: #4A2D1A;
+    --plate: #3A2616;
+    --plate-hover: #573A21;
+    --brass: #CFA54C;
+    --brass-light: #F0D48A;
+    --brass-dark: #6E5020;
+    --paper: #EEDFBC;
+    --paper-dark: #CDB98E;
+    --paper-ink: #2B1D12;
+    --paper-ink-dim: #6B5440;
+    --ink: #2B1D12;
+    --ink-dim: #6B5440;
+    --text: #F4E8CC;
+    --text-dim: #C3AD87;
+    --text-faint: #8F7A5C;
+
+    /* Meaning */
+    --gold-c: #F4C64E;
+    --food-c: #B5D46A;
+    --wood-c: #D99A5E;
+    --danger: #E5553F;
+    --danger-dark: #7E2418;
+    --good: #9BE07A;
+    --bad: #FF7259;
+    --ally: #E0702E;
+    --ally-light: #F5A266;
+    --ally-dark: #8C3E17;
+    --enemy: #3D86D6;
+    --enemy-light: #9CC4F0;
+    --enemy-dark: #1F4E86;
+
+    /* Type scale: micro caption, small, body, label, title, value, display */
+    --size-caption: 11px;
+    --size-small: 12.5px;
+    --size-body: 14px;
+    --size-label: 16px;
+    --size-title: 18px;
+    --size-value: 20px;
+    --size-display: 56px;
+
+    /* Spacing scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --radius: 3px;
+}
+
+/* ================= Frames ================= */
+
+.panel-wood {
+    background-color: var(--walnut-2);
+    -unity-background-image-tint-color: #C9B8A6;
+    border-width: 1px;
+    border-color: #120B06;
+    border-top-color: var(--brass-dark);
+    border-radius: var(--radius);
+}
+
+.panel-paper {
+    background-color: var(--paper);
+    border-width: 1px;
+    border-color: #5C4426;
+    border-radius: 2px;
+    color: var(--paper-ink);
+}
+
+/* Leather: the heroes. */
+#team-column > .roster-mount,
+#selection-slot > .hero-panel {
+    background-image: none;
+    background-color: var(--leather);
+    border-width: 1px;
+    border-color: #140C07;
+    border-top-color: #7A4E2C;
+    border-radius: 4px;
+}
+
+.frame-trim { position: absolute; }
+
+/* Captions: small caps feel, brass, one size. */
+.caption {
+    font-size: var(--size-caption);
+    letter-spacing: 1.4px;
+    color: var(--text-dim);
+}
+
+/* ================= States: every button-like thing ================= */
+
+.trade-button, .bar-trade__button, .build-button, .build-tab, .menu-button, .path-card, .path-tab, .roster-tile,
+.roster-path, .shop-path-row, .target-button, .hero-button, .action-button, .call-button, .town-plan-toggle,
+.shop-item__button, .workers-button, .builder-toggle, .roster-need__button, .hero-prompt__close, .tape--link {
+    transition-property: background-color, border-color, scale, translate, opacity, color;
+    transition-duration: 0.12s, 0.12s, 0.09s, 0.09s, 0.15s, 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.trade-button:hover, .bar-trade__button:hover, .build-tab:hover, .target-button:hover, .hero-button:hover,
+.workers-button:hover, .builder-toggle:hover, .roster-need__button:hover, .town-plan-toggle:hover {
+    border-color: var(--brass-light);
+    background-color: var(--plate-hover);
+}
+
+.trade-button:active, .bar-trade__button:active, .build-button:active, .build-tab:active, .menu-button:active,
+.path-card:active, .path-tab:active, .roster-tile:active, .shop-path-row:active, .target-button:active,
+.hero-button:active, .action-button:active, .call-button:active, .shop-item__button:active, .workers-button:active,
+.roster-need__button:active, .town-plan-toggle:active {
+    scale: 0.96 0.96;
+}
+
+.trade-button:disabled, .bar-trade__button:disabled, .menu-button:disabled, .shop-path-row:disabled,
+.target-button:disabled, .hero-button:disabled, .workers-button:disabled, .shop-item__button:disabled {
+    opacity: 0.42;
+}
+
+/* Panels easing in when they open (HudSkin.Enter): faded up from nearly clear. Opacity only, so a panel never moves or overlaps while it eases. */
+.path-picker, .end-card, .pause-card, #shop-slot > .shop-panel {
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
+}
+.hud-enter { opacity: 0.2; }
+
+/* Low preset: nothing moves. */
+.hud--still .trade-button, .hud--still .bar-trade__button, .hud--still .build-button, .hud--still .build-tab,
+.hud--still .menu-button, .hud--still .path-card, .hud--still .path-tab, .hud--still .roster-tile,
+.hud--still .roster-path, .hud--still .shop-path-row, .hud--still .target-button, .hud--still .hero-button,
+.hud--still .action-button, .hud--still .call-button, .hud--still .path-picker, .hud--still .end-card,
+.hud--still .pause-card, .hud--still .stat__value {
+    transition-duration: 0s;
+}
+
+/* ================= Resource strip (top, under the score) ================= */
+
+#resource-dock > .resource-strip {
+    height: 36px;
+    padding: 0 8px 0 10px;
+}
+
+#resource-bar .stat { margin: 0 8px 0 0; }
+#resource-bar .stat__value {
+    font-size: 18px;
+    -unity-font-style: bold;
+    transition-property: color, scale;
+    transition-duration: 0.25s;
+}
+#food-value { color: var(--food-c); }
+#wood-value { color: var(--wood-c); }
+#gold-value { color: var(--gold-c); }
+#resource-bar .stat__value.stat__value--gained { color: #FFF3C4; }
+#resource-bar .stat__value.stat__value--spent { color: var(--bad); }
+#resource-bar #population-value { color: var(--text); font-size: 17px; }
+
+.stat__income {
+    font-size: var(--size-caption);
+    -unity-font-style: bold;
+    color: var(--text-dim);
+    padding: 0;
+    margin: 0 0 0 3px;
+    -unity-text-align: middle-left;
+}
+.stat__income--food { color: #8FB255; }
+.stat__income--wood { color: #B9814C; }
+.stat__income--gold { color: #CFA640; }
+.stat__income.stat__income--falling { color: var(--bad); }
+
+.stat__pop {
+    display: none;
+    padding: 0 3px;
+    margin: 0 0 0 3px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: #FFF0B8;
+    background-color: rgba(120, 86, 20, 0.9);
+    border-radius: 2px;
+    -unity-text-align: middle-left;
+}
+.stat__pop.stat__pop--show { display: flex; }
+.stat__pop.stat__pop--down { color: #FFE0D8; background-color: rgba(126, 36, 24, 0.9); }
+.stat__income.stat__income--away { display: none; }
+
+/* The market's Buy beside a stock: a small brass plate, legible. */
+#resource-bar .bar-trade__button {
+    background-color: var(--plate);
+    border-color: var(--brass-dark);
+}
+#resource-bar .bar-trade__text { color: var(--brass-light); }
+
+/* Notice chips: one look, the alert colour by meaning. */
+#resource-strip .chip, #resource-strip .free-note {
+    background-color: rgba(18, 11, 6, 0.85);
+    border-color: var(--brass-dark);
+    color: var(--brass-light);
+    font-size: 12.5px;
+}
+#resource-strip .starving { background-color: var(--danger-dark); border-color: var(--danger); color: #FFE4DC; }
+#resource-strip .starving.flash-on { background-color: var(--danger); border-color: #FFD0B8; }
+
+/* ================= Build bar ================= */
+
+#build-bar .build-tab {
+    background-color: rgba(18, 11, 6, 0.6);
+    border-color: rgba(110, 80, 32, 0.7);
+    border-radius: 3px 3px 0 0;
+}
+#build-bar .build-tab.current {
+    background-color: var(--walnut-3);
+    border-color: var(--brass);
+    border-bottom-color: var(--walnut-3);
+}
+#build-bar .build-tab.current .build-tab__name { color: var(--brass-light); }
+
+#build-bar .build-button {
+    background-color: rgba(54, 35, 20, 0.95);
+    border-width: 1px;
+    border-color: rgba(110, 80, 32, 0.9);
+    border-left-width: 3px;
+    border-radius: 3px;
+}
+#build-bar .build-button:hover { background-color: var(--plate-hover); border-color: var(--brass-light); }
+#build-bar .build-button.selected { background-color: #6A4424; border-color: #FFE2A0; }
+#build-bar .build-button:disabled { opacity: 0.55; background-color: rgba(30, 20, 12, 0.92); }
+#build-bar .build-button:disabled .build-button__name { color: var(--text-dim); }
+#build-bar .build-button.build-button--affordable { border-color: var(--gold-c); background-color: #6B4A20; }
+#build-bar .build-button__name { color: var(--text); -unity-font-style: bold; }
+#build-bar .build-button__desc { color: var(--text-dim); }
+
+/* Key badges everywhere: a dark plate with brass type. */
+.key-badge, #build-bar .build-button__key, #build-bar .build-tab__key, .target-button__key {
+    background-color: #140C07;
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: 2px;
+    color: var(--brass-light);
+    -unity-font-style: bold;
+}
+
+/* ================= Posse (the anchor) ================= */
+
+.roster-header__title { color: var(--brass-light); letter-spacing: 2px; }
+.roster-header__hint { color: var(--text-faint); font-size: var(--size-caption); }
+
+#roster-mount .roster-tile {
+    background-color: rgba(26, 15, 8, 0.72);
+    border-width: 1px;
+    border-color: rgba(122, 80, 44, 0.8);
+    border-radius: 3px;
+}
+#roster-mount .roster-tile:hover { border-color: var(--brass-light); background-color: rgba(64, 38, 20, 0.92); }
+#roster-mount .roster-tile.selected {
+    border-width: 2px;
+    border-color: var(--brass-light);
+    background-color: rgba(92, 56, 28, 0.95);
+}
+#roster-mount .roster-tile.dead { opacity: 0.55; }
+#roster-mount .roster-tile__name { color: #FFE3B0; }
+#roster-mount .roster-tile__level { color: var(--brass-light); -unity-font-style: bold; }
+#roster-mount .roster-tile__purse { color: var(--gold-c); }
+
+/* Can buy: the purse covers the next item of its build. A gold edge and a coin-gold purse; a pulse when it starts. */
+#roster-mount .roster-tile.roster-tile--can-buy { border-right-width: 4px; border-right-color: var(--gold-c); }
+#roster-mount .roster-tile.roster-tile--pulse { background-color: #7A5420; }
+
+#roster-mount .roster-tile__ability.ready { border-color: var(--brass-light); }
+
+.roster-path { background-color: rgba(26, 15, 8, 0.85); }
+.roster-path--ask { background-color: #8F4E14; }
+
+/* ================= Hero panel ================= */
+
+#selection-slot .hero-panel__name { color: #FFE3B0; }
+#selection-slot .hero-panel__caption, #hero-stats .caption { color: var(--text-dim); }
+
+/* ================= Hover card ================= */
+
+.hover-card {
+    background-color: rgba(26, 17, 10, 0.98);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-top-color: var(--brass);
+    border-radius: 3px;
+}
+.hover-card__title { color: var(--brass-light); font-size: var(--size-label); }
+
+/* ================= Build-path pick ================= */
+
+.path-picker {
+    top: 248px;
+    width: 720px;
+    margin-left: -360px;
+    padding: 10px 12px 10px 12px;
+    background-color: rgba(30, 19, 11, 0.97);
+    border-width: 1px;
+    border-color: #120B06;
+    border-top-color: var(--brass);
+    border-radius: 4px;
+}
+.path-picker__title { font-size: var(--size-title); color: var(--brass-light); }
+.path-picker__sub { color: var(--text-dim); font-size: var(--size-small); }
+.path-tab { width: 136px; background-color: rgba(18, 11, 6, 0.8); }
+.path-tab.selected { background-color: #5A3A1E; border-color: var(--brass-light); }
+.path-tab.path-tab--asking { border-color: var(--gold-c); }
+.path-tab.path-tab--asking .path-tab__state { color: var(--gold-c); }
+
+.path-picker__cards { margin-top: 2px; }
+.path-card {
+    width: 228px;
+    padding: 8px 9px 9px 9px;
+    background-color: rgba(48, 31, 18, 0.97);
+    border-width: 1px;
+    border-color: rgba(122, 90, 34, 0.75);
+    border-top-width: 3px;
+    border-radius: 3px;
+}
+.path-card:hover { background-color: #4E331B; border-color: var(--brass-light); }
+.path-card.chosen { border-color: var(--brass-light); border-width: 2px; border-top-width: 3px; background-color: #57391D; }
+.path-card__name { font-size: var(--size-title); color: #FFE3B0; margin-top: 3px; }
+.path-card__text {
+    font-size: 13.5px;
+    color: var(--text);
+    height: 54px;
+    margin-top: 3px;
+}
+.path-card__home {
+    align-self: flex-start;
+    margin-top: 5px;
+    padding: 1px 6px;
+    font-size: var(--size-small);
+    color: #FFD9CF;
+    background-color: rgba(126, 36, 24, 0.55);
+    border-width: 1px;
+    border-color: rgba(229, 85, 63, 0.7);
+    border-radius: 2px;
+}
+.path-card__home.path-card__home--ok { color: #DFF7C9; background-color: rgba(52, 90, 30, 0.55); border-color: rgba(155, 224, 122, 0.7); }
+.path-card__next {
+    margin: 4px 0 0 0;
+    padding: 0;
+    font-size: var(--size-small);
+    color: var(--gold-c);
+    -unity-text-align: upper-left;
+    white-space: normal;
+}
+.path-card__items { margin-top: 6px; }
+.path-card__item { width: 28px; height: 28px; margin-right: 6px; }
+
+.path-picker__town {
+    margin: 8px 0 0 0;
+    padding: 4px 8px;
+    font-size: var(--size-small);
+    color: var(--text);
+    background-color: rgba(18, 11, 6, 0.7);
+    border-left-width: 3px;
+    border-color: var(--good);
+    white-space: normal;
+}
+.path-picker__town.path-picker__town--missing { border-color: var(--gold-c); }
+
+/* The kind tag: icon and word, one colour per kind (never the side colours). */
+.path-kind {
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-start;
+    padding: 1px 6px 1px 3px;
+    border-radius: 2px;
+    background-color: rgba(26, 16, 9, 0.9);
+}
+.path-kind__icon { width: 14px; height: 14px; margin-right: 3px; -unity-background-image-tint-color: var(--text); }
+.path-kind__word { font-size: 10.5px; letter-spacing: 1.4px; -unity-font-style: bold; padding: 0; margin: 0; color: var(--text); }
+.path-kind--damage .path-kind__word, .path-kind--damage .path-kind__icon { color: #FF9A80; -unity-background-image-tint-color: #FF9A80; }
+.path-kind--survival .path-kind__word, .path-kind--survival .path-kind__icon { color: #B7E39A; -unity-background-image-tint-color: #B7E39A; }
+.path-kind--mobility .path-kind__word, .path-kind--mobility .path-kind__icon { color: #FFD77A; -unity-background-image-tint-color: #FFD77A; }
+.path-kind--utility .path-kind__word, .path-kind--utility .path-kind__icon { color: #D7B8F0; -unity-background-image-tint-color: #D7B8F0; }
+
+/* The card's top edge takes the kind colour too: the three cards differ before a word is read. */
+.path-card.path-card--damage { border-top-color: #D9654C; }
+.path-card.path-card--survival { border-top-color: #7FB45F; }
+.path-card.path-card--mobility { border-top-color: #D9A845; }
+.path-card.path-card--utility { border-top-color: #A585C8; }
+
+/* ================= Hero Shop ================= */
+
+#shop-slot > .shop-panel {
+    background-color: var(--paper);
+    border-color: #5C4426;
+}
+.shop-path-row { border-radius: 2px; opacity: 0.88; padding: 2px 4px 3px 4px; margin: 2px 0; }
+.shop-path-row.chosen { background-color: rgba(201, 160, 67, 0.32); border-color: #8A6A2E; opacity: 1; }
+.shop-path-row:hover { background-color: rgba(201, 160, 67, 0.2); opacity: 1; }
+.shop-path-row__kind { margin: 0 0 1px 0; }
+#shop-slot .shop-path-row__label { width: 92px; }
+.shop-path-row__kind .path-kind__word { font-size: 9.5px; letter-spacing: 1px; }
+.shop-path-row__kind .path-kind__icon { width: 11px; height: 11px; }
+.shop-path-row__top { height: auto; min-height: 30px; }
+.shop-path-row__name { font-size: 12.5px; color: var(--paper-ink); }
+.shop-path-row__sig { font-size: 11.5px; color: #3E2C1C; margin-top: 1px; }
+.shop-path-row__home { font-size: 11px; -unity-font-style: bold; color: #9A3A22; }
+.shop-path-row__next {
+    font-size: 12px;
+    color: #7A5A12;
+    -unity-font-style: bold;
+    margin: 1px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+.shop-town {
+    margin: 0 0 4px 0;
+    padding: 3px 6px;
+    font-size: 12.5px;
+    color: var(--paper-ink);
+    background-color: rgba(201, 160, 67, 0.25);
+    border-left-width: 3px;
+    border-color: #4F7A33;
+    white-space: normal;
+}
+.shop-town.shop-town--missing { border-color: #B8862A; }
+
+/* ================= End screen and pause ================= */
+
+/* While the end screen shows, the docked panels step back: the card owns the screen. */
+.hud--ended .region { visibility: hidden; }
+
+.end-screen { background-color: rgba(10, 6, 3, 0.78); }
+
+.end-card {
+    min-width: 520px;
+    max-width: 760px;
+    padding: var(--space-5) 44px var(--space-5) 44px;
+    border-width: 2px;
+    border-color: #3E2C16;
+    border-top-color: var(--brass);
+}
+.end-card__title {
+    font-size: var(--size-display);
+    letter-spacing: 2px;
+    -unity-text-outline-width: 0;
+}
+.end-screen.victory .end-card__title { color: #2F6E1F; }
+.end-screen.defeat .end-card__title { color: #8A2A20; }
+.end-card__subtitle { font-size: var(--size-label); color: var(--paper-ink-dim); }
+.end-card__length { font-size: var(--size-body); color: var(--paper-ink-dim); letter-spacing: 1px; }
+.end-card__buttons { margin-top: var(--space-2); }
+
+.pause-card { min-width: 320px; padding: 22px 36px 22px 36px; }
+.pause-card__title { font-size: 40px; letter-spacing: 0; color: var(--paper-ink); }
+
+.menu-button {
+    min-width: 170px;
+    margin: 4px 6px;
+    padding: 9px 20px;
+    background-color: #2E1E12;
+    border-width: 1px;
+    border-color: #120B06;
+    border-top-color: var(--brass-dark);
+    border-radius: 3px;
+    color: var(--text);
+    font-size: var(--size-label);
+}
+.menu-button:hover { background-color: #4A2F1A; border-color: var(--brass-light); }
+.menu-button--primary { background-color: var(--ally-dark); border-color: #3A1808; border-top-color: var(--brass); }
+.menu-button--primary:hover { background-color: #A84A12; border-color: var(--brass-light); }
+
+/* The shop's next-item lines wrap instead of cutting off. */
+#shop-slot .shop-hero__next { white-space: normal; overflow: visible; }
+#shop-slot .shop-hero__next-line { height: auto; min-height: 18px; }
+
+/* Scoreboard: columns a touch narrower, so the table fits the narrower logical width of a tall screen. */
+#scoreboard .sb-hero { width: 206px; }
+#scoreboard .sb-lane { width: 112px; }
+#scoreboard .sb-num { width: 66px; }
+#scoreboard .sb-gold { width: 72px; }
+#scoreboard .sb-items { width: 156px; }
+
+/* The Town plan toggle sits on the tab row: no taller than the tabs, so it never reaches the cards below. */
+#build-bar .town-plan-toggle { top: 4px; height: 21px; padding-top: 0; padding-bottom: 0; }
+#build-bar .town-plan-toggle Label { font-size: 12.5px; padding: 0; margin-top: 0; margin-bottom: 0; }
+/* Narrow layouts (4:3 and below) drop the income beside each stock: the stocks and the notice chips keep their room. */
+.hud--narrow .stat__income, .hud--narrow .stat__pop { display: none; }

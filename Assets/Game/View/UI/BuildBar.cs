@@ -23,6 +23,7 @@ namespace AgeOfVillages.View
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
+        bool updated; // HUD theme round: true after the first Update, so the start of a match pulses nothing
 
         public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, MatchState s = null)
         {
@@ -355,10 +356,16 @@ namespace AgeOfVillages.View
                 var bd = d.buildings[buttonDefs[i]];
                 bool woodShort = p.Wood < bd.costWood * 1000, goldShort = p.Gold < bd.costGold * 1000;
                 bool affordable = !woodShort && !goldShort;
-                if (buttons[i].enabledSelf != affordable) buttons[i].SetEnabled(affordable);
+                if (buttons[i].enabledSelf != affordable)
+                {
+                    buttons[i].SetEnabled(affordable);
+                    // HUD theme round: a short pulse when the town can afford it again (not on the first frame).
+                    if (affordable && updated) HudSkin.Pulse(buttons[i], "build-button--affordable", 700);
+                }
                 woodCosts[i].EnableInClassList("short", woodShort);
                 goldCosts[i].EnableInClassList("short", goldShort);
             }
+            updated = true;
             UpdateFort();
             int placing = placement != null && placement.Active ? placement.Def : -1;
             if (placing == shownPlacingDef) return;

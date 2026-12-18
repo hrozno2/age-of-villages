@@ -37,6 +37,7 @@ namespace AgeOfVillages.View.Tests
             "hero-prompt", // loss-feedback round: the loud prompt, in the warning line's place
             "town-plan", // loop-town: the Town plan checklist, when open
             "stats-toggle", "stats-board", // UI declutter round: the Advanced stats button and its board, when open
+            "resource-dock", // HUD theme round: the resource strip, moved under the score header
         };
 
         PanelSettings settings;
@@ -89,7 +90,7 @@ namespace AgeOfVillages.View.Tests
             bool shots = System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1";
             // Meeting House round: a finished, staffed Meeting House with its first boon pick open (direct test write).
             var mh = MeetingHouse(runner.Match);
-            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768) })
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768), new Vector2Int(3456, 2234) }) // HUD theme round: and a Retina laptop, taller than 16:9
             {
                 shownInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = shownInto;
@@ -471,7 +472,9 @@ namespace AgeOfVillages.View.Tests
 
         static void Write(byte[] png, string name)
         {
-            var folder = Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "hud-built");
+            // HUD theme round: AOV_TEXT_SHOTS=<folder> writes there instead.
+            var folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
+            if (string.IsNullOrEmpty(folder)) folder = Path.Combine(Application.dataPath, "..", "docs", "superpowers", "mockups", "hud-built");
             Directory.CreateDirectory(folder);
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), png);
         }

@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
         sealed class PathRow
         {
             public Button Box;
-            public Label Name, Sig, Home;
+            public Label Name, Sig, Home, Next; // HUD theme round: Next, the next item along this path
             public VisualElement Steps;
             public readonly List<PathStep> List = new List<PathStep>();
             public int Index = -1;
@@ -63,6 +63,7 @@ namespace AgeOfVillages.View
         ShelfStrip shelfStrip; // loop-shop round: what waits for whom, and the supply wagon
         Button auto, byHeroTab, byItemTab, discount;
         Label discountLine;
+        Label townLine; // HUD theme round: the town's build list for this posse, over the heroes
         bool byItem;
         int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
@@ -165,6 +166,7 @@ namespace AgeOfVillages.View
             // BY HERO: one row per hero in serving order, its build as a path of item icons.
             heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
             heroRows = heroView;
+            townLine = HudArt.Text("", "shop-town hidden", heroView, "shop-town");
             int team = runner.Match.State.TeamSize;
             for (int k = 0; k < team; k++) AddHeroRow(k);
 
@@ -423,6 +425,7 @@ namespace AgeOfVillages.View
             if (visible != shown)
             {
                 panel.EnableInClassList("hidden", !visible);
+                if (visible) HudSkin.Enter(panel); // HUD theme round
                 shown = visible;
                 shownTick = int.MinValue;
             }
@@ -522,6 +525,13 @@ namespace AgeOfVillages.View
             shelf.text = (sp.Shelf.Count == 0 ? "Empty" : sb.ToString()) + "  (" + sp.Shelf.Count + " of " + d.shop.shelfSlots + " slots)";
             if (shelfStrip != null) shelfStrip.Fill(s, d, player, sp);
 
+            if (townLine != null)
+            {
+                string line = PathFacts.TownLine(s, d, player, out int missing);
+                if (townLine.text != line) townLine.text = line;
+                townLine.EnableInClassList("hidden", line.Length == 0);
+                townLine.EnableInClassList("shop-town--missing", missing > 0);
+            }
             for (int k = 0; k < heroes.Count && k < sp.Serving.Length; k++)
             {
                 var row = heroes[k];
@@ -623,11 +633,13 @@ namespace AgeOfVillages.View
                     var def = BuildPaths.Get(d, h.Def, k);
                     var top = HudArt.Box("shop-path-row__top", pr.Box);
                     var label = HudArt.Box("shop-path-row__label", top);
+                    PathFacts.KindTag(def.kind, label, "shop-path-kind-" + position + "-" + k).AddToClassList("shop-path-row__kind"); // HUD theme round
                     pr.Name = HudArt.Text(def.name, "shop-path-row__name", label);
                     pr.Steps = HudArt.Box("shop-path", top);
                     if (def.signature != null && !string.IsNullOrEmpty(def.signature.text))
                         pr.Sig = HudArt.Text(def.signature.text, "shop-path-row__sig", pr.Box, "shop-path-sig-" + position + "-" + k);
                     pr.Home = HudArt.Text("", "shop-path-row__home", pr.Box, "shop-path-home-" + position + "-" + k);
+                    pr.Next = HudArt.Text("", "shop-path-row__next", pr.Box, "shop-path-next-" + position + "-" + k);
                     var items = BuildPaths.Items(s, d, h.Def, k);
                     for (int i = 0; i < items.Length; i++)
                     {
@@ -667,6 +679,11 @@ namespace AgeOfVillages.View
                     pr.Home.text = PathPicker.HomeText(s, d, runner.HumanPlayer, BuildPaths.Get(d, h.Def, pr.Index), out bool has);
                     pr.Home.EnableInClassList("shop-path-row__home--ok", has);
                     pr.Home.EnableInClassList("hidden", pr.Home.text.Length == 0);
+                }
+                if (pr.Next != null)
+                {
+                    string next1 = PathFacts.NextLine(s, d, h, pr.Index);
+                    if (pr.Next.text != next1) pr.Next.text = next1;
                 }
                 bool off = blocked || (locked && !on); // hero paths round: a locked path's other rows are greyed
                 if (pr.Box.enabledSelf == off) pr.Box.SetEnabled(!off);
