@@ -24,6 +24,15 @@ namespace AgeOfVillages.View
         readonly List<GameObject> built = new List<GameObject>();
         readonly List<Vector3> lamps = new List<Vector3>();
         Transform[] cars;
+        // Buildings lane: wheels that roll with the distance run, the loco's side rods on their cranks, and dust.
+        readonly List<Transform> wheels = new List<Transform>();
+        readonly List<float> wheelRadius = new List<float>();
+        readonly List<Transform> rods = new List<Transform>();
+        ParticleSystem dust;
+        float lastFront = float.NaN, rolled;
+
+        /// <summary>For tests: how far (in tiles) the wheels have rolled.</summary>
+        public float Rolled { get { return rolled; } }
         float[] carOffsets;
         ParticleSystem smoke;
         QuadBatch glow;
@@ -72,6 +81,7 @@ namespace AgeOfVillages.View
             foreach (var o in owned) if (o != null) Destroy(o);
             built.Clear(); owned.Clear(); lamps.Clear();
             cars = null; smoke = null; glow = null;
+            wheels.Clear(); wheelRadius.Clear(); rods.Clear(); dust = null; lastFront = float.NaN;
         }
 
         void Rebuild()
@@ -184,31 +194,91 @@ namespace AgeOfVillages.View
             kit.Block(new Vector3(0, 0.4f, -1.05f), new Vector3(1.1f, 1.45f, 1.0f), Swatch.TeamRedDark);
             kit.Block(new Vector3(0, 1.85f, -1.05f), new Vector3(1.25f, 0.1f, 1.2f), Swatch.TimberDark);
             kit.Taper(new Vector3(0, 0.12f, 1.75f), new Vector2(1.0f, 0.6f), new Vector2(0.2f, 0.1f), 0.45f, Swatch.Iron, Swatch.Iron, new Vector2(0f, -0.2f));
+            // Buildings lane: a headlamp, a bell, the boiler's brass bands and steam dome, piston cylinders.
+            kit.Push(Matrix4x4.TRS(new Vector3(0, 1.25f, 1.52f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+            kit.Cylinder(Vector3.zero, 0.16f, 0.18f, 0.22f, 8, Swatch.Brass, Swatch.Canvas);
+            kit.Pop();
             for (int i = 0; i < 3; i++)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float z = -0.9f + i * 0.9f;
-                    kit.Push(Matrix4x4.TRS(new Vector3(side * 0.5f, 0.32f, z), Quaternion.Euler(0f, 0f, 90f), Vector3.one));
-                    kit.Cylinder(new Vector3(0, -0.06f, 0), 0.3f, 0.3f, 0.12f, 8, Swatch.TeamRed, Swatch.Iron);
-                    kit.Pop();
-                }
+            {
+                kit.Push(Matrix4x4.TRS(new Vector3(0, 0.95f, -0.45f + i * 0.7f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                kit.Cylinder(Vector3.zero, 0.5f, 0.5f, 0.06f, 8, Swatch.Brass, Swatch.Brass, false);
+                kit.Pop();
+            }
+            kit.Cylinder(new Vector3(0, 1.38f, -0.25f), 0.12f, 0.1f, 0.14f, 6, Swatch.Brass, Swatch.Brass);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                kit.Push(Matrix4x4.TRS(new Vector3(side * 0.5f, 0.42f, 1.15f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                kit.Cylinder(new Vector3(0, -0.25f, 0), 0.14f, 0.14f, 0.5f, 8, Swatch.Iron, Swatch.Brass);
+                kit.Pop();
+            }
+            kit.Block(new Vector3(0, 0.55f, -1.05f), new Vector3(0.6f, 0.3f, 0.02f), Swatch.Window);
             var loco = kit.ToMesh("Locomotive");
             owned.Add(loco);
 
-            kit.Clear();
-            // A boxcar: plank body, roof, wheels.
-            kit.Block(new Vector3(0, 0.3f, 0), new Vector3(1.05f, 1.15f, 2.4f), Swatch.Plank, Swatch.Shingle);
-            kit.Block(new Vector3(0, 1.45f, 0), new Vector3(1.2f, 0.08f, 2.5f), Swatch.TimberDark);
-            kit.Block(new Vector3(0, 0.55f, 0), new Vector3(1.08f, 0.6f, 0.9f), Swatch.Weathered);
-            for (int i = 0; i < 2; i++)
-                for (int side = -1; side <= 1; side += 2)
+            var carMeshes = new Mesh[3];
+            for (int type = 0; type < 3; type++)
+            {
+                kit.Clear();
+                kit.Block(new Vector3(0, 0.3f, 0), new Vector3(1.0f, 0.12f, 2.45f), Swatch.TimberDark, Swatch.Plank);
+                if (type == 0)
                 {
-                    kit.Push(Matrix4x4.TRS(new Vector3(side * 0.5f, 0.28f, i == 0 ? -0.8f : 0.8f), Quaternion.Euler(0f, 0f, 90f), Vector3.one));
-                    kit.Cylinder(new Vector3(0, -0.06f, 0), 0.26f, 0.26f, 0.12f, 8, Swatch.Iron, Swatch.Iron);
-                    kit.Pop();
+                    // A boxcar: plank body, roof, a sliding door.
+                    kit.Block(new Vector3(0, 0.42f, 0), new Vector3(1.05f, 1.03f, 2.4f), Swatch.Plank, Swatch.Shingle);
+                    kit.Block(new Vector3(0, 1.45f, 0), new Vector3(1.2f, 0.08f, 2.5f), Swatch.TimberDark);
+                    kit.Block(new Vector3(0, 0.55f, 0), new Vector3(1.08f, 0.6f, 0.9f), Swatch.Weathered);
                 }
-            var car = kit.ToMesh("Boxcar");
-            owned.Add(car);
+                else if (type == 1)
+                {
+                    // An ore hopper heaped with gold from the mines.
+                    kit.Taper(new Vector3(0, 0.42f, 0), new Vector2(0.8f, 1.9f), new Vector2(1.05f, 2.35f), 0.7f, Swatch.Iron, Swatch.Iron);
+                    for (int i = 0; i < 9; i++)
+                        kit.Blob(new Vector3(-0.3f + (i % 3) * 0.3f, 1.12f, -0.8f + (i / 3) * 0.8f), new Vector3(0.22f, 0.12f, 0.3f), 6, 3, i % 3 == 1 ? Swatch.GoldFleck : Swatch.RockDark, 0.2f, i);
+                }
+                else
+                {
+                    // A flatcar of lashed timber.
+                    for (int i = 0; i < 4; i++)
+                        kit.Beam(new Vector3(-0.42f + i * 0.28f, 0.42f, 0.1f), new Vector3(-0.42f + i * 0.28f, 0.42f, 0.4f), 0.05f, Swatch.Iron);
+                    for (int row = 0; row < 2; row++)
+                        for (int i = 0; i < 4 - row; i++)
+                        {
+                            kit.Push(Matrix4x4.TRS(new Vector3(-0.36f + i * 0.24f + row * 0.12f, 0.53f + row * 0.2f, -1.15f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                            kit.Cylinder(Vector3.zero, 0.11f, 0.11f, 2.3f, 7, Swatch.Bark, Swatch.Plank, true, i * 20f);
+                            kit.Pop();
+                        }
+                    kit.Beam(new Vector3(-0.5f, 0.45f, -0.6f), new Vector3(0.5f, 0.45f, -0.6f), 0.03f, Swatch.Leather);
+                    kit.Beam(new Vector3(-0.5f, 0.45f, 0.6f), new Vector3(0.5f, 0.45f, 0.6f), 0.03f, Swatch.Leather);
+                }
+                carMeshes[type] = kit.ToMesh(type == 0 ? "Boxcar" : type == 1 ? "Ore hopper" : "Timber flatcar");
+                owned.Add(carMeshes[type]);
+            }
+            // Wheels apart so they roll: the driving wheels in red with a crank pin, and plain car wheels.
+            kit.Clear();
+            kit.Push(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, 90f), Vector3.one));
+            kit.Cylinder(new Vector3(0, -0.06f, 0), 0.3f, 0.3f, 0.12f, 10, Swatch.TeamRed, Swatch.Iron);
+            kit.Pop();
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                var d = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a)) * 0.26f;
+                kit.Beam(-d + Vector3.right * 0.065f, d + Vector3.right * 0.065f, 0.035f, Swatch.Iron);
+            }
+            kit.Block(new Vector3(0.08f, 0.15f, 0f), new Vector3(0.04f, 0.06f, 0.06f), Swatch.Brass);
+            var driver = kit.ToMesh("Driving wheel");
+            owned.Add(driver);
+            kit.Clear();
+            kit.Push(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, 90f), Vector3.one));
+            kit.Cylinder(new Vector3(0, -0.06f, 0), 0.26f, 0.26f, 0.12f, 8, Swatch.Iron, Swatch.Iron);
+            kit.Pop();
+            kit.Beam(new Vector3(0.065f, -0.22f, 0f), new Vector3(0.065f, 0.22f, 0f), 0.04f, Swatch.TimberDark);
+            var carWheel = kit.ToMesh("Car wheel");
+            owned.Add(carWheel);
+            // The side rod coupling the drivers, and the piston rod into the cylinder.
+            kit.Clear();
+            kit.Block(new Vector3(0f, -0.02f, 0f), new Vector3(0.04f, 0.05f, 1.85f), Swatch.Iron, Swatch.Iron);
+            kit.Beam(new Vector3(0f, 0f, 0.92f), new Vector3(0f, 0.1f, 1.95f), 0.04f, Swatch.Brass);
+            var rod = kit.ToMesh("Side rod");
+            owned.Add(rod);
 
             var root = new GameObject("Train");
             root.transform.SetParent(transform, false);
@@ -217,14 +287,40 @@ namespace AgeOfVillages.View
             carOffsets = new float[Cars + 1];
             float length = m.Defs.train.length / (float)Geo.Tile;
             float step = length / (Cars + 1);
+            wheels.Clear(); wheelRadius.Clear(); rods.Clear();
             for (int i = 0; i <= Cars; i++)
             {
-                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : car, art.ModelMaterial, ShadowCastingMode.On, root.transform);
+                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : carMeshes[(i - 1) % 3], art.ModelMaterial, ShadowCastingMode.On, root.transform);
                 cars[i] = go.transform;
                 carOffsets[i] = step * (i + 0.5f);
                 go.SetActive(false);
+                if (i == 0)
+                {
+                    for (int w = 0; w < 3; w++)
+                        for (int side = -1; side <= 1; side += 2)
+                            AddWheel(go.transform, driver, art, new Vector3(side * 0.5f, 0.32f, -0.9f + w * 0.9f), 0.3f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var r = MeshObject("Side rod", rod, art.ModelMaterial, ShadowCastingMode.On, go.transform);
+                        r.transform.localPosition = new Vector3(side * 0.6f, 0.32f, -0.9f + 0.9f);
+                        rods.Add(r.transform);
+                    }
+                }
+                else
+                    for (int w = 0; w < 2; w++)
+                        for (int side = -1; side <= 1; side += 2)
+                            AddWheel(go.transform, carWheel, art, new Vector3(side * 0.5f, 0.28f, w == 0 ? -0.8f : 0.8f), 0.26f);
             }
             smoke = Smoke(cars[0], art.Soft);
+            dust = WagonView.Dust(root.transform, art.Soft);
+        }
+
+        void AddWheel(Transform car, Mesh mesh, ViewArt art, Vector3 at, float radius)
+        {
+            var w = MeshObject("Wheel", mesh, art.ModelMaterial, ShadowCastingMode.On, car);
+            w.transform.localPosition = at;
+            wheels.Add(w.transform);
+            wheelRadius.Add(radius);
         }
 
         GameObject MeshObject(string name, Mesh mesh, Material mat, ShadowCastingMode shadows, Transform parent)
@@ -296,6 +392,28 @@ namespace AgeOfVillages.View
             else if (!running && smoke.isPlaying) smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             float len = TrainSystem.Length(s) / (float)Geo.Tile;
             float front = (t.Front + (running && s.Winner == Winner.None ? d.train.speed * runner.TickAlpha : 0f)) / Geo.Tile;
+            float ran = float.IsNaN(lastFront) || !running ? 0f : Mathf.Abs(front - lastFront);
+            if (ran > 5f) ran = 0f;
+            lastFront = running ? front : float.NaN;
+            rolled += ran;
+            for (int i = 0; i < wheels.Count; i++) wheels[i].localRotation = Quaternion.Euler(rolled / wheelRadius[i] * Mathf.Rad2Deg, 0f, 0f);
+            float crank = rolled / 0.3f;
+            for (int i = 0; i < rods.Count; i++)
+                rods[i].localPosition = new Vector3(rods[i].localPosition.x, 0.32f + Mathf.Cos(crank) * 0.15f, Mathf.Sin(crank) * 0.15f);
+            if (running && ran > 0f && dust != null && TownLife.Detail != GraphicsQuality.Level.Low && cars[0].gameObject.activeSelf)
+            {
+                for (int i = 0; i < cars.Length; i += 2)
+                {
+                    if (!cars[i].gameObject.activeSelf || Random.value > 0.5f) continue;
+                    var ep = new ParticleSystem.EmitParams
+                    {
+                        position = cars[i].TransformPoint(new Vector3((Random.value - 0.5f) * 1.6f, 0.1f, -1.2f)),
+                        startSize = 0.5f + Random.value * 0.4f,
+                        applyShapeToPosition = false,
+                    };
+                    dust.Emit(ep, 1);
+                }
+            }
             for (int i = 0; i < cars.Length; i++)
             {
                 float fromStart = front - carOffsets[i];

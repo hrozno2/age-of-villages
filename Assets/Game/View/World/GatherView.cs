@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         GameObject points;
         Mesh pointMesh;
         readonly Mesh[] figure = new Mesh[2];
-        Mesh sackMesh;
+        Mesh sackMesh, logsMesh, oreMesh;
         readonly Dictionary<int, Transform> haulers = new Dictionary<int, Transform>();
         readonly List<int> stale = new List<int>();
         readonly HashSet<int> seen = new HashSet<int>();
@@ -39,6 +39,8 @@ namespace AgeOfVillages.View
             Clear();
             for (int i = 0; i < figure.Length; i++) if (figure[i] != null) Destroy(figure[i]);
             if (sackMesh != null) Destroy(sackMesh);
+            if (logsMesh != null) Destroy(logsMesh);
+            if (oreMesh != null) Destroy(oreMesh);
         }
 
         void Clear()
@@ -94,11 +96,39 @@ namespace AgeOfVillages.View
             return figure[owner];
         }
 
-        Mesh Sack()
+        // Buildings lane: the load shows what it is: a sack of grain with ears of wheat, a bundle of logs on the
+        // shoulder, a pan heaped with gold ore.
+        Mesh Cargo(Resource kind)
         {
+            if (kind == Resource.Wood)
+            {
+                if (logsMesh != null) return logsMesh;
+                var k = new MeshKit();
+                for (int i = 0; i < 3; i++)
+                {
+                    k.Push(Matrix4x4.TRS(new Vector3(-0.2f, 0.5f + (i == 2 ? 0.07f : 0f), -0.06f + (i == 1 ? 0.07f : 0f) - (i == 2 ? 0.035f : 0f)), Quaternion.Euler(0f, 0f, -90f), Vector3.one));
+                    k.Cylinder(Vector3.zero, 0.04f, 0.04f, 0.42f, 6, Swatch.Bark, Swatch.Plank);
+                    k.Pop();
+                }
+                k.Beam(new Vector3(0.02f, 0.46f, -0.1f), new Vector3(0.02f, 0.58f, -0.02f), 0.015f, Swatch.Leather);
+                logsMesh = k.ToMesh("Hauler logs");
+                return logsMesh;
+            }
+            if (kind == Resource.Gold)
+            {
+                if (oreMesh != null) return oreMesh;
+                var k = new MeshKit();
+                k.Cylinder(new Vector3(0, 0.26f, 0.13f), 0.07f, 0.11f, 0.06f, 8, Swatch.Iron, Swatch.Iron);
+                for (int i = 0; i < 4; i++)
+                    k.Blob(new Vector3(-0.04f + (i % 2) * 0.07f, 0.33f + (i / 2) * 0.03f, 0.1f + (i % 3) * 0.03f), Vector3.one * 0.035f, 5, 3, Swatch.GoldFleck, 0.2f, i);
+                oreMesh = k.ToMesh("Hauler ore");
+                return oreMesh;
+            }
             if (sackMesh != null) return sackMesh;
             var kit = new MeshKit();
             kit.Blob(new Vector3(0, 0.36f, -0.12f), new Vector3(0.11f, 0.13f, 0.08f), 6, 3, Swatch.Canvas);
+            for (int i = 0; i < 3; i++)
+                kit.Beam(new Vector3(-0.03f + i * 0.03f, 0.46f, -0.12f), new Vector3(-0.06f + i * 0.06f, 0.6f, -0.14f), 0.02f, Swatch.Hay);
             sackMesh = kit.ToMesh("Hauler sack");
             return sackMesh;
         }
@@ -124,9 +154,17 @@ namespace AgeOfVillages.View
                 bool down = h.State == HaulerState.Down;
                 if (!down && dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
                 var body = t.GetChild(0);
-                body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity;
-                body.localPosition = down ? new Vector3(0f, 0.08f, 0f) : Vector3.zero;
-                body.GetChild(0).gameObject.SetActive(h.Carry > 0);
+                bool walking = !down && dir.sqrMagnitude > 1e-5f;
+                float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * 11f + h.Id)) * 0.03f : 0f;
+                body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(walking ? Mathf.Sin(Time.time * 11f + h.Id) * 4f : 0f, 0f, 0f);
+                body.localPosition = down ? new Vector3(0f, 0.08f, 0f) : new Vector3(0f, bob, 0f);
+                int kind = h.Kind == Resource.Wood ? 1 : h.Kind == Resource.Gold ? 2 : 0;
+                for (int c = 0; c < 3; c++)
+                {
+                    var load = body.GetChild(c).gameObject;
+                    bool on = h.Carry > 0 && c == kind;
+                    if (load.activeSelf != on) load.SetActive(on);
+                }
             }
             stale.Clear();
             foreach (var kv in haulers) if (!seen.Contains(kv.Key)) stale.Add(kv.Key);
@@ -146,10 +184,14 @@ namespace AgeOfVillages.View
             body.transform.SetParent(root, false);
             body.AddComponent<MeshFilter>().sharedMesh = Figure(owner == 1 ? 1 : 0);
             body.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            var sack = new GameObject("Sack");
-            sack.transform.SetParent(body.transform, false);
-            sack.AddComponent<MeshFilter>().sharedMesh = Sack();
-            sack.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            for (int c = 0; c < 3; c++)
+            {
+                var load = new GameObject(c == 0 ? "Sack" : c == 1 ? "Logs" : "Ore");
+                load.transform.SetParent(body.transform, false);
+                load.AddComponent<MeshFilter>().sharedMesh = Cargo(c == 0 ? Resource.Food : c == 1 ? Resource.Wood : Resource.Gold);
+                load.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                load.SetActive(false);
+            }
             return root;
         }
 
