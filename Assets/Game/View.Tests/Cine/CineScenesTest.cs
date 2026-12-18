@@ -13,8 +13,6 @@ namespace AgeOfVillages.View.Tests
     // duel and the end scene start by themselves; an alert chip plays its scene when clicked and expires quietly
     // when not; the director allocates nothing per frame. With AOV_TEXT_SHOTS=<folder> each scene is also written
     // there as a frame sequence, one frame every half second of the scene (world and overlay together).
-    // Explicit until the hang in the first test (the editor freezes at 100% CPU right after Match.unity loads) is found.
-    [Explicit("hangs after Match.unity loads; run by name")]
     public class CineScenesTest
     {
         const float GiveUp = 60f;
