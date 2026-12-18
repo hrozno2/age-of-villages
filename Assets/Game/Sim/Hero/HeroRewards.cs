@@ -83,6 +83,7 @@ namespace AgeOfVillages.Sim
         {
             if (xp <= 0) return;
             xp = FactionSystem.Xp(s, d, h, xp); // factions round: favoured heroes
+            xp = RaceSystem.Xp(s, d, h, xp); // races round
             h.Xp += xp;
             var table = d.rules.heroLevelXp;
             int max = table == null ? 1 : table.Count;

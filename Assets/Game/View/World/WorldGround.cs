@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// so it reads as a dry wash. Units sample it so they walk down into the wash and out again. The sim never sees it.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class WorldGround
+    public static partial class WorldGround
     {
         /// <summary>How deep the arroyo's bed lies below the plain, in world units.</summary>
         public const float ArroyoDepth = 0.42f;

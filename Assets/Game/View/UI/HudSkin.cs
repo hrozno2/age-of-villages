@@ -11,6 +11,7 @@ namespace AgeOfVillages.View
     /// stitch on leather), marks the HUD still on the Low graphics preset (no transitions, no pulses), and runs the
     /// small motions: a panel easing in when it opens (<see cref="Enter"/>) and a short pulse class (<see cref="Pulse"/>).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class HudSkin
     {
         /// <summary>On #hud for the Low graphics preset: HudSkin.uss turns every transition and pulse off.</summary>

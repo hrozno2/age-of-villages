@@ -172,7 +172,7 @@ namespace AgeOfVillages.View
     /// building, so turning the lamps up is one colour change.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class WindowGlow
+    public static partial class WindowGlow
     {
         static Material material;
         static float level;

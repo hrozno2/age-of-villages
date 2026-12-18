@@ -19,6 +19,7 @@ namespace AgeOfVillages.View
     /// The trigger API is <see cref="Sfx"/>, <see cref="Music"/> and <see cref="Ambience"/>. Nothing allocates per frame.
     /// Without an audio device it stays silent and never throws.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AudioEngine : MonoBehaviour
     {
         public static AudioEngine Instance { get; private set; }

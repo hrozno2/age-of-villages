@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// in all, shared by every building of that skin (no per-object material).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class SkinAtlas
+    public static partial class SkinAtlas
     {
         enum Paint : byte { Boards, Plates, Corrugated, Hide, Cloth, Rug, Bricks, Ashlar, Slate, Girder, Concrete, Poles }
 

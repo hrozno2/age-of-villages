@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
     /// the quieter idle-gold line of <see cref="ResourceWarning"/> waits; a starving town or a refused purchase is shown
     /// instead of it. Quiet while the tutorial runs.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HeroPrompt : IHudPart
     {
         public const string RegionName = "hero-prompt";
@@ -227,6 +228,7 @@ namespace AgeOfVillages.View
     /// held (bright while the food store is full), "Feasting 1:12" while it runs, "Feast in 2:10" while it waits. Its
     /// hover card says in a line what it does. The same feast is on the town hall's action row.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class FeastButton : IHudPart
     {
         public const string ButtonName = "feast-button";

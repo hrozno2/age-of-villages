@@ -28,6 +28,7 @@ namespace AgeOfVillages.View.Cine
     /// all storage is made when a match is bound. Signatures come from the HUD's events (<see cref="CineAlertChips"/>
     /// forwards them); objectives come from whoever runs them, through <see cref="Report"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CineMoments
     {
         public static CineMoments Current { get; private set; }

@@ -1148,3 +1148,11 @@
     background-color: var(--fe-brass);
     border-radius: 4px;
 }
+
+/* Races round: the setup's three steps and the race cards. */
+.fe .fe-steps { flex-direction: row; align-items: center; margin: 0 14px; }
+.fe .fe-step { margin: 0 10px; font-size: 15px; color: rgba(236, 220, 186, 0.45); -unity-font-style: bold; }
+.fe .fe-step--done { color: rgba(236, 220, 186, 0.75); }
+.fe .fe-step--on { color: rgb(240, 210, 126); }
+.fe .fe-race { min-height: 150px; padding: 10px 12px; }
+.fe .fe-race .fe-body { white-space: normal; margin: 4px 0 6px 0; }

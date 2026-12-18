@@ -33,6 +33,24 @@ namespace AgeOfVillages.View
             return result;
         }
 
+        /// <summary>Races round: the races for a new match by player, or null when the setup picked none (everyone human).</summary>
+        public static string[] Races(GameDefs defs, int humanPlayer, int seed)
+        {
+            var setup = SkirmishSetup.Last;
+            if (setup == null || defs == null || defs.races == null || defs.races.races == null || defs.races.races.Count == 0) return null;
+            if (string.IsNullOrEmpty(setup.PlayerRace) && string.IsNullOrEmpty(setup.RivalRace)) return null;
+            var ids = new List<string>();
+            foreach (var r in defs.races.races) ids.Add(r.id);
+            string mine = ids.Contains(setup.PlayerRace) ? setup.PlayerRace : ids[0];
+            // "Any": drawn from the seed, so the same seed gives the same rival people.
+            string rival = ids.Contains(setup.RivalRace) ? setup.RivalRace : ids[(int)((uint)(seed / 7 + 3) % (uint)ids.Count)];
+            var result = new string[2];
+            int me = humanPlayer == 1 ? 1 : 0;
+            result[me] = mine;
+            result[1 - me] = rival;
+            return result;
+        }
+
         /// <summary>The bot level for a new match, or null for today's bot.</summary>
         public static string BotLevel()
         {

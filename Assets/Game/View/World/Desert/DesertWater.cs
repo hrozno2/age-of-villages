@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
     /// </list>
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class DesertWater
+    public static partial class DesertWater
     {
         static Material material, plain;
         static readonly Dictionary<object, Vector3[]> lines = new Dictionary<object, Vector3[]>();

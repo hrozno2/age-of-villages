@@ -13,6 +13,7 @@ namespace AgeOfVillages.View
     /// Medium and Low change a runtime copy of the asset, never the asset on disk. The first launch picks the level
     /// from the machine (<see cref="Recommended"/>). Test runs keep High so screenshots stay comparable.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GraphicsQuality
     {
         public enum Level { Low = 0, Medium = 1, High = 2 }
@@ -154,7 +155,7 @@ namespace AgeOfVillages.View
                 hardened.Clear();
                 return;
             }
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var l in Object.FindObjectsByType<Light>())
             {
                 if (l.type != LightType.Directional || l.shadows != LightShadows.Soft) continue;
                 l.shadows = LightShadows.Hard;

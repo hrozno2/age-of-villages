@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// cell edges (0 on a crack), A a second fbm for warping and clouds. Every channel tiles.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class DesertTextures
+    public static partial class DesertTextures
     {
         const int Size = 256;
         const int Cells = 9;

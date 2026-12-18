@@ -15,6 +15,7 @@ namespace AgeOfVillages.View
     /// numbers; a click selects the own building or opens its build-menu entry. Closed by default; hidden off the plan (Badlands only). It also
     /// raises the banner when one of the player's sidequests is done.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TownPlanPanel : IHudPart
     {
         public const string ToggleName = "town-plan-toggle", PanelName = "town-plan";

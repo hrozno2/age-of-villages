@@ -15,6 +15,7 @@ namespace AgeOfVillages.View
     /// The HUD lane restyles it through its classes (objective-readout, objective-readout__*); the inline style here
     /// is only a plain starting look. Text is rebuilt only when what it shows changes.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ObjectiveHud : IHudPart
     {
         /// <summary>Every objective event of the shown match, once, in order (cinematics lane).</summary>

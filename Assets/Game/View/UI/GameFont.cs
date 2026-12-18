@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
     /// until the sheet is made anew. <see cref="CheckSheets"/> looks for that on every scene load, when the window gets
     /// focus back and every few seconds, and rebuilds the sheets when it finds the ink gone.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GameFont
     {
         public const int SheetSize = 2048, PointSize = 48, Padding = 5;
@@ -228,7 +229,7 @@ namespace AgeOfVillages.View
         static HashSet<IPanel> Panels()
         {
             var panels = new HashSet<IPanel>();
-            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude))
                 if (doc.rootVisualElement != null && doc.rootVisualElement.panel != null) panels.Add(doc.rootVisualElement.panel);
             return panels;
         }
@@ -244,7 +245,7 @@ namespace AgeOfVillages.View
         /// <summary>Gives every panel in the loaded scenes the game's font sheets.</summary>
         public static void ApplyToAll()
         {
-            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include))
                 Apply(doc.panelSettings);
             // Sheets made just now (the first scene with a panel, or a rebuild) are warmed before any panel lays them out.
             if (cold) Warm();

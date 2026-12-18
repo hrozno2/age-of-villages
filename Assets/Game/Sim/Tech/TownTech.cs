@@ -124,6 +124,7 @@ namespace AgeOfVillages.Sim
             int percent = Rules(d).levelHpPercent * (Level(s, b) - 1) + FortSystem.HpPercent(s, d, b);
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
             percent += FactionSystem.HpPercent(s, d, b); // factions round
+            percent += RaceSystem.BuildingHpPercent(s, d, b); // races round
             return Scale(def.hp, percent);
         }
 

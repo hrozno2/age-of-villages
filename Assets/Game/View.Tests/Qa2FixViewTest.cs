@@ -74,7 +74,9 @@ namespace AgeOfVillages.View.Tests
             menu.ShowMaps();
             menu.ShowTeam();
             menu.Back();
-            Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "posse -> map picker");
+            Assert.AreEqual(1, menu.Step, "posse -> the people (races round: the setup goes back a step at a time)");
+            menu.Back();
+            Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "the people -> map picker");
             menu.Back();
             Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "map picker -> title");
             menu.Back();

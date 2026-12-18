@@ -9,6 +9,7 @@ namespace AgeOfVillages.View
     /// subtree that carries fe-leather, fe-wood, fe-paper, fe-vignette or fe-shade; <see cref="Trim"/> adds stitching
     /// and brass rivets to a panel. Nothing here runs per frame.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FrontendArt
     {
         static Texture2D leather, wood, paper, vignette, shade;

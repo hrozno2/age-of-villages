@@ -316,6 +316,7 @@ namespace AgeOfVillages.Sim
             CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
+            RaceSystem.Init(s, defs, setup); // races round
             return s;
         }
 
@@ -452,6 +453,7 @@ namespace AgeOfVillages.Sim
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
+            RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             return h.Value;
         }
 

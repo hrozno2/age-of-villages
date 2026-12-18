@@ -26,6 +26,7 @@ namespace AgeOfVillages.View
     /// grade, wind and cloud settings. Missing fields keep the defaults written here.
     /// </summary>
     [Serializable]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class TerrainTuning
     {
         public const string ResourceName = "terrain";
@@ -89,7 +90,7 @@ namespace AgeOfVillages.View
     /// <summary>The graphics level the terrain dressing builds for: the player's setting, High under test (as the
     /// rest of the game), or what a test forces.</summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public static class TerrainDetail
+    public static partial class TerrainDetail
     {
         /// <summary>For tests and measurements: build for this level instead.</summary>
         public static GraphicsQuality.Level? Force;

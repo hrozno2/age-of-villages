@@ -9,6 +9,7 @@ namespace AgeOfVillages.View
     /// back, so they stay readable at any zoom. Only the hero's view gets one; UnitViews feeds it the hero's level and
     /// health every tick.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HeroBars : MonoBehaviour
     {
         const float BarWidth = 1.3f;

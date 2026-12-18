@@ -9,6 +9,7 @@ namespace AgeOfVillages.View
     /// small "max" after it; each of food, wood and gold has a hover card with its amount, the limit and, when full,
     /// what to do. Nothing changes off Badlands (the limit is int.MaxValue there).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class StorageMarks : IHudPart
     {
         static readonly Resource[] Kinds = { Resource.Food, Resource.Wood, Resource.Gold };

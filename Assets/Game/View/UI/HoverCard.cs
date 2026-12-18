@@ -54,6 +54,7 @@ namespace AgeOfVillages.View
     /// from the element's provider and shows beside it, kept inside the panel at any size (it flips above or left
     /// when there is no room). One card per root, on top of everything, never taking the pointer.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class HoverCard
     {
         const float Gap = 8f, Margin = 6f;

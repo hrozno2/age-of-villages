@@ -29,6 +29,7 @@ namespace AgeOfVillages.View
     /// heroes added later, a blurb per map, and the tutorial's steps.
     /// </summary>
     [Serializable]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MenuText
     {
         public List<HeroTip> heroes = new List<HeroTip>();

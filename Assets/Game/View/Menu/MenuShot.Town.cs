@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 namespace AgeOfVillages.View
 {
     // The title's backdrop: a frontier town at dusk seen from above its main street, the camera drifting slowly.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed partial class MenuShot
     {
         /// <summary>The town's name for the caption (from frontend.json, drawn with the shot).</summary>

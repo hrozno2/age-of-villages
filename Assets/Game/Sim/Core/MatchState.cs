@@ -46,6 +46,8 @@ namespace AgeOfVillages.Sim
         public ObjectiveState Objective = new ObjectiveState();
         /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
         public FactionState Faction = new FactionState();
+        /// <summary>Races round: per player, the index of its race in the race rules, or -1; empty when no player's race has a trait (see <see cref="RaceSystem"/>).</summary>
+        public int[] Races = new int[0];
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

@@ -12,6 +12,7 @@ namespace AgeOfVillages.View
     /// <see cref="QuadBatch"/>, smoke one pooled particle system. Graphics Low keeps only the guns, pulses and fire;
     /// Medium thins the smoke and sparks. Added by <see cref="BuildingViews"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TownLife : MonoBehaviour
     {
         const string QualityKey = "video.graphics";

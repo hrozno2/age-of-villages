@@ -31,6 +31,7 @@ namespace AgeOfVillages.View
     /// tests can measure the samples. One-shots are DC-free, faded at both ends and normalised to <see cref="OneShotPeak"/>;
     /// loudness in the game is set by the gains in audio.json.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Synth
     {
         public const float OneShotPeak = 0.7f;

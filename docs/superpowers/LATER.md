@@ -147,3 +147,19 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
    it when it pays (Courthouse: gold on an enemy hero's death, with no sign of it on screen).
 5. Research buttons: the label under a button cuts its price off ("125w 1...").
 6. The alert chips need a home that no panel covers (they now sit under panels).
+
+## Playtest 5 (2026-12-18): fog of war, asked for by the owner, not started
+
+The owner's words: "on minimap my heroes should always be visible and there should be sight, so i shouldn't see what
+the enemy town looks like or where enemy heroes are. i can see around my towers and units and buildings. otherwise
+there should be fog of war."
+
+Nothing in the simulation knows about sight today. The cheapest honest version is view-only: the rules stay as they
+are (the bot still knows everything), and the screen and minimap hide enemy units, heroes and buildings that are
+outside a sight radius of the player's own units, heroes, towers and buildings; ground never seen is dark, ground
+seen before is dimmed and shows buildings as last seen. Open questions for the owner before building: does the bot
+play blind too (a rules change, much larger), one sight radius or per unit type in data, and whether cutscenes and
+alert chips may show things in the fog. Needs a frame-rate check on the Low setting.
+
+Also from this playtest: the owner reports their own heroes are not always visible on the minimap. Today a hero's
+head is hidden only while the hero is dead; what covered it was not found.

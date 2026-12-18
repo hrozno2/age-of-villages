@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
     /// </summary>
     [DefaultExecutionOrder(100)]
     [RequireComponent(typeof(UIDocument))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HudController : MonoBehaviour
     {
         const int InfoRefreshTicks = 5;

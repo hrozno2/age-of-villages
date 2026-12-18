@@ -23,6 +23,7 @@ namespace AgeOfVillages.View
     /// graphics level does. A layout with no entry (one added later) gets a plain description and the standard objective.
     /// </summary>
     [Serializable]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class FrontendText
     {
         public List<FactionInfo> factions = new List<FactionInfo>();

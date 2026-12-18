@@ -187,6 +187,9 @@ namespace AgeOfVillages.View
             {
                 var toward = faceTarget - pos;
                 if (toward.x * toward.x + toward.z * toward.z > 1e-4f) want = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg;
+                // Playtest 5: a figure walking away from what it last fought (a retreat) turns to where it is going
+                // instead of walking backwards until the fight is forgotten.
+                if (moving && move.x * toward.x + move.z * toward.z < 0f) want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
             }
             else if (moving) want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
             if (dt > 1e-5f) yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.1f, 1000f, dt);

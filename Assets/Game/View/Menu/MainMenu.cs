@@ -117,7 +117,7 @@ namespace AgeOfVillages.View
         {
             switch (Showing)
             {
-                case Screen.Team: MenuSounds.Back(); ShowMaps(); break;
+                case Screen.Team: PrevStep(); break;
                 case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign:
                     MenuSounds.Back(); ShowTitle(); break;
             }

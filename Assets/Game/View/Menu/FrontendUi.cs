@@ -7,6 +7,7 @@ namespace AgeOfVillages.View
     /// Element factories for the front end's look (Frontend.uss): buttons that tick on hover, click when pressed and
     /// take the keyboard focus ring when the pointer is over them, choice chips, and panel boxes.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FrontendUi
     {
         /// <summary>The menu's focus ring, set by <see cref="MainMenu"/> (hover moves it).</summary>

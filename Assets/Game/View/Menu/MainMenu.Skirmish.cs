@@ -18,7 +18,15 @@ namespace AgeOfVillages.View
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, factionBox, rivalBox, diffBox, compBox, posseBox, colMap, colPosse;
+        VisualElement skirmish, mapInfo, factionBox, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip;
+        Button nextButton, prevButton;
+        string playerRace = "human", rivalRace = "";
+
+        /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
+        public int Step { get; private set; }
+        public string PlayerRace { get { return playerRace; } }
+        public string RivalRace { get { return rivalRace; } }
+        static readonly string[] StepNames = { "1  The ground", "2  The people", "3  The flags" };
         Label summary;
         IVisualElementScheduledItem pendingRefresh;
 
@@ -56,6 +64,17 @@ namespace AgeOfVillages.View
             string r = PlayerPrefs.GetString(SkirmishSetup.RivalKey, "");
             rivalFaction = FactionCatalog.Find(r) != null ? r : "";
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
+            string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
+            playerRace = RaceOf(pr) != null ? pr : "human";
+            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "");
+            rivalRace = RaceOf(rr) != null ? rr : "";
+        }
+
+        RaceDef RaceOf(string id)
+        {
+            if (string.IsNullOrEmpty(id) || defs == null || defs.races == null || defs.races.races == null) return null;
+            foreach (var r in defs.races.races) if (r != null && r.id == id) return r;
+            return null;
         }
 
         void SaveChoices()
@@ -63,6 +82,8 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.FactionKey, playerFaction ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalKey, rivalFaction ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
+            PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
         }
 
         /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
@@ -88,6 +109,7 @@ namespace AgeOfVillages.View
             bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
             Showing = Screen.Maps;
             if (!built) BuildSkirmish();
+            Step = 0;
             Front(colMap);
             nav.Reset("map-" + layout);
         }
@@ -99,24 +121,68 @@ namespace AgeOfVillages.View
             bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
             Showing = Screen.Team;
             if (!built) BuildSkirmish(); else RefreshPosse();
+            Step = 2;
             Front(colPosse);
             nav.Reset("team-continue");
+        }
+
+        /// <summary>The skirmish screen on its second step, the people (Esc goes back to the ground).</summary>
+        public void ShowPeople()
+        {
+            ShowSeed();
+            bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
+            Showing = Screen.Team;
+            if (!built) BuildSkirmish();
+            Step = 1;
+            Front(colRace);
+            nav.Reset("race-" + playerRace);
+        }
+
+        /// <summary>The setup's main button: on to the next step, and on the last one the match starts.</summary>
+        public void NextStep()
+        {
+            if (Step == 0) { MenuSounds.Press(); ShowPeople(); }
+            else if (Step == 1) { MenuSounds.Press(); ShowTeam(); }
+            else StartMatch();
+        }
+
+        /// <summary>One step back; from the first step, back to the title.</summary>
+        public void PrevStep()
+        {
+            MenuSounds.Back();
+            if (Step == 2) ShowPeople(); else if (Step == 1) ShowMaps(); else ShowTitle();
         }
 
         void Front(VisualElement col)
         {
             foreach (var c in new[] { colMap, colPosse }) if (c != null) c.EnableInClassList("fe-col--front", c == col);
+            // One step on screen at a time: the ground, then the people, then the flags with the posse beside them.
+            Show(colMap, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colPosse, Step == 2);
+            if (nextButton != null) nextButton.text = Step == 2 ? "Ride out" : "Next";
+            if (prevButton != null) prevButton.text = Step == 0 ? "Back" : "Back a step";
+            if (stepStrip != null)
+                for (int i = 0; i < stepStrip.childCount; i++)
+                {
+                    stepStrip[i].EnableInClassList("fe-step--on", i == Step);
+                    stepStrip[i].EnableInClassList("fe-step--done", i < Step);
+                }
         }
+
+        static void Show(VisualElement e, bool on) { if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
 
         void BuildSkirmish()
         {
             var card = OpenCenter("fe-sheet fe-leather fe-skirmish menu-maps", "menu-maps");
             skirmish = card;
             FrontendArt.Trim(card);
-            var head = Head(card, "SKIRMISH", "One battle on the ground you choose, against a town that wants yours.");
+            var head = Head(card, "SKIRMISH", "One battle on Kade, the New World of Vitroseau: choose the ground, your people and your flag.");
             var grow = MenuUi.Box("menu-grow", head);
             grow.pickingMode = PickingMode.Ignore;
-            head.Add(FrontendUi.Button("map-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, false, null, true));
+            stepStrip = MenuUi.Box("fe-steps", head, "skirmish-steps");
+            stepStrip.pickingMode = PickingMode.Ignore;
+            foreach (var n in StepNames) MenuUi.Text(n, "fe-step", stepStrip);
+            prevButton = FrontendUi.Button("map-back", "Back", PrevStep, false, null, true);
+            head.Add(prevButton);
 
             var body = MenuUi.Box("fe-skirmish__body", card);
             colMap = Column(body, "THE GROUND", "fe-col--map");
@@ -124,7 +190,13 @@ namespace AgeOfVillages.View
             foreach (var l in Layouts()) tabs.Add(MapTab(l));
             mapInfo = MenuUi.Box("fe-map-info", colMap, "map-info");
 
-            var colFlags = Column(body, "THE FLAGS", "fe-col--flags");
+            colRace = Column(body, "THE PEOPLE", "fe-col--race");
+            MenuUi.Text("YOUR PEOPLE", "fe-key-label", colRace);
+            raceBox = MenuUi.Box("fe-factions", colRace, "race-grid");
+            MenuUi.Text("THE RIVAL'S PEOPLE", "fe-key-label", colRace);
+            rivalRaceBox = MenuUi.Box("fe-rivals", colRace, "rival-race-row");
+
+            colFlags = Column(body, "THE FLAGS", "fe-col--flags");
             MenuUi.Text("YOUR FACTION", "fe-key-label", colFlags);
             factionBox = MenuUi.Box("fe-factions", colFlags, "faction-grid");
             MenuUi.Text("THE RIVAL", "fe-key-label", colFlags);
@@ -156,8 +228,10 @@ namespace AgeOfVillages.View
             MenuUi.Text("Roll", "fe-die__text", die);
             foot.Add(die);
             summary = MenuUi.Text("", "fe-summary", foot, "skirmish-summary");
-            foot.Add(FrontendUi.Button("team-continue", "Ride out", StartMatch, true, "fe-start"));
+            nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
+            foot.Add(nextButton);
 
+            RefreshRaces();
             RefreshMap();
             RefreshFlags();
             RefreshPosse();
@@ -307,6 +381,39 @@ namespace AgeOfVillages.View
             }
             MenuUi.Text(fe.Difficulty(difficulty).line, "fe-body fe-body--small", diffBox, "difficulty-line");
             FrontendArt.Skin(factionBox);
+            UpdateSummary();
+        }
+
+        public void PickRace(string id) { playerRace = id; SaveChoices(); RefreshRaces(); }
+
+        public void PickRivalRace(string id) { rivalRace = id ?? ""; SaveChoices(); RefreshRaces(); }
+
+        void RefreshRaces()
+        {
+            if (raceBox == null) return;
+            nav.Keep();
+            raceBox.Clear();
+            rivalRaceBox.Clear();
+            var any = FrontendUi.Card("rival-race-any", "fe-rival", () => PickRivalRace(""));
+            any.EnableInClassList("fe-rival--on", rivalRace == "");
+            MenuUi.Text("Any", "fe-rival__name", any);
+            rivalRaceBox.Add(any);
+            if (defs != null && defs.races != null && defs.races.races != null)
+                foreach (var r in defs.races.races)
+                {
+                    var race = r;
+                    var card = FrontendUi.Card("race-" + race.id, "fe-faction fe-race", () => PickRace(race.id));
+                    card.EnableInClassList("fe-faction--on", race.id == playerRace);
+                    MenuUi.Text(race.name, "fe-faction__name", card);
+                    MenuUi.Text(race.blurb, "fe-body fe-body--small", card);
+                    MenuUi.Text(race.traitName + ": " + race.traitText, "fe-faction__bonus", card);
+                    raceBox.Add(card);
+                    var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
+                    chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
+                    MenuUi.Text(race.name, "fe-rival__name", chip);
+                    rivalRaceBox.Add(chip);
+                }
+            FrontendArt.Skin(raceBox);
             UpdateSummary();
         }
 
@@ -483,7 +590,8 @@ namespace AgeOfVillages.View
             if (summary == null) return;
             var f = FactionCatalog.Find(playerFaction);
             var r = FactionCatalog.Find(rivalFaction);
-            summary.text = FrontendText.Title(layout, text) + "  -  " + (f != null ? f.name : "No faction") + " against " + (r != null ? r.name : "any rival")
+            var pr = RaceOf(playerRace);
+            summary.text = FrontendText.Title(layout, text) + "  -  " + (pr != null ? pr.name + " of " : "") + (f != null ? f.name : "No faction") + " against " + (r != null ? r.name : "any rival")
                 + "  -  " + fe.Difficulty(difficulty).name;
         }
 
@@ -494,7 +602,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty,
+                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "",
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));

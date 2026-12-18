@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
     /// towers for the minimap. Counts start from the sim's death counts when a match (re)starts or loads. Read-only over the match.
     /// The first part in <see cref="HudController"/>'s list, so it refreshes before the parts that listen.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MatchEvents : IHudPart
     {
         /// <summary>The live instance, for the parts that read the counts.</summary>

@@ -8,6 +8,7 @@ namespace AgeOfVillages.View
     /// a new match names. The setting is off unless the player (or a menu) picks one: an objective id, "random" (rolled
     /// from the match seed) or "events" (random events only). The tutorial never has one.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ObjectiveChoice
     {
         public const string ResourceName = "objectives", PrefKey = "objective", Off = "off";

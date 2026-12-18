@@ -127,6 +127,7 @@ namespace AgeOfVillages.Sim
                     Star = star,
                 };
                 FactionSystem.Spawned(s, d, u); // factions round
+                RaceSystem.Spawned(s, d, u); // races round
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }

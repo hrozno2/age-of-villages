@@ -10,6 +10,7 @@ namespace AgeOfVillages.View.Cine
     /// fallbacks for every faction and territory so a scene never shows an empty card. Read once, on first use.
     /// The factions lane can name the two sides of a match through <see cref="SideName"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CineText
     {
         public const string ResourceName = "campaign-text";

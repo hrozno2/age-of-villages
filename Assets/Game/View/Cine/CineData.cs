@@ -159,6 +159,7 @@ namespace AgeOfVillages.View.Cine
     }
 
     /// <summary>Loads cine.json once (and again after <see cref="Reload"/>); a missing or broken file plays nothing.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CineData
     {
         public const string ResourceName = "cine";

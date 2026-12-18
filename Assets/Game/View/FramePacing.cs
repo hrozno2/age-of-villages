@@ -8,6 +8,7 @@ namespace AgeOfVillages.View
     /// The title screen, menus and a paused match hold 60 on a faster display (nothing moves fast there).
     /// Test runs are left uncapped so frame-counting tests stay fast.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FramePacing
     {
         public const int Cap = 60;

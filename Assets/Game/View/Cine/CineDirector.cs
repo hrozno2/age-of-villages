@@ -23,6 +23,7 @@ namespace AgeOfVillages.View.Cine
     /// territory scenes (<see cref="CineCampaign"/>). Attached by itself to the match scene's runner.
     /// </summary>
     [DefaultExecutionOrder(125)]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CineDirector : MonoBehaviour
     {
         public const int MaxShots = 48;

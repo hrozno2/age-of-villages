@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
     /// match on a map and seed, a save to load, the tutorial) and loads the Match scene; the match's pause menu goes back.
     /// A Match scene opened directly (tests, the editor) plays its default match as before.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class MatchLaunch
     {
         public const string MenuScene = "MainMenu", MatchSceneName = "Match";

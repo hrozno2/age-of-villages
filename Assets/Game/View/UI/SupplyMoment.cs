@@ -11,6 +11,7 @@ namespace AgeOfVillages.View
     /// flashes, the heroes' roster tiles glow and a gold pillar rises on each of them in the world. A lost wagon gets a
     /// line of its own. Reads the shop's events (ShopState.Events) after each tick.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class SupplyMoment : IHudPart
     {
         const float FlashSeconds = 1.8f;

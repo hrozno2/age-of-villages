@@ -14,6 +14,7 @@ namespace AgeOfVillages.View
     /// opens it on that hero at any time until its path locks. The x hides it until another hero asks; a hero left
     /// unpicked takes its team's default by itself when its own wait runs out. The match does not pause.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class PathPicker : IHudPart
     {
         public const string RegionName = "path-picker";

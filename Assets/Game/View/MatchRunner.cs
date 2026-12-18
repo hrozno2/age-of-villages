@@ -12,6 +12,7 @@ namespace AgeOfVillages.View
     /// quick load, an autosave every two minutes of match time and on quit. Views read <see cref="Match"/>; nothing here writes to its state directly.
     /// </summary>
     [DefaultExecutionOrder(-100)]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MatchRunner : MonoBehaviour
     {
         public const float TickSeconds = 0.1f;
@@ -151,7 +152,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
-            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: ObjectiveChoice.ForNewMatch(), factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel()); // objectives lane; factions round; QA round
+            var session = new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: ObjectiveChoice.ForNewMatch(), factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed)); // objectives lane; factions round; QA round
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);

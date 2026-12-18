@@ -62,6 +62,7 @@ namespace AgeOfVillages.View.Cine
 
     /// <summary>The clock's strike: a bell made in code once (a few inharmonic partials with a long decay), played
     /// on the director's own audio source.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CineBell
     {
         static AudioClip clip;

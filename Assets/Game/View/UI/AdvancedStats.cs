@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
     /// HUD's own elements moved in here, so the parts that fill them keep doing so. Regions "stats-toggle" and
     /// "stats-board"; it never reaches the warning line or the build bar.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AdvancedStats : IHudPart
     {
         public const string BoardName = "stats-board", ToggleName = "stats-toggle", OpenButton = "stats-open", CloseButton = "stats-close";

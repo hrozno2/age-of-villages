@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
     /// hint line when your heroes trail by hud.hintLevelsBehind levels or hud.hintItemsBehind items saying what would
     /// help most. Region "compare-strip".
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CompareStrip : IHudPart
     {
         sealed class Cell { public Label Value; public DrawnIcon Mark; public string Shown = ""; public int Sign = 2; }

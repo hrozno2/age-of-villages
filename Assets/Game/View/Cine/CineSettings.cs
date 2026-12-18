@@ -11,6 +11,7 @@ namespace AgeOfVillages.View.Cine
     /// Scenes also never start by themselves in batch runs (tests, measurements) or with -noCine on the command line,
     /// unless a test turns them on with <see cref="ForceAuto"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CineSettings
     {
         public enum Mode { Full = 0, Short = 1, Off = 2 }

@@ -10,6 +10,7 @@ namespace AgeOfVillages.View
     /// "AGE OF" sits small between two ruled lines with diamonds; "VILLAGES" arches gently under it; a leather ribbon
     /// under the name carries the tagline (a child label). Drawn once per size with Painter2D, nothing per frame.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Wordmark : VisualElement
     {
         // A glyph is strokes in em units (cap height 1, y down): a polyline, its width, and whether it gets the inline.

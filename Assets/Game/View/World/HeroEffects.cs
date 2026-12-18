@@ -9,6 +9,7 @@ namespace AgeOfVillages.View
     /// a pale one on a respawn, floating numbers for the damage and healing heroes take, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
     /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HeroEffects : MonoBehaviour
     {
         const int NumberCapacity = 64;

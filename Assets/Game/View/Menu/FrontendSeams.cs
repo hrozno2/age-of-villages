@@ -19,6 +19,7 @@ namespace AgeOfVillages.View
         void Hide();
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CampaignScreens
     {
         /// <summary>Makes the campaign screen; null shows <see cref="CampaignPlaceholder"/>.</summary>
@@ -47,6 +48,7 @@ namespace AgeOfVillages.View
         IReadOnlyList<FactionInfo> All { get; }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FactionCatalog
     {
         public static IFactionCatalog Source;
@@ -80,6 +82,7 @@ namespace AgeOfVillages.View
         void Open();
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class MenuSounds
     {
         public static IMenuSounds Override;
@@ -98,12 +101,16 @@ namespace AgeOfVillages.View
     /// and the difficulty are recorded here for the lanes that make them count (factions, bot), which read
     /// <see cref="Last"/> when a match starts. A tutorial or a loaded save sets <see cref="Last"/> to null.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class SkirmishSetup
     {
         public MapLayout Layout = MapLayout.Badlands;
         public int Seed = 1;
         /// <summary>Faction ids; empty for none (the rival: any, drawn by the game).</summary>
         public string PlayerFaction = "", RivalFaction = "";
+        /// <summary>Race ids; empty is human for the player, and for the rival any race, drawn from the seed.</summary>
+        public string PlayerRace = "", RivalRace = "";
+        public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace";
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
         public Difficulty Difficulty = Difficulty.Regular;

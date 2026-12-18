@@ -13,6 +13,7 @@ namespace AgeOfVillages.View.Tests
     // two docked regions overlap, nothing spills out of its region, and nothing leaves the screen. The panel renders
     // into a texture of each size, so the check does not depend on the test runner's window. With AOV_HUD_SHOTS=1 it
     // also writes each state, world and HUD together, to docs/superpowers/mockups/hud-built/.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class HudLayoutTest
     {
         static Building MeetingHouse(Match m)

@@ -8,6 +8,7 @@ namespace AgeOfVillages.View
     /// The screen between the menu and the match: the map's picture, its name and objective, the two factions face to
     /// face, a tip from frontend.json and a moving bar. For a save, the save's line instead of the map.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class LoadingScreen
     {
         public sealed class Info

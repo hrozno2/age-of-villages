@@ -11,6 +11,7 @@ namespace AgeOfVillages.View
     /// The save slots on disk: persistentDataPath/saves/&lt;slot&gt;.sav (outside the project, so saves survive git and
     /// worktrees). Tests point <see cref="RootOverride"/> at a temporary folder; logs live beside saves under the same root.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SaveSlots
     {
         public const string Quick = "quicksave", Auto = "autosave";

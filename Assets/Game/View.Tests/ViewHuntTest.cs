@@ -138,7 +138,7 @@ namespace AgeOfVillages.View.Tests
 
         static int CountGameObjects()
         {
-            return Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            return Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
         }
 
         // ---------------- The tutorial and the overlays ----------------
@@ -252,9 +252,9 @@ namespace AgeOfVillages.View.Tests
                 var runner = Object.FindAnyObjectByType<MatchRunner>();
                 Assert.AreEqual(layouts[round], runner.Layout);
                 yield return SimWait.Ticks(runner, 3);
-                Assert.AreEqual(1, Object.FindObjectsByType<MatchRunner>(FindObjectsSortMode.None).Length, "one runner");
-                Assert.AreEqual(1, Object.FindObjectsByType<LoadingCard>(FindObjectsSortMode.None).Length, "one loading card");
-                Assert.AreEqual(1, Object.FindObjectsByType<TutorialOverlay>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "one tutorial overlay");
+                Assert.AreEqual(1, Object.FindObjectsByType<MatchRunner>().Length, "one runner");
+                Assert.AreEqual(1, Object.FindObjectsByType<LoadingCard>().Length, "one loading card");
+                Assert.AreEqual(1, Object.FindObjectsByType<TutorialOverlay>(FindObjectsInactive.Include).Length, "one tutorial overlay");
                 Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial in a plain match");
                 var screen = Object.FindAnyObjectByType<EndScreen>();
                 screen.OpenMenu();
@@ -264,7 +264,7 @@ namespace AgeOfVillages.View.Tests
                 MenuShot.ForcedSeed = 4242; // the same backdrop each time, so the counts compare
                 Click(quit); Click(quit);
                 yield return WaitForMenu();
-                Assert.AreEqual(1, Object.FindObjectsByType<MainMenu>(FindObjectsSortMode.None).Length);
+                Assert.AreEqual(1, Object.FindObjectsByType<MainMenu>().Length);
                 yield return null;
                 counts.Add(CountGameObjects());
             }
@@ -877,7 +877,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "Esc on Maps");
             menu.ShowMaps(); menu.ShowTeam();
             yield return Press(Key.Escape);
-            Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "Esc on the posse");
+            Assert.AreEqual(1, menu.Step, "Esc on the posse goes back to the people");
+            yield return Press(Key.Escape);
+            Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "Esc on the people");
             yield return Press(Key.Escape);
             yield return Press(Key.Escape);
             Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "Esc on the title stays");

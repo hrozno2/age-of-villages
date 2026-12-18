@@ -11,6 +11,7 @@ namespace AgeOfVillages.View
     /// start (equal power), with every slow modulation a whole number of cycles over the loop, so it wraps seamlessly.
     /// Pure C#, deterministic, normalised to <see cref="BedPeak"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Beds
     {
         public const float BedPeak = 0.5f;

@@ -18,6 +18,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Factions round: per player, the faction id it plays (see <see cref="FactionSystem"/>); null, or a null
         /// entry, plays none (today's game).</summary>
         public string[] Factions;
+        /// <summary>Races round: per player, the race id it plays (see <see cref="RaceSystem"/>); null, or a null entry, is human.</summary>
+        public string[] Races;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
     }

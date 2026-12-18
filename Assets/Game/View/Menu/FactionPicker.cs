@@ -26,6 +26,7 @@ namespace AgeOfVillages.View
     /// Factions round: the smallest faction picker, two rows of buttons (yours, the enemy's) on the team screen.
     /// MainMenu adds it with one line; MatchRunner reads <see cref="ForMatch"/> when it makes the match.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FactionPicker
     {
         /// <summary>The picked faction ids (null: none, today's game).</summary>

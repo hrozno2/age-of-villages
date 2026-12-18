@@ -2603,5 +2603,13 @@
       { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
       { "id": "newplayer", "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
     ]
+  },
+  "races": {
+    "races": [
+      { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "elf", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
+      { "id": "orc", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 8% more health.", "buildingHpPercent": 0, "fighterHpPercent": 8, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "glacian", "name": "Glacians", "blurb": "The ice folk of the far north, once called ice dwarves. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] }
+    ]
   }
 }

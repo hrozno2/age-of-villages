@@ -12,6 +12,7 @@ namespace AgeOfVillages.View
     /// what is missing at the Marketplace (enough lots to cover it), or place a Marketplace when the town has none.
     /// Any panel reports a refused purchase with <see cref="Report"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ResourceWarning : IHudPart
     {
         public const string RegionName = "resource-warning";

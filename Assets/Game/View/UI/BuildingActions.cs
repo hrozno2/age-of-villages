@@ -51,6 +51,7 @@ namespace AgeOfVillages.View
     /// });
     /// </code>
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class BuildingActions
     {
         public delegate void Source(ActionContext c, List<BuildingAction> into);

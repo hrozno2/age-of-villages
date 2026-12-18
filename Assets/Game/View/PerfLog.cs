@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
     /// Timing sections the view code marks so <see cref="PerfLog"/> can say where frame time goes. Off (one bool test)
     /// unless the player was started with <c>-perfLog</c>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class PerfProbe
     {
         public enum Section { Sim, Hud, HudParts, Minimap, Count }
@@ -64,6 +65,7 @@ namespace AgeOfVillages.View
     /// steps. A summary line per phase ends the file. Saves and logs go to a folder beside the file, so the player's own
     /// are not touched. Tools/perf-run.sh launches a build with it and adds the GPU's own busy figure.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class PerfLog : MonoBehaviour
     {
         string path;
@@ -320,11 +322,11 @@ namespace AgeOfVillages.View
                     case "hdr": if (urp != null) urp.supportsHDR = v != 0; break;
                     case "shadowDist": if (urp != null) urp.shadowDistance = v; break;
                     case "hard":
-                        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                        foreach (var l in FindObjectsByType<Light>())
                             if (l.type == LightType.Directional && l.shadows != LightShadows.None) l.shadows = v != 0 ? LightShadows.Hard : LightShadows.Soft;
                         break;
                     case "shadows":
-                        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                        foreach (var l in FindObjectsByType<Light>())
                             if (l.type == LightType.Directional && v == 0) l.shadows = LightShadows.None;
                         break;
                 }

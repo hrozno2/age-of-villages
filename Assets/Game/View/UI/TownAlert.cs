@@ -42,6 +42,8 @@ namespace AgeOfVillages.View
             if (hall.Hp < hallHp) hitAt = s.Tick;
             hallHp = hall.Hp;
 
+            PingHitBuildings(m, player, minimap);
+
             bool enemy = Defence.EnemyInZone(s, m.Defs, player, out var at);
             bool hit = hitAt != int.MinValue && s.Tick - hitAt <= HallHitTicks;
             Show(enemy || hit);
@@ -54,6 +56,34 @@ namespace AgeOfVillages.View
                 var hallDef = m.Defs.buildings[hall.Def];
                 minimap.Ping(enemy ? WorldSpace.FromMilli(at) : WorldSpace.FootprintCenter(hall.Origin, hallDef.width, hallDef.height));
             }
+        }
+
+        // Playtest 5: any of the player's buildings that lost health since the last look is pinged on the minimap,
+        // towers out on the lanes included, at most once every BuildingPingSeconds.
+        const float BuildingPingSeconds = 1.5f;
+        readonly System.Collections.Generic.Dictionary<int, int> lastHp = new System.Collections.Generic.Dictionary<int, int>();
+        float buildingPingAt = -100f;
+
+        /// <summary>How many times a damaged building has been pinged (for tests).</summary>
+        public int BuildingPings { get; private set; }
+
+        void PingHitBuildings(Match m, int player, Minimap minimap)
+        {
+            var s = m.State;
+            Building hurt = null;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player) continue;
+                if (lastHp.TryGetValue(b.Id, out int was) && b.Hp < was && hurt == null) hurt = b;
+                lastHp[b.Id] = b.Hp;
+            }
+            if (hurt == null || Time.unscaledTime < buildingPingAt + BuildingPingSeconds) return;
+            buildingPingAt = Time.unscaledTime;
+            BuildingPings++;
+            if (minimap == null) return;
+            var def = m.Defs.buildings[hurt.Def];
+            minimap.Ping(WorldSpace.FootprintCenter(hurt.Origin, def.width, def.height));
         }
 
         void Show(bool on)

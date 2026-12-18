@@ -10,6 +10,7 @@ namespace AgeOfVillages.View
     /// faction, a public string or int "Faction" member on the player's state or the match state if the sim has one,
     /// and otherwise <see cref="Default"/>. A match with no faction draws the Frontier Compact, today's look.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FactionLook
     {
         public const string Compact = "compact", Saints = "saints", Kin = "kin", Dominion = "dominion";

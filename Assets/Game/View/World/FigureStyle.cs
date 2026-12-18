@@ -14,6 +14,7 @@ namespace AgeOfVillages.View
     /// mesh with no secondary motion and fewer particles, Medium adds the jointed limbs, High adds breathing, looking
     /// about and leaning into turns.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FigureStyle
     {
         public struct Style

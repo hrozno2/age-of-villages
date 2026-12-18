@@ -3,7 +3,7 @@
     {
       "id": "compact",
       "name": "The Frontier Compact",
-      "blurb": "Lawmen and homesteaders. Cheap houses, quick-growing towns, and a court that pays for every outlaw brought down.",
+      "blurb": "Bomyardian crown settlers: lawmen and homesteaders. Cheap houses, quick-growing towns, and a court that pays for every outlaw brought down.",
       "colour": "#3E6FA8", "colourDark": "#1F3A5C", "mark": "star",
       "buildings": [
         { "id": "house", "cost": -30, "buildTime": -30 },
@@ -29,7 +29,7 @@
     {
       "id": "saints",
       "name": "The Rust Saints",
-      "blurb": "Salvagers who keep the First Landing machines holy. Whatever breaks near their town is stripped for gold.",
+      "blurb": "Salvagers who keep the Age of Advancement machines of the First Landing holy. Whatever breaks near their town is stripped for gold.",
       "colour": "#B5562B", "colourDark": "#5E2A14", "mark": "gear",
       "buildings": [
         { "id": "teslaworkshop", "cost": -25, "hp": 30 },
@@ -55,7 +55,7 @@
     {
       "id": "kin",
       "name": "The Dune Kin",
-      "blurb": "Nomad riders and herders of the deep desert. Light camps, fast riders, and haulers who never walk the last stretch.",
+      "blurb": "Ingen and Qiaatian nomad riders and herders of Kade's deep desert. Light camps, fast riders, and haulers who never walk the last stretch.",
       "colour": "#C9A23A", "colourDark": "#6B5518", "mark": "crescent",
       "allBuildings": { "cost": -15, "hp": -20 },
       "buildings": [ { "id": "stable", "cost": -30 } ],
@@ -79,7 +79,7 @@
     {
       "id": "dominion",
       "name": "The Brass Dominion",
-      "blurb": "A steam-and-rail company state. Everything costs more and stands far longer, and the company pays its heroes in scrip.",
+      "blurb": "An Estig guild house's steam-and-rail company state. Everything costs more and stands far longer, and the company pays its heroes in scrip.",
       "colour": "#7C6A9E", "colourDark": "#3A2F4F", "mark": "cog-crown",
       "allBuildings": { "cost": 15, "hp": 40 },
       "buildings": [

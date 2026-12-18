@@ -43,6 +43,7 @@ namespace AgeOfVillages.View
     /// <item>Drums: "X" accent, "x" hit, "o" ghost.</item>
     /// </list>
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Score
     {
         public static readonly Dictionary<string, string> Chords = new Dictionary<string, string>

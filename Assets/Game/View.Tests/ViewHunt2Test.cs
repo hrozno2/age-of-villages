@@ -19,6 +19,7 @@ namespace AgeOfVillages.View.Tests
     /// the autosave when a match ends, the tutorial over Play again, and what a new match or play leaves behind. Each
     /// test pins one bug that was found and fixed.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class ViewHunt2Test
     {
         bool inputChanged;
@@ -287,7 +288,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(authored, "the project renders with a URP asset");
             string before = JsonUtility.ToJson(authored);
             Light sun = null;
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var l in Object.FindObjectsByType<Light>())
                 if (l.type == LightType.Directional && l.shadows == LightShadows.Soft) sun = l;
             int assets0 = Resources.FindObjectsOfTypeAll<RenderPipelineAsset>().Length;
             for (int round = 0; round < 6; round++)

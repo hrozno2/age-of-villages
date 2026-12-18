@@ -11,6 +11,7 @@ namespace AgeOfVillages.View.Cine
     /// The newest is on top; at most cine.json's alertMax show. Also forwards the HUD's full-signature events to
     /// <see cref="CineMoments"/>. Elements are made when the HUD is built; a chip is reused for the next moment.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CineAlertChips : IHudPart
     {
         sealed class Chip

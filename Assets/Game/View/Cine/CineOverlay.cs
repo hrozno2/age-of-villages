@@ -99,7 +99,7 @@ namespace AgeOfVillages.View.Cine
             var hud = Object.FindAnyObjectByType<HudController>();
             var doc = hud != null ? hud.GetComponent<UIDocument>() : null;
             if (doc != null && doc.panelSettings != null) return doc.panelSettings;
-            foreach (var d in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            foreach (var d in Object.FindObjectsByType<UIDocument>())
                 if (d.panelSettings != null) return d.panelSettings;
             var p = ScriptableObject.CreateInstance<PanelSettings>();
             p.name = "Cine panel (runtime)";
