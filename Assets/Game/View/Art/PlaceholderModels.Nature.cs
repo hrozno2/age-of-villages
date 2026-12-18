@@ -5,15 +5,28 @@ namespace AgeOfVillages.View
     /// <summary>Trees and scenery written straight into a caller's kit, so the map can combine thousands into a few meshes.</summary>
     public static partial class PlaceholderModels
     {
-        /// <summary>A ponderosa-style pine: a short trunk under three stacked faceted cones.</summary>
+        /// <summary>
+        /// A desert pinyon pine: a short, crooked trunk that forks low under a broad, uneven crown of a few dark
+        /// clumps, wider than tall, the sunlit top a shade lighter. Reads as dry-country woodland, not alpine forest.
+        /// </summary>
         public static void Pine(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
             k.Push(at, yaw, scale);
-            k.Cylinder(Vector3.zero, 0.09f, 0.07f, 0.42f, 6, Swatch.Bark, Swatch.Bark);
-            float lean = (Noise.Hash(seed, 1, 5) - 0.5f) * 0.06f;
-            k.Cylinder(new Vector3(lean, 0.3f, 0), 0.5f, 0.12f, 0.6f, 7, Swatch.Pine, Swatch.Pine, true, seed * 13f);
-            k.Cylinder(new Vector3(lean * 2f, 0.68f, 0), 0.4f, 0.08f, 0.55f, 7, Swatch.Pine, Swatch.Pine, true, seed * 29f);
-            k.Cylinder(new Vector3(lean * 3f, 1.03f, 0), 0.28f, 0f, 0.6f, 7, Swatch.PineLight, Swatch.PineLight, false, seed * 7f);
+            float lean = (Noise.Hash(seed, 1, 5) - 0.5f) * 0.16f;
+            var fork = new Vector3(lean, 0.34f, 0f);
+            k.Beam(Vector3.zero, fork, 0.13f, Swatch.Bark);
+            k.Beam(fork, fork + new Vector3(0.2f, 0.26f, 0.06f), 0.08f, Swatch.Bark);
+            k.Beam(fork, fork + new Vector3(-0.18f, 0.24f, -0.08f), 0.08f, Swatch.Bark);
+            int clumps = 3 + (Noise.Hash(seed, 2, 5) > 0.5f ? 1 : 0);
+            for (int i = 0; i < clumps; i++)
+            {
+                float a = (i + Noise.Hash(seed, i, 6) * 0.5f) * Mathf.PI * 2f / clumps;
+                float d = 0.2f + Noise.Hash(seed, i, 7) * 0.08f;
+                float h = 0.62f + Noise.Hash(seed, i, 8) * 0.14f;
+                float r = 0.3f + Noise.Hash(seed, i, 9) * 0.08f;
+                k.Blob(new Vector3(lean + Mathf.Cos(a) * d, h, Mathf.Sin(a) * d), new Vector3(r, r * 0.68f, r), 7, 3, Swatch.Pine, 0.16f, seed + i * 3);
+            }
+            k.Blob(new Vector3(lean * 1.2f, 0.86f, 0.02f), new Vector3(0.3f, 0.2f, 0.28f), 6, 3, Swatch.PineLight, 0.14f, seed + 17);
             k.Pop();
         }
 
@@ -80,20 +93,20 @@ namespace AgeOfVillages.View
             k.Pop();
         }
 
-        /// <summary>A layered red-rock mesa for the far horizon: tapered strata stacked into a flat-topped butte.</summary>
+        /// <summary>
+        /// A red-rock mesa for the far horizon: an irregular, lobed table of banded cliffs with narrow ledges between
+        /// the bands, a darker cap rock, a talus apron and fallen blocks round its foot.
+        /// </summary>
         public static void Mesa(MeshKit k, Vector3 at, float yaw, float radius, float height, int seed)
         {
-            // Stacked, slightly narrowing strata; every layer is capped so the ledges between them read as rock.
             k.Push(at, yaw, 1f);
-            int layers = 3 + (int)(Noise.Hash(seed, 1, 13) * 2f);
-            float y = -0.5f, r = radius;
-            for (int i = 0; i < layers; i++)
+            RockTable(k, radius, height, 3 + (int)(Noise.Hash(seed, 1, 13) * 2f), 0.22f, 0.12f, seed);
+            int blocks = 4 + (int)(Noise.Hash(seed, 2, 13) * 5f);
+            for (int i = 0; i < blocks; i++)
             {
-                float h = height / layers * (0.8f + Noise.Hash(seed, i, 14) * 0.4f);
-                float rTop = r * (0.82f + Noise.Hash(seed, i, 15) * 0.1f);
-                k.Cylinder(new Vector3(0, y, 0), r, rTop, h + 0.5f * (i == 0 ? 1 : 0), 9, i % 2 == 0 ? Swatch.Mesa : Swatch.MesaLight, Swatch.MesaLight, true, seed * 17f);
-                y += h + (i == 0 ? 0.5f : 0f);
-                r = rTop * (i == layers - 2 ? 0.75f : 0.97f);
+                float a = (i + Noise.Hash(seed, i, 18) * 0.6f) * Mathf.PI * 2f / blocks;
+                float d = radius * (1.25f + Noise.Hash(seed, i, 19) * 0.35f);
+                RedBoulder(k, new Vector3(Mathf.Cos(a) * d, -0.1f, Mathf.Sin(a) * d), a * 57f, 1.4f + Noise.Hash(seed, i, 20) * 2.2f, seed * 7 + i);
             }
             k.Pop();
         }

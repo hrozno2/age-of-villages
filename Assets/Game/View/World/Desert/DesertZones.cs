@@ -1,0 +1,302 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using Terrain = AgeOfVillages.Sim.Terrain;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Where the desert's looks go, view only: which ground is played on (lanes, towns, points, towers, camps,
+    /// gathering spots: kept calm and clear) and which is wild, and across the wild ground the zones that blend into
+    /// one another (packed sand, dune fields, cracked salt flats, red rock and scrub). The ground shader reads it from
+    /// two small textures and the prop scatter asks it whether a spot is free. Seeded by the match seed.
+    /// </summary>
+    public sealed class DesertZones
+    {
+        /// <summary>Mask texels per tile.</summary>
+        public const int PerTile = 2;
+
+        public readonly MapDef Map;
+        public readonly int Border, Seed;
+        readonly Vector2[] roads;
+        readonly Vector2[] halls;
+        readonly float zoneR;
+        readonly List<Vector3> keepClear = new List<Vector3>();
+        readonly bool arroyo;
+        readonly HashSet<long> wallLine;
+
+        public DesertZones(Match m, int border, int seed, Vector2[] roads, HashSet<long> wallLine)
+        {
+            var s = m.State;
+            Map = s.Map;
+            Border = border;
+            Seed = seed;
+            this.roads = roads ?? new Vector2[0];
+            this.wallLine = wallLine;
+            arroyo = Map.Arroyo != null && Map.Arroyo.Length >= 2;
+            halls = new Vector2[Map.TownHalls.Length];
+            for (int i = 0; i < halls.Length; i++) halls[i] = new Vector2(Map.TownHalls[i].X + 1.5f, Map.TownHalls[i].Y + 1.5f);
+            zoneR = m.Defs.rules.buildZoneRadius + 1.5f;
+            float pointR = m.Defs.rules.capturePointRadius + 1.5f;
+            for (int i = 0; i < Map.Points.Length; i++) keepClear.Add(new Vector3(Map.Points[i].X + 0.5f, Map.Points[i].Y + 0.5f, pointR));
+            for (int i = 0; i < Map.LaneTowers.Length; i++) keepClear.Add(new Vector3(Map.LaneTowers[i].Origin.X + 1f, Map.LaneTowers[i].Origin.Y + 1f, 3.2f));
+            if (Map.Camps != null)
+                for (int i = 0; i < Map.Camps.Length; i++)
+                    keepClear.Add(new Vector3(Map.Camps[i].Pos.X + 0.5f, Map.Camps[i].Pos.Y + 0.5f, Map.Camps[i].Kind == "thunderbird" ? 5.5f : 4.2f));
+            if (Map.ResourcePoints != null)
+                for (int i = 0; i < Map.ResourcePoints.Length; i++)
+                    keepClear.Add(new Vector3(Map.ResourcePoints[i].Pos.X + 0.5f, Map.ResourcePoints[i].Pos.Y + 0.5f, 2.6f));
+        }
+
+        public float MinX { get { return -Border; } }
+        public float Span { get { return Map.Width + 2f * Border; } }
+
+        /// <summary>Distance to the nearest lane trail centre line.</summary>
+        public float RoadDistance(Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i + 1 < roads.Length; i += 2)
+            {
+                var a = roads[i]; var ab = roads[i + 1] - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
+                float d = (a + ab * t - p).sqrMagnitude;
+                if (d < best) best = d;
+            }
+            return best == float.MaxValue ? 1e4f : Mathf.Sqrt(best);
+        }
+
+        /// <summary>Distance past the nearest town's build zone edge (negative inside it).</summary>
+        public float TownDistance(Vector2 p)
+        {
+            float best = 1e4f;
+            for (int i = 0; i < halls.Length; i++) best = Mathf.Min(best, (p - halls[i]).magnitude - zoneR);
+            return best;
+        }
+
+        /// <summary>How far outside every kept-clear circle (points, towers, camps, gathering spots); negative inside one.</summary>
+        public float ClearDistance(Vector2 p)
+        {
+            float best = 1e4f;
+            for (int i = 0; i < keepClear.Count; i++)
+            {
+                var c = keepClear[i];
+                best = Mathf.Min(best, (p - new Vector2(c.x, c.y)).magnitude - c.z);
+            }
+            return best;
+        }
+
+        public float ArroyoDistance(Vector2 p)
+        {
+            if (!arroyo) return 1e4f;
+            if (PlaceholderTextures.ArroyoAlong(p.x) <= 0f) return 1e4f;
+            return Mathf.Abs(PlaceholderTextures.ArroyoAcross(p.x, p.y)) / Mathf.Sqrt(2f);
+        }
+
+        /// <summary>The terrain under a point; open desert (Dirt) beyond the map's edge.</summary>
+        public Terrain TerrainAt(Vector2 p, out bool inside)
+        {
+            int tx = Mathf.FloorToInt(p.x), ty = Mathf.FloorToInt(p.y);
+            inside = Map.InBounds(tx, ty);
+            return inside ? Map.At(tx, ty) : Terrain.Dirt;
+        }
+
+        /// <summary>Distance beyond the map's edge (0 inside).</summary>
+        public float Outside(Vector2 p)
+        {
+            float dx = Mathf.Max(0f, Mathf.Max(-p.x, p.x - Map.Width));
+            float dz = Mathf.Max(0f, Mathf.Max(-p.y, p.y - Map.Height));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// How played-on the ground is: 1 on lanes, in towns and at every point, tower, camp and gathering spot, falling
+        /// to 0 a couple of tiles away. Wild ground is dressed; played ground stays calm so it reads.
+        /// </summary>
+        public float Calm(Vector2 p)
+        {
+            float lane = 1f - DesertZones.Step(1.9f, 3.6f, RoadDistance(p));
+            float town = 1f - DesertZones.Step(-0.5f, 1.8f, TownDistance(p));
+            float spot = 1f - DesertZones.Step(-0.6f, 1.4f, ClearDistance(p));
+            return Mathf.Max(lane, Mathf.Max(town, spot));
+        }
+
+        /// <summary>
+        /// The free rule for props: open ground (dirt or grass, or beyond the edge), clear of lanes, towns, points,
+        /// towers, camps, gathering spots, wall lines and the arroyo bed, by at least margin tiles.
+        /// </summary>
+        public bool Free(Vector2 p, float margin)
+        {
+            var t = TerrainAt(p, out bool inside);
+            if (inside)
+            {
+                if (t != Terrain.Dirt && t != Terrain.Grass) return false;
+                int tx = Mathf.FloorToInt(p.x), ty = Mathf.FloorToInt(p.y);
+                if (wallLine != null && wallLine.Contains(((long)tx << 32) | (uint)ty)) return false;
+            }
+            if (RoadDistance(p) < 2.6f + margin) return false;
+            if (TownDistance(p) < 0.8f + margin) return false;
+            if (ClearDistance(p) < 0.4f + margin) return false;
+            if (ArroyoDistance(p) < 3.6f + margin * 0.5f) return false;
+            return true;
+        }
+
+        /// <summary>Is the tile at p, and a ring of tiles around it, free of forest (big props keep off tree lines)?</summary>
+        public bool OpenAround(Vector2 p, int ring)
+        {
+            int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(p.y);
+            for (int y = cy - ring; y <= cy + ring; y++)
+                for (int x = cx - ring; x <= cx + ring; x++)
+                    if (Map.InBounds(x, y) && Map.At(x, y) != Terrain.Dirt && Map.At(x, y) != Terrain.Grass) return false;
+            return true;
+        }
+
+        /// <summary>The zone mix at a point: dune, salt, red rock, scrub (the rest is packed sand). Wild ground only.</summary>
+        public Vector4 Mix(Vector2 p, Terrain t, bool inside)
+        {
+            float s = Seed * 0.0131f;
+            // Broad, domain-warped noise fields, one per zone, so the zones come as patches with ragged shores.
+            float wx = (Noise.Value(p.x * 0.025f + s, p.y * 0.025f, 6101) - 0.5f) * 14f;
+            float wy = (Noise.Value(p.x * 0.025f, p.y * 0.025f + s, 6102) - 0.5f) * 14f;
+            var q = new Vector2(p.x + wx, p.y + wy);
+            float dune = DesertZones.Step(0.5f, 0.72f, Noise.Value(q.x * 0.03f, q.y * 0.03f, 6111 + Seed));
+            float salt = DesertZones.Step(0.6f, 0.76f, Noise.Value(q.x * 0.04f + 7.1f, q.y * 0.04f, 6112 + Seed));
+            float rock = DesertZones.Step(0.58f, 0.74f, Noise.Value(q.x * 0.045f, q.y * 0.045f + 3.3f, 6113 + Seed));
+            float scrub = DesertZones.Step(0.4f, 0.62f, Noise.Value(q.x * 0.05f + 1.7f, q.y * 0.05f + 9.1f, 6114 + Seed));
+            float outside = Outside(p);
+            if (!inside)
+            {
+                // Beyond the edge the open desert takes over: dunes and salt pans further out, less scrub.
+                float far = Mathf.Clamp01(outside / Border);
+                dune = Mathf.Max(dune, DesertZones.Step(0.25f, 1f, far) * 0.8f);
+                scrub *= 1f - far * 0.6f;
+            }
+            else if (t == Terrain.Grass)
+            {
+                // The map's dry grass reads as scrub: tufted sand.
+                scrub = Mathf.Max(scrub, 0.55f);
+                dune *= 0.5f;
+                salt *= 0.5f;
+            }
+            else if (t == Terrain.Forest)
+            {
+                // Under the trees: needles and scrub only.
+                dune = salt = rock = 0f;
+                scrub = 0.8f;
+            }
+            // The arroyo's banks are red rock.
+            float a = ArroyoDistance(p);
+            if (a < 7f) { rock = Mathf.Max(rock, 1f - DesertZones.Step(4.2f, 7f, a)); salt = 0f; dune *= 0.3f; }
+            // Each later zone takes its share from what is left, so they never sum past 1.
+            float left = 1f;
+            rock = Mathf.Min(rock, left); left -= rock;
+            salt = Mathf.Min(salt, left); left -= salt;
+            dune = Mathf.Min(dune, left); left -= dune;
+            scrub = Mathf.Min(scrub, left);
+            return new Vector4(dune, salt, rock, scrub);
+        }
+
+        /// <summary>How much of the zone look the ground takes (0 keeps the tile's own drawn look).</summary>
+        public float Wildness(Vector2 p, Terrain t, bool inside, float calm)
+        {
+            float w;
+            if (!inside) w = 0.9f;
+            else if (t == Terrain.Grass) w = 0.82f;
+            else if (t == Terrain.Dirt) w = 0.62f;
+            else if (t == Terrain.Forest) w = 0.4f;
+            else return 0f; // fertile ground and gold veins keep their look: they matter for building
+            if (ArroyoDistance(p) < 4.4f) w *= 0.35f;
+            return w * (1f - calm * 0.92f);
+        }
+
+        /// <summary>
+        /// Soft relief for the shader's lighting (no geometry changes, so units, rings and buildings stay put): dunes
+        /// with a gentle windward and a steep lee side across the wind, and low swells everywhere wild.
+        /// </summary>
+        public float Relief(Vector2 p, float dune, float wild, Vector2 wind)
+        {
+            float along = Vector2.Dot(p, wind) * 0.11f + (Noise.Value(p.x * 0.06f, p.y * 0.06f, 6201 + Seed) - 0.5f) * 3f;
+            float f = along - Mathf.Floor(along);
+            // A sawtooth smoothed into a dune profile: slow rise, short steep drop.
+            float ridge = f < 0.78f ? DesertZones.Step(0f, 1f, f / 0.78f) : 1f - DesertZones.Step(0f, 1f, (f - 0.78f) / 0.22f);
+            float swell = Noise.Value(p.x * 0.09f, p.y * 0.09f, 6202 + Seed);
+            return Mathf.Clamp01(ridge * dune * 0.85f + swell * 0.35f * wild);
+        }
+
+        /// <summary>
+        /// The two mask textures for the ground shader, PerTile texels a tile over the whole drawn ground (map plus
+        /// border), uv-aligned with the ground mesh. zones: dune, salt, red rock, scrub. use: wildness, wetness, track
+        /// wear, relief height. Water lines (pairs of points, with a half width in z) add wet sand.
+        /// </summary>
+        public void Bake(Vector2 wind, List<Vector3> water, out Texture2D zones, out Texture2D use)
+        {
+            int n = Mathf.RoundToInt(Span * PerTile);
+            var zpx = new Color32[n * n];
+            var upx = new Color32[n * n];
+            float min = MinX, step = 1f / PerTile;
+            Parallel.For(0, n, row =>
+            {
+                for (int col = 0; col < n; col++)
+                {
+                    var p = new Vector2(min + (col + 0.5f) * step, min + (row + 0.5f) * step);
+                    var t = TerrainAt(p, out bool inside);
+                    float calm = Calm(p);
+                    float wild = Wildness(p, t, inside, calm);
+                    var mix = wild > 0f ? Mix(p, t, inside) : Vector4.zero;
+                    float wet = WetAt(p, water);
+                    float road = RoadDistance(p);
+                    // Worn tracks: the trampled shoulders of each lane and the beaten ring around each town.
+                    float wear = Mathf.Max(1f - DesertZones.Step(0.4f, 1.1f, Mathf.Abs(road - 2.3f)), 0f);
+                    float town = TownDistance(p);
+                    wear = Mathf.Max(wear, (1f - DesertZones.Step(0.2f, 2.2f, Mathf.Abs(town - 0.6f))) * 0.7f);
+                    if (!inside) wear *= 0.3f;
+                    float relief = Relief(p, mix.x, wild, wind);
+                    zpx[row * n + col] = new Color32(B(mix.x), B(mix.y), B(mix.z), B(mix.w));
+                    upx[row * n + col] = new Color32(B(wild), B(wet), B(wear), B(relief));
+                }
+            });
+            zones = MaskTexture(n, zpx, "Desert zones");
+            use = MaskTexture(n, upx, "Desert use");
+        }
+
+        static float WetAt(Vector2 p, List<Vector3> water)
+        {
+            float wet = 0f;
+            if (water == null) return 0f;
+            for (int i = 0; i + 1 < water.Count; i += 2)
+            {
+                var a = new Vector2(water[i].x, water[i].y);
+                var b = new Vector2(water[i + 1].x, water[i + 1].y);
+                float half = water[i].z;
+                var ab = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
+                float d = (a + ab * t - p).magnitude;
+                wet = Mathf.Max(wet, 1f - DesertZones.Step(half * 0.6f, half + 1.6f, d));
+            }
+            return wet;
+        }
+
+        /// <summary>HLSL's smoothstep: 0 at or below edge0, 1 at or above edge1, smooth between (Mathf.SmoothStep is
+        /// an interpolation, not this).</summary>
+        public static float Step(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        static byte B(float v) { return (byte)Mathf.Clamp(Mathf.RoundToInt(v * 255f), 0, 255); }
+
+        static Texture2D MaskTexture(int n, Color32[] px, string name)
+        {
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false, true)
+            {
+                name = name,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+    }
+}
