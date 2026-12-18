@@ -152,9 +152,9 @@
     padding: 0 8px 0 10px;
 }
 
-#resource-bar .stat { margin: 0 12px 0 0; }
+#resource-bar .stat { margin: 0 8px 0 0; }
 #resource-bar .stat__value {
-    font-size: var(--size-value);
+    font-size: 18px;
     -unity-font-style: bold;
     transition-property: color, scale;
     transition-duration: 0.25s;
@@ -485,3 +485,9 @@
 #scoreboard .sb-num { width: 66px; }
 #scoreboard .sb-gold { width: 72px; }
 #scoreboard .sb-items { width: 156px; }
+
+/* The Town plan toggle sits on the tab row: no taller than the tabs, so it never reaches the cards below. */
+#build-bar .town-plan-toggle { top: 4px; height: 21px; padding-top: 0; padding-bottom: 0; }
+#build-bar .town-plan-toggle Label { font-size: 12.5px; padding: 0; margin-top: 0; margin-bottom: 0; }
+/* Narrow layouts (4:3 and below) drop the income beside each stock: the stocks and the notice chips keep their room. */
+.hud--narrow .stat__income, .hud--narrow .stat__pop { display: none; }

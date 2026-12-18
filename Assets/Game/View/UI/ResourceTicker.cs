@@ -22,10 +22,14 @@ namespace AgeOfVillages.View
         readonly int[] lastStock = new int[3], shownIncome = new int[3];
         int shownTick = int.MinValue;
         Match boundTo;
+        VisualElement hud;
+        /// <summary>Below this logical width (a 4:3 screen) the income labels hide ("hud--narrow" on #hud).</summary>
+        public const float NarrowBelow = 1450f;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
+            hud = root.Q("hud") ?? root;
             for (int i = 0; i < 3; i++)
             {
                 foreach (var n in new[] { Words[i] + "-income", Words[i] + "-pop" })
@@ -52,6 +56,8 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return;
+            float w = hud.layout.width; // every frame, cheap: a resize applies at once, paused or not
+            if (w > 0f && (w < NarrowBelow) != hud.ClassListContains("hud--narrow")) hud.EnableInClassList("hud--narrow", w < NarrowBelow);
             var s = m.State;
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
