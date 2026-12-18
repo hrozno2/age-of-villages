@@ -124,3 +124,11 @@ Adopted from the outside audit, minus its first phase (the thirteen lanes are al
 - Cinematics: fix frame capture, then look at every scene.
 - Sound: cache generated clips on disk; listen to the score.
 - HUD: one alerts column, minimap lanes and pings, thin out the left roster.
+
+## Replayability (owner, 2026-12-16: "im also worried about replayability... variety for more matches so it doesnt just feel the same after one match")
+Proposed plan, awaiting the owner's pick of what to build first:
+1. Match set-up variety: the enemy comp and both drafts shown before the match; pick your comp (or random); enemy bot gets one of several "town styles" (rush, greedy, fortress, raider).
+2. Map variety on one Badlands: resource points rolled per match (richness and kind), two or three jungle layouts, one of several map events per match instead of always train + Thunderbird.
+3. A "frontier card" per match: one rule twist drawn from a small deck (drought, gold rush, dust storm, long noon).
+4. More content over time: a fourth and fifth comp using Sapper, more build paths, more Meeting House boons, a second map.
+5. Between matches: a match summary with one suggestion, and a simple record of comps and cards played.
