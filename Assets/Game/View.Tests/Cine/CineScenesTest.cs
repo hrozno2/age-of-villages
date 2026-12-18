@@ -11,12 +11,12 @@ namespace AgeOfVillages.View.Tests
 {
     // Cine lane: every scene plays to its end, gives the camera back exactly, and can be skipped; the intro, the
     // duel and the end scene start by themselves; an alert chip plays its scene when clicked and expires quietly
-    // when not; the director allocates nothing per frame. With AOV_TEXT_SHOTS=<folder> each scene is also written
+    // when not; the director allocates nothing per frame. With AOV_CINE_SHOTS=<folder> each scene is also written
     // there as a frame sequence, one frame every half second of the scene (world and overlay together).
     public class CineScenesTest
     {
         const float GiveUp = 60f;
-        static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
+        static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_CINE_SHOTS"); } }
 
         [UnitySetUp]
         public IEnumerator WaitForStartupSignIn()
