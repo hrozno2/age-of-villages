@@ -62,6 +62,9 @@ namespace AgeOfVillages.View
         Vector3 upperRest;
         Renderer cull;
 
+        /// <summary>The figure is on screen (or cannot tell).</summary>
+        public bool IsVisible { get { return cull == null || cull.isVisible; } }
+
         float yaw, yawVel, phase, speed, seed;
         float attackAt = -10f, hitAt = -10f, dyingSince = -1f, nextAttackAt = -1f, combatUntil = -10f, aim;
         bool attackMelee, landed;
