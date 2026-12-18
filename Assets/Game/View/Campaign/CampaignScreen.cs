@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using AgeOfVillages.Sim.Campaign;
 
 namespace AgeOfVillages.View
 {
@@ -32,7 +33,7 @@ namespace AgeOfVillages.View
         public void Hide() { if (card != null) card.RemoveFromHierarchy(); card = null; }
     }
 
-    /// <summary>Registers CampaignScreen through CampaignScreens.Factory at startup.</summary>
+    /// <summary>Registers the campaign flow (faction pick → map) through CampaignScreens.Factory at startup.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CampaignScreenBoot
     {
@@ -40,6 +41,57 @@ namespace AgeOfVillages.View
         static void ResetStatics() { CampaignScreens.Factory = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Register() { CampaignScreens.Factory = () => new CampaignScreen(); }
+        static void Register()
+        {
+            CampaignScreens.Factory = () => new CampaignFlow();
+        }
+    }
+
+    /// <summary>Chains faction pick to the map screen. Slice 2+3 integration.</summary>
+    sealed class CampaignFlow : ICampaignScreen
+    {
+        ICampaignScreen current;
+        VisualElement host;
+        Action backToTitle;
+
+        public void Show(VisualElement host, Action back)
+        {
+            this.host = host;
+            this.backToTitle = back;
+            ShowFactionPick();
+        }
+
+        void ShowFactionPick()
+        {
+            var fp = new CampaignFactionPick();
+            current = fp;
+            fp.Show(host, OnFactionPicked);
+        }
+
+        void OnFactionPicked()
+        {
+            if (string.IsNullOrEmpty(CampaignFactionPick.SelectedFaction))
+            {
+                // Back from faction pick — return to title.
+                backToTitle();
+                return;
+            }
+
+            // Load campaign data and create the game.
+            var textAsset = Resources.Load<TextAsset>("campaign");
+            if (textAsset == null) { Debug.LogError("CampaignMapScreen: campaign.json not found"); backToTitle(); return; }
+
+            var defs = CampaignDefs.Parse(textAsset.text);
+            var seed = UnityEngine.Random.Range(0, int.MaxValue);
+            var game = CampaignGame.New(defs, seed, CampaignFactionPick.SelectedFaction);
+            CampaignMapScreen.Game = game;
+
+            // Show the map.
+            var map = new CampaignMapScreen();
+            current = map;
+            map.Show(host, backToTitle);
+        }
+
+        public void Hide() { if (current != null) current.Hide(); current = null; }
     }
 }
