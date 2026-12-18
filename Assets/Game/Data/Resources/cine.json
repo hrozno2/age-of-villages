@@ -16,7 +16,7 @@
     "duelMax": 3,
     "breakInCooldownSeconds": 90,
     "groundClearance": 0.8,
-    "keyBuildings": ["smithy", "teslaworkshop", "bank", "telegraph", "stagecoach", "trainingyard", "chapel", "docsoffice", "gatlingtower", "sharpshootertower"]
+    "keyBuildings": ["smithy", "teslaworkshop", "bank", "telegraph", "stagecoach", "trainingyard", "chapel", "docsoffice"]
   },
   "look": {
     "vignette": 0.42,

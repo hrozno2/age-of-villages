@@ -141,7 +141,7 @@ namespace AgeOfVillages.View
                 string reqName = req >= 0 ? d.tech.research[req].name : rd.requires;
                 into.Add(new BuildingAction
                 {
-                    Name = "buy-research-" + rd.id, Icon = "research", What = rd.name,
+                    Name = "buy-research-" + rd.id, Icon = ResearchIcon(rd.stat), What = rd.name,
                     Title = () => rd.name + " — " + BuyPanel.Price(TownTech.ResearchPrice(d, r)),
                     Cost = () => TownTech.Done(c.S, c.Player, r) ? "done" : Short(TownTech.ResearchPrice(d, r), false),
                     Price = () => TownTech.ResearchPrice(d, r),
@@ -187,6 +187,23 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>"120w 80g" under the icon.</summary>
+        /// <summary>Playtest 4: the icon of a research by the stat it raises (the flask for one it does not know).</summary>
+        public static string ResearchIcon(string stat)
+        {
+            switch (stat)
+            {
+                case "CreepDamage": case "Damage": case "UnitDamage": return "stat-damage";
+                case "Armor": return "stat-armor";
+                case "CreepHp": case "Hp": case "LaneTowerHp": return "stat-hp";
+                case "Speed": case "CreepSpeed": case "AttackSpeed": return "stat-speed";
+                case "CreepRange": return "stat-range";
+                case "Output": return "stat-output";
+                case "Growth": return "stat-growth";
+                case "TowerDamage": return "stat-tower";
+                default: return "research";
+            }
+        }
+
         public static string Short(TechPrice p, bool top)
         {
             if (top) return "top";

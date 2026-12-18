@@ -132,3 +132,18 @@ Proposed plan, awaiting the owner's pick of what to build first:
 3. A "frontier card" per match: one rule twist drawn from a small deck (drought, gold rush, dust storm, long noon).
 4. More content over time: a fourth and fifth comp using Sapper, more build paths, more Meeting House boons, a second map.
 5. Between matches: a match summary with one suggestion, and a simple record of comps and cards played.
+
+## Playtest 4 (owner, 2026-12-18, Badlands seed 85260, lost at 28 min): not fixed yet
+
+Fixed the same day: heroes swinging in place behind their own wall or tower, the wood dead end, map text over its
+tags, alert chips over open panels, research icons all the same, Report a bug. Still open, in the owner's order:
+
+1. Defence: "when defending everyone focuses on the town hall, but the walls and other builds get hurt". Defenders
+   should go to what is being hit (wall section, tower, gate), not to guard spots round the hall.
+2. Hero teamwork in lanes: "heroes dont cooperate, dont save each other, they just swap the healthy one for the
+   damaged one". Wanted: peel for a retreating ally, focus one target, do not trade one hero in as another leaves.
+3. Double-click a building to select every copy of it, and upgrade them all at once.
+4. Buildings that refuse to be built must say why in the build bar; a building with an invisible benefit must show
+   it when it pays (Courthouse: gold on an enemy hero's death, with no sign of it on screen).
+5. Research buttons: the label under a button cuts its price off ("125w 1...").
+6. The alert chips need a home that no panel covers (they now sit under panels).

@@ -153,6 +153,8 @@ namespace AgeOfVillages.View
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
             MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
+            MenuUi.Text("|", "fe-links__dot", links);
+            links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
             MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);

@@ -21,6 +21,35 @@ namespace AgeOfVillages.Sim
         {
             AssignWorkers(s, d);
             for (int i = 0; i < s.Buildings.Count; i++) Produce(s, d, s.Buildings[i]);
+            Relief(s, d);
+        }
+
+        // A sawmill, or a camp that gathers wood.
+        static bool GivesWood(GameDefs d, int def)
+        {
+            return d.buildings[def].produces == "Wood" || Gathering.CampResource(d, def) == Resource.Wood;
+        }
+
+        // Playtest 4: a town with no wood building and too little wood to buy one could never build again. Its hall
+        // hands out a little wood each minute until it can afford the cheapest wood building.
+        static void Relief(MatchState s, GameDefs d)
+        {
+            int rate = d.rules.reliefWoodPerMinute;
+            // Once a minute, on the minute: no state to keep, and a town that dips for a moment gets nothing.
+            if (rate <= 0 || s.Tick == 0 || s.Tick % TicksPerMinute != 0) return;
+            int cheapest = int.MaxValue;
+            for (int i = 0; i < d.buildings.Count; i++)
+                if (GivesWood(d, i) && d.buildings[i].costWood < cheapest) cheapest = d.buildings[i].costWood;
+            if (cheapest == int.MaxValue) return;
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                var player = s.Players[p];
+                if (player.Wood >= cheapest * 1000) continue;
+                bool has = false;
+                for (int i = 0; i < s.Buildings.Count && !has; i++)
+                    has = s.Buildings[i].Owner == p && GivesWood(d, s.Buildings[i].Def);
+                if (!has) player.Wood = System.Math.Min(cheapest * 1000, player.Wood + rate * 1000);
+            }
         }
 
         // Assigned is kept between ticks and changed by SetWorkers. Each tick: sites and untouched unpowered buildings

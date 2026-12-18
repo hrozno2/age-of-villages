@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
             "workers", "building", "up", "down", "even", "check",
             "plan", "like", "quest", "set", "pair", // loop-town
+            "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
         };
 
         string key;
@@ -181,6 +182,47 @@ namespace AgeOfVillages.View
                 case "down": Poly(p, true, P(0.15f, 0.25f), P(0.85f, 0.25f), P(0.5f, 0.8f)); break;
                 case "even": Line(p, P(0.2f, 0.38f), P(0.8f, 0.38f)); Line(p, P(0.2f, 0.62f), P(0.8f, 0.62f)); break;
                 case "check": Line(p, P(0.15f, 0.52f), P(0.4f, 0.78f), P(0.86f, 0.24f)); break;
+                // Playtest 4: research by what it improves, so a row of them is not a row of flasks.
+                case "stat-damage": // crossed sabres
+                    Line(p, P(0.16f, 0.84f), P(0.84f, 0.16f));
+                    Line(p, P(0.84f, 0.84f), P(0.16f, 0.16f));
+                    Line(p, P(0.14f, 0.66f), P(0.34f, 0.86f));
+                    Line(p, P(0.86f, 0.66f), P(0.66f, 0.86f));
+                    break;
+                case "stat-armor": // a shield
+                    Poly(p, false, P(0.5f, 0.1f), P(0.84f, 0.22f), P(0.8f, 0.6f), P(0.5f, 0.9f), P(0.2f, 0.6f), P(0.16f, 0.22f), P(0.5f, 0.1f));
+                    Line(p, P(0.5f, 0.28f), P(0.5f, 0.7f));
+                    break;
+                case "stat-hp": // a broad cross
+                    Poly(p, true, P(0.38f, 0.14f), P(0.62f, 0.14f), P(0.62f, 0.38f), P(0.86f, 0.38f), P(0.86f, 0.62f), P(0.62f, 0.62f),
+                        P(0.62f, 0.86f), P(0.38f, 0.86f), P(0.38f, 0.62f), P(0.14f, 0.62f), P(0.14f, 0.38f), P(0.38f, 0.38f));
+                    break;
+                case "stat-speed": // two chevrons forward
+                    Line(p, P(0.18f, 0.2f), P(0.46f, 0.5f), P(0.18f, 0.8f));
+                    Line(p, P(0.52f, 0.2f), P(0.8f, 0.5f), P(0.52f, 0.8f));
+                    break;
+                case "stat-range": // a mark: ring, dot and four ticks
+                    Circle(p, P(0.5f, 0.5f), s * 0.28f, false);
+                    Circle(p, P(0.5f, 0.5f), s * 0.07f, true);
+                    Line(p, P(0.5f, 0.06f), P(0.5f, 0.24f)); Line(p, P(0.5f, 0.76f), P(0.5f, 0.94f));
+                    Line(p, P(0.06f, 0.5f), P(0.24f, 0.5f)); Line(p, P(0.76f, 0.5f), P(0.94f, 0.5f));
+                    break;
+                case "stat-output": // a full sack
+                    Poly(p, false, P(0.36f, 0.3f), P(0.18f, 0.62f), P(0.26f, 0.88f), P(0.74f, 0.88f), P(0.82f, 0.62f), P(0.64f, 0.3f), P(0.36f, 0.3f));
+                    Line(p, P(0.3f, 0.12f), P(0.4f, 0.3f), P(0.6f, 0.3f), P(0.7f, 0.12f));
+                    Line(p, P(0.38f, 0.62f), P(0.62f, 0.62f));
+                    break;
+                case "stat-growth": // a sprout
+                    Line(p, P(0.5f, 0.9f), P(0.5f, 0.42f));
+                    Poly(p, true, P(0.5f, 0.5f), P(0.2f, 0.42f), P(0.16f, 0.16f), P(0.42f, 0.26f));
+                    Poly(p, true, P(0.5f, 0.42f), P(0.8f, 0.34f), P(0.84f, 0.08f), P(0.58f, 0.18f));
+                    break;
+                case "stat-tower": // a tower with its shot
+                    Rect(p, 0.2f, 0.42f, 0.34f, 0.46f, P, false);
+                    Poly(p, true, P(0.14f, 0.42f), P(0.37f, 0.2f), P(0.6f, 0.42f));
+                    Line(p, P(0.66f, 0.5f), P(0.9f, 0.5f));
+                    Circle(p, P(0.9f, 0.5f), s * 0.05f, true);
+                    break;
                 // loop-town: the Town plan's glyphs
                 case "plan": // a surveyor's sheet: a page with three ruled lines and a folded corner
                     Poly(p, false, P(0.22f, 0.1f), P(0.64f, 0.1f), P(0.8f, 0.26f), P(0.8f, 0.9f), P(0.22f, 0.9f));

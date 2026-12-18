@@ -388,8 +388,17 @@ namespace AgeOfVillages.Sim
         {
             var bad = new List<string>();
             try { CheckAll(s, d, bad); }
-            catch (Exception e) { bad.Add("the check threw " + e.GetType().Name + ": " + e.Message); }
+            catch (Exception e) { bad.Add("the check threw " + e.GetType().Name + ": " + e.Message + Where(e)); }
             return bad;
+        }
+
+        // Where a check threw (its top frames), so a save that will not load says which rule tripped.
+        static string Where(Exception e)
+        {
+            var lines = (e.StackTrace ?? "").Split('\n');
+            string at = "";
+            for (int i = 0; i < lines.Length && i < 3; i++) at += " <" + lines[i].Trim();
+            return at;
         }
 
         static void CheckAll(MatchState s, GameDefs d, List<string> bad)

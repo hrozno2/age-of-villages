@@ -77,7 +77,8 @@ namespace AgeOfVillages.View.Cine
             column.style.top = Length.Percent(17);
             column.style.width = 236;
             column.style.alignItems = Align.FlexEnd;
-            hud.Add(column);
+            // Playtest 4: under the HUD's own panels, so an open panel (Formation, a building card) is never written over.
+            hud.Insert(0, column);
             for (int i = 0; i < Slots; i++) chips[i] = MakeChip(i);
             Rebind();
         }

@@ -68,9 +68,11 @@ namespace AgeOfVillages.Sim
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s), chase = true;
-            if (u.IsHero && MoveHero(s, d, u, def, ref targetId, ref defending, ref chase)) return;
+            FlowField detour = null;
+            if (u.IsHero && MoveHero(s, d, u, def, ref targetId, ref defending, ref chase, ref detour)) return;
             // Stream A: a creep on a map with lanes follows its own lane's field (heroes never take it).
-            var field = u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId);
+            // Playtest 4: a hero whose straight walk is blocked goes round by a field to that same point.
+            var field = detour ?? (u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId));
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
                 && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
@@ -386,7 +388,7 @@ namespace AgeOfVillages.Sim
         // target by. On maps with lanes: Recall and Heal on the plaza stand; Retreat and Heal off it walk home without
         // chasing; Lane, Rotate and Group walk straight toward the plan's WalkTo while the way is clear (Group stops
         // followGap short), else take one step of the field for the hero's goal.
-        static bool MoveHero(MatchState s, GameDefs d, Unit u, UnitDef def, ref int targetId, ref bool defending, ref bool chase)
+        static bool MoveHero(MatchState s, GameDefs d, Unit u, UnitDef def, ref int targetId, ref bool defending, ref bool chase, ref FlowField detour)
         {
             var h = Teams.Of(s, u);
             targetId = h.Goal;
@@ -422,7 +424,7 @@ namespace AgeOfVillages.Sim
                     // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
                     // structure), not all the way home; any other retreat takes the field home.
                     if (t == null || !t.HasWalk) return false;
-                    return WalkStraight(s, d, u, def, t.WalkTo, ref chase, ref defending);
+                    return WalkStraight(s, d, u, def, t.WalkTo, ref chase, ref defending, ref detour);
                 case HeroMode.Fight:
                     return false;
             }
@@ -441,6 +443,7 @@ namespace AgeOfVillages.Sim
             {
                 chase = false;
                 defending = false;
+                detour = Detour(s, d, u, to);
                 return false;
             }
             int speed = def.speed;
@@ -455,15 +458,22 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
+        // The field to the walk target, or null (the goal's field then) when it does not reach the hero.
+        static FlowField Detour(MatchState s, GameDefs d, Unit u, Vec2i to)
+        {
+            var f = FlowField.GetPoint(s, d, u.Owner, TileOf(to));
+            return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null;
+        }
+
         // Straight toward the point while the way ahead is clear (true: moved); else false for one step of the field.
-        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i to, ref bool chase, ref bool defending)
+        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i to, ref bool chase, ref bool defending, ref FlowField detour)
         {
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
             if (dist == 0) return true;
             long ahead = d.team != null ? d.team.walkLookAhead : 0;
             var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
-            if (!ClearApproach(s, u.Pos, look, 0, 0)) { chase = false; defending = false; return false; }
+            if (!ClearApproach(s, u.Pos, look, 0, 0)) { chase = false; defending = false; detour = Detour(s, d, u, to); return false; }
             Chase(s, u, to, def.speed, 0);
             return true;
         }

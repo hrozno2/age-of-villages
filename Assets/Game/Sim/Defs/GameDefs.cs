@@ -66,6 +66,9 @@ namespace AgeOfVillages.Sim
         /// <summary>A marketplace trade: marketLot wood or food for marketSellGold gold, or marketBuyGold gold for
         /// marketLot wood or food; then the market waits marketCooldownTicks.</summary>
         public int marketLot, marketSellGold, marketBuyGold, marketCooldownTicks;
+        /// <summary>Playtest 4: wood a town's hall gives per minute while the town has no wood building (finished or
+        /// being built) and less wood than the cheapest one costs, so a wrong first build is never a dead end. 0: off.</summary>
+        public int reliefWoodPerMinute;
         /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
         /// still be working afterwards.</summary>
         public int autoEnlistMinWorkers;

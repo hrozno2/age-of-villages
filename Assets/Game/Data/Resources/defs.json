@@ -6,6 +6,7 @@
     "startWood": 250,
     "startGold": 200,
     "startPopulation": 6,
+    "reliefWoodPerMinute": 30,
     "foodPerPersonPerMinute": 6,
     "growthThreshold": 6000,
     "starveIntervalTicks": 50,

@@ -66,6 +66,8 @@ namespace AgeOfVillages.View
             noteUntil = text.StartsWith("Loading") ? float.MaxValue : Time.unscaledTime + 4f;
         }
 
+        void SendLog() { if (runner != null) BugReport.SendLog(runner.Session, runner.LogPath); }
+
         void ShowMainButtons()
         {
             column.Clear();
@@ -73,6 +75,8 @@ namespace AgeOfVillages.View
             column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
+            column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
+            column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
             column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
             column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
         }
@@ -133,6 +137,7 @@ namespace AgeOfVillages.View
             var buttons = Buttons(card);
             buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
             buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
+            buttons.Add(MenuButton("end-sendlog", "Send match log", SendLog, false));
             buttons.Add(MenuButton("end-quit", "Quit", Quit, false));
 
             pauseMenu = root.Q("pause-menu");

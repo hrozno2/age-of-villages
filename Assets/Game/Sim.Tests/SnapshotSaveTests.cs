@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim.Tests
             MatchSession live = null;
             // QA round: a feature one seed never shows (a wall breach, after units walk off their own new sites) is
             // looked for on the next seed.
-            for (int seed = 3; seed <= 6 && (live == null || !AllFeatures.All(covered.Contains)); seed++)
+            for (int seed = 3; seed <= 10 && (live == null || !AllFeatures.All(covered.Contains)); seed++)
             {
             live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs) { BotPlaysHuman = true };
             while (live.Match.State.Winner == Winner.None && live.Match.State.Tick < 40000)

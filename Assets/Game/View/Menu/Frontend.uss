@@ -436,7 +436,9 @@
 
 .fe .fe-map-big {
     height: 262px;
-    flex-shrink: 0;
+    /* Playtest 4: on a short window the picture gives way, never the text under it (which ran into the tags). */
+    flex-shrink: 1;
+    min-height: 120px;
     padding: 4px;
     background-color: #1A1008;
     border-width: 3px;
@@ -462,7 +464,12 @@
     margin: 0 0 3px 0;
 }
 
+.fe .fe-map-info > .fe-body, .fe .fe-map-info > .fe-map-title, .fe .fe-map-info > .fe-chips {
+    flex-shrink: 0;
+}
+
 .fe .fe-objective {
+    flex-shrink: 0;
     border-left-width: 3px;
     border-color: var(--fe-brass);
     padding: 0 0 0 10px;

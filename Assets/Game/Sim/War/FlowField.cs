@@ -1,3 +1,4 @@
+using System;
 namespace AgeOfVillages.Sim
 {
     /// <summary>
@@ -22,6 +23,8 @@ namespace AgeOfVillages.Sim
         readonly int player, targetId, guardSpot, lane, width, height;
         // QA 2 I2: a hauler field leads to this building's footprint; 0 for the other kinds.
         readonly int haulTo;
+        // Playtest 4: a field to one tile (a hero's walk target); -1 for the other kinds.
+        int pointTile = -1;
         readonly int[] cost, next, enter;
         int builtVersion, goalBuildingId;
         int windowX0, windowY0, windowX1, windowY1;
@@ -127,6 +130,29 @@ namespace AgeOfVillages.Sim
             return f;
         }
 
+        /// <summary>
+        /// Playtest 4: the player's field to any tile, for a hero whose straight walk to a point is blocked (the field
+        /// to its goal may lead somewhere else, and stepping along that one walked it back into the same corner). The
+        /// tile is rounded to even coordinates so a target that drifts reuses its field. Rebuilt when
+        /// Occupancy.Version has changed.
+        /// </summary>
+        internal static FlowField GetPoint(MatchState s, GameDefs d, int player, TilePos to)
+        {
+            if (player < 0 || player >= s.Players.Length) return null;
+            int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)) & ~1, y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y)) & ~1;
+            var cache = FlowFieldCache.Of(s, d);
+            int tile = y * s.Map.Width + x, key = tile * 4 + player;
+            if (!cache.PointFields.TryGetValue(key, out var f))
+            {
+                if (cache.PointFields.Count >= 32) cache.PointFields.Clear();
+                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height) { pointTile = tile };
+                cache.PointFields.Add(key, f);
+                f.Build(s, d, cache.Heap);
+            }
+            else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
+            return f;
+        }
+
         /// <summary>The neighbour to step to; the tile itself at the goal, off the map, or where the goal is unreachable.</summary>
         public TilePos Next(TilePos t)
         {
@@ -152,7 +178,8 @@ namespace AgeOfVillages.Sim
                 for (int x = windowX0, i = y * width + windowX0; x <= windowX1; x++, i++) { cost[i] = Unreachable; next[i] = -1; }
             heap.Clear();
 
-            if (haulTo != 0)
+            if (pointTile >= 0) goal = new TilePos(pointTile % width, pointTile / width);
+            else if (haulTo != 0)
             {
                 goal = default(TilePos);
                 bool first = true;
@@ -279,6 +306,7 @@ namespace AgeOfVillages.Sim
         public readonly MinHeap Heap;
         /// <summary>QA 2 I2: hauler fields by building id * 4 + player.</summary>
         public readonly System.Collections.Generic.Dictionary<int, FlowField> HaulFields = new System.Collections.Generic.Dictionary<int, FlowField>();
+        public readonly System.Collections.Generic.Dictionary<int, FlowField> PointFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         // Lanes.NextEnemyStructure per player and lane, with the occupancy version it was found at.
         readonly Building[] laneGoals;
         readonly int[] laneGoalsVersion;
