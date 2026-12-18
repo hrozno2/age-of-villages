@@ -176,3 +176,32 @@ Unity 6000.7.0f1. Open `Assets/Scenes/Match.unity`, press Play. Close the Editor
   stages, capstone needs the path's home building, bot picks vary. Balance flags: Rawhide wins 15 of 16; full
   signatures are rarely reached before the match ends.
 - Builds 0.1.1 and 0.1.2 made locally from this branch; the GitHub release still carries v0.1.0 with its warning.
+
+## Full-game wave (2026-12-17 to 18), on `integration/night2`, local only, not released
+
+Thirteen lanes built in parallel and merged one at a time (roadmap: `specs/2026-12-17-full-game-roadmap.md`).
+Suites on the merge: sim 743 passed, EditMode 743 passed, PlayMode 167 of 169 with the two failures fixed and
+retested. Builds for Mac, Windows and Linux succeed. Frame rate of the merged build is NOT measured yet.
+
+- Lore: `docs/world/`, `campaign-text.json` (four leaders with lines, 24 territory names).
+- Campaign rules (`Sim/Campaign/`): 24 territories, attack, fortify, trade, pacts, auto-resolve, save. No screen yet
+  (seam: `ICampaignScreen`). The AI leaders are passive and a campaign runs about 50 turns.
+- Objectives (`Sim/Objectives/`): six map objectives and four seeded events, HUD readout. Saves keep the objective.
+- Maps: Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa (water, fords, dunes, bridges, ruins). Bitter Flats
+  leans east.
+- Factions (`Sim/Faction/`): Compact, Saints, Kin, Dominion with builder bonuses and one unique building each.
+  Untuned: of 48 matches Kin won 32, Compact 31, Dominion 23, Saints 14.
+- Balance tool `Tools/balance.sh`; bot levels easy / normal / hard / newplayer. On 40 seeds with seats swapped: hard
+  wins 50% against normal (not harder), easy 25% after its soldier delay was halved, newplayer beats easy 67%.
+  Heroes end with about 14,000 gold unspent a side. No seat bias on Badlands (73 to 67 over 140).
+- Art: new unit models and animation, desert ground and props, four faction building skins, damage states.
+  Terrain still reads as forest because the wood resource is drawn as dense trees.
+- HUD restyle (`HudSkin.uss`), new front end (title, skirmish setup, loading screen). The skirmish screen's faction
+  and difficulty reach the match (`MatchWiring.cs`).
+- Sound: synthesised score, 50 effects, ambience, four buses. Never listened to. Clips take 10 to 37 s to generate
+  at start, silent until then.
+- Cinematics: intro, high-noon duel, alert chips, end scene, campaign cards. Tests pass; no frame has been looked
+  at. Frame capture (`AOV_CINE_SHOTS`) does not finish and is the next fix.
+- Not wired: volume sliders, faction music motifs, river sounds, the build bar still offers other factions'
+  unique buildings, objective picker in the menu.
+
