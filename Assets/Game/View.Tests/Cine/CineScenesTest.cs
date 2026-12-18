@@ -285,7 +285,13 @@ namespace AgeOfVillages.View.Tests
             yield return Match(0);
             Parts(out var runner, out var d, out var rts, out var cam);
             var lane = runner.Match.Defs.lane;
+            // Playtest 4: an idle town now falls before High noon (the rival's heroes no longer stick on buildings),
+            // so its hall is made too tough to fall (a direct write) and the match is still on at noon.
+            var st = runner.Match.State;
+            foreach (var bld in st.Buildings)
+                if (bld.Id == st.Occupancy.BuildingAt(st.Map.TownHalls[runner.HumanPlayer])) bld.Hp = 100000000;
             runner.DebugFastForward(lane.highNoonStartTicks - 3 - runner.Match.State.Tick);
+            Assert.AreEqual(Winner.None, runner.Match.State.Winner, "the match is still on at High noon");
             yield return null;
             CineSettings.ForceAuto = true;
             float giveUp = Time.realtimeSinceStartup + 10f;
