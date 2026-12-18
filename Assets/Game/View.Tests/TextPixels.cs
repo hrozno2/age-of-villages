@@ -14,8 +14,11 @@ namespace AgeOfVillages.View.Tests
     {
         public const string Probe = "Age of Villages 0123456789";
 
-        /// <summary>Fewest lit pixels <see cref="Probe"/> makes at 32 px when it draws (it makes about 1,900).</summary>
+        /// <summary>Fewest lit pixels <see cref="Probe"/> makes at 32 px when it draws (it makes about 3,300, the symbol line about 1,200).</summary>
         public const int Enough = 400;
+
+        /// <summary>Height of <see cref="Show"/>'s text in pixels of <see cref="Measure"/>'s texture.</summary>
+        public const float TextSize = 32f;
 
         /// <summary>A black box with a white line of text at the top of the panel of <paramref name="doc"/>.</summary>
         public static VisualElement Show(UIDocument doc, string text, FontStyle style = FontStyle.Normal)
@@ -26,7 +29,7 @@ namespace AgeOfVillages.View.Tests
             box.style.backgroundColor = Color.black;
             var label = new Label(text);
             label.style.color = Color.white;
-            label.style.fontSize = 32;
+            label.style.fontSize = TextSize;
             label.style.unityFontStyleAndWeight = style;
             label.style.whiteSpace = WhiteSpace.Normal;
             box.Add(label);
@@ -47,6 +50,15 @@ namespace AgeOfVillages.View.Tests
             settings.clearColor = true;
             settings.colorClearValue = Color.black;
             box.BringToFront();
+            yield return null; yield return null; // the panel takes the texture's size and its scale
+            // The panel scales with the screen, not with this texture (in batch mode about 0.46 texture pixels per
+            // point): sized in points the box would cover a corner of the texture, the rest showing the screen under it
+            // (the main menu's own text, as bright as its fade-in has got), and the text would draw at under half its
+            // size. So the box covers the whole texture and the text is 32 texture pixels tall.
+            var root = box.panel.visualTree;
+            float ppp = rt.width / Mathf.Max(1f, root.layout.width); // texture pixels per panel point
+            box.style.width = rt.width / ppp; box.style.height = rt.height / ppp;
+            box.Query<Label>().ForEach(l => l.style.fontSize = TextSize / ppp);
             for (int i = 0; i < 4; i++) yield return null;
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
