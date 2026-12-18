@@ -177,3 +177,4 @@ head is hidden only while the hero is dead; what covered it was not found.
 - **Campaign on the world map.** Handed to Gemini: brief in `docs/superpowers/prompts/2026-12-18-gemini-campaign.md`,
   worktree `.worktrees/gemini-campaign`, branch `gemini/campaign`. Reviewed and merged here afterwards.
   Owner, 2026-12-18: the white lands are unconquered; the campaign is about conquering the unknown and the story is what is found on the way (a told campaign on a territory map). The left land is Kade; the far right is the Outer Cabals, a continent ruled by magic, a mix of everything.
+- Owner, 2026-12-18: all three Vitroseau maps (political, regional, Outer Cabals) are the owner's own work and may be used in the game as the campaign board.
