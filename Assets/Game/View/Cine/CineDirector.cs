@@ -42,7 +42,12 @@ namespace AgeOfVillages.View.Cine
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AfterFirstScene() { Attach(); }
 
-        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { Attach(); }
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            // A scene cut off by a scene change never leaves the game in slow motion.
+            if (Current == null || !Current.Playing) Time.timeScale = 1f;
+            Attach();
+        }
 
         /// <summary>Puts a director on the scene's match runner if it has none (no runner: nothing).</summary>
         public static CineDirector Attach()
@@ -268,7 +273,7 @@ namespace AgeOfVillages.View.Cine
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return false;
-            BeginTokens(m.State.Seed);
+            BeginTokens(runner.Seed);
             MatchTokens(m);
             var heroes = new StringBuilder();
             var s = m.State;
@@ -288,7 +293,7 @@ namespace AgeOfVillages.View.Cine
             if (m == null || heroA < 0 || heroB < 0 || heroA >= m.State.Heroes.Length || heroB >= m.State.Heroes.Length) return false;
             var s = m.State;
             var text = CineData.File.text;
-            BeginTokens(s.Seed * 31 + s.Tick / 600 + heroA * 7 + heroB * 13);
+            BeginTokens(runner.Seed * 31 + s.Tick / 600 + heroA * 7 + heroB * 13);
             MatchTokens(m);
             ctxA = heroA; ctxB = heroB;
             Token("heroA", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def));
@@ -309,7 +314,7 @@ namespace AgeOfVillages.View.Cine
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || a == null || Playing) return false;
-            BeginTokens(a.Serial * 977 + m.State.Seed);
+            BeginTokens(a.Serial * 977 + runner.Seed);
             MatchTokens(m);
             ctxAlert = a;
             ctxEvent = a.At;
@@ -330,7 +335,7 @@ namespace AgeOfVillages.View.Cine
             if (Playing) Finish(true);
             var s = m.State;
             var text = CineData.File.text;
-            BeginTokens(s.Seed);
+            BeginTokens(runner.Seed);
             MatchTokens(m);
             int me = runner.HumanPlayer;
             bool draw = s.Winner == Winner.Draw;

@@ -660,7 +660,8 @@ namespace AgeOfVillages.View.Cine
             // Hatching across the plate.
             p.strokeColor = new Color(0.55f, 0.43f, 0.27f, 0.25f);
             p.lineWidth = 1f;
-            for (float x = r.xMin - r.height; x < r.xMax; x += 14f)
+            int hatches = 0;
+            for (float x = r.xMin - r.height; x < r.xMax && hatches < 400; x += 14f, hatches++)
             {
                 p.BeginPath();
                 p.MoveTo(new Vector2(Mathf.Max(r.xMin + 8f, x), r.yMin + 8f + Mathf.Max(0f, r.xMin + 8f - x)));
