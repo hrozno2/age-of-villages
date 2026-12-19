@@ -38,10 +38,17 @@ namespace AgeOfVillages.View.Tests
     public class CampaignScreenTest
     {
         [UnitySetUp]
-        public IEnumerator WaitSignIn()
+        public IEnumerator WaitForStartupSignIn()
         {
+            // Wait for the main-menu scene to load (same as OpenMenu).
             float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            while (Time.realtimeSinceStartup < giveUp)
+            {
+                var menu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
+                if (menu != null) break;
+                yield return null;
+            }
         }
 
         [TearDown]
