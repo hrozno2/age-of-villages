@@ -215,3 +215,21 @@ GitHub issue; the game holds no key, so nothing uploads by itself). Suites: sim 
 172 with the one failure fixed. Side effect: an idle town now falls at about 15:50, before High noon.
 Builds for Mac, Windows and Linux are on the v0.2.0 release; none was launched after building (screen locked).
 Open items from the playtest are in `LATER.md` under "Playtest 4".
+
+
+## Campaign and weather merged into the working branch (2026-12-19), on `feature/hero-paths`, not pushed
+
+`gemini/campaign` (territories on the Vitroseau map, discoveries and the eight-step trail, the weather layer, weather
+per landscape, two balance reports; written by Gemini and two other models) was reviewed and merged. The rules read
+clean. One defect found by compiling in Unity: a test used a JSON library Unity does not have; fixed.
+
+The campaign screen was finished here (`Assets/Game/View/Campaign/`): the map with a marker per region, ledger,
+region panel with Attack and Fortify and the reason when greyed, news, and cards for a battle, a discovery, the
+leaders, supplies, the journal and the end. "Fight it" plays the battle as a real match (map, seed, weather, factions
+and bonuses from the campaign) and the end screen carries the winner back to the map (`CampaignBattle.cs`). Saved
+after every action; one slot. Looked at in screenshots at 1366 and 1920; never played by hand.
+
+Not done: race and weather numbers are unbalanced (orcs win 37 of 60 against humans; dust and ash swing results),
+the campaign's economy is untuned (about 900 gold by turn 7 with three regions), markers sit on the map's printed
+country names, no campaign music or card art, and a campaign battle has no difficulty setting.
+`Tools/view-compile.sh` compiles the View code without the Editor in about a second.

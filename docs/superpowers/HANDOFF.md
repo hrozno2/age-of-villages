@@ -59,27 +59,15 @@ A public repository `hrozno2/age-of-villages-playtest` holds only a readme, the 
 - Fog of war: written up in `LATER.md`, not started; one open question to the owner (view-only, or bots blind too).
 - "Own heroes not always visible on the minimap": cause not found.
 
-## The `gemini/campaign` branch (needs review before merge)
+## The campaign (merged 2026-12-19)
 
-Brief: `docs/superpowers/prompts/2026-12-18-gemini-campaign.md`. Notes left by the models are next to it.
-
-- Sim and data, covered by passing tests: territories redrawn onto the Vitroseau map; discoveries and an
-  eight-step story spine ending in the Outer Cabals; a weather rules layer (`Assets/Game/Sim/Weather`), copied
-  from the race layer; a campaign balance report (`docs/superpowers/prompts/campaign-balance-report.md`): over
-  200 auto-played campaigns the four factions win 45 to 54 each and the last spine step is reached in 199.
-- View, NEVER COMPILED: about 1,400 lines in `Assets/Game/View/Campaign/` and
-  `Assets/Game/View.Tests/CampaignScreenTest.cs`. A local 35B model wrote them without Unity. Expect compile
-  errors; it invented at least one type before. "Fight it" (launching a skirmish from a campaign battle and
-  feeding the winner back) is deliberately not built.
-- Review order: read the sim diff against `feature/hero-paths`; check the story text (it is the owner's world);
-  open Unity on a copy of the branch, fix compile errors, run EditMode and PlayMode; then merge sim and data
-  first, the screen second. Weather and campaign are mixed on the one branch.
-- Not yet done there: five of six extra discovery tests, weather per campaign landscape, a race and weather
-  balance report. Prompts for these exist in the owner's chat history, one small job per session.
+`gemini/campaign` is merged into `feature/hero-paths`; see the last section of `STATUS.md`. The folder
+`.worktrees/gemini-campaign` is now behind and can be left alone. The campaign screen is in
+`Assets/Game/View/Campaign/` and is covered by `CampaignScreenTest` and the screenshot test.
 
 ## Planned, in order (nothing started)
 
-1. Review and merge `gemini/campaign` as above.
+1. Balance races and weather (`TraitBalanceReport`), then the campaign economy (`CampaignBalanceReport`).
 2. Race looks: figures first, then buildings; orcs of Bomyardia's south first (pistols that throw a fist).
 3. Landscape skirmish maps from `docs/superpowers/reference/vitroseau-regional.webp`, with weather per landscape.
 4. Teams, multi-base maps (triangle, square), LAN play: last section of the roadmap.
