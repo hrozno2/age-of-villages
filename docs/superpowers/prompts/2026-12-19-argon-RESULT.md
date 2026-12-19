@@ -71,3 +71,15 @@
 - **Exact test result lines:** None — read-only job, no test run.
 - **Not run:** Unity Editor compilation, EditMode and PlayMode tests; all view findings are from reading source. No Sim changes made.
 - **Unsure of:** A few UI Toolkit API errors (e.g. exact overload acceptance of `StyleTranslate`/`StyleRotate` with `Vector3`/`Quaternion`) need Unity to confirm; the missing-member errors, bad `Length.Percent`/`Pixel` identifiers, test `FindAnyObjectByType` constraints, `MapRoot`, duplicate `SetUpFixture` and `campaign-host` mismatch are definite from the source/definitions. I did not open the map image to verify it is the political map. Fixing these is a substantial view implementation task, not a small patch.
+
+## Job 7 — Story text tightening
+
+- **What changed:** Edited only `Assets/Game/Data/Resources/campaign-text.json` (36 string replacements; JSON validated; all keys, region names, titles, leaders and quote keys unchanged):
+  - Replaced the old world name "Caldera" with "Vitroseau" in the Dominion blurb and one Dominion lose line.
+  - Tightened the four faction blurbs and 16 of the 24 territory blurbs for shorter, plainer frontier phrasing.
+  - Tightened all 13 discovery texts to two or three concrete sentences and added effect clues where the old text had none: t27 mentions the stone-silled ford (`fords`), t29 mentions full granaries (`discoveryFood`), t30 mentions heaps of scrap (`scrapHeaps`), t31 mentions glaring glassy conduits (`glassGlare`), t28 and t32 mention crates/strongboxes of loot (`discoveryGold`). All discovery titles and keys unchanged.
+  - Toned down two Saints quote lines that implied the Ninth Engine waking as a certainty; left the rest of the faction quotes untouched apart from the Caldera line. No prophecy, chosen-one language or published-setting names were introduced (checked by grep).
+  - No Sim code, rules, names, ids or JSON shapes changed.
+- **Exact test result line:** `Passed!  - Failed:     0, Passed:    27, Skipped:     0, Total:    27, Duration: 1 s - SimTests.dll (net8.0)` (`bash Tools/sim-test.sh --filter "FullyQualifiedName~Campaign"`).
+- **Not run:** Full sim suite after the text edit (run in Job 8); Unity EditMode/PlayMode (the campaign view does not compile as recorded in Job 6); the Cine text reader was not exercised because it lives in View tests.
+- **Unsure of:** The effect clues in discovery texts are my reading of each territory's `discoveryModifier`/`discoveryGold`/`discoveryFood`; the brief only requires at most one effect and does not require prose clues. I did not remove the "Ninth Engine" religious flavour from the Saints' other quotes because it is faction belief, not narrator prophecy. No test asserts story prose, so only JSON validity and Campaign Sim tests prove the edit safe.
