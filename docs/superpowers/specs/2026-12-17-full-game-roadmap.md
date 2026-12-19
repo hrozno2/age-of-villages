@@ -72,3 +72,32 @@ and banner mark. Heroes stay shared for now; each faction has two heroes it favo
 - Units and buildings animate; the map has ambient life; the HUD and menus are restyled as one design.
 - Cinematics: a match intro, a high-noon duel scene, clickable alerts when the enemy makes a big advance
   that play a short scene of it, victory and defeat scenes, and campaign scenes with leader lines.
+
+## Multiplayer, teams and multi-base maps (owner request, 2026-12-19; planned, not started)
+
+What the owner asked for, in their words: "lan pvp on either team"; "multi base maps, like three bases in a
+triangle formation, or four bases in a square formation. add lan support to all that. also lets add teams, so it
+can be people together against other people."
+
+Proposed order. Each step is playable on its own and the later ones build on the earlier.
+
+1. **Teams in the rules.** Today a match is two sides. Add a team id per player: allies do not fight each other,
+   share sight, and win or lose together; a match ends when one team is left. Bots can fill any seat. This comes
+   first because both multi-base maps and people playing together need it.
+2. **Multi-base maps.** Three bases in a triangle and four in a square, with lanes between neighbours and a
+   contested middle. Playable against bots as free-for-all (1v1v1, 1v1v1v1) and as teams (2v2 on the square).
+   Open: how waves choose a target with more than one enemy, and how High noon duels pair up with three or four sides.
+3. **LAN play, two people.** One hosts, one joins on the same network, each picks a side (either one). The
+   simulation is already deterministic with a checksum and a recorded order list, so the plan is lockstep: only
+   orders are sent, each machine runs the same simulation, and checksums are compared to catch a split.
+   Open: finding the host (typed address first, automatic discovery later), what happens on a split or a dropped
+   player (pause and offer a bot takeover), and pausing and saving with two people.
+4. **LAN on every map and with teams.** Up to four people on the triangle and square maps, as free-for-all or in
+   teams, bots in the empty seats. The lobby shows map, seats, team, race and faction per seat.
+
+Not in this plan: play over the internet, matchmaking, accounts. LAN only.
+
+Risks to settle before step 3: anything in the simulation that still depends on the machine (float maths,
+iteration order, clock time) breaks lockstep, so a cross-machine determinism check (Mac against Windows, same
+seed, same checksum) comes before any networking code. The pin `ATeamOfOneOnThreeLanesStillEndsAt9637` and all
+existing two-side layouts must stay unchanged throughout.
