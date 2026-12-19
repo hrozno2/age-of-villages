@@ -300,6 +300,52 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(3, loaded.DiscoveredCount);
         }
 
+        [Test] public void NonSpineDiscoveryAlsoFiresOnceAndStaysStableWhenRegionChangesHands()
+        {
+            var d = Defs();
+            // Manually set up a game where faction 2 owns t01, t03 (compact start)
+            // and borders t21. Then capture t20 (non-spine, +60 food) which
+            // is adjacent to t21.
+            var g = CampaignGame.New(d, 3, "compact");
+
+            // Capture the spine t21 first so faction 2 borders t20.
+            int t21 = T(d, "t21");
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t21));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.Owner(t21));
+
+            // Now capture non-spine t20 (+60 food).
+            int t20 = T(d, "t20");
+            Assert.IsTrue(g.Borders(g.Player, t20), "Should border t20 via t21");
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t20));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            g.Resolve(new BattleResult { PlayerWon = true });
+
+            Assert.IsTrue(g.IsDiscovered(t20), "t20 discovered on capture");
+            Assert.AreEqual(2, g.DiscoveredBy(t20));
+            int foodAfterCapture1 = g.Food(2);
+            // t21(+80) + t20(+60) both discovered: 100 + 80 + 60 - 30 - 30 = 180
+            Assert.AreEqual(180, foodAfterCapture1, "Non-spine discovery bonus applied (after spine capture too)");
+
+            // Now retake t20: set to faction 0, then attack back.
+            int foodBeforeRetake = g.Food(2); // 180
+            g.State.Owner[t20] = 0;
+            g.State.Factions[2].Attacks = 0;
+            Assert.IsTrue(g.Borders(g.Player, t20), "Should still border t20 after retake");
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t20));
+            int foodBeforeResolve = g.Food(2); // before battle resolves
+            g.Resolve(new BattleResult { PlayerWon = true });
+            int foodAfterCapture2 = g.Food(2);
+
+            // foodBeforeRetake(180) -> before resolve: 180 - 30 = 150 -> after resolve: 150
+            Assert.AreEqual(150, foodBeforeResolve, "Attack cost deducted before resolve");
+            Assert.AreEqual(150, foodAfterCapture2, "No second discovery bonus on retake");
+            Assert.AreEqual(2, g.DiscoveredBy(t20), "Discoverer unchanged after retake");
+        }
+
         [Test] public void TheSameSeedPlaysTheSameCampaign()
         {
             var d = Defs();
