@@ -180,3 +180,38 @@ head is hidden only while the hero is dead; what covered it was not found.
   Owner, 2026-12-18: the white lands are unconquered; the campaign is about conquering the unknown and the story is what is found on the way (a told campaign on a territory map). The left land is Kade; the far right is the Outer Cabals, a continent ruled by magic, a mix of everything.
 - Owner, 2026-12-18: all three Vitroseau maps (political, regional, Outer Cabals) are the owner's own work and may be used in the game as the campaign board.
 - Owner, 2026-12-19: LAN PvP on either side, triangle and square multi-base maps, and teams. Planned in `docs/superpowers/specs/2026-12-17-full-game-roadmap.md` (last section); not started.
+
+## Polish wave (owner, 2026-12-20), to start once the LAN, weather and maps wave is merged
+
+The owner's words: "after all that, do a full pass on ui, graphics add detail (some animations paly when game is
+pause), ui needs to be more premium and nice, the game needs to scale well to different monitors and wide screen
+monitors and small screens too. do a pass on the buildings dn races, lets give thema all a distinct look, relook at
+the selection screen in the skirmish so its easy to understand things, features, buffs and play styles, so it looks
+super good and has a lot of cowboy vibes. the maps need an overhaul design wise in terms of graphics and cool ideas.
+lets get a volcano map, and a blizzard map, and a snowed in map, and a night map with scary creepy jungle monsters,
+or a wizard of oz inspired hurricane in kansas map. take a look a tthe best maps in rts history to get inspired, but
+then make them moba friendly, or moba like. relook at hero designs, they need to be recognizable, and have more
+detail. for the cutscenes, the opening cuscene is sweet, but camera sometimes doesnt land where it should. for other
+cutscenes lets replace them with replays, so like you can watch a sweet hero kill in a cutscene, same for high noon,
+it should be declared and the killing blow should have a special high noon style cutscene battle. all optional
+clickable cutscenes by the way. in some maps lets add more obstacles, maybe lightning strikes, maybe icy ground,
+lava flows, and the town needs to adapt to it with gear and strategy and various minions. lets make it creative
+and fun."
+
+Split into lanes (mine, not the owner's):
+
+1. Bug: animations keep playing while the match is paused. Find every view clock that ignores `MatchRunner.Paused`.
+2. Screen sizes: HUD and menus at 1280x720, 1366x768, 1920x1080, 2560x1080 and 3440x1440 (ultrawide), 3456x2234;
+   safe margins, no stretched panels on ultrawide, nothing cut off on small screens. Extend the layout tests.
+3. UI look: one premium Western style across HUD and menus (leather, brass, paper, wood), consistent spacing and type.
+4. Skirmish setup: each choice shows what it does in play (features, buffs, play style) at a glance; cowboy feel.
+5. Races and buildings: every people distinct in figures and buildings (building looks started 2026-12-20).
+6. Heroes: recognisable silhouettes and more detail per hero.
+7. Maps, look and ideas: volcano, blizzard, snowed-in, a night jungle with creepy monsters, a twister prairie
+   (inspired by the hurricane-in-Kansas idea; original names and creatures only, nothing taken from that story).
+   Study well-loved RTS map shapes for ideas, then make them lane-and-hero friendly.
+8. Map hazards as rules: lightning strikes, icy ground, lava flows; and town answers to them (gear, strategy,
+   minion types). Needs a design note before building.
+9. Cutscenes: fix the opening scene's camera landing; replace the other scenes with replays of what just happened
+   (a hero kill, the High noon declaration and its killing blow in a showdown style); every scene optional and
+   started by a click.
