@@ -19,9 +19,13 @@ namespace AgeOfVillages.View
             var roof = Swatches.TeamDark(owner);
             var fp = new Vector2(2, 2);
             float h = 1.3f;
+            // Races round: the owner's people repaint the shape's materials while it is built, then reshape and crown it.
+            string race = RaceLooks(id) ? BuildingRace(owner) : "";
+            body.Remap = RaceRemap(race);
             if (SkinShape(s, id, skin, team, roof, ref fp, ref h))
             {
                 SkinDressing(s, id, skin, fp, h, team);
+                RaceLook(s, race, fp, ref h);
                 return Finish(s, id, fp, h, true);
             }
             switch (id)
@@ -64,6 +68,7 @@ namespace AgeOfVillages.View
                     fp = new Vector2(2, 2); h = 1.3f; break;
             }
             SkinDressing(s, id, skin, fp, h, team);
+            RaceLook(s, race, fp, ref h);
             return Finish(s, id, fp, h, true);
         }
 

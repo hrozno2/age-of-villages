@@ -89,12 +89,26 @@ namespace AgeOfVillages.View
             Sync();
         }
 
+        // Races round: each side's people, told to the models once per match and before its first building is drawn
+        // (this may run before UnitViews does the same; the call is idempotent). Null when the match has no races.
+        Match racesOf;
+
+        static string[] RaceIds(Match m)
+        {
+            var s = m.State;
+            if (s.Races == null || s.Races.Length == 0) return null;
+            var ids = new string[s.Races.Length];
+            for (int p = 0; p < ids.Length; p++) { var def = RaceSystem.Def(s, m.Defs, p); ids[p] = def != null ? def.id : ""; }
+            return ids;
+        }
+
         void Sync()
         {
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
             var d = m.Defs;
+            if (!ReferenceEquals(m, racesOf)) { racesOf = m; PlaceholderModels.SetRaces(RaceIds(m)); }
             stamp++;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
