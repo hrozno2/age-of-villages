@@ -85,11 +85,21 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Updates h with the weather id (like RaceSystem.Checksum does with race ids).</summary>
-        public static void Checksum(MatchState s, ref ulong h)
+        internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
             if (s.Weather == null) return;
-            var id = s.Weather.id;
-            foreach (char ch in id) { h ^= ch; h *= 1099511628211UL; }
+            h.Add(Hash(s.Weather.id));
+        }
+
+        static int Hash(string s)
+        {
+            uint h = 2166136261U;
+            for (int i = 0; i < s.Length; i++)
+            {
+                h ^= s[i];
+                h *= 16777619U;
+            }
+            return (int)h;
         }
 
         /// <summary>Applies fighterHpPercent in-place to a spawned unit's Hp/MaxHp while the weather is on.</summary>
