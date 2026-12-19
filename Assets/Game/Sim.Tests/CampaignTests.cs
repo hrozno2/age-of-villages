@@ -415,6 +415,101 @@ namespace AgeOfVillages.Sim.Tests
             Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
         }
 
+        // Balance report over 200 seeded campaigns.
+        [Test, Explicit]
+        public void CampaignBalanceReport()
+        {
+            var d = Defs();
+            var wins = new int[4];
+            int timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, totalTurns = 0;
+            int regionChanges = 0;
+            int[] regionCaptures = new int[d.Territories.Count];
+            int maxSpine = 0;
+            foreach (var t in d.Territories) if (t.Spine > maxSpine) maxSpine = t.Spine;
+            var spineCounts = new int[maxSpine + 1];
+            var spineTurnSums = new int[maxSpine + 1];
+            int campaignsWithLastSpine = 0;
+
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                string faction = d.Factions[seed % 4].Id;
+                var g = CampaignGame.New(d, seed, faction);
+                CampaignAutoPlayer.PlayToEnd(g, d.Rules.MaxTurns + 5);
+
+                if (g.State.Winner >= 0) wins[g.State.Winner]++;
+                int turns = g.State.Turn;
+                if (turns > d.Rules.MaxTurns) timeUps++;
+                totalTurns += turns;
+                minTurns = turns < minTurns ? turns : minTurns;
+                maxTurns = turns > maxTurns ? turns : maxTurns;
+
+                // Region hand changes: count Captured and Defended events.
+                foreach (var e in g.Events)
+                {
+                    if (e.Kind == EventKind.Captured || e.Kind == EventKind.Defended)
+                    {
+                        regionCaptures[e.Territory]++;
+                        regionChanges++;
+                    }
+                }
+
+                // Spine discoveries: check discovered order.
+                bool reachedLast = false;
+                foreach (int tIdx in g.Discoveries)
+                {
+                    var terr = d.Territories[tIdx];
+                    if (terr.Spine > 0 && terr.Spine <= maxSpine)
+                    {
+                        spineCounts[terr.Spine]++;
+                        spineTurnSums[terr.Spine] += g.State.Turn;
+                    }
+                    if (terr.Spine == maxSpine) reachedLast = true;
+                }
+                if (reachedLast) campaignsWithLastSpine++;
+            }
+
+            // Build report.
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== Campaign Balance Report (200 campaigns) ===\n");
+
+            sb.AppendLine("Wins per faction:");
+            for (int f = 0; f < 4; f++) sb.AppendLine("  " + d.Factions[f].Id + ": " + wins[f] + "\n");
+
+            sb.AppendLine("Campaign length (turns):");
+            sb.AppendLine("  average: " + (totalTurns / 200));
+            sb.AppendLine("  shortest: " + minTurns);
+            sb.AppendLine("  longest: " + maxTurns);
+            sb.AppendLine("  hit turn limit: " + timeUps + "\n");
+
+            sb.AppendLine("Region hand changes (Captured/Defended events):");
+            for (int i = 0; i < d.Territories.Count; i++)
+            {
+                if (regionCaptures[i] > 0)
+                    sb.AppendLine("  " + d.Territories[i].Id + ": " + regionCaptures[i] + "\n");
+            }
+
+            sb.AppendLine("Spine discoveries:");
+            for (int s = 1; s <= maxSpine; s++)
+            {
+                int t = d.Territories.FindIndex(x => x.Spine == s);
+                string name = t >= 0 ? d.Territories[t].Id : "???";
+                sb.AppendLine("  spine " + s + " (" + name + "): found in " + spineCounts[s] + " campaigns");
+                if (spineCounts[s] > 0)
+                    sb.AppendLine("    average turn: " + (spineTurnSums[s] / spineCounts[s]));
+            }
+            sb.AppendLine("\nLast spine discovery reached: " + campaignsWithLastSpine + "/200");
+
+            string report = sb.ToString();
+            TestContext.Out.WriteLine(report);
+
+            // Also write to REPORT_OUT file.
+            string outPath = System.Environment.GetEnvironmentVariable("REPORT_OUT");
+            if (!string.IsNullOrEmpty(outPath))
+            {
+                System.IO.File.WriteAllText(outPath, report);
+            }
+        }
+
         // ---- the match hook -----------------------------------------------------------------------------------
 
         [Test] public void ABattleSetupStartsAMatchWithItsBonuses()
