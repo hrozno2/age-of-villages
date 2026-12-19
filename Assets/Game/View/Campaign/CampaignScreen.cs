@@ -20,7 +20,10 @@ namespace AgeOfVillages.View
         CampaignDefs defs;
         CampaignText text;
         CampaignGame game, savedGame;
+        CampaignMapView mapView;
+        VisualElement sidePanel;
         string pendingFaction;
+        int selectedTerritory = -1;
 
         /// <summary>The screen shown right now (tests read it).</summary>
         public View Showing { get; private set; }
@@ -195,6 +198,7 @@ namespace AgeOfVillages.View
         void ShowMap()
         {
             Showing = View.Map;
+            selectedTerritory = -1;
             root.Clear();
             var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign campaign-map-card", root, "campaign-map");
             FrontendArt.Trim(card);
@@ -202,10 +206,25 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("THE LONG DRY", "fe-heading", words);
             MenuUi.Text(text.FactionName(defs.Factions[game.Player].Id) + "  -  turn " + game.State.Turn, "fe-heading__sub", words, "campaign-map-sub");
+            var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
+            var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
+            mapView = new CampaignMapView(defs, game, SelectRegion);
+            mapCol.Add(mapView);
+            sidePanel = MenuUi.Box("campaign-side", body, "campaign-side");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
             FrontendArt.Skin(card);
         }
+
+        /// <summary>Selects a region on the map by index (markers call this).</summary>
+        public void SelectRegion(int territory)
+        {
+            if (game == null || territory < 0 || territory >= game.TerritoryCount) return;
+            selectedTerritory = territory;
+            if (mapView != null) mapView.Select(territory);
+        }
+
+        public int SelectedTerritory { get { return selectedTerritory; } }
 
         void ShowError(string message)
         {
