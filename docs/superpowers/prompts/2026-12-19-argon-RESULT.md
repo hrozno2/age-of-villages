@@ -83,3 +83,24 @@
 - **Exact test result line:** `Passed!  - Failed:     0, Passed:    27, Skipped:     0, Total:    27, Duration: 1 s - SimTests.dll (net8.0)` (`bash Tools/sim-test.sh --filter "FullyQualifiedName~Campaign"`).
 - **Not run:** Full sim suite after the text edit (run in Job 8); Unity EditMode/PlayMode (the campaign view does not compile as recorded in Job 6); the Cine text reader was not exercised because it lives in View tests.
 - **Unsure of:** The effect clues in discovery texts are my reading of each territory's `discoveryModifier`/`discoveryGold`/`discoveryFood`; the brief only requires at most one effect and does not require prose clues. I did not remove the "Ninth Engine" religious flavour from the Saints' other quotes because it is faction belief, not narrator prophecy. No test asserts story prose, so only JSON validity and Campaign Sim tests prove the edit safe.
+
+## Job 8 — Full suite and final summary
+
+- **What changed:** No source changes; ran the full sim suite and wrote this summary.
+- **Exact full-suite test result line:** `Passed!  - Failed:     0, Passed:   774, Skipped:     3, Total:   777, Duration: 13 m 47 s - SimTests.dll (net8.0)` (baseline was `Passed!  - Failed:     0, Passed:   758, Skipped:     3, Total:   761, Duration: 13 m 42 s` in Job 1; the extra 16 passing tests are the 7 added weather tests, 5 discovery tests and 4 terrain-weather tests; `BotTests.ATeamOfOneOnThreeLanesStillEndsAt9637` remains green and was also checked focused: `Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 777 ms`).
+- **Built and proven (Sim + docs):**
+  - Weather layer fixes (`WeatherSystem.Init/ActiveAt/Spawned/Xp/AdvanceTick/Checksum`, weather-on restore via `save.Weather`, `[NotSaved]` state) with 13 weather tests total (existing 6 + 7 added).
+  - `CampaignBalanceReport` now counts real ownership changes and pre-`PlayTurn` turns; `docs/superpowers/prompts/campaign-balance-report.md` regenerated (`CampaignBalanceReport` passed in 425 ms; campaign filter 27 passed).
+  - Five focused discovery tests added.
+  - Per-terrain weather data and wiring (`TerrainDef.Weather`, `BattleSetup.Weather`, `CampaignSave` reload derivation, 4 tests); 12 terrains have weather, craters/ruins null.
+  - `TraitBalanceReport` explicit harness (30 seeds, bot-played, 13 m 37 s) and `docs/superpowers/prompts/trait-balance-report.md` with five sentences.
+  - `docs/superpowers/prompts/view-selfcheck.md` read-only campaign view audit.
+  - `campaign-text.json` story tightening (36 string edits; JSON valid; 27 campaign tests green).
+- **Not compiled / not run:** Unity Editor is not started; `Assets/Game/View/Campaign/*` and `Assets/Game/View.Tests/CampaignScreenTest.cs` do not compile as recorded in `view-selfcheck.md`, so EditMode/PlayMode tests, the Cine text reader and any visual check were not run. No campaign view code was fixed in this run (Job 6 was read-only).
+- **Deviations / open issues:**
+  - View implementation is substantially incomplete and broken (see `view-selfcheck.md`): missing names in Sim types, `campaign-text.json` parsed with the wrong shape, no `Campaign.uss` or styling, no `.meta` files for view scripts/folders/texture/test, region and side panels never instantiated, wrong spine-lock and attack checks, `Settle it` never calls `Attack` so it changes no owner, "Fight it" disabled, events/discovery log hidden/wrong, no Continue, save-deletion undone on return, PlayMode tests don't compile or test required flows. Prior `2026-12-18-gemini-campaign-RESULT.md` stops at Slice 3 and overstates what works.
+  - Prior `2026-12-19-weather-RESULT.md` claimed a Snapshot weather parser that did not exist; the current code rebuilds weather on restore via the normal constructor path, and the fake old snapshot string case is not tested.
+  - Terrain-to-weather mapping is my reading of the brief's landscape note; craters and ruins intentionally have no weather.
+  - Trait report is a bot-only harness on ThreeLanes (one team of one, 30 seeds, 30k tick cap); it shows orc strongest (37/60 vs human), elf 31/60, glacian 28/60, and weather effects (dust changing 16/30 winners); no balance numbers were changed.
+  - `CampaignSave.cs` does not serialize battle weather; loading derives it from the territory's terrain def, assuming defs are unchanged between save and load.
+  - Left unaddressed (out of scope for the Sim-only edits): the campaign view's old placeholder text still says "The Long Dry"/"Caldera"; it only shows when the factory is null or throws.
