@@ -91,5 +91,21 @@ namespace AgeOfVillages.Sim
             var id = s.Weather.id;
             foreach (char ch in id) { h ^= ch; h *= 1099511628211UL; }
         }
+
+        /// <summary>Applies fighterHpPercent in-place to a spawned unit's Hp/MaxHp while the weather is on.</summary>
+        public static void Spawned(MatchState s, Unit u)
+        {
+            if (!Active(s)) return;
+            int p = FighterHpPercent(s);
+            if (p == 0) return;
+            u.Hp = Scale(u.Hp, p);
+            u.MaxHp = Scale(u.MaxHp, p);
+        }
+
+        static int Scale(int value, int percent)
+        {
+            long v = (long)value * (100 + percent) / 100;
+            return v < 0 ? 0 : (int)v;
+        }
     }
 }

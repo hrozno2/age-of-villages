@@ -317,6 +317,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
+            WeatherSystem.Init(s, defs, setup); // weather round
             return s;
         }
 
@@ -454,6 +455,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
+            WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             return h.Value;
         }
 
