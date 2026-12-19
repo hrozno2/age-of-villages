@@ -164,17 +164,18 @@ alert chips may show things in the fog. Needs a frame-rate check on the Low sett
 Also from this playtest: the owner reports their own heroes are not always visible on the minimap. Today a hero's
 head is hidden only while the hero is dead; what covered it was not found.
 
-## Owner's asks of 2026-12-18 (after the races pass), not started
+## Owner's asks of 2026-12-18 (after the races pass)
 
-- **Race looks.** New figures and new buildings per race (elves, orcs of Bomyardia's south, Glacians); today all
-  four use the human ones. Proposed order: one race first (orcs: fist-throwing pistols), figures before buildings.
+- **Race looks.** Figures done 2026-12-19 (skin, build, one head feature a race; orc pistols throw a fist). Still
+  open: buildings per race, elves reading more clearly, race-specific hats or clothes, hero portraits by race.
 - **Landscape maps.** Skirmish maps with the cowboy theme across Vitroseau's landscapes, from the regional map
   (`docs/superpowers/reference/vitroseau-regional.webp`): Bomyardia's dry south and marsh, Ingen woodland, Qiaatia
   dark forest, Cantia mining craters, Alalbata's red desert, Loshia and Boria snow forest, the ice mountains of the
   south-west, the volcanic south-east.
-- **Weather with its own mechanics.** Per landscape (dust storm, snow, rain, heat, ash). Rules not designed yet;
-  must stay deterministic and live in data.
-- **Campaign on the world map.** Handed to Gemini: brief in `docs/superpowers/prompts/2026-12-18-gemini-campaign.md`,
+- **Weather with its own mechanics.** Done 2026-12-19 as timed spells that change fighter health, building health
+  and hero experience (in data, deterministic), per region in the campaign and as a pick in a skirmish. Still open:
+  nothing is drawn (no dust, snow or rain on screen), and dust and ash swing bot results; untuned.
+- **Campaign on the world map.** Merged 2026-12-19 with its screen; see `STATUS.md`. History: handed to Gemini: brief in `docs/superpowers/prompts/2026-12-18-gemini-campaign.md`,
   worktree `.worktrees/gemini-campaign`, branch `gemini/campaign`. Reviewed and merged here afterwards.
   Owner, 2026-12-18: the white lands are unconquered; the campaign is about conquering the unknown and the story is what is found on the way (a told campaign on a territory map). The left land is Kade; the far right is the Outer Cabals, a continent ruled by magic, a mix of everything.
 - Owner, 2026-12-18: all three Vitroseau maps (political, regional, Outer Cabals) are the owner's own work and may be used in the game as the campaign board.

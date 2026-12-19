@@ -122,6 +122,13 @@ namespace AgeOfVillages.View
             if (t.DiscoveryGold > 0) gains.Add(t.DiscoveryGold + " gold");
             if (t.DiscoveryFood > 0) gains.Add(t.DiscoveryFood + " food");
             if (gains.Count > 0) MenuUi.Text("You carry off " + string.Join(" and ", gains) + ".", "fe-sub", card, "campaign-discovery-gain");
+            if (!string.IsNullOrEmpty(d.UnlocksRace))
+            {
+                // Races round: the story wakes a people; from now on they can be played in a skirmish.
+                bool first = RaceUnlocks.Unlock(d.UnlocksRace);
+                MenuUi.Text(RaceUnlocks.Name(d.UnlocksRace) + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish."),
+                    "fe-faction__bonus", card, "campaign-discovery-unlock");
+            }
             if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in every battle to come.", "fe-sub", card, "campaign-discovery-lesson");
             if (t.Spine > 0 && t.Spine < game.MaxSpine)
             {
@@ -130,6 +137,13 @@ namespace AgeOfVillages.View
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-discovery-ok", "Ride on", ReadDiscovery, true));
+        }
+
+        /// <summary>Tests and shots: shows the discovery of this territory as if the player had just found it.</summary>
+        public void ShowDiscovery(int territory)
+        {
+            discoveryQueue.Enqueue(territory);
+            OpenCard(Card.Discovery);
         }
 
         /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>

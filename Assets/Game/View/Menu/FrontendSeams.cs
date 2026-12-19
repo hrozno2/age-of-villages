@@ -111,6 +111,9 @@ namespace AgeOfVillages.View
         /// <summary>Race ids; empty is human for the player, and for the rival any race, drawn from the seed.</summary>
         public string PlayerRace = "", RivalRace = "";
         public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace";
+        /// <summary>The weather id for the match; empty for none.</summary>
+        public string Weather = "";
+        public const string WeatherKey = "skirmish.weather";
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
         public Difficulty Difficulty = Difficulty.Regular;

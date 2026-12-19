@@ -18,14 +18,16 @@ namespace AgeOfVillages.View
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, factionBox, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip;
+        VisualElement skirmish, mapInfo, factionBox, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox;
         Button nextButton, prevButton;
-        string playerRace = "human", rivalRace = "";
+        string playerRace = "human", rivalRace = "", weather = "";
 
         /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
         public int Step { get; private set; }
         public string PlayerRace { get { return playerRace; } }
         public string RivalRace { get { return rivalRace; } }
+        /// <summary>The picked weather id; empty for clear skies.</summary>
+        public string Weather { get { return weather; } }
         static readonly string[] StepNames = { "1  The ground", "2  The people", "3  The flags" };
         Label summary;
         IVisualElementScheduledItem pendingRefresh;
@@ -65,9 +67,18 @@ namespace AgeOfVillages.View
             rivalFaction = FactionCatalog.Find(r) != null ? r : "";
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
             string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
-            playerRace = RaceOf(pr) != null ? pr : "human";
+            playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
             string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "");
-            rivalRace = RaceOf(rr) != null ? rr : "";
+            rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
+            string w = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
+            weather = WeatherOf(w) != null ? w : "";
+        }
+
+        WeatherDef WeatherOf(string id)
+        {
+            if (string.IsNullOrEmpty(id) || defs == null || defs.weather == null || defs.weather.weather == null) return null;
+            foreach (var w in defs.weather.weather) if (w != null && w.id == id && w.onTicks > 0) return w;
+            return null;
         }
 
         RaceDef RaceOf(string id)
@@ -84,6 +95,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.WeatherKey, weather ?? "");
         }
 
         /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
@@ -189,6 +201,8 @@ namespace AgeOfVillages.View
             var tabs = MenuUi.Box("fe-map-tabs", colMap, "map-row");
             foreach (var l in Layouts()) tabs.Add(MapTab(l));
             mapInfo = MenuUi.Box("fe-map-info", colMap, "map-info");
+            MenuUi.Text("THE WEATHER", "fe-key-label", colMap);
+            weatherBox = MenuUi.Box("fe-weather", colMap, "weather-row");
 
             colRace = Column(body, "THE PEOPLE", "fe-col--race");
             MenuUi.Text("YOUR PEOPLE", "fe-key-label", colRace);
@@ -232,6 +246,7 @@ namespace AgeOfVillages.View
             foot.Add(nextButton);
 
             RefreshRaces();
+            RefreshWeather();
             RefreshMap();
             RefreshFlags();
             RefreshPosse();
@@ -384,9 +399,33 @@ namespace AgeOfVillages.View
             UpdateSummary();
         }
 
-        public void PickRace(string id) { playerRace = id; SaveChoices(); RefreshRaces(); }
+        public void PickWeather(string id) { weather = WeatherOf(id) != null ? id : ""; SaveChoices(); RefreshWeather(); }
 
-        public void PickRivalRace(string id) { rivalRace = id ?? ""; SaveChoices(); RefreshRaces(); }
+        void RefreshWeather()
+        {
+            if (weatherBox == null) return;
+            weatherBox.Clear();
+            var row = MenuUi.Box("fe-segment fe-segment--wrap", weatherBox);
+            var clear = FrontendUi.Button("weather-clear", "Clear", () => PickWeather(""), false, "fe-seg fe-seg--small");
+            clear.EnableInClassList("fe-seg--on", weather == "");
+            row.Add(clear);
+            if (defs != null && defs.weather != null && defs.weather.weather != null)
+                foreach (var w in defs.weather.weather)
+                {
+                    if (w == null || w.onTicks <= 0) continue;
+                    string id = w.id;
+                    var b = FrontendUi.Button("weather-" + id, w.name, () => PickWeather(id), false, "fe-seg fe-seg--small");
+                    b.EnableInClassList("fe-seg--on", id == weather);
+                    row.Add(b);
+                }
+            var picked = WeatherOf(weather);
+            MenuUi.Text(picked == null ? "Fine weather all match." : picked.blurb + " It comes and goes: " + WeatherHud.Effects(picked) + " while it lasts, for both towns.",
+                "fe-body fe-body--small", weatherBox, "weather-line");
+        }
+
+        public void PickRace(string id) { if (!RaceUnlocks.Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
+
+        public void PickRivalRace(string id) { rivalRace = RaceUnlocks.Playable(RaceOf(id)) ? id : ""; SaveChoices(); RefreshRaces(); }
 
         void RefreshRaces()
         {
@@ -402,12 +441,15 @@ namespace AgeOfVillages.View
                 foreach (var r in defs.races.races)
                 {
                     var race = r;
+                    bool playable = RaceUnlocks.Playable(race);
                     var card = FrontendUi.Card("race-" + race.id, "fe-faction fe-race", () => PickRace(race.id));
                     card.EnableInClassList("fe-faction--on", race.id == playerRace);
+                    card.EnableInClassList("fe-race--locked", !playable);
                     MenuUi.Text(race.name, "fe-faction__name", card);
                     MenuUi.Text(race.blurb, "fe-body fe-body--small", card);
-                    MenuUi.Text(race.traitName + ": " + race.traitText, "fe-faction__bonus", card);
+                    MenuUi.Text(playable ? race.traitName + ": " + race.traitText : "Locked. " + (race.lockedText ?? ""), "fe-faction__bonus", card, playable ? null : "race-locked-" + race.id);
                     raceBox.Add(card);
+                    if (!playable) continue; // a people still asleep cannot be the rival either
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
                     chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
                     MenuUi.Text(race.name, "fe-rival__name", chip);
@@ -602,7 +644,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "",
+                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));

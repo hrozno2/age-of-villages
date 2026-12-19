@@ -131,6 +131,56 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
+        // Races round: each people's figures have their own skin, build and head; clearing the races brings humans back.
+        [UnityTest]
+        public IEnumerator EachRaceHasItsOwnLook()
+        {
+            yield return Scene();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var spot = WorldGround.On(WorldSpace.FromMilli(Centre(runner.Match.State)));
+            var cam = LookCamera();
+            const int cell = 320;
+            string[] races = { "", "elf", "orc", "glacian" };
+            string[] ids = { "gunslinger", "deputy", "marshal" };
+            var rt = new RenderTexture(cell, cell, 24);
+            var sheet = new Texture2D(cell * races.Length, cell * ids.Length, TextureFormat.RGB24, false);
+            var height = new float[races.Length];
+            var verts = new int[races.Length];
+            try
+            {
+                for (int r = 0; r < races.Length; r++)
+                {
+                    PlaceholderModels.SetRaces(new[] { races[r], races[r] });
+                    for (int k = 0; k < ids.Length; k++)
+                    {
+                        var v = Spawn(ids[k], 0, spot, 93000 + r * 10 + k);
+                        for (int f = 0; f < 3; f++) { v.Render(1f, Time.deltaTime); yield return null; }
+                        v.Render(1f, Time.deltaTime);
+                        Frame(cam, v, 35f);
+                        Grab(cam, rt, sheet, r * cell, (ids.Length - 1 - k) * cell);
+                        if (k == 0)
+                        {
+                            height[r] = v.Parts.Height;
+                            foreach (var mf in v.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null) verts[r] += mf.sharedMesh.vertexCount;
+                        }
+                        Object.Destroy(v.gameObject);
+                        yield return null;
+                    }
+                }
+                Save(sheet, "races");
+                Assert.Greater(height[2], height[0], "an orc stands taller than a human");
+                Assert.Less(height[3], height[0], "a glacian stands shorter");
+                for (int r = 1; r < races.Length; r++) Assert.Greater(verts[r], verts[0], races[r] + " carries its head feature");
+                PlaceholderModels.SetRaces(null);
+                var back = Spawn("gunslinger", 0, spot, 93900);
+                Assert.AreEqual(height[0], back.Parts.Height, 0.0001f, "with no races the figure is the human one again");
+                Object.Destroy(back.gameObject);
+            }
+            finally { PlaceholderModels.SetRaces(null); }
+            Object.Destroy(cam.gameObject);
+            rt.Release();
+        }
+
         [UnityTest]
         public IEnumerator EveryFigureCloseUpAndAtGameplayZoom()
         {

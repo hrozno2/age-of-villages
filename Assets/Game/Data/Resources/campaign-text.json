@@ -449,8 +449,9 @@
       "text": "Scarlet trees drop dry leaves onto brown dirt behind a coastal wall broken in from the sea side. Cold forge hammers and iron tongs lie stacked by the gate beside heaps of scrap."
     },
     "t31": {
-      "title": "The Conduit Cave",
-      "text": "North of the autumn pass, snow packs around pale blue pipes driven into an arched ice cave. The glassy conduits glare under the frost; whoever built this vault wired every barrier on the continent from these mains."
+      "title": "The Sleepers' Vault",
+      "text": "North of the autumn pass, pale blue pipes run under the snow into an arched ice cave. Behind its last door stand rows of ice folk, asleep on their feet since before anyone crossed to Kade. Your lamps are the first warmth the vault has known. One of them opens her eyes, and then all of them do. The Glacians are awake, and they remember who wired the barriers.",
+      "unlocksRace": "glacian"
     },
     "t32": {
       "title": "The Switch at the Crater",

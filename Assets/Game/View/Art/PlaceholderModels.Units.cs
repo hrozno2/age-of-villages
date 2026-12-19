@@ -121,6 +121,60 @@ namespace AgeOfVillages.View
             return FigureScale;
         }
 
+        // ---------------------------------------------------------------- races round: a people's look
+
+        static string[] races;
+        static string raceNow = "";
+        static Swatch skinNow = Swatch.Skin;
+
+        /// <summary>The race id figures of this owner are drawn as; empty for human.</summary>
+        public static string RaceOf(int owner) { return races != null && owner >= 0 && owner < races.Length && races[owner] != null ? races[owner] : ""; }
+
+        /// <summary>
+        /// The race of each owner's figures for the match about to be drawn (null: everyone human). A race changes a
+        /// figure's skin colour, its build and one feature of its head; it adds no meshes or draw calls. Figures cached
+        /// for other races are dropped, so call it before the match's figures are made.
+        /// </summary>
+        public static void SetRaces(string[] byOwner)
+        {
+            bool same = (byOwner == null ? 0 : byOwner.Length) == (races == null ? 0 : races.Length);
+            for (int i = 0; same && byOwner != null && i < byOwner.Length; i++) same = (byOwner[i] ?? "") == (races[i] ?? "");
+            if (same) return;
+            races = byOwner == null ? null : (string[])byOwner.Clone();
+            var drop = new List<string>();
+            foreach (var k in specs.Keys) if (k.StartsWith("u:")) drop.Add(k);
+            foreach (var k in drop) specs.Remove(k);
+            rigSpecs.Clear();
+        }
+
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird"; }
+
+        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" ? 1.03f : 1f; }
+
+        /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
+        static void RaceHead(float y, float r)
+        {
+            switch (raceNow)
+            {
+                case "orc":
+                    // A heavy jaw and two tusks.
+                    f.Blob(new Vector3(0, y - r * 0.5f, r * 0.42f), new Vector3(r * 0.72f, r * 0.42f, r * 0.62f), 6, 3, skinNow);
+                    f.Beam(new Vector3(-r * 0.34f, y - r * 0.52f, r * 0.88f), new Vector3(-r * 0.4f, y - r * 0.12f, r * 0.98f), r * 0.16f, Swatch.Canvas);
+                    f.Beam(new Vector3(r * 0.34f, y - r * 0.52f, r * 0.88f), new Vector3(r * 0.4f, y - r * 0.12f, r * 0.98f), r * 0.16f, Swatch.Canvas);
+                    break;
+                case "elf":
+                    // Long pointed ears swept out past the hat brim, and pale hair down the back.
+                    f.Beam(new Vector3(-r * 0.9f, y - r * 0.1f, 0f), new Vector3(-r * 2.1f, y + r * 0.35f, -r * 0.7f), r * 0.26f, skinNow);
+                    f.Beam(new Vector3(r * 0.9f, y - r * 0.1f, 0f), new Vector3(r * 2.1f, y + r * 0.35f, -r * 0.7f), r * 0.26f, skinNow);
+                    f.Taper(new Vector3(0, y - r * 2.6f, -r * 0.8f), new Vector2(r * 1.0f, r * 0.3f), new Vector2(r * 1.7f, r * 0.7f), r * 3.0f, Swatch.Canvas, Swatch.Canvas);
+                    break;
+                case "glacian":
+                    // A frost-white beard to the chest.
+                    f.Taper(new Vector3(0, y - r * 1.75f, r * 0.62f), new Vector2(r * 0.5f, r * 0.3f), new Vector2(r * 1.25f, r * 0.55f), r * 1.5f, Swatch.Paint, Swatch.Paint);
+                    break;
+            }
+        }
+
         static Spec BuildUnit(string id, int owner)
         {
             glow.Clear();
@@ -128,7 +182,9 @@ namespace AgeOfVillages.View
             var team = Swatches.Team(owner);
             var dark = Swatches.TeamDark(owner);
             bool hero = IsHeroId(id);
-            f.Begin(ScaleOf(id));
+            raceNow = Animal(id) ? "" : RaceOf(owner);
+            skinNow = raceNow == "orc" ? Swatch.SkinOrc : raceNow == "elf" ? Swatch.SkinElf : raceNow == "glacian" ? Swatch.SkinGlacian : Swatch.Skin;
+            f.Begin(ScaleOf(id) * RaceScale(raceNow));
             float height;
             switch (id)
             {
@@ -245,6 +301,7 @@ namespace AgeOfVillages.View
         /// <summary>An arm from the shoulder to the hand, drawn into ArmL or ArmR, which stays selected for what it holds.</summary>
         static void Arm(int side, Vector3 shoulder, Vector3 hand, float thick, Swatch sleeve, Swatch glove = Swatch.Skin)
         {
+            if (glove == Swatch.Skin) glove = skinNow;
             f.To(side < 0 ? Limb.ArmL : Limb.ArmR, shoulder);
             f.Blob(shoulder, Vector3.one * thick * 0.78f, 6, 3, sleeve);
             f.Beam(shoulder, hand, thick, sleeve);
@@ -255,8 +312,9 @@ namespace AgeOfVillages.View
         static void Head(float neck, float y, float r)
         {
             f.To(Limb.Head, new Vector3(0f, neck, 0f));
-            f.Blob(new Vector3(0, y, 0), new Vector3(r, r * 1.08f, r), 7, 4, Swatch.Skin);
-            f.Blob(new Vector3(0, y - r * 0.15f, r * 0.88f), new Vector3(r * 0.22f, r * 0.2f, r * 0.22f), 4, 2, Swatch.Skin);
+            f.Blob(new Vector3(0, y, 0), new Vector3(r, r * 1.08f, r), 7, 4, skinNow);
+            f.Blob(new Vector3(0, y - r * 0.15f, r * 0.88f), new Vector3(r * 0.22f, r * 0.2f, r * 0.22f), 4, 2, skinNow);
+            RaceHead(y, r);
             // Eyes as two dark dots, so a face reads when it turns.
             f.Block(new Vector3(-r * 0.38f, y + r * 0.08f, r * 0.86f), new Vector3(r * 0.16f, r * 0.16f, r * 0.12f), Swatch.FeltBlack);
             f.Block(new Vector3(r * 0.38f, y + r * 0.08f, r * 0.86f), new Vector3(r * 0.16f, r * 0.16f, r * 0.12f), Swatch.FeltBlack);

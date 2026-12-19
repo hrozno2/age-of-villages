@@ -66,6 +66,16 @@ namespace AgeOfVillages.View
         /// <summary>How many unit views are drawn (living units, not counting builders and the dying).</summary>
         public int Count { get { return views.Count; } }
 
+        /// <summary>Each player's race id for the look of its figures, or null when the match has no races.</summary>
+        static string[] RaceIds(Match m)
+        {
+            var s = m.State;
+            if (s.Races == null || s.Races.Length == 0) return null;
+            var ids = new string[s.Races.Length];
+            for (int p = 0; p < ids.Length; p++) { var def = RaceSystem.Def(s, m.Defs, p); ids[p] = def != null ? def.id : ""; }
+            return ids;
+        }
+
         void Rebuild()
         {
             foreach (var v in views.Values) if (v != null) Destroy(v.gameObject);
@@ -78,6 +88,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
+            PlaceholderModels.SetRaces(RaceIds(m)); // races round: before any figure of this match is made
             builders = new UnitView[s.Builders.Length];
             for (int p = 0; p < s.Builders.Length; p++)
             {
@@ -280,7 +291,9 @@ namespace AgeOfVillages.View
                     // Rifles and pistols: a muzzle flash and a tracer.
                     bool rifle = view.Weapon == Weapon.Rifle;
                     effects.Muzzle(from, target, rifle ? 0.3f : 0.22f, Tracer);
-                    effects.Shot(from, target, CombatEffects.Kind.Bullet, Palette.Flash);
+                    // Races round: an orc's pistol throws a fist, not a bullet.
+                    bool fist = !rifle && !neutral && PlaceholderModels.RaceOf(view.Owner) == "orc";
+                    effects.Shot(from, target, fist ? CombatEffects.Kind.Fist : CombatEffects.Kind.Bullet, fist ? Palette.SkinOrc : Palette.Flash);
                     break;
                 }
             }

@@ -40,7 +40,8 @@ namespace AgeOfVillages.View
             if (setup == null || defs == null || defs.races == null || defs.races.races == null || defs.races.races.Count == 0) return null;
             if (string.IsNullOrEmpty(setup.PlayerRace) && string.IsNullOrEmpty(setup.RivalRace)) return null;
             var ids = new List<string>();
-            foreach (var r in defs.races.races) ids.Add(r.id);
+            foreach (var r in defs.races.races) if (RaceUnlocks.Playable(r)) ids.Add(r.id); // a locked people is neither picked nor drawn
+            if (ids.Count == 0) return null;
             string mine = ids.Contains(setup.PlayerRace) ? setup.PlayerRace : ids[0];
             // "Any": drawn from the seed, so the same seed gives the same rival people.
             string rival = ids.Contains(setup.RivalRace) ? setup.RivalRace : ids[(int)((uint)(seed / 7 + 3) % (uint)ids.Count)];
@@ -49,6 +50,15 @@ namespace AgeOfVillages.View
             result[me] = mine;
             result[1 - me] = rival;
             return result;
+        }
+
+        /// <summary>Weather round: the weather id the setup picked for a new match, or null for none.</summary>
+        public static string Weather(GameDefs defs)
+        {
+            var setup = SkirmishSetup.Last;
+            if (setup == null || string.IsNullOrEmpty(setup.Weather) || defs == null || defs.weather == null || defs.weather.weather == null) return null;
+            foreach (var w in defs.weather.weather) if (w != null && w.id == setup.Weather && w.onTicks > 0) return w.id;
+            return null;
         }
 
         /// <summary>The bot level for a new match, or null for today's bot.</summary>

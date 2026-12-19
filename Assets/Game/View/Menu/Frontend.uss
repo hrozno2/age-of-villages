@@ -1450,3 +1450,16 @@
     left: 0;
     width: 8px;
 }
+
+.fe .fe-weather {
+    margin-top: 2px;
+}
+
+.fe .fe-weather .fe-body--small {
+    white-space: normal;
+    margin-top: 4px;
+}
+
+.fe .fe-race--locked {
+    opacity: 0.55;
+}

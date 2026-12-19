@@ -50,6 +50,36 @@ namespace AgeOfVillages.View.Tests
             Assert.Fail("cards kept opening");
         }
 
+        // The story wakes the Glacians: reading the Sleepers' Vault unlocks them for skirmishes, once.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheSleepersVaultUnlocksTheGlacians()
+        {
+            bool had = RaceUnlocks.Unlocked("glacian");
+            RaceUnlocks.Forget("glacian");
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.StartNew("compact", 5);
+            yield return null;
+            Clear(screen);
+            int vault = -1;
+            for (int i = 0; i < screen.Game.Defs.Territories.Count; i++) if (screen.Game.Defs.Territories[i].Id == "t31") vault = i;
+            Assert.GreaterOrEqual(vault, 0);
+            Assert.IsFalse(RaceUnlocks.Unlocked("glacian"), "asleep until found");
+            screen.ShowDiscovery(vault);
+            yield return null;
+            Assert.IsTrue(RaceUnlocks.Unlocked("glacian"), "the discovery wakes them");
+            StringAssert.Contains("Glacians unlocked", root.Q<Label>("campaign-discovery-unlock").text);
+            screen.ReadDiscovery();
+            screen.ShowDiscovery(vault);
+            yield return null;
+            StringAssert.Contains("already yours", root.Q<Label>("campaign-discovery-unlock").text);
+            screen.ReadDiscovery();
+            if (!had) RaceUnlocks.Forget("glacian");
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator PickAttackSettleEndTurnSaveAndContinue()
         {
@@ -185,6 +215,12 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(weather, runner.Session.Weather, "the land's weather");
             Assert.AreEqual("saints", runner.Session.Factions[runner.HumanPlayer], "the player's faction");
             Assert.IsNotNull(CampaignBattle.Fighting);
+            if (weather != null)
+            {
+                yield return null;
+                yield return null;
+                StringAssert.Contains(" in ", WeatherHud.LastLine, "the weather to come is on the HUD");
+            }
 
             runner.Enqueue(new Resign { Player = runner.HumanPlayer });
             giveUp = Time.realtimeSinceStartup + 30f;

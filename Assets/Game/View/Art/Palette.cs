@@ -73,6 +73,8 @@ namespace AgeOfVillages.View
 
         // People and horses
         public static readonly Color Skin = Hex(0xD6A07A);
+        // Races round: orc olive, elf pale, glacian ice blue.
+        public static readonly Color SkinOrc = Hex(0x7F9A4E), SkinElf = Hex(0xEBD6BC), SkinGlacian = Hex(0xA8C8DA);
         public static readonly Color Shirt = Hex(0xD9CCB0);
         public static readonly Color Denim = Hex(0x4D5B6E);
         public static readonly Color Leather = Hex(0x7A4E2E);
@@ -163,11 +165,12 @@ namespace AgeOfVillages.View
         MesaLight, Tuft, Skin, Shirt, Denim, Leather, Felt, FeltBlack,
         Duster, Horse, HorseDark, HardHat, TeamRed, TeamRedDark, TeamBlue, TeamBlueDark,
         Soil, Furrow, GoldFleck, Neutral, Electric,
+        SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's last row, so no cell moved
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.Electric + 1;
+        public const int Count = (int)Swatch.SkinGlacian + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -221,6 +224,9 @@ namespace AgeOfVillages.View
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
                 case Swatch.Electric: return Palette.Electric;
+                case Swatch.SkinOrc: return Palette.SkinOrc;
+                case Swatch.SkinElf: return Palette.SkinElf;
+                case Swatch.SkinGlacian: return Palette.SkinGlacian;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }

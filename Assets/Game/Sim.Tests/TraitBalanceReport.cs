@@ -60,6 +60,48 @@ namespace AgeOfVillages.Sim.Tests
             return t;
         }
 
+        // One race trait number swept against humans, both seats: TRAIT_RACE=orc TRAIT_FIELD=fighterHpPercent
+        // TRAIT_VALUES=8,6,5,4 TRAIT_SEEDS=60. Matches of a row are played at once; each has its own session.
+        [Test, Explicit]
+        public void RaceTraitSweep()
+        {
+            string race = Environment.GetEnvironmentVariable("TRAIT_RACE") ?? "orc";
+            string field = Environment.GetEnvironmentVariable("TRAIT_FIELD") ?? "fighterHpPercent";
+            string[] values = (Environment.GetEnvironmentVariable("TRAIT_VALUES") ?? "8,6,5,4").Split(',');
+            int n = 60;
+            if (int.TryParse(Environment.GetEnvironmentVariable("TRAIT_SEEDS"), out int o) && o > 0) n = o;
+            var sb = new StringBuilder();
+            sb.AppendLine("=== " + race + " " + field + " sweep (" + n + " seeds, both seats, ThreeLanes, team of one) ===");
+            foreach (var text in values)
+            {
+                int v = int.Parse(text.Trim());
+                var defs = TestWorld.LoadDefs();
+                var def = defs.races.races.Find(r => r.id == race);
+                typeof(RaceDef).GetField(field).SetValue(def, v);
+                int raceWins = 0, humanWins = 0, other = 0; long ticks = 0;
+                var gate = new object();
+                System.Threading.Tasks.Parallel.For(0, 2 * n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 6 }, i =>
+                {
+                    bool raceFirst = i >= n;
+                    var session = new MatchSession(MapLayout.ThreeLanes, i % n + 1, 1, 0, defs, races: raceFirst ? new[] { race, "human" } : new[] { "human", race }) { BotPlaysHuman = true };
+                    while (session.Match.State.Winner == Winner.None && session.Match.State.Tick < MaxTicks) session.Step();
+                    var w = session.Match.State.Winner;
+                    lock (gate)
+                    {
+                        ticks += session.Match.State.Tick;
+                        if (w == Winner.Player0) { if (raceFirst) raceWins++; else humanWins++; }
+                        else if (w == Winner.Player1) { if (raceFirst) humanWins++; else raceWins++; }
+                        else other++;
+                    }
+                });
+                sb.AppendLine("  " + field + " " + v + ": " + race + " " + raceWins + ", human " + humanWins + ", no winner " + other + " of " + (2 * n)
+                    + " (" + (raceWins * 100 / Math.Max(1, raceWins + humanWins)) + "% of decided), avg ticks " + (ticks / (2 * n)));
+            }
+            TestContext.Out.WriteLine(sb.ToString());
+            string outPath = Environment.GetEnvironmentVariable("REPORT_OUT");
+            if (!string.IsNullOrEmpty(outPath)) System.IO.File.AppendAllText(outPath, sb.ToString());
+        }
+
         [Test, Explicit]
         public void RaceAndWeatherBalanceReport()
         {

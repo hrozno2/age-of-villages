@@ -28,6 +28,8 @@ namespace AgeOfVillages.View
     public sealed class CampaignDiscoveryText
     {
         public string Title = "", Text = "";
+        /// <summary>The race id this discovery unlocks for skirmishes, or empty.</summary>
+        public string UnlocksRace = "";
     }
 
     /// <summary>
@@ -115,6 +117,7 @@ namespace AgeOfVillages.View
                     {
                         Title = CineJson.Str(kv.Value, "title") ?? "",
                         Text = CineJson.Str(kv.Value, "text") ?? "",
+                        UnlocksRace = CineJson.Str(kv.Value, "unlocksRace") ?? "",
                     };
 
             return t;

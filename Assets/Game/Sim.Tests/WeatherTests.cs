@@ -274,5 +274,23 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsFalse(WeatherSystem.Active(s));
             }
         }
+
+        [Test]
+        public void TheReadoutCountsDownToEachChangeOfTheWeather()
+        {
+            var defs = TestWorld.LoadDefs();
+            var w = defs.weather.weather.Find(x => x.id == "dust");
+            var session = new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs, weather: "dust");
+            var s = session.Match.State;
+            Assert.AreEqual(w.startTick, WeatherSystem.TicksToChange(s), "before the first storm: the ticks until it starts");
+            Assert.IsFalse(WeatherSystem.Active(s));
+            while (s.Tick < w.startTick) session.Step();
+            Assert.IsTrue(WeatherSystem.Active(s));
+            Assert.AreEqual(w.onTicks, WeatherSystem.TicksToChange(s), "in the storm: the ticks until it ends");
+            while (s.Tick < w.startTick + w.onTicks) session.Step();
+            Assert.IsFalse(WeatherSystem.Active(s));
+            Assert.AreEqual(w.offTicks, WeatherSystem.TicksToChange(s), "after it: the ticks until the next");
+            Assert.AreEqual(-1, WeatherSystem.TicksToChange(new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs).Match.State), "no weather, no countdown");
+        }
     }
 }

@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
         {
             Bullet, Melee, Arc, Ring, Lob, Pillar, Slash, Spark,
             Muzzle, Flash, Heal, Rays, Rope, Dynamite, Vial, Sink, Cross,
+            Fist, // races round: an orc pistol's shot
         }
 
         struct Fx
@@ -108,10 +109,11 @@ namespace AgeOfVillages.View
         /// <summary>A shot that starts after a delay (a fan of quick shots).</summary>
         public void Shot(Vector3 from, Vector3 to, Kind kind, Color color, float delay)
         {
-            float life = kind == Kind.Arc ? 0.3f : kind == Kind.Melee ? 0.3f : kind == Kind.Lob ? 0.55f : 0.22f;
+            float life = kind == Kind.Arc ? 0.3f : kind == Kind.Melee ? 0.3f : kind == Kind.Lob ? 0.55f : kind == Kind.Fist ? 0.36f : 0.22f;
             Add(kind, from, to, color, life, 1f, delay);
             if (kind == Kind.Melee) Puff(to, 0.5f, 3, Palette.Dust, delay + 0.1f);
             if (kind == Kind.Bullet) Puff(to, 0.28f, 2, Smoke, delay + 0.1f);
+            if (kind == Kind.Fist) Puff(to, 0.42f, 3, Palette.Dust, delay + 0.16f);
         }
 
         /// <summary>A ring on the ground that grows to radius and fades: splash, a blast's area, a hymn's reach.</summary>
@@ -311,6 +313,17 @@ namespace AgeOfVillages.View
                         if (!low) lines.Line(tail, head, 0.02f, new Color32(255, 250, 230, col.a), camPos);
                         if (age < 0.25f) flashes.Billboard(f.From, right * 0.22f, up * 0.22f, col);
                         if (age > 0.42f) flashes.Billboard(f.To, right * 0.26f * fade, up * 0.26f * fade, col);
+                        break;
+                    }
+                    case Kind.Fist:
+                    {
+                        // A fat knuckle of a slug, slower than a bullet, with a short smear behind it and a thump where it lands.
+                        float t = Mathf.Clamp01(age * 1.45f);
+                        var head = Vector3.Lerp(f.From, f.To, t);
+                        var tail = Vector3.Lerp(f.From, f.To, Mathf.Max(0f, t - 0.16f));
+                        lines.Line(tail, head, 0.13f, col, camPos);
+                        if (t < 1f) flashes.Billboard(head, right * 0.24f, up * 0.24f, col);
+                        else flashes.Billboard(f.To, right * 0.4f * fade, up * 0.4f * fade, col);
                         break;
                     }
                     case Kind.Melee:

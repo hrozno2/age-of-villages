@@ -75,6 +75,19 @@ namespace AgeOfVillages.Sim
             return t % cycle < w.onTicks;
         }
 
+        /// <summary>Ticks until the weather next switches on or off, for a readout; -1 with no weather.</summary>
+        public static int TicksToChange(MatchState s)
+        {
+            var w = s.Weather;
+            if (w == null || w.onTicks <= 0) return -1;
+            long t = (long)s.Tick - w.startTick;
+            if (t < 0) return (int)-t;
+            long cycle = (long)w.onTicks + w.offTicks;
+            long at = t % cycle;
+            if (at < w.onTicks) return w.offTicks <= 0 ? -1 : (int)(w.onTicks - at);
+            return (int)(cycle - at);
+        }
+
         /// <summary>Percent health for fighters while the weather is on (0 when off).</summary>
         public static int FighterHpPercent(MatchState s)
         {

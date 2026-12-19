@@ -14,6 +14,8 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator TheSetupGoesGroundPeopleFlagsAndTheRaceReachesTheMatch()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            bool had = RaceUnlocks.Unlocked("glacian");
+            RaceUnlocks.Forget("glacian");
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null;
             yield return null;
@@ -24,13 +26,28 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, menu.Step);
             Assert.IsTrue(Shown(root, "map-row") && !Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 1 shows only the ground");
             Assert.AreEqual("Next", root.Q<Button>("team-continue").text);
+            Assert.AreEqual("", menu.Weather, "clear skies until picked");
+            Assert.IsNotNull(root.Q<Button>("weather-clear"));
+            menu.PickWeather("dust");
+            yield return null;
+            Assert.IsTrue(root.Q<Button>("weather-dust").ClassListContains("fe-seg--on"));
+            StringAssert.Contains("new fighters -6% health", root.Q<Label>("weather-line").text);
 
             menu.NextStep();
             yield return null;
             Assert.AreEqual(1, menu.Step);
             Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 2 shows only the people");
             Assert.AreEqual(4, root.Q("race-grid").childCount, "four races");
+            // The Glacians sleep until the campaign wakes them: the card is there, locked, and cannot be picked.
+            Assert.IsNotNull(root.Q("race-locked-glacian"), "the locked race says so on its card");
+            Assert.IsNull(root.Q("rival-race-glacian"), "and is not offered as the rival");
             menu.PickRace("glacian");
+            Assert.AreNotEqual("glacian", menu.PlayerRace);
+            Assert.AreEqual("glacian", CampaignText.Load().Discovery("t31").UnlocksRace, "the Sleepers' Vault wakes them");
+            Assert.IsTrue(RaceUnlocks.Unlock("glacian"));
+            menu.PickRace("glacian");
+            yield return null;
+            Assert.IsNull(root.Q("race-locked-glacian"));
             menu.PickRivalRace("orc");
             yield return null;
 
@@ -51,6 +68,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(runner);
             CollectionAssert.AreEqual(new[] { "glacian", "orc" }, runner.Session.Races);
             Assert.AreEqual("glacian", RaceSystem.Def(runner.Match.State, runner.Match.Defs, 0).id);
+            Assert.AreEqual("dust", runner.Match.State.Weather.id, "the picked weather reaches the match");
+            yield return null;
+            StringAssert.StartsWith("Dust Storm in ", WeatherHud.LastLine);
 
             // A quick save of the race match loads back from its snapshot, races and all.
             runner.DebugFastForward(300);
@@ -65,7 +85,10 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(SaveFile.LoadPath.None, runner.ReplayPath, "loaded from the snapshot, not by replaying");
             Assert.AreEqual(tick, runner.Match.State.Tick);
             CollectionAssert.AreEqual(new[] { "glacian", "orc" }, runner.Session.Races);
+            Assert.AreEqual("dust", runner.Match.State.Weather.id, "and its weather");
 
+            if (!had) RaceUnlocks.Forget("glacian");
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey);
             PlayerPrefs.DeleteKey(SkirmishSetup.RaceKey); PlayerPrefs.DeleteKey(SkirmishSetup.RivalRaceKey);
             // Leave no setup behind for the tests that start matches directly.
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);

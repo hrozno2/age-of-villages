@@ -233,3 +233,20 @@ Not done: race and weather numbers are unbalanced (orcs win 37 of 60 against hum
 the campaign's economy is untuned (about 900 gold by turn 7 with three regions), markers sit on the map's printed
 country names, no campaign music or card art, and a campaign battle has no difficulty setting.
 `Tools/view-compile.sh` compiles the View code without the Editor in about a second.
+
+Later the same day, also on `feature/hero-paths`:
+- Weather in a skirmish: the map step has a weather row (Clear by default, so old matches are unchanged). The match
+  HUD shows one line, "Dust Storm in 1:40" and then what it does and the time left (`WeatherHud.cs`,
+  `WeatherSystem.TicksToChange`).
+- Race looks (`PlaceholderModels.Units.cs`, `SetRaces`): a people's figures take its skin colour, build and one head
+  feature (orc tusks and jaw, elf ears and pale hair, glacian beard). No extra meshes or draw calls. An orc's pistol
+  throws a fist (`CombatEffects.Kind.Fist`). Elves are the hardest to tell from humans under a hat. Buildings have
+  no race look yet.
+- `TraitBalanceReport.RaceTraitSweep` sweeps one race number against humans on both seats.
+- Glacians are unlocked by the story (owner, 2026-12-19): the trail's seventh step, Frostvault, is "The Sleepers'
+  Vault"; reading it unlocks them for skirmishes on this machine (`RaceUnlocks.cs`, `RaceDef.locked`,
+  `unlocksRace` in `campaign-text.json`). Until then the card is shown locked and they are never the rival.
+- Orc trait 8% to 4% fighter health: on 240 bot matches a value, orcs won 59% of decided matches at 8, 57% at 6,
+  52% at 4, and 50% with no trait.
+- Suites at this point: PlayMode 176 of 176 before the unlock work, then the six unlock, skirmish, campaign and
+  screenshot tests; simulation and EditMode 774 before this batch, the affected rule tests after it.
