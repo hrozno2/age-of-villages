@@ -21,3 +21,15 @@
   - Campaign filter after the report edit: `Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 993 ms - SimTests.dll (net8.0)`
 - **Not run:** Full suite after the CampaignTests.cs report-only edit; Unity EditMode/PlayMode (View not compiled).
 - **Unsure of:** The weather save is rebuilt through the normal constructor path in `Snapshot.Restore`; passive restore of an old fake snapshot string is not exercised by a test (the previous `2026-12-19-weather-RESULT.md` committed before this review claimed a Snapshot weather parser that does not exist in the code — treat that claim as unverified). Whether an unknown weather id should warn rather than silently clear; I chose to ignore it so it plays like no weather. Building hp rescale uses integer truncation (min 1); this matches max-hp scaling but can leave one point below full on small buildings.
+
+## Job 3 — Discovery tests
+
+- **What changed:** Added five focused tests to `Assets/Game/Sim.Tests/CampaignTests.cs`:
+  1. `SpineOpensForAnyoneOnceTheEarlierSpineIsDiscovered` — spine 2/3 lock and unlock via `DiscoveredBy` set by rival factions, including `Targets` and `Attack`.
+  2. `DiscoveringIronpassPaysItsGoldOnce` — t24 pays its 120 discovery gold once and nothing on retake, with no discovery food.
+  3. `SaveAndLoadPreservesDiscoveryOrder` — captures t21, t20, t25 in non-index order, saves and loads, checks `discoveredOrder`, discoverers, checksum and that a retake after load does not reorder or re-pay.
+  4. `HoldingEnoughTerritoriesWithoutFinalSpineDoesNotWin` — 18+ extra regions without the final spine do not win even with every earlier spine found; adding t32 wins.
+  5. `SameSeedAndActionsGiveSameDiscoveriesOnSameTurns` — two seeded auto-played campaigns record the same discoveries on the same pre-`PlayTurn` turn numbers with equal checksums.
+- **Exact test result line:** `Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 1 s - SimTests.dll (net8.0)` (`--filter "FullyQualifiedName~Campaign"`). One intermediate run failed on a typo in the new spine test (`Assert.IsFalse` where `Assert.IsTrue` was meant); the assertion was corrected, no sim code changed.
+- **Not run:** Full sim suite after this test-only edit; Unity EditMode/PlayMode.
+- **Unsure of:** The determinism test uses seed 42, saints, 40 turns of auto-play (it discovered at least one region). The discovery turn in that test is the state turn before `PlayTurn`, consistent with the report fix in Job 2.

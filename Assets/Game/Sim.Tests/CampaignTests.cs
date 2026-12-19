@@ -348,6 +348,148 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(2, g.DiscoveredBy(t20), "Discoverer unchanged after retake");
         }
 
+        [Test] public void SpineOpensForAnyoneOnceTheEarlierSpineIsDiscovered()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 21, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t27 = T(d, "t27"), t25 = T(d, "t25"), t26 = T(d, "t26");
+            g.State.Owner[t25] = 2;
+            g.State.Owner[t26] = 2;
+
+            Assert.IsTrue(g.SpineLocked(t24, out int req), "spine 2 waits on spine 1");
+            Assert.AreEqual(t21, req);
+            Assert.IsTrue(g.SpineLocked(t27, out req));
+            Assert.AreEqual(t24, req, "spine 3 waits on spine 2");
+
+            // A rival, not the player (compact is 2), finds spine 1.
+            g.State.DiscoveredBy[t21] = 0;
+            Assert.IsFalse(g.SpineLocked(t24, out _), "anyone's discovery unlocks the next spine");
+            Assert.IsTrue(g.SpineLocked(t27, out req), "spine 3 still waits on spine 2");
+            Assert.AreEqual(t24, req);
+            Assert.IsFalse(g.Targets(2).Contains(t27), "locked target is hidden from Targets");
+            Assert.IsTrue(g.Targets(2).Contains(t24), "unlocked target is offered");
+
+            // Another rival finds spine 2; the player never found either.
+            g.State.DiscoveredBy[t24] = 3;
+            Assert.IsFalse(g.SpineLocked(t27, out _));
+            Assert.IsTrue(g.Targets(2).Contains(t27));
+            Assert.AreEqual(0, g.DiscoveredBy(t21));
+            Assert.AreEqual(3, g.DiscoveredBy(t24));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t27));
+        }
+
+        [Test] public void DiscoveringIronpassPaysItsGoldOnce()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t25 = T(d, "t25");
+            Assert.AreEqual(120, d.Territories[t24].DiscoveryGold, "Ironpass discovery gold");
+            g.State.Owner[t25] = 2;
+            g.State.DiscoveredBy[t21] = 2;
+            int goldBefore = g.Gold(2);
+            int foodBefore = g.Food(2);
+
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t24));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsTrue(g.IsDiscovered(t24));
+            Assert.AreEqual(2, g.DiscoveredBy(t24));
+            Assert.AreEqual(goldBefore + 120, g.Gold(2), "one-off discovery gold");
+            Assert.AreEqual(foodBefore - d.Rules.AttackFood, g.Food(2), "no discovery food");
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+
+            // Lose and retake it: the reward does not fire a second time.
+            g.State.Owner[t24] = 0;
+            g.State.Factions[2].Attacks = 0;
+            int goldAfterFirst = g.Gold(2);
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t24));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.Owner(t24));
+            Assert.AreEqual(goldAfterFirst, g.Gold(2), "retake pays no second discovery gold");
+            Assert.AreEqual(2, g.DiscoveredBy(t24));
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+        }
+
+        [Test] public void SaveAndLoadPreservesDiscoveryOrder()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 7, "compact");
+            int t20 = T(d, "t20"), t21 = T(d, "t21"), t25 = T(d, "t25");
+            // Order is deliberately not territory-index order: t21, then t20, then t25.
+            int[] order = { t21, t20, t25 };
+            foreach (int t in order)
+            {
+                Assert.AreEqual(ActionResult.Ok, g.Attack(t));
+                g.Resolve(new BattleResult { PlayerWon = true });
+                g.State.Factions[2].Attacks = 0;
+            }
+            CollectionAssert.AreEqual(order, g.Discoveries);
+
+            string saved = g.Save();
+            StringAssert.Contains("discoveredOrder=", saved);
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save());
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            CollectionAssert.AreEqual(order, loaded.Discoveries, "order survives save and load");
+            for (int i = 0; i < order.Length; i++)
+                Assert.AreEqual(g.DiscoveredBy(order[i]), loaded.DiscoveredBy(order[i]), "discoverer of " + d.Territories[order[i]].Id);
+
+            // A retake after loading still fires nothing and leaves the order alone.
+            loaded.State.Owner[t20] = 0;
+            loaded.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t20));
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(3, loaded.DiscoveredCount);
+            Assert.AreEqual(2, loaded.DiscoveredBy(t20));
+            CollectionAssert.AreEqual(order, loaded.Discoveries);
+        }
+
+        [Test] public void HoldingEnoughTerritoriesWithoutFinalSpineDoesNotWin()
+        {
+            var d = Defs();
+            Assert.AreNotEqual(0, d.Rules.WinNeedsFinalSpine, "the rule is on in campaign.json");
+            var g = CampaignGame.New(d, 29, "kin");
+            // 18 extra regions, avoiding the rival capitals t01/t11/t16 so only the count condition is in play.
+            foreach (var id in new[] { "t02", "t03", "t06", "t07", "t08", "t09", "t10", "t12", "t13", "t14", "t15", "t17", "t18", "t19", "t20", "t21", "t22", "t23" })
+                g.State.Owner[T(d, id)] = 3;
+            Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
+            Assert.IsFalse(g.FinalSpineDiscovered());
+            Assert.IsFalse(g.Wins(3), "territory count alone cannot win before the final spine");
+
+            // Even every other spine discovery is not enough: it is the last one that is required.
+            for (int s = 1; s < g.MaxSpine; s++) g.State.DiscoveredBy[g.SpineTerritory(s)] = 3;
+            Assert.IsFalse(g.FinalSpineDiscovered());
+            Assert.IsFalse(g.Wins(3));
+
+            g.State.DiscoveredBy[T(d, "t32")] = 3;
+            Assert.IsTrue(g.FinalSpineDiscovered());
+            Assert.IsTrue(g.Wins(3), "count plus final spine wins");
+        }
+
+        [Test] public void SameSeedAndActionsGiveSameDiscoveriesOnSameTurns()
+        {
+            var d = Defs();
+            var a = CampaignGame.New(d, 42, "saints");
+            var b = CampaignGame.New(d, 42, "saints");
+            var knownA = new HashSet<int>(a.Discoveries);
+            var knownB = new HashSet<int>(b.Discoveries);
+            var seqA = new List<string>();
+            var seqB = new List<string>();
+            for (int turn = 0; !a.Over && turn < 40; turn++)
+            {
+                int turnA = a.State.Turn, turnB = b.State.Turn;
+                CampaignAutoPlayer.PlayTurn(a);
+                CampaignAutoPlayer.PlayTurn(b);
+                Assert.AreEqual(turnA, turnB);
+                foreach (int t in a.Discoveries)
+                    if (knownA.Add(t)) seqA.Add(d.Territories[t].Id + "@" + turnA);
+                foreach (int t in b.Discoveries)
+                    if (knownB.Add(t)) seqB.Add(d.Territories[t].Id + "@" + turnB);
+                CollectionAssert.AreEqual(seqA, seqB, "turn " + turnA + ": discoveries and their turns match");
+                Assert.AreEqual(a.Checksum(), b.Checksum(), "turn " + turnA);
+            }
+            Assert.Greater(seqA.Count, 0, "the run discovered at least one region");
+        }
+
         [Test] public void TheSameSeedPlaysTheSameCampaign()
         {
             var d = Defs();
