@@ -33,6 +33,20 @@ namespace AgeOfVillages.View
         WhiteBalance balance;
         Camera cam;
 
+        // Weather round: a third volume above the time of day, and the fog, sun and ambient pulled towards the
+        // weather's look by its weight. Set by WeatherView; nothing here when the weight is 0.
+        // The match scene's own grade (MatchSceneBuilder), which the weather volume's values start from.
+        static readonly Color SceneFilter = new Color(1f, 0.975f, 0.94f);
+        const float SceneSaturation = 6f, SceneContrast = 10f;
+        Volume weatherVolume;
+        VolumeProfile weatherProfile;
+        ColorAdjustments weatherGrade;
+        WeatherGrade weather = WeatherGrade.Neutral;
+        float weatherWeight, weatherFlash, underSaturation, underContrast, baseFogStart, baseFogEnd;
+
+        /// <summary>How much of the weather's look is on: 0 none, 1 all of it.</summary>
+        public float WeatherWeight { get { return weatherWeight; } }
+
         /// <summary>0 in the opening light, 1 at High noon.</summary>
         public float Noon { get; private set; }
 
@@ -68,6 +82,40 @@ namespace AgeOfVillages.View
             volume.weight = 0f;
             volume.sharedProfile = profile;
             DesertGrade();
+
+            baseFogStart = RenderSettings.fogStartDistance;
+            baseFogEnd = RenderSettings.fogEndDistance;
+            var tune = TerrainTuning.Current;
+            float gw = Mathf.Clamp01(tune.gradeWeight);
+            underSaturation = Mathf.Lerp(SceneSaturation, tune.gradeSaturation, gw);
+            underContrast = Mathf.Lerp(SceneContrast, tune.gradeContrast, gw);
+            weatherProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            weatherProfile.name = "Weather (runtime)";
+            weatherGrade = weatherProfile.Add<ColorAdjustments>(false);
+            weatherGrade.colorFilter.overrideState = true;
+            weatherGrade.saturation.overrideState = true;
+            weatherGrade.contrast.overrideState = true;
+            var wgo = new GameObject("Weather volume");
+            wgo.transform.SetParent(transform, false);
+            weatherVolume = wgo.AddComponent<Volume>();
+            weatherVolume.isGlobal = true;
+            weatherVolume.priority = 6f;
+            weatherVolume.weight = 0f;
+            weatherVolume.sharedProfile = weatherProfile;
+            weatherVolume.enabled = false;
+            // The weather is drawn by its own view, which lives wherever the light does.
+            if (GetComponent<WeatherView>() == null) gameObject.AddComponent<WeatherView>();
+        }
+
+        /// <summary>
+        /// Weather round: the look of the weather over the time of day, by weight (0 none), and a brief brightening
+        /// (flash, 0 to 1) for lightning. Takes effect at the next <see cref="Apply"/> (every frame in a match).
+        /// </summary>
+        public void SetWeather(float weight, in WeatherGrade look, float flash)
+        {
+            weatherWeight = Mathf.Clamp01(weight);
+            weather = look;
+            weatherFlash = Mathf.Clamp01(flash);
         }
 
         // The Long Dry's key light: a warm sun lower in the sky than the scene's, so shadows fall long, soft and a
@@ -117,6 +165,7 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             if (profile != null) Destroy(profile);
+            if (weatherProfile != null) Destroy(weatherProfile);
             if (gradeProfile != null) Destroy(gradeProfile);
             WindowGlow.Level = 0f;
         }
@@ -164,7 +213,64 @@ namespace AgeOfVillages.View
             grade.postExposure.value = Mathf.Lerp(0.42f, 0.2f, dusk);
             balance.temperature.value = Mathf.Lerp(10f, 16f, dusk);
             WindowGlow.Level = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk));
+            ApplyWeather();
         }
+
+        // The weather over whatever the time of day just set: every value here was written fresh above, so a weight
+        // of 0 leaves the day exactly as it was.
+        void ApplyWeather()
+        {
+            float w = weatherWeight, flash = weatherFlash;
+            bool on = w > 0.001f || weatherFlash > 0.001f;
+            if (weatherVolume.enabled != on) weatherVolume.enabled = on;
+            if (!on)
+            {
+                if (weatherVolume.weight != 0f)
+                {
+                    weatherVolume.weight = 0f;
+                    RenderSettings.fogStartDistance = baseFogStart;
+                    RenderSettings.fogEndDistance = baseFogEnd;
+                }
+                return;
+            }
+            float lift = 1f + flash * 0.45f;
+            var tint = Color.Lerp(Color.white, weather.Filter, w);
+            if (sun != null)
+            {
+                sun.color = sun.color * tint;
+                sun.intensity = sun.intensity * Mathf.Lerp(1f, weather.Sun, w) * lift;
+            }
+            float haze = weather.HazeAmount * w;
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, weather.Haze, haze) * lift;
+            RenderSettings.fogStartDistance = baseFogStart * Mathf.Lerp(1f, weather.FogScale, w);
+            RenderSettings.fogEndDistance = baseFogEnd * Mathf.Lerp(1f, weather.FogScale, w);
+            RenderSettings.ambientSkyColor = RenderSettings.ambientSkyColor * tint * lift;
+            RenderSettings.ambientEquatorColor = RenderSettings.ambientEquatorColor * tint * lift;
+            if (cam != null) cam.backgroundColor = Color.Lerp(cam.backgroundColor, weather.Haze, haze) * lift;
+
+            // The grade: the filter under this volume (the scene's, then the time of day's by its weight) times the
+            // weather's, so the weather tints the day instead of replacing it.
+            var under = Color.Lerp(SceneFilter, grade.colorFilter.value, volume.weight);
+            weatherVolume.weight = Mathf.Max(w, 0.001f);
+            var f = under * weather.Filter * lift;
+            f.a = 1f;
+            weatherGrade.colorFilter.value = f;
+            weatherGrade.saturation.value = underSaturation + weather.Saturation;
+            weatherGrade.contrast.value = underContrast + weather.Contrast;
+        }
+    }
+
+    /// <summary>
+    /// Weather round: how one weather colours the day at full strength. Filter multiplies the picture (white: no
+    /// change); Saturation and Contrast are added to the grade (-100 to 100); the haze colour replaces the fog's by
+    /// HazeAmount; Sun scales the sun's strength; FogScale pulls the fog in (1: where it was).
+    /// </summary>
+    public struct WeatherGrade
+    {
+        public Color Filter, Haze;
+        public float Saturation, Contrast, HazeAmount, Sun, FogScale;
+
+        public static readonly WeatherGrade Neutral = new WeatherGrade { Filter = Color.white, Haze = Color.white, Sun = 1f, FogScale = 1f };
     }
 
     /// <summary>

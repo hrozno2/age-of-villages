@@ -110,6 +110,7 @@ namespace AgeOfVillages.EditorTools
             match.AddComponent<OverlayView>();
             match.AddComponent<HeroEffects>();
             match.AddComponent<Atmosphere>();
+            match.AddComponent<WeatherView>();
             match.AddComponent<AmbientLife>();
             var placement = match.AddComponent<PlacementController>();
 
