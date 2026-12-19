@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
                 var go = MeshObject("Tumbleweed", weedMesh, art.ModelMaterial, true);
                 weeds[i].T = go.transform;
                 weeds[i].Life = -1f;
-                weeds[i].Born = Time.time + i * 3.5f;
+                weeds[i].Born = ViewClock.Time + i * 3.5f;
                 go.SetActive(false);
             }
             for (int i = 0; i < Birds; i++)
@@ -128,7 +128,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
             var focus = rts != null ? rts.Focus : new Vector3(64f, 0f, 64f);
-            float now = Time.time, dt = Time.deltaTime;
+            float now = ViewClock.Time, dt = ViewClock.Delta;
             var map = m.State.Map;
 
             if (motes != null) motes.transform.position = focus + Vector3.up * 1.5f;

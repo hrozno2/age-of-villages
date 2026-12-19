@@ -165,7 +165,7 @@ namespace AgeOfVillages.View
             alert.Update(runner.Match, runner.HumanPlayer, hud != null ? hud.Minimap : null);
             var defend = ButtonFor(Targets.Home(s));
             defend.EnableInClassList("alert", alert.Active);
-            defend.EnableInClassList("alert-on", alert.Active && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f);
+            defend.EnableInClassList("alert-on", alert.Active && Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
 
             int target = s.Players[runner.HumanPlayer].TargetId;
             if (target == shownTarget) return;

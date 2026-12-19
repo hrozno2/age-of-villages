@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
             var hu = HeroSystem.HeroUnit(s, h);
             if (hu == null || !units.TryGet(hu.Id, out var v) || v.Dying) return;
             SelectedUnit = hu.Id;
-            float now = Time.time;
+            float now = ViewClock.Time;
             var at = v.transform.position;
             float r = 0.78f;
             var team = Palette.Team(hu.Owner);

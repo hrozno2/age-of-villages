@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = ViewClock.Delta;
             if (Spinning && Spinners != null)
                 for (int i = 0; i < Spinners.Length; i++)
                     Spinners[i].Rotate(SpinAxes[i], SpinSpeeds[i] * dt, Space.Self);
@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
                 flagRest = new Quaternion[Flags.Length];
                 for (int i = 0; i < Flags.Length; i++) flagRest[i] = Flags[i].localRotation;
             }
-            float t = Time.time + phase;
+            float t = ViewClock.Time + phase;
             for (int i = 0; i < Flags.Length; i++)
             {
                 float yaw = Mathf.Sin(t * 2.1f + i) * 14f + Mathf.Sin(t * 5.3f + i * 2f) * 5f;

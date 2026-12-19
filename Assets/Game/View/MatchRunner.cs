@@ -85,10 +85,11 @@ namespace AgeOfVillages.View
         /// <summary>The current match's event log file (JSON lines).</summary>
         public string LogPath { get { return logFile != null ? logFile.Path : null; } }
 
-        void OnEnable() { Application.logMessageReceived += OnUnityLog; }
+        void OnEnable() { Application.logMessageReceived += OnUnityLog; ViewClock.Follow(this); }
 
         void OnDisable()
         {
+            ViewClock.Release(this);
             Application.logMessageReceived -= OnUnityLog;
             if (logFile != null) logFile.Flush();
         }

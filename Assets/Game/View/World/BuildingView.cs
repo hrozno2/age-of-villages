@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
         public float Progress { get { return shownProgress; } }
         /// <summary>True once the collapse has ended and only rubble is left.</summary>
         public bool Ruined { get; private set; }
-        /// <summary>Time.time when production last pulsed here, for the glow.</summary>
+        /// <summary>ViewClock.Time when production last pulsed here, for the glow.</summary>
         public float PulseAt = -100f;
 
         /// <summary>Aim point for shots at this building.</summary>
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
                 shownPowered = glow;
             }
             // Production: the carried output wraps round when a unit of it is made.
-            if (initialised && b.Complete && b.OutputRemainder < lastOutput) PulseAt = Time.time;
+            if (initialised && b.Complete && b.OutputRemainder < lastOutput) PulseAt = ViewClock.Time;
             lastOutput = b.OutputRemainder;
             Health = maxHp > 0 ? Mathf.Clamp01(hp / (float)maxHp) : 1f;
             int damage = !b.Complete ? 0 : Health < 0.35f ? 2 : Health < 0.7f ? 1 : 0;
@@ -152,7 +152,7 @@ namespace AgeOfVillages.View
             lastCooldown = b.Cooldown;
             if (fired)
             {
-                LastShot = Time.time;
+                LastShot = ViewClock.Time;
                 if (Life != null) Life.Recoil = 1f;
             }
             return fired;
@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>When this tower last fired (Time.time), or -1: its range ring shows for a while after.</summary>
+        /// <summary>When this tower last fired (ViewClock.Time), or -1: its range ring shows for a while after.</summary>
         public float LastShot { get; private set; } = -100f;
 
         /// <summary>Starts the fall: the building shudders, tilts and sinks into its own dust, throwing up debris.</summary>
@@ -187,7 +187,7 @@ namespace AgeOfVillages.View
         public void Collapse(CombatEffects fx)
         {
             effects = fx;
-            collapseStart = Time.time;
+            collapseStart = ViewClock.Time;
             gameObject.name = "Ruin of " + gameObject.name;
             collapseStep = 0;
             if (effects != null)
@@ -217,17 +217,17 @@ namespace AgeOfVillages.View
             if (Ruined)
             {
                 // The rubble lies, then settles into the ground and is gone.
-                float left = ruinedAt + RubbleSeconds - Time.time;
+                float left = ruinedAt + RubbleSeconds - ViewClock.Time;
                 if (left <= 0f) { Destroy(gameObject); return; }
                 if (left < 3f && Life != null && Life.Rubble != null) Life.Rubble.transform.localPosition = new Vector3(0f, -(3f - left) * 0.12f, 0f);
                 return;
             }
-            float t = (Time.time - collapseStart) / 1.6f;
+            float t = (ViewClock.Time - collapseStart) / 1.6f;
             if (t >= 1f)
             {
                 if (Life == null || Life.Rubble == null) { Destroy(gameObject); return; }
                 Ruined = true;
-                ruinedAt = Time.time;
+                ruinedAt = ViewClock.Time;
                 Parts.Body.gameObject.SetActive(false);
                 Life.Rubble.SetActive(true);
                 if (effects != null) effects.Dust(transform.position, Mathf.Max(Parts.Footprint.x, Parts.Footprint.y), 6);
@@ -240,7 +240,7 @@ namespace AgeOfVillages.View
                 float size = Mathf.Max(Parts.Footprint.x, Parts.Footprint.y);
                 effects.Dust(transform.position + Vector3.up * 0.3f, 1.3f * size, 8 + (int)(size * 4f));
             }
-            float shake = t < 0.35f ? Mathf.Sin(Time.time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
+            float shake = t < 0.35f ? Mathf.Sin(ViewClock.Time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
             float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
             Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
             Parts.Body.localRotation = Quaternion.Euler(sink * 11f, 0f, sink * 7f);

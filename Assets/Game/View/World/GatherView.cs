@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
         {
             var g = m.State.Gather;
             seen.Clear();
-            float step = Time.deltaTime * (m.Defs.gather.haulerSpeed / (float)Geo.Tile) * 10f * 1.5f;
+            float step = ViewClock.Delta * (m.Defs.gather.haulerSpeed / (float)Geo.Tile) * 10f * 1.5f;
             foreach (var h in g.Haulers)
             {
                 seen.Add(h.Id);
@@ -155,8 +155,8 @@ namespace AgeOfVillages.View
                 if (!down && dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));
                 var body = t.GetChild(0);
                 bool walking = !down && dir.sqrMagnitude > 1e-5f;
-                float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * 11f + h.Id)) * 0.03f : 0f;
-                body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(walking ? Mathf.Sin(Time.time * 11f + h.Id) * 4f : 0f, 0f, 0f);
+                float bob = walking ? Mathf.Abs(Mathf.Sin(ViewClock.Time * 11f + h.Id)) * 0.03f : 0f;
+                body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(walking ? Mathf.Sin(ViewClock.Time * 11f + h.Id) * 4f : 0f, 0f, 0f);
                 body.localPosition = down ? new Vector3(0f, 0.08f, 0f) : new Vector3(0f, bob, 0f);
                 int kind = h.Kind == Resource.Wood ? 1 : h.Kind == Resource.Gold ? 2 : 0;
                 for (int c = 0; c < 3; c++)

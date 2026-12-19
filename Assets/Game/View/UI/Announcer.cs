@@ -71,8 +71,8 @@ namespace AgeOfVillages.View
                 events = MatchEvents.Current;
                 if (events != null) events.Raised += OnEvent;
             }
-            if (hud.ClassListContains("hud--scoreboard")) { if (shownUntil > 0f) shownUntil += Time.unscaledDeltaTime; return; }
-            float now = Time.unscaledTime;
+            if (hud.ClassListContains("hud--scoreboard")) { if (shownUntil > 0f) shownUntil += ViewClock.Delta; return; }
+            float now = ViewClock.Time;
             if (shownUntil > 0f && now < shownUntil) return;
             if (queue.Count == 0)
             {

@@ -487,7 +487,7 @@ namespace AgeOfVillages.View
             if (last >= 0)
             {
                 ref var old = ref numbers[last];
-                if (old.Color.r == c32.r && old.Color.g == c32.g && Time.time - old.Born < MergeSeconds)
+                if (old.Color.r == c32.r && old.Color.g == c32.g && ViewClock.Time - old.Born < MergeSeconds)
                 {
                     old.Value += value;
                     return;
@@ -497,7 +497,7 @@ namespace AgeOfVillages.View
             ref var n = ref numbers[nextNumber];
             n.At = at + new Vector3(Random.Range(-0.25f, 0.25f), 0f, Random.Range(-0.25f, 0.25f));
             n.Value = value;
-            n.Born = Time.time;
+            n.Born = ViewClock.Time;
             n.Color = color;
             nextNumber = (nextNumber + 1) % NumberCapacity;
             if (usedNumbers < NumberCapacity) usedNumbers++;
@@ -512,7 +512,7 @@ namespace AgeOfVillages.View
             var s = m.State;
             var right = cam.transform.right;
             var up = cam.transform.up;
-            float now = Time.time;
+            float now = ViewClock.Time;
             glow.Begin();
             marks.Begin();
             text.Begin();

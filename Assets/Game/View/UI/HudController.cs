@@ -241,7 +241,7 @@ namespace AgeOfVillages.View
 
             bool noFood = p.Food < 1000;
             starving.EnableInClassList("hidden", !noFood);
-            if (noFood) starving.EnableInClassList("flash-on", (int)(Time.unscaledTime * 2.5f) % 2 == 0);
+            if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
         // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the

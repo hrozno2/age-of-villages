@@ -438,7 +438,7 @@ namespace AgeOfVillages.View
                 var right = cam != null ? cam.transform.right : Vector3.right;
                 var up = cam != null ? cam.transform.up : Vector3.up;
                 // The two lamps of each post take turns, twice a second.
-                int phase = Mathf.FloorToInt(Time.time * 4f) & 1;
+                int phase = Mathf.FloorToInt(ViewClock.Time * 4f) & 1;
                 var red = new Color32(255, 60, 30, 255);
                 for (int i = 0; i < lamps.Count; i++)
                     if ((i & 1) == phase) glow.Billboard(lamps[i], right * 0.35f, up * 0.35f, red);

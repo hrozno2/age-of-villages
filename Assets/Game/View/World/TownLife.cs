@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
             var right = cam != null ? cam.transform.right : Vector3.right;
             var up = cam != null ? cam.transform.up : Vector3.up;
             bool low = Detail == GraphicsQuality.Level.Low, high = Detail == GraphicsQuality.Level.High;
-            float t = Time.time, dt = Time.deltaTime;
+            float t = ViewClock.Time, dt = ViewClock.Delta;
             float dusk = WindowGlow.Level;
             int glows = 0, flames = 0, guns = 0, swinging = 0;
             glow.Begin();

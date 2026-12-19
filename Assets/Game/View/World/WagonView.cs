@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
             seen.Clear();
             if (m != null && m.State.Shop != null && m.Defs.shopLoop != null && m.Defs.shopLoop.wagon != null)
             {
-                float step = Time.deltaTime * (m.Defs.shopLoop.wagon.speed / (float)Geo.Tile) * 10f * 1.5f;
+                float step = ViewClock.Delta * (m.Defs.shopLoop.wagon.speed / (float)Geo.Tile) * 10f * 1.5f;
                 var all = m.State.Shop.Players;
                 for (int p = 0; p < all.Length; p++)
                 {

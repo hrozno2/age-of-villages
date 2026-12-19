@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
                 else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
                     MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = "Its items are back on the shelf" });
             }
-            float now = Time.unscaledTime;
+            float now = ViewClock.Time;
             if (items != null) items.EnableInClassList("compare-cell--flash", now < flashUntil);
             for (int slot = 0; slot < m.State.TeamSize && slot < glowUntil.Length; slot++)
             {
@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             Batches++;
-            float now = Time.unscaledTime;
+            float now = ViewClock.Time;
             flashUntil = now + FlashSeconds;
             var names = new List<string>();
             if (effects == null) effects = Object.FindAnyObjectByType<CombatEffects>();

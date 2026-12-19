@@ -49,10 +49,10 @@ namespace AgeOfVillages.View
             Show(enemy || hit);
             if (!shown) return;
 
-            label.EnableInClassList("flash-on", Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f);
-            if (minimap != null && Time.unscaledTime >= pingAt + PingEverySeconds)
+            label.EnableInClassList("flash-on", Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
+            if (minimap != null && ViewClock.Time >= pingAt + PingEverySeconds)
             {
-                pingAt = Time.unscaledTime;
+                pingAt = ViewClock.Time;
                 var hallDef = m.Defs.buildings[hall.Def];
                 minimap.Ping(enemy ? WorldSpace.FromMilli(at) : WorldSpace.FootprintCenter(hall.Origin, hallDef.width, hallDef.height));
             }
@@ -78,8 +78,8 @@ namespace AgeOfVillages.View
                 if (lastHp.TryGetValue(b.Id, out int was) && b.Hp < was && hurt == null) hurt = b;
                 lastHp[b.Id] = b.Hp;
             }
-            if (hurt == null || Time.unscaledTime < buildingPingAt + BuildingPingSeconds) return;
-            buildingPingAt = Time.unscaledTime;
+            if (hurt == null || ViewClock.Time < buildingPingAt + BuildingPingSeconds) return;
+            buildingPingAt = ViewClock.Time;
             BuildingPings++;
             if (minimap == null) return;
             var def = m.Defs.buildings[hurt.Def];

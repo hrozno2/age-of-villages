@@ -205,7 +205,7 @@ namespace AgeOfVillages.View
                 var def = d.buildings[b.Def];
                 if (def.towerDamage <= 0 || def.towerRange <= 0 || !b.Complete) continue;
                 bool selected = b.Id == SelectedBuildingId;
-                float since = buildings.TryGet(b.Id, out var tv) ? Time.time - tv.LastShot : 99f;
+                float since = buildings.TryGet(b.Id, out var tv) ? ViewClock.Time - tv.LastShot : 99f;
                 float alpha = selected ? 0.85f : since < 3f ? 0.6f * (1f - since / 3f) : 0f;
                 // Town-wall round: an Outpost always shows its watch ring.
                 if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
@@ -440,7 +440,7 @@ namespace AgeOfVillages.View
                     overlay.GroundLine(start + dir * d, start + dir * Mathf.Min(d + dash, length), 0.16f, line);
             }
 
-            float pulse = Mathf.Repeat(Time.unscaledTime * 0.6f, 1f);
+            float pulse = Mathf.Repeat(ViewClock.Time * 0.6f, 1f);
             Arc(to, radius, 1f, 0.2f, WithAlpha(color, 0.9f));
             Arc(to, radius + pulse * 1.4f, 1f, 0.12f, WithAlpha(color, 0.7f * (1f - pulse)));
             var tick = (Color32)WithAlpha(color, 0.9f);
