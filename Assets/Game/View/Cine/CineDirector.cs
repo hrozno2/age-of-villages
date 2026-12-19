@@ -122,6 +122,8 @@ namespace AgeOfVillages.View.Cine
         int count, cur, framesPlaying;
         float shotT, returnT, bars, flashT = -1f, shakeT = -1f, stampT = -1f;
         bool returning, overlayOnly, cardCarried;
+        // The opening scene hands the camera back at the viewer's own town, not at a pose remembered from before it.
+        bool landHome;
 
         struct Pose { public Vector3 Target; public float Dist, Pitch, Yaw, Fov, Lat; }
         Pose frozen, last;
@@ -443,6 +445,7 @@ namespace AgeOfVillages.View.Cine
             var data = CineData.File.Scene(id);
             if (data == null || data.shots == null || data.shots.Count == 0) return false;
             if (Playing) Finish(true);
+            landHome = id == "intro" && runner != null;
             bool shorter = CineSettings.Current == CineSettings.Mode.Short;
             var set = CineData.File.settings;
             count = 0;
@@ -537,6 +540,9 @@ namespace AgeOfVillages.View.Cine
             if (cam == null) cam = Camera.main;
             if (units == null && runner != null) units = runner.GetComponent<UnitViews>();
             if (endScreen == null) endScreen = FindAnyObjectByType<EndScreen>();
+            // The opening scene: the camera is put on the viewer's town first, so what is remembered is the home view
+            // whatever the camera did in the frames before the scene (a pan during the load hitch, a parked view).
+            if (landHome && rts != null) { rts.SetWatching(false); rts.FocusOnHome(); }
             if (cam != null)
             {
                 savedPos = cam.transform.position; savedRot = cam.transform.rotation; savedFov = cam.fieldOfView;
@@ -687,10 +693,22 @@ namespace AgeOfVillages.View.Cine
             returning = true;
             returnT = 0f;
             overlay.SetCard(CineOverlay.Style.None);
+            HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
             if (ducked) { AudioListener.volume = savedListener; ducked = false; }
             SetScale(1f, true);
             ReleasePause();
+        }
+
+        // The opening scene's landing place, worked out again when it is needed: the viewer's side and the map as
+        // they are now (a restart or a load during the scene, a side set after the match began).
+        void HomeNow()
+        {
+            if (!landHome || overlayOnly || rts == null || !rts.HomeFocus(out var focus)) return;
+            savedFocus = focus;
+            savedHeight = RtsCamera.HomeHeight;
+            savedWatching = false;
+            rts.PoseFor(savedFocus, savedHeight, out savedPos, out savedRot);
         }
 
         void GlideBack(float u)
@@ -988,6 +1006,7 @@ namespace AgeOfVillages.View.Cine
             scene = null;
             onDone = null;
             returning = false;
+            HomeNow();
             if (!overlayOnly && cam != null)
             {
                 cam.transform.SetPositionAndRotation(savedPos, savedRot);
@@ -1000,7 +1019,10 @@ namespace AgeOfVillages.View.Cine
                 rts.SetWatching(savedWatching);
                 // LookAt places the camera from the same focus and height: the very pose the player had.
                 if (cam != null) cam.transform.SetPositionAndRotation(savedPos, savedRot);
+                // The opening scene ends on the viewer's town at the default height, played out or skipped.
+                if (landHome) rts.FocusOnHome();
             }
+            landHome = false;
             if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
             if (ducked) { AudioListener.volume = savedListener; ducked = false; }
             // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.

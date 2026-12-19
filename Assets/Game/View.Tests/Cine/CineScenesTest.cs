@@ -63,6 +63,28 @@ namespace AgeOfVillages.View.Tests
             if (hud != null) Assert.AreNotEqual(Visibility.Hidden, hud.Root.resolvedStyle.visibility, what + ": the HUD shows again");
         }
 
+        // The home view worked out from the match alone: just in front of the viewer's own hall, at the default height.
+        static CamPose HomePose(MatchRunner runner, RtsCamera rts, Camera cam, out Vector3 focus)
+        {
+            var map = runner.Match.State.Map;
+            var hall = map.TownHalls[runner.HumanPlayer];
+            var centre = new Vector3(hall.X + 1.5f, 0f, hall.Y + 1.5f);
+            focus = centre + (new Vector3(map.Width * 0.5f, 0f, map.Height * 0.5f) - centre).normalized * 3f;
+            var rot = Quaternion.Euler(rts.Pitch, 0f, 0f);
+            return new CamPose { Pos = focus - rot * Vector3.forward * (RtsCamera.HomeHeight / Mathf.Sin(rts.Pitch * Mathf.Deg2Rad)), Rot = rot, Fov = cam.fieldOfView };
+        }
+
+        static void AssertAtHome(CineDirector d, RtsCamera rts, Camera cam, MatchRunner runner, string what)
+        {
+            var home = HomePose(runner, rts, cam, out var focus);
+            AssertGivenBack(d, rts, cam, home, runner, false, what);
+            Assert.Less(Vector3.Distance(rts.Focus, focus), 1e-3f, what + ": the view is centred in front of the viewer's own hall");
+            Assert.AreEqual(RtsCamera.HomeHeight, rts.Height, 1e-4f, what + ": at the default height");
+            Assert.IsFalse(rts.Watching, what + ": not following a hero");
+            var hall = runner.Match.State.Map.TownHalls[runner.HumanPlayer];
+            Assert.Less(Vector3.Distance(rts.Focus, new Vector3(hall.X + 1.5f, 0f, hall.Y + 1.5f)), 3.01f, what + ": that is the viewer's hall, not the other side's");
+        }
+
         static IEnumerator Match(int fastForward = 400)
         {
             MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
@@ -164,14 +186,70 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator TheIntroPlaysToItsEndAndGivesTheCameraBack()
+        public IEnumerator TheIntroPlaysToItsEndAndLandsOnTheTown()
         {
             yield return Match(0);
             Parts(out var runner, out var d, out var rts, out var cam);
+            // Wherever the camera was before the scene (here: parked far off), the intro ends on the home view.
             yield return ParkCamera(rts);
-            var before = PoseOf(cam);
+            var fov = cam.fieldOfView;
             yield return PlayThrough(d, "intro", d.PlayIntro);
-            AssertGivenBack(d, rts, cam, before, runner, false, "intro");
+            Assert.AreEqual(fov, cam.fieldOfView, 1e-3f);
+            AssertAtHome(d, rts, cam, runner, "intro");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheIntroLandsOnTheViewersTownForEitherSideAndWhenSkipped()
+        {
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            for (int side = 0; side < 2; side++)
+            {
+                // The viewer's side (a LAN guest and some campaign battles are side 1): a new match on that side.
+                runner.HumanPlayer = side;
+                runner.Restart();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(side, runner.HumanPlayer, "the match is viewed from side " + side);
+                string who = "side " + side;
+
+                // Played to its end.
+                yield return ParkCamera(rts);
+                rts.SetWatching(true);
+                yield return PlayThrough(d, "intro", d.PlayIntro);
+                AssertAtHome(d, rts, cam, runner, who + ", played out");
+
+                // Skipped in the middle of a shot.
+                yield return ParkCamera(rts);
+                Assert.IsTrue(d.PlayIntro());
+                for (int f = 0; f < 20; f++) yield return null;
+                Assert.IsTrue(d.Playing && !d.Returning, who + ": still in its shots after 20 frames");
+                d.Skip();
+                yield return null;
+                Assert.IsTrue(d.LastSkipped);
+                AssertAtHome(d, rts, cam, runner, who + ", skipped mid-shot");
+
+                // Skipped in the middle of the glide back (the camera is between two places then).
+                yield return ParkCamera(rts);
+                d.StepOverride = 0.1f;
+                Assert.IsTrue(d.PlayIntro());
+                float giveUp = Time.realtimeSinceStartup + GiveUp;
+                while (d.Playing && !d.Returning && Time.realtimeSinceStartup < giveUp) yield return null;
+                d.StepOverride = 0f;
+                Assert.IsTrue(d.Playing && d.Returning, who + ": the glide back began");
+                yield return null;
+                d.Skip();
+                yield return null;
+                AssertAtHome(d, rts, cam, runner, who + ", skipped during the glide back");
+
+                // The camera moved while the scene plays (a hero jump key, a minimap click): still home at the end.
+                Assert.IsTrue(d.PlayIntro());
+                for (int f = 0; f < 5; f++) yield return null;
+                rts.LookAt(new Vector3(40f, 0f, 70f), 40f);
+                d.Skip();
+                yield return null;
+                AssertAtHome(d, rts, cam, runner, who + ", camera moved under the scene");
+            }
         }
 
         [UnityTest, Timeout(240000)]
@@ -197,10 +275,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(d.Playing);
             Assert.IsTrue(d.LastSkipped);
             Assert.IsFalse(runner.Paused, "the match runs after the intro");
-            // The camera is at home: the pose its focus and height give.
-            var rot = Quaternion.Euler(rts.Pitch, 0f, 0f);
-            var want = rts.Focus - rot * Vector3.forward * (rts.Height / Mathf.Sin(rts.Pitch * Mathf.Deg2Rad));
-            Assert.Less(Vector3.Distance(rts.transform.position, want), 1e-3f, "the camera is the player's home view");
+            // The camera is at home: in front of the viewer's hall at the default height.
+            AssertAtHome(d, rts, rts.GetComponent<Camera>(), runner, "the intro that started by itself, skipped");
         }
 
         [UnityTest, Timeout(240000)]
@@ -228,7 +304,9 @@ namespace AgeOfVillages.View.Tests
                 d.Skip();
                 yield return null;
                 Assert.IsTrue(d.LastSkipped, name + " was skipped");
-                AssertGivenBack(d, rts, cam, before, runner, false, name + " skipped");
+                // The opening scene lands on the viewer's town; every other scene gives back the pose it took.
+                if (name == "intro") AssertAtHome(d, rts, cam, runner, name + " skipped");
+                else AssertGivenBack(d, rts, cam, before, runner, false, name + " skipped");
             }
         }
 
