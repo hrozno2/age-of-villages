@@ -387,6 +387,22 @@
     "t31": { "name": "Frostvault", "blurb": "Cold northern slopes ending at a carved ice cave where pale conduits hum under the frost." },
     "t32": { "name": "The Black Spire", "blurb": "A scorched volcanic shelf beyond the snow, with a black iron tower beside a smoking crater." }
   },
+  "terrains": {
+    "badlands": { "name": "Badlands", "blurb": "Dry scrub, red clay and hardpan where water is worth more than gold." },
+    "woodland": { "name": "Woodland", "blurb": "Light birch, river meadows and timber tracks." },
+    "darkforest": { "name": "Dark Forest", "blurb": "Deep pines and narrow forest roads." },
+    "marsh": { "name": "Marsh", "blurb": "Reed flats, slow water and fog." },
+    "craters": { "name": "Mining Craters", "blurb": "Grey stone scarred by open-pit mines." },
+    "reddesert": { "name": "Red Desert", "blurb": "Red sand, dry heat and buried metal." },
+    "ruins": { "name": "Ruins", "blurb": "Half-buried towers and copper-wire ruins." },
+    "snowforest": { "name": "Snow Forest", "blurb": "Cold pines under deep snow." },
+    "icemountains": { "name": "Ice Mountains", "blurb": "High ridges and narrow snowbound trails." },
+    "cabals_woods": { "name": "Western Woods", "blurb": "Tall timber, a harbour town and a red whirl in the turf." },
+    "cabals_autumn": { "name": "Autumn Valley", "blurb": "Golden trees around one enormous trunk." },
+    "cabals_redwood": { "name": "Redwood Coast", "blurb": "Scarlet leaves on brown earth above a broken stone wall." },
+    "cabals_snow": { "name": "Frozen Slopes", "blurb": "Snowbound ground around an ice cave and pale glowing conduits." },
+    "volcano": { "name": "Volcanic Shelf", "blurb": "Scorched rock, ash and a black iron tower." }
+  },
   "discoveries": {
     "t20": {
       "title": "Driftwood Cairns",
