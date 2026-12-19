@@ -28,6 +28,10 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>Per territory: the holder's faction index, or -1 for unclaimed land.</summary>
         public int[] Owner;
         public int[] Fort;
+        /// <summary>Per territory: the faction index that first discovered it, or -1 if undiscovered.</summary>
+        public int[] DiscoveredBy;
+        /// <summary>Territory indexes in the exact order they were discovered.</summary>
+        public readonly List<int> DiscoveredOrder = new List<int>();
         public FactionState[] Factions;
         /// <summary>[a * n + b]: how a stands with b (symmetric).</summary>
         public int[] Relation;
@@ -111,6 +115,7 @@ namespace AgeOfVillages.Sim.Campaign
     {
         Greet, Income, Attack, Captured, Defended, Fortified, TradeAccepted, TradeRefused, PactMade, PactRefused,
         PactBroken, Betrayed, WarDeclared, PeaceMade, HelpGiven, HelpRefused, Offer, Eliminated, GangUp, Won, Lost, TurnStart,
+        Discovered,
     }
 
     /// <summary>

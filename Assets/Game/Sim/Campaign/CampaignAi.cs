@@ -116,7 +116,7 @@ namespace AgeOfVillages.Sim.Campaign
         int TargetScore(int f, int i, bool peaceful, int turnOn, int leader)
         {
             int o = State.Owner[i];
-            if (o == f || !Borders(f, i)) return int.MinValue;
+            if (o == f || !Borders(f, i) || SpineLocked(i, out _)) return int.MinValue;
             if (o >= 0)
             {
                 var st = StanceOf(f, o);
@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim.Campaign
             int chance = AttackChance(MakeBattle(f, i, 0, State.Factions[f].Helper, -1));
             if (chance < Rules.AiMinChance) return int.MinValue;
             int score = 20 + t.Gold + t.Food / 2 + Defs.Special(t.Special).Value / 2 + chance / 10;
+            if (t.Spine > 0 && !IsDiscovered(i)) score += Rules.SpineTargetBonus;
             if (o < 0) score += 10;
             if (o >= 0 && o == leader) score += 40;
             if (o >= 0 && i == Capital(o))

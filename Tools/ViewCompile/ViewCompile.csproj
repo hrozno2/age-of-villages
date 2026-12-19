@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline compile check for Assets/Game/View (and Assets/Game/Sim) using the installed Unity 6000.7 engine
+       libraries. It mirrors Assets/Game/View/AgeOfVillages.View.asmdef: references AgeOfVillages.Sim (compiled
+       from source here, as the only non-package reference), Unity.InputSystem,
+       Unity.RenderPipelines.Core.Runtime and Unity.RenderPipelines.Universal.Runtime; no extra defines,
+       allowUnsafeCode false, noEngineReferences false. It is not a Unity import and runs no test. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169</NoWarn>
+    <RunAnalyzers>false</RunAnalyzers>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/</BaseIntermediateOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Game/Sim/**/*.cs" LinkBase="Sim" />
+    <Compile Include="../../Assets/Game/View/**/*.cs" LinkBase="View" />
+    <Compile Remove="../../Assets/Game/View/Campaign/**/*.cs" Condition="'$(ExcludeCampaign)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityManagedDir)/UnityEngine*.dll" />
+    <!-- Unity 6 code-reload attributes ([AutoStaticsCleanup], [NoAutoStaticsCleanup]) live in Unity.Scripting.dll. -->
+    <Reference Include="$(UnityManagedDir)/Unity.Scripting.dll" />
+    <Reference Include="$(UnityPackageDir)/Unity.InputSystem.dll" />
+    <Reference Include="$(UnityPackageDir)/Unity.RenderPipelines.Core.Runtime.dll" />
+    <Reference Include="$(UnityPackageDir)/Unity.RenderPipelines.Universal.Runtime.dll" />
+  </ItemGroup>
+</Project>

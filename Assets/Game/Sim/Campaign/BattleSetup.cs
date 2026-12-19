@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim.Campaign
         public string TerritoryId = "";
         /// <summary>A <see cref="MapLayout"/> name from campaign.json ("Badlands", "ThreeLanes", ...).</summary>
         public string Layout = "Badlands";
+        /// <summary>Weather id from the territory's terrain (defs.json), or null for none.</summary>
+        public string Weather;
         public int Seed;
         /// <summary>Faction indexes; Defender is -1 for unclaimed land.</summary>
         public int Attacker, Defender = -1;
@@ -65,6 +67,7 @@ namespace AgeOfVillages.Sim.Campaign
             return new MatchSetup
             {
                 Map = MapGenerator.Create(layout, Seed), Seed = Seed, TeamSize = MatchSession.DefaultTeamSize(layout), Bonuses = MatchBonuses(humanPlayer),
+                Weather = Weather,
             };
         }
 

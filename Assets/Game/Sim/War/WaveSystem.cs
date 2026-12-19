@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim
                 };
                 FactionSystem.Spawned(s, d, u); // factions round
                 RaceSystem.Spawned(s, d, u); // races round
+                WeatherSystem.Spawned(s, u); // weather round
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }

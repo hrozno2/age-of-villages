@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
+using JToken = Newtonsoft.Json.Linq.JToken;
 
 namespace AgeOfVillages.Sim.Tests
 {
@@ -15,16 +17,16 @@ namespace AgeOfVillages.Sim.Tests
 
         static int T(CampaignDefs d, string id) { return d.Territory(id); }
 
-        [Test] public void TheMapHas24TerritoriesJoinedIntoOneContinent()
+        [Test] public void TheMapHasVitroseauTerritoriesConnectedAndValid()
         {
             var d = Defs();
-            Assert.AreEqual(24, d.Territories.Count);
-            for (int i = 0; i < 24; i++)
+            Assert.That(d.Territories.Count, Is.InRange(26, 32));
+            for (int i = 0; i < d.Territories.Count; i++)
             {
                 var t = d.Territories[i];
                 Assert.AreEqual("t" + (i + 1).ToString("00"), t.Id);
-                Assert.That(t.X, Is.InRange(0, 1000), t.Id);
-                Assert.That(t.Y, Is.InRange(0, 700), t.Id);
+                Assert.That(t.X, Is.InRange(0, 100), t.Id);
+                Assert.That(t.Y, Is.InRange(0, 100), t.Id);
                 Assert.IsTrue(d.Terrains.Exists(x => x.Id == t.Terrain), t.Id + " terrain " + t.Terrain);
                 Assert.IsTrue(d.Specials.Exists(x => x.Id == t.Special), t.Id + " special " + t.Special);
                 Assert.IsTrue(new BattleSetup { Layout = t.Layout }.TryLayout(out _), t.Id + " layout " + t.Layout + " exists today");
@@ -33,7 +35,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (int k in t.Links) Assert.IsTrue(d.Adjacent(k, i), "links go both ways");
             }
             foreach (var te in d.Terrains) foreach (var m in te.Modifiers) Assert.IsNotNull(d.Modifier(m), te.Id + " modifier " + m);
-            var seen = new bool[24];
+            var seen = new bool[d.Territories.Count];
             var queue = new Queue<int>();
             queue.Enqueue(0); seen[0] = true;
             while (queue.Count > 0) foreach (int k in d.Territories[queue.Dequeue()].Links) if (!seen[k]) { seen[k] = true; queue.Enqueue(k); }
@@ -43,7 +45,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(specials.SetEquals(new[] { "river", "ruin", "railhead", "well" }));
         }
 
-        [Test] public void FourFactionsStartInTheCornersWithFourTemperaments()
+        [Test] public void FourFactionsStartInHomeNationsWithFourTemperaments()
         {
             var d = Defs();
             CollectionAssert.AreEqual(new[] { "dominion", "saints", "compact", "kin" }, d.Factions.ConvertAll(f => f.Id));
@@ -52,15 +54,15 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var cap = d.Territories[d.Territory(f.Capital)];
                 Assert.IsTrue(cap.Capital, f.Id);
-                Assert.IsTrue((cap.X < 200 || cap.X > 800) && (cap.Y < 150 || cap.Y > 550), f.Id + " capital in a corner");
+                foreach (var sid in f.Start) Assert.GreaterOrEqual(d.Territory(sid), 0, f.Id + " start " + sid);
                 temps.Add(f.Temperament);
                 Assert.IsNotNull(d.Temperaments.Find(t => t.Id == f.Temperament), f.Temperament);
             }
             Assert.AreEqual(4, temps.Count, "four distinct temperaments");
             var g = CampaignGame.New(d, 1, "compact");
             Assert.AreEqual(2, g.Player);
-            for (int f = 0; f < 4; f++) Assert.AreEqual(3, g.Held(f));
-            Assert.AreEqual(12, g.Held(-1), "half the land starts unclaimed");
+            for (int f = 0; f < 4; f++) Assert.AreEqual(2, g.Held(f));
+            Assert.AreEqual(d.Territories.Count - 8, g.Held(-1), "settled outsiders and unknown lands start neutral");
             Assert.AreEqual(3, CountEvents(g, EventKind.Greet), "every rival leader greets the player");
         }
 
@@ -75,28 +77,27 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
-            Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(T(d, "t09")));
-            Assert.AreEqual(ActionResult.OwnTerritory, g.Attack(T(d, "t13")));
+            Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(T(d, "t15")));
+            Assert.AreEqual(ActionResult.OwnTerritory, g.Attack(T(d, "t03")));
             int food = g.Food(2);
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t14")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t02")));
             Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
             Assert.AreEqual(food - d.Rules.AttackFood, g.Food(2));
             var b = g.State.Pending;
-            Assert.AreEqual("t14", b.TerritoryId);
+            Assert.AreEqual("t02", b.TerritoryId);
             Assert.AreEqual("compact", b.AttackerId);
             Assert.AreEqual("", b.DefenderId, "unclaimed land");
             Assert.IsTrue(b.PlayerAttacks);
-            // compact holds a river (wave +10), a well (free saloon) and a railhead (gold +150).
+            // compact holds t01 (well -> free saloon) and t03 (railhead -> gold +150); t02 marsh grants fords (attacker wave +5).
             Assert.AreEqual(150, b.PlayerBonus.StartGold);
-            Assert.AreEqual(10, b.PlayerBonus.WavePercent);
+            Assert.AreEqual(5, b.PlayerBonus.WavePercent);
             CollectionAssert.AreEqual(new[] { "saloon" }, b.PlayerBonus.FreeBuildings);
-            Assert.AreEqual("Badlands", b.Layout);
-            CollectionAssert.Contains(b.Modifiers, "highGround");
-            Assert.AreEqual(10, b.EnemyBonus.WavePercent, "the mesa's high ground helps the defender");
+            Assert.AreEqual("Splitwater", b.Layout);
+            CollectionAssert.Contains(b.Modifiers, "fords");
             Assert.AreEqual(ActionResult.NotYourTurn, g.EndTurn(), "the battle must be fought first");
             g.Resolve(new BattleResult { PlayerWon = true });
-            Assert.AreEqual(2, g.Owner(T(d, "t14")));
-            Assert.AreEqual(ActionResult.AlreadyActed, g.Attack(T(d, "t15")), "one attack a turn");
+            Assert.AreEqual(2, g.Owner(T(d, "t02")));
+            Assert.AreEqual(ActionResult.AlreadyActed, g.Attack(T(d, "t06")), "one attack a turn");
         }
 
         [Test] public void BuyingAndFortifyingSpendGoldAndShowInTheNextBattle()
@@ -104,20 +105,20 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
             int gold = g.Gold(2);
-            Assert.AreEqual(ActionResult.Ok, g.Fortify(T(d, "t19")));
-            Assert.AreEqual(1, g.FortLevel(T(d, "t19")));
-            Assert.AreEqual(ActionResult.NotYours, g.Fortify(T(d, "t01")));
+            Assert.AreEqual(ActionResult.Ok, g.Fortify(T(d, "t01")));
+            Assert.AreEqual(1, g.FortLevel(T(d, "t01")));
+            Assert.AreEqual(ActionResult.NotYours, g.Fortify(T(d, "t11")));
             g.State.Factions[2].Gold = 1000;
             Assert.AreEqual(ActionResult.Ok, g.Buy(BuyKind.FirstWave));
             Assert.AreEqual(ActionResult.Ok, g.Buy(BuyKind.FreeBuilding));
             Assert.AreEqual(1000 - d.Rules.BuyWavePrice - d.Rules.BuyBuildingPrice, g.Gold(2));
             Assert.Less(g.Gold(2), gold + 1000);
-            g.Attack(T(d, "t14"));
+            g.Attack(T(d, "t02"));
             var b = g.State.Pending.PlayerBonus;
-            Assert.AreEqual(10 + d.Rules.BuyWavePercent, b.WavePercent);
+            Assert.AreEqual(5 + d.Rules.BuyWavePercent, b.WavePercent);
             CollectionAssert.Contains(b.FreeBuildings, d.Rules.BuyBuilding);
             g.Resolve(new BattleResult { PlayerWon = false });
-            Assert.AreEqual(-1, g.Owner(T(d, "t14")), "a lost battle takes nothing");
+            Assert.AreEqual(-1, g.Owner(T(d, "t02")), "a lost battle takes nothing");
             Assert.AreEqual(0, g.State.Factions[2].BuyWave, "bought bonuses are spent on the battle");
         }
 
@@ -126,12 +127,10 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 5, "compact");
             int kin = 3;
-            // Make kin a neighbour with a pact.
-            g.State.Owner[T(d, "t17")] = 2;
             g.State.Relation[g.State.Pair(2, kin)] = g.State.Relation[g.State.Pair(kin, 2)] = 60;
             Assert.AreEqual(ActionResult.Ok, g.ProposePact(kin));
             Assert.AreEqual(Stance.Pact, g.StanceOf(2, kin));
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t18")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t04")));
             Assert.AreEqual(Stance.War, g.StanceOf(2, kin));
             Assert.AreEqual(1, g.MemoryOf(kin, 2).Betrayals);
             Assert.Less(g.Relation(kin, 2), 60 + d.Rules.PactGain - d.Rules.BetrayPenalty / 2, "the fickle kin still feel it");
@@ -163,7 +162,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 9, "compact");
-            foreach (var id in new[] { "t14", "t15", "t16", "t21", "t22", "t08", "t09" }) g.State.Owner[T(d, id)] = 2;
+            foreach (var id in new[] { "t02", "t06", "t07", "t08", "t09", "t12", "t20", "t21", "t25", "t26" }) g.State.Owner[T(d, id)] = 2;
             Assert.AreEqual(2, g.FarAhead());
             for (int f = 0; f < 4; f++)
                 if (f != 2) g.State.Relation[g.State.Pair(f, 2)] = g.State.Relation[g.State.Pair(2, f)] = 50;
@@ -183,8 +182,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 11, "compact");
-            // kin lose two of three territories to the player.
-            g.State.Owner[T(d, "t23")] = 2; g.State.Owner[T(d, "t18")] = 2; g.State.Owner[T(d, "t22")] = 2;
+            // kin lose t04 to the player, leaving only t05.
+            g.State.Owner[T(d, "t04")] = 2;
             g.EndTurn();
             while (g.State.Phase == CampaignPhase.Battle) g.Resolve(new BattleResult { PlayerWon = true });
             bool offered = false;
@@ -200,10 +199,9 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var g = CampaignGame.New(d, 13, "compact");
-            g.State.Owner[T(d, "t01")] = 2; g.State.Owner[T(d, "t06")] = 2;
-            g.State.Owner[T(d, "t18")] = 2; g.State.Owner[T(d, "t23")] = 2; g.State.Owner[T(d, "t17")] = 2;
+            g.State.Owner[T(d, "t11")] = 2; g.State.Owner[T(d, "t16")] = 2;
             Assert.IsFalse(g.Wins(2));
-            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t24")));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t05")));
             g.Resolve(new BattleResult { PlayerWon = true });
             Assert.IsTrue(g.Over);
             Assert.IsTrue(g.PlayerWon);
@@ -215,11 +213,12 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 13, "kin");
             for (int i = 6; i < 24; i++) g.State.Owner[i] = 3;
-            Assert.AreEqual(18, g.Held(3));
-            Assert.IsTrue(g.Wins(3));
+            Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
+            Assert.IsFalse(g.Wins(3), "18 territories alone do not win while the final spine discovery is unfound");
+            g.State.DiscoveredBy[T(d, "t32")] = 3;
+            Assert.IsTrue(g.Wins(3), "holding 18 territories after the final spine discovery wins");
             var h = CampaignGame.New(d, 13, "kin");
-            foreach (var id in new[] { "t18", "t23" }) h.State.Owner[T(d, id)] = 2;
-            h.State.Owner[T(d, "t17")] = 2;
+            foreach (var id in new[] { "t02", "t06", "t07", "t08" }) h.State.Owner[T(d, id)] = 2;
             h.State.Relation[h.State.Pair(2, 3)] = h.State.Relation[h.State.Pair(3, 2)] = -90;
             h.State.Stances[h.State.Pair(2, 3)] = h.State.Stances[h.State.Pair(3, 2)] = Stance.War;
             // The player fights every defence and loses it; sooner or later the compact take the capital.
@@ -231,6 +230,345 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(h.Over);
             Assert.IsFalse(h.PlayerWon);
             Assert.IsTrue(CountEvents(h, EventKind.Lost) == 1);
+        }
+
+        [Test] public void SpineOpensInOrderAndDiscoveriesTriggerOnceAndSave()
+        {
+            var d = Defs();
+            int unknown = 0, spine = 0;
+            foreach (var t in d.Territories)
+            {
+                if (t.Unknown) unknown++;
+                if (t.Spine > 0) { spine++; Assert.IsTrue(t.Unknown, t.Id); }
+                if (!string.IsNullOrEmpty(t.DiscoveryModifier)) Assert.IsNotNull(d.Modifier(t.DiscoveryModifier), t.Id);
+            }
+            Assert.AreEqual(13, unknown, "8 Kade + 5 Outer Cabals unknown regions");
+            Assert.AreEqual(8, spine, "8 spine discoveries");
+            for (int s = 1; s <= 8; s++) Assert.GreaterOrEqual(d.Territories.FindIndex(t => t.Spine == s), 0, "spine " + s);
+
+            var g = CampaignGame.New(d, 21, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t25 = T(d, "t25"), t26 = T(d, "t26"), t28 = T(d, "t28");
+            // Player borders t25 -> t24 (spine 2) if holding t25, but spine 2 is locked until spine 1 (t21) is found.
+            g.State.Owner[t25] = 2;
+            Assert.IsTrue(g.SpineLocked(t24, out int req));
+            Assert.AreEqual(t21, req);
+            Assert.AreEqual(ActionResult.Locked, g.Attack(t24));
+            Assert.IsFalse(g.Targets(2).Contains(t24));
+
+            // Discover spine 1 (t21): grants +80 food once and unlocks spine 2.
+            int foodBefore = g.Food(2);
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t21));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsTrue(g.IsDiscovered(t21));
+            Assert.AreEqual(2, g.DiscoveredBy(t21));
+            Assert.AreEqual(foodBefore - d.Rules.AttackFood + d.Territories[t21].DiscoveryFood, g.Food(2));
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+            Assert.IsFalse(g.SpineLocked(t24, out _));
+            Assert.IsTrue(g.Targets(2).Contains(t24));
+
+            // Discover a modifier region (t26 -> openGround: attacker +50 startGold) and save/load mid-campaign.
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t26));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.DiscoveredCount);
+            CollectionAssert.AreEqual(new[] { t21, t26 }, g.Discoveries);
+
+            string saved = g.Save();
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save());
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            CollectionAssert.AreEqual(new[] { t21, t26 }, loaded.Discoveries);
+
+            // A subsequent battle on t28 uses the discovered openGround attacker bonus (+50 startGold on top of held railheads).
+            loaded.State.Owner[T(d, "t14")] = 2;
+            loaded.State.Factions[2].Attacks = 0;
+            // t28 (spine 4) is still locked while spine 3 (t27) is unfound.
+            Assert.AreEqual(ActionResult.Locked, loaded.Attack(t28));
+            // Mark spine 2 & 3 found by rival: anyone can now attack t28.
+            loaded.State.DiscoveredBy[t24] = 0;
+            loaded.State.DiscoveredBy[T(d, "t27")] = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t28));
+            var b = loaded.State.Pending;
+            Assert.GreaterOrEqual(b.PlayerBonus.StartGold, 50, "openGround discovery modifier applies to battles");
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+
+            // Losing and retaking t21 never fires its discovery a second time.
+            loaded.State.Owner[t21] = 3;
+            loaded.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t21));
+            int foodAgain = loaded.Food(2);
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(foodAgain, loaded.Food(2), "discovery reward only fires once");
+            Assert.AreEqual(3, loaded.DiscoveredCount);
+        }
+
+        [Test] public void NonSpineDiscoveryAlsoFiresOnceAndStaysStableWhenRegionChangesHands()
+        {
+            var d = Defs();
+            // Manually set up a game where faction 2 owns t01, t03 (compact start)
+            // and borders t21. Then capture t20 (non-spine, +60 food) which
+            // is adjacent to t21.
+            var g = CampaignGame.New(d, 3, "compact");
+
+            // Capture the spine t21 first so faction 2 borders t20.
+            int t21 = T(d, "t21");
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t21));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.Owner(t21));
+
+            // Now capture non-spine t20 (+60 food).
+            int t20 = T(d, "t20");
+            Assert.IsTrue(g.Borders(g.Player, t20), "Should border t20 via t21");
+            g.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t20));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            g.Resolve(new BattleResult { PlayerWon = true });
+
+            Assert.IsTrue(g.IsDiscovered(t20), "t20 discovered on capture");
+            Assert.AreEqual(2, g.DiscoveredBy(t20));
+            int foodAfterCapture1 = g.Food(2);
+            // t21(+80) + t20(+60) both discovered: 100 + 80 + 60 - 30 - 30 = 180
+            Assert.AreEqual(180, foodAfterCapture1, "Non-spine discovery bonus applied (after spine capture too)");
+
+            // Now retake t20: set to faction 0, then attack back.
+            int foodBeforeRetake = g.Food(2); // 180
+            g.State.Owner[t20] = 0;
+            g.State.Factions[2].Attacks = 0;
+            Assert.IsTrue(g.Borders(g.Player, t20), "Should still border t20 after retake");
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t20));
+            int foodBeforeResolve = g.Food(2); // before battle resolves
+            g.Resolve(new BattleResult { PlayerWon = true });
+            int foodAfterCapture2 = g.Food(2);
+
+            // foodBeforeRetake(180) -> before resolve: 180 - 30 = 150 -> after resolve: 150
+            Assert.AreEqual(150, foodBeforeResolve, "Attack cost deducted before resolve");
+            Assert.AreEqual(150, foodAfterCapture2, "No second discovery bonus on retake");
+            Assert.AreEqual(2, g.DiscoveredBy(t20), "Discoverer unchanged after retake");
+        }
+
+        [Test] public void SpineOpensForAnyoneOnceTheEarlierSpineIsDiscovered()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 21, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t27 = T(d, "t27"), t25 = T(d, "t25"), t26 = T(d, "t26");
+            g.State.Owner[t25] = 2;
+            g.State.Owner[t26] = 2;
+
+            Assert.IsTrue(g.SpineLocked(t24, out int req), "spine 2 waits on spine 1");
+            Assert.AreEqual(t21, req);
+            Assert.IsTrue(g.SpineLocked(t27, out req));
+            Assert.AreEqual(t24, req, "spine 3 waits on spine 2");
+
+            // A rival, not the player (compact is 2), finds spine 1.
+            g.State.DiscoveredBy[t21] = 0;
+            Assert.IsFalse(g.SpineLocked(t24, out _), "anyone's discovery unlocks the next spine");
+            Assert.IsTrue(g.SpineLocked(t27, out req), "spine 3 still waits on spine 2");
+            Assert.AreEqual(t24, req);
+            Assert.IsFalse(g.Targets(2).Contains(t27), "locked target is hidden from Targets");
+            Assert.IsTrue(g.Targets(2).Contains(t24), "unlocked target is offered");
+
+            // Another rival finds spine 2; the player never found either.
+            g.State.DiscoveredBy[t24] = 3;
+            Assert.IsFalse(g.SpineLocked(t27, out _));
+            Assert.IsTrue(g.Targets(2).Contains(t27));
+            Assert.AreEqual(0, g.DiscoveredBy(t21));
+            Assert.AreEqual(3, g.DiscoveredBy(t24));
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t27));
+        }
+
+        [Test] public void DiscoveringIronpassPaysItsGoldOnce()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t21 = T(d, "t21"), t24 = T(d, "t24"), t25 = T(d, "t25");
+            Assert.AreEqual(120, d.Territories[t24].DiscoveryGold, "Ironpass discovery gold");
+            g.State.Owner[t25] = 2;
+            g.State.DiscoveredBy[t21] = 2;
+            int goldBefore = g.Gold(2);
+            int foodBefore = g.Food(2);
+
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t24));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsTrue(g.IsDiscovered(t24));
+            Assert.AreEqual(2, g.DiscoveredBy(t24));
+            Assert.AreEqual(goldBefore + 120, g.Gold(2), "one-off discovery gold");
+            Assert.AreEqual(foodBefore - d.Rules.AttackFood, g.Food(2), "no discovery food");
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+
+            // Lose and retake it: the reward does not fire a second time.
+            g.State.Owner[t24] = 0;
+            g.State.Factions[2].Attacks = 0;
+            int goldAfterFirst = g.Gold(2);
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t24));
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(2, g.Owner(t24));
+            Assert.AreEqual(goldAfterFirst, g.Gold(2), "retake pays no second discovery gold");
+            Assert.AreEqual(2, g.DiscoveredBy(t24));
+            Assert.AreEqual(1, CountEvents(g, EventKind.Discovered));
+        }
+
+        [Test] public void SaveAndLoadPreservesDiscoveryOrder()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 7, "compact");
+            int t20 = T(d, "t20"), t21 = T(d, "t21"), t25 = T(d, "t25");
+            // Order is deliberately not territory-index order: t21, then t20, then t25.
+            int[] order = { t21, t20, t25 };
+            foreach (int t in order)
+            {
+                Assert.AreEqual(ActionResult.Ok, g.Attack(t));
+                g.Resolve(new BattleResult { PlayerWon = true });
+                g.State.Factions[2].Attacks = 0;
+            }
+            CollectionAssert.AreEqual(order, g.Discoveries);
+
+            string saved = g.Save();
+            StringAssert.Contains("discoveredOrder=", saved);
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save());
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            CollectionAssert.AreEqual(order, loaded.Discoveries, "order survives save and load");
+            for (int i = 0; i < order.Length; i++)
+                Assert.AreEqual(g.DiscoveredBy(order[i]), loaded.DiscoveredBy(order[i]), "discoverer of " + d.Territories[order[i]].Id);
+
+            // A retake after loading still fires nothing and leaves the order alone.
+            loaded.State.Owner[t20] = 0;
+            loaded.State.Factions[2].Attacks = 0;
+            Assert.AreEqual(ActionResult.Ok, loaded.Attack(t20));
+            loaded.Resolve(new BattleResult { PlayerWon = true });
+            Assert.AreEqual(3, loaded.DiscoveredCount);
+            Assert.AreEqual(2, loaded.DiscoveredBy(t20));
+            CollectionAssert.AreEqual(order, loaded.Discoveries);
+        }
+
+        [Test] public void HoldingEnoughTerritoriesWithoutFinalSpineDoesNotWin()
+        {
+            var d = Defs();
+            Assert.AreNotEqual(0, d.Rules.WinNeedsFinalSpine, "the rule is on in campaign.json");
+            var g = CampaignGame.New(d, 29, "kin");
+            // 18 extra regions, avoiding the rival capitals t01/t11/t16 so only the count condition is in play.
+            foreach (var id in new[] { "t02", "t03", "t06", "t07", "t08", "t09", "t10", "t12", "t13", "t14", "t15", "t17", "t18", "t19", "t20", "t21", "t22", "t23" })
+                g.State.Owner[T(d, id)] = 3;
+            Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
+            Assert.IsFalse(g.FinalSpineDiscovered());
+            Assert.IsFalse(g.Wins(3), "territory count alone cannot win before the final spine");
+
+            // Even every other spine discovery is not enough: it is the last one that is required.
+            for (int s = 1; s < g.MaxSpine; s++) g.State.DiscoveredBy[g.SpineTerritory(s)] = 3;
+            Assert.IsFalse(g.FinalSpineDiscovered());
+            Assert.IsFalse(g.Wins(3));
+
+            g.State.DiscoveredBy[T(d, "t32")] = 3;
+            Assert.IsTrue(g.FinalSpineDiscovered());
+            Assert.IsTrue(g.Wins(3), "count plus final spine wins");
+        }
+
+        [Test] public void SameSeedAndActionsGiveSameDiscoveriesOnSameTurns()
+        {
+            var d = Defs();
+            var a = CampaignGame.New(d, 42, "saints");
+            var b = CampaignGame.New(d, 42, "saints");
+            var knownA = new HashSet<int>(a.Discoveries);
+            var knownB = new HashSet<int>(b.Discoveries);
+            var seqA = new List<string>();
+            var seqB = new List<string>();
+            for (int turn = 0; !a.Over && turn < 40; turn++)
+            {
+                int turnA = a.State.Turn, turnB = b.State.Turn;
+                CampaignAutoPlayer.PlayTurn(a);
+                CampaignAutoPlayer.PlayTurn(b);
+                Assert.AreEqual(turnA, turnB);
+                foreach (int t in a.Discoveries)
+                    if (knownA.Add(t)) seqA.Add(d.Territories[t].Id + "@" + turnA);
+                foreach (int t in b.Discoveries)
+                    if (knownB.Add(t)) seqB.Add(d.Territories[t].Id + "@" + turnB);
+                CollectionAssert.AreEqual(seqA, seqB, "turn " + turnA + ": discoveries and their turns match");
+                Assert.AreEqual(a.Checksum(), b.Checksum(), "turn " + turnA);
+            }
+            Assert.Greater(seqA.Count, 0, "the run discovered at least one region");
+        }
+
+        [Test] public void EveryTerrainWeatherIsNullOrAKnownWeatherId()
+        {
+            var d = Defs();
+            var gd = TestWorld.LoadDefs();
+            var ids = new HashSet<string>();
+            Assert.IsNotNull(gd.weather);
+            foreach (var w in gd.weather.weather) ids.Add(w.id);
+            int withWeather = 0, without = 0;
+            foreach (var te in d.Terrains)
+            {
+                if (te.Weather == null) { without++; continue; }
+                Assert.IsTrue(ids.Contains(te.Weather), te.Id + " weather " + te.Weather + " is a defs.json weather id");
+                withWeather++;
+            }
+            Assert.Greater(withWeather, 0, "some terrains name a weather");
+            Assert.Greater(without, 0, "some terrains leave weather unset");
+        }
+
+        [Test] public void TerrainsWithWeatherCarryItIntoTheirBattles()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int checkedTerrains = 0;
+            foreach (var te in d.Terrains)
+            {
+                if (te.Weather == null) continue;
+                int tIdx = d.Territories.FindIndex(t => t.Terrain == te.Id);
+                Assert.GreaterOrEqual(tIdx, 0, "a territory uses terrain " + te.Id);
+                var b = g.MakeBattle(0, tIdx, 123, -1, -1);
+                Assert.AreEqual(te.Weather, b.Weather, te.Id + " battle weather");
+                Assert.AreEqual(te.Weather, b.ToMatchSetup().Weather, te.Id + " match setup weather");
+                checkedTerrains++;
+            }
+            Assert.Greater(checkedTerrains, 0);
+
+            int snowTerritory = d.Territories.FindIndex(t => t.Terrain == "snowforest");
+            Assert.GreaterOrEqual(snowTerritory, 0);
+            var snowBattle = g.MakeBattle(0, snowTerritory, 123, -1, -1);
+            Assert.AreEqual("snow", snowBattle.Weather);
+            var match = new Match(snowBattle.ToMatchSetup(), TestWorld.LoadDefs());
+            Assert.IsNotNull(match.State.Weather);
+            Assert.AreEqual("snow", match.State.Weather.id, "a snow region battle starts with snow weather");
+        }
+
+        [Test] public void TerrainWithoutWeatherLeavesBattleWeatherNull()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t06 = T(d, "t06"), t15 = T(d, "t15");
+            Assert.AreEqual("craters", d.Territories[t06].Terrain);
+            Assert.AreEqual("ruins", d.Territories[t15].Terrain);
+            Assert.IsNull(d.Terrain("craters").Weather);
+            Assert.IsNull(d.Terrain("ruins").Weather);
+            foreach (int t in new[] { t06, t15 })
+            {
+                var b = g.MakeBattle(0, t, 123, -1, -1);
+                Assert.IsNull(b.Weather, d.Territories[t].Id + " battle weather");
+                Assert.IsNull(b.ToMatchSetup().Weather, d.Territories[t].Id + " match setup weather");
+                var m = new Match(b.ToMatchSetup(), TestWorld.LoadDefs());
+                Assert.IsNull(m.State.Weather, d.Territories[t].Id + " match starts with no weather");
+            }
+        }
+
+        [Test] public void CampaignSaveRoundTripKeepsBattleWeather()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t02 = T(d, "t02");
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t02));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            Assert.AreEqual("rain", g.State.Pending.Weather);
+            Assert.AreEqual("rain", g.State.Pending.ToMatchSetup().Weather);
+            string saved = g.Save();
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save(), "save text shape unchanged");
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            Assert.AreEqual(CampaignPhase.Battle, loaded.State.Phase);
+            Assert.AreEqual("rain", loaded.State.Pending.Weather);
+            Assert.AreEqual("rain", loaded.State.Pending.ToMatchSetup().Weather);
         }
 
         [Test] public void TheSameSeedPlaysTheSameCampaign()
@@ -275,13 +613,13 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // The soak: 50 seeded campaigns, the player rotating through the factions, played to an end by the auto-player.
-        [Test] public void FiftyCampaignsPlayToAnEnd()
+        // The soak: 100 seeded campaigns, the player rotating through the factions, played to an end by the auto-player.
+        [Test] public void OneHundredCampaignsPlayToAnEnd()
         {
             var d = Defs();
             var wins = new int[4];
             int playerWins = 0, timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, total = 0;
-            for (int seed = 1; seed <= 50; seed++)
+            for (int seed = 1; seed <= 100; seed++)
             {
                 string faction = d.Factions[seed % 4].Id;
                 var g = CampaignGame.New(d, seed, faction);
@@ -296,10 +634,193 @@ namespace AgeOfVillages.Sim.Tests
                 total += turns;
             }
             TestContext.Out.WriteLine("campaign soak: wins dominion " + wins[0] + ", saints " + wins[1] + ", compact " + wins[2] + ", kin " + wins[3]
-                + "; player won " + playerWins + "/50; turns min " + minTurns + ", mean " + total / 50 + ", max " + maxTurns + "; time-ups " + timeUps);
+                + "; player won " + playerWins + "/100; turns min " + minTurns + ", mean " + total / 100 + ", max " + maxTurns + "; time-ups " + timeUps);
             for (int f = 0; f < 4; f++) Assert.Greater(wins[f], 0, d.Factions[f].Id + " wins some");
-            Assert.That(total / 50, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
-            Assert.LessOrEqual(timeUps, 5, "few campaigns run to the turn limit");
+            Assert.That(total / 100, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
+            Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
+        }
+
+        // Balance report over 200 seeded campaigns.
+        [Test, Explicit]
+        public void CampaignBalanceReport()
+        {
+            var d = Defs();
+            var wins = new int[4];
+            int timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, totalTurns = 0;
+            int regionChanges = 0;
+            int[] regionCaptures = new int[d.Territories.Count];
+            int maxSpine = 0;
+            foreach (var t in d.Territories) if (t.Spine > maxSpine) maxSpine = t.Spine;
+            var spineCounts = new int[maxSpine + 1];
+            var spineTurnSums = new int[maxSpine + 1];
+            var spineIntervals = new Dictionary<int, List<int>>();
+            for (int s = 1; s <= maxSpine; s++)
+                spineIntervals[s] = new List<int>();
+            int campaignsWithLastSpine = 0;
+
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                string faction = d.Factions[seed % 4].Id;
+                var g = CampaignGame.New(d, seed, faction);
+
+                // Track discoveries turn-by-turn as the campaign plays.
+                var knownBefore = new HashSet<int>(g.Discoveries);
+                var prevSpineTurn = new int[maxSpine + 1];
+                for (int s = 0; s <= maxSpine; s++) prevSpineTurn[s] = -1;
+                bool reachedLast = false;
+                var ownerBefore = new int[d.Territories.Count];
+
+                for (int turn = 0; !g.Over && turn < d.Rules.MaxTurns + 5; turn++)
+                {
+                    // PlayTurn resolves the player's attack before EndTurn clears Events and ends after
+                    // EndRound has already advanced the turn, so remember the turn and owners before it.
+                    int turnBefore = g.State.Turn;
+                    System.Array.Copy(g.State.Owner, ownerBefore, ownerBefore.Length);
+                    CampaignAutoPlayer.PlayTurn(g);
+
+                    // Real ownership changes: surviving Captured events (AI moves and any battle settled
+                    // after EndTurn cleared Events), plus any hand change hidden by the player's own
+                    // attack being cleared before PlayTurn returns.
+                    var prev = new int[d.Territories.Count];
+                    System.Array.Copy(ownerBefore, prev, prev.Length);
+                    foreach (var e in g.Events)
+                    {
+                        if (e.Kind != EventKind.Captured) continue;
+                        int k = e.Territory;
+                        if (e.Other != prev[k])
+                        {
+                            regionCaptures[k]++;
+                            regionChanges++;
+                            prev[k] = e.Other;
+                        }
+                        regionCaptures[k]++;
+                        regionChanges++;
+                        prev[k] = e.Faction;
+                    }
+                    for (int k = 0; k < prev.Length; k++)
+                    {
+                        if (g.State.Owner[k] != prev[k])
+                        {
+                            regionCaptures[k]++;
+                            regionChanges++;
+                        }
+                    }
+
+                    // Track newly discovered territories this turn.
+                    var newlyDiscovered = new List<int>();
+                    foreach (int tIdx in g.Discoveries)
+                    {
+                        if (!knownBefore.Contains(tIdx))
+                        {
+                            newlyDiscovered.Add(tIdx);
+                            knownBefore.Add(tIdx);
+                        }
+                    }
+
+                    // Record spine discovery turns and intervals.
+                    foreach (int tIdx in newlyDiscovered)
+                    {
+                        var terr = d.Territories[tIdx];
+                        if (terr.Spine > 0 && terr.Spine <= maxSpine)
+                        {
+                            int s = terr.Spine;
+                            spineCounts[s]++;
+                            spineTurnSums[s] += turnBefore;
+                            if (s > 1 && prevSpineTurn[s - 1] >= 0)
+                            {
+                                spineIntervals[s].Add(turnBefore - prevSpineTurn[s - 1]);
+                            }
+                            prevSpineTurn[s] = turnBefore;
+                            if (s == maxSpine) reachedLast = true;
+                        }
+                    }
+                }
+
+                if (reachedLast) campaignsWithLastSpine++;
+
+                if (g.State.Winner >= 0) wins[g.State.Winner]++;
+                int turns = g.State.Turn;
+                if (turns > d.Rules.MaxTurns) timeUps++;
+                totalTurns += turns;
+                minTurns = turns < minTurns ? turns : minTurns;
+                maxTurns = turns > maxTurns ? turns : maxTurns;
+            }
+
+            // Build report.
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== Campaign Balance Report (200 campaigns) ===\n");
+
+            sb.AppendLine("Wins per faction:");
+            for (int f = 0; f < 4; f++) sb.AppendLine("  " + d.Factions[f].Id + ": " + wins[f] + "\n");
+
+            sb.AppendLine("Campaign length (turns):");
+            sb.AppendLine("  average: " + (totalTurns / 200));
+            sb.AppendLine("  shortest: " + minTurns);
+            sb.AppendLine("  longest: " + maxTurns);
+            sb.AppendLine("  hit turn limit: " + timeUps + "\n");
+
+            // Load territory names from campaign-text.json.
+            var textPath = CampaignPath.Replace("campaign.json", "campaign-text.json");
+            var terrNames = new Dictionary<string, string>();
+            if (File.Exists(textPath))
+            {
+                var textJ = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(textPath));
+                var textTerrs = textJ["territories"] as Newtonsoft.Json.Linq.JObject;
+                if (textTerrs != null)
+                    foreach (var kvp in textTerrs)
+                    {
+                        var name = kvp.Value["name"]?.ToString();
+                        if (!string.IsNullOrEmpty(name)) terrNames[kvp.Key] = name;
+                    }
+            }
+            var sortedRegions = new List<(int idx, int count)>();
+            for (int i = 0; i < d.Territories.Count; i++)
+                if (regionCaptures[i] > 0)
+                    sortedRegions.Add((i, regionCaptures[i]));
+            sortedRegions.Sort((a, b) => b.count.CompareTo(a.count));
+
+            sb.AppendLine("Region hand changes (real ownership changes):");
+            foreach (var (idx, count) in sortedRegions)
+            {
+                var terr = d.Territories[idx];
+                string label = terrNames.TryGetValue(terr.Id, out var n) ? n : terr.Id;
+                sb.AppendLine("  " + label + " (" + terr.Id + "): " + count);
+            }
+
+            sb.AppendLine("Spine discoveries:");
+            for (int s = 1; s <= maxSpine; s++)
+            {
+                int t = d.Territories.FindIndex(x => x.Spine == s);
+                string name = t >= 0 ? d.Territories[t].Id : "???";
+                sb.AppendLine("  spine " + s + " (" + name + "): found in " + spineCounts[s] + " campaigns");
+                if (spineCounts[s] > 0)
+                    sb.AppendLine("    average turn: " + (spineTurnSums[s] / spineCounts[s]));
+            }
+            // Average turns between spine steps.
+            sb.AppendLine("\nAverage turns between spine steps:");
+            for (int s = 2; s <= maxSpine; s++)
+            {
+                if (spineIntervals[s].Count > 0)
+                {
+                    int avg = (int)(spineIntervals[s].Average());
+                    sb.AppendLine("  spine " + s + " after spine " + (s - 1) + ": avg " + avg + " turns (" + spineIntervals[s].Count + " samples)");
+                }
+                else
+                {
+                    sb.AppendLine("  spine " + s + " after spine " + (s - 1) + ": no samples");
+                }
+            }
+            sb.AppendLine("\nLast spine discovery reached: " + campaignsWithLastSpine + "/200");
+
+            string report = sb.ToString();
+            TestContext.Out.WriteLine(report);
+
+            // Also write to REPORT_OUT file.
+            string outPath = System.Environment.GetEnvironmentVariable("REPORT_OUT");
+            if (!string.IsNullOrEmpty(outPath))
+            {
+                System.IO.File.WriteAllText(outPath, report);
+            }
         }
 
         // ---- the match hook -----------------------------------------------------------------------------------
@@ -309,18 +830,17 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact");
-            g.Attack(T(d, "t14"));
+            g.Attack(T(d, "t02"));
             var setup = g.State.Pending.ToMatchSetup(0);
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
+            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
             var m = new Match(setup, defs);
             Assert.AreEqual(plain.State.Players[0].Gold + 150 * 1000, m.State.Players[0].Gold, "extra starting gold");
             int saloon = TestWorld.Def(m, "saloon");
             int Count(Match x, int p) { int c = 0; foreach (var b in x.State.Buildings) if (b.Owner == p && b.Def == saloon && b.Complete) c++; return c; }
             Assert.AreEqual(Count(plain, 0) + 1, Count(m, 0), "a free saloon, complete");
-            Assert.AreEqual(10, CampaignMatchHook.WavePercent(m.State, 0));
-            Assert.AreEqual(10, CampaignMatchHook.WavePercent(m.State, 1), "the mesa's defender gets its wave bonus");
+            Assert.AreEqual(5, CampaignMatchHook.WavePercent(m.State, 0), "fords gives the attacker a wave bonus");
             Assert.AreNotEqual(plain.Checksum(), m.Checksum());
-            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
+            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
             Assert.AreEqual(plain.Checksum(), none.Checksum(), "no bonus changes nothing");
         }
 

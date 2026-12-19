@@ -2611,5 +2611,15 @@
       { "id": "orc", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 8% more health.", "buildingHpPercent": 0, "fighterHpPercent": 8, "heroXpPercent": 0, "heroNames": [] },
       { "id": "glacian", "name": "Glacians", "blurb": "The ice folk of the far north, once called ice dwarves. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] }
     ]
+  },
+  "weather": {
+    "weather": [
+      { "id": "clear", "name": "Clear", "blurb": "Fine weather. No effects.", "startTick": 0, "onTicks": 0, "offTicks": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": 0 },
+      { "id": "dust", "name": "Dust Storm", "blurb": "Gale-force winds and stinging sand.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0 },
+      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow slows builders and sharpens minds.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6 },
+      { "id": "heat", "name": "Heat Wave", "blurb": "Relentless sun fuels heroes but weakens the weak.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0 },
+      { "id": "rain", "name": "Torrential Rain", "blurb": "Deluge soaks foundations.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5 },
+      { "id": "ash", "name": "Ashfall", "blurb": "Volcanic ash chokes fighters and crumbles stone.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5 }
+    ]
   }
 }

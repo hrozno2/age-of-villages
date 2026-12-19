@@ -4,7 +4,7 @@
       "name": "The Frontier Compact",
       "leader": "Tamsin Hollis",
       "title": "Marshal-General of the Compact",
-      "blurb": "Forty homestead towns bound by one old agreement: water is a right, land is a deed, a word is a contract. Slow to start, hard to move.",
+      "blurb": "Forty homestead towns bound by one agreement: water is a right, land is a deed, a word is a contract. Slow to start, hard to stop.",
       "quotes": {
         "greet": [
           "Marshal-General Hollis, for the Compact. State your business plain and we will get along.",
@@ -92,7 +92,7 @@
       "name": "The Rust Saints",
       "leader": "Ottoline Spar",
       "title": "Keeper of the Ninth Engine, Mother of Hullfield",
-      "blurb": "Salvagers who keep the First Landing engines turning by hand and believe the engines are only asleep. Rust, to them, is patience.",
+      "blurb": "Salvagers who keep the First Landing engines turning by hand, and believe they are only asleep. To them rust is patience.",
       "quotes": {
         "greet": [
           "Come in, child. Mind the step, it is older than your people.",
@@ -119,7 +119,7 @@
           "We are joined now, true and seated. If you work loose, I will feel it.",
           "Our coils will hum for you. Do not ask them to hum against the engines.",
           "I will pray over your walls tonight. You will not hear it. They will.",
-          "Agreed. Stand with us when the Ninth wakes and you will drink first.",
+          "Agreed. Stand with us, and you will drink first when the engines turn over.",
           "You are part of the work now. The work is long. Pace yourself.",
           "Bless the joint. May it carry load without cracking.",
           "Good, child. Patience will be asked of you. Patience will be repaid."
@@ -169,7 +169,7 @@
           "You fight like a gear with a missing tooth. Loud, and always slipping.",
           "So much powder. So little patience.",
           "Your towers are leaning. I can see it from here. I tell you only out of kindness.",
-          "The Ninth Engine will wake. You may want to be somewhere else when it does.",
+          "The Ninth Engine is asleep. If it wakes, you may want to be somewhere else.",
           "I have mended pumps with more fight in them.",
           "Pray to something, child. I would recommend something with moving parts.",
           "You leave everything you touch a little worse. That is not a strategy."
@@ -180,7 +180,7 @@
       "name": "The Dune Kin",
       "leader": "Mags Tallow",
       "title": "Trail Boss of the Tallow Herd",
-      "blurb": "Riders and hookback herders of the deep dunes. They own nothing that cannot walk, know every well worth knowing and sell the knowledge by the cup.",
+      "blurb": "Riders and hookback herders of the deep dunes. They own nothing that cannot walk, know every well worth knowing, and sell it by the cup.",
       "quotes": {
         "greet": [
           "Mags Tallow, Tallow herd. Sit in the shade, it's free. The water isn't.",
@@ -268,7 +268,7 @@
       "name": "The Brass Dominion",
       "leader": "Augustin Felk",
       "title": "Director of the Brass Dominion, Chairman of the Board",
-      "blurb": "A steam-and-rail company state that claims every drop on Caldera under an old charter. Its trains run on time. Nothing else is promised.",
+      "blurb": "A steam-and-rail company state that claims every drop of water in Vitroseau under an old charter. Its trains run on time. Nothing else is promised.",
       "quotes": {
         "greet": [
           "Augustin Felk, Director. You have four minutes. The Board is billing for the fifth.",
@@ -337,7 +337,7 @@
           "Send the guns back to the yard. We will return with larger ones.",
           "The Board will want to know how you did that. So, frankly, do I.",
           "A write-off. I have survived worse write-offs. You have not survived me yet.",
-          "Do not celebrate. Nothing on Caldera is ever paid off.",
+          "Do not celebrate. Nothing in Vitroseau is ever paid off.",
           "You have won a field. I own the rail running past it. Think about that."
         ],
         "taunt": [
@@ -354,29 +354,107 @@
     }
   },
   "territories": {
-    "t01": { "name": "Patience Well", "blurb": "The deep well where the Compact was signed. The brass pump still works and everyone knows what it draws a day." },
-    "t02": { "name": "The Whitepan", "blurb": "Salt flat as far as you can see. You can watch an army coming for a day and still not get out of its way." },
-    "t03": { "name": "Kettle Mesa", "blurb": "A red mesa that holds the heat till midnight. One road up, and somebody always owns it." },
-    "t04": { "name": "Sixty Mile Yard", "blurb": "Rail head where the Dominion charter was found in a strongbox. The yard clock is the only one in the county that is right." },
-    "t05": { "name": "The Long Comb", "blurb": "Dune sea in long straight ridges, combed by one wind for three hundred years. Roads here last a week." },
-    "t06": { "name": "Ninebell", "blurb": "First Landing ruin of nine hollow towers. When the wind blows they ring, and the Saints stop work to listen." },
-    "t07": { "name": "Hatchet Canyon", "blurb": "Narrow canyon with a sharp turn halfway. Whoever holds the turn decides who gets through." },
-    "t08": { "name": "Cutbank Ford", "blurb": "Shallow crossing on a living river. The banks are steep, the water is brown and the toll is not optional." },
-    "t09": { "name": "Bitter Glass", "blurb": "Salt flat glazed to a hard crust, fought over in the Salt War. Nobody won. The salt is still bad." },
-    "t10": { "name": "Tin Cup Springs", "blurb": "Three small springs in a rock bowl, each with its own owner and its own grudge." },
-    "t11": { "name": "The Anvils", "blurb": "A cluster of flat black mesas. Sound carries oddly here; you hear the guns before you see the smoke." },
-    "t12": { "name": "The Glass Hollow", "blurb": "Old basin burned to green glass, a First Landing valve house sealed beneath. The glass hums at night." },
-    "t13": { "name": "Halfbridge", "blurb": "River crossing with half an iron bridge. The other half went in the river in the Salt War. Ferries do the rest." },
-    "t14": { "name": "Driftback", "blurb": "Dune sea that buries anything left standing. Clear a road and the sand is back on it by morning." },
-    "t15": { "name": "Brass Gate Terminus", "blurb": "The Dominion's great rail head: brick sheds, water towers and a clock over every door." },
-    "t16": { "name": "Chimney Canyon", "blurb": "Canyon of tall rock chimneys. Riders hide in them. So do things that eat riders." },
-    "t17": { "name": "Greywater Ferry", "blurb": "Cable ferry on the widest living river. By the Ferry Pact no army crosses here with fire. Mostly kept." },
-    "t18": { "name": "Lantern Mesa", "blurb": "Mesa crowned with a First Landing beacon that the Saints keep lit with oil carried up by hand." },
-    "t19": { "name": "Hullfield", "blurb": "Rows of half-buried landing hulls, home of the Rust Saints. Every roof here once flew." },
-    "t20": { "name": "The Scour", "blurb": "Salt flat swept by a wind that strips paint, skin and patience. Wagons cross it at night or not at all." },
-    "t21": { "name": "Endline", "blurb": "Rail head where the track simply stops. The Dominion says it will continue. It has said so for forty years." },
-    "t22": { "name": "Ember Dunes", "blurb": "Red dune sea that glows at sundown. The Kin calve their hookbacks here because nobody else will follow." },
-    "t23": { "name": "Lockjaw Canyon", "blurb": "A canyon that narrows to one wagon wide. Easy to close, hard to open, worse to be caught inside." },
-    "t24": { "name": "Last Bucket", "blurb": "The last well before the deep dunes. Everybody fills up here, and everybody pays Mags Tallow for it." }
+    "t01": { "name": "North Bomyardia", "blurb": "Crown timberland and stone well-houses. Old deeds hang in every hall, and the road south always carries a levy." },
+    "t02": { "name": "Bomyardia Marsh", "blurb": "Low reed flats on Bomyardia's western tip. Barges pole freight through fog where wagons sink." },
+    "t03": { "name": "South Bomyardia", "blurb": "Dry scrub and red clay below the hills. Settlers hold the passes and keep the rail yard running." },
+    "t04": { "name": "Ingen", "blurb": "Light birch and river meadows. Timber rafts drift down to the crossing; scouts know every bend." },
+    "t05": { "name": "Qiaatia", "blurb": "Deep timber under dark pines. Riders train on the narrow forest roads and guard the eastern coves." },
+    "t06": { "name": "Cantia Craters", "blurb": "Grey stone scarred by open-pit mines. Carts haul ore from the rim; smelters burn day and night." },
+    "t07": { "name": "Cantia Reach", "blurb": "Cantia's foothold on the frontier island: a stout wharf, powder sheds and a steep road inland." },
+    "t08": { "name": "Cadia Isle", "blurb": "A timbered island across the middle strait. Whoever holds its harbour watches three shipping lanes." },
+    "t09": { "name": "Cadia Landing", "blurb": "A rocky cape on Kade's northern shore. Stone storehouses stand above the surf, built for a crossing that stalled." },
+    "t10": { "name": "Estig Isles", "blurb": "Stepped islands of brass buoys and coal depots. Guild ships shuttle freight across the inner channel." },
+    "t11": { "name": "Estig Coast", "blurb": "Counting houses, rail sidings and tall brick chimneys along the western shore of the eastern mainland." },
+    "t12": { "name": "Acostia", "blurb": "A dry central island between Kade and the eastern bays. Wells are deep, shade is scarce and tolls are steady." },
+    "t13": { "name": "South Ruiz", "blurb": "Cold pines and gravel beaches. The last friendly anchorage before the long crossing south-east." },
+    "t14": { "name": "Ruiz Bays", "blurb": "Marshy inlets along the southern shore of the eastern continent. Flat boats move salt, fish and mail." },
+    "t15": { "name": "West Alalbata", "blurb": "Half-buried towers and copper-wire ruins at the edge of the red sand. Salvagers work every ridge." },
+    "t16": { "name": "The Red Waste", "blurb": "Alalbata's vast red desert. Heat shimmers off buried metal hulls from the First Landing." },
+    "t17": { "name": "East Alalbata", "blurb": "Sun-baked clay and spur tracks running toward the cold eastern marches." },
+    "t18": { "name": "Loshia", "blurb": "Northern snow-dusted pines and frozen springs. Quiet towns that trade pelts and iron for southern grain." },
+    "t19": { "name": "Boria", "blurb": "Dark evergreen woods under high snowdrifts on the far eastern edge of the settled world." },
+    "t20": { "name": "Westreach Isle", "blurb": "A wind-scoured rock west of Kade, marked only by driftwood cairns and cold freshwater pools." },
+    "t21": { "name": "Shatterpine", "blurb": "The great western island of Kade: tall pines, clear creeks and old survey pegs in the shingle." },
+    "t22": { "name": "Frostfoot", "blurb": "The snowy western tail of Kade. Sharp ridges drop straight into grey surf." },
+    "t23": { "name": "Whiteback Peaks", "blurb": "High ice mountains across Kade's spine. Only narrow mule trails clear the snowdrifts." },
+    "t24": { "name": "Ironpass", "blurb": "A saddle cut between the northern and southern peaks, wide enough for a wagon and lined with old iron stakes." },
+    "t25": { "name": "Saltreach Coast", "blurb": "Dry coastal flats facing Cantia across the strait. Salt pans crust white at low tide." },
+    "t26": { "name": "Dryhorn", "blurb": "Wind-carved red bluffs and thin scrub above Kade's eastern shore." },
+    "t27": { "name": "Eastwatch Cape", "blurb": "Kade's easternmost point. Long stone jetties run out toward the channel and the mist beyond." },
+    "t28": { "name": "Greenharbour", "blurb": "The western landing of the Outer Cabals: tall woods, a harbour and lighthouse, and a red whirl churning in the turf." },
+    "t29": { "name": "Goldcrown", "blurb": "A golden autumn valley ringed by blue walls of force, with one enormous tree at its heart." },
+    "t30": { "name": "Redbough", "blurb": "Brown earth and scarlet-leafed woods on the eastern coast, guarded by a broken stone wall above the surf." },
+    "t31": { "name": "Frostvault", "blurb": "Cold northern slopes ending at a carved ice cave where pale conduits hum under the frost." },
+    "t32": { "name": "The Black Spire", "blurb": "A scorched volcanic shelf beyond the snow, with a black iron tower beside a smoking crater." }
+  },
+  "terrains": {
+    "badlands": { "name": "Badlands", "blurb": "Dry scrub, red clay and hardpan where water is worth more than gold." },
+    "woodland": { "name": "Woodland", "blurb": "Light birch, river meadows and timber tracks." },
+    "darkforest": { "name": "Dark Forest", "blurb": "Deep pines and narrow forest roads." },
+    "marsh": { "name": "Marsh", "blurb": "Reed flats, slow water and fog." },
+    "craters": { "name": "Mining Craters", "blurb": "Grey stone scarred by open-pit mines." },
+    "reddesert": { "name": "Red Desert", "blurb": "Red sand, dry heat and buried metal." },
+    "ruins": { "name": "Ruins", "blurb": "Half-buried towers and copper-wire ruins." },
+    "snowforest": { "name": "Snow Forest", "blurb": "Cold pines under deep snow." },
+    "icemountains": { "name": "Ice Mountains", "blurb": "High ridges and narrow snowbound trails." },
+    "cabals_woods": { "name": "Western Woods", "blurb": "Tall timber, a harbour town and a red whirl in the turf." },
+    "cabals_autumn": { "name": "Autumn Valley", "blurb": "Golden trees around one enormous trunk." },
+    "cabals_redwood": { "name": "Redwood Coast", "blurb": "Scarlet leaves on brown earth above a broken stone wall." },
+    "cabals_snow": { "name": "Frozen Slopes", "blurb": "Snowbound ground around an ice cave and pale glowing conduits." },
+    "volcano": { "name": "Volcanic Shelf", "blurb": "Scorched rock, ash and a black iron tower." }
+  },
+  "discoveries": {
+    "t20": {
+      "title": "Driftwood Cairns",
+      "text": "Three drystone cairns face west over open water. Under the middle stone is a waxed crate of salted pork, still dry and still good."
+    },
+    "t21": {
+      "title": "Old Pine Survey",
+      "text": "Oak survey pegs stand in the shingle where someone drove them ten winters ago, half a crate of brass measuring chains beside them. The tide took their boat, not their stakes. The tally marks on the pegs wait on timber wagons that never came before frost."
+    },
+    "t22": {
+      "title": "Snowline Cache",
+      "text": "A frozen wagon tongue sticks out of the drift above the bay, its axle grease still soft. The driver unhitched the team and walked north without the heavy coats packed under the bench."
+    },
+    "t23": {
+      "title": "Watch-Stone Ridge",
+      "text": "Earlier scouts stacked slate windbreaks along the high ridge so one rifleman could watch three valleys at once. The fire ring is fifty years cold; the sightlines still hold."
+    },
+    "t24": {
+      "title": "The Stamped Ledger",
+      "text": "Halfway up the saddle, iron rail ties stand spiked into bedrock with no rail laid on them. Under a loose plate sits a wax-sealed ledger: freight booked for a harbour past the southern sea."
+    },
+    "t25": {
+      "title": "Brine Pans",
+      "text": "Wide stone pans along the tide line catch clean salt without digging. A sound windlass waits on the bank, its rope coiled dry in a tarred barrel."
+    },
+    "t26": {
+      "title": "Red Bluff Crossing",
+      "text": "Flat rock shelves slope down to the gravel beach, wide enough to roll cannon onto barges without bogging an axle. Earlier scouts whitewashed the easiest grade."
+    },
+    "t27": {
+      "title": "The Blue Beacon",
+      "text": "At the end of the stone jetty a squat lantern burns cold blue salt with no oil or wick, aimed south-east across the strait. Below it a stone-silled ford crosses the shallows where wagons can wade, and two flat-bottomed barges wait chained and freshly tarred."
+    },
+    "t28": {
+      "title": "Landing Past the Mist",
+      "text": "Past a lone castle in the western surf and storm-wrapped islands hanging in the sky, the south harbour sits quiet under a tall lighthouse. Up the trail a red whirl churns slow in the turf, and a dark blue barrier hums across the eastern road. Brass-bound crates sit stacked on the quay, left behind."
+    },
+    "t29": {
+      "title": "Under the Great Tree",
+      "text": "The blue wall opens onto an autumn valley where one enormous tree spans half the sky and keeps its leaves all year. Two canvas airships hang moored near its roots beside crates of brass fittings, and the granaries under the tree are still full."
+    },
+    "t30": {
+      "title": "The Broken Seawall",
+      "text": "Scarlet trees drop dry leaves onto brown dirt behind a coastal wall broken in from the sea side. Cold forge hammers and iron tongs lie stacked by the gate beside heaps of scrap."
+    },
+    "t31": {
+      "title": "The Conduit Cave",
+      "text": "North of the autumn pass, snow packs around pale blue pipes driven into an arched ice cave. The glassy conduits glare under the frost; whoever built this vault wired every barrier on the continent from these mains."
+    },
+    "t32": {
+      "title": "The Switch at the Crater",
+      "text": "Inside the black iron tower beside the smoking crater, five copper levers sit under a frosted glass plate etched with the five borders. Pull the master pin and the blue walls across the Outer Cabals drop with a dull click, leaving nothing magic in the ground you hold. The strongboxes below the levers are still full."
+    }
   }
 }

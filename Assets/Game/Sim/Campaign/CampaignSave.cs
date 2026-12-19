@@ -29,6 +29,8 @@ namespace AgeOfVillages.Sim.Campaign
             Line(sb, "winner", s.Winner);
             Line(sb, "owner", s.Owner);
             Line(sb, "fort", s.Fort);
+            if (s.DiscoveredBy != null) Line(sb, "discovered", s.DiscoveredBy);
+            if (s.DiscoveredOrder.Count > 0) Line(sb, "discoveredOrder", s.DiscoveredOrder.ToArray());
             for (int f = 0; f < s.Factions.Length; f++)
             {
                 var x = s.Factions[f];
@@ -89,9 +91,10 @@ namespace AgeOfVillages.Sim.Campaign
             int n = defs.Factions.Count, t = defs.Territories.Count;
             var s = new CampaignState
             {
-                Owner = new int[t], Fort = new int[t], Factions = new FactionState[n],
+                Owner = new int[t], Fort = new int[t], DiscoveredBy = new int[t], Factions = new FactionState[n],
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
+            for (int i = 0; i < t; i++) s.DiscoveredBy[i] = -1;
             int memories = 0;
             BattleSetup battle = null;
             foreach (var raw in text.Split('\n'))
@@ -113,6 +116,8 @@ namespace AgeOfVillages.Sim.Campaign
                     case "winner": s.Winner = Ints(val)[0]; break;
                     case "owner": Fill(s.Owner, Ints(val)); break;
                     case "fort": Fill(s.Fort, Ints(val)); break;
+                    case "discovered": Fill(s.DiscoveredBy, Ints(val)); break;
+                    case "discoveredOrder": s.DiscoveredOrder.Clear(); foreach (int idx in Ints(val)) s.DiscoveredOrder.Add(idx); break;
                     case "faction":
                     {
                         var v = Ints(val);
@@ -152,6 +157,7 @@ namespace AgeOfVillages.Sim.Campaign
                             Territory = v[0], TerritoryId = defs.Territories[v[0]].Id, Seed = v[1], Attacker = v[2], Defender = v[3],
                             PlayerAttacks = v[4] != 0, AttackerAlly = v[5], DefenderAlly = v[6],
                             AttackerId = defs.Factions[v[2]].Id, DefenderId = v[3] >= 0 ? defs.Factions[v[3]].Id : "",
+                            Weather = defs.Terrain(defs.Territories[v[0]].Terrain).Weather,
                         };
                         s.Pending = battle;
                         break;
