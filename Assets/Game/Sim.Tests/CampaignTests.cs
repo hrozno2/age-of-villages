@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
+using JToken = Newtonsoft.Json.Linq.JToken;
 
 namespace AgeOfVillages.Sim.Tests
 {
@@ -428,13 +430,66 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var t in d.Territories) if (t.Spine > maxSpine) maxSpine = t.Spine;
             var spineCounts = new int[maxSpine + 1];
             var spineTurnSums = new int[maxSpine + 1];
+            var spineIntervals = new Dictionary<int, List<int>>();
+            for (int s = 1; s <= maxSpine; s++)
+                spineIntervals[s] = new List<int>();
             int campaignsWithLastSpine = 0;
 
             for (int seed = 1; seed <= 200; seed++)
             {
                 string faction = d.Factions[seed % 4].Id;
                 var g = CampaignGame.New(d, seed, faction);
-                CampaignAutoPlayer.PlayToEnd(g, d.Rules.MaxTurns + 5);
+
+                // Track discoveries turn-by-turn as the campaign plays.
+                var knownBefore = new HashSet<int>(g.Discoveries);
+                var prevSpineTurn = new int[maxSpine + 1];
+                bool reachedLast = false;
+
+                for (int turn = 0; !g.Over && turn < d.Rules.MaxTurns + 5; turn++)
+                {
+                    CampaignAutoPlayer.PlayTurn(g);
+
+                    // Region hand changes from events this turn.
+                    foreach (var e in g.Events)
+                    {
+                        if (e.Kind == EventKind.Captured || e.Kind == EventKind.Defended)
+                        {
+                            regionCaptures[e.Territory]++;
+                            regionChanges++;
+                        }
+                    }
+
+                    // Track newly discovered territories this turn.
+                    var newlyDiscovered = new List<int>();
+                    foreach (int tIdx in g.Discoveries)
+                    {
+                        if (!knownBefore.Contains(tIdx))
+                        {
+                            newlyDiscovered.Add(tIdx);
+                            knownBefore.Add(tIdx);
+                        }
+                    }
+
+                    // Record spine discovery turns and intervals.
+                    foreach (int tIdx in newlyDiscovered)
+                    {
+                        var terr = d.Territories[tIdx];
+                        if (terr.Spine > 0 && terr.Spine <= maxSpine)
+                        {
+                            int s = terr.Spine;
+                            spineCounts[s]++;
+                            spineTurnSums[s] += g.State.Turn;
+                            if (s > 1 && prevSpineTurn[s - 1] > 0)
+                            {
+                                spineIntervals[s].Add(g.State.Turn - prevSpineTurn[s - 1]);
+                            }
+                            prevSpineTurn[s] = g.State.Turn;
+                            if (s == maxSpine) reachedLast = true;
+                        }
+                    }
+                }
+
+                if (reachedLast) campaignsWithLastSpine++;
 
                 if (g.State.Winner >= 0) wins[g.State.Winner]++;
                 int turns = g.State.Turn;
@@ -442,30 +497,6 @@ namespace AgeOfVillages.Sim.Tests
                 totalTurns += turns;
                 minTurns = turns < minTurns ? turns : minTurns;
                 maxTurns = turns > maxTurns ? turns : maxTurns;
-
-                // Region hand changes: count Captured and Defended events.
-                foreach (var e in g.Events)
-                {
-                    if (e.Kind == EventKind.Captured || e.Kind == EventKind.Defended)
-                    {
-                        regionCaptures[e.Territory]++;
-                        regionChanges++;
-                    }
-                }
-
-                // Spine discoveries: check discovered order.
-                bool reachedLast = false;
-                foreach (int tIdx in g.Discoveries)
-                {
-                    var terr = d.Territories[tIdx];
-                    if (terr.Spine > 0 && terr.Spine <= maxSpine)
-                    {
-                        spineCounts[terr.Spine]++;
-                        spineTurnSums[terr.Spine] += g.State.Turn;
-                    }
-                    if (terr.Spine == maxSpine) reachedLast = true;
-                }
-                if (reachedLast) campaignsWithLastSpine++;
             }
 
             // Build report.
@@ -481,11 +512,32 @@ namespace AgeOfVillages.Sim.Tests
             sb.AppendLine("  longest: " + maxTurns);
             sb.AppendLine("  hit turn limit: " + timeUps + "\n");
 
-            sb.AppendLine("Region hand changes (Captured/Defended events):");
-            for (int i = 0; i < d.Territories.Count; i++)
+            // Load territory names from campaign-text.json.
+            var textPath = CampaignPath.Replace("campaign.json", "campaign-text.json");
+            var terrNames = new Dictionary<string, string>();
+            if (File.Exists(textPath))
             {
+                var textJ = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(textPath));
+                var textTerrs = textJ["territories"] as Newtonsoft.Json.Linq.JObject;
+                if (textTerrs != null)
+                    foreach (var kvp in textTerrs)
+                    {
+                        var name = kvp.Value["name"]?.ToString();
+                        if (!string.IsNullOrEmpty(name)) terrNames[kvp.Key] = name;
+                    }
+            }
+            var sortedRegions = new List<(int idx, int count)>();
+            for (int i = 0; i < d.Territories.Count; i++)
                 if (regionCaptures[i] > 0)
-                    sb.AppendLine("  " + d.Territories[i].Id + ": " + regionCaptures[i] + "\n");
+                    sortedRegions.Add((i, regionCaptures[i]));
+            sortedRegions.Sort((a, b) => b.count.CompareTo(a.count));
+
+            sb.AppendLine("Region hand changes (Captured/Defended events):");
+            foreach (var (idx, count) in sortedRegions)
+            {
+                var terr = d.Territories[idx];
+                string label = terrNames.TryGetValue(terr.Id, out var n) ? n : terr.Id;
+                sb.AppendLine("  " + label + " (" + terr.Id + "): " + count);
             }
 
             sb.AppendLine("Spine discoveries:");
@@ -496,6 +548,20 @@ namespace AgeOfVillages.Sim.Tests
                 sb.AppendLine("  spine " + s + " (" + name + "): found in " + spineCounts[s] + " campaigns");
                 if (spineCounts[s] > 0)
                     sb.AppendLine("    average turn: " + (spineTurnSums[s] / spineCounts[s]));
+            }
+            // Average turns between spine steps.
+            sb.AppendLine("\nAverage turns between spine steps:");
+            for (int s = 2; s <= maxSpine; s++)
+            {
+                if (spineIntervals[s].Count > 0)
+                {
+                    int avg = (int)(spineIntervals[s].Average());
+                    sb.AppendLine("  spine " + s + " after spine " + (s - 1) + ": avg " + avg + " turns (" + spineIntervals[s].Count + " samples)");
+                }
+                else
+                {
+                    sb.AppendLine("  spine " + s + " after spine " + (s - 1) + ": no samples");
+                }
             }
             sb.AppendLine("\nLast spine discovery reached: " + campaignsWithLastSpine + "/200");
 
