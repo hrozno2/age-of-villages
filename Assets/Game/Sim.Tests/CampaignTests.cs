@@ -490,6 +490,87 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(seqA.Count, 0, "the run discovered at least one region");
         }
 
+        [Test] public void EveryTerrainWeatherIsNullOrAKnownWeatherId()
+        {
+            var d = Defs();
+            var gd = TestWorld.LoadDefs();
+            var ids = new HashSet<string>();
+            Assert.IsNotNull(gd.weather);
+            foreach (var w in gd.weather.weather) ids.Add(w.id);
+            int withWeather = 0, without = 0;
+            foreach (var te in d.Terrains)
+            {
+                if (te.Weather == null) { without++; continue; }
+                Assert.IsTrue(ids.Contains(te.Weather), te.Id + " weather " + te.Weather + " is a defs.json weather id");
+                withWeather++;
+            }
+            Assert.Greater(withWeather, 0, "some terrains name a weather");
+            Assert.Greater(without, 0, "some terrains leave weather unset");
+        }
+
+        [Test] public void TerrainsWithWeatherCarryItIntoTheirBattles()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int checkedTerrains = 0;
+            foreach (var te in d.Terrains)
+            {
+                if (te.Weather == null) continue;
+                int tIdx = d.Territories.FindIndex(t => t.Terrain == te.Id);
+                Assert.GreaterOrEqual(tIdx, 0, "a territory uses terrain " + te.Id);
+                var b = g.MakeBattle(0, tIdx, 123, -1, -1);
+                Assert.AreEqual(te.Weather, b.Weather, te.Id + " battle weather");
+                Assert.AreEqual(te.Weather, b.ToMatchSetup().Weather, te.Id + " match setup weather");
+                checkedTerrains++;
+            }
+            Assert.Greater(checkedTerrains, 0);
+
+            int snowTerritory = d.Territories.FindIndex(t => t.Terrain == "snowforest");
+            Assert.GreaterOrEqual(snowTerritory, 0);
+            var snowBattle = g.MakeBattle(0, snowTerritory, 123, -1, -1);
+            Assert.AreEqual("snow", snowBattle.Weather);
+            var match = new Match(snowBattle.ToMatchSetup(), TestWorld.LoadDefs());
+            Assert.IsNotNull(match.State.Weather);
+            Assert.AreEqual("snow", match.State.Weather.id, "a snow region battle starts with snow weather");
+        }
+
+        [Test] public void TerrainWithoutWeatherLeavesBattleWeatherNull()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t06 = T(d, "t06"), t15 = T(d, "t15");
+            Assert.AreEqual("craters", d.Territories[t06].Terrain);
+            Assert.AreEqual("ruins", d.Territories[t15].Terrain);
+            Assert.IsNull(d.Terrain("craters").Weather);
+            Assert.IsNull(d.Terrain("ruins").Weather);
+            foreach (int t in new[] { t06, t15 })
+            {
+                var b = g.MakeBattle(0, t, 123, -1, -1);
+                Assert.IsNull(b.Weather, d.Territories[t].Id + " battle weather");
+                Assert.IsNull(b.ToMatchSetup().Weather, d.Territories[t].Id + " match setup weather");
+                var m = new Match(b.ToMatchSetup(), TestWorld.LoadDefs());
+                Assert.IsNull(m.State.Weather, d.Territories[t].Id + " match starts with no weather");
+            }
+        }
+
+        [Test] public void CampaignSaveRoundTripKeepsBattleWeather()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact");
+            int t02 = T(d, "t02");
+            Assert.AreEqual(ActionResult.Ok, g.Attack(t02));
+            Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
+            Assert.AreEqual("rain", g.State.Pending.Weather);
+            Assert.AreEqual("rain", g.State.Pending.ToMatchSetup().Weather);
+            string saved = g.Save();
+            var loaded = CampaignGame.Load(d, saved);
+            Assert.AreEqual(saved, loaded.Save(), "save text shape unchanged");
+            Assert.AreEqual(g.Checksum(), loaded.Checksum());
+            Assert.AreEqual(CampaignPhase.Battle, loaded.State.Phase);
+            Assert.AreEqual("rain", loaded.State.Pending.Weather);
+            Assert.AreEqual("rain", loaded.State.Pending.ToMatchSetup().Weather);
+        }
+
         [Test] public void TheSameSeedPlaysTheSameCampaign()
         {
             var d = Defs();

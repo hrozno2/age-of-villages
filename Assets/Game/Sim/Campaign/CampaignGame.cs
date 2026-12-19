@@ -260,7 +260,7 @@ namespace AgeOfVillages.Sim.Campaign
             int defender = State.Owner[territory];
             var b = new BattleSetup
             {
-                Territory = territory, TerritoryId = t.Id, Layout = t.Layout, Seed = seed,
+                Territory = territory, TerritoryId = t.Id, Layout = t.Layout, Weather = Defs.Terrain(t.Terrain).Weather, Seed = seed,
                 Attacker = attacker, Defender = defender,
                 AttackerId = Defs.Factions[attacker].Id, DefenderId = defender >= 0 ? Defs.Factions[defender].Id : "",
                 PlayerAttacks = attacker == State.Player, AttackerAlly = attackerAlly, DefenderAlly = defenderAlly,

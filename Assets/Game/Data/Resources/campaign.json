@@ -27,20 +27,20 @@
     {"id": "calculating", "greed": 140, "pactNeed": 15, "weakPactDiscount": 35, "aggression": 55, "peacefulAttack": 12, "betray": 10, "grudge": 110, "grudgePerBetrayal": 25, "helpful": 50, "reserve": 150, "fortifyChance": 45}
   ],
   "terrains": [
-    {"id": "badlands", "defence": 4, "layout": "Badlands", "modifiers": ["highGround"]},
-    {"id": "woodland", "defence": 5, "layout": "Splitwater", "modifiers": ["fords"]},
-    {"id": "darkforest", "defence": 7, "layout": "SawtoothGorge", "modifiers": ["narrowPass"]},
-    {"id": "marsh", "defence": 6, "layout": "Splitwater", "modifiers": ["fords"]},
+    {"id": "badlands", "defence": 4, "layout": "Badlands", "weather": "dust", "modifiers": ["highGround"]},
+    {"id": "woodland", "defence": 5, "layout": "Splitwater", "weather": "rain", "modifiers": ["fords"]},
+    {"id": "darkforest", "defence": 7, "layout": "SawtoothGorge", "weather": "rain", "modifiers": ["narrowPass"]},
+    {"id": "marsh", "defence": 6, "layout": "Splitwater", "weather": "rain", "modifiers": ["fords"]},
     {"id": "craters", "defence": 6, "layout": "BitterFlats", "modifiers": ["scrapHeaps"]},
-    {"id": "reddesert", "defence": 3, "layout": "BitterFlats", "modifiers": ["openGround"]},
+    {"id": "reddesert", "defence": 3, "layout": "BitterFlats", "weather": "heat", "modifiers": ["openGround"]},
     {"id": "ruins", "defence": 6, "layout": "CrownMesa", "modifiers": ["scrapHeaps"]},
-    {"id": "snowforest", "defence": 7, "layout": "CrownMesa", "modifiers": ["deepSand"]},
-    {"id": "icemountains", "defence": 10, "layout": "SawtoothGorge", "modifiers": ["narrowPass"]},
-    {"id": "cabals_woods", "defence": 16, "layout": "Splitwater", "modifiers": ["fords"]},
-    {"id": "cabals_autumn", "defence": 18, "layout": "Badlands", "modifiers": ["highGround"]},
-    {"id": "cabals_redwood", "defence": 20, "layout": "BitterFlats", "modifiers": ["narrowPass"]},
-    {"id": "cabals_snow", "defence": 22, "layout": "CrownMesa", "modifiers": ["highGround"]},
-    {"id": "volcano", "defence": 26, "layout": "SawtoothGorge", "modifiers": ["narrowPass", "capitalWalls"]}
+    {"id": "snowforest", "defence": 7, "layout": "CrownMesa", "weather": "snow", "modifiers": ["deepSand"]},
+    {"id": "icemountains", "defence": 10, "layout": "SawtoothGorge", "weather": "snow", "modifiers": ["narrowPass"]},
+    {"id": "cabals_woods", "defence": 16, "layout": "Splitwater", "weather": "rain", "modifiers": ["fords"]},
+    {"id": "cabals_autumn", "defence": 18, "layout": "Badlands", "weather": "rain", "modifiers": ["highGround"]},
+    {"id": "cabals_redwood", "defence": 20, "layout": "BitterFlats", "weather": "rain", "modifiers": ["narrowPass"]},
+    {"id": "cabals_snow", "defence": 22, "layout": "CrownMesa", "weather": "snow", "modifiers": ["highGround"]},
+    {"id": "volcano", "defence": 26, "layout": "SawtoothGorge", "weather": "ash", "modifiers": ["narrowPass", "capitalWalls"]}
   ],
   "specials": [
     {"id": "river", "food": 10, "wavePercent": 10, "value": 20},

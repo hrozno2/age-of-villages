@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim.Campaign
             Each(root, "terrains", n => d.Terrains.Add(new TerrainDef
             {
                 Id = n.StringOr("id", ""), Defence = n.IntOr("defence", 0), Layout = n.StringOr("layout", "Badlands"),
-                Modifiers = n.Strings("modifiers"),
+                Weather = n.StringOr("weather", null), Modifiers = n.Strings("modifiers"),
             }));
             Each(root, "specials", n => d.Specials.Add(new SpecialDef
             {
@@ -202,6 +202,8 @@ namespace AgeOfVillages.Sim.Campaign
     public sealed class TerrainDef
     {
         public string Id = "", Layout = "Badlands";
+        /// <summary>Weather id from defs.json that battles on this terrain use, or null for none.</summary>
+        public string Weather;
         public int Defence;
         public string[] Modifiers = new string[0];
     }

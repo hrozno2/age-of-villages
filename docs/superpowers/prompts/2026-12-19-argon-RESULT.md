@@ -33,3 +33,16 @@
 - **Exact test result line:** `Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 1 s - SimTests.dll (net8.0)` (`--filter "FullyQualifiedName~Campaign"`). One intermediate run failed on a typo in the new spine test (`Assert.IsFalse` where `Assert.IsTrue` was meant); the assertion was corrected, no sim code changed.
 - **Not run:** Full sim suite after this test-only edit; Unity EditMode/PlayMode.
 - **Unsure of:** The determinism test uses seed 42, saints, 40 turns of auto-play (it discovered at least one region). The discovery turn in that test is the state turn before `PlayTurn`, consistent with the report fix in Job 2.
+
+## Job 4 — Per-terrain weather
+
+- **What changed:**
+  - `Assets/Game/Data/Resources/campaign.json`: added `"weather"` to terrains: badlands=dust, woodland=rain, darkforest=rain, marsh=rain, reddesert=heat, snowforest=snow, icemountains=snow, cabals_woods=rain, cabals_autumn=rain, cabals_redwood=rain, cabals_snow=snow, volcano=ash; `craters` and `ruins` intentionally have no field (null weather).
+  - `Assets/Game/Sim/Campaign/CampaignDefs.cs`: `TerrainDef.Weather` parsed with `StringOr("weather", null)`.
+  - `Assets/Game/Sim/Campaign/BattleSetup.cs`: added public field `Weather` and pass it into `MatchSetup.Weather` in `ToMatchSetup`.
+  - `Assets/Game/Sim/Campaign/CampaignGame.cs`: `MakeBattle` fills `Weather` from the territory's terrain def.
+  - `Assets/Game/Sim/Campaign/CampaignSave.cs`: a loaded pending battle derives `Weather` from its territory's terrain def (save text and checksum shape unchanged).
+  - `Assets/Game/Sim.Tests/CampaignTests.cs`: four tests — every terrain weather is null or a known defs.json weather id; every weather-bearing terrain carries its weather into `MakeBattle`/`ToMatchSetup` and a snowforest battle starts a `Match` with snow; craters/ruins yield null weather in both setup and match; campaign save/load mid-battle keeps rain weather with identical save text.
+- **Exact test result line:** `Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 19 s - SimTests.dll (net8.0)` (`--filter "FullyQualifiedName~Campaign|FullyQualifiedName~Weather"`).
+- **Not run:** Full sim suite after this change; Unity EditMode/PlayMode.
+- **Unsure of:** The weather mapping is my reading of the brief's landscape parenthetical; the brief did not prescribe exact ids for every terrain. Craters and ruins omit `weather` deliberately to exercise the null path. The save's battle line does not carry a weather field; loading derives it from the terrain, which assumes the defs' terrain weather does not change between save and load.

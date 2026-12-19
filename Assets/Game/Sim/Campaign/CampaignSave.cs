@@ -157,6 +157,7 @@ namespace AgeOfVillages.Sim.Campaign
                             Territory = v[0], TerritoryId = defs.Territories[v[0]].Id, Seed = v[1], Attacker = v[2], Defender = v[3],
                             PlayerAttacks = v[4] != 0, AttackerAlly = v[5], DefenderAlly = v[6],
                             AttackerId = defs.Factions[v[2]].Id, DefenderId = v[3] >= 0 ? defs.Factions[v[3]].Id : "",
+                            Weather = defs.Terrain(defs.Territories[v[0]].Terrain).Weather,
                         };
                         s.Pending = battle;
                         break;
