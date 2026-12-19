@@ -21,10 +21,13 @@ namespace AgeOfVillages.View
         readonly VisualElement markers;
         readonly List<Button> buttons = new List<Button>();
         readonly Texture2D texture;
+        readonly Func<int, string> nameOf;
+        readonly Label hover;
         int selected = -1;
 
-        public CampaignMapView(CampaignDefs defs, CampaignGame game, Action<int> onPick)
+        public CampaignMapView(CampaignDefs defs, CampaignGame game, Action<int> onPick, Func<int, string> nameOf = null)
         {
+            this.nameOf = nameOf;
             this.defs = defs;
             this.game = game;
             this.onPick = onPick;
@@ -43,7 +46,17 @@ namespace AgeOfVillages.View
             markers = MenuUi.Box("campaign-markers", this, "campaign-markers");
             markers.pickingMode = PickingMode.Ignore;
             BuildMarkers();
+            hover = MenuUi.Text("", "campaign-map-hover hidden", this, "campaign-map-hover");
+            hover.pickingMode = PickingMode.Ignore;
             Refresh();
+        }
+
+        void Hover(int index)
+        {
+            if (hover == null || nameOf == null) return;
+            if (index < 0) { hover.AddToClassList("hidden"); return; }
+            hover.text = nameOf(index);
+            hover.RemoveFromClassList("hidden");
         }
 
         static Texture2D LoadTexture()
@@ -70,7 +83,8 @@ namespace AgeOfVillages.View
                 if (t.Spine > 0) b.AddToClassList("campaign-marker--spine");
                 var label = MenuUi.Text((i + 1).ToString(), "campaign-marker__label", b);
                 label.pickingMode = PickingMode.Ignore;
-                b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledInHierarchy) MenuSounds.Hover(); });
+                b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledInHierarchy) MenuSounds.Hover(); Hover(index); });
+                b.RegisterCallback<PointerLeaveEvent>(_ => Hover(-1));
                 b.clicked += MenuSounds.Press;
                 buttons.Add(b);
                 markers.Add(b);
@@ -96,9 +110,11 @@ namespace AgeOfVillages.View
                 b.EnableInClassList("campaign-marker--locked", locked);
                 if (!locked) b.RemoveFromClassList("campaign-marker--locked");
                 var colours = FactionArt.Of(owner < 0 ? "" : defs.Factions[owner].Id);
-                b.style.backgroundColor = colours.Primary;
-                var label = b.Q<Label>("campaign-marker__label");
-                if (label != null) label.style.color = colours.Secondary;
+                // The white lands: unknown and unheld regions stay pale until someone takes them.
+                bool white = owner < 0 && defs.Territories[i].Unknown;
+                b.style.backgroundColor = white ? new Color(0.93f, 0.90f, 0.82f, 1f) : colours.Primary;
+                var label = b.Q<Label>(className: "campaign-marker__label");
+                if (label != null) label.style.color = white ? colours.Ink : colours.Secondary;
             }
             MarkDirtyRepaint();
         }

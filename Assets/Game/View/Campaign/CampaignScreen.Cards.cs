@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Generic;
+using AgeOfVillages.Sim.Campaign;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    // The cards that open over the map, one at a time.
+    public sealed partial class CampaignScreen
+    {
+        /// <summary>Tests: called instead of loading the match scene when "Fight it" is pressed.</summary>
+        public static Action<BattleSetup> FightHook;
+
+        void OpenCard(Card which)
+        {
+            if (game == null || modal == null) return;
+            // A battle, a discovery or the end must be answered before anything else opens.
+            bool forced = discoveryQueue.Count > 0 || game.Over || game.State.Phase == CampaignPhase.Battle;
+            if (forced && (which == Card.Leaders || which == Card.Supplies || which == Card.Journal))
+                which = discoveryQueue.Count > 0 ? Card.Discovery : game.Over ? Card.End : Card.Battle;
+            CardShown = which;
+            modal.Clear();
+            modal.RemoveFromClassList("hidden");
+            var card = MenuUi.Box("menu-card fe-sheet fe-leather campaign-card", modal, "campaign-card");
+            FrontendArt.Trim(card);
+            switch (which)
+            {
+                case Card.Battle: BattleCard(card); break;
+                case Card.Discovery: DiscoveryCard(card); break;
+                case Card.Leaders: LeadersCard(card); break;
+                case Card.Supplies: SuppliesCard(card); break;
+                case Card.Journal: JournalCard(card); break;
+                case Card.End: EndCard(card); break;
+                default: CloseCard(); return;
+            }
+            FrontendArt.Skin(card);
+        }
+
+        /// <summary>Closes the card over the map (the cards that must be answered open again at once).</summary>
+        public void CloseCard()
+        {
+            CardShown = Card.None;
+            if (modal == null) return;
+            modal.Clear();
+            modal.AddToClassList("hidden");
+        }
+
+        void CloseByButton()
+        {
+            MenuSounds.Back();
+            CloseCard();
+        }
+
+        static void Head(VisualElement card, string title, string sub)
+        {
+            var head = MenuUi.Box("fe-head", card);
+            var words = MenuUi.Box("fe-head__words", head);
+            MenuUi.Text(title, "fe-heading", words, "campaign-card-title");
+            if (!string.IsNullOrEmpty(sub)) MenuUi.Text(sub, "fe-heading__sub", words, "campaign-card-sub");
+        }
+
+        // ---------------- Battle ----------------
+
+        void BattleCard(VisualElement card)
+        {
+            var b = game.State.Pending;
+            var t = defs.Territories[b.Territory];
+            string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : "the land's own people";
+            Head(card, b.PlayerAttacks ? "YOUR ATTACK" : "UNDER ATTACK", T(b.Territory) + "  -  " + attacker + " against " + defender);
+            string weather = WeatherName(b.Weather);
+            MenuUi.Text(text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + text.Terrain(t.Terrain).Blurb,
+                "fe-body", card, "campaign-battle-ground");
+            MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
+            MenuUi.Text("They bring: " + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
+            int chance = game.AttackChance(b);
+            int yours = b.PlayerAttacks ? chance : 1000 - chance;
+            MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, false));
+            foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
+        }
+
+        static string Bonus(BattleBonus b)
+        {
+            var parts = new List<string>();
+            if (b.StartGold > 0) parts.Add(b.StartGold + " extra gold");
+            if (b.WavePercent > 0) parts.Add("a first wave " + b.WavePercent + "% stronger");
+            if (b.FreeBuildings.Count > 0) parts.Add(b.FreeBuildings.Count == 1 ? "a building standing ready" : b.FreeBuildings.Count + " buildings standing ready");
+            return parts.Count == 0 ? "nothing extra." : string.Join(", ", parts) + ".";
+        }
+
+        /// <summary>Settles the waiting battle by the rules' own odds.</summary>
+        public void SettleBattle()
+        {
+            var b = game.State.Pending;
+            if (b == null || game.State.Phase != CampaignPhase.Battle) return;
+            game.Resolve(game.AutoResolve(b));
+            AfterAction();
+        }
+
+        /// <summary>Fights the waiting battle as a match; the campaign waits in its save with the battle pending.</summary>
+        public void FightBattle()
+        {
+            var b = game.State.Pending;
+            if (b == null || game.State.Phase != CampaignPhase.Battle) return;
+            CampaignSaveSystem.Save(game);
+            if (FightHook != null) { FightHook(b); return; }
+            CampaignBattle.Start(b);
+        }
+
+        // ---------------- Discovery ----------------
+
+        void DiscoveryCard(VisualElement card)
+        {
+            int i = discoveryQueue.Peek();
+            var t = defs.Territories[i];
+            var d = text.Discovery(t.Id);
+            Head(card, d.Title.ToUpperInvariant(), t.Spine > 0 ? "The trail, " + t.Spine + " of " + game.MaxSpine + "  -  " + T(i) : "Found in " + T(i));
+            if (!string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body campaign-discovery__text", card, "campaign-discovery-text");
+            var gains = new List<string>();
+            if (t.DiscoveryGold > 0) gains.Add(t.DiscoveryGold + " gold");
+            if (t.DiscoveryFood > 0) gains.Add(t.DiscoveryFood + " food");
+            if (gains.Count > 0) MenuUi.Text("You carry off " + string.Join(" and ", gains) + ".", "fe-sub", card, "campaign-discovery-gain");
+            if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in every battle to come.", "fe-sub", card, "campaign-discovery-lesson");
+            if (t.Spine > 0 && t.Spine < game.MaxSpine)
+            {
+                int next = game.SpineTerritory(t.Spine + 1);
+                if (next >= 0) MenuUi.Text("The way to " + T(next) + " is open.", "fe-sub", card, "campaign-discovery-next");
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-discovery-ok", "Ride on", ReadDiscovery, true));
+        }
+
+        /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>
+        public void ReadDiscovery()
+        {
+            if (discoveryQueue.Count > 0) discoveryQueue.Dequeue();
+            CardShown = Card.None;
+            NextCard();
+        }
+
+        // ---------------- The end ----------------
+
+        void EndCard(VisualElement card)
+        {
+            bool won = game.PlayerWon;
+            int winner = game.State.Winner;
+            Head(card, won ? "THE FRONTIER IS YOURS" : "THE CAMPAIGN IS LOST",
+                "Turn " + game.State.Turn + "  -  " + (won ? F(game.Player) : winner >= 0 ? F(winner) + " holds the frontier" : "no one holds the frontier"));
+            MenuUi.Text(won
+                ? "The last rival flag came down and the white lands have names now. You held " + game.Held(game.Player) + " regions when it ended."
+                : "Your towns answer to another flag. The trail into the white lands goes on without you.", "fe-body", card, "campaign-end-text");
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true, null, true));
+            Showing = won ? View.Victory : View.Defeat;
+        }
+
+        // ---------------- Leaders ----------------
+
+        void LeadersCard(VisualElement card)
+        {
+            int p = game.Player;
+            Head(card, "THE LEADERS", "One proposal to each leader a turn.");
+            if (leadersNote.Length > 0) MenuUi.Text(leadersNote, "fe-note campaign-leaders__note", card, "campaign-leaders-note");
+
+            var offers = game.Offers;
+            for (int k = 0; k < offers.Count; k++)
+            {
+                int index = k;
+                var o = offers[k];
+                var row = MenuUi.Box("campaign-leader campaign-offer", card, "campaign-offer-" + k);
+                MenuUi.Text(F(o.From) + " offers " + OfferText(o) + ".", "fe-body", row);
+                var buttons = MenuUi.Box("menu-row", row);
+                buttons.Add(FrontendUi.Button("campaign-offer-yes-" + k, "Accept", () => Talk(game.AcceptOffer(index), o.From, "Agreed."), true));
+                buttons.Add(FrontendUi.Button("campaign-offer-no-" + k, "Decline", () => Talk(game.DeclineOffer(index), o.From, "Declined."), false));
+            }
+
+            for (int f = 0; f < defs.Factions.Count; f++)
+            {
+                if (f == p) continue;
+                int who = f;
+                var info = text.Faction(defs.Factions[f].Id);
+                var row = MenuUi.Box("campaign-leader", card, "campaign-leader-" + defs.Factions[f].Id);
+                var top = MenuUi.Box("campaign-leader__top", row);
+                var swatch = MenuUi.Box("campaign-leader__swatch", top);
+                swatch.style.backgroundColor = FactionArt.Of(defs.Factions[f].Id).Primary;
+                MenuUi.Text(info.Name, "campaign-leader__name", top);
+                if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
+                var stance = game.StanceOf(p, f);
+                int rel = game.Relation(p, f);
+                MenuUi.Text((info.Leader.Length > 0 ? info.Leader + "  -  " : "") + StanceWord(stance) + "  -  " + RelationWord(rel) + " (" + rel + ")  -  holds " + game.Held(f),
+                    "fe-sub", row, "campaign-leader-state-" + defs.Factions[f].Id);
+                var buttons = MenuUi.Box("menu-row campaign-leader__buttons", row);
+                bool free = game.State.Phase == CampaignPhase.PlayerTurn && game.State.Factions[f].DealtTurn != game.State.Turn;
+                if (stance == Stance.Peace) Add(buttons, "campaign-pact-" + who, "Propose a pact", () => Talk(game.ProposePact(who), who, "The pact is signed."), free);
+                if (stance == Stance.War) Add(buttons, "campaign-peace-" + who, "Sue for peace", () => Talk(game.ProposePeace(who), who, "Peace is made."), free);
+                if (stance == Stance.Pact)
+                {
+                    Add(buttons, "campaign-help-" + who, "Ask for help", () => Talk(game.AskHelp(who), who, "They ride with you in your next battle."), free && game.State.Factions[p].Helper < 0);
+                    Add(buttons, "campaign-break-" + who, "End the pact", () => Talk(game.BreakPact(who), who, "The pact is over."), game.State.Phase == CampaignPhase.PlayerTurn);
+                }
+                if (stance != Stance.War)
+                {
+                    Add(buttons, "campaign-sell-food-" + who, "Sell 50 food for 50 gold", () => Talk(game.OfferTrade(who, new TradeDeal { GiveFood = 50, AskGold = 50 }), who, "The trade is made."), free && game.Food(p) >= 50);
+                    Add(buttons, "campaign-buy-food-" + who, "Buy 50 food for 50 gold", () => Talk(game.OfferTrade(who, new TradeDeal { GiveGold = 50, AskFood = 50 }), who, "The trade is made."), free && game.Gold(p) >= 50);
+                }
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+        }
+
+        static void Add(VisualElement row, string name, string label, Action onClick, bool enabled)
+        {
+            var b = FrontendUi.Button(name, label, onClick, false, "campaign-small");
+            b.SetEnabled(enabled);
+            row.Add(b);
+        }
+
+        void Talk(ActionResult r, int faction, string ok)
+        {
+            leadersNote = F(faction) + ": " + (r == ActionResult.Ok ? ok : Words(r));
+            AfterAction();
+        }
+
+        string OfferText(Offer o)
+        {
+            if (o.Kind != OfferKind.Trade || o.Deal == null) return OfferWord(o.Kind);
+            var d = o.Deal;
+            var give = new List<string>();
+            var ask = new List<string>();
+            if (d.GiveGold > 0) give.Add(d.GiveGold + " gold");
+            if (d.GiveFood > 0) give.Add(d.GiveFood + " food");
+            if (d.GiveSpecial >= 0) give.Add("the use of " + T(d.GiveSpecial));
+            if (d.AskGold > 0) ask.Add(d.AskGold + " gold");
+            if (d.AskFood > 0) ask.Add(d.AskFood + " food");
+            if (d.AskSpecial >= 0) ask.Add("the use of " + T(d.AskSpecial));
+            return (give.Count > 0 ? string.Join(" and ", give) : "nothing") + " for " + (ask.Count > 0 ? string.Join(" and ", ask) : "nothing");
+        }
+
+        static string StanceWord(Stance s) { return s == Stance.War ? "At war" : s == Stance.Pact ? "In a pact" : "At peace"; }
+
+        static string RelationWord(int r)
+        {
+            return r >= 50 ? "warm" : r >= 15 ? "friendly" : r > -15 ? "wary" : r > -50 ? "cold" : "bitter";
+        }
+
+        // ---------------- Supplies ----------------
+
+        void SuppliesCard(VisualElement card)
+        {
+            var fs = game.State.Factions[game.Player];
+            var r = game.Rules;
+            Head(card, "SUPPLIES", "Bought once, used in your next battle.  Gold: " + fs.Gold);
+            Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold.", fs.BuyGold);
+            Supply(card, BuyKind.FirstWave, "Picked men", "Your first wave is " + r.BuyWavePercent + "% stronger.", fs.BuyWave);
+            Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A building stands ready beside your hall.", fs.BuyBuilding);
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+        }
+
+        void Supply(VisualElement card, BuyKind kind, string title, string what, int owned)
+        {
+            var row = MenuUi.Box("campaign-leader", card, "campaign-supply-" + kind);
+            MenuUi.Text(title + "  -  " + owned + " of " + game.Rules.BuyMaxSteps, "campaign-leader__name", row);
+            MenuUi.Text(what, "fe-sub", row);
+            var buttons = MenuUi.Box("menu-row", row);
+            bool can = game.State.Phase == CampaignPhase.PlayerTurn && owned < game.Rules.BuyMaxSteps && game.Gold(game.Player) >= game.Price(kind);
+            Add(buttons, "campaign-buy-" + kind, "Buy  (" + game.Price(kind) + " gold)", () => Buy(kind), can);
+        }
+
+        /// <summary>Buys a step of a battle bonus.</summary>
+        public ActionResult Buy(BuyKind kind)
+        {
+            var r = game.Buy(kind);
+            if (r != ActionResult.Ok) AddNews("Not bought: " + Words(r));
+            AfterAction();
+            return r;
+        }
+
+        // ---------------- Journal ----------------
+
+        void JournalCard(VisualElement card)
+        {
+            int max = game.MaxSpine;
+            Head(card, "THE JOURNAL", "What has been found in the white lands, in the order it was found.");
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-journal" };
+            scroll.AddToClassList("campaign-journal");
+            card.Add(scroll);
+            var list = game.Discoveries;
+            if (list.Count == 0) MenuUi.Text("Nothing yet. The unknown lands lie south-west and far to the east.", "fe-body", scroll.contentContainer, "campaign-journal-empty");
+            for (int k = 0; k < list.Count; k++)
+            {
+                var t = defs.Territories[list[k]];
+                var d = text.Discovery(t.Id);
+                var entry = MenuUi.Box("campaign-leader", scroll.contentContainer, "campaign-journal-" + t.Id);
+                MenuUi.Text(d.Title + (t.Spine > 0 ? "  -  the trail, " + t.Spine + " of " + max : ""), "campaign-leader__name", entry);
+                MenuUi.Text(T(list[k]) + ", found by " + F(game.DiscoveredBy(list[k])), "fe-sub", entry);
+                if (game.DiscoveredBy(list[k]) == game.Player && !string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body fe-body--small", entry);
+            }
+            for (int k = 1; k <= max; k++)
+            {
+                int t = game.SpineTerritory(k);
+                if (t < 0 || game.IsDiscovered(t)) continue;
+                MenuUi.Text("The trail leads on to " + T(t) + ".", "fe-sub", scroll.contentContainer, "campaign-journal-next");
+                break;
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+        }
+    }
+}

@@ -29,6 +29,8 @@ namespace AgeOfVillages.View
         FrontendText fe;
         MenuNav nav;
         ICampaignScreen campaign;
+        /// <summary>The campaign screen while it is open (tests read it).</summary>
+        public ICampaignScreen Campaign { get { return campaign; } }
         int captionSeed = int.MinValue;
 
         public Screen Showing { get; private set; }
@@ -76,6 +78,7 @@ namespace AgeOfVillages.View
             nav = new MenuNav(root);
             FrontendUi.Nav = nav;
             ShowTitle();
+            if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
             fader.schedule.Execute(() => fader.RemoveFromClassList("fe-fader--on")).StartingIn(60);
@@ -158,7 +161,7 @@ namespace AgeOfVillages.View
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
             MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);
-            MenuUi.Text("Caldera  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
+            MenuUi.Text("Vitroseau  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
             FrontendUi.FadeIn(side);
             nav.Reset();
         }

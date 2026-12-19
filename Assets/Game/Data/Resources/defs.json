@@ -2615,11 +2615,11 @@
   "weather": {
     "weather": [
       { "id": "clear", "name": "Clear", "blurb": "Fine weather. No effects.", "startTick": 0, "onTicks": 0, "offTicks": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": 0 },
-      { "id": "dust", "name": "Dust Storm", "blurb": "Gale-force winds and stinging sand.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0 },
-      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow slows builders and sharpens minds.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6 },
-      { "id": "heat", "name": "Heat Wave", "blurb": "Relentless sun fuels heroes but weakens the weak.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0 },
-      { "id": "rain", "name": "Torrential Rain", "blurb": "Deluge soaks foundations.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5 },
-      { "id": "ash", "name": "Ashfall", "blurb": "Volcanic ash chokes fighters and crumbles stone.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5 }
+      { "id": "dust", "name": "Dust Storm", "blurb": "Wind and stinging sand. Fighters sent out in it are weaker.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0 },
+      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6 },
+      { "id": "heat", "name": "Heat Wave", "blurb": "Hard sun. Heroes learn faster, and fighters sent out in it are weaker.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0 },
+      { "id": "rain", "name": "Heavy Rain", "blurb": "Rain soaks the footings. Buildings are weaker while it falls.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5 },
+      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5 }
     ]
   }
 }

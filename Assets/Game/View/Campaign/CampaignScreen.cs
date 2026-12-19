@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// flow: faction pick, the map, region and side panels, battles, events, discoveries, saves, victory and defeat.
     /// Built in UI Toolkit from the front end's own pieces (Frontend.uss) plus Campaign.uss.
     /// </summary>
-    public sealed class CampaignScreen : ICampaignScreen
+    public sealed partial class CampaignScreen : ICampaignScreen
     {
         public enum View { None, Pick, Confirm, Map, Victory, Defeat }
 
@@ -21,7 +21,6 @@ namespace AgeOfVillages.View
         CampaignText text;
         CampaignGame game, savedGame;
         CampaignMapView mapView;
-        VisualElement sidePanel;
         string pendingFaction;
         int selectedTerritory = -1;
 
@@ -46,6 +45,12 @@ namespace AgeOfVillages.View
             if (CampaignSaveSystem.HasSave)
             {
                 savedGame = CampaignSaveSystem.Load(defs, out _);
+            }
+            // Back from a battle fought as a match (won, lost or left): straight to the map, where it is settled.
+            if (CampaignBattle.ReturnToCampaign)
+            {
+                CampaignBattle.ReturnToCampaign = false;
+                if (savedGame != null) { ContinueGame(); return; }
             }
             ShowPick();
         }
@@ -193,39 +198,6 @@ namespace AgeOfVillages.View
             ShowMap();
         }
 
-        // ---------------- Map ----------------
-
-        void ShowMap()
-        {
-            Showing = View.Map;
-            selectedTerritory = -1;
-            root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign campaign-map-card", root, "campaign-map");
-            FrontendArt.Trim(card);
-            var head = MenuUi.Box("fe-head", card);
-            var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", words);
-            MenuUi.Text(text.FactionName(defs.Factions[game.Player].Id) + "  -  turn " + game.State.Turn, "fe-heading__sub", words, "campaign-map-sub");
-            var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
-            var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
-            mapView = new CampaignMapView(defs, game, SelectRegion);
-            mapCol.Add(mapView);
-            sidePanel = MenuUi.Box("campaign-side", body, "campaign-side");
-            var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
-            FrontendArt.Skin(card);
-        }
-
-        /// <summary>Selects a region on the map by index (markers call this).</summary>
-        public void SelectRegion(int territory)
-        {
-            if (game == null || territory < 0 || territory >= game.TerritoryCount) return;
-            selectedTerritory = territory;
-            if (mapView != null) mapView.Select(territory);
-        }
-
-        public int SelectedTerritory { get { return selectedTerritory; } }
-
         void ShowError(string message)
         {
             Showing = View.None;
@@ -254,6 +226,8 @@ namespace AgeOfVillages.View
             game = null;
             savedGame = null;
             defs = null;
+            mapView = null; modal = null; ledger = null; regionBox = null; newsList = null; newsScroll = null; mapSub = null; endTurn = null;
+            CardShown = Card.None;
             Showing = View.None;
         }
     }
@@ -263,7 +237,7 @@ namespace AgeOfVillages.View
     public static class CampaignScreenBoot
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { CampaignScreens.Factory = null; }
+        static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Register() { CampaignScreens.Factory = () => new CampaignScreen(); }

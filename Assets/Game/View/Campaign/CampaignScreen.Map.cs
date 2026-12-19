@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using AgeOfVillages.Sim.Campaign;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    // The map screen: the map on the left; the ledger, the picked region and the news on the right; and one card at a
+    // time over it (a battle, a discovery, the leaders, the supplies, the journal, the end). Every button calls the
+    // campaign rules and then AfterAction, which re-reads everything from them: the screen keeps no state of its own
+    // beyond what is picked and which news lines it has already shown.
+    public sealed partial class CampaignScreen
+    {
+        public enum Card { None, Battle, Discovery, Leaders, Supplies, Journal, End }
+
+        const int NewsMax = 80;
+
+        VisualElement ledger, regionBox, newsList, modal;
+        ScrollView newsScroll;
+        Label mapSub;
+        Button endTurn;
+        readonly List<string> news = new List<string>();
+        readonly Queue<int> discoveryQueue = new Queue<int>();
+        int eventCursor, discoveriesSeen;
+        string leadersNote = "";
+        GameDefs matchDefs;
+
+        /// <summary>The card over the map right now (tests read it).</summary>
+        public Card CardShown { get; private set; }
+        /// <summary>The news lines shown so far, oldest first (tests read them).</summary>
+        public IReadOnlyList<string> News { get { return news; } }
+        public int SelectedTerritory { get { return selectedTerritory; } }
+
+        void ShowMap()
+        {
+            Showing = View.Map;
+            selectedTerritory = -1;
+            news.Clear();
+            discoveryQueue.Clear();
+            eventCursor = 0;
+            leadersNote = "";
+            root.Clear();
+            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign campaign-map-card", root, "campaign-map");
+            FrontendArt.Trim(card);
+            var head = MenuUi.Box("fe-head", card);
+            var words = MenuUi.Box("fe-head__words", head);
+            MenuUi.Text("THE LONG DRY", "fe-heading", words);
+            mapSub = MenuUi.Text("", "fe-heading__sub", words, "campaign-map-sub");
+
+            var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
+            var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id));
+            mapCol.Add(mapView);
+
+            var side = MenuUi.Box("campaign-side", body, "campaign-side");
+            ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
+            regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
+            MenuUi.Text("NEWS", "fe-label", side);
+            newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
+            newsScroll.AddToClassList("campaign-news");
+            newsList = newsScroll.contentContainer;
+            side.Add(newsScroll);
+
+            var foot = MenuUi.Box("menu-row campaign-foot", card);
+            foot.Add(FrontendUi.Button("campaign-leaders", "Leaders", () => OpenCard(Card.Leaders), false));
+            foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
+            foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
+            foot.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
+            endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true);
+            foot.Add(endTurn);
+
+            modal = MenuUi.Box("campaign-modal hidden", root, "campaign-modal");
+            FrontendArt.Skin(card);
+
+            discoveriesSeen = game.DiscoveredCount;
+            // Coming back from a battle fought as a match: its winner settles the waiting battle.
+            var fought = CampaignBattle.Take(game.State.Pending);
+            if (fought != null && game.State.Phase == CampaignPhase.Battle)
+            {
+                AddNews(fought.PlayerWon ? "You won the fight." : "You lost the fight.");
+                game.Resolve(fought);
+            }
+            AfterAction();
+        }
+
+        // ---------------- The loop every action ends in ----------------
+
+        void AfterAction()
+        {
+            if (game == null) return;
+            Pump();
+            for (; discoveriesSeen < game.DiscoveredCount; discoveriesSeen++)
+            {
+                int t = game.Discoveries[discoveriesSeen];
+                if (game.DiscoveredBy(t) == game.Player) discoveryQueue.Enqueue(t);
+            }
+            if (game.Over) CampaignSaveSystem.Delete();
+            else CampaignSaveSystem.Save(game);
+            RefreshMap();
+            NextCard();
+        }
+
+        // What must be answered comes first: a discovery to read, the end, a battle to settle.
+        void NextCard()
+        {
+            if (discoveryQueue.Count > 0) { OpenCard(Card.Discovery); return; }
+            if (game.Over) { OpenCard(Card.End); return; }
+            if (game.State.Phase == CampaignPhase.Battle && game.State.Pending != null) { OpenCard(Card.Battle); return; }
+            if (CardShown == Card.Leaders || CardShown == Card.Supplies || CardShown == Card.Journal) { OpenCard(CardShown); return; }
+            CloseCard();
+        }
+
+        void RefreshMap()
+        {
+            int p = game.Player;
+            mapSub.text = text.FactionName(defs.Factions[p].Id) + "  -  turn " + game.State.Turn;
+            mapView.Refresh();
+            bool mine = game.State.Phase == CampaignPhase.PlayerTurn;
+            endTurn.SetEnabled(mine);
+
+            ledger.Clear();
+            Row(ledger, "Gold", game.Gold(p).ToString(), "campaign-gold");
+            Row(ledger, "Food", game.Food(p).ToString(), "campaign-food");
+            Row(ledger, "Regions", game.Held(p) + " of " + game.TerritoryCount + "  (" + game.Rules.WinTerritories + " to win)", "campaign-held");
+            int max = game.MaxSpine, found = 0;
+            for (int k = 1; k <= max; k++) { int t = game.SpineTerritory(k); if (t >= 0 && game.IsDiscovered(t)) found++; }
+            Row(ledger, "The trail", found + " of " + max + " found", "campaign-trail");
+
+            ShowRegion();
+            ShowNews();
+        }
+
+        static void Row(VisualElement parent, string label, string value, string name)
+        {
+            var row = MenuUi.Box("campaign-row", parent);
+            MenuUi.Text(label, "campaign-row__label", row);
+            MenuUi.Text(value, "campaign-row__value", row, name);
+        }
+
+        // ---------------- The picked region ----------------
+
+        /// <summary>Selects a region on the map by index (markers call this).</summary>
+        public void SelectRegion(int territory)
+        {
+            if (game == null || territory < 0 || territory >= game.TerritoryCount) return;
+            selectedTerritory = territory;
+            if (mapView != null) mapView.Select(territory);
+            ShowRegion();
+        }
+
+        void ShowRegion()
+        {
+            regionBox.Clear();
+            int i = selectedTerritory;
+            if (i < 0)
+            {
+                MenuUi.Text("Pick a region on the map.", "fe-body", regionBox, "campaign-region-hint");
+                return;
+            }
+            var t = defs.Territories[i];
+            int owner = game.Owner(i), p = game.Player;
+            var words = text.Territory(t.Id);
+            MenuUi.Text(words.Name.ToUpperInvariant(), "campaign-region__name", regionBox, "campaign-region-name");
+            string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);
+            MenuUi.Text(text.TerrainName(t.Terrain) + "  -  " + holder + (t.Capital ? "  -  capital" : ""), "fe-sub", regionBox, "campaign-region-owner");
+            if (!string.IsNullOrEmpty(words.Blurb)) MenuUi.Text(words.Blurb, "fe-body fe-body--small", regionBox);
+            string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
+            if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
+            string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
+            if (weather.Length > 0) facts += "   Weather: " + weather.ToLowerInvariant();
+            MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
+            if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
+
+            var row = MenuUi.Box("menu-row campaign-region__buttons", regionBox);
+            if (owner == p)
+            {
+                string why = FortifyBlock(i);
+                var b = FrontendUi.Button("campaign-fortify", "Fortify  (" + game.Rules.FortifyGold + " gold)", () => Fortify(i), false);
+                b.SetEnabled(why == null);
+                row.Add(b);
+                if (why != null) MenuUi.Text(why, "campaign-reason", regionBox, "campaign-region-reason");
+            }
+            else
+            {
+                string why = AttackBlock(i);
+                var b = FrontendUi.Button("campaign-attack", "Attack  (" + game.Rules.AttackFood + " food)", () => Attack(i), true);
+                b.SetEnabled(why == null);
+                row.Add(b);
+                if (why != null) MenuUi.Text(why, "campaign-reason", regionBox, "campaign-region-reason");
+                else
+                {
+                    int chance = game.AttackChance(game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1));
+                    string note = "Odds by the book: " + (chance + 5) / 10 + " in 100.";
+                    if (owner >= 0 && game.StanceOf(p, owner) == Stance.Pact) note += "  This breaks your pact.";
+                    else if (owner >= 0 && game.StanceOf(p, owner) == Stance.Peace) note += "  This starts a war.";
+                    MenuUi.Text(note, "fe-sub", regionBox, "campaign-region-odds");
+                }
+            }
+        }
+
+        /// <summary>Why the player cannot attack this region now, in words; null when they can.</summary>
+        public string AttackBlock(int i)
+        {
+            int p = game.Player;
+            if (game.State.Phase != CampaignPhase.PlayerTurn) return "A battle is waiting.";
+            if (!game.Borders(p, i)) return "Not next to your land.";
+            if (game.SpineLocked(i, out int need)) return "Sealed until " + text.TerritoryName(defs.Territories[need].Id) + " is found.";
+            var fs = game.State.Factions[p];
+            if (fs.Attacks >= 1) return "You have attacked this turn.";
+            if (fs.Food < game.Rules.AttackFood) return "Needs " + game.Rules.AttackFood + " food.";
+            if (fs.Gold < game.Rules.AttackGold) return "Needs " + game.Rules.AttackGold + " gold.";
+            return null;
+        }
+
+        string FortifyBlock(int i)
+        {
+            if (game.State.Phase != CampaignPhase.PlayerTurn) return "A battle is waiting.";
+            if (game.FortLevel(i) >= game.Rules.FortifyMax) return "The fort is as strong as it gets.";
+            if (game.Gold(game.Player) < game.Rules.FortifyGold) return "Needs " + game.Rules.FortifyGold + " gold.";
+            return null;
+        }
+
+        /// <summary>Attacks a region: on Ok the battle card opens.</summary>
+        public ActionResult Attack(int territory)
+        {
+            var r = game.Attack(territory);
+            if (r != ActionResult.Ok) AddNews("Attack refused: " + Words(r));
+            AfterAction();
+            return r;
+        }
+
+        public ActionResult Fortify(int territory)
+        {
+            var r = game.Fortify(territory);
+            if (r != ActionResult.Ok) AddNews("Fortify refused: " + Words(r));
+            AfterAction();
+            return r;
+        }
+
+        /// <summary>Ends the player's turn; the rivals move, and a battle card opens if one of them attacks the player.</summary>
+        public void EndTurn()
+        {
+            if (game == null || game.State.Phase != CampaignPhase.PlayerTurn) return;
+            game.EndTurn();
+            eventCursor = 0; // EndTurn starts the event list afresh
+            AfterAction();
+        }
+
+        static string Words(ActionResult r)
+        {
+            switch (r)
+            {
+                case ActionResult.NotYourTurn: return "a battle is waiting.";
+                case ActionResult.NotNeighbour: return "it is not next to your land.";
+                case ActionResult.OwnTerritory: return "it is already yours.";
+                case ActionResult.NotYours: return "it is not yours.";
+                case ActionResult.CannotAfford: return "you cannot pay for it.";
+                case ActionResult.AtMax: return "there is no more to add.";
+                case ActionResult.AlreadyActed: return "you have done that this turn.";
+                case ActionResult.Refused: return "they said no.";
+                case ActionResult.WrongStance: return "not as things stand between you.";
+                case ActionResult.NoPact: return "you have no pact with them.";
+                case ActionResult.Locked: return "the way there is sealed.";
+                default: return "that cannot be done.";
+            }
+        }
+
+        string WeatherName(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "";
+            if (matchDefs == null) { try { matchDefs = DefsLoader.Load(); } catch (Exception e) { Debug.LogWarning(e.Message); } }
+            if (matchDefs != null && matchDefs.weather != null && matchDefs.weather.weather != null)
+                foreach (var w in matchDefs.weather.weather) if (w != null && w.id == id) return w.name ?? id;
+            return id;
+        }
+
+        // ---------------- News ----------------
+
+        void AddNews(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            news.Add(line);
+            if (news.Count > NewsMax) news.RemoveAt(0);
+        }
+
+        // Turns the rules' new events into news lines.
+        void Pump()
+        {
+            var events = game.Events;
+            if (eventCursor > events.Count) eventCursor = 0;
+            for (; eventCursor < events.Count; eventCursor++) AddNews(Line(events[eventCursor]));
+        }
+
+        void ShowNews()
+        {
+            newsList.Clear();
+            for (int i = 0; i < news.Count; i++) MenuUi.Text(news[i], "campaign-news__line", newsList);
+            newsScroll.schedule.Execute(() => newsScroll.scrollOffset = new Vector2(0f, float.MaxValue)).StartingIn(30);
+        }
+
+        string F(int f) { return f < 0 || f >= defs.Factions.Count ? "no one" : text.FactionName(defs.Factions[f].Id); }
+        string T(int t) { return t < 0 || t >= defs.Territories.Count ? "" : text.TerritoryName(defs.Territories[t].Id); }
+
+        string Line(CampaignEvent e)
+        {
+            string s;
+            switch (e.Kind)
+            {
+                case EventKind.TurnStart: return "-  Turn " + e.Amount + "  -";
+                case EventKind.Greet: s = F(e.Faction) + " sent word."; break;
+                case EventKind.Income: s = "Income: " + e.Amount + " gold."; break;
+                case EventKind.Attack: s = F(e.Faction) + " marched on " + T(e.Territory) + "."; break;
+                case EventKind.Captured: s = F(e.Faction) + " took " + T(e.Territory) + (e.Other >= 0 ? " from " + F(e.Other) : "") + "."; break;
+                case EventKind.Defended: s = e.Faction >= 0 ? F(e.Faction) + " held " + T(e.Territory) + " against " + F(e.Other) + "." : T(e.Territory) + " threw back " + F(e.Other) + "."; break;
+                case EventKind.Fortified: s = F(e.Faction) + " fortified " + T(e.Territory) + "."; break;
+                case EventKind.TradeAccepted: s = F(e.Faction) + " and " + F(e.Other) + " made a trade."; break;
+                case EventKind.TradeRefused: s = F(e.Other) + " turned the trade down."; break;
+                case EventKind.PactMade: s = F(e.Faction) + " and " + F(e.Other) + " signed a pact."; break;
+                case EventKind.PactRefused: s = F(e.Other) + (e.Amount == 1 ? " would not make peace." : " would not sign a pact."); break;
+                case EventKind.PactBroken: s = F(e.Faction) + " ended the pact with " + F(e.Other) + "."; break;
+                case EventKind.Betrayed: s = F(e.Faction) + " attacked " + F(e.Other) + " through their pact."; break;
+                case EventKind.WarDeclared: s = F(e.Faction) + " went to war with " + F(e.Other) + "."; break;
+                case EventKind.PeaceMade: s = F(e.Faction) + " and " + F(e.Other) + " made peace."; break;
+                case EventKind.HelpGiven: s = F(e.Faction) + " sent help to " + F(e.Other) + "."; break;
+                case EventKind.HelpRefused: s = F(e.Faction) + " would not send help."; break;
+                case EventKind.Offer: s = F(e.Faction) + " sent you an offer: " + OfferWord((OfferKind)e.Amount) + ". See Leaders."; break;
+                case EventKind.Eliminated: s = F(e.Faction) + " was driven off the map."; break;
+                case EventKind.GangUp: s = F(e.Faction) + " turned on " + F(e.Other) + ", grown too strong."; break;
+                case EventKind.Won: return "";
+                case EventKind.Lost: return "";
+                case EventKind.Discovered: s = F(e.Faction) + " found " + text.Discovery(defs.Territories[e.Territory].Id).Title + " in " + T(e.Territory) + "."; break;
+                default: return "";
+            }
+            if (!string.IsNullOrEmpty(e.Quote) && e.Speaker >= 0 && e.Kind != EventKind.Discovered)
+            {
+                var who = text.Faction(defs.Factions[e.Speaker].Id);
+                string said = text.Quote(who.Id, e.Quote, e.Turn * 31 + e.Faction * 7 + (int)e.Kind);
+                if (said.Length > 0) s += "  " + (who.Leader.Length > 0 ? who.Leader : who.Name) + ": \"" + said + "\"";
+            }
+            return s;
+        }
+
+        static string OfferWord(OfferKind k)
+        {
+            return k == OfferKind.Pact ? "a pact" : k == OfferKind.Peace ? "peace" : k == OfferKind.Trade ? "a trade" : "help";
+        }
+    }
+}

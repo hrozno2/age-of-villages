@@ -56,6 +56,7 @@ namespace AgeOfVillages.View
 
         public static void StartNew(MapLayout layout, int seed, bool tutorial = false)
         {
+            CampaignBattle.Clear(); // CampaignBattle.Start sets it again after this call
             MatchRunner.StartLayout = layout;
             MatchRunner.StartSeed = seed;
             PendingLoad = null;
@@ -77,6 +78,7 @@ namespace AgeOfVillages.View
 
         public static void StartLoad(string slot)
         {
+            CampaignBattle.Clear();
             SkirmishSetup.Last = null;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;

@@ -63,7 +63,13 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("7-oneLane", () => { menu.ShowMaps(); menu.PickMap(MapLayout.OneLane); }),
                 new KeyValuePair<string, System.Action>("8-saints", () => { menu.PickMap(MapLayout.Badlands); menu.PickFaction(FactionArt.Saints); menu.PickRival(FactionArt.Kin); menu.PickComp("powdergang"); }),
                 new KeyValuePair<string, System.Action>("9-loading", () => { menu.ShowLoadingPreview(); }),
-                new KeyValuePair<string, System.Action>("2-campaign", menu.ShowCampaign),
+                new KeyValuePair<string, System.Action>("2-campaign", () => { CampaignSaveSystem.Delete(); menu.ShowCampaign(); }),
+                new KeyValuePair<string, System.Action>("2b-campaign-map", () => { var c = (CampaignScreen)menu.Campaign; c.StartNew("compact", 5); c.SelectRegion(c.Game.Targets(c.Game.Player)[0]); }),
+                new KeyValuePair<string, System.Action>("2c-campaign-battle", () => { var c = (CampaignScreen)menu.Campaign; c.Attack(c.SelectedTerritory); }),
+                new KeyValuePair<string, System.Action>("2d-campaign-leaders", () => { var c = (CampaignScreen)menu.Campaign; CampaignFree(c); Press(root, "campaign-leaders"); }),
+                new KeyValuePair<string, System.Action>("2e-campaign-supplies", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-supplies"); }),
+                new KeyValuePair<string, System.Action>("2f-campaign-journal", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-journal"); }),
+                new KeyValuePair<string, System.Action>("2g-campaign-later", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); for (int n = 0; n < 6 && !c.Game.Over; n++) { c.EndTurn(); CampaignFree(c); } c.SelectRegion(c.Game.Capital(c.Game.Player)); }),
             };
             foreach (var size in Sizes)
             {
@@ -85,9 +91,29 @@ namespace AgeOfVillages.View.Tests
             }
             settings.targetTexture = null;
             settings.clearColor = false;
+            menu.ShowTitle();
+            CampaignSaveSystem.Delete();
             menu.PickFaction(faction); menu.PickRival(rival); menu.PickComp(null);
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Settles battles and reads discoveries until the campaign map is free.
+        static void CampaignFree(CampaignScreen c)
+        {
+            for (int guard = 0; guard < 40; guard++)
+            {
+                if (c.CardShown == CampaignScreen.Card.Discovery) c.ReadDiscovery();
+                else if (c.CardShown == CampaignScreen.Card.Battle) c.SettleBattle();
+                else return;
+            }
+        }
+
+        static void Press(VisualElement root, string name)
+        {
+            var b = root.Q<Button>(name);
+            Assert.IsNotNull(b, name);
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
         }
 
         static bool Shown(VisualElement e)
@@ -106,7 +132,10 @@ namespace AgeOfVillages.View.Tests
             {
                 if (!Shown(e) || e.ClassListContains("fe-bleed")) return;
                 var r = e.worldBound;
-                if (r.xMin < -1f || r.yMin < -1f || r.xMax > screen.width + 1f || r.yMax > screen.height + 1f)
+                // What a scroll view holds is clipped to it, so it may run past the screen's edge unseen.
+                bool scrolled = false;
+                for (var q = e.parent; q != null && !scrolled; q = q.parent) scrolled = q is ScrollView;
+                if (!scrolled && (r.xMin < -1f || r.yMin < -1f || r.xMax > screen.width + 1f || r.yMax > screen.height + 1f))
                     problems.Add(where + ": " + Name(e) + " " + r + " leaves the screen " + screen.size);
                 if (e is Label l && !string.IsNullOrEmpty(l.text) && l.resolvedStyle.whiteSpace != WhiteSpace.Normal)
                 {

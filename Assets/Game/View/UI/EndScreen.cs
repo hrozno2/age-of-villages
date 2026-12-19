@@ -78,7 +78,8 @@ namespace AgeOfVillages.View
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
             column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
             column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
-            column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
+            if (CampaignBattle.Fighting != null) column.Add(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false));
+            else column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
         }
 
         /// <summary>The pause menu's buttons give way to the settings rows and Back.</summary>
@@ -135,8 +136,14 @@ namespace AgeOfVillages.View
             summary.AddToClassList("end-summary");
             card.Add(summary);
             var buttons = Buttons(card);
-            buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
-            buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
+            // campaign: a battle fought from the campaign map reports its winner and goes back to the map.
+            if (CampaignBattle.Fighting != null)
+                buttons.Add(MenuButton("end-campaign", "Back to the campaign", BackToCampaign, true));
+            else
+            {
+                buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
+                buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
+            }
             buttons.Add(MenuButton("end-sendlog", "Send match log", SendLog, false));
             buttons.Add(MenuButton("end-quit", "Quit", Quit, false));
 
@@ -272,6 +279,11 @@ namespace AgeOfVillages.View
         {
             runner.Enqueue(new Resign { Player = runner.HumanPlayer });
             Resume(); // the next tick applies it and the end screen follows
+        }
+
+        void BackToCampaign()
+        {
+            CampaignBattle.Finish(runner.Match.State.Winner, runner.HumanPlayer, runner.Session.Seed);
         }
 
         void PlayAgain()

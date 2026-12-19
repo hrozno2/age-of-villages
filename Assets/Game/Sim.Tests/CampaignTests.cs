@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
-using JToken = Newtonsoft.Json.Linq.JToken;
 
 namespace AgeOfVillages.Sim.Tests
 {
@@ -764,13 +763,13 @@ namespace AgeOfVillages.Sim.Tests
             var terrNames = new Dictionary<string, string>();
             if (File.Exists(textPath))
             {
-                var textJ = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(textPath));
-                var textTerrs = textJ["territories"] as Newtonsoft.Json.Linq.JObject;
+                // The project's own reader: Unity has no Newtonsoft, and these tests compile there too.
+                var textTerrs = JsonNode.Parse(File.ReadAllText(textPath))["territories"];
                 if (textTerrs != null)
-                    foreach (var kvp in textTerrs)
+                    for (int k = 0; k < textTerrs.Keys.Count; k++)
                     {
-                        var name = kvp.Value["name"]?.ToString();
-                        if (!string.IsNullOrEmpty(name)) terrNames[kvp.Key] = name;
+                        var name = textTerrs.Items[k].StringOr("name", "");
+                        if (!string.IsNullOrEmpty(name)) terrNames[textTerrs.Keys[k]] = name;
                     }
             }
             var sortedRegions = new List<(int idx, int count)>();

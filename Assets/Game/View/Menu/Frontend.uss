@@ -1156,3 +1156,297 @@
 .fe .fe-step--on { color: rgb(240, 210, 126); }
 .fe .fe-race { min-height: 150px; padding: 10px 12px; }
 .fe .fe-race .fe-body { white-space: normal; margin: 4px 0 6px 0; }
+
+/* ---------- Campaign map ---------- */
+
+.fe .campaign-screen {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe .campaign-pick {
+    height: auto;
+    max-height: 94%;
+}
+
+.fe .campaign-faction__blurb {
+    white-space: normal;
+    margin-top: 6px;
+}
+
+.fe .campaign-continue-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.fe .campaign-continue-text {
+    margin-left: 12px;
+}
+
+.fe .campaign-confirm {
+    width: 620px;
+    max-width: 92%;
+}
+
+.fe .campaign-map-card {
+    width: 1320px;
+    max-width: 97%;
+    height: 780px;
+    max-height: 96%;
+}
+
+.fe .campaign-map-col {
+    flex-basis: 0;
+    flex-grow: 1;
+    min-width: 0;
+    margin-right: 18px;
+    justify-content: center;
+}
+
+.fe .campaign-map-view {
+    width: 100%;
+    background-color: #E3D3B0;
+    -unity-background-scale-mode: stretch-to-fill;
+    border-width: 3px;
+    border-color: var(--fe-brass-dark);
+    border-radius: 6px;
+}
+
+.fe .campaign-markers {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+}
+
+.fe .campaign-marker {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border-radius: 13px;
+    border-width: 2px;
+    border-color: #20150C;
+    align-items: center;
+    justify-content: center;
+}
+
+.fe .campaign-marker:hover {
+    border-color: var(--fe-brass-light);
+    scale: 1.2 1.2;
+}
+
+.fe .campaign-marker--capital {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    border-width: 3px;
+    border-color: var(--fe-brass);
+}
+
+.fe .campaign-marker--locked {
+    opacity: 0.45;
+}
+
+.fe .campaign-marker--selected {
+    border-color: #FFFFFF;
+    scale: 1.3 1.3;
+}
+
+.fe .campaign-marker__label {
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.fe .campaign-map-hover {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    padding: 3px 10px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--fe-cream);
+    background-color: var(--fe-night);
+    border-radius: 4px;
+}
+
+.fe .campaign-side {
+    width: 350px;
+    flex-shrink: 0;
+    min-height: 0;
+}
+
+.fe .campaign-ledger, .fe .campaign-region {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background-color: rgba(14, 8, 4, 0.45);
+    border-width: 1px;
+    border-color: var(--fe-brass-dark);
+    border-radius: 5px;
+}
+
+.fe .campaign-row {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.fe .campaign-row__label {
+    font-size: 13px;
+    color: var(--fe-cream-dim);
+    margin: 0; padding: 1px 0;
+}
+
+.fe .campaign-row__value {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--fe-cream);
+    margin: 0; padding: 1px 0;
+}
+
+.fe .campaign-region__name {
+    font-size: 17px;
+    -unity-font-style: bold;
+    letter-spacing: 1.5px;
+    color: var(--fe-brass-light);
+    white-space: normal;
+    margin: 0; padding: 0;
+}
+
+.fe .campaign-region__facts {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--fe-cream);
+    white-space: normal;
+    margin: 4px 0 2px 0; padding: 0;
+}
+
+.fe .campaign-region__buttons {
+    margin-top: 4px;
+}
+
+.fe .campaign-reason {
+    font-size: 12.5px;
+    color: #E0A070;
+    white-space: normal;
+    margin: 2px 0 0 0; padding: 0;
+}
+
+.fe .campaign-news {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 60px;
+    padding: 4px 8px;
+    background-color: rgba(14, 8, 4, 0.45);
+    border-width: 1px;
+    border-color: var(--fe-brass-dark);
+    border-radius: 5px;
+}
+
+.fe .campaign-news__line {
+    font-size: 12.5px;
+    color: var(--fe-cream-dim);
+    white-space: normal;
+    margin: 0 0 3px 0; padding: 0;
+}
+
+.fe .campaign-foot {
+    margin-top: 10px;
+    align-items: center;
+}
+
+.fe .campaign-modal {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(8, 4, 2, 0.6);
+}
+
+.fe .campaign-card {
+    width: 680px;
+    max-width: 92%;
+    max-height: 90%;
+}
+
+.fe .campaign-discovery__text {
+    font-size: 16px;
+    color: var(--fe-cream);
+    margin-bottom: 10px;
+}
+
+.fe .campaign-leader {
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    background-color: rgba(14, 8, 4, 0.4);
+    border-left-width: 3px;
+    border-color: var(--fe-brass-dark);
+}
+
+.fe .campaign-leader__top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.fe .campaign-leader__swatch {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    border-width: 1px;
+    border-color: #20150C;
+}
+
+.fe .campaign-leader__name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--fe-cream);
+    white-space: normal;
+    margin: 0; padding: 0;
+}
+
+.fe .campaign-leader__buttons {
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.fe .fe-button.campaign-small {
+    font-size: 13px;
+    padding: 4px 10px;
+    margin: 2px 4px 2px 0;
+}
+
+.fe .campaign-journal {
+    max-height: 420px;
+}
+
+.fe .campaign-card .fe-heading, .fe .campaign-card .fe-heading__sub {
+    white-space: normal;
+}
+
+.fe .campaign-news .unity-scroller--vertical, .fe .campaign-journal .unity-scroller--vertical {
+    width: 8px;
+}
+
+.fe .campaign-news .unity-repeat-button, .fe .campaign-journal .unity-repeat-button {
+    display: none;
+}
+
+.fe .campaign-news .unity-slider, .fe .campaign-journal .unity-slider {
+    margin: 0;
+}
+
+.fe .campaign-news .unity-base-slider__tracker, .fe .campaign-journal .unity-base-slider__tracker {
+    background-color: rgba(14, 8, 4, 0.5);
+    border-width: 0;
+}
+
+.fe .campaign-news .unity-base-slider__dragger, .fe .campaign-journal .unity-base-slider__dragger {
+    background-color: var(--fe-brass-dark);
+    border-width: 0;
+    left: 0;
+    width: 8px;
+}
