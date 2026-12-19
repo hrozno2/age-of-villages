@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
             ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
             FactionSystem.Step(s, Defs); // factions round
+            WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             s.Tick++;
         }
 

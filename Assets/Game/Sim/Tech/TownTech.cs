@@ -118,6 +118,12 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int MaxHp(MatchState s, GameDefs d, Building b)
         {
+            return MaxHpWith(s, d, b, WeatherSystem.BuildingHpPercent(s)); // weather round
+        }
+
+        /// <summary>MaxHp with the weather's building percent given, so a weather flip can rescale by both old and new.</summary>
+        internal static int MaxHpWith(MatchState s, GameDefs d, Building b, int weatherPercent)
+        {
             var def = d.buildings[b.Def];
             int section = FortSystem.SectionMaxHp(s, d, b); // town-wall round: a Town Wall section's health is its level's
             if (section > 0) return section;
@@ -125,7 +131,7 @@ namespace AgeOfVillages.Sim
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
             percent += FactionSystem.HpPercent(s, d, b); // factions round
             percent += RaceSystem.BuildingHpPercent(s, d, b); // races round
-            percent += WeatherSystem.BuildingHpPercent(s); // weather round
+            percent += weatherPercent; // weather round
             return Scale(def.hp, percent);
         }
 

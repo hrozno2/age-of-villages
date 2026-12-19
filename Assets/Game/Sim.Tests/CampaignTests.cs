@@ -443,18 +443,42 @@ namespace AgeOfVillages.Sim.Tests
                 // Track discoveries turn-by-turn as the campaign plays.
                 var knownBefore = new HashSet<int>(g.Discoveries);
                 var prevSpineTurn = new int[maxSpine + 1];
+                for (int s = 0; s <= maxSpine; s++) prevSpineTurn[s] = -1;
                 bool reachedLast = false;
+                var ownerBefore = new int[d.Territories.Count];
 
                 for (int turn = 0; !g.Over && turn < d.Rules.MaxTurns + 5; turn++)
                 {
+                    // PlayTurn resolves the player's attack before EndTurn clears Events and ends after
+                    // EndRound has already advanced the turn, so remember the turn and owners before it.
+                    int turnBefore = g.State.Turn;
+                    System.Array.Copy(g.State.Owner, ownerBefore, ownerBefore.Length);
                     CampaignAutoPlayer.PlayTurn(g);
 
-                    // Region hand changes from events this turn.
+                    // Real ownership changes: surviving Captured events (AI moves and any battle settled
+                    // after EndTurn cleared Events), plus any hand change hidden by the player's own
+                    // attack being cleared before PlayTurn returns.
+                    var prev = new int[d.Territories.Count];
+                    System.Array.Copy(ownerBefore, prev, prev.Length);
                     foreach (var e in g.Events)
                     {
-                        if (e.Kind == EventKind.Captured || e.Kind == EventKind.Defended)
+                        if (e.Kind != EventKind.Captured) continue;
+                        int k = e.Territory;
+                        if (e.Other != prev[k])
                         {
-                            regionCaptures[e.Territory]++;
+                            regionCaptures[k]++;
+                            regionChanges++;
+                            prev[k] = e.Other;
+                        }
+                        regionCaptures[k]++;
+                        regionChanges++;
+                        prev[k] = e.Faction;
+                    }
+                    for (int k = 0; k < prev.Length; k++)
+                    {
+                        if (g.State.Owner[k] != prev[k])
+                        {
+                            regionCaptures[k]++;
                             regionChanges++;
                         }
                     }
@@ -478,12 +502,12 @@ namespace AgeOfVillages.Sim.Tests
                         {
                             int s = terr.Spine;
                             spineCounts[s]++;
-                            spineTurnSums[s] += g.State.Turn;
-                            if (s > 1 && prevSpineTurn[s - 1] > 0)
+                            spineTurnSums[s] += turnBefore;
+                            if (s > 1 && prevSpineTurn[s - 1] >= 0)
                             {
-                                spineIntervals[s].Add(g.State.Turn - prevSpineTurn[s - 1]);
+                                spineIntervals[s].Add(turnBefore - prevSpineTurn[s - 1]);
                             }
-                            prevSpineTurn[s] = g.State.Turn;
+                            prevSpineTurn[s] = turnBefore;
                             if (s == maxSpine) reachedLast = true;
                         }
                     }
@@ -532,7 +556,7 @@ namespace AgeOfVillages.Sim.Tests
                     sortedRegions.Add((i, regionCaptures[i]));
             sortedRegions.Sort((a, b) => b.count.CompareTo(a.count));
 
-            sb.AppendLine("Region hand changes (Captured/Defended events):");
+            sb.AppendLine("Region hand changes (real ownership changes):");
             foreach (var (idx, count) in sortedRegions)
             {
                 var terr = d.Territories[idx];
