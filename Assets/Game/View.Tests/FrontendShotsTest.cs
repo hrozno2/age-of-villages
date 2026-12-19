@@ -70,6 +70,8 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("2e-campaign-supplies", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-supplies"); }),
                 new KeyValuePair<string, System.Action>("2f-campaign-journal", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-journal"); }),
                 new KeyValuePair<string, System.Action>("2g-campaign-later", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); for (int n = 0; n < 6 && !c.Game.Over; n++) { c.EndTurn(); CampaignFree(c); } c.SelectRegion(c.Game.Capital(c.Game.Player)); }),
+                new KeyValuePair<string, System.Action>("3a-lan-join", () => { LanGame.Clear(); menu.ShowLanJoin(); }),
+                new KeyValuePair<string, System.Action>("3b-lan-lobby", () => { LanGame.Port = 47796; menu.ShowMaps(); menu.HostLan(); }),
             };
             foreach (var size in Sizes)
             {
@@ -91,6 +93,8 @@ namespace AgeOfVillages.View.Tests
             }
             settings.targetTexture = null;
             settings.clearColor = false;
+            LanGame.Clear();
+            LanGame.Port = LanLink.Port;
             menu.ShowTitle();
             CampaignSaveSystem.Delete();
             menu.PickFaction(faction); menu.PickRival(rival); menu.PickComp(null);

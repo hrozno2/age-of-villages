@@ -32,7 +32,9 @@ namespace AgeOfVillages.View
 
         /// <summary>If set, the next runner to wake uses this seed and clears it (the menu's map picker).</summary>
         public static int? StartSeed;
-        public bool Paused;
+        /// <summary>Holds the match. A LAN match is never held: the pause menu opens over a running game.</summary>
+        public bool Paused { get { return paused && !Lan; } set { paused = value; } }
+        bool paused;
 
         [Header("Debug")]
         [Tooltip("DEBUG: multiplies the tick rate (the per-frame cap scales with it). 1 for normal play.")]
@@ -126,9 +128,13 @@ namespace AgeOfVillages.View
 
         public const string DroppedWhileLoading = "Still loading: that order was not given.";
 
+        /// <summary>LAN round: this match is a LAN game's (orders go over the wire, no saves).</summary>
+        public bool Lan { get; private set; }
+
         public void Enqueue(Command c)
         {
-            if (Session != null && !IsLoading) Session.Enqueue(c);
+            if (Lan && Session != null) { if (LanGame.Net != null) LanGame.Net.Add(c); }
+            else if (Session != null && !IsLoading) Session.Enqueue(c);
             else if (IsLoading) Notice?.Invoke(DroppedWhileLoading);
         }
 
@@ -152,6 +158,22 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
+            Lan = LanGame.TakeStart();
+            if (Lan)
+            {
+                // LAN round: the same match on every machine (side 0 is the rules' own "human" side everywhere; a side
+                // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
+                HumanPlayer = LanGame.LocalSide;
+                var lanSession = LanGame.NewSession(defs);
+                MatchWiring.Hook(defs);
+                var lanFile = new MatchLogFile();
+                var lanLog = new MatchLog(lanSession, lanFile.Add);
+                lanFile.Open(MatchLogFile.NewPath(Seed));
+                UseSession(lanSession, lanLog, lanFile);
+                HumanPlayer = LanGame.LocalSide;
+                return;
+            }
+            if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
             var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses and weather
             var session = battle != null
                 ? new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, battle.MatchBonuses(HumanPlayer), factions: CampaignBattle.Factions(defs, HumanPlayer), weather: battle.Weather)
@@ -195,14 +217,15 @@ namespace AgeOfVillages.View
             }
             // Paused: hold TickAlpha where it is, so moving units freeze in place instead of snapping ahead.
             if (Paused) return;
+            if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
 
-            int speed = Mathf.Max(1, DebugSpeed);
+            int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed);
             accumulator += Time.deltaTime * speed;
             int ticks = 0, cap = MaxTicksPerFrame * speed;
             while (accumulator >= TickSeconds && ticks < cap)
             {
+                if (!StepOnce()) { accumulator = Mathf.Min(accumulator, TickSeconds); break; } // LAN: waiting for the others' orders
                 accumulator -= TickSeconds;
-                StepOnce();
                 ticks++;
             }
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
@@ -210,6 +233,7 @@ namespace AgeOfVillages.View
         }
 
         LoadingCard card;
+        string lanStatus;
 
         bool CardUp()
         {
@@ -217,18 +241,20 @@ namespace AgeOfVillages.View
             return card != null && card.Shown;
         }
 
-        void StepOnce()
+        bool StepOnce()
         {
-            Session.BotPlaysHuman = DebugBotPlaysHuman;
+            if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
             bool wasOn = Match.State.Winner == Winner.None;
-            Session.Step();
+            if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
+            else Session.Step();
             PerfProbe.End(PerfProbe.Section.Sim, t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None) Save(SaveSlots.Auto, false);
             // The tick the match ends on: the autosave becomes the ended match, so Continue opens its end screen
             // (Play again, Main menu) instead of resuming an older autosave of a match that is over.
             if (wasOn && Match.State.Winner != Winner.None) Save(SaveSlots.Auto, false);
             Ticked?.Invoke();
+            return true;
         }
 
         void OnApplicationQuit()
@@ -245,6 +271,7 @@ namespace AgeOfVillages.View
         public bool Save(string slot, bool announce = true)
         {
             if (Session == null || IsLoading) return false;
+            if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
             SaveFile save;
             try { save = SaveFile.From(Session); }
             catch (Exception e)
@@ -281,6 +308,7 @@ namespace AgeOfVillages.View
         public void Load(string slot)
         {
             if (IsLoading || defs == null) return;
+            if (Lan) { Notice?.Invoke("Leave the LAN match to load a save."); return; }
             var save = SaveSlots.Read(slot, out var error);
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.

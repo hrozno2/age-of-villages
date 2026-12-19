@@ -54,9 +54,24 @@ namespace AgeOfVillages.View
             MenuShot.ForcedSeed = null;
         }
 
+        /// <summary>LAN round: the match every machine of a LAN game loads (see <see cref="LanGame"/>).</summary>
+        public static void StartLan(LanSetup setup)
+        {
+            CampaignBattle.Clear();
+            SkirmishSetup.Last = null;
+            MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = setup.Layout;
+            MatchRunner.StartSeed = setup.Seed;
+            PendingLoad = null;
+            loadAsked = false;
+            Tutorial = false;
+            SceneManager.LoadScene(MatchSceneName);
+        }
+
         public static void StartNew(MapLayout layout, int seed, bool tutorial = false)
         {
             CampaignBattle.Clear(); // CampaignBattle.Start sets it again after this call
+            LanGame.Clear(); // an ordinary match: any LAN game is over
             MatchRunner.StartLayout = layout;
             MatchRunner.StartSeed = seed;
             PendingLoad = null;
@@ -79,6 +94,7 @@ namespace AgeOfVillages.View
         public static void StartLoad(string slot)
         {
             CampaignBattle.Clear();
+            LanGame.Clear();
             SkirmishSetup.Last = null;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
@@ -92,8 +108,9 @@ namespace AgeOfVillages.View
         public static void ToMenu()
         {
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
-            if (runner != null && runner.Match != null && !runner.IsLoading && runner.Match.State.Tick > 0 && runner.Match.State.Winner == Winner.None)
+            if (runner != null && !runner.Lan && runner.Match != null && !runner.IsLoading && runner.Match.State.Tick > 0 && runner.Match.State.Winner == Winner.None)
                 runner.Save(SaveSlots.Auto, false);
+            LanGame.Clear();
             Tutorial = false;
             SceneManager.LoadScene(MenuScene);
         }

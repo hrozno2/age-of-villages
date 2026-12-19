@@ -58,6 +58,8 @@ A public repository `hrozno2/age-of-villages-playtest` holds only a readme, the 
 - All four races still use the human figures and buildings.
 - Fog of war: written up in `LATER.md`, not started; one open question to the owner (view-only, or bots blind too).
 - "Own heroes not always visible on the minimap": cause not found.
+- LAN has only been run on one machine (the game against stand-in machines over real sockets). Two real computers,
+  and a Mac against a Windows machine, have not been tried.
 
 ## The campaign (merged 2026-12-19)
 
@@ -70,7 +72,8 @@ A public repository `hrozno2/age-of-villages-playtest` holds only a readme, the 
 1. Balance races and weather (`TraitBalanceReport`), then the campaign economy (`CampaignBalanceReport`).
 2. Race looks: figures first, then buildings; orcs of Bomyardia's south first (pistols that throw a fist).
 3. Landscape skirmish maps from `docs/superpowers/reference/vitroseau-regional.webp`, with weather per landscape.
-4. Teams, multi-base maps (triangle, square), LAN play: last section of the roadmap.
+4. Teams and multi-base maps (triangle, square): last section of the roadmap. LAN for two to four people on the
+   two-town maps is built (2026-12-20); a town each for a third and fourth person waits on this item.
 
 ## Working with the local model
 

@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             ClearPreviews();
+            UnhookLan();
             if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
         }
 
@@ -121,6 +122,7 @@ namespace AgeOfVillages.View
             switch (Showing)
             {
                 case Screen.Team: PrevStep(); break;
+                case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
                 case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign:
                     MenuSounds.Back(); ShowTitle(); break;
             }
@@ -156,6 +158,8 @@ namespace AgeOfVillages.View
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
             MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
+            MenuUi.Text("|", "fe-links__dot", links);
+            links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
             var gap = MenuUi.Box("menu-grow", side);

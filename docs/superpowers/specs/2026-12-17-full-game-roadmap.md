@@ -95,6 +95,17 @@ Proposed order. Each step is playable on its own and the later ones build on the
 4. **LAN on every map and with teams.** Up to four people on the triangle and square maps, as free-for-all or in
    teams, bots in the empty seats. The lobby shows map, seats, team, race and faction per seat.
 
+Built 2026-12-20, ahead of teams and multi-base maps (owner: "add two and foru player lan to all skirmish options",
+"and do lan for three players too"): LAN for two, three or four people on every skirmish map, on the two towns the
+maps have today. Each person picks the red or the blue town; people on the same town run it together (shared gold,
+shared builder, shared posse), and a town with nobody on it is the bot's. So 1v1, 2v1, 2v2, 3v1, and two to four
+against the bot all work. Lockstep as planned: only orders cross the wire, three ticks ahead; checksums are compared
+every twenty ticks and a split is reported on screen. Typed address, no discovery. A person who leaves is dropped
+from an agreed tick and the bot takes a town left empty. A LAN match is not saved and not paused. Code:
+`Assets/Game/Sim/Net/Lockstep.cs`, `Assets/Game/View/Net/`, `MainMenu.Lan.cs`. Still open from the list above: a town
+of one's own for a third and fourth person (needs items 1 and 2), and a check between two different kinds of
+machine (Mac and Windows) that the rules give the same numbers on both.
+
 Not in this plan: play over the internet, matchmaking, accounts. LAN only.
 
 Risks to settle before step 3: anything in the simulation that still depends on the machine (float maths,

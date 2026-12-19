@@ -242,6 +242,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Roll", "fe-die__text", die);
             foot.Add(die);
             summary = MenuUi.Text("", "fe-summary", foot, "skirmish-summary");
+            foot.Add(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
 

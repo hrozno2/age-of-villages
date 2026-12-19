@@ -250,3 +250,22 @@ Later the same day, also on `feature/hero-paths`:
   52% at 4, and 50% with no trait.
 - Suites at this point: PlayMode 176 of 176 before the unlock work, then the six unlock, skirmish, campaign and
   screenshot tests; simulation and EditMode 774 before this batch, the affected rule tests after it.
+
+## LAN for two to four people (2026-12-20), on `feature/hero-paths`
+
+- `main` was fast-forwarded to `feature/hero-paths` at 37c3c92 and pushed (owner, 2026-12-20). Not merged, on
+  purpose: `feature/first-cut` (one design note), `wip/qa-fixes` and `wip/qa-i7` (half-done fixes marked paused),
+  `origin/game/linux-build` (build script for Linux hosts).
+- Skirmish screen: "Host on LAN" takes the map, seed, people, flags, weather and difficulty picked there. Title
+  screen: "Join a LAN game" asks for a name and the host's address (port 47770). The lobby shows both towns; each
+  person picks one; the host starts.
+- People on the same town run it together; a town with nobody is the bot's. A LAN match is never paused or saved,
+  plays no opening scene, and ignores the debug speed.
+- Rules side: `Lockstep` (orders three ticks ahead, applied in machine order, an order for someone else's town
+  ignored, checksums every twenty ticks, a left machine dropped from an agreed tick, the bot taking an empty town).
+  `MatchSession.EnemyBotOff` silences the rival bot.
+- Tests: `LockstepTests` (two, three, four machines, late lines, a leaver, a split, a foreign order);
+  `LanTest` over real sockets on one machine (host three people through the real menu and match scene, one and
+  then the other leaves; join a host and play the blue town; an unreachable host).
+- Not proven: two real computers; Mac against Windows (the rules use the same code, but nobody has compared
+  checksums across processors).

@@ -1463,3 +1463,104 @@
 .fe .fe-race--locked {
     opacity: 0.55;
 }
+
+/* ---------------- LAN ---------------- */
+
+.fe .fe-lan {
+    width: 760px;
+    max-width: 94%;
+}
+
+.fe .fe-lan__form {
+    margin: 8px 0 4px 0;
+}
+
+.fe .fe-lan__label {
+    font-size: 14px;
+    color: var(--fe-cream-dim);
+    margin: 8px 0 2px 2px;
+}
+
+.fe .fe-lan__field {
+    width: 360px;
+    max-width: 100%;
+}
+
+.fe .fe-lan__field > .unity-text-field__input {
+    background-color: #F7EDD5;
+    border-color: var(--brass-dark);
+    border-width: 2px;
+    border-radius: 4px;
+    color: var(--paper-ink);
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding: 6px 10px;
+}
+
+.fe .fe-lan__who {
+    font-size: 14px;
+    -unity-font-style: italic;
+    color: var(--fe-cream-dim);
+    margin: -4px 0 8px 0;
+    white-space: normal;
+}
+
+.fe .fe-lan__setup {
+    font-size: 15px;
+    -unity-font-style: italic;
+    color: var(--fe-cream-dim);
+    margin: 0 0 10px 0;
+    white-space: normal;
+}
+
+.fe .fe-lan__towns {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.fe .fe-lan__town {
+    width: 48%;
+    min-height: 190px;
+    padding: 12px 14px;
+    border-width: 2px;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0.28);
+    border-color: rgba(200, 80, 60, 0.75);
+}
+
+.fe .fe-lan__town--1 {
+    border-color: rgba(80, 130, 210, 0.8);
+}
+
+.fe .fe-lan__townname {
+    font-size: 20px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+.fe .fe-lan__person {
+    font-size: 17px;
+    margin: 2px 0;
+}
+
+.fe .fe-lan__person--bot {
+    -unity-font-style: italic;
+    color: var(--fe-cream-dim);
+}
+
+.fe .fe-lan__town .fe-button {
+    margin-top: 12px;
+    align-self: flex-start;
+}
+
+.fe .fe-lan__status {
+    min-height: 20px;
+    margin-top: 10px;
+}
+
+.fe .fe-button.fe-lanhost {
+    font-size: 15px;
+    padding: 8px 14px;
+    margin-right: 10px;
+}

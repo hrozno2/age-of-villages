@@ -644,7 +644,7 @@ namespace AgeOfVillages.View.Cine
                 if (introPending && --introWait <= 0)
                 {
                     introPending = false;
-                    if (CineSettings.Auto) PlayIntro();
+                    if (CineSettings.Auto && !LanGame.Playing) PlayIntro(); // a LAN match starts for everyone at once
                 }
                 return;
             }

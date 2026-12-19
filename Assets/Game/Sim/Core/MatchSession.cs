@@ -48,6 +48,9 @@ namespace AgeOfVillages.Sim
         /// <summary>DEBUG: the second bot plays the human's side; its commands are recorded like the human's.</summary>
         public bool BotPlaysHuman;
 
+        /// <summary>LAN round: a person plays the other side, so its bot stays silent.</summary>
+        public bool EnemyBotOff;
+
         /// <summary>Raised for every command queued, either side: the tick it applies on and the command.</summary>
         public event Action<int, Command> CommandQueued;
 
@@ -103,7 +106,7 @@ namespace AgeOfVillages.Sim
             if (Match.State.Tick % BotThinkInterval == 0)
             {
                 buffer.Clear();
-                bot.Think(Match, buffer);
+                if (!EnemyBotOff) bot.Think(Match, buffer);
                 for (int i = 0; i < buffer.Count; i++)
                 {
                     Match.Enqueue(buffer[i]);
