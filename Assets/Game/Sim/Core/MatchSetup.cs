@@ -20,6 +20,8 @@ namespace AgeOfVillages.Sim
         public string[] Factions;
         /// <summary>Races round: per player, the race id it plays (see <see cref="RaceSystem"/>); null, or a null entry, is human.</summary>
         public string[] Races;
+        /// <summary>Weather round: the weather id ("clear", "dust", "snow", "heat", "rain", "ash"); null or "clear" leaves the match untouched.</summary>
+        public string Weather;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
     }
