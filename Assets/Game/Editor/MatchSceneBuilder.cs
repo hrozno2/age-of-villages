@@ -134,7 +134,11 @@ namespace AgeOfVillages.EditorTools
             Debug.Log("Match scene rebuilt at " + ScenePath);
         }
 
-        // Scales with the screen from a 1600 x 900 reference, so the HUD keeps its proportions from 720p to 1440p.
+        // Scales with the screen from a 1600 x 900 reference, by whichever of width and height is the tighter fit
+        // (Expand): the panel is never smaller than 1600 x 900, so nothing designed there can run out of room. A
+        // 16:9 screen gets exactly 1600 x 900 (720p at 0.8, 1080p at 1.2, 4K at 2.4); an ultrawide screen keeps the
+        // 16:9 scale of its height and gets a wider panel (2560 x 1080: 2133 x 900), where the HUD's centre parts keep
+        // their 16:9 width (hud--wide in HudLayout.uss); a taller screen (16:10, 4:3) gets a taller panel.
         // Reuses the asset when it exists, so the scene's reference survives rebuilds.
         static PanelSettings HudPanelSettings()
         {
@@ -149,8 +153,7 @@ namespace AgeOfVillages.EditorTools
             settings.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(UiFolder + "/HudTheme.tss");
             settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             settings.referenceResolution = new Vector2Int(1600, 900);
-            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            settings.match = 0.5f;
+            settings.screenMatchMode = PanelScreenMatchMode.Expand;
             settings.sortingOrder = 0;
             EditorUtility.SetDirty(settings);
             return settings;
