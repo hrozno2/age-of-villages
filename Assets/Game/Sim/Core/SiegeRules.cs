@@ -29,6 +29,8 @@ namespace AgeOfVillages.Sim
         public string cityBotLevel, allyBotLevel;
         /// <summary>The city's race: the first of these ids this build has. The one place the Hag people is named.</summary>
         public List<string> cityRaces;
+        /// <summary>The weather the campaign's final battle is fought in (a weather id; empty for the region's own).</summary>
+        public string weather;
         public SiegeTown city;
         /// <summary>What a town of volunteers brings, when fewer nations march than there are seats.</summary>
         public SiegeTown volunteers;
@@ -179,6 +181,7 @@ namespace AgeOfVillages.Sim
             if (r.musterStartTicks < 0 || r.musterEveryTicks < 0 || r.musterTicks < 0 || (r.musterEveryTicks > 0 && r.musterTicks >= r.musterEveryTicks))
                 errors.Add("siege.muster: start, every and ticks must be 0 or more, and ticks below every");
             if (r.towerPercent < 0 || r.towerPercent > 100) errors.Add("siege.towerPercent must be 0 to 100");
+            if (!string.IsNullOrEmpty(r.weather) && d.weather != null && d.weather.weather != null && !d.weather.weather.Exists(w => w != null && w.id == r.weather)) errors.Add("siege.weather: no weather " + r.weather);
             if (r.tithesGold < 0 || r.tithesFood < 0) errors.Add("siege.tithes must be 0 or more");
             if (r.teamSize < 1 || r.teamSize > Teams.MaxSize) errors.Add("siege.teamSize must be 1 to " + Teams.MaxSize);
             if (r.sundownTeam < -1 || r.sundownTeam >= Sides.MaxSeats) errors.Add("siege.sundownTeam must be a team, or -1");

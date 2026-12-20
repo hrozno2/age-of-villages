@@ -115,10 +115,10 @@ namespace AgeOfVillages.Sim
                 }
 
             // Black pools, each with a shallow rim.
-            for (int k = 0, tries = 0; k < 6 && tries < 120; tries++)
+            for (int k = 0, tries = 0; k < 6 && tries < 600; tries++)
             {
-                int cx = 5 + rng.Next(H - 10), cy = 5 + rng.Next(H - 10), r = 2 + rng.Next(3);
-                if (!Dry(cx, cy, r + 3)) continue;
+                int cx = 5 + rng.Next(H - 10), cy = 5 + rng.Next(H - 10), r = 2 + rng.Next(2);
+                if (!Dry(cx, cy, r + 1)) continue;
                 k++;
                 for (int y = cy - r - 1; y <= cy + r + 1; y++)
                     for (int x = cx - r - 1; x <= cx + r + 1; x++)

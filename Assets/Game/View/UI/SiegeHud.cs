@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             panel = new VisualElement { name = "siege-readout", pickingMode = PickingMode.Ignore };
             panel.AddToClassList("panel-wood");
             var s = panel.style;
-            s.position = Position.Absolute; s.left = new Length(50, LengthUnit.Percent); s.marginLeft = -270; s.top = 196; s.width = 540;
+            s.position = Position.Absolute; s.left = new Length(50, LengthUnit.Percent); s.marginLeft = -290; s.top = 250; s.width = 580;
             s.paddingLeft = s.paddingRight = 8; s.paddingTop = s.paddingBottom = 4;
             s.backgroundColor = new Color(0.16f, 0.11f, 0.07f, 0.86f);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 4;
@@ -107,8 +107,8 @@ namespace AgeOfVillages.View
             if (w == shownWard && open == shownOpen && muster == shownMuster) return;
             if (fresh && w > shownWard && shownWard >= 0) Post(MatchEventKind.Supplies, runner.HumanPlayer, "The city's ward weakens", "Its hall now takes " + w + "% of every blow");
             shownWard = w; shownOpen = open; shownMuster = muster;
-            ward.text = (w >= 100 ? "The ward is broken: bring down the city's hall"
-                : "The city's ward lets through " + w + "% of a blow  •  break every tower on a road to weaken it") + (muster ? "  •  MUSTER" : "");
+            ward.text = (w >= 100 ? "The city's ward is broken: bring down its hall"
+                : "The city's hall takes " + w + "% of a blow  •  clear a road of towers for more") + (muster ? "  •  MUSTER" : "");
         }
 
         void Bind(Match m)
@@ -119,7 +119,7 @@ namespace AgeOfVillages.View
             bool on = SeatSystem.Active(s);
             panel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
-            panel.style.top = ObjectiveSystem.On(s) ? 290 : 196; // under the objective's readout when there is one
+            panel.style.top = ObjectiveSystem.On(s) ? 340 : 250; // under the posters, and the objective's readout when there is one
             for (int p = 0; p < cells.Length; p++)
             {
                 bool there = p < s.Players.Length;

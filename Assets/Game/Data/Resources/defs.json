@@ -90,7 +90,7 @@
   },
   "siege": {
     "sundownTeam": 1,
-    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 18, "tithesGold": 700, "tithesFood": 700,
+    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 18, "tithesGold": 700, "tithesFood": 700, "weather": "fog",
     "musterStartTicks": 3000, "musterEveryTicks": 1800, "musterTicks": 900,
     "teamSize": 5, "cityBotLevel": "", "allyBotLevel": "",
     "cityRaces": ["hag", "orc"],

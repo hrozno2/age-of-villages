@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class BlackSpireView
     {
-        static readonly Color Flame = new Color(0.55f, 2.3f, 0.75f);
+        static readonly Color Flame = new Color(0.1f, 1.15f, 0.28f);
         const float Spacing = 5f;
 
         public static void Build(MapDef map, Transform parent, List<GameObject> built, List<Object> owned, ViewArt art)
