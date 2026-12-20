@@ -194,7 +194,7 @@
 
 .tape__speech {
     height: 32px;
-    font-size: 12px;
+    font-size: 13px;
     -unity-font-style: italic;
     white-space: normal;
     -unity-text-align: upper-left;

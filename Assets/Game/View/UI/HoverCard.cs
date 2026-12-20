@@ -93,7 +93,8 @@ namespace AgeOfVillages.View
             var old = hudRoot.Q("hover-card");
             if (old != null) old.RemoveFromHierarchy();
             root = hudRoot;
-            card = HudArt.Box("hover-card panel-wood hidden", null, "hover-card");
+            // The one tooltip look (Theme.uss "tip"): a title line, the body, the cost on its own ruled line.
+            card = HudArt.Box("hover-card panel-wood tip hidden", null, "hover-card");
             card.pickingMode = PickingMode.Ignore;
             card.style.position = Position.Absolute;
             var head = HudArt.Box("hover-card__head", card);
@@ -102,13 +103,13 @@ namespace AgeOfVillages.View
             head.Add(icon);
             iconImage = HudArt.Icon(null, "hover-card__image hidden");
             head.Add(iconImage);
-            title = HudArt.Text("", "hover-card__title", head, "hover-card-title");
+            title = HudArt.Text("", "hover-card__title tip__title", head, "hover-card-title");
             effects = HudArt.Box("hover-card__effects", card, "hover-card-effects");
-            cost = HudArt.Text("", "hover-card__cost", card, "hover-card-cost");
+            cost = HudArt.Text("", "hover-card__cost tip__cost", card, "hover-card-cost");
             needs = HudArt.Box("hover-card__needs", card, "hover-card-needs");
             wanted = HudArt.Box("hover-card__wanted", card, "hover-card-wanted");
-            blocked = HudArt.Text("", "hover-card__blocked", card, "hover-card-blocked");
-            hint = HudArt.Text("", "hover-card__hint", card, "hover-card-hint");
+            blocked = HudArt.Text("", "hover-card__blocked tip__note", card, "hover-card-blocked");
+            hint = HudArt.Text("", "hover-card__hint tip__note", card, "hover-card-hint");
             (hudRoot.Q("hud") ?? hudRoot).Add(card);
             card.RegisterCallback<GeometryChangedEvent>(_ => Place());
             anchor = null; provider = null;
@@ -168,12 +169,12 @@ namespace AgeOfVillages.View
             iconImage.EnableInClassList("hidden", !image);
             icon.EnableInClassList("hidden", image);
             if (!image) icon.Set(i.Icon ?? "building");
-            Lines(effects, i.Effects, "hover-card__effect");
+            Lines(effects, i.Effects, "hover-card__effect tip__body");
             string c = i.CostLine();
             cost.text = c;
             cost.EnableInClassList("hidden", c.Length == 0);
-            Lines(needs, i.Needs, "hover-card__need");
-            Lines(wanted, i.WantedBy, "hover-card__want");
+            Lines(needs, i.Needs, "hover-card__need tip__body");
+            Lines(wanted, i.WantedBy, "hover-card__want tip__body");
             blocked.text = i.Blocked ?? "";
             blocked.EnableInClassList("hidden", string.IsNullOrEmpty(i.Blocked));
             hint.text = i.Hint ?? "";

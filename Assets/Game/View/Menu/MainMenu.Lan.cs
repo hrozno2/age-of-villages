@@ -159,7 +159,9 @@ namespace AgeOfVillages.View
             }
             MenuUi.Text(LanGame.Status ?? (LanGame.Peers.Count < 2 && host ? "You can start alone, or wait for others." : ""), "menu-hint fe-lan__status", card, "lan-status");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("lan-leave", "Leave", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true));
+            var leave = FrontendUi.Button("lan-leave", "Leave", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true);
+            leave.AddToClassList("menu-button--danger"); // leaving drops the lobby: the danger variant
+            foot.Add(leave);
             if (host) foot.Add(FrontendUi.Button("lan-start", "Ride out", LanGame.StartMatch, true, "fe-start"));
             FrontendArt.Skin(card);
         }

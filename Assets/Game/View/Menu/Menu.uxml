@@ -6,6 +6,8 @@
     <ui:Style src="../UI/HudIcons.uss" />
     <ui:Style src="../UI/HudTeam.uss" />
     <ui:Style src="Menu.uss" />
+    <!-- The design system (colours, sizes, gaps, corners, buttons, tooltip), shared with the HUD. -->
+    <ui:Style src="../UI/Theme.uss" />
     <ui:Style src="Frontend.uss" />
     <ui:VisualElement name="menu" class="menu" />
 </ui:UXML>

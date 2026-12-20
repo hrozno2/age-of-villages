@@ -2,35 +2,7 @@
    weathered parchment cards with ink text, the player's team red as the one strong accent.
    Sizes are at the panel's reference resolution (1600 x 900). */
 
-:root {
-    --wood-edge: #1C120B;
-    --wood-shade: rgba(20, 12, 7, 0.9);
-    --brass: #C9A043;
-    --brass-light: #EBCB74;
-    --brass-dark: #7A5A22;
-    --paper-ink: #2E2015;
-    --paper-ink-dim: #6B5440;
-    --text: #F4E7CA;
-    --text-dim: #C2AC8A;
-    --good: #8EE06B;
-    --bad: #FF6A50;
-    --team: #C0392B;
-    --team-dark: #8A2A20;
-    --electric: #4FC3F7;
-    --label-back: rgba(24, 15, 9, 0.88);
-
-    --size-caption: 12.5px;
-    --size-small: 13px;
-    --size-body: 15px;
-    --size-value: 23px;
-    --size-label: 18px;
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 24px;
-    --radius: 5px;
-}
+/* Every colour, size, gap and corner used below by name is defined in Theme.uss, which both documents load. */
 
 .hud {
     position: absolute;
@@ -1510,7 +1482,7 @@
 }
 
 .hero-panel__hint {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--text-dim);
     padding: 0;
     margin: 3px 0 0 0;
@@ -1693,7 +1665,7 @@
     right: 0;
     margin: 0;
     padding: 0;
-    font-size: 11px;
+    font-size: 13px;
     color: #FFD75E;
     -unity-font-style: bold;
     -unity-text-align: upper-center;
@@ -1703,15 +1675,15 @@
     position: absolute;
     right: -2px;
     bottom: -2px;
-    height: 16px;
-    padding: 0 3px;
+    height: 17px;
+    padding: 0 1px;
     margin: 0;
     border-width: 1px;
     border-radius: 3px;
     border-color: var(--brass-dark);
     background-color: var(--brass);
     color: var(--wood-edge);
-    font-size: 10px;
+    font-size: 13px;
     -unity-font-style: bold;
 }
 
@@ -1845,7 +1817,7 @@
 .chat-strip__morale--high { color: #A9D18E; }
 
 .chat-strip__button {
-    font-size: 11px;
+    font-size: 13px;
     height: 18px;
     padding: 0 6px;
     margin: 0 0 0 4px;

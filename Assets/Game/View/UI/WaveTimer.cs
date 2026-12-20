@@ -105,6 +105,7 @@ namespace AgeOfVillages.View
             row.AddToClassList("wave-timer__row");
             seconds = new Label { name = "wave-seconds", pickingMode = PickingMode.Ignore };
             seconds.AddToClassList("wave-timer__seconds");
+            seconds.AddToClassList("num"); // Theme.uss: numbers that matter
             units = new Label { name = "wave-units", pickingMode = PickingMode.Ignore };
             units.AddToClassList("wave-timer__units");
             row.Add(seconds); row.Add(units);

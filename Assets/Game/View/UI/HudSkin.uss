@@ -6,77 +6,26 @@
    "you can act on this". FrameTrim (HudSkin.cs) draws the brackets, rules and stitches.
    Sizes are at the panel's reference resolution (1600 x 900). */
 
-:root {
-    /* Surfaces */
-    --walnut: #22160D;
-    --walnut-2: #2E1E12;
-    --walnut-3: #3D2817;
-    --leather: #3A2315;
-    --leather-2: #4A2D1A;
-    --plate: #3A2616;
-    --plate-hover: #573A21;
-    --brass: #CFA54C;
-    --brass-light: #F0D48A;
-    --brass-dark: #6E5020;
-    --paper: #EEDFBC;
-    --paper-dark: #CDB98E;
-    --paper-ink: #2B1D12;
-    --paper-ink-dim: #6B5440;
-    --ink: #2B1D12;
-    --ink-dim: #6B5440;
-    --text: #F4E8CC;
-    --text-dim: #C3AD87;
-    --text-faint: #8F7A5C;
-
-    /* Meaning */
-    --gold-c: #F4C64E;
-    --food-c: #B5D46A;
-    --wood-c: #D99A5E;
-    --danger: #E5553F;
-    --danger-dark: #7E2418;
-    --good: #9BE07A;
-    --bad: #FF7259;
-    --ally: #E0702E;
-    --ally-light: #F5A266;
-    --ally-dark: #8C3E17;
-    --enemy: #3D86D6;
-    --enemy-light: #9CC4F0;
-    --enemy-dark: #1F4E86;
-
-    /* Type scale: micro caption, small, body, label, title, value, display */
-    --size-caption: 11px;
-    --size-small: 12.5px;
-    --size-body: 14px;
-    --size-label: 16px;
-    --size-title: 18px;
-    --size-value: 20px;
-    --size-display: 56px;
-
-    /* Spacing scale */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 24px;
-    --radius: 3px;
-}
+/* Every colour, size, gap and corner used below by name is defined in Theme.uss (loaded last). */
 
 /* ================= Frames ================= */
 
+/* Wood: a brass hairline, brighter along the top; FrameTrim draws the dark line inside it, the sheen and the brackets. */
 .panel-wood {
     background-color: var(--walnut-2);
     -unity-background-image-tint-color: #C9B8A6;
     border-width: 1px;
-    border-color: #120B06;
-    border-top-color: var(--brass-dark);
+    border-color: var(--brass-dark);
+    border-top-color: var(--hairline);
     border-radius: var(--radius);
 }
 
+/* Paper: a dark edge; FrameTrim draws the ink rule inside it. */
 .panel-paper {
     background-color: var(--paper);
     border-width: 1px;
-    border-color: #5C4426;
-    border-radius: 2px;
+    border-color: var(--paper-edge);
+    border-radius: var(--radius-sm);
     color: var(--paper-ink);
 }
 
@@ -86,17 +35,18 @@
     background-image: none;
     background-color: var(--leather);
     border-width: 1px;
-    border-color: #140C07;
-    border-top-color: #7A4E2C;
-    border-radius: 4px;
+    border-color: var(--leather-edge);
+    border-top-color: var(--leather-rim);
+    border-radius: var(--radius);
 }
 
 .frame-trim { position: absolute; }
 
 /* Captions: small caps feel, brass, one size. */
+/* 13 px with almost no tracking is as wide as the old 11 px with 1.4 px of it, and 2 px taller. */
 .caption {
     font-size: var(--size-caption);
-    letter-spacing: 1.4px;
+    letter-spacing: 0.2px;
     color: var(--text-dim);
 }
 
@@ -206,7 +156,7 @@
     background-color: rgba(18, 11, 6, 0.85);
     border-color: var(--brass-dark);
     color: var(--brass-light);
-    font-size: 12.5px;
+    font-size: 13px;
 }
 #resource-strip .starving { background-color: var(--danger-dark); border-color: var(--danger); color: #FFE4DC; }
 #resource-strip .starving.flash-on { background-color: var(--danger); border-color: #FFD0B8; }
@@ -240,12 +190,12 @@
 #build-bar .build-button__name { color: var(--text); -unity-font-style: bold; }
 #build-bar .build-button__desc { color: var(--text-dim); }
 
-/* Key badges everywhere: a dark plate with brass type. */
-.key-badge, #build-bar .build-button__key, #build-bar .build-tab__key, .target-button__key {
-    background-color: #140C07;
+/* Key caps everywhere: a gunmetal cap with brass type (Theme.uss has .key-badge). */
+#build-bar .build-button__key, #build-bar .build-tab__key, .target-button__key {
+    background-color: var(--gunmetal);
     border-width: 1px;
     border-color: var(--brass-dark);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     color: var(--brass-light);
     -unity-font-style: bold;
 }
@@ -288,14 +238,8 @@
 
 /* ================= Hover card ================= */
 
-.hover-card {
-    background-color: rgba(26, 17, 10, 0.98);
-    border-width: 1px;
-    border-color: var(--brass-dark);
-    border-top-color: var(--brass);
-    border-radius: 3px;
-}
-.hover-card__title { color: var(--brass-light); font-size: var(--size-label); }
+/* Its look is the one tooltip's (Theme.uss "tip": title, body, cost line); here only its box. */
+.hover-card { border-width: 1px; }
 
 /* ================= Build-path pick ================= */
 
@@ -331,7 +275,7 @@
 .path-card.chosen { border-color: var(--brass-light); border-width: 2px; border-top-width: 3px; background-color: #57391D; }
 .path-card__name { font-size: var(--size-title); color: #FFE3B0; margin-top: 3px; }
 .path-card__text {
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--text);
     height: 54px;
     margin-top: 3px;
@@ -381,7 +325,7 @@
     background-color: rgba(26, 16, 9, 0.9);
 }
 .path-kind__icon { width: 14px; height: 14px; margin-right: 3px; -unity-background-image-tint-color: var(--text); }
-.path-kind__word { font-size: 10.5px; letter-spacing: 1.4px; -unity-font-style: bold; padding: 0; margin: 0; color: var(--text); }
+.path-kind__word { font-size: 13px; letter-spacing: 0.6px; -unity-font-style: bold; padding: 0; margin: 0; color: var(--text); }
 .path-kind--damage .path-kind__word, .path-kind--damage .path-kind__icon { color: #FF9A80; -unity-background-image-tint-color: #FF9A80; }
 .path-kind--survival .path-kind__word, .path-kind--survival .path-kind__icon { color: #B7E39A; -unity-background-image-tint-color: #B7E39A; }
 .path-kind--mobility .path-kind__word, .path-kind--mobility .path-kind__icon { color: #FFD77A; -unity-background-image-tint-color: #FFD77A; }
@@ -404,14 +348,14 @@
 .shop-path-row:hover { background-color: rgba(201, 160, 67, 0.2); opacity: 1; }
 .shop-path-row__kind { margin: 0 0 1px 0; }
 #shop-slot .shop-path-row__label { width: 92px; }
-.shop-path-row__kind .path-kind__word { font-size: 9.5px; letter-spacing: 1px; }
+.shop-path-row__kind .path-kind__word { font-size: 13px; letter-spacing: 0; }
 .shop-path-row__kind .path-kind__icon { width: 11px; height: 11px; }
 .shop-path-row__top { height: auto; min-height: 30px; }
-.shop-path-row__name { font-size: 12.5px; color: var(--paper-ink); }
-.shop-path-row__sig { font-size: 11.5px; color: #3E2C1C; margin-top: 1px; }
-.shop-path-row__home { font-size: 11px; -unity-font-style: bold; color: #9A3A22; }
+.shop-path-row__name { font-size: 13px; color: var(--paper-ink); }
+.shop-path-row__sig { font-size: 13px; color: #3E2C1C; margin-top: 1px; }
+.shop-path-row__home { font-size: 13px; -unity-font-style: bold; color: #9A3A22; }
 .shop-path-row__next {
-    font-size: 12px;
+    font-size: 13px;
     color: #7A5A12;
     -unity-font-style: bold;
     margin: 1px 0 0 0;
@@ -421,7 +365,7 @@
 .shop-town {
     margin: 0 0 4px 0;
     padding: 3px 6px;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--paper-ink);
     background-color: rgba(201, 160, 67, 0.25);
     border-left-width: 3px;
@@ -439,7 +383,7 @@
 
 .end-card {
     min-width: 520px;
-    max-width: 760px;
+    max-width: 1010px;
     padding: var(--space-5) 44px var(--space-5) 44px;
     border-width: 2px;
     border-color: #3E2C16;
@@ -450,30 +394,30 @@
     letter-spacing: 2px;
     -unity-text-outline-width: 0;
 }
-.end-screen.victory .end-card__title { color: #2F6E1F; }
-.end-screen.defeat .end-card__title { color: #8A2A20; }
+/* The word says which; the colour only agrees with it. */
+.end-screen.victory .end-card__title { color: var(--sage-dark); }
+.end-screen.defeat .end-card__title { color: var(--blood); }
 .end-card__subtitle { font-size: var(--size-label); color: var(--paper-ink-dim); }
 .end-card__length { font-size: var(--size-body); color: var(--paper-ink-dim); letter-spacing: 1px; }
-.end-card__buttons { margin-top: var(--space-2); }
+/* Five buttons fit one row of the widest card; on a narrow screen they wrap, centred, and never leave the card. */
+.end-card__buttons { margin-top: var(--space-2); flex-wrap: wrap; justify-content: center; }
+.end-card__buttons > .menu-button { min-width: 150px; padding-left: 14px; padding-right: 14px; }
+
+/* The better side of a row is a sage chip as well as green ink, so it reads without the colour. */
+.end-summary__value.end-summary__value--good { color: var(--sage-dark); background-color: rgba(63, 90, 46, 0.2); border-radius: var(--radius-sm); }
+.end-summary__value.end-summary__value--bad { color: var(--blood); }
 
 .pause-card { min-width: 320px; padding: 22px 36px 22px 36px; }
 .pause-card__title { font-size: 40px; letter-spacing: 0; color: var(--paper-ink); }
 
+/* The box of a HUD menu button; its colours, variants and states are Theme.uss's. */
 .menu-button {
     min-width: 170px;
     margin: 4px 6px;
     padding: 9px 20px;
-    background-color: #2E1E12;
     border-width: 1px;
-    border-color: #120B06;
-    border-top-color: var(--brass-dark);
-    border-radius: 3px;
-    color: var(--text);
     font-size: var(--size-label);
 }
-.menu-button:hover { background-color: #4A2F1A; border-color: var(--brass-light); }
-.menu-button--primary { background-color: var(--ally-dark); border-color: #3A1808; border-top-color: var(--brass); }
-.menu-button--primary:hover { background-color: #A84A12; border-color: var(--brass-light); }
 
 /* The shop's next-item lines wrap instead of cutting off. */
 #shop-slot .shop-hero__next { white-space: normal; overflow: visible; }
@@ -488,6 +432,79 @@
 
 /* The Town plan toggle sits on the tab row: no taller than the tabs, so it never reaches the cards below. */
 #build-bar .town-plan-toggle { top: 4px; height: 21px; padding-top: 0; padding-bottom: 0; }
-#build-bar .town-plan-toggle Label { font-size: 12.5px; padding: 0; margin-top: 0; margin-bottom: 0; }
+#build-bar .town-plan-toggle Label { font-size: 13px; padding: 0; margin-top: 0; margin-bottom: 0; }
 /* Narrow layouts (4:3 and below) drop the income beside each stock: the stocks and the notice chips keep their room. */
 .hud--narrow .stat__income, .hud--narrow .stat__pop { display: none; }
+
+/* ================= Visual-quality pass =================
+   Depth and contrast on what is read at a glance; nothing here changes a box that the layout tests measure. */
+
+/* Numbers that matter: the stocks, the clock, the kills, the wave timer. The font's digits share one width, so a
+   number counts without shifting; each stock keeps room for three digits so its neighbours hold still too. */
+#resource-bar .stat__value { min-width: 32px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); }
+.hud--narrow #resource-bar .stat__value { min-width: 0; }
+/* The clock and the wave timer carry Theme.uss's "num" (bright, bold, a hard edge). */
+.score-count__value { color: var(--text-bright); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75); }
+.sb-gold { -unity-font-style: bold; }
+.sb-num { color: var(--text-bright); }
+
+/* Score header: the clock sits on a darker inset between two brass rules. */
+.score-centre { background-color: rgba(0, 0, 0, 0.24); border-color: var(--hairline); }
+.score-name { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8); }
+
+/* Headings on wood and leather: brass, with a hard edge under them. */
+.scoreboard__heading, .roster-header__title, .path-picker__title, .path-card__name, #selection-slot .hero-panel__name {
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+.caption { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.panel-paper .caption { text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+
+/* Telegraph tape and the wanted poster: paper corners on the scale, ink that holds against the paper. */
+.tape { border-radius: var(--radius-sm); }
+.tape--chat { border-radius: var(--radius-lg); }
+.poster { border-radius: var(--radius-sm); }
+.poster__title { color: var(--ink); }
+.poster__sub { color: var(--ink-dim); -unity-font-style: bold; }
+
+/* Team calls and the army's target buttons: the same plate, hover and press as every other HUD button. */
+.call-button { background-color: var(--plate); border-color: var(--brass-dark); border-top-color: var(--hairline); border-radius: var(--radius); }
+.call-button:hover { background-color: var(--plate-hover); border-color: var(--brass-light); }
+.target-button { border-radius: var(--radius); }
+.board-open { border-radius: var(--radius); }
+.board-open:hover { background-color: var(--plate-hover); }
+
+/* The build key caps at 13 px keep clear of the card's name (one or two characters). */
+#build-bar .build-button__key { padding: 0 1px; }
+
+/* The type floor, balanced. A caption is now 2 px taller (and no wider); wherever one has a line of its own, the
+   gap around it gives those 2 px back, so no panel grows. Key caps and the hero's buttons give back the same way. */
+#target-bar .target-bar__caption { margin: 0; }
+#board-mount .board__caption, #board-mount .caption { margin-top: 1px; margin-bottom: 1px; }
+.stats-section__title { margin-bottom: 0; }
+.stats-sub { margin-top: 2px; }
+#stats-board .comp-readout { margin: 0 0 1px 0; }
+#team-column > .comp-readout { padding-top: 5px; padding-bottom: 5px; }
+.info-card__caption { margin: 0 0 2px 0; }
+.town-plan__group { margin: 4px 0 2px 0; }
+.hero-panel__stats { margin: 4px 0 4px 0; }
+.hero-panel__next { margin: 0 0 1px 0; }
+.hero-panel__lower { margin-bottom: 3px; }
+.action-group__caption { margin: 0; }
+.roster-header__discount { margin-top: -1px; margin-bottom: -1px; }
+.hero-button { padding: 1px 6px; }
+.target-button__key { padding: 0 3px; margin-top: -1px; margin-bottom: -1px; }
+#build-bar .build-tab__key { margin-top: -1px; margin-bottom: -1px; }
+/* The old comp panel's wrapped lines stay at their measured size (under the floor) until the board is re-measured. */
+.comp-panel__line, .comp-panel__dim, .comp-panel__focus, .comp-panel__want, .comp-panel__enemy { font-size: 11px; }
+
+/* The path pick: its kind tags and notes grew to 13 px; the cards give the height back. */
+.path-card { padding: 6px 9px 7px 9px; }
+.path-card__name { margin-top: 1px; }
+
+/* The rule under a card's title is the ornament (12 high): its margins shrink so the card is no taller. */
+.end-card .rule-ornament { margin: 11px 0; }
+
+/* Pause: the settings rows as ledger lines on the paper. */
+.pause-card .settings__key { color: var(--paper-ink); }
+.pause-card .settings__value { color: var(--paper-ink); }
+.end-card__subtitle, .end-card__length { -unity-text-align: middle-center; }

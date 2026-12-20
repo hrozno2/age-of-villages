@@ -1,0 +1,245 @@
+/* Theme.uss: the one design system of the game's UI, for the match HUD (Hud.uxml) and the menus (Menu.uxml).
+   Every colour, size, gap and corner the other sheets use by name is defined here and nowhere else; the other sheets
+   apply them (HudSkin.uss to the HUD, Frontend.uss to the front end, Menu.uss to the shared menu pieces).
+   Loaded after Menu.uss in both documents, so the parts it styles itself (buttons, the tooltip, focus, numbers)
+   read the same in a match and in the menus. Sizes are at the panel's reference resolution (1600 x 900).
+
+   The look: a frontier ledger. Aged paper for what is read, saddle leather for what is pressed, walnut planks for
+   what is docked, brass for every edge and for "you can act on this", gunmetal for keys and quiet plates, blood red
+   for the one thing to press and for danger, sage for "this is fine". Drawn trim comes from FrameTrim (HudSkin.cs).
+
+   Colour never carries a meaning alone: sides differ by shape (ring and square), kinds by icon and word, danger
+   by word and border, a pressed choice by its fill. */
+
+:root {
+    /* ---- Aged paper: anything read closely ---- */
+    --paper: #EEDFBC;
+    --paper-light: #F7EDD5;
+    --paper-dark: #CDB98E;
+    --paper-edge: #5C4426;
+    --paper-ink: #2B1D12;
+    --paper-ink-dim: #6B5440;
+    --ink: #2B1D12;
+    --ink-dim: #6B5440;
+
+    /* ---- Saddle leather: buttons, the heroes' frames ---- */
+    --leather: #3A2315;
+    --leather-2: #4A2D1A;
+    --leather-3: #5E3A20;
+    --leather-edge: #140C07;
+    --leather-rim: #7A4E2C;
+
+    /* ---- Walnut: docked panels ---- */
+    --walnut: #22160D;
+    --walnut-2: #2E1E12;
+    --walnut-3: #3D2817;
+    --wood-900: #1C120B;
+    --wood-800: #2A1B10;
+    --wood-700: #3A2718;
+    --wood-edge: #1C120B;
+    --wood-shade: rgba(20, 12, 7, 0.9);
+    --plate: #3A2616;
+    --plate-hover: #573A21;
+    --label-back: rgba(24, 15, 9, 0.88);
+
+    /* ---- Brass: edges, key words, "you can act on this" ---- */
+    --brass: #CFA54C;
+    --brass-light: #F0D48A;
+    --brass-dark: #6E5020;
+    --hairline: #8A6A2E;
+
+    /* ---- Gunmetal: key caps, quiet plates, the tooltip ---- */
+    --gunmetal: #1E2225;
+    --gunmetal-2: #2C3236;
+    --gunmetal-light: #A7B0B5;
+
+    /* ---- Blood red: the one thing to press, and danger ---- */
+    --blood: #7A2418;
+    --blood-light: #9A3322;
+    --blood-dark: #4A140C;
+    --danger: #E5553F;
+    --danger-dark: #7E2418;
+    --danger-text: #FFD9CF;
+
+    /* ---- Sage: "this is fine" ---- */
+    --sage: #93AE7C;
+    --sage-light: #DFF0CC;
+    --sage-dark: #3F5A2E;
+
+    /* ---- Text on dark ---- */
+    --text: #F4E8CC;
+    --text-bright: #FFF3D2;
+    --text-dim: #C3AD87;
+    --text-faint: #9A8565;
+
+    /* ---- Meaning (one thing each) ---- */
+    --gold-c: #F4C64E;
+    --food-c: #B5D46A;
+    --wood-c: #D99A5E;
+    --good: #9BE07A;
+    --bad: #FF7259;
+    --star: #F4C64E;
+    --grit: #F0C24A;
+    --noon: #E8A33A;
+    --electric: #4FC3F7;
+
+    /* ---- Sides: your side is orange and round, theirs is blue and square ---- */
+    --ally: #E0702E;
+    --ally-light: #F5A266;
+    --ally-dark: #8C3E17;
+    --ally-ink: #A84A12;
+    --enemy: #3D86D6;
+    --enemy-light: #9CC4F0;
+    --enemy-dark: #1F4E86;
+    --enemy-ink: #1F4E86;
+    --neutral: #D9C9A0;
+    --neutral-dark: #8A7A55;
+    --team: #E0702E;
+    --team-dark: #8C3E17;
+
+    /* ---- Type: four sizes, none under 13 px at the reference (10.4 px on a 1280 x 720 screen) ---- */
+    --text-sm: 13px;
+    --text-md: 15px;
+    --text-lg: 18px;
+    --text-xl: 24px;
+    /* The end screen's one word. */
+    --text-display: 56px;
+
+    /* The older names the sheets still use, on the scale. */
+    --size-caption: 13px;
+    --size-small: 13px;
+    --size-body: 15px;
+    --size-label: 18px;
+    --size-title: 18px;
+    --size-value: 18px;
+    --size-display: 56px;
+
+    /* ---- Spacing: one scale ---- */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+
+    /* ---- Corners: chips and key caps, panels and HUD buttons, menu buttons and groups, menu sheets ---- */
+    --radius-sm: 2px;
+    --radius: 3px;
+    --radius-lg: 6px;
+    --radius-sheet: 10px;
+}
+
+/* The match HUD is dense: its body, label and small text keep the sizes its regions were measured with (14, 16
+   and 12.5), between the scale's steps; a line of small text one pixel taller moves boxes the layout tests hold.
+   Everything new in the HUD uses the four sizes above. */
+.hud {
+    --size-body: 14px;
+    --size-label: 16px;
+    --size-small: 12.5px;
+}
+
+/* ================= Panels: two frames =================
+   Wood: a brass hairline (dark brass, brighter along the top), with the inner dark line, the sheen and the corner
+   brackets drawn by FrameTrim. Paper: a dark edge, with the inner ink rule drawn by FrameTrim. Their rules are at
+   the head of Hud.uss (the base) and HudSkin.uss (the HUD), so a panel's own sheet can still change its edge. */
+
+/* ================= Buttons: leather, three variants =================
+   Secondary (the default) is saddle leather; primary is the same leather dyed blood red, one a screen;
+   danger is a gunmetal plate with a red edge and its word in pale red. The stitch is FrameTrim's (HudSkin.Stitch).
+   Colours and states only: the box (width, padding, border width, type size) stays with Hud.uss and HudSkin.uss. */
+
+.menu-button {
+    background-color: var(--leather);
+    border-color: var(--leather-edge);
+    border-top-color: var(--hairline);
+    border-radius: var(--radius);
+    color: var(--text);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    transition-property: background-color, border-color, color, scale, opacity;
+    transition-duration: 0.12s, 0.12s, 0.12s, 0.09s, 0.15s;
+    transition-timing-function: ease-out;
+}
+.menu-button:hover { background-color: var(--leather-3); border-color: var(--brass-light); color: var(--text-bright); }
+.menu-button:active { background-color: var(--leather-2); scale: 0.97 0.97; translate: 0 0; }
+.menu-button:focus { border-color: var(--brass-light); }
+.menu-button:disabled { opacity: 0.42; }
+
+.menu-button--primary { background-color: var(--blood); border-color: var(--blood-dark); border-top-color: var(--brass); color: var(--text-bright); }
+.menu-button--primary:hover { background-color: var(--blood-light); border-color: var(--brass-light); }
+.menu-button--primary:active { background-color: var(--blood); }
+
+.menu-button--danger { background-color: var(--gunmetal); border-color: var(--danger-dark); border-top-color: var(--danger); color: var(--danger-text); }
+.menu-button--danger:hover { background-color: var(--blood-dark); border-color: var(--danger); color: #FFFFFF; }
+.menu-button--danger:active { background-color: var(--gunmetal); }
+
+.menu-button--broken { border-color: var(--bad); }
+
+/* Low graphics preset: nothing moves. */
+.hud--still .menu-button { transition-duration: 0s; }
+
+/* Text fields take the same focus edge. */
+.unity-base-text-field:focus > .unity-base-text-field__input { border-color: var(--brass-light); }
+
+/* ================= The tooltip: one look =================
+   A gunmetal card with a brass hairline: a title line, the body, then the cost on its own ruled line. */
+
+.tip {
+    background-image: none;
+    background-color: rgba(24, 20, 17, 0.98);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-top-color: var(--brass);
+    border-radius: var(--radius);
+}
+.tip__title {
+    font-size: var(--text-lg);
+    -unity-font-style: bold;
+    color: var(--brass-light);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+.tip__body {
+    font-size: var(--text-sm);
+}
+.tip__cost {
+    font-size: var(--text-sm);
+    -unity-font-style: bold;
+    color: var(--text-bright);
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top-width: 1px;
+    border-color: rgba(207, 165, 76, 0.35);
+}
+.tip__note {
+    font-size: var(--text-sm);
+}
+
+/* ================= Numbers that matter =================
+   The UI font's digits all have one width, so a number never shifts as it counts; this gives it weight, contrast
+   and a hard edge against any ground. */
+
+.num {
+    -unity-font-style: bold;
+    color: var(--text-bright);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
+}
+
+/* ================= Key caps =================
+   A gunmetal cap with brass type, wherever a key is named. */
+
+.key-badge {
+    background-color: var(--gunmetal);
+    border-width: 1px;
+    border-color: var(--brass-dark);
+    border-radius: var(--radius-sm);
+    color: var(--brass-light);
+    -unity-font-style: bold;
+}
+
+/* ================= The ornament rule =================
+   A rule with a diamond at its middle, drawn by FrameTrim (Divider) inside it: under a card's title. */
+
+.rule-ornament {
+    height: 12px;
+    background-color: rgba(0, 0, 0, 0);
+    align-self: stretch;
+}

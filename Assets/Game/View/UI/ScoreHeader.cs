@@ -27,7 +27,7 @@ namespace AgeOfVillages.View
             header.Clear();
             var ally = Side(header, true, out allyKills, out allyTowers, out lead);
             var centre = HudArt.Box("score-centre", header, "score-centre");
-            clock = HudArt.Text("0:00", "score-clock", centre, "score-clock");
+            clock = HudArt.Text("0:00", "score-clock num", centre, "score-clock"); // "num": Theme.uss, numbers that matter
             var timers = HudArt.Box("score-timers", centre, "score-timers");
             var bossRow = HudArt.Box("score-boss", timers, "score-boss");
             bossRow.Add(HudArt.Icon("icon-i-boss", "score-boss__icon"));

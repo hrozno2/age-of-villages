@@ -5,10 +5,11 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// HUD theme round: the one visual language of the match HUD, the parts that need code. HudSkin.uss holds the
-    /// colours, the type and spacing scales, the three panel frames and every hover, press and disabled state; this puts
-    /// the drawn trim on the frames (<see cref="FrameTrim"/>: brass corner brackets on wood, an ink rule on paper, a
-    /// stitch on leather), marks the HUD still on the Low graphics preset (no transitions, no pulses), and runs the
+    /// HUD theme round: the one visual language of the match HUD, the parts that need code. Theme.uss holds the
+    /// colours and the type, spacing and corner scales, HudSkin.uss the three panel frames and the HUD's states; this puts
+    /// the drawn trim on the frames (<see cref="FrameTrim"/>: an inner line, a sheen and brass corner brackets on wood,
+    /// an ink rule on paper, a stitch on leather), stitches the leather buttons (<see cref="Stitch"/>), makes the
+    /// ornament rule (<see cref="OrnamentRule"/>), marks the HUD still on the Low graphics preset (no transitions, no pulses), and runs the
     /// small motions: a panel easing in when it opens (<see cref="Enter"/>) and a short pulse class (<see cref="Pulse"/>).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -50,6 +51,19 @@ namespace AgeOfVillages.View
             frame.Add(new FrameTrim(kind));
         }
 
+        /// <summary>The stitch of a leather button (the menus' and the pause menu's), once.</summary>
+        public static void Stitch(VisualElement button) { Trim(button, FrameTrim.Kind.Leather); }
+
+        /// <summary>A rule with a diamond at its middle, for under a card's title. It keeps the plain rule's class.</summary>
+        public static VisualElement OrnamentRule()
+        {
+            var r = new VisualElement { pickingMode = PickingMode.Ignore };
+            r.AddToClassList("info-card__rule");
+            r.AddToClassList("rule-ornament");
+            r.Add(new FrameTrim(FrameTrim.Kind.Divider));
+            return r;
+        }
+
         /// <summary>Eases a panel in that has just been shown: it starts a little lower and clear, and settles.</summary>
         public static void Enter(VisualElement panel)
         {
@@ -80,13 +94,14 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The drawn trim inside a panel frame, filling its padding box and taking no pointer: on wood four brass corner
-    /// brackets with a rivet each, on paper a fine ink rule inset from the edge with small corner ticks, on leather a
-    /// stitch line all round. Drawn with Painter2D only when the panel's size changes.
+    /// The drawn trim inside a panel frame, filling its padding box and taking no pointer: on wood a dark line inside
+    /// the brass edge, a faint sheen along the top, a shade along the bottom and four brass corner brackets with a rivet
+    /// each; on paper a fine ink rule inset from the edge with small corner ticks; on leather a stitch line all round;
+    /// as a divider, a rule with a diamond at its middle. Drawn with Painter2D only when the frame's size changes.
     /// </summary>
     public sealed class FrameTrim : VisualElement
     {
-        public enum Kind { Wood, Paper, Leather }
+        public enum Kind { Wood, Paper, Leather, Divider }
 
         static readonly Color Brass = new Color(0.86f, 0.69f, 0.33f, 1f), BrassDark = new Color(0.42f, 0.30f, 0.12f, 1f);
         static readonly Color Ink = new Color(0.36f, 0.25f, 0.15f, 0.55f), Stitch = new Color(0.85f, 0.70f, 0.46f, 0.45f);
@@ -107,14 +122,65 @@ namespace AgeOfVillages.View
         void Draw(MeshGenerationContext ctx)
         {
             var r = contentRect;
-            if (r.width < 24f || r.height < 18f) return;
+            if (r.width < 24f || r.height < (kind == Kind.Divider ? 6f : 18f)) return;
             var p = ctx.painter2D;
             switch (kind)
             {
-                case Kind.Wood: Brackets(p, r); break;
+                case Kind.Wood: Depth(p, r); Brackets(p, r); break;
+                case Kind.Divider: Divider(p, r); break;
                 case Kind.Paper: Rule(p, r); break;
                 default: Stitches(p, r); break;
             }
+        }
+
+        // The plank's depth: light catching the top edge, shade gathering at the bottom, and a dark line just inside
+        // the brass edge. A few flat bands each, a pixel or two high, so it costs a handful of quads per panel.
+        static void Depth(Painter2D p, Rect r)
+        {
+            Band(p, r.xMin, r.yMin, r.width, 2f, new Color(1f, 0.93f, 0.78f, 0.07f));
+            Band(p, r.xMin, r.yMin + 2f, r.width, 2f, new Color(1f, 0.93f, 0.78f, 0.03f));
+            Band(p, r.xMin, r.yMax - 6f, r.width, 2f, new Color(0f, 0f, 0f, 0.06f));
+            Band(p, r.xMin, r.yMax - 4f, r.width, 2f, new Color(0f, 0f, 0f, 0.11f));
+            Band(p, r.xMin, r.yMax - 2f, r.width, 2f, new Color(0f, 0f, 0f, 0.17f));
+            p.strokeColor = new Color(0.04f, 0.02f, 0.01f, 0.6f); p.lineWidth = 1f; p.lineJoin = LineJoin.Miter;
+            p.BeginPath();
+            p.MoveTo(new Vector2(r.xMin + 0.5f, r.yMin + 0.5f)); p.LineTo(new Vector2(r.xMax - 0.5f, r.yMin + 0.5f));
+            p.LineTo(new Vector2(r.xMax - 0.5f, r.yMax - 0.5f)); p.LineTo(new Vector2(r.xMin + 0.5f, r.yMax - 0.5f));
+            p.ClosePath();
+            p.Stroke();
+        }
+
+        static void Band(Painter2D p, float x, float y, float w, float h, Color c)
+        {
+            p.fillColor = c;
+            p.BeginPath();
+            p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(x + w, y)); p.LineTo(new Vector2(x + w, y + h)); p.LineTo(new Vector2(x, y + h));
+            p.ClosePath();
+            p.Fill();
+        }
+
+        // A rule across the middle, broken at the centre for a diamond, with a small diamond closing each end.
+        static void Divider(Painter2D p, Rect r)
+        {
+            float y = r.center.y, cx = r.center.x, half = Mathf.Min(r.width * 0.5f - 4f, 240f), gap = 10f;
+            var ink = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
+            p.strokeColor = ink; p.lineWidth = 1.2f; p.lineCap = LineCap.Butt;
+            p.BeginPath();
+            p.MoveTo(new Vector2(cx - half, y)); p.LineTo(new Vector2(cx - gap, y));
+            p.MoveTo(new Vector2(cx + gap, y)); p.LineTo(new Vector2(cx + half, y));
+            p.Stroke();
+            p.fillColor = ink;
+            Diamond(p, cx, y, Mathf.Min(4.5f, r.height * 0.5f));
+            Diamond(p, cx - half, y, 2.2f);
+            Diamond(p, cx + half, y, 2.2f);
+        }
+
+        static void Diamond(Painter2D p, float x, float y, float s)
+        {
+            p.BeginPath();
+            p.MoveTo(new Vector2(x, y - s)); p.LineTo(new Vector2(x + s, y)); p.LineTo(new Vector2(x, y + s)); p.LineTo(new Vector2(x - s, y));
+            p.ClosePath();
+            p.Fill();
         }
 
         static void Brackets(Painter2D p, Rect r)

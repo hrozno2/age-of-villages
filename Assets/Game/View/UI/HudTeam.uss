@@ -428,7 +428,7 @@
 
 /* Hero paths round: the signature line under the ability, greyed until earned. */
 .hero-ability__signature {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--brass-light);
     padding: 0;
     margin: 1px 0 0 0;
