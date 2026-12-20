@@ -225,6 +225,7 @@
 .news__icon { width: 18px; height: 18px; margin-right: 7px; flex-shrink: 0; -unity-background-image-tint-color: var(--text-dim); }
 .news--brass .news__icon { -unity-background-image-tint-color: var(--brass-light); }
 .news--red .news__icon { -unity-background-image-tint-color: #FFB9A8; }
+.news__icon.icon-i-gold, .news__icon.icon-i-people, .news__icon.icon-i-wood, .news__icon.icon-i-food { -unity-background-image-tint-color: #FFFFFF; }
 .news__text {
     flex-shrink: 1;
     min-width: 0;
@@ -276,7 +277,8 @@
 
 /* ================= The minimap ================= */
 
-#minimap .minimap__map { border-width: 1px; border-color: #120B06; }
+/* A brass-edged print in the wooden frame: a dark inner line, a worn brass rim, the wood round it. */
+#minimap .minimap__map { border-width: 2px; border-color: #A07A3A; border-top-color: #C9A35A; border-left-color: #C9A35A; border-bottom-color: #6E5026; border-right-color: #6E5026; border-radius: 3px; }
 
 /* ================= Top centre: the score ================= */
 
@@ -429,7 +431,7 @@
 #build-bar .build-button__desc { display: none; }
 #build-bar .build-button__cost { margin: 0; justify-content: center; flex-shrink: 0; height: 18px; align-items: center; }
 #build-bar .build-button .cost { margin: 0 3px; }
-#build-bar .build-button .cost__coin { display: none; }
+#build-bar .build-button .cost__coin { width: 15px; height: 15px; margin: 0 2px 0 0; }
 #build-bar .build-button .cost__amount { font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; }
 #build-bar .cost--wood .cost__amount { color: var(--wood-c); }
 #build-bar .cost--gold .cost__amount { color: var(--gold-c); }
