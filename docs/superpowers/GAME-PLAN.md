@@ -65,6 +65,21 @@ power spike, and getting a whole town together that works well.
 **The test for every feature:** does it visibly help a hero win, and does it make the screen calmer or busier? Busier means something else
 has to go.
 
+### What asks for your attention
+
+Every part is simple alone; together they are a lot. So each one gets a place in this table, and a new part must say which row it joins.
+**Proposed**, not built unless marked elsewhere.
+
+| You do this all match | You choose this a few times | This runs by itself, and you may step in |
+|---|---|---|
+| place buildings | the opening, the town's direction, the landmark | three alike soldiers merge at the Smithy |
+| place soldiers on three lanes | one build for each hero | heroes shop, use wells and drink bottles |
+| the four powers | ride or hold at each big fight | the builder sets up tower helpers of the kind you picked once |
+| | which Outpost to claim, and its three places | sets and neighbours show on the building card, never as a list to learn |
+
+The test: a player who touches only the first two columns plays a full match and can win on normal. The third column is the difference
+between good and excellent, never between working and broken.
+
 ---
 
 ## 2. How a match goes
@@ -180,7 +195,7 @@ Your idea: cut real trees instead of working a circle, let the land run out, and
 | Relay station | heroes keep their horse between town and here |
 | Deep shaft | a spent vein gives half again |
 
-**Next for the land: crops and woods without rectangles.** **Planned**, right after the graphics pass. You turn any open ground into
+**Next for the land: crops and woods without rectangles.** **Planned**, after the graphics pass and the first round of balance. You turn any open ground into
 fields, in uneven shapes, with real furrows; woods grow in natural shapes on every map; no fixed circles anywhere.
 
 ---
@@ -462,7 +477,13 @@ Wood as the frame, dark leather as the page, brass for what you can click. No pa
 code.
 
 **How we work:** after every graphics pass the game renders the same fights and streets, puts them next to your pictures, and scores 13 points
-from 0 to 10. The three lowest are fixed first. Done means 8 or more everywhere, and you agree.
+from 0 to 10. The three lowest are fixed first. The finish line has two heights, because a fight's light is quick to improve and a cliff is
+slow:
+
+- **8 or more:** light, shadows, colour, air and weather, buildings, people, fights, composition, sharpness.
+- **6 to 7 for now, 8 later:** rock, plants, small things, terrain. They may not hold up the rest of the game.
+
+You have the last word on both.
 
 | Point | Now (round 3) | What is being done |
 |---|---|---|
@@ -505,7 +526,9 @@ from 0 to 10. The three lowest are fixed first. Done means 8 or more everywhere,
 
 - **60 frames a second is the floor,** also on weak laptops at Low.
 - **Mac, Windows and Linux.** Windows and Linux builds exist but have never run on a real machine.
-- **The same match gives the same result every time.** Replays, saves and LAN rest on that.
+- **The same match gives the same result every time.** Replays, saves and LAN rest on that. The rules count in whole numbers (only a few
+  square roots use decimals), which avoids the usual trouble between Mac and Windows. It is still unproven: the first test is a full match
+  to the end between an Apple Mac and a Windows PC, comparing both sides every two seconds.
 - **The game updates itself** from the public playtest page once this version is installed. Friends on 0.2.0 install the new one by hand
   once. **Tonight**
 - A release goes out whenever finished features are ready and checked.
@@ -518,8 +541,9 @@ from 0 to 10. The three lowest are fixed first. Done means 8 or more everywhere,
 |---|---|---|
 | **1** | Merge everything marked Tonight and Building, test, balance overnight, build and install | tonight, for the morning of 21 December |
 | **2** | You play; we fix what annoys you first. Playtest release for your friends | after the morning build |
-| **3** | Finish the graphics loop to 8 or more everywhere | next |
-| **4** | Crops on any ground, woods without rectangles | right after the graphics pass |
+| **2b** | Measure before adding: 60 matches each on comebacks, hero gold and openings, then fix what they show. Write tutorial missions 6 and 7 | alongside step 3 |
+| **3** | Finish the graphics loop to its two finish lines (section 17) | next |
+| **4** | Crops on any ground, woods without rectangles | after the graphics pass **and** step 2b, because it changes the economy |
 | **5** | Fights worth watching: showstoppers, level choices, teamwork, prices on heads, announcer, folding panels | then |
 | **6** | Campaign complete: The Long Winter, voices, the hags' homeland on the map | then |
 | **7** | More to come back for: Gnomon Basin, Ropewalk Mesas, changing ground, the Dustbound, new posses, records | then |
@@ -549,23 +573,32 @@ Each step ends with something to play. New ideas go on the list in `LATER.md`, n
 | Any people, nation, posse or seat wins | not settled | 40 to 60% |
 | Frames a second on Low | to be measured on tonight's build | never under 60 |
 
+**Two of these numbers need care**
+
+- **Hero gold, 20,800 a side,** was measured before Masterworks, landmarks and the siege train existed. All three spend it: five Masterworks
+  alone cost 10,000. Target: a hero's six items are complete around minute 15 to 17, and the rest of the match pays for late things. If
+  more than 4,000 is still left after 60 matches, the next step is spare gold flowing to the town by itself.
+- **Comebacks, 63%,** rests on 12 matches, which is too few to tell from an even chance. If 60 matches still show more than 45%, we look for
+  the cause in this order: the computer throwing away its lead under protected towers, then High noon, then the size of big fight prizes.
+  Lasting prizes come last, because they make an early loss decide the match.
+
 The real test is you saying "one more match".
 
 ---
 
 ## 23. Open decisions
 
-None of these holds up tonight's work.
+None of these holds up tonight's work. In brackets: my recommendation, after Gemini's review.
 
-1. **Names:** Mother Wrack (hag leader), Isholt (Glacian warden), Saelin Orrow (first ancient elf). Good as they are?
-2. **The hags' homeland:** should southern Bomyardia become a region of its own on the campaign map?
-3. **Losing the campaign for good:** only on Hard, as built now?
-4. **The last march:** may you attack the Spire with fewer than three nations once the Dread is full?
-5. **The Long Winter:** six to eight battles, or smaller?
-6. **LAN colours:** your own colour, or always red and blue?
-7. **Audiolog script:** ready for voices, or another draft?
-8. **Dwarves, gnomes and goblins:** peoples of their own, and under what names?
-9. **`main` on GitHub:** merge the new version into it after the morning build?
+1. **Names:** Mother Wrack (hag leader), Isholt (Glacian warden), Saelin Orrow (first ancient elf). Good as they are? (Yes.)
+2. **The hags' homeland:** should southern Bomyardia become a region of its own on the campaign map? (Yes: it gives Act III a place.)
+3. **Losing the campaign for good:** only on Hard, as built now? (Yes.)
+4. **The last march:** may you attack the Spire with fewer than three nations once the Dread is full? (Yes, with a clear warning.)
+5. **The Long Winter:** six to eight battles, or smaller? (Four or five.)
+6. **LAN colours:** your own colour, or always red and blue? (Your own when you have your own town; people sharing a town share its colour.)
+7. **Audiolog script:** ready for voices, or another draft? (Wait until the names of buildings and screens stop changing.)
+8. **Dwarves, gnomes and goblins:** peoples of their own, and under what names? (Not now: seven peoples is enough.)
+9. **`main` on GitHub:** merge the new version into it after the morning build? (Yes, once it passes its checks, with a tag on the old `main` first.)
 
 ---
 
