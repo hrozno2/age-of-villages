@@ -65,9 +65,14 @@ namespace AgeOfVillages.Sim.Tests
         [Test, Explicit("long: run with Tools/balance-siege.sh")]
         public void SiegeBatch()
         {
+            // Several settings in one go: SIEGE_SET="a=1;b=2|a=3" plays the whole batch for each.
+            foreach (var set in Env("SIEGE_SET", "").Split('|')) Batch(set.Length == 0 ? null : set);
+        }
+
+        static void Batch(string set)
+        {
             int seeds = int.Parse(Env("SIEGE_SEEDS", "4")), from = int.Parse(Env("SIEGE_FROM", "1")), threads = int.Parse(Env("SIEGE_THREADS", "2"));
             var kinds = Env("SIEGE_KINDS", "sworn,taken,mixed,alone").Split(',');
-            string set = Env("SIEGE_SET", null);
             var all = new Result[kinds.Length * seeds];
             Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => all[i] = Play(kinds[i / seeds], from + i % seeds, set));
             var sb = new StringBuilder("## Siege batch" + (set == null ? "" : " with " + set) + "\n");

@@ -229,5 +229,27 @@ namespace AgeOfVillages.Sim.Tests
             var each = Enumerable.Range(0, s.Players[City].BoardSlots.Length).GroupBy(slot => Lanes.OfSlot(s, d, City, slot)).Select(g => g.Count()).ToList();
             Assert.LessOrEqual(each.Max() - each.Min(), d.rules.boardCols % 4, "and no road carries twice another's: " + string.Join(", ", each));
         }
+
+        [Test]
+        public void TheBannerSparesTheAlliesHallsForTheFirstMinutes()
+        {
+            var m = Quiet();
+            var s = m.State; var d = m.Defs;
+            foreach (int p in new[] { 0, 2, 3, 4 }) Assert.AreEqual(d.siege.bannerPercent, Siege.BannerPercent(s, d, p), "town " + p);
+            Assert.AreEqual(100, Siege.BannerPercent(s, d, City), "the city has its ward instead");
+            s.Tick = d.siege.bannerTicks;
+            Assert.AreEqual(100, Siege.BannerPercent(s, d, 0));
+        }
+
+        [Test]
+        public void TheCitysHeroesTakeEveryRoadAndTheFifthIsNotThePlayers()
+        {
+            var m = Quiet();
+            var s = m.State;
+            var on = new int[4];
+            foreach (var h in s.Heroes) if (h.Owner == City) on[h.Lane]++;
+            foreach (int n in on) Assert.GreaterOrEqual(n, 1, string.Join(", ", on));
+            Assert.AreEqual(1, on[0], "the player's road has no more than its share");
+        }
     }
 }
