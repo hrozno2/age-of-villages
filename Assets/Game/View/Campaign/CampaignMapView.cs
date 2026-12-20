@@ -7,53 +7,54 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The campaign's war table. The ground (<see cref="CampaignMapGround"/>) is washed in each holder's colour; over
-    /// it lie dashed wagon trails, one plate a region (the holder's crest, a brass ring and a flag on the player's, a
-    /// star on capitals, a dashed blank or a question mark on unheld land), paper name tags, a legend, a compass and a
-    /// tooltip. The wheel zooms, a drag moves the map. Regions the player can attack this turn carry a gunsight seal
-    /// and a pulsing ring, and the trails to them from the player's land are inked red.
-    /// Everything is redrawn only when something changes; the pulse and the flip are stylesheet transitions, so they
-    /// cost no repaint, and at the Low graphics level nothing moves at all.
+    /// The campaign's war table on the screen: the model (<see cref="WarTable"/>) fills the frame, and over it lie one
+    /// button a region (what can be attacked carries a gunsight seal, what is sealed a padlock, capitals a star), name
+    /// tags, a legend, a compass and a tooltip. The wheel zooms, a drag moves the table, the region under the pointer
+    /// stands up, a click picks it. The marks follow the table as it moves; at the Low graphics level nothing moves
+    /// unless the player moves it.
     /// </summary>
     public sealed partial class CampaignMapView : VisualElement
     {
         /// <summary>A rival's march to show for a moment after the turn ends.</summary>
         public struct Move { public int From, To, Faction; }
 
-        const float Aspect = CampaignMapGround.W / (float)CampaignMapGround.H;
-        const float MaxZoom = 3f, PlateBox = 44f, PulsePeriod = 0.8f, MovesShown = 4f;
+        /// <summary>No easing and no waiting: the land is ready when the map opens and every change shows at once. On by
+        /// default in batch mode, where no one is watching.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static bool Instant = Application.isBatchMode;
+
+        const float PlateBox = 44f, MovesShown = 4f;
         const int LabelHeight = 20;
 
         readonly CampaignDefs defs;
         readonly CampaignGame game;
         readonly Action<int> onPick;
         readonly Func<int, string> nameOf, tipOf, blockOf;
-        readonly Func<int, int> ownerOf;
         readonly Func<int, bool> hiddenOf;
-        readonly CampaignMapGround ground;
-        readonly VisualElement viewport, content, markers, pulses, labelLayer, legend, tip;
-        readonly Layer trails, moves;
+        readonly VisualElement viewport, content, markers, labelLayer, legend, tip;
         readonly Label tipTitle, tipBody, price, reach;
         readonly List<Button> plates = new List<Button>();
-        readonly List<VisualElement> rings = new List<VisualElement>();
         readonly List<Label> labels = new List<Label>();
         readonly List<Label> legendCounts = new List<Label>();
         readonly List<int> legendFactions = new List<int>();
         readonly List<Move> moveList = new List<Move>();
         readonly List<Rect> placed = new List<Rect>();
+        readonly List<WarTable.Arrow> arrows = new List<WarTable.Arrow>();
         readonly float[] labelWidth;
-        readonly int[] order, state, lastOwner;
+        readonly int[] order, state;
         readonly long[] orderKeys;
-        readonly bool[] canAttack, borders, flipping;
+        readonly bool[] canAttack, borders;
+        readonly Vector2[] spots;
 
+        WarTable table;
+        RenderTexture shown;
         int selected = -1, tipFor = -1;
-        bool tipFromNav, pulseOut, anyFlip, movesGone = true, dragging, dragged, labelsMeasured;
-        float zoom = 1f, left, top, width, height, flipAt, movesAt;
-        Vector2 dragFrom, dragOrigin;
+        bool tipFromNav, movesGone = true, pressed, dragged, labelsMeasured, tableReady;
+        float width, height, movesAt, lastFrame = -1f;
+        Vector2 pressedAt;
         Rect priceRect;
         bool priceOn, still;
         VisualElement lastNav;
-
 
         public CampaignMapView(CampaignDefs defs, CampaignGame game, Action<int> onPick, Func<int, string> nameOf = null,
             Func<int, string> tipOf = null, Func<int, string> blockOf = null)
@@ -64,30 +65,19 @@ namespace AgeOfVillages.View
             this.nameOf = nameOf ?? (i => defs.Territories[i].Id);
             this.tipOf = tipOf;
             this.blockOf = blockOf;
-            ownerOf = game.Owner;
-            hiddenOf = i => defs.Territories[i].Unknown && !game.IsDiscovered(i);
+            hiddenOf = i => game.Owner(i) < 0 && defs.Territories[i].Unknown && !game.IsDiscovered(i);
             int n = defs.Territories.Count;
-            labelWidth = new float[n];
-            order = new int[n]; orderKeys = new long[n]; state = new int[n]; lastOwner = new int[n];
-            canAttack = new bool[n]; borders = new bool[n]; flipping = new bool[n];
-            for (int i = 0; i < n; i++) { lastOwner[i] = int.MinValue; state[i] = int.MinValue; }
+            labelWidth = new float[n]; spots = new Vector2[n];
+            order = new int[n]; orderKeys = new long[n]; state = new int[n];
+            canAttack = new bool[n]; borders = new bool[n];
+            for (int i = 0; i < n; i++) state[i] = int.MinValue;
 
             name = "campaign-map-view";
             AddToClassList("campaign-map-view");
-            ground = CampaignMapGround.For(defs, LoadPicture());
+            MakeTable();
 
             viewport = MenuUi.Box("campaign-map-viewport", this, "campaign-map-viewport");
-            content = MenuUi.Box("campaign-map-content fe-bleed", viewport, "campaign-map-content");
-            content.style.backgroundImage = new StyleBackground(ground.Texture);
-            trails = new Layer(PaintTrails) { name = "campaign-trails" };
-            trails.AddToClassList("fe-bleed");
-            content.Add(trails);
-            pulses = MenuUi.Box("campaign-map-layer campaign-pulses fe-bleed", content, "campaign-pulses");
-            pulses.pickingMode = PickingMode.Ignore;
-            moves = new Layer(PaintMoves) { name = "campaign-moves" };
-            moves.AddToClassList("campaign-moves");
-            moves.AddToClassList("fe-bleed");
-            content.Add(moves);
+            content = MenuUi.Box("campaign-map-content campaign-map-layer fe-bleed", viewport, "campaign-map-content");
             markers = MenuUi.Box("campaign-map-layer campaign-markers fe-bleed", content, "campaign-markers");
             markers.pickingMode = PickingMode.Ignore;
             labelLayer = MenuUi.Box("campaign-map-layer fe-bleed", content, "campaign-plate-names");
@@ -95,10 +85,7 @@ namespace AgeOfVillages.View
             BuildPlates();
             price = MenuUi.Text("", "campaign-price fe-bleed hidden", labelLayer, "campaign-price");
 
-            // Over the map, fixed to the frame: stitching, the compass, the zoom buttons, the legend and the tooltip.
-            var stitch = MenuUi.Box("campaign-map-layer campaign-map-stitch", this);
-            stitch.pickingMode = PickingMode.Ignore;
-            FrontendArt.Trim(stitch);
+            // Over the table, fixed to the frame: the compass, the zoom buttons, the legend and the tooltip.
             var compass = new Layer(PaintCompass) { name = "campaign-compass" };
             compass.AddToClassList("campaign-compass");
             Add(compass);
@@ -106,7 +93,6 @@ namespace AgeOfVillages.View
             tools.pickingMode = PickingMode.Ignore;
             tools.Add(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"));
             tools.Add(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"));
-            MenuUi.Text("Wheel zooms, drag moves", "campaign-map-hint", tools, "campaign-map-hint");
             legend = MenuUi.Box("campaign-legend", this, "campaign-legend");
             legend.pickingMode = PickingMode.Ignore;
             BuildLegend();
@@ -116,21 +102,42 @@ namespace AgeOfVillages.View
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
             tipBody = MenuUi.Text("", "campaign-tip__body", tip, "campaign-map-tip-body");
 
-            viewport.RegisterCallback<GeometryChangedEvent>(_ => Place(true));
+            viewport.RegisterCallback<GeometryChangedEvent>(_ => Place());
             viewport.RegisterCallback<WheelEvent>(OnWheel);
             viewport.RegisterCallback<PointerDownEvent>(OnDown);
             viewport.RegisterCallback<PointerMoveEvent>(OnMove);
             viewport.RegisterCallback<PointerUpEvent>(OnUp);
-            viewport.RegisterCallback<PointerCaptureOutEvent>(_ => { dragging = false; });
-            schedule.Execute(Tick).Every(100);
+            viewport.RegisterCallback<PointerLeaveEvent>(_ => { if (!tipFromNav && !pressed) HideTip(); });
+            viewport.RegisterCallback<PointerCaptureOutEvent>(_ => { pressed = false; });
+            // The table's pictures and meshes live only as long as the map is on a screen.
+            RegisterCallback<DetachFromPanelEvent>(_ => DropTable());
+            RegisterCallback<AttachToPanelEvent>(_ => { if (table == null) { MakeTable(); Refresh(); } });
+            schedule.Execute(Tick).Every(1);
             Refresh();
         }
 
-        static Texture2D LoadPicture()
+        void MakeTable()
         {
-            try { return Resources.Load<Texture2D>("campaign-map"); }
-            catch (Exception e) { Debug.LogWarning("campaign-map: " + e.Message); return null; }
+            int n = defs.Territories.Count;
+            var people = new string[defs.Factions.Count];
+            for (int f = 0; f < people.Length; f++) people[f] = defs.Factions[f].Id;
+            var percent = new Vector2[n]; var links = new int[n][];
+            for (int i = 0; i < n; i++) { percent[i] = new Vector2(defs.Territories[i].X, defs.Territories[i].Y); links[i] = defs.Territories[i].Links; }
+            table = new WarTable(people, game.Player, percent, links, game.Spire, GraphicsQuality.Current == GraphicsQuality.Level.Low, Instant);
+            tableReady = false;
         }
+
+        void DropTable()
+        {
+            if (table == null) return;
+            content.style.backgroundImage = StyleKeyword.None;
+            shown = null;
+            table.Dispose();
+            table = null;
+        }
+
+        /// <summary>The model itself (pictures and tests set its hour and read whether it is ready).</summary>
+        public WarTable Table { get { return table; } }
 
         /// <summary>A layer over the map that draws itself and never takes the pointer.</summary>
         sealed class Layer : VisualElement
@@ -149,15 +156,10 @@ namespace AgeOfVillages.View
             {
                 int index = i;
                 var t = defs.Territories[i];
-
-                var ring = MenuUi.Box("campaign-pulse fe-bleed hidden", pulses);
-                ring.pickingMode = PickingMode.Ignore;
-                Pin(ring, t);
-                rings.Add(ring);
-
                 var b = FrontendUi.Card("campaign-marker-" + t.Id, "campaign-plate fe-bleed", () => onPick?.Invoke(index));
                 b.userData = index;
-                Pin(b, t);
+                b.style.left = 0f; b.style.top = 0f;
+                b.usageHints = UsageHints.DynamicTransform;
                 b.generateVisualContent += ctx => PaintPlate(ctx, index);
                 b.RegisterCallback<PointerEnterEvent>(_ => { tipFromNav = false; ShowTip(index); });
                 b.RegisterCallback<PointerLeaveEvent>(_ => { if (tipFor == index) HideTip(); });
@@ -165,15 +167,10 @@ namespace AgeOfVillages.View
                 markers.Add(b);
 
                 var l = MenuUi.Text(nameOf(i), "campaign-plate-name fe-bleed", labelLayer, "campaign-name-" + t.Id);
+                l.style.left = 0f; l.style.top = 0f;
+                l.usageHints = UsageHints.DynamicTransform;
                 labels.Add(l);
             }
-        }
-
-        static void Pin(VisualElement e, TerritoryDef t)
-        {
-            e.style.left = Length.Percent(t.X);
-            e.style.top = Length.Percent(t.Y);
-            e.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-50f));
         }
 
         // ---------------- The legend ----------------
@@ -242,19 +239,16 @@ namespace AgeOfVillages.View
         public void Refresh()
         {
             int p = game.Player, n = defs.Territories.Count;
-            still = GraphicsQuality.Current == GraphicsQuality.Level.Low; // read here, not ten times a second
+            still = GraphicsQuality.Current == GraphicsQuality.Level.Low; // read here, not every frame
             bool changed = false;
-            ground.Paint(ownerOf, hiddenOf, p);
             for (int i = 0; i < n; i++)
             {
                 var t = defs.Territories[i];
                 int owner = game.Owner(i);
                 borders[i] = owner != p && game.Borders(p, i);
                 canAttack[i] = borders[i] && !game.Over && blockOf != null && blockOf(i) == null;
-                bool near = selected >= 0 && i != selected && Array.IndexOf(defs.Territories[selected].Links, i) >= 0;
-                bool hidden = owner < 0 && t.Unknown && !game.IsDiscovered(i);
-                bool locked = owner != p && game.SpineLocked(i, out _);
-                int s = (owner + 2) | (game.FortLevel(i) << 4) | (i == selected ? 1 << 8 : 0) | (near ? 1 << 9 : 0) | (hidden ? 1 << 10 : 0)
+                bool hidden = hiddenOf(i), locked = owner != p && game.SpineLocked(i, out _);
+                int s = (owner + 2) | (game.FortLevel(i) << 4) | (i == selected ? 1 << 8 : 0) | (hidden ? 1 << 10 : 0)
                     | (locked ? 1 << 11 : 0) | (canAttack[i] ? 1 << 12 : 0) | (owner == p ? 1 << 13 : 0);
                 var b = plates[i];
                 if (s != state[i])
@@ -264,29 +258,17 @@ namespace AgeOfVillages.View
                     b.MarkDirtyRepaint();
                     b.EnableInClassList("campaign-plate--selected", i == selected);
                     b.EnableInClassList("campaign-plate--mine", owner == p);
-                    b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
-                    rings[i].EnableInClassList("hidden", !canAttack[i]);
                     labels[i].EnableInClassList("campaign-plate-name--mine", owner == p);
                 }
-                else b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
-                // A region that changed hands flips over to its new colours.
-                if (lastOwner[i] != owner)
-                {
-                    if (lastOwner[i] != int.MinValue && !still)
-                    {
-                        b.AddToClassList("campaign-plate--flip");
-                        flipping[i] = true; anyFlip = true; flipAt = ViewClock.Time;
-                    }
-                    lastOwner[i] = owner;
-                }
+                b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
+                if (table == null) continue;
+                table.Set(i, new WarRegion { Holder = owner, Fort = game.FortLevel(i), Capital = t.Capital, Unknown = hidden, Blight = game.BlightOf(i) / 100f });
+                table.InReach(i, canAttack[i]);
             }
+            if (table != null) table.Selected = selected;
             RefreshLegend();
-            PlacePrice();
-            if (changed)
-            {
-                trails.MarkDirtyRepaint();
-                PlaceLabels();
-            }
+            LayArrows();
+            if (changed) Place();
             if (tipFor >= 0) ShowTip(tipFor);
         }
 
@@ -297,6 +279,7 @@ namespace AgeOfVillages.View
             // With nothing moving (Low graphics) the rivals' arrows stay until the player picks a region.
             if (still && moveList.Count > 0) ShowMoves(null);
             Refresh();
+            if (table != null && territory >= 0) table.LookAt(territory);
         }
 
         public int Selected { get { return selected; } }
@@ -305,7 +288,7 @@ namespace AgeOfVillages.View
         public bool CanAttack(int territory) { return territory >= 0 && territory < canAttack.Length && canAttack[territory]; }
 
         /// <summary>How far the map is zoomed in: 1 shows all of it.</summary>
-        public float Zoom { get { return zoom; } }
+        public float Zoom { get { return table != null ? table.Zoom : 1f; } }
 
         /// <summary>The rivals' marches of the turn just ended: drawn as arrows that fade after a few seconds.</summary>
         public void ShowMoves(IReadOnlyList<Move> list)
@@ -318,32 +301,45 @@ namespace AgeOfVillages.View
         public void AddMoves(IReadOnlyList<Move> list)
         {
             if (list != null) for (int i = 0; i < list.Count; i++) moveList.Add(list[i]);
-            moves.MarkDirtyRepaint();
-            moves.RemoveFromClassList("campaign-moves--gone");
             movesGone = moveList.Count == 0;
             movesAt = ViewClock.Time;
+            LayArrows();
         }
 
         /// <summary>The marches on show right now.</summary>
         public int MovesShownCount { get { return moveList.Count; } }
 
-        // The pulse, the flip and the fading arrows: class changes only, read off the view clock ten times a second.
+        // The arrows on the table: the rivals' marches of the turn just ended, and the player's way into the picked region.
+        void LayArrows()
+        {
+            if (table == null) return;
+            arrows.Clear();
+            if (!movesGone)
+                foreach (var m in moveList)
+                    if (m.From >= 0 && m.To >= 0 && m.Faction >= 0) arrows.Add(new WarTable.Arrow { From = m.From, To = m.To, Colour = WarTowns.Tint(defs.Factions[m.Faction].Id), Width = 0.7f });
+            int from = selected >= 0 && canAttack[selected] ? Gate(selected) : -1;
+            if (from >= 0) arrows.Add(new WarTable.Arrow { From = from, To = selected, Colour = new Color32(0xE8, 0x36, 0x1E, 245), Width = 0.95f });
+            table.SetArrows(arrows);
+        }
+
+        // Every frame: the table moves on and is drawn, and whatever lies over it follows.
         void Tick()
         {
-            float now = ViewClock.Time;
-            bool wantOut = !still && ((int)(now / PulsePeriod) & 1) == 1;
-            if (wantOut != pulseOut) { pulseOut = wantOut; pulses.EnableInClassList("campaign-pulses--out", pulseOut); }
-            if (anyFlip && (now - flipAt > 0.04f || now < flipAt))
+            float now = ViewClock.Time, dt = lastFrame < 0f ? 0f : Mathf.Clamp(now - lastFrame, 0f, 0.1f);
+            lastFrame = now;
+            if (table != null)
             {
-                anyFlip = false;
-                for (int i = 0; i < flipping.Length; i++)
-                    if (flipping[i]) { flipping[i] = false; plates[i].RemoveFromClassList("campaign-plate--flip"); }
+                table.Hover = tipFor;
+                table.Frame(now, dt, Instant);
+                if (table.Ready && !tableReady) { tableReady = true; LayArrows(); Place(); }
+                if (shown != table.Picture && table.Ready)
+                {
+                    shown = table.Picture;
+                    content.style.backgroundImage = shown != null ? new StyleBackground(Background.FromRenderTexture(shown)) : new StyleBackground(StyleKeyword.None);
+                }
+                if (table.Moved) PlaceMarks();
             }
-            if (!movesGone && !still && (now - movesAt > MovesShown || now < movesAt))
-            {
-                movesGone = true;
-                moves.AddToClassList("campaign-moves--gone");
-            }
+            if (!movesGone && !still && (now - movesAt > MovesShown || now < movesAt)) { movesGone = true; LayArrows(); }
             // The keyboard's focus ring landing on a plate shows its tooltip, as the pointer does.
             var nav = FrontendUi.Nav != null ? FrontendUi.Nav.Current : null;
             if (!ReferenceEquals(nav, lastNav))
@@ -359,60 +355,57 @@ namespace AgeOfVillages.View
 
         // ---------------- Zoom and pan ----------------
 
-        float PlateX(int i) { return defs.Territories[i].X * width / 100f; }
-        float PlateY(int i) { return defs.Territories[i].Y * height / 100f; }
+        float PlateX(int i) { return spots[i].x; }
+        float PlateY(int i) { return spots[i].y; }
 
-        // Sizes the map inside its frame: at zoom 1 it fills the frame (losing at most a sliver of ice off two sides).
-        void Place(bool resized)
+        // The frame's size changed, or what the marks show did.
+        void Place()
         {
             float vw = viewport.resolvedStyle.width, vh = viewport.resolvedStyle.height;
-            if (float.IsNaN(vw) || float.IsNaN(vh) || vw < 4f || vh < 4f) return;
-            float contain = Mathf.Min(vw, vh * Aspect), cover = Mathf.Max(vw, vh * Aspect);
-            float w = Mathf.Min(cover, contain * 1.12f) * zoom, h = w / Aspect;
-            if (resized && width > 1f)
+            if (float.IsNaN(vw) || float.IsNaN(vh) || vw < 4f || vh < 4f || panel == null) return;
+            width = vw; height = vh;
+            if (table == null) return;
+            float k = panel.scaledPixelsPerPoint;
+            if (float.IsNaN(k) || k <= 0f) k = 1f;
+            table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
+            if (Instant) table.Frame(ViewClock.Time, 0f, true);
+            PlaceMarks();
+        }
+
+        // Puts every region's button, name and price where the table shows it.
+        void PlaceMarks()
+        {
+            if (width <= 1f || table == null) return;
+            for (int i = 0; i < plates.Count; i++)
             {
-                // Keep the same point in the middle when the frame or the zoom changes.
-                float cx = (vw * 0.5f - left) / width, cy = (vh * 0.5f - top) / height;
-                left = vw * 0.5f - cx * w; top = vh * 0.5f - cy * h;
+                var at = table.Project(table.Site(i));
+                spots[i] = new Vector2(at.x * width, at.y * height);
+                plates[i].style.translate = new Translate(spots[i].x - PlateBox * 0.5f, spots[i].y - PlateBox * 0.5f);
             }
-            else if (width <= 1f) { left = (vw - w) * 0.5f; top = (vh - h) * 0.5f; }
-            bool sized = Mathf.Abs(w - width) > 0.01f;
-            width = w; height = h;
-            left = w <= vw ? (vw - w) * 0.5f : Mathf.Clamp(left, vw - w, 0f);
-            top = h <= vh ? (vh - h) * 0.5f : Mathf.Clamp(top, vh - h, 0f);
-            content.style.left = left; content.style.top = top;
-            if (sized) { content.style.width = w; content.style.height = h; PlacePrice(); PlaceLabels(); }
+            PlacePrice();
+            PlaceLabels();
             if (tipFor >= 0) PlaceTip();
         }
 
         /// <summary>Zooms in or out about a point of the frame (its middle when none is given).</summary>
         public void ZoomBy(float factor, Vector2? about = null)
         {
-            float vw = viewport.resolvedStyle.width, vh = viewport.resolvedStyle.height;
-            float z = Mathf.Clamp(zoom * factor, 1f, MaxZoom);
-            if (Mathf.Approximately(z, zoom) || float.IsNaN(vw) || width <= 1f) { zoom = z; return; }
-            var m = about ?? new Vector2(vw * 0.5f, vh * 0.5f);
-            float nx = (m.x - left) / width, ny = (m.y - top) / height, k = z / zoom;
-            zoom = z;
-            // Place keeps the frame's middle; shift so the point under the pointer stays under it instead.
-            float w = width * k, h = height * k;
-            float wantLeft = m.x - nx * w, wantTop = m.y - ny * h;
-            width = w; height = h; left = wantLeft; top = wantTop;
-            content.style.width = w; content.style.height = h;
-            Place(false);
-            PlacePrice(); PlaceLabels();
+            if (table == null) return;
+            var m = about.HasValue && width > 1f ? new Vector2(about.Value.x / width, about.Value.y / height) : new Vector2(0.5f, 0.5f);
+            table.ZoomTo(table.Zoom * factor, m);
+            if (Instant) Place();
         }
 
         // Brings a region into view (the keyboard's focus landed on it while the map is zoomed in).
         void Reveal(int i)
         {
-            float vw = viewport.resolvedStyle.width, vh = viewport.resolvedStyle.height;
-            if (float.IsNaN(vw) || width <= 1f) return;
-            float x = left + PlateX(i), y = top + PlateY(i);
-            if (x > 40f && x < vw - 40f && y > 40f && y < vh - 40f) return;
-            left = vw * 0.5f - PlateX(i); top = vh * 0.5f - PlateY(i);
-            Place(false);
+            if (table == null || width <= 1f) return;
+            float x = PlateX(i), y = PlateY(i);
+            if (x > 60f && x < width - 60f && y > 60f && y < height - 60f) return;
+            table.LookAt(i);
         }
+
+        Vector2 Share(Vector2 panelPoint) { var p = viewport.WorldToLocal(panelPoint); return new Vector2(p.x / Mathf.Max(1f, width), p.y / Mathf.Max(1f, height)); }
 
         void OnWheel(WheelEvent e)
         {
@@ -423,31 +416,46 @@ namespace AgeOfVillages.View
 
         void OnDown(PointerDownEvent e)
         {
-            if (e.target is Button) return; // a press on a plate picks it
-            dragging = true; dragged = false;
-            dragFrom = e.position;
-            dragOrigin = new Vector2(left, top);
+            if (e.target is Button || table == null) return; // a press on a region's button picks it
+            pressed = true; dragged = false;
+            pressedAt = e.position;
+            table.Grab(Share(e.position));
         }
 
         void OnMove(PointerMoveEvent e)
         {
-            if (!dragging) return;
-            if ((e.pressedButtons & 7) == 0) { dragging = false; return; }
-            Vector2 d = (Vector2)e.position - dragFrom;
+            if (table == null) return;
+            if (!pressed)
+            {
+                if (e.target is Button) return;
+                int over = table.Pick(Share(e.position));
+                if (over == tipFor && !tipFromNav) return;
+                tipFromNav = false;
+                if (over >= 0) ShowTip(over); else HideTip();
+                return;
+            }
+            if ((e.pressedButtons & 7) == 0) { pressed = false; return; }
             if (!dragged)
             {
-                if (d.sqrMagnitude < 16f) return;
+                if (((Vector2)e.position - pressedAt).sqrMagnitude < 16f) return;
                 dragged = true;
+                HideTip();
                 viewport.CapturePointer(e.pointerId);
             }
-            left = dragOrigin.x + d.x; top = dragOrigin.y + d.y;
-            Place(false);
+            table.Drag(Share(e.position));
+            PlaceMarks();
         }
 
         void OnUp(PointerUpEvent e)
         {
-            dragging = false;
+            bool click = pressed && !dragged;
+            pressed = false;
             if (viewport.HasPointerCapture(e.pointerId)) viewport.ReleasePointer(e.pointerId);
+            if (!click || table == null) return;
+            int at = table.Pick(Share(e.position));
+            if (at < 0) return;
+            MenuSounds.Press();
+            onPick?.Invoke(at);
         }
 
         // ---------------- Name tags ----------------
@@ -478,7 +486,7 @@ namespace AgeOfVillages.View
             Array.Sort(orderKeys, order);
             placed.Clear();
             if (priceOn) placed.Add(priceRect);
-            const float r = PlateBox * 0.5f - 1f;
+            const float r = 15f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
@@ -488,12 +496,13 @@ namespace AgeOfVillages.View
                 {
                     float x = side == 2 ? cx + r : side == 3 ? cx - r - w : cx - w * 0.5f;
                     float y = side == 0 ? cy + r - 3f : side == 1 ? cy - r - h + 1f : cy - h * 0.5f;
+                    if (x < -w || x > width || cy < -30f || cy > height + 30f) break;
                     x = Mathf.Clamp(x, 3f, Mathf.Max(3f, width - w - 3f));
                     if (y < 3f || y + h > height - 3f) continue;
                     var rect = new Rect(x, y, w, h);
                     if (Blocked(rect, i)) continue;
                     placed.Add(rect);
-                    labels[i].style.left = x; labels[i].style.top = y;
+                    labels[i].style.translate = new Translate(x, y);
                     labels[i].RemoveFromClassList("hidden");
                     done = true;
                 }
@@ -577,13 +586,13 @@ namespace AgeOfVillages.View
                 run = 0;
             }
             float h = 38f + (string.IsNullOrEmpty(body) ? 0f : lines * 18f);
-            float x = left + PlateX(tipFor), y = top + PlateY(tipFor);
+            float x = PlateX(tipFor), y = PlateY(tipFor);
             // A region moved out of the frame takes its tooltip with it.
             bool seen = x > -10f && x < vw + 10f && y > -10f && y < vh + 10f;
             tip.EnableInClassList("hidden", !seen);
             if (!seen) return;
-            float tx = x + 28f;
-            if (tx + w > vw - 6f) tx = x - 28f - w;
+            float tx = x + 34f;
+            if (tx + w > vw - 6f) tx = x - 34f - w;
             tx = Mathf.Clamp(tx, 6f, Mathf.Max(6f, vw - w - 6f));
             float ty = Mathf.Clamp(y - 22f, 6f, Mathf.Max(6f, vh - h - 6f));
             tip.style.left = tx; tip.style.top = ty;

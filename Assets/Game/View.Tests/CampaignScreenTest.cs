@@ -255,22 +255,24 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-price").text);
             Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
 
-            // Zoom: in, and back out to the whole map; the map never shrinks below its frame.
-            float wide = root.Q("campaign-map-content").resolvedStyle.width;
-            Assert.Greater(wide, 300f);
+            // Zoom: in, and back out to the whole table; its picture fills the frame all the while.
+            Assert.Greater(root.Q("campaign-map-content").resolvedStyle.width, 300f);
+            Assert.IsTrue(map.Table.Ready, "the land is there");
+            float apart = Apart(map, capital, far);
             map.ZoomBy(2f);
             yield return null;
             Assert.AreEqual(2f, map.Zoom, 0.001f);
-            Assert.AreEqual(wide * 2f, root.Q("campaign-map-content").resolvedStyle.width, 1f);
-            Click(root.Q<Button>("campaign-zoom-out"));
-            Click(root.Q<Button>("campaign-zoom-out"));
-            Click(root.Q<Button>("campaign-zoom-out"));
+            Assert.Greater(Apart(map, capital, far), apart * 1.5f, "the towns move apart");
+            for (int k = 0; k < 3; k++) Click(root.Q<Button>("campaign-zoom-out"));
             yield return null;
             Assert.AreEqual(1f, map.Zoom, 0.001f);
-            Assert.AreEqual(wide, root.Q("campaign-map-content").resolvedStyle.width, 1f);
-            var frame = root.Q("campaign-map-viewport").worldBound;
-            var land = root.Q("campaign-map-content").worldBound;
-            Assert.IsTrue(land.xMin <= frame.xMin + 1f && land.xMax >= frame.xMax - 1f && land.yMin <= frame.yMin + 1f && land.yMax >= frame.yMax - 1f, "the map fills its frame: " + land + " in " + frame);
+            Assert.AreEqual(apart, Apart(map, capital, far), 0.01f);
+            for (int i = 0; i < game.TerritoryCount; i++)
+            {
+                var at = map.Table.Project(map.Table.Site(i));
+                Assert.IsTrue(at.x > 0f && at.x < 1f && at.y > 0f && at.y < 1f, "region " + i + " is in view at zoom 1");
+                if (map.Table.Hover < 0) Assert.AreEqual(i, map.Table.Pick(new Vector2(at.x, at.y)), "a click on a town picks its region");
+            }
 
             // Taking a region moves it to the player's count; after a turn the rivals' marches are drawn.
             int marches = 0, turnsPlayed = 0;
@@ -333,6 +335,8 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Delete();
             menu.ShowTitle();
         }
+
+        static float Apart(CampaignMapView map, int a, int b) { return Vector2.Distance(map.Table.Project(map.Table.Site(a)), map.Table.Project(map.Table.Site(b))); }
 
         static IEnumerator Settle()
         {
