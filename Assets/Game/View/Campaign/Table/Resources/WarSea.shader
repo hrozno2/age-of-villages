@@ -37,6 +37,8 @@ Shader "AgeOfVillages/WarSea"
                 return float2(max(star * side, max(ring, hub)), star * (1 - side));
             }
 
+            float Tear(float2 p) { return 4.1 + (Noise2(p * 0.55) - 0.5) * 1.3 + (Noise2(p * 2.4) - 0.5) * 0.5; }
+
             float3 Paper(float3 w, float out1)
             {
                 float2 p = w.xz;
@@ -44,8 +46,7 @@ Shader "AgeOfVillages/WarSea"
                 float along = alongX ? p.x : p.y;
                 float worn = Fbm3(p * 0.35) * 0.55 + Fbm3(p * 2.1) * 0.45, spots = smoothstep(0.66, 0.85, Noise2(p * 0.8 + 4));
                 float3 paper = lerp(float3(0.47, 0.34, 0.19), float3(0.78, 0.64, 0.42), worn) * (1 - 0.25 * spots);
-                float tear = 4.1 + (Noise2(p * 0.55) - 0.5) * 1.3 + (Noise2(p * 2.4) - 0.5) * 0.5;
-                if (out1 > tear) discard;
+                float tear = Tear(p);
                 paper *= lerp(0.45, 1, smoothstep(0, 1.1, tear - out1));
                 float soft = fwidth(out1) + 0.01;
                 float dark = step(0.5, frac(along / 7.2));
@@ -62,6 +63,7 @@ Shader "AgeOfVillages/WarSea"
             {
                 float2 uv = MapUv(i.w), p = i.w.xz; float t = _WtTime;
                 float2 q = abs(p) - _WtSize.xy * 0.5; float out1 = max(q.x, q.y);
+                clip(Tear(p) - out1); // the chart's torn edge
                 if (out1 > 0) return float4(Finish(Paper(i.w, out1), i.w), 1);
                 float far = (SAMPLE_TEXTURE2D_LOD(_WtSea, sampler_linear_clamp, uv, 0).r * 255 - 128) * 0.5; // points off the coast
                 // The swell: three layers of waves crossing each other.

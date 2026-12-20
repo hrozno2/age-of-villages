@@ -272,7 +272,7 @@ namespace AgeOfVillages.View
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
             tv *= 1f - coverBottom;
             // The whole chart with its paper edge.
-            const float hx = 57.6f, zn = -42.4f, zf = 42.4f;
+            const float hx = 61f, zn = -45.5f, zf = 44.5f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {

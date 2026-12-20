@@ -130,6 +130,7 @@ namespace AgeOfVillages.View.Tests
             }
             Object.Destroy(one);
             times.Add(what + ": " + table.Picture.width + "x" + table.Picture.height + ", one picture " + (sum / frames).ToString("0.00") + " ms, worst " + worst.ToString("0.00") + " ms");
+            UnityEngine.Debug.Log("War table: " + times[times.Count - 1]);
         }
 
         [UnityTest, Timeout(900000)]
@@ -146,6 +147,7 @@ namespace AgeOfVillages.View.Tests
             var watch = Stopwatch.StartNew();
             yield return Open("compact");
             times.Add("opening the map, all at once: " + watch.ElapsedMilliseconds + " ms");
+            UnityEngine.Debug.Log("War table: " + times[0]);
             var screen = (CampaignScreen)menu.Campaign;
             var map = screen.Map; var game = screen.Game; int p = game.Player;
             Assert.IsTrue(map.Table.Ready, "the land is built");
@@ -205,9 +207,11 @@ namespace AgeOfVillages.View.Tests
             yield return Open("saints");
             screen = (CampaignScreen)menu.Campaign;
             long longest = 0; var one = new Stopwatch();
-            for (int f = 0; f < 600 && !screen.Map.Table.Ready; f++) { one.Restart(); yield return null; longest = System.Math.Max(longest, one.ElapsedMilliseconds); }
+            int frames = 0;
+            for (; watch.ElapsedMilliseconds < 60000 && !screen.Map.Table.Ready; frames++) { one.Restart(); yield return null; longest = System.Math.Max(longest, one.ElapsedMilliseconds); }
+            times.Add("opening in the background: " + watch.ElapsedMilliseconds + " ms over " + frames + " frames, longest frame " + longest + " ms");
+            UnityEngine.Debug.Log("War table: " + times[times.Count - 1]);
             Assert.IsTrue(screen.Map.Table.Ready, "the land is built in the background");
-            times.Add("opening in the background: " + watch.ElapsedMilliseconds + " ms, longest frame " + longest + " ms");
             var table = screen.Map.Table;
             map = screen.Map; game = screen.Game; p = game.Player;
             yield return Settle(1.2f);
