@@ -41,12 +41,12 @@ namespace AgeOfVillages.View
             ground.SetTexture("_MatColour", Colour);
             ground.SetTexture("_MatBumps", Bumps);
             ground.SetFloat("_MatScale", 1f / Metres);
-            ground.SetVector("_KeyEarth", Key(look.Town.a > 0f ? look.Town : look.Earth, look.Biome == MapBiome.Snow ? Sand : Earth));
+            ground.SetVector("_KeyEarth", Key(look.Town.a > 0f ? look.Town : Color.Lerp(look.Earth, Palette.TownGround, 0.18f), look.Biome == MapBiome.Snow ? Sand : Earth));
             ground.SetVector("_KeySand", Key(look.Trail, Sand));
             // Snow lies smooth, and nothing grows on cinders.
             ground.SetVector("_KeyGrass", Key(Color.Lerp(look.Grass, look.GrassDark, 0.5f),
                 look.Biome == MapBiome.Snow ? Sand : look.Biome == MapBiome.Ash ? Gravel : Grass));
-            ground.SetVector("_KeyGravel", Key(Color.Lerp(look.VergeStone, look.EarthDark, 0.4f), Gravel));
+            ground.SetVector("_KeyGravel", Key(look.VergeStone, Gravel));
             ground.SetVector("_KeyMud", Key(look.TrailRut, Mud));
             ground.SetColor("_BareColor", look.Town.a > 0f ? look.Town : look.Earth);
         }

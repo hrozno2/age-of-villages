@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             GrassPatch = Hex(0xBC8C66),
             Earth = Hex(0xB9896C),
             VergeStone = Hex(0xC4B8A8),
-            Town = Hex(0xBC866A), TownGrass = 0.72f,
+            Town = Hex(0xBC866A), TownGrass = 0.88f,
             EarthDark = Hex(0x96674B),
             Trail = Hex(0xE0B790),
             TrailRut = Hex(0x78503A),

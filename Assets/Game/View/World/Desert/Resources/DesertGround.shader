@@ -150,7 +150,7 @@ Shader "AgeOfVillages/DesertGround"
                     Rank(Fits(hue, whole, _KeyEarth), _KeyEarth.w, one, two);
                     Rank(Fits(hue, whole, _KeySand), _KeySand.w, one, two);
                     Rank(Fits(hue, whole, _KeyGrass), _KeyGrass.w, one, two);
-                    Rank(Fits(hue, whole, _KeyGravel), _KeyGravel.w, one, two);
+                    Rank(0.35h * Fits(hue, whole, _KeyGravel), _KeyGravel.w, one, two);
                     Rank(Fits(hue, whole, _KeyMud), _KeyMud.w, one, two);
                     half4 m1 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, w * _MatScale, one.y);
                     half4 m2 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, w * _MatScale, two.y);
@@ -242,7 +242,7 @@ Shader "AgeOfVillages/DesertGround"
                 half3 hue = seen / max(whole, 0.01h);
                 whole *= 0.3333h;
                 half f0 = Fits(hue, whole, _KeyEarth), f1 = Fits(hue, whole, _KeySand), f2 = Fits(hue, whole, _KeyGrass),
-                    f3 = Fits(hue, whole, _KeyGravel), f4 = Fits(hue, whole, _KeyMud);
+                    f3 = 0.35h * Fits(hue, whole, _KeyGravel), f4 = Fits(hue, whole, _KeyMud);
                 half all = 1.0h / (f0 + f1 + f2 + f3 + f4 + 0.0001h);
                 half green = zone.a * growth;
                 half2 one = 0, two = 0;
