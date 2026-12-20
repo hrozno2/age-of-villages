@@ -97,6 +97,7 @@ namespace AgeOfVillages.Sim
         public static bool Offered(MatchState s, GameDefs d, int player, int def)
         {
             if (def == DepotDef(s, d)) return Kind(s, player) == PeopleKind.Supply;
+            if (def == Bargains.LedgerDef(s, d)) return Bargains.Plays(s, player); // Hag Covens
             if (def == SlingDef(s, d)) return Kind(s, player) == PeopleKind.Ruckus && s.Lane.Camps.Length > 0;
             return true;
         }
@@ -105,6 +106,7 @@ namespace AgeOfVillages.Sim
         internal static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!Offered(s, d, player, def)) return PlacementResult.UnknownBuilding;
+            if (def == Bargains.LedgerDef(s, d) && Bargains.HasLedger(s, d, player)) return PlacementResult.LedgerCap; // Hag Covens
             return def == SlingDef(s, d) ? RuckusSystem.CheckSling(s, d, player, origin) : PlacementResult.Ok;
         }
 

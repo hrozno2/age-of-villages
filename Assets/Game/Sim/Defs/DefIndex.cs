@@ -136,6 +136,7 @@ namespace AgeOfVillages.Sim
             SheriffsHand.Validate(defs, errors);
             PaceSystem.Validate(defs, errors); // pace
             FrontierDefs.Validate(defs, errors); // content wave
+            Bargains.Validate(defs, errors); // peoples round, Hag Covens
             TerrainRules.Validate(defs, errors); // hazards round
             MapEventSystem.Validate(defs, errors); // map events round
             TownGrowth.Validate(defs, errors); // land round

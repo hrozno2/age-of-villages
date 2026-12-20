@@ -33,7 +33,7 @@
     {"id": "kin", "capital": "t05", "start": ["t04"], "temperament": "fickle",
       "demand": {"food": 150, "peaceTurns": 6},
       "banner": {"sworn": {"wavePercent": 15}, "taken": {"startGold": 75, "wavePercent": 5}}},
-    {"id": "elder", "capital": "t32", "start": ["t29", "t30", "t31"], "temperament": "steady", "elder": true, "race": "glacian",
+    {"id": "elder", "capital": "t32", "start": ["t29", "t30", "t31"], "temperament": "steady", "elder": true, "race": "glacian", "lateRace": "hag",
       "final": {"startGold": 300, "wavePercent": 30, "freeBuildings": ["watchtower", "watchtower", "smithy"]}}
   ],
   "story": {"elves": "t29", "hags": "t30", "glacians": "t31"},

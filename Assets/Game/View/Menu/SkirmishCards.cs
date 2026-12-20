@@ -136,6 +136,7 @@ namespace AgeOfVillages.View
             if (r.heroXpPercent != 0) chips.Add(new SetupChip("Heroes " + Pct(r.heroXpPercent) + " experience", r.heroXpPercent > 0 ? 1 : -1));
             if (r.fighterHpPercent != 0) chips.Add(new SetupChip("Wave fighters " + Pct(r.fighterHpPercent) + " health", r.fighterHpPercent > 0 ? 1 : -1));
             if (r.buildingHpPercent != 0) chips.Add(new SetupChip("Buildings " + Pct(r.buildingHpPercent) + " health", r.buildingHpPercent > 0 ? 1 : -1));
+            if (r.fallenGold != 0) chips.Add(new SetupChip("Fallen fighters pay " + r.fallenGold + " gold", 1)); // Hag Covens
             foreach (var m in Mechanics(r.id)) chips.Add(new SetupChip(m.name, 0));
             if (chips.Count == 0) chips.Add(new SetupChip("No modifiers", 0));
             return chips;
@@ -341,6 +342,27 @@ namespace AgeOfVillages.View
             p.Fill();
         }
 
+        // Hag Covens: a frilled bonnet round the face, a long nose, the shawl's tied knot and a lantern held up beside it.
+        void Bonnet(Painter2D p, Color skin)
+        {
+            Color frill = new Color(0.89f, 0.86f, 0.80f), fold = new Color(0.72f, 0.68f, 0.60f), glow = Palette.HagGlow, iron = new Color(0.17f, 0.15f, 0.14f);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = Mathf.PI * (0.92f + i * 0.145f);
+                Disc(p, i % 2 == 0 ? frill : fold, 0.5f + Mathf.Cos(a) * 0.215f, 0.45f + Mathf.Sin(a) * 0.225f, 0.06f);
+            }
+            Poly(p, fold, 0.31f, 0.50f, 0.345f, 0.30f, 0.43f, 0.23f, 0.57f, 0.23f, 0.655f, 0.30f, 0.69f, 0.50f, 0.64f, 0.40f, 0.57f, 0.335f, 0.43f, 0.335f, 0.36f, 0.40f);
+            Poly(p, frill, 0.335f, 0.56f, 0.38f, 0.60f, 0.49f, 0.685f, 0.47f, 0.72f, 0.35f, 0.64f);
+            Poly(p, frill, 0.665f, 0.56f, 0.62f, 0.60f, 0.51f, 0.685f, 0.53f, 0.72f, 0.65f, 0.64f);
+            Poly(p, new Color(skin.r * 0.82f, skin.g * 0.84f, skin.b * 0.78f), 0.485f, 0.46f, 0.52f, 0.46f, 0.555f, 0.565f, 0.50f, 0.555f); // the nose
+            Poly(p, new Color(0.30f, 0.20f, 0.16f), 0.435f, 0.585f, 0.50f, 0.60f, 0.575f, 0.575f, 0.50f, 0.615f); // a small sweet smile
+            Poly(p, iron, 0.80f, 0.44f, 0.83f, 0.44f, 0.83f, 0.54f, 0.80f, 0.54f);
+            Disc(p, new Color(glow.r, glow.g, glow.b, 0.28f), 0.815f, 0.62f, 0.12f);
+            Poly(p, glow, 0.77f, 0.555f, 0.86f, 0.555f, 0.845f, 0.69f, 0.785f, 0.69f);
+            Poly(p, iron, 0.755f, 0.53f, 0.875f, 0.53f, 0.86f, 0.56f, 0.77f, 0.56f);
+            Poly(p, iron, 0.775f, 0.685f, 0.855f, 0.685f, 0.87f, 0.715f, 0.76f, 0.715f);
+        }
+
         void Paint(MeshGenerationContext ctx)
         {
             var r = contentRect;
@@ -354,6 +376,7 @@ namespace AgeOfVillages.View
             else if (race == "orc") { skin = Palette.SkinOrc; coat = new Color(0.42f, 0.22f, 0.13f); hat = new Color(0.13f, 0.10f, 0.08f); band = new Color(0.81f, 0.65f, 0.30f); }
             else if (race == "glacian") { skin = Palette.SkinGlacian; coat = new Color(0.27f, 0.35f, 0.47f); hat = new Color(0.86f, 0.90f, 0.93f); band = new Color(0.55f, 0.66f, 0.76f); }
             else if (race == "ancient_elf") { skin = Palette.SkinElf; coat = Palette.Lapis; hat = Palette.Snow; band = Palette.GoldFleck; }
+            else if (race == "hag") { skin = Palette.SkinHag; coat = Palette.HagShawl; } // Hag Covens
             var shade = new Color(skin.r * 0.78f, skin.g * 0.76f, skin.b * 0.74f);
             var ink = new Color(0.17f, 0.11f, 0.07f);
             bool orc = race == "orc";
@@ -389,6 +412,7 @@ namespace AgeOfVillages.View
                 Poly(p, band, 0.335f, 0.315f, 0.665f, 0.315f, 0.665f, 0.345f, 0.335f, 0.345f);
             }
             else if (ancient) Circlet(p, band);
+            else if (race == "hag") Bonnet(p, skin);
             else if (race == "glacian")
             {
                 var beard = new Color(0.93f, 0.96f, 0.98f);

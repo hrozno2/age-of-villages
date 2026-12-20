@@ -31,7 +31,7 @@ namespace AgeOfVillages.View.Tests
             TownLife.Forced = null;
         }
 
-        static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf" };
+        static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf", "hag" };
         static readonly string[] Kinds = { "townhall", "house", "smithy", "watchtower", "farm" };
 
         struct Look
@@ -215,7 +215,7 @@ namespace AgeOfVillages.View.Tests
                 cam.CopyFrom(Camera.main);
                 cam.enabled = false;
                 var rt = new RenderTexture(1600, 900, 24);
-                foreach (var race in new[] { "human", "orc", "elf", "glacian" })
+                foreach (var race in new[] { "human", "orc", "elf", "glacian", "hag" })
                 {
                     PlaceholderModels.SetRaces(new[] { race, race });
                     yield return TownLookViewTest.Lineup(cam, rt, 0, "lineup-race-" + race, FactionLook.Compact, TownLookViewTest.LineupIds);

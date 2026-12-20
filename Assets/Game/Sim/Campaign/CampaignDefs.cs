@@ -62,7 +62,7 @@ namespace AgeOfVillages.Sim.Campaign
             Each(root, "factions", n => d.Factions.Add(new FactionDef
             {
                 Id = n.StringOr("id", ""), Capital = n.StringOr("capital", ""), Temperament = n.StringOr("temperament", ""),
-                Start = n.Strings("start"), Elder = n.BoolOr("elder", false), Race = n.StringOr("race", ""),
+                Start = n.Strings("start"), Elder = n.BoolOr("elder", false), Race = n.StringOr("race", ""), LateRace = n.StringOr("lateRace", ""),
                 Demand = DemandDef.From(n["demand"]), Sworn = BonusDef.From(Sub(n["banner"], "sworn")), Taken = BonusDef.From(Sub(n["banner"], "taken")),
                 Final = BonusDef.From(n["final"]),
             }));
@@ -246,6 +246,8 @@ namespace AgeOfVillages.Sim.Campaign
         public string Id, Capital, Temperament;
         /// <summary>The race its towns play in battles against the player (empty: human).</summary>
         public string Race = "";
+        /// <summary>The Elder Pact: the race its towns play once the story's truth is out (empty: no change).</summary>
+        public string LateRace = "";
         /// <summary>Territories held at the start besides the capital.</summary>
         public string[] Start;
         /// <summary>The Elder Pact: no land at the start, no diplomacy; it enters the map when the story wakes it.</summary>

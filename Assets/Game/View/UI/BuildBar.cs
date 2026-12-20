@@ -467,6 +467,7 @@ namespace AgeOfVillages.View
                 case "ironworks": return "Landmark: a siege train leaves by itself, free";
                 case "trophylodge": return "Landmark: heroes and soldiers hit harder";
                 case "citadel": return "Landmark: the town's buildings and towers hold longer";
+                case "ledgerhouse": return "Opens the book of Bargains"; // Hag Covens
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

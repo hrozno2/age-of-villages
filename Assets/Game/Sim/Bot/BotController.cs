@@ -134,6 +134,7 @@ namespace AgeOfVillages.Sim
             if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
             if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
             if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
+            if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
@@ -151,6 +152,7 @@ namespace AgeOfVillages.Sim
             BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
             BotLattice.Think(s, d, player, output); // Ancient Elves
             BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
+            if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
             DropHeld(s, d, output, firstOut); // pace
         }
