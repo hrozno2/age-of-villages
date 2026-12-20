@@ -460,7 +460,7 @@ namespace AgeOfVillages.Sim
         // ---- The tick ----
 
         /// <summary>Runs right after HeroSystem.Step: perks, grit, gallop, calls.</summary>
-        internal static void Step(MatchState s, GameDefs d)
+        public static void Step(MatchState s, GameDefs d)
         {
             if (d.heroes == null || d.heroes.Count == 0 || s.Support.Heroes.Length != s.Heroes.Length) return;
             var r = Rules(d);

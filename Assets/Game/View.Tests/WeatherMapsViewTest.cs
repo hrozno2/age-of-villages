@@ -383,10 +383,10 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator FogSnowfallAndDustHaveTheirLooksAndBadlandsKeepsItsSky()
         {
             Assert.AreSame(MapSky.None, MapSky.For(MapLayout.Badlands));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.Splitwater));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.SawtoothGorge));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.CrownMesa));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.OneLane));
+            // Ground and light round: every other map has a mood of its own.
+            foreach (var other in BadlandsFamily.Layouts) Assert.AreNotSame(MapSky.None, MapSky.For(other), other + " has its own light");
+            Assert.AreNotSame(MapSky.None, MapSky.For(MapLayout.OneLane));
+            Assert.AreNotSame(MapSky.None, MapSky.For(MapLayout.ThreeLanes));
             yield return Start(MapLayout.Badlands, "fog");
             Assert.AreSame(MapSky.None, atmosphere.Sky, "Badlands keeps the day it had");
             var d = runner.Match.Defs;

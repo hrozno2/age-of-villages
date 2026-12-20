@@ -193,7 +193,7 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             if (At(w.hpPercent, level) > 0 && (long)hero.Hp * 100 < (long)hero.MaxHp * r.seekHpPercent) return true;
-            if (At(w.grit, level) > 0 && SupportSystem.HasGrit(s, d, h))
+            if (At(w.grit, level) > 0 && SupportSystem.GritOn(s, d))
             {
                 var grit = SupportSystem.Of(s, h);
                 if (grit != null && (long)grit.Grit * 100 < (long)SupportSystem.GritMax(s, d, h) * r.seekGritPercent) return true;
@@ -217,7 +217,7 @@ namespace AgeOfVillages.Sim
             int hp = At(w.hpPercent, level), grit = At(w.grit, level), ready = At(w.readyPercent, level), bottle = At(w.bottleHpPercent, level);
             if (hp > 0) Heal(hero, hp);
             var sup = SupportSystem.Of(s, h);
-            if (grit > 0 && sup != null && SupportSystem.HasGrit(s, d, h)) sup.Grit = (int)Math.Min(SupportSystem.GritMax(s, d, h), sup.Grit + grit * 1000L);
+            if (grit > 0 && sup != null && SupportSystem.GritOn(s, d)) sup.Grit = (int)Math.Min(SupportSystem.GritMax(s, d, h), sup.Grit + grit * 1000L);
             var t = TeamSystem.Of(s, h);
             if (ready > 0 && t != null) t.AbilityCooldown = (int)((long)t.AbilityCooldown * (100 - Math.Min(100, ready)) / 100);
             if (bottle > g.Bottle) g.Bottle = bottle;
@@ -231,7 +231,7 @@ namespace AgeOfVillages.Sim
 
         static void Heal(Unit hero, int percent) { hero.Hp = (int)Math.Min(hero.MaxHp, hero.Hp + (long)hero.MaxHp * percent / 100); }
 
-        internal static void Step(MatchState s, GameDefs d)
+        public static void Step(MatchState s, GameDefs d)
         {
             var st = s.Frontier.Wells;
             if (st.Heroes.Length == 0) return;
@@ -288,14 +288,15 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// A hero with time for it turns aside to a ready well it needs. One that is pulling back does so only for a
-        /// well that heals.
+        /// well that heals; one on its way to a siege or a team call (ordered) does not turn aside.
         /// </summary>
-        internal static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode best, out Vec2i to)
+        public static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode best, bool ordered, out Vec2i to)
         {
             to = default(Vec2i);
             var g = Hero(s, h);
             if (g == null || !s.Frontier.Wells.Live) return false;
             bool hurt = best == HeroMode.Retreat || best == HeroMode.Heal;
+            if (ordered && !hurt) return false;
             if (!hurt && best != HeroMode.Lane && best != HeroMode.Rotate && best != HeroMode.Group && best != HeroMode.Jungle) return false;
             long bestSq = long.MaxValue;
             for (int k = 0; k < s.Buildings.Count; k++)

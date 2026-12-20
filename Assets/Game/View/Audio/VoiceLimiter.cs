@@ -21,6 +21,8 @@ namespace AgeOfVillages.View
         readonly double[] lastStart;
         public float Budget;
         public float MinGrant;
+        /// <summary>Per sound its kind (-1 none) and per kind the most voices of it at once; null: no kinds.</summary>
+        public int[] GroupOf, GroupMax;
         /// <summary>Called with the slot of a voice cut short to make room (not the one about to be reused), so its source stops.</summary>
         public System.Action<int> Cut;
 
@@ -57,6 +59,14 @@ namespace AgeOfVillages.View
             return n;
         }
 
+        public int ActiveOfGroup(int group, double now)
+        {
+            Expire(now);
+            int n = 0;
+            for (int i = 0; i < voices.Length; i++) if (voices[i].Active && GroupOf != null && GroupOf[voices[i].Sound] == group) n++;
+            return n;
+        }
+
         public float Used(double now)
         {
             Expire(now);
@@ -77,7 +87,28 @@ namespace AgeOfVillages.View
             if (start - lastStart[sound] < minInterval) return -1;
             if (ActiveOf(sound, now) >= maxPerSound) return -1;
 
+            // Its kind is full: it may only take the place of one that matters less, or that is far quieter (further off).
+            int group = GroupOf != null ? GroupOf[sound] : -1, loser = -1;
+            if (group >= 0 && ActiveOfGroup(group, now) >= GroupMax[group])
+            {
+                for (int i = 0; i < voices.Length; i++)
+                {
+                    if (!voices[i].Active || GroupOf[voices[i].Sound] != group) continue;
+                    if (voices[i].Priority > priority || (voices[i].Priority == priority && voices[i].Amp * 1.6f > amp)) continue;
+                    if (loser < 0 || voices[i].Priority < voices[loser].Priority || (voices[i].Priority == voices[loser].Priority && voices[i].Amp < voices[loser].Amp)) loser = i;
+                }
+                if (loser < 0) return -1;
+            }
+
             float free = Budget - Used(now);
+            if (loser >= 0)
+            {
+                // Only if the new voice will then fit: otherwise cut nothing.
+                if (free + voices[loser].Amp < amp * MinGrant) return -1;
+                free += voices[loser].Amp;
+                voices[loser].Active = false;
+                if (Cut != null) Cut(loser);
+            }
             int slot = -1;
             for (int i = 0; i < voices.Length; i++) if (!voices[i].Active) { slot = i; break; }
             // Would cutting every lower-priority voice even make it fit? If not, cut nothing.

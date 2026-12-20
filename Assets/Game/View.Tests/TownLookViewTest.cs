@@ -312,11 +312,13 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Every kind of building added finished on free ground spiralling out from the hall.
-        internal static void FillTown(Match m, int p)
+        internal static void FillTown(Match m, int p) { FillTown(m, p, TownIds); }
+
+        internal static void FillTown(Match m, int p, string[] ids)
         {
             var s = m.State; var d = m.Defs;
             var hall = s.Map.TownHalls[p];
-            foreach (var id in TownIds)
+            foreach (var id in ids)
             {
                 int def = -1;
                 for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].id == id) { def = i; break; }

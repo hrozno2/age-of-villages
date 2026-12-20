@@ -134,12 +134,7 @@ namespace AgeOfVillages.View
         Mesh Figure(int owner)
         {
             if (figure[owner] != null) return figure[owner];
-            var kit = new MeshKit();
-            kit.Block(Vector3.zero, new Vector3(0.12f, 0.22f, 0.1f), Swatch.Denim);
-            kit.Block(new Vector3(0, 0.22f, 0), new Vector3(0.2f, 0.22f, 0.13f), Swatches.Team(owner));
-            kit.Blob(new Vector3(0, 0.52f, 0), new Vector3(0.08f, 0.08f, 0.08f), 6, 3, Swatch.Skin);
-            kit.Cylinder(new Vector3(0, 0.58f, 0), 0.13f, 0.12f, 0.03f, 8, Swatch.Felt, Swatch.Felt);
-            figure[owner] = kit.ToMesh("Hauler " + owner);
+            figure[owner] = PlaceholderModels.HaulerMesh(owner);
             return figure[owner];
         }
 
@@ -238,6 +233,7 @@ namespace AgeOfVillages.View
             {
                 var load = new GameObject(c == 0 ? "Sack" : c == 1 ? "Logs" : "Ore");
                 load.transform.SetParent(body.transform, false);
+                load.transform.localPosition = new Vector3(0f, 0.06f, 0f);
                 load.AddComponent<MeshFilter>().sharedMesh = Cargo(c == 0 ? Resource.Food : c == 1 ? Resource.Wood : Resource.Gold);
                 load.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 load.SetActive(false);

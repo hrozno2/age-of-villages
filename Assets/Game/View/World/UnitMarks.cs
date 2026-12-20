@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             SelectedUnit = hu.Id;
             float now = ViewClock.Time;
             var at = v.transform.position;
-            float r = 0.78f;
+            float r = 1.06f; // clear of the ring every hero stands in
             var team = Palette.Team(hu.Owner);
             float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3f);
 

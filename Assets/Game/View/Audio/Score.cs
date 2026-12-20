@@ -110,18 +110,21 @@ namespace AgeOfVillages.View
                 new Part(Instrument.Reed, 0.5f, 0.4f, ". . . . . . . . | . . . . . . . . | . . . . A3 - - -"),
                 new Part(Instrument.Drum, 0.45f, 0.3f, ". . . . . . . . | . . . . . . . . | . . o . . . o ."),
             } },
-            new Piece { Id = "victory", Bpm = 100, Bars = 2, Loop = false, Tail = 2.5f, Parts = new[]
+            new Piece { Id = "victory", Bpm = 104, Bars = 4, Loop = false, Tail = 3f, Parts = new[]
             {
-                new Part(Instrument.Guitar, 0.6f, 0.2f, "@D . @D . @G . @A . | @D - - - - - - -"),
-                new Part(Instrument.Whistle, 0.8f, 0.4f, "A4 . D5 . F#5 . E5 F#5 | A5 - - - - - - -"),
-                new Part(Instrument.Bell, 0.5f, 0.5f, ". . . . . . . . | D5 . . . . . . ."),
-                new Part(Instrument.Drum, 0.6f, 0.2f, "X . . . x . x . | X . . . . . . ."),
+                new Part(Instrument.Guitar, 0.6f, 0.2f, "@D . @D @D . @D @D . | @G . @G @G . @G @A . | @D . @D @G . @G @A . | @D - - - - - - -"),
+                new Part(Instrument.Whistle, 0.8f, 0.4f, "A4 - D5 - F#5 - E5 D5 | G5 - - F#5 E5 - - - | F#5 - D5 - G5 - F#5 E5 | D5 - - - - - - -"),
+                new Part(Instrument.Bell, 0.5f, 0.5f, "D4 . . . . . . . | . . . . . . . . | . . . . . . . . | D5 . . . . . . ."),
+                new Part(Instrument.Drum, 0.6f, 0.2f, "X . . x x . x . | X . . x x . x . | X . x . X . x x | X . . . . . . ."),
+                new Part(Instrument.Horn, 0.45f, 0.35f, ". . . . . . . . | . . . . . . . . | D3 - - - G3 - A3 - | D4 - - - - - - -"),
+                new Part(Instrument.Banjo, 0.3f, 0.2f, "D4 F#4 A4 D5 A4 F#4 D4 F#4 | G4 B4 D5 B4 G4 B4 E5 C#5 | D4 F#4 A4 D5 B4 G4 A4 C#5 | D5 . . . . . . ."),
             } },
-            new Piece { Id = "defeat", Bpm = 66, Bars = 2, Loop = false, Tail = 3f, Parts = new[]
+            new Piece { Id = "defeat", Bpm = 66, Bars = 3, Loop = false, Tail = 3f, Parts = new[]
             {
-                new Part(Instrument.Reed, 0.7f, 0.35f, "A4 - G4 - F4 - E4 - | D4 - - - - - - -"),
-                new Part(Instrument.Guitar, 0.5f, 0.2f, "@Dm . . . @Gm . @A . | @Dm . . . . . . ."),
-                new Part(Instrument.Drum, 0.55f, 0.3f, "x . . . . . . . | X . . . . . . ."),
+                new Part(Instrument.Reed, 0.7f, 0.35f, "A4 - G4 - F4 - E4 - | D4 - - - F4 - E4 - | D4 - - - - - - -"),
+                new Part(Instrument.Guitar, 0.5f, 0.2f, "@Dm . . . @Gm . . . | @Bb . . . @A . . . | @Dm . . . . . . ."),
+                new Part(Instrument.Drum, 0.55f, 0.3f, "x . . . . . . . | x . . . . . . . | X . . . . . . ."),
+                new Part(Instrument.Bell, 0.5f, 0.6f, ". . . . . . . . | . . . . . . . . | D4 . . . . . . ."),
             } },
             // Faction motifs.
             new Piece { Id = "compact", Bpm = 112, Bars = 2, Loop = false, Tail = 2f, Parts = new[]

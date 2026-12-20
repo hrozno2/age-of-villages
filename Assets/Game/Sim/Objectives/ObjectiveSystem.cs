@@ -111,7 +111,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.Objective;
             if (!st.On || !st.Rotates || ObjectiveDefs.Shipped == null || !MoreToCome(s)) return true;
-            return st.Phase == ObjectivePhase.Idle && s.Tick + ticks <= st.NextStart - Timing(s).warningTicks;
+            return st.Phase == ObjectivePhase.Idle && s.Tick + ticks < st.NextStart - Timing(s).warningTicks;
         }
 
         /// <summary>Where the round is, or where the next one will be (the middle of its way for the wagon and the herd).</summary>

@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
         // A closure: the centres of its tiles.
         readonly List<Vector3> zone = new List<Vector3>();
         Transform heap, coach;
-        Transform[] herd;
+        Transform[] herd, blocks;
         float[] herdBack, herdSide;
         // Strikes: last frame's spots, to see one land; and the bursts that follow.
         readonly List<Vector3> markPos = new List<Vector3>();
@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             foreach (var o in owned) if (o != null) Destroy(o);
             built.Clear(); owned.Clear();
             flat = soft = glow = still = null;
-            heap = coach = null; herd = null;
+            heap = coach = null; herd = blocks = null;
             reaches[0].Clear(); reaches[1].Clear(); zone.Clear();
             markPos.Clear(); markAt.Clear(); bursts.Clear();
             site = null; def = null; kind = ""; id = "";
@@ -144,12 +144,16 @@ namespace AgeOfVillages.View
                 if (id == "rockslide") heap = BuildHeap(art, root.transform);
             }
             if (id == "stampede") BuildHerd(art, root.transform);
+            if (id == "avalanche") BuildBlocks(art, root.transform);
             if (kind == MapEventSystem.Prize) coach = BuildCoach(art, root.transform);
         }
 
         // ---- Geometry ----
 
         static Vector3 Ground(Vector3 p) { p.y = WorldGround.Height(p.x, p.z) + 0.06f; return p; }
+
+        // The ground, or the top of the rock where the map's rock stands on it.
+        static Vector3 OnTop(Vector3 p) { p = Ground(p); p.y += MapRelief.TopAt(p.x, p.z); return p; }
 
         void Line(int l, out Vector3 a, out Vector3 dir, out Vector3 perp, out float len)
         {
@@ -244,6 +248,20 @@ namespace AgeOfVillages.View
                 herdBack[i] = 0.8f + (length - 1.6f) * (i + Noise.Hash(i, 2, 77) * 0.8f) / n;
                 herdSide[i] = (Noise.Hash(i, 3, 77) * 2f - 1f) * (hw - 0.7f);
             }
+        }
+
+        // The avalanche's tumbling blocks: one mesh of packed snow with ice and rock in it, a couple of dozen of them.
+        void BuildBlocks(ViewArt art, Transform parent)
+        {
+            var kit = new MeshKit();
+            kit.Blob(Vector3.zero, new Vector3(0.95f, 0.8f, 0.9f), 6, 4, Swatch.Snow, 0.3f, 3);
+            kit.Blob(new Vector3(0.55f, 0.25f, -0.3f), new Vector3(0.45f, 0.4f, 0.5f), 5, 3, Swatch.IceStone, 0.3f, 5);
+            kit.Blob(new Vector3(-0.5f, -0.3f, 0.4f), new Vector3(0.4f, 0.35f, 0.36f), 5, 3, Swatch.Snow, 0.3f, 9);
+            kit.Beam(new Vector3(-0.2f, 0.5f, 0.5f), new Vector3(0.5f, 1.25f, 0.9f), 0.12f, Swatch.Bark); // a snapped tree in it
+            var mesh = kit.ToMesh("Avalanche block");
+            owned.Add(mesh);
+            blocks = new Transform[Low ? 9 : 24];
+            for (int i = 0; i < blocks.Length; i++) blocks[i] = MeshObject("Avalanche block " + i, mesh, art.ModelMaterial, parent).transform;
         }
 
         // The payroll stage: a coach on four wheels behind two horses, a strongbox on the roof.
@@ -371,6 +389,7 @@ namespace AgeOfVillages.View
             if (id == "stormTide" && active) { recedeFrom = ViewClock.Time; recedeFront = front; }
             bool receding = id == "stormTide" && !active && ViewClock.Time - recedeFrom < 2.5f;
             if (herd != null && !active) for (int i = 0; i < herd.Length; i++) if (herd[i].gameObject.activeSelf) herd[i].gameObject.SetActive(false);
+            if (blocks != null && !active) for (int i = 0; i < blocks.Length; i++) if (blocks[i].gameObject.activeSelf) blocks[i].gameObject.SetActive(false);
             if (!warning && !active && !receding) return;
             for (int l = 0; l < site.Lines.Length; l++)
             {
@@ -424,40 +443,81 @@ namespace AgeOfVillages.View
                 else if (id == "avalanche")
                 {
                     if (head <= tail) continue;
+                    // Buried ground behind it, the blue shadow of the wall in front, then the wall itself: blocks of
+                    // snow rolling along its foot and powder boiling up three times a rider's height.
                     var mid = Ground(a + dir * ((tail + head) * 0.5f));
-                    // Blue-grey, with a dark leading edge, so it reads on snow.
-                    FlatQuad(flat, mid, dir * ((head - tail) * 0.5f), perp * hw, new Color32(150, 172, 205, 190));
-                    flat.GroundLine(Ground(a + dir * head + perp * hw), Ground(a + dir * head - perp * hw), 0.6f, new Color32(60, 85, 130, 230));
-                    quads++;
-                    float stepX = Low ? 3.2f : 1.9f, stepZ = Low ? 3f : 2f;
+                    FlatQuad(flat, mid, dir * ((head - tail) * 0.5f), perp * hw, new Color32(236, 242, 250, 225));
+                    float shade = Mathf.Min(2.6f, len - head);
+                    if (shade > 0.1f) FlatQuad(flat, Ground(a + dir * (head + shade * 0.5f)), dir * (shade * 0.5f), perp * hw, new Color32(52, 74, 118, 120));
+                    float per = hw * 2f / blocks.Length;
+                    for (int i = 0; i < blocks.Length; i++)
+                    {
+                        float j = Noise.Hash(i, 3, 37), big = 0.7f + Noise.Hash(i, 4, 37) * 0.9f;
+                        float along = head - 0.3f - j * Mathf.Min(3.5f, depth * 0.5f);
+                        bool show = along > tail && (l == 0 || !def.together);
+                        if (blocks[i].gameObject.activeSelf != show) blocks[i].gameObject.SetActive(show);
+                        if (!show) continue;
+                        float roll = ViewClock.Time * (5f + j * 3f) + i;
+                        var p = Ground(a + dir * along + perp * (-hw + (i + 0.5f) * per));
+                        p.y += big * (0.45f + 0.5f * Mathf.Abs(Mathf.Sin(roll * 0.7f)));
+                        blocks[i].position = p;
+                        blocks[i].localScale = Vector3.one * big;
+                        blocks[i].rotation = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, perp) * Quaternion.Euler(0f, i * 77f, 0f);
+                    }
+                    float stepX = Low ? 3.4f : 1.9f, stepZ = Low ? 3.4f : 2f;
                     int n = 0;
                     for (float z = tail; z <= head; z += stepZ)
                         for (float x = -hw; x <= hw; x += stepX, n++)
                         {
                             float j = Noise.Hash(n, 5, 31), k = Noise.Hash(n, 9, 31);
                             float lead = 1f - Mathf.Clamp01((head - z) / depth);
-                            var p = a + dir * (z + j * 1.2f) + perp * (x + (k - 0.5f) * 1.2f);
-                            p.y = 0.7f + lead * 1.6f + 0.4f * Mathf.Sin(ViewClock.Time * 7f + n);
-                            Puff(soft, p, 1.5f + lead * 1.3f, lead > 0.6f ? new Color32(250, 252, 255, 235) : new Color32(205, 220, 240, 190));
+                            var p = Ground(a + dir * (z + j * 1.2f) + perp * (x + (k - 0.5f) * 1.2f));
+                            float lift = 0.5f + lead * lead * 2.6f * (0.6f + j * 0.8f) + 0.4f * Mathf.Sin(ViewClock.Time * 7f + n);
+                            // Each billow has its own shaded underside, or white on white would show nothing.
+                            if (lead > 0.35f) Puff(soft, p + Vector3.up * (lift - 0.6f) + dir * 0.5f, 1.4f + lead * 1.5f, new Color32(124, 148, 190, 170));
+                            Puff(soft, p + Vector3.up * lift, 1.5f + lead * 1.7f, lead > 0.5f ? new Color32(252, 253, 255, 240) : new Color32(222, 232, 246, 170));
                         }
                 }
                 else if (id == "stormTide")
                 {
                     float reach = receding ? recedeFront * (1f - (ViewClock.Time - recedeFrom) / 2.5f) : head;
                     if (reach <= 0.2f) continue;
-                    float stepX = Low ? 8f : 4f;
+                    float stepX = Low ? 6f : 2.5f, t = ViewClock.Time;
+                    // A breaker: the sheet of water behind it, a back that climbs, a dark hollow face, and a white crest
+                    // that spills; foam drags out over the sheet. Going back down the beach it is only the sheet.
+                    float high = receding ? 0.12f : Mathf.Min(1.7f, 0.5f + reach * 0.12f);
                     for (float x = -hw; x < hw; x += stepX)
                     {
-                        float wob = 0.6f * Mathf.Sin(ViewClock.Time * 2.5f + x * 0.7f);
-                        float to = Mathf.Max(0.3f, reach + wob);
-                        var c = Ground(a + dir * (to * 0.5f) + perp * (x + stepX * 0.5f)) + Vector3.up * 0.04f;
-                        FlatQuad(flat, c, dir * (to * 0.5f), perp * (stepX * 0.5f), new Color32(70, 150, 160, 150));
-                        var f0 = Ground(a + dir * to + perp * x) + Vector3.up * 0.09f;
-                        var f1 = Ground(a + dir * (Mathf.Max(0.3f, reach + 0.6f * Mathf.Sin(ViewClock.Time * 2.5f + (x + stepX) * 0.7f))) + perp * (x + stepX)) + Vector3.up * 0.09f;
-                        flat.GroundLine(f0, f1, 0.45f, new Color32(240, 250, 250, 210));
-                        quads++;
-                        if (!Low && !receding) Puff(soft, (f0 + f1) * 0.5f + Vector3.up * 0.4f, 1.2f, new Color32(235, 248, 250, 150));
+                        float x1 = Mathf.Min(hw, x + stepX);
+                        float to0 = Edge(x), to1 = Edge(x1);
+                        float h0 = Crest(x), h1 = Crest(x1);
+                        Vector3 P(float along, float across, float up) { return Ground(a + dir * Mathf.Max(0f, along) + perp * across) + Vector3.up * (0.05f + up); }
+                        void Face(float s0, float s1, float u0, float u1, Color32 col, float w0 = 0f, float w1 = 0f)
+                        {
+                            flat.Quad(P(to0 + s0, x, h0 * u0 + w0), P(to0 + s1, x, h0 * u1 + w1), P(to1 + s1, x1, h1 * u1 + w1), P(to1 + s0, x1, h1 * u0 + w0), col);
+                            quads++;
+                        }
+                        Face(-reach, -4.5f, 0f, 0.05f, new Color32(58, 122, 134, 205));
+                        Face(-4.5f, -2f, 0.05f, 0.55f, new Color32(44, 112, 126, 225));
+                        Face(-2f, -0.7f, 0.55f, 1f, new Color32(72, 150, 156, 235));
+                        Face(-0.7f, -0.2f, 1f, 0.9f, new Color32(244, 251, 250, 245)); // the crest
+                        Face(-0.2f, 0.15f, 0.9f, 0f, new Color32(26, 74, 92, 240));    // the hollow face
+                        Face(0.15f, 0.75f, 0f, 0f, new Color32(240, 249, 249, 190), 0.02f, 0.02f); // the spill at its foot
+                        int i = Mathf.RoundToInt((x + hw) / stepX);
+                        // Foam lines left on the sheet.
+                        for (int f = 0; f < (Low ? 1 : 3); f++)
+                        {
+                            float back = 2.6f + f * 2.1f + Noise.Hash(i, f, 41) * 1.6f;
+                            if (back > reach) break;
+                            flat.GroundLine(P(to0 - back, x, 0.2f * high + 0.04f), P(to1 - back - Noise.Hash(i, f, 43) * 0.7f, Mathf.Lerp(x, x1, 0.85f), 0.2f * high + 0.04f), 0.16f, new Color32(225, 242, 242, (byte)(170 - f * 40)));
+                            quads++;
+                        }
+                        if (receding) continue;
+                        Puff(soft, P(to0 - 0.2f, x, h0 + 0.2f), 1.1f + 0.4f * Mathf.Sin(t * 5f + i), new Color32(246, 252, 252, 190));
+                        if (!Low) Puff(soft, P(to0 + 0.5f, x + stepX * 0.5f, 0.35f), 1f, new Color32(236, 248, 250, 170));
                     }
+                    float Edge(float x) { return Mathf.Max(0.3f, reach + 0.7f * Mathf.Sin(t * 1.9f + x * 0.45f) + 0.3f * Mathf.Sin(t * 3.1f + x * 1.3f)); }
+                    float Crest(float x) { return high * (0.8f + 0.28f * Mathf.Sin(t * 2.3f + x * 0.6f)); }
                 }
                 else
                 {
@@ -634,8 +694,11 @@ namespace AgeOfVillages.View
             // The road ahead of it, in dashes.
             float drift = Mathf.Repeat(ViewClock.Time * 1.5f, 3f);
             for (float along = front + drift; along < len - 1f; along += Low ? 6f : 3f)
-                flat.GroundLine(Ground(a + dir * along), Ground(a + dir * (along + 1.1f)), 0.22f, A(ink, 130f + 80f * Pulse));
-            var at = Ground(a + dir * front);
+                flat.GroundLine(OnTop(a + dir * along), OnTop(a + dir * (along + 1.1f)), 0.22f, A(ink, 130f + 80f * Pulse));
+            // Over the mesa it rides on the rock as drawn: the height under its wheels and under the team, tipped to suit.
+            var rear = OnTop(a + dir * (front - 1.3f)); var fore = OnTop(a + dir * (front + 2.2f));
+            var at = OnTop(a + dir * front);
+            at.y = Mathf.Max(at.y, Mathf.Lerp(rear.y, fore.y, 0.37f));
             float r = def.escortRadius / (float)Geo.Tile;
             if (!active)
             {
@@ -644,11 +707,23 @@ namespace AgeOfVillages.View
             }
             at.y += 0.06f * Mathf.Abs(Mathf.Sin(ViewClock.Time * 11f));
             coach.position = at;
-            coach.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            var way = fore - rear;
+            way.y = Mathf.Clamp(way.y, -1.6f, 1.6f);
+            coach.rotation = Quaternion.LookRotation(way, Vector3.up);
             // Who rides with it so far: your colour, theirs, or gold while nobody leads.
             int me = runner.HumanPlayer, lead = st.Escort[me] - st.Escort[1 - me];
             var ring = lead > 0 ? new Color32(120, 230, 130, 255) : lead < 0 ? new Color32(240, 100, 80, 255) : ink;
-            Ring(at, r, 0.2f, A(ring, 150f + 70f * Pulse), Low ? 20 : 36);
+            // The escort's ring, draped over the rock too.
+            int sides = Low ? 20 : 36;
+            var last = OnTop(a + dir * front + Vector3.right * r);
+            for (int i = 1; i <= sides; i++)
+            {
+                float turn = Mathf.PI * 2f * i / sides;
+                var next = OnTop(a + dir * front + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * r);
+                flat.GroundLine(last, next, 0.2f, A(ring, 150f + 70f * Pulse));
+                last = next;
+            }
+            quads += sides;
             if (!Low) Puff(soft, at - dir * 1.8f + Vector3.up * 0.3f, 1.1f, new Color32(205, 175, 130, 110));
         }
 

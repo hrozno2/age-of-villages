@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim
             if (b.Path == null) return false;
             while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
             if (b.PathIndex >= b.Path.Count) return true;
-            Walk(b, WeatherSystem.WorkSpeed(s, d.rules.builderSpeed));
+            Walk(b, WeatherSystem.WorkSpeed(s, d, b.Pos, d.rules.builderSpeed));
             return false;
         }
 

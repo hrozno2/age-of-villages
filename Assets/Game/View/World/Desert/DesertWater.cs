@@ -55,6 +55,27 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>
+        /// Ground and light round: a river's or the sea's own water in a map's colours, on the graphics levels that draw
+        /// water (null on Low: the caller keeps its plain lit sheet). For flat sheets lying just over the ground: the
+        /// depth comes from uv.x (0 at the bank, 1 out in the stream). The caller owns and destroys it.
+        /// </summary>
+        public static Material Body(MapLook look)
+        {
+            if (!TerrainDetail.Tuning.water) return null;
+            var shader = Resources.Load<Shader>("DesertWater");
+            if (shader == null || !shader.isSupported) return null;
+            var m = new Material(shader) { name = "River water (runtime)" };
+            m.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
+            m.SetColor("_Shallow", Color.Lerp(look.Water, look.Sand, 0.35f));
+            m.SetColor("_Deep", new Color(look.Water.r * 0.5f, look.Water.g * 0.6f, look.Water.b * 0.68f, 1f));
+            m.SetColor("_Sky", Color.Lerp(look.Water, Color.white, 0.4f));
+            m.SetFloat("_Sheet", 1f);
+            m.SetFloat("_EdgeFoam", 0f);
+            m.SetFloat("_Alpha", 0.96f);
+            return m;
+        }
+
         /// <summary>Frees the shared materials (the scene's terrain does this when it goes).</summary>
         public static void Release()
         {
