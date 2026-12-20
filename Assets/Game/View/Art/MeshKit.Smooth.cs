@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
         /// bands holds one swatch per strip between two rows (or one for all). v holds where each point lies in its
         /// swatch's cell, 0 at the bottom; without it the rows run from v0 to v1.
         /// </summary>
-        public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+        public void Smooth(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
         {
             int n = cols * rows;
             if (sheetAt.Length < n) { sheetAt = new Vector3[n * 2]; sheetN = new Vector3[n * 2]; }
@@ -57,6 +57,15 @@ namespace AgeOfVillages.View
             }
         }
 
+        // Where a rounded point lies on its surface layer: the weave and grain wrapped round the figure, a person's
+        // cloth finer than a wall's boards; no board edges to wear.
+        void Worn(Vector3 at)
+        {
+            const float fine = 4f;
+            edges.Add(default);
+            laid.Add(new Vector3((at.x * 0.8f + at.z * 0.6f) * fine, at.y * fine, 1f));
+        }
+
         void Corner(int a, int b, int c)
         {
             if (Thin(verts[a], verts[b], verts[c])) return;
@@ -69,15 +78,15 @@ namespace AgeOfVillages.View
             for (int c = 0; c < across; c++)
             {
                 int i = r * cols + c % cols;
-                verts.Add(sheetAt[i]);
+                verts.Add(sheetAt[i]); Worn(sheetAt[i]);
                 var n = sheetN[i] * sign;
                 normals.Add(n.sqrMagnitude > 1e-16f ? n / Mathf.Sqrt(n.sqrMagnitude) : Vector3.up);
                 uvs.Add(new Vector2(Mathf.Lerp(cell.xMin, cell.xMax, c / (float)(across - 1)), Mathf.Lerp(cell.yMin, cell.yMax, v != null ? v[i] : Mathf.Lerp(v0, v1, r / (float)(rows - 1)))));
             }
         }
 
-        static readonly int[] boxFaces = { 0, 4, 5, 1, 1, 5, 6, 2, 2, 6, 7, 3, 3, 7, 4, 0, 4, 7, 6, 5, 0, 1, 2, 3 };
-        static readonly int[] boxNext = { 1, 3, 4, 0, 2, 5, 1, 3, 6, 2, 0, 7, 5, 7, 0, 4, 6, 1, 5, 7, 2, 6, 4, 3 };
+        static readonly int[] softFaces = { 0, 4, 5, 1, 1, 5, 6, 2, 2, 6, 7, 3, 3, 7, 4, 0, 4, 7, 6, 5, 0, 1, 2, 3 };
+        static readonly int[] softNext = { 1, 3, 4, 0, 2, 5, 1, 3, 6, 2, 0, 7, 5, 7, 0, 4, 6, 1, 5, 7, 2, 6, 4, 3 };
         readonly Vector3[] boxP = new Vector3[8], boxN = new Vector3[6];
         readonly Vector3[] boxAt = new Vector3[48];
 
@@ -89,27 +98,27 @@ namespace AgeOfVillages.View
             float scale = m.MultiplyVector(Vector3.right).magnitude;
             bevel *= scale;
             for (int k = 0; k < 6; k++)
-                boxN[k] = Vector3.Cross(boxP[boxFaces[k * 4 + 2]] - boxP[boxFaces[k * 4]], boxP[boxFaces[k * 4 + 3]] - boxP[boxFaces[k * 4 + 1]]).normalized;
+                boxN[k] = Vector3.Cross(boxP[softFaces[k * 4 + 2]] - boxP[softFaces[k * 4]], boxP[softFaces[k * 4 + 3]] - boxP[softFaces[k * 4 + 1]]).normalized;
             int start = verts.Count;
             for (int k = 0; k < 6; k++)
             {
                 var r = PlaceholderTextures.AtlasRect(k == 4 ? top : side);
                 for (int q = 0; q < 4; q++)
                 {
-                    int i = boxFaces[k * 4 + q];
+                    int i = softFaces[k * 4 + q];
                     var at = boxP[i];
                     for (int e = 0; e < 3; e++)
                     {
-                        int j = boxNext[i * 3 + e];
+                        int j = softNext[i * 3 + e];
                         bool on = false;
-                        for (int w = 0; w < 4; w++) on |= boxFaces[k * 4 + w] == j;
+                        for (int w = 0; w < 4; w++) on |= softFaces[k * 4 + w] == j;
                         if (!on) continue;
                         var edge = boxP[j] - boxP[i];
                         float len = edge.magnitude;
                         if (len > 1e-6f) at += edge * (Mathf.Min(bevel, len * 0.3f) / len);
                     }
                     boxAt[k * 8 + i] = at;
-                    verts.Add(at); normals.Add(boxN[k]);
+                    verts.Add(at); normals.Add(boxN[k]); Worn(at);
                     uvs.Add(new Vector2(q < 2 ? r.xMin : r.xMax, q == 0 || q == 3 ? Mathf.Lerp(r.yMin, r.yMax, k == 4 ? 0.82f : 0f) : r.yMax));
                 }
                 int a = start + k * 4;
@@ -121,7 +130,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 8; i++)
                 for (int e = 0; e < 3; e++)
                 {
-                    int j = boxNext[i * 3 + e];
+                    int j = softNext[i * 3 + e];
                     if (j < i) continue;
                     int f0 = -1, f1 = -1;
                     for (int k = 0; k < 6; k++) if (Has(k, i) && Has(k, j)) { if (f0 < 0) f0 = k; else f1 = k; }
@@ -139,11 +148,11 @@ namespace AgeOfVillages.View
 
         static bool Has(int face, int corner)
         {
-            for (int w = 0; w < 4; w++) if (boxFaces[face * 4 + w] == corner) return true;
+            for (int w = 0; w < 4; w++) if (softFaces[face * 4 + w] == corner) return true;
             return false;
         }
 
-        void Bevel(int face, int corner, Vector2 uv) { verts.Add(boxAt[face * 8 + corner]); normals.Add(boxN[face]); uvs.Add(uv); }
+        void Bevel(int face, int corner, Vector2 uv) { Worn(boxAt[face * 8 + corner]); verts.Add(boxAt[face * 8 + corner]); normals.Add(boxN[face]); uvs.Add(uv); }
 
         // Adds the triangle the way round that its normals look.
         void Facing(int a, int b, int c)
@@ -177,7 +186,7 @@ namespace AgeOfVillages.View
                 for (int q = 0; q < k.verts.Count; q++)
                 {
                     var at = k.verts[q];
-                    all.verts.Add(at + pivots[i]); all.normals.Add(k.normals[q]); all.uvs.Add(k.uvs[q]);
+                    all.verts.Add(at + pivots[i]); all.normals.Add(k.normals[q]); all.uvs.Add(k.uvs[q]); all.edges.Add(k.edges[q]); all.laid.Add(k.laid[q]);
                     var w = new BoneWeight { boneIndex0 = i, weight0 = 1f };
                     if (bends[i].Bone > 0)
                     {
@@ -195,6 +204,8 @@ namespace AgeOfVillages.View
             mesh.SetNormals(all.normals);
             if (outlined) mesh.SetTangents(all.Outward());
             mesh.SetUVs(0, all.uvs);
+            mesh.SetUVs(1, all.edges);
+            mesh.SetUVs(2, all.laid);
             mesh.SetTriangles(all.tris, 0);
             mesh.boneWeights = weights.ToArray();
             var rest = new Matrix4x4[bonePivots.Length];

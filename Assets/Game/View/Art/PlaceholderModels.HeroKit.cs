@@ -206,7 +206,7 @@ namespace AgeOfVillages.View
             if (fine)
             {
                 FineArm(shoulder, elbow, hand, thick, sleeve, sleeve, glove);
-                Tube(new[] { Vector3.Lerp(elbow, hand, 0.55f), Vector3.Lerp(elbow, hand, 0.88f) }, new[] { thick * 0.56f, thick * 0.66f }, Round(10), One(cuff), 1);
+                Tube(new[] { Vector3.Lerp(elbow, hand, 0.55f), Vector3.Lerp(elbow, hand, 0.88f) }, new[] { thick * 0.56f, thick * 0.66f }, Detail(10), One(cuff), 1);
                 return;
             }
             Rod(shoulder + (shoulder - elbow).normalized * thick * 0.45f, elbow, thick * 1.35f, thick * 1.02f, sleeve);

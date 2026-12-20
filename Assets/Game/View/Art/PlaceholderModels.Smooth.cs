@@ -27,12 +27,13 @@ namespace AgeOfVillages.View
         {
             switch (id)
             {
+                // Cloth and leather only, so that the worn material lays a weave or a hide on them.
                 case MarshalId: return Swatch.Leather;
-                case OutlawId: return Swatch.Brick;
-                case PreacherId: return Swatch.Weathered;
+                case OutlawId: return Swatch.Felt;
+                case PreacherId: return Swatch.FeltBlack;
                 case TinkererId: return Swatch.Canvas;
                 case ProspectorId: return Swatch.Leather;
-                case WranglerId: return Swatch.Hay;
+                case WranglerId: return Swatch.Shirt;
                 case SapperId: return Swatch.Duster;
                 default: return Swatch.Felt;
             }
@@ -49,7 +50,10 @@ namespace AgeOfVillages.View
             return t;
         }
 
-        static int Round(int n) { return Mathf.Max(6, Mathf.CeilToInt(n * detail)); }
+        // Rounded bodies are narrower across the shoulders and the waist than the Low figures' boxes.
+        const float Slim = 0.9f;
+
+        static int Detail(int n) { return Mathf.Max(6, Mathf.CeilToInt(n * detail)); }
 
         static int Steps(int n) { return Mathf.Max(1, Mathf.RoundToInt(n * Mathf.Min(1f, detail * 1.1f))); }
 
@@ -104,13 +108,13 @@ namespace AgeOfVillages.View
         static void FineRod(Vector3 a, Vector3 b, float t0, float t1, Swatch s)
         {
             float thick = Mathf.Max(t0, t1);
-            Tube(new[] { a, b }, new[] { t0 * 0.54f, t1 * 0.54f }, thick < 0.035f ? 6 : Round(9), One(s), 1);
+            Tube(new[] { a, b }, new[] { t0 * 0.54f, t1 * 0.54f }, thick < 0.035f ? 6 : Detail(9), One(s), 1);
         }
 
         /// <summary>The body of a beast (see <see cref="Loft"/>) with the rings between drawn in and its ends rounded.</summary>
         static void FineLoft(Vector3[] at, Vector2[] r, int sides, Swatch[] swatches, bool caps)
         {
-            sides = Round(Mathf.Max(sides * 2, 8));
+            sides = Detail(Mathf.Max(sides * 2, 8));
             int last = at.Length - 1, sub = Steps(at.Length > 4 ? 2 : 3), body = last * sub + 1, lead = caps ? 2 : 0, rows = body + 2 * lead;
             var path = new Vector3[body]; var wide = new Vector2[body]; var bands = new Swatch[rows - 1];
             for (int i = 0; i < body; i++)
@@ -160,6 +164,7 @@ namespace AgeOfVillages.View
             float sin = Mathf.Sin(a), cos = Mathf.Cos(a), low = 1f - t;
             float k = c.Blanket ? Mathf.Lerp(1f / Mathf.Pow(Mathf.Pow(Mathf.Abs(sin), 1.25f) + Mathf.Pow(Mathf.Abs(cos), 1.25f), 0.8f), 1f, t) : 1f;
             var r = Vector2.Lerp(c.Hem, c.Top, t);
+            r.x *= Slim;
             // Cloth falls in a curve from the shoulder, not down a straight cone.
             float full = c.Height > 0.15f ? Mathf.Sin(t * Mathf.PI) * 0.05f * Mathf.Max(c.Top.x, c.Top.y) * 2f : 0f;
             if (c.Top.x < c.Hem.x * 0.55f) full = Mathf.Sin(t * Mathf.PI) * c.Hem.x * 0.16f;
@@ -173,7 +178,7 @@ namespace AgeOfVillages.View
         {
             round = c.From == 0f && c.To == 0f;
             from = c.From * Mathf.Deg2Rad; to = (round ? 360f : c.To) * Mathf.Deg2Rad;
-            return Mathf.Max(6, Round(Mathf.RoundToInt((c.Blanket ? 28 : Mathf.Min(c.Hem.x, c.Height) > 0.12f ? 24 : 14) * (to - from) / (Mathf.PI * 2f))));
+            return Mathf.Max(6, Detail(Mathf.RoundToInt((c.Blanket ? 28 : Mathf.Min(c.Hem.x, c.Height) > 0.12f ? 24 : 14) * (to - from) / (Mathf.PI * 2f))));
         }
 
         /// <summary>A piece of cloth with an inside: down the lining, round the hem, up the face.</summary>
@@ -222,13 +227,14 @@ namespace AgeOfVillages.View
         /// <summary>A body from hips to sloping shoulders (cap), or a belt round it.</summary>
         static void FineTrunk(float y, Vector2 bottom, Vector2 top, float h, Swatch s, bool cap)
         {
-            int cols = Round(16), rows = cap ? bodyT.Length : beltT.Length;
+            int cols = Detail(16), rows = cap ? bodyT.Length : beltT.Length;
             var p = new Vector3[cols * rows];
             for (int row = 0; row < rows; row++)
             {
                 float t = cap ? bodyT[row] : beltT[row];
                 var r = Vector2.Lerp(bottom, top, t);
                 if (cap) r *= bodyR[row]; else r += Vector2.one * beltR[row];
+                r.x *= Slim;
                 for (int i = 0; i < cols; i++)
                 {
                     float a = i * Mathf.PI * 2f / cols;
@@ -258,7 +264,7 @@ namespace AgeOfVillages.View
         /// <summary>A felt brim of even thickness with a rolled edge, curled up at the sides. trim paints the edge.</summary>
         static void FineBrim(float y, float rx, float rz, Swatch s, float curl, float front, float back, float trim, Swatch trimmed)
         {
-            int cols = Round(24);
+            int cols = Detail(24);
             float edge = trim > 0f ? 1f - trim : 0.9f;
             float[] k = { 0f, 0.55f, edge, 1f, 1f, edge, 0.55f, 0f };
             float[] up = { -0.012f, -0.011f, -0.009f, -0.006f, 0.004f, 0.008f, 0.007f, 0.007f };
@@ -278,7 +284,7 @@ namespace AgeOfVillages.View
         /// <summary>A hat's crown: round shoulders, a crease along the top, pinched in front; the band round its foot.</summary>
         static void FineCrown(float y, Vector2 bottom, Vector2 top, float h, float dent, Swatch s, Swatch band, float bandHeight, float slant)
         {
-            int cols = Round(18);
+            int cols = Detail(18);
             float[] t = { 0f, 0.4f, 0.78f, 0.93f, 1f, 1f, 1f };
             float[] k = { 1.02f, 1.01f, 1f, 0.95f, 0.8f, 0.45f, 0f };
             const int rows = 7;
@@ -301,7 +307,7 @@ namespace AgeOfVillages.View
 
         static void FineHoop(Matrix4x4 at, float radius, float thick, int sides, Swatch s)
         {
-            int cols = Round(Mathf.Max(12, sides * 2)), rows = 7;
+            int cols = Detail(Mathf.Max(12, sides * 2)), rows = 7;
             var p = new Vector3[cols * rows];
             for (int row = 0; row < rows; row++)
                 for (int i = 0; i < cols; i++)
@@ -320,7 +326,7 @@ namespace AgeOfVillages.View
         static void FineHead(float neck, float y, float r)
         {
             Tube(new[] { new Vector3(0f, neck - 0.04f, -0.008f), new Vector3(0f, y - r * 0.3f, 0f) }, new[] { r * 0.62f, r * 0.56f }, 8, One(skinNow), 1);
-            int cols = Round(14), rows = Round(10);
+            int cols = Detail(14), rows = Detail(10);
             var p = new Vector3[cols * rows];
             for (int row = 0; row < rows; row++)
                 for (int i = 0; i < cols; i++)
@@ -346,9 +352,9 @@ namespace AgeOfVillages.View
         static void FineArm(Vector3 shoulder, Vector3 elbow, Vector3 hand, float thick, Swatch sleeve, Swatch fore, Swatch glove)
         {
             var wrist = Vector3.Lerp(elbow, hand, 0.86f);
-            Tube(new[] { shoulder, elbow, wrist }, new[] { thick * 0.74f, thick * 0.56f, thick * 0.44f }, Round(10), new[] { sleeve, fore }, 5, 0.045f);
+            Tube(new[] { shoulder, elbow, wrist }, new[] { thick * 0.74f, thick * 0.56f, thick * 0.44f }, Detail(10), new[] { sleeve, fore }, 5, 0.045f);
             var down = (hand - elbow).normalized;
-            Tube(new[] { wrist - down * thick * 0.18f, wrist + down * thick * 0.1f }, new[] { thick * 0.5f, thick * 0.54f }, Round(10), One(fore), 1);
+            Tube(new[] { wrist - down * thick * 0.18f, wrist + down * thick * 0.1f }, new[] { thick * 0.5f, thick * 0.54f }, Detail(10), One(fore), 1);
             Tube(new[] { wrist, hand + down * thick * 0.12f }, new[] { thick * 0.34f, thick * 0.46f }, 8, One(glove), 1);
             f.Blob(hand + new Vector3(0f, thick * 0.36f, thick * 0.12f), new Vector3(thick * 0.17f, thick * 0.2f, thick * 0.34f), 6, 4, glove);
         }
@@ -359,9 +365,9 @@ namespace AgeOfVillages.View
             float boot = hip * tall;
             f.Bends(shin, new Vector3(x, hip * 0.52f, 0f), hip * 0.09f);
             Tube(new[] { new Vector3(x, hip + 0.015f, 0f), new Vector3(x, hip * 0.74f, 0.006f), new Vector3(x, hip * 0.52f, 0.022f), new Vector3(x, hip * 0.34f, -0.006f), new Vector3(x, boot * 0.82f, 0f) },
-                new[] { thick * 0.72f, thick * 0.66f, thick * 0.54f, thick * 0.55f, thick * (cuffed ? 0.5f : 0.6f) }, Round(10), One(trousers), 3, 0.035f);
-            Tube(new[] { new Vector3(x, hip * 0.07f, -thick * 0.08f), new Vector3(x, boot * 0.6f, -thick * 0.04f), new Vector3(x, boot, 0f) }, new[] { thick * 0.5f, thick * 0.5f, thick * (cuffed ? 0.64f : 0.56f) }, Round(10), One(boots), 2);
-            if (cuffed) Tube(new[] { new Vector3(x, boot * 0.84f, 0f), new Vector3(x, boot * 1.02f, 0f) }, new[] { thick * 0.68f, thick * 0.7f }, Round(10), One(cuff), 1);
+                new[] { thick * 0.72f, thick * 0.66f, thick * 0.54f, thick * 0.55f, thick * (cuffed ? 0.5f : 0.6f) }, Detail(10), One(trousers), 3, 0.035f);
+            Tube(new[] { new Vector3(x, hip * 0.07f, -thick * 0.08f), new Vector3(x, boot * 0.6f, -thick * 0.04f), new Vector3(x, boot, 0f) }, new[] { thick * 0.5f, thick * 0.5f, thick * (cuffed ? 0.64f : 0.56f) }, Detail(10), One(boots), 2);
+            if (cuffed) Tube(new[] { new Vector3(x, boot * 0.84f, 0f), new Vector3(x, boot * 1.02f, 0f) }, new[] { thick * 0.68f, thick * 0.7f }, Detail(10), One(cuff), 1);
             BootFoot(x, 0f, 0f, thick, hip * 0.085f, boots);
         }
 
@@ -385,8 +391,8 @@ namespace AgeOfVillages.View
             {
                 float x = side * 0.185f, low = HorseSeat - 0.4f;
                 var knee = new Vector3(x, HorseSeat - 0.1f, 0.13f);
-                Tube(new[] { new Vector3(side * 0.07f, HorseSeat + 0.03f, -0.02f), knee, new Vector3(x, HorseSeat - 0.26f, 0.07f) }, new[] { thick * 0.74f, thick * 0.6f, thick * 0.52f }, Round(10), One(trousers), 4, 0.03f);
-                Tube(new[] { new Vector3(x, HorseSeat - 0.2f, 0.09f), new Vector3(x, low + 0.04f, 0.05f) }, new[] { thick * 0.62f, thick * 0.48f }, Round(10), One(boots), 2);
+                Tube(new[] { new Vector3(side * 0.07f, HorseSeat + 0.03f, -0.02f), knee, new Vector3(x, HorseSeat - 0.26f, 0.07f) }, new[] { thick * 0.74f, thick * 0.6f, thick * 0.52f }, Detail(10), One(trousers), 4, 0.03f);
+                Tube(new[] { new Vector3(x, HorseSeat - 0.2f, 0.09f), new Vector3(x, low + 0.04f, 0.05f) }, new[] { thick * 0.62f, thick * 0.48f }, Detail(10), One(boots), 2);
                 BootFoot(x, low, 0.06f, thick, 0.03f, boots);
                 FineHoop(Matrix4x4.TRS(new Vector3(x, low + 0.02f, 0.08f), Quaternion.Euler(90f, 0f, 0f), Vector3.one), 0.05f, 0.008f, 6, Swatch.Iron);
             }
@@ -415,7 +421,7 @@ namespace AgeOfVillages.View
             FineLoft(new[] { new Vector3(0f, 0.6f, -0.4f), new Vector3(0f, 0.55f, -0.49f), new Vector3(0f, 0.38f, -0.52f), new Vector3(0f, 0.17f, -0.5f) },
                 new[] { new Vector2(0.022f, 0.026f), new Vector2(0.034f, 0.036f), new Vector2(0.045f, 0.046f), new Vector2(0.012f, 0.016f) }, 5, new[] { Swatch.HorseDark, Swatch.HorseDark, Swatch.HorseDark }, true);
             // The blanket lies over the back and hangs down both flanks, rippling at its hems.
-            int cols = Round(9); const int rows = 11;
+            int cols = Detail(9); const int rows = 11;
             var p = new Vector3[cols * rows]; var bands = new Swatch[rows - 1];
             for (int i = 0; i < rows - 1; i++) bands[i] = i == 0 || i == rows - 2 ? dark : blanket;
             for (int row = 0; row < rows; row++)

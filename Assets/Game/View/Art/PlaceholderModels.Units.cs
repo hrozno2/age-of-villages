@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
             public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
             {
                 if (Mute) return;
-                Whole.Sheet(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Sheet(p, cols, rows, wrap, flip, bands, v0, v1, v);
+                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v);
             }
 
             readonly Vector3[] soft = new Vector3[8];
@@ -184,7 +184,7 @@ namespace AgeOfVillages.View
             // A turned post or drum, its rims rounded over.
             void Turned(Vector3 c, float r0, float r1, float h, int sides, Swatch s, Swatch cap, bool closed)
             {
-                int cols = Round(Mathf.Max(10, sides * 3 / 2));
+                int cols = Detail(Mathf.Max(10, sides * 3 / 2));
                 float soften = Mathf.Min(0.016f, Mathf.Min(h * 0.25f, Mathf.Max(r0, r1) * 0.3f));
                 int rows = closed ? 6 : 4, at = 0;
                 var p = new Vector3[cols * rows]; var bands = new Swatch[rows - 1];
@@ -197,7 +197,7 @@ namespace AgeOfVillages.View
                 if (closed) Add(0f, 0f);
                 Add(Mathf.Max(0f, r0 - soften * (closed ? 1f : 0.4f)), 0f); Add(r0, soften); Add(r1, h - soften); Add(Mathf.Max(0f, r1 - soften * (closed ? 1f : 0.4f)), h);
                 if (closed) Add(0f, h);
-                Whole.Sheet(p, cols, rows, true, false, bands, 0.1f, 0.95f); K.Sheet(p, cols, rows, true, false, bands, 0.1f, 0.95f);
+                Whole.Smooth(p, cols, rows, true, false, bands, 0.1f, 0.95f); K.Smooth(p, cols, rows, true, false, bands, 0.1f, 0.95f);
             }
 
             public void Block(Vector3 c, Vector3 size, Swatch s) { if (Mute) return; if (fine) { SoftBox(c, new Vector2(size.x, size.z), new Vector2(size.x, size.z), size.y, s, s, Vector2.zero); return; } Whole.Block(c, size, s); K.Block(c, size, s); }
@@ -233,9 +233,9 @@ namespace AgeOfVillages.View
                 if (fine)
                 {
                     bool small = Mathf.Max(r.x, Mathf.Max(r.y, r.z)) < 0.05f;
-                    int cols = small ? 7 : Round(13), rows = small ? 5 : Round(9);
+                    int cols = small ? 7 : Detail(13), rows = small ? 5 : Detail(9);
                     var p = Ball(c, r, cols, rows);
-                    Whole.Sheet(p, cols, rows, true, false, One(s), 0.15f, 0.95f); K.Sheet(p, cols, rows, true, false, One(s), 0.15f, 0.95f);
+                    Whole.Smooth(p, cols, rows, true, false, One(s), 0.15f, 0.95f); K.Smooth(p, cols, rows, true, false, One(s), 0.15f, 0.95f);
                     return;
                 }
                 Whole.Blob(c, r, sides, rings, s); K.Blob(c, r, sides, rings, s); }
@@ -377,7 +377,7 @@ namespace AgeOfVillages.View
                 // that it stands as tall on the map as before.
                 f.Begin(ScaleOf(id) * RaceScale(raceNow) * HeroTrim, LegStretch(raceNow) * HeroLegStretch, HeroHead);
             }
-            else f.Begin(ScaleOf(id) * RaceScale(raceNow), LegStretch(raceNow), hero ? 0.88f : 0.8f);
+            else f.Begin(ScaleOf(id) * RaceScale(raceNow), LegStretch(raceNow), hero ? 0.88f : fine ? 0.7f : 0.8f);
             float height;
             switch (id)
             {
@@ -523,7 +523,7 @@ namespace AgeOfVillages.View
             var box = rig.Skin.bounds;
             box.Expand(box.size.y * 0.5f); // a raised arm, a stride
             r.localBounds = box;
-            r.sharedMaterial = art.ModelMaterial;
+            r.sharedMaterial = art.TravelMaterial;
             r.shadowCastingMode = ShadowCastingMode.On;
             r.receiveShadows = true;
             r.skinnedMotionVectors = false;
