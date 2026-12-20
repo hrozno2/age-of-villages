@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             const float b = 0.1f;
             body.Block(new Vector3(-0.12f, b, 0.28f), new Vector3(1.42f, 0.82f, 1.05f), Swatch.Adobe);
             Frame(new Vector3(-0.12f, b, 0.28f), 1.42f, 0.82f, 1.05f, Swatch.TimberDark);
-            Roof(new Vector3(-0.12f, b + 0.82f, 0.28f), 1.42f, 1.05f, 0.5f, 0.12f, Swatch.Cedar, Swatch.Plank, true, Swatch.TimberDark, 23);
+            Roof(new Vector3(-0.12f, b + 0.82f, 0.28f), 1.42f, 1.05f, 0.5f, 0.12f, Swatch.Shingle, Swatch.Plank, true, Swatch.TimberDark, 23);
             // A vent along the ridge, where the steam goes out.
             body.Block(new Vector3(-0.3f, b + 1.2f, 0.28f), new Vector3(0.5f, 0.2f, 0.24f), Swatch.TimberDark);
             body.Gable(new Vector3(-0.3f, b + 1.4f, 0.28f), 0.5f, 0.24f, 0.12f, 0.06f, Swatch.Shingle, Swatch.TimberDark, true);

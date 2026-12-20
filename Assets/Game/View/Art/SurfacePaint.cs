@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
                     float x = u - col * wide - (Noise.Hash(col, 9, seed) - 0.5f) * 0.016f;
                     float cut = 0.55f + Noise.Hash(col, 2, seed) * 0.5f;
                     int course = v > cut ? 1 : 0;
-                    var c = Board(col * 7 + course, v * 2.2f, u * 60f, seed, 0.15f, 0.04f);
+                    var c = Board(col * 7 + course, v * 2.2f, u * 60f, seed, 0.3f, 0.1f);
                     c *= 1f - 0.5f * Line(x, 0.015f);
                     c *= 1f - 0.5f * Line(v - cut + 0.012f, 0.026f);
                     if (Noise.Hash(col * 3 + course, 4, seed) > 0.95f) c *= 0.62f; // a board gone, the dark under it

@@ -15,13 +15,16 @@ namespace AgeOfVillages.View
         public static GameObject WalkTo(Transform building, Vector2 footprint, int gap, int seed, string skin)
         {
             seed &= 3;
-            string key = footprint.x + "x" + footprint.y + ":" + gap + ":" + seed;
+            string key = CloseKey(footprint.x + "x" + footprint.y + ":" + gap + ":" + seed);
             if (!walkMeshes.TryGetValue(key, out var mesh) || mesh == null)
             {
-                body.Clear();
                 float hx = footprint.x * 0.5f;
-                WalkBoards(hx - 0.16f, hx + gap + 0.16f, -footprint.y * 0.5f + 0.36f, seed);
-                mesh = body.ToMesh("Boardwalk");
+                mesh = CloseUp(() =>
+                {
+                    body.Clear();
+                    WalkBoards(hx - 0.16f, hx + gap + 0.16f, -footprint.y * 0.5f + 0.36f, seed);
+                    return body.ToMesh("Boardwalk");
+                });
                 body.Clear();
                 walkMeshes[key] = mesh;
             }

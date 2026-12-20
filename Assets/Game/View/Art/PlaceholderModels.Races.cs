@@ -159,10 +159,12 @@ namespace AgeOfVillages.View
             bool roofed = false;
             var roof = new RoofBox();
             float plainTop = 0f, plainWide;
-            if (race != "orc")
+            if (plainTwin != null) { roofed = plainTwin.Roofed; roof = plainTwin.Roof; plainTop = plainTwin.PlainTop; }
+            else if (race != "orc")
             {
                 body.Extent(out plainTop, out plainWide);
                 roofed = FindRoof(s, fp, out roof);
+                s.Roofed = roofed; s.Roof = roof; s.PlainTop = plainTop;
             }
             warpRace = race;
             warpHeight = h;

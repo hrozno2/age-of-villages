@@ -52,8 +52,8 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(-0.1f, b, 0.46f), new Vector3(1.5f, 0.86f, 0.74f), Swatch.Timber);
             Frame(new Vector3(-0.1f, b, 0.46f), 1.5f, 0.86f, 0.74f, Swatch.Weathered);
             // The roof in two steps, the upper one glazed along its side.
-            Slab(new Vector3(-0.96f, b + 0.8f, -0.78f), new Vector3(0.78f, b + 0.8f, -0.78f), new Vector3(0.78f, b + 1.06f, 0.3f), new Vector3(-0.96f, b + 1.06f, 0.3f), 0.055f, Swatch.Cedar);
-            Slab(new Vector3(-0.96f, b + 1.06f, 0.58f), new Vector3(0.78f, b + 1.06f, 0.58f), new Vector3(0.78f, b + 0.8f, 0.98f), new Vector3(-0.96f, b + 0.8f, 0.98f), 0.055f, Swatch.Cedar);
+            Slab(new Vector3(-0.96f, b + 0.8f, -0.78f), new Vector3(0.78f, b + 0.8f, -0.78f), new Vector3(0.78f, b + 1.06f, 0.3f), new Vector3(-0.96f, b + 1.06f, 0.3f), 0.055f, Swatch.Tin);
+            Slab(new Vector3(-0.96f, b + 1.06f, 0.58f), new Vector3(0.78f, b + 1.06f, 0.58f), new Vector3(0.78f, b + 0.8f, 0.98f), new Vector3(-0.96f, b + 0.8f, 0.98f), 0.055f, Swatch.Tin);
             body.Block(new Vector3(-0.09f, b + 1.02f, 0.44f), new Vector3(1.3f, 0.24f, 0.3f), Swatch.TimberDark);
             for (int i = 0; i < 4; i++) Opening(-0.57f + i * 0.32f, b + 1.1f, 0.29f, 0.2f, 0.11f, Swatch.Window, Swatch.Weathered);
             Roof(new Vector3(-0.09f, b + 1.26f, 0.44f), 1.3f, 0.34f, 0.2f, 0.1f, Swatch.Shingle, Swatch.TimberDark, true, Swatch.TimberDark, 26);
@@ -250,7 +250,7 @@ namespace AgeOfVillages.View
             const float b = 0.1f, x0 = -0.24f, fz = -0.2f;
             body.Block(new Vector3(x0, b, 0.28f), new Vector3(1.16f, 0.92f, 0.96f), Swatch.Pine);
             Frame(new Vector3(x0, b, 0.28f), 1.16f, 0.92f, 0.96f, Swatch.Weathered);
-            Roof(new Vector3(x0, b + 0.92f, 0.28f), 1.16f, 0.96f, 0.36f, 0.16f, Swatch.Cedar, Swatch.Pine, true, Swatch.Weathered, 29);
+            Roof(new Vector3(x0, b + 0.92f, 0.28f), 1.16f, 0.96f, 0.36f, 0.16f, Swatch.Shingle, Swatch.Pine, true, Swatch.Weathered, 29);
             // The bay, with the operator's lamp in it.
             body.Block(new Vector3(x0 + 0.26f, b, fz - 0.1f), new Vector3(0.5f, 0.8f, 0.22f), Swatch.Weathered, Swatch.Shingle);
             Opening(x0 + 0.26f, b + 0.3f, fz - 0.21f, 0.4f, 0.38f);

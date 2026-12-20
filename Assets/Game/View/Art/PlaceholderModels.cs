@@ -28,6 +28,10 @@ namespace AgeOfVillages.View
             public Vector2 Footprint = Vector2.one;
             /// <summary>Where the door stands along the front, for the path worn to it; <see cref="NoDoor"/> without one, NaN where the earth is not worn at all.</summary>
             public float Door = float.NaN;
+            /// <summary>The roof as a people's builders read it off the plain shape (see RaceLook).</summary>
+            public bool Roofed;
+            public RoofBox Roof;
+            public float PlainTop;
         }
 
         const float NoDoor = 50f;
@@ -55,7 +59,7 @@ namespace AgeOfVillages.View
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
         {
-            var spec = SpecFor("b:" + id + ":" + owner + RaceKey(owner), () => BuildBuilding(id, owner));
+            var spec = BuildingSpec("b:" + id + ":" + owner + RaceKey(owner), id, owner, () => BuildBuilding(id, owner));
             var go = Assemble(spec, "Building " + id, owner, true);
             return go;
         }
@@ -65,6 +69,37 @@ namespace AgeOfVillages.View
         {
             var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
             return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
+        }
+
+        // Buildings come in two makes: the close-up one for Medium and High (see MeshKit.Fine) and the plain one for Low.
+        // Both are kept once built, so changing the setting back and forth costs nothing the second time.
+        internal static bool DrawsCloseUp { get { return (TownLife.Forced ?? TownLife.Detail) != GraphicsQuality.Level.Low; } }
+
+        static string CloseKey(string key) { return DrawsCloseUp ? key + ":close" : key; }
+
+        static T CloseUp<T>(System.Func<T> build)
+        {
+            bool was = body.Fine;
+            body.Fine = part.Fine = DrawsCloseUp;
+            try { return build(); }
+            finally { body.Fine = part.Fine = was; }
+        }
+
+        // The plain model of the building whose close-up one is being built, for a people that shapes its own roofs: where
+        // the roof runs is read off broad plain slopes, not off single shakes.
+        static Spec plainTwin;
+
+        static Spec BuildingSpec(string key, string id, int owner, System.Func<Spec> build)
+        {
+            if (!DrawsCloseUp) return SpecFor(key, build);
+            return SpecFor(CloseKey(key), () =>
+            {
+                string race = RaceLooks(id) ? BuildingRace(owner) : "";
+                var twin = string.IsNullOrEmpty(race) || race == "orc" ? null : SpecFor(key, build);
+                plainTwin = twin;
+                try { return CloseUp(build); }
+                finally { plainTwin = null; }
+            });
         }
 
         static Spec SpecFor(string key, System.Func<Spec> build)
