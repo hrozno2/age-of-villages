@@ -223,7 +223,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>A hit's damage with the attacker's masterwork and its town's landmark.</summary>
-        internal static int Damage(MatchState s, GameDefs d, Unit u, int damage, bool building)
+        public static int Damage(MatchState s, GameDefs d, Unit u, int damage, bool building)
         {
             if (!On(s) || u.Owner < 0 || u.Owner >= s.Pace.Sides.Length) return damage;
             int pct = 0;

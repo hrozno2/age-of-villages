@@ -32,7 +32,7 @@ namespace AgeOfVillages.Sim
             return added;
         }
 
-        internal static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def)
+        public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def)
         {
             if (IndexOf(d, def) < 0) return PlacementResult.Ok;
             if (!PaceSystem.On(s)) return PlacementResult.UnknownBuilding;
