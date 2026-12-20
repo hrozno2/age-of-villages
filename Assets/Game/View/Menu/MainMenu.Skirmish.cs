@@ -21,6 +21,8 @@ namespace AgeOfVillages.View
         VisualElement skirmish, mapInfo, factionBox, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
+        // Weather mechanics round: the player's own weather pick and the map it was made for; any other map starts on its own weather.
+        string pickedWeather = "", pickedWeatherFor = "";
 
         /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
         public int Step { get; private set; }
@@ -70,8 +72,9 @@ namespace AgeOfVillages.View
             playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
             string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "");
             rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
-            string w = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
-            weather = WeatherOf(w) != null ? w : "";
+            pickedWeather = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
+            pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
+            weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor);
         }
 
         WeatherDef WeatherOf(string id)
@@ -95,7 +98,8 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
-            PlayerPrefs.SetString(SkirmishSetup.WeatherKey, weather ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.WeatherKey, pickedWeather ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.WeatherForKey, pickedWeatherFor ?? "");
         }
 
         /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
@@ -278,7 +282,9 @@ namespace AgeOfVillages.View
         public void PickMap(MapLayout l)
         {
             layout = l;
+            weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor); // the map's own weather, unless the player picked one for it
             if (skirmish == null || skirmish.panel == null) return;
+            RefreshWeather();
             RefreshMap();
             RefreshPosse();
         }
@@ -400,7 +406,13 @@ namespace AgeOfVillages.View
             UpdateSummary();
         }
 
-        public void PickWeather(string id) { weather = WeatherOf(id) != null ? id : ""; SaveChoices(); RefreshWeather(); }
+        public void PickWeather(string id)
+        {
+            weather = pickedWeather = WeatherOf(id) != null ? id : "";
+            pickedWeatherFor = layout.ToString();
+            SaveChoices();
+            RefreshWeather();
+        }
 
         void RefreshWeather()
         {
@@ -420,7 +432,9 @@ namespace AgeOfVillages.View
                     row.Add(b);
                 }
             var picked = WeatherOf(weather);
-            MenuUi.Text(picked == null ? "Fine weather all match." : picked.blurb + " It comes and goes: " + WeatherHud.Effects(picked) + " while it lasts, for both towns.",
+            string usual = MapCatalog.StartWeather(defs, layout, "", "");
+            string note = weather == usual && usual != "" ? "This map's own weather. " : "";
+            MenuUi.Text(picked == null ? "Fine weather all match." : note + picked.blurb + " It comes and goes: " + WeatherHud.Effects(picked, defs) + " while it lasts, for both towns.",
                 "fe-body fe-body--small", weatherBox, "weather-line");
         }
 

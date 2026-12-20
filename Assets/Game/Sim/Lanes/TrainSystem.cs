@@ -331,7 +331,7 @@ namespace AgeOfVillages.Sim
 
         // The train's dead: a hero starts its respawn wait (nobody is paid), a creep frees its board slot, a monster
         // counts toward its camp's clear but pays nobody.
-        static void RemoveDead(MatchState s, GameDefs d)
+        internal static void RemoveDead(MatchState s, GameDefs d)
         {
             int kept = 0;
             for (int i = 0; i < s.Units.Count; i++)

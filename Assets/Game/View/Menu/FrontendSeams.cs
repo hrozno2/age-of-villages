@@ -114,6 +114,8 @@ namespace AgeOfVillages.View
         /// <summary>The weather id for the match; empty for none.</summary>
         public string Weather = "";
         public const string WeatherKey = "skirmish.weather";
+        /// <summary>The layout the stored weather was picked for; on any other map the map's own weather is the start.</summary>
+        public const string WeatherForKey = "skirmish.weatherFor";
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
         public Difficulty Difficulty = Difficulty.Regular;

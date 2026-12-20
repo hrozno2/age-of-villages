@@ -89,7 +89,7 @@ namespace AgeOfVillages.Sim
                     return;
                 case HaulerState.Loading:
                 {
-                    if (h.Timer > 0) h.Timer--;
+                    if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s)); // weather mechanics round: heat and snow
                     if (h.Timer > 0) return;
                     var drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
                     if (drop == null) return;
@@ -143,6 +143,7 @@ namespace AgeOfVillages.Sim
         // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
+            int speed = WeatherSystem.WorkSpeed(s, r.haulerSpeed); // weather mechanics round: heat and snow
             var aim = MovementSystem.NearestPoint(d, b, h.Pos);
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away
@@ -167,14 +168,14 @@ namespace AgeOfVillages.Sim
                         to = c;
                     }
                     long left = Gathering.Sqrt(Geo.DistSq(h.Pos, to));
-                    long move = left < r.haulerSpeed ? left : r.haulerSpeed;
+                    long move = left < speed ? left : speed;
                     if (left > 0) h.Pos = new Vec2i(h.Pos.X + (int)((to.X - h.Pos.X) * move / left), h.Pos.Y + (int)((to.Y - h.Pos.Y) * move / left));
                     return false;
                 }
                 // No way round (or still inside its own camp): straight on, as before.
             }
             long step = dist - reach;
-            if (step > r.haulerSpeed) step = r.haulerSpeed;
+            if (step > speed) step = speed;
             long dx = aim.X - h.Pos.X, dy = aim.Y - h.Pos.Y;
             h.Pos = new Vec2i(h.Pos.X + (int)(dx * step / dist), h.Pos.Y + (int)(dy * step / dist));
             return Gathering.Sqrt(Geo.DistSq(h.Pos, aim)) <= reach + 1;
