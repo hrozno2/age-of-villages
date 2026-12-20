@@ -63,12 +63,15 @@ namespace AgeOfVillages.View
             Flush("Desert small props", smallKits, false);
         }
 
+        /// <summary>The detailed trees among the props when its owner can draw a grove; null: they go into the meshes.</summary>
+        public Grove Grove;
+
         MeshKit Kit(Vector2 p, bool big)
         {
             int cx = Mathf.FloorToInt((p.x - z.MinX) / Chunk), cz = Mathf.FloorToInt((p.y - z.MinX) / Chunk);
             int key = cz * 64 + cx;
             var kits = big ? bigKits : smallKits;
-            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit(); kits[key] = k; }
+            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit { Grove = Grove }; kits[key] = k; }
             return k;
         }
 

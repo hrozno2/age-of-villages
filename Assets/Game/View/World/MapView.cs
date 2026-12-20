@@ -402,6 +402,8 @@ namespace AgeOfVillages.View
                 for (int p = 0; p < map.TownHalls.Length; p++)
                     foreach (var kv in BotWalls.TownWallOutline(s, d, p)) wallLine.Add(((long)kv.Key.X << 32) | (uint)kv.Key.Y);
             TreeCount = 0;
+            // Cinematic round: above Low the trees are noted chunk by chunk and drawn from shared detailed meshes.
+            var forest = Forest.On(gameObject, art.ModelMaterial);
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
             var props = new MeshKit();
@@ -410,10 +412,12 @@ namespace AgeOfVillages.View
                 {
                     trees.Clear();
                     props.Clear();
+                    trees.Grove = props.Grove = forest != null ? new Grove() : null;
                     int tx0 = -Border + cx * ChunkTiles, tz0 = -Border + cz * ChunkTiles;
                     for (int tz = tz0; tz < tz0 + ChunkTiles; tz++)
                         for (int tx = tx0; tx < tx0 + ChunkTiles; tx++)
                             DecorateTile(map, tx, tz, seed, halls, zoneR, pointR, trees, props);
+                    if (forest != null) forest.Set(cz * 1024 + cx, trees.Grove);
                     if (trees.VertexCount > 0)
                     {
                         var mesh = trees.ToMesh("Trees " + cx + "," + cz);

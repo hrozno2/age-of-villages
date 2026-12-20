@@ -155,6 +155,12 @@ namespace AgeOfVillages.View
         readonly List<Color32> colors = new List<Color32>();
         static readonly Color32 Still = new Color32(255, 255, 255, 0);
 
+        /// <summary>When set, the trees with a detailed model are noted here.</summary>
+        public Grove Grove;
+
+        /// <summary>True when detailed trees are to be noted in the grove, not written here (and nothing is being built round them).</summary>
+        public bool Planting { get { return Grove != null && stack.Count == 0; } }
+
         /// <summary>True when there is a leaf card in it: such a mesh needs the plants' material.</summary>
         public bool Leafy { get { return colors.Count > 0; } }
 

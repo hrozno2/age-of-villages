@@ -78,8 +78,11 @@ namespace AgeOfVillages.View
                 float bay = Noise.Value(tx * 0.43f + 3.7f, tz * 0.43f + 8.9f, seed + 8305);
                 grown *= bay < 0.42f ? 0.42f + 0.36f * H(id, 21) : bay > 0.6f ? 1.24f : 0.95f;
             }
-            float loose = edge ? 0.96f : 0.72f;
-            var at = new Vector3(tx + 0.5f + (r1 - 0.5f) * loose, 0f, tz + 0.5f + (r2 - 0.5f) * loose);
+            // No rows: the whole tile to stand in, inside the wood a slow drift that bends the lines, and one tree in four young.
+            float drift = edge ? 0f : 0.9f;
+            var at = new Vector3(tx + 0.5f + (r1 - 0.5f) * 0.98f + (Noise.Value(tx * 0.37f + 5.1f, tz * 0.37f, seed + 8307) - 0.5f) * drift, 0f,
+                tz + 0.5f + (r2 - 0.5f) * 0.98f + (Noise.Value(tx * 0.37f, tz * 0.37f + 9.3f, seed + 8308) - 0.5f) * drift);
+            if (!edge && H(id, 22) < 0.26f) grown *= 0.5f + 0.25f * H(id, 23);
             float kind = Kind(tx, tz, 0, seed);
             Tree(look, k, at, H(id, 4) * 360f, grown * swell * (0.86f + 0.28f * H(id, 5)), id, kind);
             int count = 1;

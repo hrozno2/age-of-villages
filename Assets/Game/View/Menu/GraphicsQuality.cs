@@ -31,6 +31,8 @@ namespace AgeOfVillages.View
 
         static UniversalRenderPipelineAsset authored, copy;
         static Level applied = Level.High;
+        /// <summary>The level in effect now (test runs: High, whatever this machine's own setting is).</summary>
+        public static Level Applied { get { return applied; } }
         static int appliedLines = -1;
         static bool hooked;
         static GameObject watcher;
