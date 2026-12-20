@@ -99,6 +99,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Choose a faction to lead into the unknown lands.", "fe-body", card, "campaign-pick-hint");
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
+            DifficultyRow(card);
             if (defs.Elder >= 0)
                 MenuUi.Text(CampaignUnlocks.LongWinter
                     ? "Bonus campaign  -  The Long Winter: unlocked. The same war from the Elder Pact's side; it opens in a coming update."
@@ -108,6 +109,28 @@ namespace AgeOfVillages.View
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
             FrontendArt.Skin(card);
+        }
+
+        /// <summary>The difficulty a new campaign starts on (a difficulty id of campaign.json).</summary>
+        public string Difficulty { get; private set; } = "normal";
+
+        public void PickDifficulty(string id)
+        {
+            if (defs == null || defs.DifficultyIndex(id) < 0) return;
+            Difficulty = id;
+            if (Showing == View.Pick) ShowPick();
+        }
+
+        void DifficultyRow(VisualElement card)
+        {
+            if (defs.Difficulties.Count == 0) return;
+            var row = MenuUi.Box("menu-row", card, "campaign-difficulty");
+            foreach (var d in defs.Difficulties)
+            {
+                string id = d.Id;
+                row.Add(FrontendUi.Button("campaign-difficulty-" + id, text.Difficulty(id).Name, () => PickDifficulty(id), id == Difficulty));
+            }
+            MenuUi.Text(text.Difficulty(Difficulty).Text, "fe-sub", row, "campaign-difficulty-text");
         }
 
         VisualElement FactionCard(FactionDef def)
@@ -180,7 +203,7 @@ namespace AgeOfVillages.View
         /// <summary>Starts a fresh campaign as this faction with a given seed.</summary>
         public void StartNew(string factionId, int seed)
         {
-            game = CampaignGame.New(defs, seed, factionId);
+            game = CampaignGame.New(defs, seed, factionId, Difficulty);
             savedGame = null;
             ShowMap();
             FindLog(factionId);

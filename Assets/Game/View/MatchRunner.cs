@@ -175,9 +175,9 @@ namespace AgeOfVillages.View
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
-            var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses and weather
+            var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses, weather, goal and twist
             var session = battle != null
-                ? new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, battle.MatchBonuses(HumanPlayer), factions: CampaignBattle.Factions(defs, HumanPlayer), weather: battle.Weather)
+                ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
                 : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: ObjectiveChoice.ForNewMatch(), factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();

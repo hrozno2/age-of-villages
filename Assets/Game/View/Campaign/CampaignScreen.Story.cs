@@ -24,6 +24,7 @@ namespace AgeOfVillages.View
                 case Ending.IronRoad: return "ironRoad";
                 case Ending.LongTable: return "longTable";
                 case Ending.Dread: return "dread";
+                case Ending.LastMarch: return "lastMarch";
                 default: return "fallen";
             }
         }
@@ -186,6 +187,8 @@ namespace AgeOfVillages.View
                 int taken = game.UnityCount(UnityState.Taken);
                 MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + (game.Rules.DreadPerTurn + game.Rules.DreadPerTaken * taken) + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
                 MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread no longer ends the campaign, but the Pact fights harder the higher it stands."
+                    : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
+                    : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."
                     : "At " + game.Rules.DreadCap + " with the nations still apart, the campaign is lost. Each nation held by force adds " + game.Rules.DreadPerTaken + " a turn.",
                     "fe-sub", card, "campaign-banner-dread-note");
             }
@@ -332,6 +335,8 @@ namespace AgeOfVillages.View
                 case EventKind.Ceded: return "You handed " + T(e.Territory) + " to " + F(e.Other) + ".";
                 case EventKind.TreasureGiven: return "You handed " + RelicName(e.Territory) + " to " + F(e.Other) + ".";
                 case EventKind.Dread: return "The Dread stands at " + e.Amount + " of " + game.Rules.DreadCap + ".";
+                case EventKind.LossPaid: return "The lost battle at " + T(e.Territory) + " cost you " + e.Amount + " gold.";
+                case EventKind.Spared: return F(e.Faction) + " took a toll at " + T(e.Territory) + " and went home. It is still yours.";
                 default: return null;
             }
         }

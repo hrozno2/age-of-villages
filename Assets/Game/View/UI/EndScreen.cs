@@ -71,6 +71,13 @@ namespace AgeOfVillages.View
         void ShowMainButtons()
         {
             column.Clear();
+            if (CampaignBattle.Fighting != null && runner != null && runner.Match != null && runner.Match.State.Mission.Spec != null)
+            {
+                // campaign: the battle's goal and where it stands, at the top of the pause menu.
+                var goal = new Label("Goal: " + CampaignGoal.Goal(CampaignBattle.Fighting) + "\n" + CampaignGoal.Standing(runner)) { name = "pause-goal" };
+                goal.AddToClassList("end-card__subtitle");
+                column.Add(goal);
+            }
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
             column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
@@ -236,6 +243,7 @@ namespace AgeOfVillages.View
                 return;
             }
             if (endShown) HideEnd(); // a new match was started
+            if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
@@ -268,6 +276,7 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = true;
             runner.Paused = true;
+            if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
             pauseMenu.BringToFront(); // over the panels the HUD parts add to the HUD after it (stats board, Town plan)
@@ -327,13 +336,13 @@ namespace AgeOfVillages.View
             bool won = Sides.Won(s, human);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
-            subtitle.text = s.Lane.Sundown
+            subtitle.text = CampaignGoal.EndLine(s, human) ?? (s.Lane.Sundown
                 ? (draw ? "Sundown: both towns hold the same structure health."
                     : won ? "Sundown: your town has more structure health left."
                     : "Sundown: the enemy town has more structure health left.")
                 : draw ? "Both town halls fell together."
                 : won ? (s.Players[1 - human].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
-                : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen.");
+                : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen."));
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
             length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
             ShowSummary(s, human, won && !draw);

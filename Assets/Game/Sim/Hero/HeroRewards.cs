@@ -39,6 +39,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
             MatchStats.HeroDied(s, own); // loss-feedback round
+            BattleMissions.HeroDied(s, own); // campaign
             KillCredit.Credit(s, d, own); // wiring
             HouseRules.HeroDown(s, d, own, dead.Pos); // house rules: the sack it leaves, the bounty on it
             TeamSystem.HeroDied(s, own);

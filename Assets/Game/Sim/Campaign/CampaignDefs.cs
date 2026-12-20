@@ -19,12 +19,21 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly List<TerritoryDef> Territories = new List<TerritoryDef>();
         /// <summary>The relics hidden in the unknown lands, one per region at most.</summary>
         public readonly List<TreasureDef> Treasures = new List<TreasureDef>();
+        /// <summary>One battle per territory (goal, twist, tier), in the data's order; and the difficulties to choose from.</summary>
+        public readonly List<BattleDef> Battles = new List<BattleDef>();
+        public readonly List<DifficultyDef> Difficulties = new List<DifficultyDef>();
+        BattleDef[] battleAt = new BattleDef[0];
         /// <summary>Index of the Elder Pact (the faction marked "elder"), or -1: without one the story rules are off.</summary>
         public int Elder = -1;
         /// <summary>Territory indexes of the story's midpoint finds (the ancient elves, the hags' mark, the Glacians), or -1.</summary>
         public int StoryElves = -1, StoryHags = -1, StoryGlacians = -1;
 
         public TreasureDef TreasureAt(int territory) { foreach (var t in Treasures) if (t.Index == territory) return t; return null; }
+
+        /// <summary>The battle written for this territory (index), or null.</summary>
+        public BattleDef Battle(int territory) { return territory >= 0 && territory < battleAt.Length ? battleAt[territory] : null; }
+        /// <summary>Index of the difficulty with this id, or -1.</summary>
+        public int DifficultyIndex(string id) { for (int i = 0; i < Difficulties.Count; i++) if (Difficulties[i].Id == id) return i; return -1; }
 
         /// <summary>Index of the faction with this id, or -1.</summary>
         public int Faction(string id) { for (int i = 0; i < Factions.Count; i++) if (Factions[i].Id == id) return i; return -1; }
@@ -52,7 +61,7 @@ namespace AgeOfVillages.Sim.Campaign
             Each(root, "factions", n => d.Factions.Add(new FactionDef
             {
                 Id = n.StringOr("id", ""), Capital = n.StringOr("capital", ""), Temperament = n.StringOr("temperament", ""),
-                Start = n.Strings("start"), Elder = n.BoolOr("elder", false),
+                Start = n.Strings("start"), Elder = n.BoolOr("elder", false), Race = n.StringOr("race", ""),
                 Demand = DemandDef.From(n["demand"]), Sworn = BonusDef.From(Sub(n["banner"], "sworn")), Taken = BonusDef.From(Sub(n["banner"], "taken")),
                 Final = BonusDef.From(n["final"]),
             }));
@@ -81,7 +90,7 @@ namespace AgeOfVillages.Sim.Campaign
                 {
                     Id = n.StringOr("id", ""), X = n.IntOr("x", 0), Y = n.IntOr("y", 0), Terrain = n.StringOr("terrain", ""),
                     Gold = n.IntOr("gold", 0), Food = n.IntOr("food", 0), Special = n.StringOr("special", ""),
-                    Layout = n.StringOr("layout", ""), Modifiers = n.Strings("modifiers"), Capital = n.BoolOr("capital", false),
+                    Layout = n.StringOr("layout", ""), Weather = n.StringOr("weather", null), Modifiers = n.Strings("modifiers"), Capital = n.BoolOr("capital", false),
                     Unknown = n.BoolOr("unknown", false), Spine = n.IntOr("spine", 0),
                     DiscoveryGold = n.IntOr("discoveryGold", 0), DiscoveryFood = n.IntOr("discoveryFood", 0),
                     DiscoveryModifier = n.StringOr("discoveryModifier", ""),
@@ -101,6 +110,17 @@ namespace AgeOfVillages.Sim.Campaign
             for (int i = 0; i < sets.Length; i++) { sets[i].Sort(); d.Territories[i].Links = sets[i].ToArray(); }
             for (int i = 0; i < d.Territories.Count; i++)
                 if (string.IsNullOrEmpty(d.Territories[i].Layout)) d.Territories[i].Layout = d.Terrain(d.Territories[i].Terrain).Layout;
+            foreach (var t in d.Territories) if (t.Weather == null) t.Weather = d.Terrain(t.Terrain).Weather;
+            d.battleAt = new BattleDef[d.Territories.Count];
+            Each(root, "battles", n =>
+            {
+                var b = BattleDef.From(n);
+                int at = d.Territory(b.Territory);
+                if (at < 0 || d.battleAt[at] != null) throw new FormatException("campaign json: battle for an unknown or doubled territory " + b.Territory);
+                d.battleAt[at] = b;
+                d.Battles.Add(b);
+            });
+            Each(root, "difficulties", n => d.Difficulties.Add(DifficultyDef.From(n)));
             Each(root, "treasures", n =>
             {
                 var tr = new TreasureDef
@@ -190,6 +210,13 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The Elder Pact's turn: chance to strike (plus ElderStrikePerDread percent of the Dread), the least
         /// chance to win it strikes at (tenths of a percent), chance to raise a fort, the fort its lands start with.</summary>
         public int ElderStrikeChance = 30, ElderStrikePerDread = 40, ElderMinChance = 300, ElderFortifyChance = 35, ElderStartFort = 1;
+        /// <summary>Ticks a defender holds a battle before the attackers give up.</summary>
+        public int DefendTicks = 12000;
+        /// <summary>A lost battle's price: gold (at most what there is) and, in Act III, Dread; and the percent of the gold the
+        /// winner takes when the player's last region would have fallen.</summary>
+        public int LossGold = 40, LossDread = 2, LastStandToll = 50;
+        /// <summary>The difficulty a save from before they existed plays on.</summary>
+        public string SaveDifficulty = "normal";
 
         public static CampaignRules From(JsonNode n)
         {
@@ -209,6 +236,8 @@ namespace AgeOfVillages.Sim.Campaign
     public sealed class FactionDef
     {
         public string Id, Capital, Temperament;
+        /// <summary>The race its towns play in battles against the player (empty: human).</summary>
+        public string Race = "";
         /// <summary>Territories held at the start besides the capital.</summary>
         public string[] Start;
         /// <summary>The Elder Pact: no land at the start, no diplomacy; it enters the map when the story wakes it.</summary>
@@ -329,6 +358,8 @@ namespace AgeOfVillages.Sim.Campaign
     public sealed class TerritoryDef
     {
         public string Id = "", Terrain = "", Special = "", Layout = "";
+        /// <summary>The weather of battles here: its own, or its terrain's (null: none).</summary>
+        public string Weather;
         /// <summary>Map position in percentage (0 to 100, origin top left).</summary>
         public int X, Y;
         public int Gold, Food;

@@ -67,6 +67,7 @@ namespace AgeOfVillages.Sim
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
+            BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             s.Tick++;
         }
 
@@ -339,6 +340,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
+            BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
             return s;
         }
 
@@ -484,6 +486,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
+            BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             return h.Value;
         }
 

@@ -82,7 +82,7 @@ namespace AgeOfVillages.Sim
         static readonly int[] OffX = { 0, 700, -700, 0, 0, 700, -700, 700, -700 };
         static readonly int[] OffY = { 0, 0, 0, 700, -700, 700, -700, -700, 700 };
 
-        /// <summary>Puts count units of the unit def on the field for the side, in the lane, round the spot; returns how many.</summary>
+        /// <summary>Puts count units of the unit def on the field for the side, in the lane, round the spot; returns how many. Ticks below 0: they stay until they fall.</summary>
         internal static int SpawnUnits(MatchState s, GameDefs d, int side, int lane, Vec2i at, string unit, int count, int hpPercent, int damagePercent, int ticks)
         {
             int def = DefIndex.Unit(d, unit);
@@ -111,7 +111,7 @@ namespace AgeOfVillages.Sim
                     PlainDamage = dmg,
                 };
                 s.Units.Add(u);
-                s.Objective.Spawned.Add(new ObjectiveSpawn { UnitId = u.Id, Ticks = Math.Max(1, ticks) });
+                if (ticks >= 0) s.Objective.Spawned.Add(new ObjectiveSpawn { UnitId = u.Id, Ticks = Math.Max(1, ticks) });
                 made++;
             }
             return made;
