@@ -184,6 +184,30 @@
 .hud--collapsed #resource-warning { display: none; }
 .hud--scoreboard #resource-warning { display: none; }
 
+/* Big fights: the one line under the resource strip (124 to 150), and the card that asks before a fight. The rows below
+   the line step down by 28 (ObjectiveHud moves those that place themselves); the banner makes way for the card. */
+.region.objective-readout {
+    left: 50%;
+    margin-left: -320px;
+    top: 124px;
+    width: 640px;
+    height: 26px;
+}
+.region.fight-card {
+    left: 50%;
+    margin-left: -270px;
+    top: 204px;
+    width: 540px;
+}
+.hud--fights .region.stats-toggle { top: 154px; }
+.hud--fights .region.compare-strip { top: 180px; }
+.hud--fights .region.announce { top: 204px; }
+.hud--fights .region.stats-board { top: 204px; max-height: 520px; }
+.hud--fights .region.scoreboard { top: 204px; max-height: 548px; }
+.hud--fights.hud--fight-card .region.announce { top: 364px; }
+.hud--scoreboard #fight-card,
+.hud--stats #fight-card { display: none; }
+
 /* ---------- Moved v1 elements: drop their old absolute positions ---------- */
 
 #selection-slot > .hero-panel,

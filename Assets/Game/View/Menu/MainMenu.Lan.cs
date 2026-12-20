@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
                 // (thunder on Thunderhead Strand, ash in the caldera...). The id goes out in the start line, so every
                 // machine plays the same weather whatever its own menu last picked.
                 Weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor), BotLevel = MatchWiring.BotLevel() ?? "",
-                HouseRules = houseRules ?? "",
+                HouseRules = houseRules ?? "", BigFights = bigFights,
             };
             SkirmishSetup.Last = keep;
             HookLan();
@@ -175,6 +175,7 @@ namespace AgeOfVillages.View
             var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
             if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
             if (!string.IsNullOrEmpty(s.HouseRules)) parts.Add("house rules: " + AgeOfVillages.Sim.HouseRules.Names(defs, s.HouseRules));
+            if (!s.BigFights) parts.Add("no big fights");
             if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
             return string.Join("  -  ", parts);
         }

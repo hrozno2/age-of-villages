@@ -6,14 +6,14 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Objectives lane: the minimal on-screen readout of the map objective. Under the announcement strip, top centre:
-    /// the objective's name and round, its timer (to the start, time left, or to the next round), one bar for each side
-    /// (yours orange, theirs blue) and a line on how it stands; under it, the random event under way. On the minimap a
-    /// marker on each place being fought over (a ring that fills with the holder's colour) and on a merchant or a strike.
-    /// Announcements, starts, wins and events go to the feed and the poster banner (as MatchEvents). Every sim event is
-    /// also raised on <see cref="Raised"/> for the cinematics lane. Hidden in a match without objectives.
-    /// The HUD lane restyles it through its classes (objective-readout, objective-readout__*); the inline style here
-    /// is only a plain starting look. Text is rebuilt only when what it shows changes.
+    /// The map objective in one line at the top centre, under the resource strip, all match long: the next fight, where
+    /// and in how long; while it is fought, who holds it (and a thin bar for each side along the line's foot); for a
+    /// while after it, who won and what they got. A click moves the camera there. The rows that stood in its place move
+    /// down by one row. On the minimap a marker on each place being fought over (a ring that fills with the holder's
+    /// colour), a faint one where the next fight will be, and one on a merchant or a strike.
+    /// Starts, wins and events go to the feed and the poster banner (as MatchEvents); a big fight's announcement is the
+    /// <see cref="FightCard"/>'s instead. Every sim event is also raised on <see cref="Raised"/> for the cinematics lane.
+    /// Hidden in a match without objectives. Text is rebuilt only when what it shows changes.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ObjectiveHud : IHudPart
@@ -26,57 +26,47 @@ namespace AgeOfVillages.View
         public static string LastBanner { get; private set; }
 
         const int Markers = 3;
+        /// <summary>How long the line tells who won before it turns to the next fight, and how far the rows below step down.</summary>
+        const int WonTicks = 150;
+        const float RowDown = 28f;
+        // The parts that place their own rows under the resource strip (their tops are inline).
+        static readonly string[] RowsBelow = { PeoplesHud.RowName, FrontierHud.RowName, HouseRulesHud.RowName, "weather-readout", "weather-wind" };
 
         MatchRunner runner;
-        VisualElement panel, barAlly, barEnemy, minimapMap;
-        Label title, timer, status, eventLine, commit;
+        VisualElement rootElement, hudElement, panel, barAlly, barEnemy, minimapMap;
+        Label title, timer, status;
         readonly VisualElement[] marks = new VisualElement[Markers];
         Match boundTo;
         HudController hud;
-        int seen, shownTick = -1, shownRound = -1, shownObjective = -2;
-        string shownTitle, shownStatus, shownEvent;
-        int shownSeconds = -1, shownAlly = -1, shownEnemy = -1;
-        bool shownVisible = true;
-        int shownSent = -2;
+        RtsCamera rig;
+        int seen, shownTick = -1;
+        string shownTitle, shownStatus, shownTimer;
+        int shownAlly = -1, shownEnemy = -1;
+        bool shownVisible, rowsDown;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
+            rootElement = root;
+            hudElement = root.Q("hud") ?? root;
             var old = root.Q("objective-readout");
             if (old != null) old.RemoveFromHierarchy();
-            if (panel != null) panel.RemoveFromHierarchy();
             foreach (var m in marks) if (m != null) m.RemoveFromHierarchy();
             minimapMap = null;
             hud = UnityEngine.Object.FindAnyObjectByType<HudController>();
 
-            panel = new VisualElement { name = "objective-readout", pickingMode = PickingMode.Ignore };
+            panel = new VisualElement { name = "objective-readout", pickingMode = PickingMode.Position };
+            panel.AddToClassList("region");
             panel.AddToClassList("objective-readout");
-            panel.AddToClassList("panel-wood");
-            var s = panel.style;
-            s.position = Position.Absolute; s.left = new Length(50, LengthUnit.Percent); s.marginLeft = -160; s.top = 196; s.width = 320;
-            s.paddingLeft = s.paddingRight = 8; s.paddingTop = s.paddingBottom = 4;
-            s.backgroundColor = new Color(0.16f, 0.11f, 0.07f, 0.86f);
-            s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 4;
-
-            var head = Row(panel);
-            title = Text(head, "objective-readout__title", 15, HudArt.Cream);
-            title.style.flexGrow = 1;
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            timer = Text(head, "objective-readout__timer", 14, HudArt.Noon);
-
-            barAlly = Bar(panel, "objective-readout__bar--ally", HudArt.Ally);
-            barEnemy = Bar(panel, "objective-readout__bar--enemy", HudArt.Enemy);
-            status = Text(panel, "objective-readout__status", 12, HudArt.Neutral);
-            status.style.whiteSpace = WhiteSpace.Normal;
-            var foot = Row(panel);
-            eventLine = Text(foot, "objective-readout__event", 12, HudArt.Brass);
-            eventLine.style.flexGrow = 1;
-            eventLine.style.whiteSpace = WhiteSpace.Normal;
-            commit = Text(foot, "objective-readout__commit", 12, HudArt.Cream);
-            commit.pickingMode = PickingMode.Position;
-            commit.tooltip = "Heroes sent to each round: click to change";
-            commit.RegisterCallback<ClickEvent>(e => CycleCommit());
-            (root.Q("hud") ?? root).Add(panel);
+            title = Text(panel, "objective-readout__title");
+            status = Text(panel, "objective-readout__status");
+            timer = Text(panel, "objective-readout__timer");
+            barAlly = Bar(panel, "objective-readout__bar--ally");
+            barEnemy = Bar(panel, "objective-readout__bar--enemy");
+            panel.RegisterCallback<ClickEvent>(e => LookThere());
+            HoverCard.Attach(panel, Card);
+            panel.style.display = DisplayStyle.None;
+            hudElement.Add(panel);
 
             for (int i = 0; i < Markers; i++)
             {
@@ -91,52 +81,64 @@ namespace AgeOfVillages.View
                 marks[i] = mk;
             }
             boundTo = null;
-            shownTitle = shownStatus = shownEvent = null;
-            shownSeconds = shownAlly = shownEnemy = shownTick = shownRound = -1;
-            shownObjective = -2; shownSent = -2;
-            shownVisible = true;
-            LastStatus = LastBanner = "";
-            Refresh();
+            shownTitle = shownStatus = shownTimer = null;
+            shownAlly = shownEnemy = shownTick = -1;
+            shownVisible = rowsDown = false;
+            hudElement.RemoveFromClassList("hud--fights");
+            LastStatus = LastBanner = ""; // the first Refresh comes once every part is built: it moves their rows
         }
 
-        static VisualElement Row(VisualElement parent)
-        {
-            var r = new VisualElement { pickingMode = PickingMode.Ignore };
-            r.style.flexDirection = FlexDirection.Row;
-            r.style.alignItems = Align.Center;
-            parent.Add(r);
-            return r;
-        }
-
-        static Label Text(VisualElement parent, string cls, int size, Color color)
+        static Label Text(VisualElement parent, string cls)
         {
             var l = new Label { pickingMode = PickingMode.Ignore };
             l.AddToClassList("caption");
             l.AddToClassList(cls);
-            l.style.fontSize = size;
-            l.style.color = color;
-            l.style.marginTop = l.style.marginBottom = 0;
-            l.style.paddingTop = l.style.paddingBottom = 0;
             parent.Add(l);
             return l;
         }
 
-        static VisualElement Bar(VisualElement parent, string cls, Color color)
+        static VisualElement Bar(VisualElement parent, string cls)
         {
-            var track = new VisualElement { pickingMode = PickingMode.Ignore };
-            track.AddToClassList("objective-readout__track");
-            track.style.height = 7;
-            track.style.marginTop = 3;
-            track.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
             var fill = new VisualElement { pickingMode = PickingMode.Ignore };
             fill.AddToClassList("objective-readout__bar");
             fill.AddToClassList(cls);
-            fill.style.height = new Length(100, LengthUnit.Percent);
-            fill.style.width = new Length(0, LengthUnit.Percent);
-            fill.style.backgroundColor = color;
-            track.Add(fill);
-            parent.Add(track);
+            parent.Add(fill);
             return fill;
+        }
+
+        void LookThere()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || ObjectiveSystem.Current(m.State) == null) return;
+            if (rig == null) rig = UnityEngine.Object.FindAnyObjectByType<RtsCamera>();
+            if (rig != null) rig.LookAt(WorldSpace.FromMilli(ObjectiveSystem.Place(m.State)), rig.Height);
+        }
+
+        CardInfo Card()
+        {
+            var info = new CardInfo { Title = "Big fights", Icon = "boon", Hint = "Click to look there" };
+            var m = runner != null ? runner.Match : null;
+            var o = m != null ? ObjectiveSystem.Current(m.State) : null;
+            if (o == null) return info;
+            var st = m.State.Objective;
+            info.Title = o.name;
+            info.Effects.Add(o.announce);
+            int round = st.Phase == ObjectivePhase.Idle ? st.Round + 1 : st.Round;
+            info.Effects.Add("The winner gets " + o.prize + " (" + ObjectiveSystem.RewardPercent(m.State, round) + "% of its full worth; each fight pays more)");
+            return info;
+        }
+
+        // The rows that stood where the line is step down by one row, once, when the line first shows.
+        void MoveRows(bool down)
+        {
+            if (down == rowsDown) return;
+            rowsDown = down;
+            hudElement.EnableInClassList("hud--fights", down);
+            foreach (var name in RowsBelow)
+            {
+                var e = rootElement.Q(name);
+                if (e != null) e.style.top = e.style.top.value.value + (down ? RowDown : -RowDown);
+            }
         }
 
         public void Refresh()
@@ -150,8 +152,9 @@ namespace AgeOfVillages.View
             {
                 shownVisible = on;
                 panel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                MoveRows(on);
             }
-            if (boundTo != m || seen > st.Dropped + st.Events.Count) { boundTo = m; seen = st.Dropped + st.Events.Count; shownTick = shownRound = -1; shownObjective = -2; }
+            if (boundTo != m || seen > st.Dropped + st.Events.Count) { boundTo = m; seen = st.Dropped + st.Events.Count; shownTick = -1; }
             if (!on) { HideMarks(); return; }
             for (int n = Math.Max(seen, st.Dropped); n < st.Dropped + st.Events.Count; n++) Tell(m, st.Events[n - st.Dropped]);
             seen = st.Dropped + st.Events.Count;
@@ -161,69 +164,82 @@ namespace AgeOfVillages.View
 
             int me = runner.HumanPlayer, them = 1 - me;
             var o = ObjectiveSystem.Current(s);
-            int seconds = o == null ? 0 : Seconds(st.Phase == ObjectivePhase.Active ? ObjectiveSystem.TicksLeft(s) : ObjectiveSystem.TicksToNext(s));
-            if (st.Round != shownRound || st.Objective != shownObjective)
-            {
-                shownRound = st.Round; shownObjective = st.Objective;
-                shownTitle = o == null ? "Frontier events" : o.name + (st.Round > 0 ? "  ·  round " + st.Round : "");
-                title.text = shownTitle;
-            }
-            if (seconds != shownSeconds)
-            {
-                shownSeconds = seconds;
-                string clock = (seconds / 60) + ":" + (seconds % 60).ToString("00");
-                timer.text = o == null ? "" : st.Phase == ObjectivePhase.Active ? clock + " left" : st.Phase == ObjectivePhase.Warning ? "starts " + clock : "next " + clock;
-            }
+            Line(m, o, me, out string head, out string body, out string clock);
+            if (head != shownTitle) { shownTitle = head; title.text = head; }
+            if (body != shownStatus) { shownStatus = body; status.text = body; LastStatus = body; }
+            if (clock != shownTimer) { shownTimer = clock; timer.text = clock; }
             int ally = st.Phase == ObjectivePhase.Active ? st.Bar[me] : 0, enemy = st.Phase == ObjectivePhase.Active ? st.Bar[them] : 0;
-            if (ally != shownAlly) { shownAlly = ally; barAlly.style.width = new Length(ally / 10f, LengthUnit.Percent); }
-            if (enemy != shownEnemy) { shownEnemy = enemy; barEnemy.style.width = new Length(enemy / 10f, LengthUnit.Percent); }
-            string line = o == null ? "" : Status(m, o, me);
-            if (line != shownStatus) { shownStatus = line; status.text = line; LastStatus = line; }
-            string ev = EventLine(m);
-            if (ev != shownEvent) { shownEvent = ev; eventLine.text = ev; }
-            int sent = o == null ? -1 : ObjectiveSystem.HeroesSent(s, me);
-            if (sent != shownSent) { shownSent = sent; commit.text = sent < 0 ? "" : "Send " + sent; }
+            // Each bar runs from its own end to the middle.
+            if (ally != shownAlly) { shownAlly = ally; barAlly.style.width = new Length(ally / 20f, LengthUnit.Percent); }
+            if (enemy != shownEnemy) { shownEnemy = enemy; barEnemy.style.width = new Length(enemy / 20f, LengthUnit.Percent); }
             Marks(m, me);
         }
 
+        static void Line(Match m, ObjectiveDef o, int me, out string head, out string body, out string clock)
+        {
+            var s = m.State;
+            var st = s.Objective;
+            string small = EventLine(m);
+            if (o == null) { head = "Frontier events"; body = small; clock = ""; return; }
+            string time = Clock(Seconds(st.Phase == ObjectivePhase.Active ? ObjectiveSystem.TicksLeft(s) : ObjectiveSystem.TicksToNext(s)));
+            head = o.name;
+            string at = "at " + ObjectiveSystem.PlaceName(s);
+            switch (st.Phase)
+            {
+                case ObjectivePhase.Active:
+                    body = Status(m, o, me); clock = time + " left";
+                    return;
+                case ObjectivePhase.Warning:
+                    body = at + "  ·  " + SentText(s, me); clock = "starts in " + time;
+                    return;
+            }
+            bool more = ObjectiveSystem.MoreToCome(s);
+            clock = more ? "next in " + time : "";
+            if (st.SettledAt >= 0 && s.Tick < st.SettledAt + WonTicks && st.Last >= 0)
+            {
+                var won = ObjectiveDefs.Shipped.objectives[st.Last];
+                head = st.LastWinner < 0 ? "Nobody won " + won.name : (st.LastWinner == me ? "You won " : "They won ") + won.name;
+                body = st.LastWinner < 0 ? "" : won.prize;
+                return;
+            }
+            if (!more) { head = "No more big fights"; body = small; return; }
+            body = at + (small.Length > 0 ? "  ·  " + small : "");
+        }
+
+        static string Clock(int seconds) { return (seconds / 60) + ":" + (seconds % 60).ToString("00"); }
+
         static int Seconds(int ticks) { return Mathf.CeilToInt(ticks * MatchRunner.TickSeconds); }
 
-        // How the round stands, from the human's side.
+        // How the fight stands, from the human's side.
         static string Status(Match m, ObjectiveDef o, int me)
         {
             var s = m.State;
             var st = s.Objective;
-            if (st.Phase == ObjectivePhase.Idle)
-            {
-                if (st.LastWinner < 0) return st.Round == 0 ? Short(o.announce) : "Nobody took the last round.";
-                return (st.LastWinner == me ? "You" : "The enemy") + " took the last round  ·  rounds " + st.Wins[me] + " - " + st.Wins[1 - me];
-            }
-            if (st.Phase == ObjectivePhase.Warning) return Short(o.warn) + "  ·  " + SentText(s, me);
             if (st.Zones.Count == 0) return "";
             var z = st.Zones[0];
             int mine = me == 0 ? z.Present0 : z.Present1, theirs = me == 0 ? z.Present1 : z.Present0;
-            string here = "Here: you " + mine + ", them " + theirs;
+            string here = "there: you " + mine + ", them " + theirs;
             switch (ObjectiveSystem.KindOf(o.kind))
             {
                 case ObjectiveKind.Wells:
                 {
                     int held = 0, lost = 0;
                     foreach (var w in st.Zones) { if (w.Owner == me) held++; else if (w.Owner == 1 - me) lost++; }
-                    return "Wells held: you " + held + ", them " + lost;
+                    return "wells held: you " + held + ", them " + lost;
                 }
                 case ObjectiveKind.Wagon:
-                    return (st.Escort == me ? "You escort the wagon" : "Rob the wagon") + "  ·  " + here;
+                    return (st.Escort == me ? "escort the wagon" : "rob the wagon") + "  ·  " + here;
                 case ObjectiveKind.Storm:
-                    return "Beacon" + (z.Capturer >= 0 ? (z.Capturer == me ? ": you are lighting it" : ": the enemy is lighting it") : "") + "  ·  " + here;
+                    return (z.Capturer < 0 ? "nobody lights it" : z.Capturer == me ? "you are lighting it" : "they are lighting it") + "  ·  " + here;
                 case ObjectiveKind.Outlaw:
                 {
                     string name = st.Name >= 0 && st.Name < o.names.Count ? o.names[st.Name] : "The outlaw";
                     return name + "  " + Math.Max(0, z.Hp) + " hp  ·  " + here;
                 }
                 case ObjectiveKind.Relic:
-                    return "Channelling  ·  " + here;
+                    return (st.Bar[me] == st.Bar[1 - me] ? "even" : st.Bar[me] > st.Bar[1 - me] ? "you lead" : "they lead") + "  ·  " + here;
                 case ObjectiveKind.Herd:
-                    return "Herd " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[1 - me] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
+                    return "the herd is " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[1 - me] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
             }
             return here;
         }
@@ -232,10 +248,8 @@ namespace AgeOfVillages.View
         {
             int n = 0;
             for (int i = 0; i < s.TeamSize; i++) if ((s.Objective.Sent[me] & (1 << i)) != 0) n++;
-            return n + (n == 1 ? " hero rides out" : " heroes ride out");
+            return n == 0 ? "you hold the lanes" : n + (n == 1 ? " of yours rides" : " of yours ride");
         }
-
-        static string Short(string text) { return text ?? ""; }
 
         static string EventLine(Match m)
         {
@@ -245,16 +259,6 @@ namespace AgeOfVillages.View
             var k = defs.events.kinds[e.Kind];
             int sec = Seconds(e.Ticks);
             return k.name + (sec > 0 ? "  " + (sec / 60) + ":" + (sec % 60).ToString("00") : "");
-        }
-
-        void CycleCommit()
-        {
-            var m = runner != null ? runner.Match : null;
-            if (m == null || ObjectiveSystem.Current(m.State) == null) return;
-            int me = runner.HumanPlayer;
-            int now = ObjectiveSystem.HeroesSent(m.State, me);
-            int next = now >= m.State.TeamSize ? 0 : now + 1;
-            runner.Enqueue(new SetObjectiveCommit { Player = me, Heroes = next });
         }
 
         // ---------------- minimap markers ----------------
@@ -274,6 +278,7 @@ namespace AgeOfVillages.View
             if (round)
                 for (int i = 0; i < st.Zones.Count && k < Markers; i++)
                     Place(mini, marks[k++], st.Zones[i].Pos, st.Zones[i].Owner >= 0 ? HudArt.Side(st.Zones[i].Owner, me) : new Color(0, 0, 0, 0));
+            else if (ObjectiveSystem.MoreToCome(m.State)) { Place(mini, marks[k], ObjectiveSystem.Place(m.State), new Color(0, 0, 0, 0)); marks[k++].style.opacity = 0.55f; }
             var e = RandomEvents.Live(m.State);
             if (e != null && k < Markers)
             {
@@ -288,6 +293,7 @@ namespace AgeOfVillages.View
             var p = mini.ToMinimap(WorldSpace.FromMilli(at));
             if (float.IsNaN(p.x)) return;
             mk.style.display = DisplayStyle.Flex;
+            mk.style.opacity = 1f;
             mk.style.left = p.x - 7f;
             mk.style.top = p.y - 7f;
             mk.style.backgroundColor = fill;
@@ -336,7 +342,9 @@ namespace AgeOfVillages.View
                     return;
             }
             LastBanner = text;
-            if (bus != null) bus.Post(new MatchEvent { Kind = kind, Side = side, HeroDef = -1, Text = text, Sub = sub, At = at });
+            // A big fight is announced by its card, so the same words do not come twice.
+            bool card = e.Kind == ObjectiveEventKind.Announce && FightCard.Asks(runner);
+            if (bus != null && !card) bus.Post(new MatchEvent { Kind = kind, Side = side, HeroDef = -1, Text = text, Sub = sub, At = at });
             if (e.Kind == ObjectiveEventKind.Announce || e.Kind == ObjectiveEventKind.EventStart)
             {
                 if (hud != null && hud.Minimap != null) hud.Minimap.Ping(at);
