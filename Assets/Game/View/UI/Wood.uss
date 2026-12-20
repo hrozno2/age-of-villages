@@ -1,0 +1,164 @@
+/* ============================================================================================
+   The wood look: one style file for every menu, and for the match's own cards (pause, end, load, tutorial).
+   Menu.uss imports it. A sheet that wants the look imports it too and calls Wood.Nail(panel) for the nails.
+
+   THE RULES
+   1. Wood is the frame, never the page. A panel is planks (.wood-panel) with a brass nail in each corner; text and
+      pictures sit on plain dark leather set into it (.wood-well). No text straight on strong grain: only a heading
+      of 18 px or more may. No paper, no dashed lines, no stitching.
+   2. Colour means something. Brass = you can click it, or it is picked. Green = helps. Red = danger or loss.
+      Orange = us, blue = them. None of them is ever decoration.
+   3. One gold button a panel: the thing to do next (.menu-button--primary). The rest are dark planks; the ones
+      that give something up have a red edge (.menu-button--danger).
+   4. Three type sizes: 14 for text, 16 for names and buttons, 24 for a panel's heading. 13 is the floor. Regular and
+      bold only, no italics, no letter spacing, no words written in capitals.
+   5. A label is a word or two. A sentence belongs in a hover card (MenuTip, .menu-tip): opens after 0.15 s, beside its
+      thing and never over it, for the pointer and for the keyboard's ring alike.
+   6. Spacing goes 4, 8, 12, 16, 24. Corners are 3 px, a panel's 4.
+   ============================================================================================ */
+
+:root {
+    --w-leather: #1E130B;        /* wells: what text sits on */
+    --w-leather-2: #2A1A0F;      /* a thing to click, at rest */
+    --w-leather-3: #3B2415;      /* the same, under the pointer */
+    --w-picked: #4A2D1A;         /* picked (with a brass edge) */
+    --w-edge: #0F0804;           /* the dark line round everything */
+    --w-line: #6B4726;           /* thin lines inside a panel */
+    --w-brass: #D9AD52;
+    --w-brass-light: #F3D891;
+    --w-gold: #CFA24C;           /* the gold button */
+    --w-gold-light: #E6BF69;
+    --w-gold-foot: #5C3D12;
+    --w-ink: #231405;            /* text on gold */
+    --w-text: #F7ECD2;
+    --w-dim: #CDB68F;
+    --w-good: #A6D98A;
+    --w-bad: #FF8A70;
+    --w-danger: #A8402C;
+    --w-us: #E0702E;
+    --w-them: #5C9BE0;
+}
+
+/* ---------------- Boards and wells ---------------- */
+
+.wood-panel {
+    background-color: #2A1A0F;
+    background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png");
+    background-repeat: repeat repeat;
+    background-size: 420px 210px;
+    -unity-background-image-tint-color: #A8968A;
+    border-width: 2px;
+    border-color: #150B05;
+    border-radius: 4px;
+    color: var(--w-text);
+}
+
+/* The leather set into a board (Wood.Nail puts it there): the board's padding keeps content inside it. */
+.wood-inset {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    background-color: rgba(30, 19, 11, 0.95);
+    border-width: 2px 1px 1px 1px;
+    border-color: #0F0804;
+    border-bottom-color: #7A5230;
+    border-radius: 3px;
+}
+
+.wood-well {
+    padding: 12px 16px;
+    background-color: var(--w-leather);
+    border-width: 1px;
+    border-color: var(--w-edge);
+    border-bottom-color: var(--w-line);
+    border-radius: 3px;
+}
+
+.wood-rule { height: 2px; align-self: stretch; margin: 12px 0; background-color: #150B05; border-bottom-width: 1px; border-color: var(--w-line); }
+
+/* ---------------- Buttons ---------------- */
+
+.wood-panel .menu-button {
+    min-width: 0;
+    margin: 4px;
+    padding: 8px 18px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    letter-spacing: 0;
+    color: var(--w-text);
+    background-color: var(--w-leather-2);
+    border-width: 1px 1px 2px 1px;
+    border-color: var(--w-line);
+    border-bottom-color: var(--w-edge);
+    border-radius: 3px;
+}
+
+.wood-panel .menu-button:hover,
+.wood-panel .menu-button.fe-focus { color: #FFFFFF; background-color: var(--w-leather-3); border-color: var(--w-brass); }
+.wood-panel .menu-button:active { background-color: var(--w-leather); }
+.wood-panel .menu-button:disabled { opacity: 0.45; }
+
+.wood-panel .menu-button--primary {
+    color: var(--w-ink);
+    background-color: var(--w-gold);
+    border-color: var(--w-brass-light);
+    border-bottom-color: var(--w-gold-foot);
+}
+
+.wood-panel .menu-button--primary:hover,
+.wood-panel .menu-button--primary.fe-focus { color: var(--w-ink); background-color: var(--w-gold-light); border-color: #FFF3D2; }
+.wood-panel .menu-button--primary:active { background-color: #B98736; }
+
+.wood-panel .menu-button--danger { border-color: var(--w-danger); }
+.wood-panel .menu-button--danger:hover,
+.wood-panel .menu-button--danger.fe-focus { background-color: #5A2016; border-color: var(--w-bad); }
+.wood-panel .menu-button--broken { border-color: var(--w-danger); }
+.wood-panel .menu-button--small { padding: 4px 12px; font-size: 14px; margin: 2px 3px; }
+
+/* ---------------- The menus' hover card ---------------- */
+
+.menu-tip {
+    position: absolute;
+    width: 320px;
+    padding: 12px 16px;
+    background-color: #24160C;
+    border-width: 1px;
+    border-color: var(--w-brass);
+    border-radius: 4px;
+}
+
+.menu-tip__title { font-size: 16px; -unity-font-style: bold; color: var(--w-brass-light); white-space: normal; padding: 0; margin: 0 0 4px 0; }
+.menu-tip__body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.menu-tip__facts { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: var(--w-line); }
+.menu-tip__fact { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 2px 0 0 0; }
+.menu-tip__fact--good { color: var(--w-good); }
+.menu-tip__fact--bad { color: var(--w-bad); }
+
+/* ---------------- The match's cards: end, pause (they carry the HUD's own classes too) ---------------- */
+
+.end-card.wood-panel { padding: 28px 36px; border-width: 2px; border-color: #150B05; }
+.wood-panel .end-card__title { font-size: 44px; letter-spacing: 0; color: var(--w-text); text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.7); }
+.end-screen.victory .wood-panel .end-card__title { color: var(--w-good); }
+.end-screen.defeat .wood-panel .end-card__title { color: var(--w-bad); }
+.wood-panel .end-card__subtitle { font-size: 16px; color: var(--w-text); -unity-font-style: normal; }
+.wood-panel .end-card__length { font-size: 14px; color: var(--w-text); letter-spacing: 0; margin-bottom: 12px; }
+.wood-panel .end-summary { width: 640px; padding: 12px 16px; margin: 0 0 12px 0; background-color: rgba(0, 0, 0, 0.3); border-width: 0; border-radius: 3px; }
+.wood-panel .end-summary__head { font-size: 16px; color: var(--w-text); -unity-text-align: middle-left; }
+.wood-panel .end-summary__line { font-size: 14px; color: var(--w-dim); }
+.wood-panel .end-summary__table { border-color: var(--w-line); }
+.wood-panel .end-summary__row { border-color: rgba(107, 71, 38, 0.45); }
+.wood-panel .end-summary__name { color: var(--w-dim); }
+.wood-panel .end-summary__value { color: var(--w-text); }
+.wood-panel .end-summary__row--head .end-summary__value { color: var(--w-dim); }
+.wood-panel .end-summary__value.end-summary__value--good { color: var(--w-good); background-color: rgba(0, 0, 0, 0); }
+.wood-panel .end-summary__value.end-summary__value--bad { color: var(--w-bad); }
+.wood-panel .end-card__buttons > .menu-button { min-width: 0; padding: 8px 18px; white-space: nowrap; flex-shrink: 0; }
+
+.pause-card.wood-panel { min-width: 320px; padding: 26px 34px; }
+.wood-panel .pause-card__title { font-size: 24px; -unity-text-align: middle-center; }
+.pause-card .wood-rule { margin: 10px 0 8px 0; }
+.wood-panel .pause-card__buttons .menu-button { margin: 3px 0; }
+.wood-panel .pause-card__buttons .settings .menu-button { margin: 2px 3px; }
