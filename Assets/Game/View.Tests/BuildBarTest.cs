@@ -71,7 +71,10 @@ namespace AgeOfVillages.View.Tests
             }
 
             Assert.AreEqual(0, hud.BuildBar.Tab, "Town is open at the start");
-            CollectionAssert.AreEqual(new[] { "build-house", "build-saloon", "build-market" }, Visible(root));
+            // The Freight Depot only for a Supply Line town (PeoplesSystem.Offered), at the end of the Town tab.
+            var town = new System.Collections.Generic.List<string> { "build-house", "build-saloon", "build-market" };
+            if (PeoplesSystem.Offered(runner.Match.State, d, runner.HumanPlayer, DefIndex.Building(d, "freightdepot"))) town.Add("build-freightdepot");
+            CollectionAssert.AreEqual(town, Visible(root));
 
             // Each card's building is photographed once, one a frame, in the match's first seconds.
             for (int f = 0; f < 120 && BuildingPictures.Left > 0; f++) yield return null;

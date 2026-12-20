@@ -178,7 +178,7 @@
 .face-mark {
     position: absolute;
     left: 32px;
-    top: -2px;
+    top: 0;
     width: 20px;
     height: 20px;
     margin: 0;
@@ -405,8 +405,8 @@
 }
 #build-bar .build-buttons--packed .build-button { margin-right: 3px; }
 /* The building itself, photographed when the match loads (BuildingPictures): as wide as the card, its name and price under it. */
-.build-picture { width: 100%; height: 68px; flex-shrink: 0; border-radius: 2px; }
-#build-bar .build-buttons--dense .build-picture { height: 84px; }
+.build-picture { width: 100%; height: 60px; flex-shrink: 0; border-radius: 2px; }
+#build-bar .build-buttons--dense .build-picture { height: 76px; }
 #build-bar .build-button--pictured > .drawn-icon { display: none; }
 #build-bar .build-button:hover { background-color: #4A2D1A; border-color: var(--brass-light); }
 #build-bar .build-button.selected { background-color: #6A4424; border-color: #F0D48A; }
@@ -567,7 +567,7 @@
 #wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
 #wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
 #wave-section .board-open__text { display: none; }
-#wave-section .board-open .key-badge { width: 20px; height: 18px; margin: 0; padding: 0; }
+#wave-section .board-open .key-badge { width: 20px; min-width: 0; max-width: 20px; height: 18px; margin: 0; padding: 0; }
 #wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
 .wave-lanes { flex-direction: column; }
 .wave-lane { flex-direction: row; align-items: center; justify-content: space-between; height: 18px; margin: 1px 0 0 0; padding: 0 2px 0 6px; border-left-width: 4px; }
@@ -599,6 +599,15 @@
 #building-slot .info-row__value { color: var(--text); font-size: 14px; }
 #building-slot .info-row__value.powered { color: var(--electric); }
 #building-slot .info-card__section { width: 300px; margin: 0 14px 4px 0; padding: 0; border-top-width: 0; }
+/* What the building can do: as wide as it needs (two rows of buttons fit the console), its numbers beside it. */
+#building-slot .buy-section.info-card__section { width: auto; max-width: 720px; flex-shrink: 1; margin: 0 10px 0 0; }
+#building-slot .action-row { flex-wrap: wrap; }
+#building-slot #info-card.pn .action-cell, #building-slot #info-card.pn .action-group .action-cell { margin: 0 5px 3px 0; }
+#building-slot #info-card.pn .action-button__face { width: 44px; height: 44px; }
+#building-slot #info-card.pn .action-button, #building-slot #info-card.pn .action-button__cost { width: 50px; }
+#building-slot #info-card.pn .action-group { margin: 0 6px 3px 0; padding: 2px 0 0 5px; }
+#building-slot #info-card.pn .action-group__caption { margin: 0 0 2px 0; font-size: 13px; }
+#building-slot .info-card__body { min-width: 220px; }
 #building-slot .info-card__detail, #building-slot .info-card__modifiers { width: 300px; margin: 0 14px 2px 0; font-size: 13px; color: var(--text); }
 
 /* The plates that were light on paper. */
