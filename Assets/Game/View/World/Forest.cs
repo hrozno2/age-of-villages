@@ -42,15 +42,21 @@ namespace AgeOfVillages.View
         public int Count { get { int n = 0; foreach (var c in chunks.Values) n += c.Places.Count; return n; } }
 
         /// <summary>Whether detailed trees are drawn at this graphics level and on this machine.</summary>
-        public static bool Wanted(Material plain) { return Flora.Detail > 0 && SystemInfo.supportsInstancing && Flora.Grand(plain) != null; }
+        /// <summary>Off until the detailed trees are proven in Unity: the first run lost most of them (only some chunks drawn).</summary>
+        public static bool Enabled = false;
+
+        public static bool Wanted(Material plain) { return Enabled && Flora.Detail > 0 && SystemInfo.supportsInstancing && Flora.Grand(plain) != null; }
 
         /// <summary>The forest of an object, empty and ready for a new map; null on Low, or when its material cannot be had.</summary>
-        public static Forest On(GameObject owner, Material plain)
+        public static Forest On(GameObject owner, Material plain, string name)
         {
-            var f = owner.GetComponent<Forest>();
+            // Each owner (the map view, the desert's scatter) has a forest of its own, on a child of that name.
+            var child = owner.transform.Find(name);
+            if (child == null && Wanted(plain)) { child = new GameObject(name).transform; child.SetParent(owner.transform, false); }
+            var f = child == null ? null : child.GetComponent<Forest>();
             if (f != null) { f.chunks.Clear(); f.material = null; }
             if (!Wanted(plain)) return null;
-            if (f == null) f = owner.AddComponent<Forest>();
+            if (f == null) f = child.gameObject.AddComponent<Forest>();
             f.material = Flora.Grand(plain);
             f.near = Flora.Detail >= 2 ? NearHigh : NearMedium;
             return f;
@@ -88,12 +94,11 @@ namespace AgeOfVillages.View
             return meshes[slot];
         }
 
-        void OnEnable() { RenderPipelineManager.beginCameraRendering += Draw; }
-        void OnDisable() { RenderPipelineManager.beginCameraRendering -= Draw; }
-
-        void Draw(ScriptableRenderContext context, Camera cam)
+        // Once a frame, for every camera that renders in it, culled and graded by the main camera.
+        void LateUpdate()
         {
-            if (material == null || chunks.Count == 0 || cam.cameraType == CameraType.Preview || (cam.cullingMask & (1 << gameObject.layer)) == 0) return;
+            var cam = Camera.main;
+            if (material == null || chunks.Count == 0 || cam == null) return;
             if (full == null) { int n = Kinds * Grove.Variants * 2; full = new Pile[n]; far = new Pile[n]; shade = new Pile[n]; }
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             var eye = cam.transform.position;
@@ -140,7 +145,6 @@ namespace AgeOfVillages.View
         {
             var how = new RenderParams(material)
             {
-                camera = cam,
                 layer = gameObject.layer,
                 shadowCastingMode = shadows,
                 receiveShadows = true,

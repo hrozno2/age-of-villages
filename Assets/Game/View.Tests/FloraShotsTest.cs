@@ -80,7 +80,7 @@ namespace AgeOfVillages.View.Tests
                 times.Sort();
                 report.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}: frame ms over the biggest wood, widest view: median {1:0.00}, p95 {2:0.00}",
                     name, times[times.Count / 2], times[(int)(times.Count * 0.95f)]));
-                var forest = view.GetComponent<Forest>();
+                var forest = view.GetComponentInChildren<Forest>();
                 report.AppendLine(name + ": graphics " + GraphicsQuality.Applied + ", detail " + Flora.Detail + (forest == null ? ", no detailed trees" : ", detailed trees " + forest.Count + ", in that view " + forest.DrawnNear + " full and " + forest.DrawnFar + " light"));
                 rt.Release(); Object.Destroy(rt);
             }

@@ -403,7 +403,7 @@ namespace AgeOfVillages.View
                     foreach (var kv in BotWalls.TownWallOutline(s, d, p)) wallLine.Add(((long)kv.Key.X << 32) | (uint)kv.Key.Y);
             TreeCount = 0;
             // Cinematic round: above Low the trees are noted chunk by chunk and drawn from shared detailed meshes.
-            var forest = Forest.On(gameObject, art.ModelMaterial);
+            var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed trees");
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
             var props = new MeshKit();
