@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -133,7 +133,7 @@ namespace AgeOfVillages.View
             {
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
                     MenuSounds.Back(); ShowTitle(); break;
             }
         }
@@ -179,6 +179,7 @@ namespace AgeOfVillages.View
             var foot = MenuUi.Box("fe-versionrow", side, "menu-version-row");
             foot.pickingMode = PickingMode.Ignore;
             UpdateLine(foot);
+            foot.Add(FrontendUi.Button("menu-credits", "Credits and AI use", () => ShowCredits(), false, "fe-link fe-link--foot"));
             FrontendUi.FadeIn(side);
             nav.Reset();
         }
@@ -267,6 +268,35 @@ namespace AgeOfVillages.View
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("menu-load-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
+            FrontendArt.Skin(card);
+        }
+
+        // ---------------- Credits ----------------
+
+        /// <summary>Whose work is in the game, and how AI was used to make it (Resources/Credits/*.md, the same texts the
+        /// project page shows). A line starting with # is a heading.</summary>
+        public void ShowCredits(bool ai = false)
+        {
+            Showing = Screen.Credits;
+            var card = OpenCenter("fe-sheet fe-credits", "menu-credits-card");
+            FrontendArt.Trim(card);
+            Head(card, ai ? "How AI was used" : "Credits", null);
+            var page = new ScrollView(ScrollViewMode.Vertical) { name = "menu-credits-text" };
+            page.AddToClassList("fe-credits__page");
+            card.Add(page);
+            var text = Resources.Load<TextAsset>(ai ? "Credits/ai-use" : "Credits/credits");
+            bool first = true;
+            foreach (var raw in (text != null ? text.text : "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                bool head = line[0] == '#';
+                if (!(head && first && ai)) MenuUi.Text(head ? line.Substring(1).Trim() : line, head ? "fe-credits__head" : "fe-credits__line", page); // the AI page's first heading is its title
+                first = false;
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("menu-credits-other", ai ? "Credits" : "How AI was used", () => ShowCredits(!ai), false));
+            foot.Add(FrontendUi.Button("menu-credits-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
             FrontendArt.Skin(card);
         }
 

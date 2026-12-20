@@ -31,7 +31,7 @@ namespace AgeOfVillages.Sim.Campaign
             for (int i = 0; i < root.Keys.Count; i++)
             {
                 string key = root.Keys[i];
-                if (key == "story" || key == "treasures") continue;
+                if (key == "story" || key == "treasures" || key == "battles") continue; // these name the campaign's own regions
                 joined.Keys.Add(key);
                 joined.Items.Add(mine[key] ?? root.Items[i]);
             }

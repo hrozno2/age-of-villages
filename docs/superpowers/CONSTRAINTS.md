@@ -21,3 +21,9 @@ Three streams build in parallel; each has its own system, already wired into the
 - Stream C (town tech) owns `Sim/Tech/`, `Board.cs`, unit stats at spawn in `WaveSystem`, and `Sim/Town/`.
 - Shared files (`Match.cs`, `MatchState.cs`, `defs.json`, `HudController.cs`, `MatchSceneBuilder`, `PlaceholderModels.*`) take additions only at the marked places; a stream that needs more says so in its report.
 - `XSystem.Validate` errors must start with `lane.`, `team.` or `tech.`.
+
+## Assets from outside
+
+Every asset from outside (model, texture, sound, font) gets a line in `Assets/Game/View/Menu/Resources/Credits/credits.md`
+in the same commit: name, author, licence, link. Only CC0 or CC BY, or a licence that allows use in a sold game. Keep
+`ai-use.md` beside it true: when AI is used in a new way, say so there.

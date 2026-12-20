@@ -95,6 +95,7 @@ namespace AgeOfVillages.View
                 hot.SetTexture("_MainTex", melt);
                 hot.SetTextureScale("_MainTex", scale);
                 hot.SetColor("_Color", new Color(1.3f, 1.3f, 1.3f, 1f)); // LavaGlow breathes round this
+                hot.SetFloat("_Fogged", 1f); // fog of war: no orange in the black and white land
                 owned.Add(plates); owned.Add(melt); owned.Add(mat); owned.Add(hot);
                 Add(parent, built, owned, scorch.ToMesh("Lava scorch"), art.Overlay, false);
                 Add(parent, built, owned, crust.ToMesh("Lava crust"), mat, false);

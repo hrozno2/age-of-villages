@@ -28,6 +28,13 @@ namespace AgeOfVillages.Sim
             if (sight.buildings != null) foreach (var b in sight.buildings) building[DefIndex.Building(d, b.id)] = b.sight;
         }
 
+        /// <summary>Whether these are still the defs this was made for (a match adds its peoples' buildings to them).</summary>
+        public bool Fits(GameDefs defs)
+        {
+            return ReferenceEquals(d, defs) && unit.Length == d.units.Count && building.Length == d.buildings.Count
+                && hero.Length == (d.heroes != null ? d.heroes.Count : 0);
+        }
+
         /// <summary>Something that sees: the rectangle it stands on (a point for anything but a building) and how far.</summary>
         public struct Eye
         {
