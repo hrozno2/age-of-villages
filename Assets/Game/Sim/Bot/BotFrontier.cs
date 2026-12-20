@@ -41,7 +41,10 @@ namespace AgeOfVillages.Sim
             var wall = Walls.Saving(s, d, player);
             long wood = s.Players[player].Wood - (save.Wood + wall.Wood) * 1000L, gold = s.Players[player].Gold - (save.Gold + wall.Gold) * 1000L;
             bool Spare(int def) { return wood >= d.buildings[def].costWood * 1000L && gold >= d.buildings[def].costGold * 1000L; }
-            if (WellSystem.Taken(s, d, player) < WellSystem.Places(s, d, player))
+            int taken = WellSystem.Taken(s, d, player);
+            // The heroes' first building does not wait for the next hall, only for the wall.
+            if (taken == 0) { wood += save.Wood * 1000L; gold += save.Gold * 1000L; }
+            if (taken < WellSystem.Places(s, d, player))
                 for (int k = 0; k < r.kinds.Count; k++)
                 {
                     var w = r.kinds[(k + OrderIndex) % r.kinds.Count];
@@ -50,6 +53,7 @@ namespace AgeOfVillages.Sim
                     if (FindSite(s, d, def, out TilePos at)) { output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at }); return true; }
                     noSiteVersion[def] = s.Occupancy.Version;
                 }
+            if (taken == 0) return false;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];

@@ -298,15 +298,39 @@ namespace AgeOfVillages.Sim
             h.RespawnTicks = Math.Max(1, (int)((long)h.RespawnTicks * (100 - Rules(d).respawnPercent) / 100));
         }
 
-        /// <summary>The bot's site score for a training or hero building at this spot: supply.bot.siteScore when a road would reach it.</summary>
+        /// <summary>
+        /// The bot's site score for a building at this spot: supply.bot.siteScore for a training or hero building a road
+        /// would reach. A Depot keeps clear of the town's buildings and they keep clear of it: one walled in on all
+        /// four sides supplies nothing.
+        /// </summary>
         internal static int SiteScore(MatchState s, GameDefs d, int player, int def, int x, int y)
         {
             var r = Rules(d);
-            if (!Active(s) || r == null || r.bot == null || r.bot.siteScore == 0) return 0;
-            if (!IsTraining(d, def) && !IsHeroBuilding(d, def)) return 0;
+            int depot = PeoplesSystem.DepotDef(s, d);
+            if (r == null || r.bot == null || r.bot.siteScore == 0 || depot < 0) return 0;
+            if (def == depot) return Touches(s, d, player, def, x, y, -1) ? -DoorstepScore : 0;
+            if (!Active(s)) return 0;
+            int score = Touches(s, d, player, def, x, y, depot) ? -DoorstepScore : 0;
+            if (!IsTraining(d, def) && !IsHeroBuilding(d, def)) return score;
             var c = Ensure(s, d);
-            if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) return 0;
-            return BestBeside(c.Dist[player], s.Map.Width, s.Map, new TilePos(x, y), d.buildings[def]) >= 0 ? r.bot.siteScore : 0;
+            if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) return score;
+            return BestBeside(c.Dist[player], s.Map.Width, s.Map, new TilePos(x, y), d.buildings[def]) >= 0 ? score + r.bot.siteScore : score;
+        }
+
+        const int DoorstepScore = 1000;
+
+        // Whether the footprint at x, y touches one of the player's buildings of this kind (-1: of any kind). Corners count.
+        static bool Touches(MatchState s, GameDefs d, int player, int def, int x, int y, int kind)
+        {
+            var b = d.buildings[def];
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var o = s.Buildings[i];
+                if (o.Owner != player || o.Hp <= 0 || (kind >= 0 && o.Def != kind)) continue;
+                var od = d.buildings[o.Def];
+                if (x <= o.Origin.X + od.width && x + b.width >= o.Origin.X && y <= o.Origin.Y + od.height && y + b.height >= o.Origin.Y) return true;
+            }
+            return false;
         }
 
         internal static void Step(MatchState s, GameDefs d)
