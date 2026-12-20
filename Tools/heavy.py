@@ -18,9 +18,14 @@ lock = open(os.path.join(folder, "heavy.lock"), "a")
 
 
 def playing():
+    """The installed game runs, or somebody has the Unity editor open (a test run is always -batchmode)."""
+    def ps(column):
+        return subprocess.run(["ps", "-axo", column + "="], capture_output=True, text=True, errors="replace").stdout.splitlines()
     # By program path, not command line: a script that merely mentions the app must not count as the game.
-    paths = subprocess.run(["ps", "-axo", "comm="], capture_output=True, text=True).stdout.splitlines()
-    return any(p.startswith("/Applications/Age of Villages.app/") for p in paths)
+    if any(p.startswith("/Applications/Age of Villages.app/") for p in ps("comm")):
+        return True
+    return any(c.startswith("/Applications/Unity/Hub/Editor/") and "/Unity.app/Contents/MacOS/Unity " in c + " "
+               and "-batchmode" not in c.lower() for c in ps("command"))
 
 
 while True:

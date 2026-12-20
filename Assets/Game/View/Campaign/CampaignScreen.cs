@@ -183,7 +183,7 @@ namespace AgeOfVillages.View
             game = CampaignGame.New(defs, seed, factionId);
             savedGame = null;
             ShowMap();
-            Scene("prologue");
+            FindLog(factionId);
         }
 
         /// <summary>Loads the saved campaign and opens the map.</summary>
@@ -227,7 +227,6 @@ namespace AgeOfVillages.View
 
         public void Hide()
         {
-            StopScenes();
             if (root != null) root.RemoveFromHierarchy();
             root = null;
             game = null;

@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
         VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
-        Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival, nextHint;
+        Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
@@ -37,7 +37,6 @@ namespace AgeOfVillages.View
         /// <summary>The picked weather id; empty for clear skies.</summary>
         public string Weather { get { return weather; } }
         static readonly string[] StepNames = { "THE GROUND", "THE PEOPLE", "THE FLAGS" };
-        static readonly string[] StepHints = { "Next: choose your people", "Next: choose your flag and meet the posse", "All set. The heroes fight on their own; the town is your job." };
         IVisualElementScheduledItem pendingRefresh;
 
         /// <summary>The map and seed picked (for tests).</summary>
@@ -132,6 +131,7 @@ namespace AgeOfVillages.View
         {
             bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
             Showing = Screen.Maps;
+            AudiologPlayer.Ensure().Browse();
             if (!built) BuildSkirmish();
             Step = 0;
             Front(colMap);
@@ -183,7 +183,6 @@ namespace AgeOfVillages.View
             Show(colMap, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colPosse, Step == 2);
             if (nextButton != null) nextButton.text = Step == 2 ? "Ride out" : "Next";
             if (prevButton != null) prevButton.text = Step == 0 ? "Back" : "Back a step";
-            if (nextHint != null) nextHint.text = StepHints[Mathf.Clamp(Step, 0, 2)];
             if (stepStrip != null)
                 for (int i = 0; i < stepStrip.childCount; i++)
                 {
@@ -285,7 +284,7 @@ namespace AgeOfVillages.View
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             foot.Add(die);
-            nextHint = MenuUi.Text("", "fe-summary", foot, "skirmish-hint");
+            foot.Add(AudiologStrip.Slot());
             foot.Add(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);

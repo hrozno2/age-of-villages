@@ -54,6 +54,7 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
             mapSub = MenuUi.Text("", "fe-heading__sub", words, "campaign-map-sub");
+            head.Add(AudiologStrip.Slot());
 
             var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
@@ -86,7 +87,7 @@ namespace AgeOfVillages.View
             FrontendArt.Skin(card);
 
             discoveriesSeen = game.DiscoveredCount;
-            StopScenes();
+            logsFound.Clear();
             oldEvents = game.Events.Count;
             // Coming back from a battle fought as a match: its winner settles the waiting battle.
             var fought = CampaignBattle.Take(game.State.Pending);
@@ -334,7 +335,7 @@ namespace AgeOfVillages.View
             {
                 var e = events[eventCursor];
                 AddNews(Line(e));
-                SceneFor(e, eventCursor);
+                LogFor(e, eventCursor);
                 if (e.Kind == EventKind.Story && e.Amount == (int)StoryBeat.Race) AddNews("Every unknown region hides a relic. The first flag to hold the region carries it off.");
                 if (watchMarches && e.Kind == EventKind.Attack && e.Faction >= 0 && e.Faction != game.Player && e.Territory >= 0)
                     marches.Add(new CampaignMapView.Move { From = MarchFrom(e.Faction, e.Territory), To = e.Territory, Faction = e.Faction });

@@ -158,6 +158,8 @@
     padding: 3px 6px;
     margin: 0 4px;
     min-width: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .fe .fe-button.fe-link:hover, .fe .fe-button.fe-link.fe-focus {
@@ -1814,35 +1816,6 @@
     padding: 8px 14px;
     margin-right: 10px;
 }
-
-/* ---------------- The campaign's spoken scenes ---------------- */
-
-.fe .campaign-scene { overflow: hidden; background-color: rgb(10, 6, 4); }
-.fe .campaign-scene__bar { position: absolute; left: 0; right: 0; height: 7%; background-color: rgb(6, 3, 2); }
-.fe .campaign-scene__bar--top { top: 0; }
-.fe .campaign-scene__title {
-    position: absolute; left: 28px; top: 1.2%;
-    font-size: 22px; -unity-font-style: bold; letter-spacing: 2px;
-    color: var(--fe-brass-light);
-}
-.fe .campaign-scene__figure { position: absolute; bottom: 20%; width: 34%; height: 70%; }
-.fe .campaign-scene__figure--left { left: 3%; }
-.fe .campaign-scene__figure--right { right: 3%; }
-.fe .campaign-scene__box {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 26%; min-height: 170px;
-    padding: 16px 12% 12px 12%;
-    background-color: rgb(24, 14, 8);
-    border-top-width: 3px; border-color: var(--fe-brass);
-}
-.fe .campaign-scene__name { font-size: 22px; -unity-font-style: bold; color: var(--fe-brass-light); }
-.fe .campaign-scene__role { font-size: 14px; color: var(--fe-cream-dim); margin-bottom: 8px; }
-.fe .campaign-scene__words { font-size: 24px; white-space: normal; color: var(--fe-cream); flex-grow: 1; }
-.fe .campaign-scene__foot { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.fe .campaign-scene__dots { flex-direction: row; }
-.fe .campaign-scene__dot { width: 8px; height: 8px; margin-right: 6px; border-radius: 4px; background-color: rgba(195, 173, 135, 0.28); }
-.fe .campaign-scene__dot--on { background-color: var(--fe-brass); }
-.fe .campaign-scene__hint { font-size: 14px; color: var(--fe-cream-dim); }
-.fe .campaign-scene__skip { position: absolute; right: 24px; top: 1%; }
 
 /* ---------- Skirmish setup, in three steps (setup round) ----------
    One step on screen at a time, each answering "what does this pick do in play?": map tickets beside the picked
