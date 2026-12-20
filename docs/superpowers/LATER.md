@@ -255,3 +255,7 @@ Still to design and build:
 - Scoreboard gold of the enemy shown as "?" (kept for now)
 - Where the fog switch goes in match setup (on by default; no button yet; proposal: Rules step of Skirmish)
 - Seen-before buildings are not kept in a save
+
+## Wood pack (CC0, loafbrr), parked on feature/wood-pack
+The owner found the pack's whole houses worse than our own buildings with photo textures (20 Dec, 21:50). Kept for parts:
+the two-storey false front with a gallery (pack Build_5) could become a saloon or hotel variant. Credit it again if any part ships.
