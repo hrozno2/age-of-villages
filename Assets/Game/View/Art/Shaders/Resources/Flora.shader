@@ -11,6 +11,8 @@ Shader "AgeOfVillages/Flora"
         _LeafMap ("Leaf sheet", 2D) = "white" {}
         _NoiseMap ("Noise", 2D) = "gray" {}
         _Cutoff ("Leaf edge", Range(0, 1)) = 0.4
+        _Vary ("Each tree its own green", Range(0, 1)) = 0
+        _Bump ("Bark relief", Float) = 0
         _Wind ("Wind (xz, strength, speed)", Vector) = (0.93, 0.37, 0.05, 1.5)
     }
     SubShader
@@ -28,6 +30,8 @@ Shader "AgeOfVillages/Flora"
             float4 _BaseMap_ST;
             float4 _Wind;
             half _Cutoff;
+            half _Vary;
+            float _Bump;
         CBUFFER_END
 
         // Set every frame by DesertLife: xy cloud offset (world units), z darkness, w 1 / cloud size.
@@ -82,8 +86,9 @@ Shader "AgeOfVillages/Flora"
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
-                half3 normalWS : TEXCOORD2;
+                float3 normalWS : TEXCOORD2;
                 half4 tint : TEXCOORD3; // rgb linear colour, a fog
+                half wood : TEXCOORD4; // 1 on bark
             };
 
             Varyings Vert(Attributes input)
@@ -95,6 +100,13 @@ Shader "AgeOfVillages/Flora"
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.uv = input.uv;
                 o.tint = half4(SRGBToLinear(input.color.rgb), ComputeFogFactor(o.positionCS.z));
+                o.wood = input.color.a < 0.004 ? 1.0h : 0.0h;
+                // Every tree drawn from one mesh gets a green of its own, from where it stands.
+                float2 stand = float2(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m23);
+                half h = frac(sin(dot(stand, float2(12.9898, 78.233))) * 43758.5453);
+                half g = frac(h * 57.31h);
+                half3 own = lerp(0.8h, 1.14h, h) * half3(1.0h + (g - 0.5h) * 0.22h, 1.0h, 1.0h - (g - 0.5h) * 0.2h);
+                o.tint.rgb *= lerp(half3(1, 1, 1), own, _Vary * (1.0h - 0.7h * o.wood));
                 return o;
             }
 
@@ -107,7 +119,7 @@ Shader "AgeOfVillages/Flora"
                 if (leaf)
                 {
                     clip(card.a - _Cutoff);
-                    col = input.tint.rgb * card.rgb * 1.655h; // the sheet is drawn at 0.8, to leave room for light edges
+                    col = input.tint.rgb * card.rgb * 2.1h; // the sheet is drawn at 0.8, to leave room for light edges
                 }
                 else
                 {
@@ -116,6 +128,17 @@ Shader "AgeOfVillages/Flora"
                 }
 
                 float3 n = normalize(input.normalWS);
+                half bark = leaf ? saturate(input.wood * 2.0h - 1.0h) : 0.0h;
+                if (_Bump > 0.0 && leaf)
+                {
+                    // Relief from the bark's own light and dark.
+                    float3 px = ddx(input.positionWS), py = ddy(input.positionWS);
+                    float hx = ddx(card.r) * _Bump, hy = ddy(card.r) * _Bump;
+                    float3 r1 = cross(py, n), r2 = cross(n, px);
+                    float det = dot(px, r1);
+                    float3 bent = abs(det) * n - sign(det) * (hx * r1 + hy * r2);
+                    n = bark > 0.5h ? normalize(bent + n * 1e-9) : n;
+                }
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
                 half facing = dot(n, light.direction);
@@ -124,7 +147,7 @@ Shader "AgeOfVillages/Flora"
                 half cloudShade = 1.0h - _AovClouds.z * smoothstep(0.5h, 0.68h, cloud);
                 half sun;
                 half3 through = 0;
-                if (leaf)
+                if (leaf && bark < 0.5h)
                 {
                     sun = saturate(facing * 0.7h + 0.3h);
                     shadow = lerp(shadow, 1.0h, 0.16h); // light finds its way between the leaves
@@ -134,7 +157,7 @@ Shader "AgeOfVillages/Flora"
                 }
                 else sun = saturate(facing);
                 half3 direct = light.color * (sun * shadow * cloudShade);
-                half3 ambient = SampleSH(n);
+                half3 ambient = SampleSH(n) * (leaf ? 1.2h : 1.0h); // leaves pass the sky's light on to each other
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
                     // Between leaves the screen's own occlusion is mostly noise: half of it.

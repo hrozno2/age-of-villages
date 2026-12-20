@@ -165,7 +165,10 @@ namespace AgeOfVillages.View
             }
 
             var props = new DesertProps(zones, tune, runner.Seed);
+            var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed desert trees");
+            if (forest != null) props.Grove = new Grove();
             props.Build();
+            if (forest != null) foreach (var part in props.Grove.Split(16)) forest.Set(part.Key, part.Value);
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
