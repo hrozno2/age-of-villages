@@ -516,6 +516,14 @@ namespace AgeOfVillages.View
             glow.Begin();
             marks.Begin();
             text.Begin();
+            // cine: no auras, marks or damage numbers of the live match while a replay has its figures out of sight.
+            if (units != null && units.Hidden)
+            {
+                glow.End();
+                marks.End();
+                text.End();
+                return;
+            }
 
             // An electric aura on heroes under the Thunderbird's buff.
             if (s.Heroes != null && units != null)
