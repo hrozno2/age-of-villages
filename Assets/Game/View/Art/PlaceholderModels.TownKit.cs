@@ -40,14 +40,23 @@ namespace AgeOfVillages.View
         /// <summary>A side's crest facing -z: a disc for player 0, a square for player 1, a diamond for anyone else.</summary>
         static void Crest(Vector3 c, float r, Swatch s)
         {
-            if (side == 1) { body.Block(c + new Vector3(0, -r * 0.82f, 0), new Vector3(r * 1.64f, r * 1.64f, 0.02f), s, s); return; }
-            int n = side == 0 ? (body.Fine ? 24 : 10) : 4;
+            // The disc and the square are fans of as many triangles, so either side's building has as many vertices.
+            int n = side <= 1 ? (body.Fine ? 24 : 12) : 4;
+            var f = new Vector3(0, 0, -0.01f);
             for (int i = 0; i < n; i++)
             {
-                float a0 = Mathf.PI * 0.5f + i * Mathf.PI * 2f / n, a1 = a0 + Mathf.PI * 2f / n;
-                var f = new Vector3(0, 0, -0.01f);
-                body.Tri(c + f, c + f + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0) * r, c + f + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0) * r, s, 0.5f, 1f);
+                float a0 = (side == 1 ? Mathf.PI * 0.25f : Mathf.PI * 0.5f) + i * Mathf.PI * 2f / n, a1 = a0 + Mathf.PI * 2f / n;
+                body.Tri(c + f, c + f + CrestEdge(a1, n) * r, c + f + CrestEdge(a0, n) * r, s, 0.5f, 1f);
             }
+        }
+
+        // A point on the crest's rim: on the circle for player 0, on the upright square for player 1 (its fan starts at a
+        // corner, and every quarter of it ends at the next).
+        static Vector3 CrestEdge(float a, int n)
+        {
+            var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            if (side != 1) return d;
+            return d / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) * 0.82f;
         }
 
         /// <summary>A long banner hanging from its top centre, facing -z, with the crest on it.</summary>
@@ -56,9 +65,11 @@ namespace AgeOfVillages.View
             body.Block(top + new Vector3(0, -0.02f, 0), new Vector3(w + 0.08f, 0.04f, 0.04f), Swatch.TimberDark);
             float cut = side == 1 ? 0f : w * 0.45f;
             body.Quad(top + new Vector3(-w * 0.5f, -h + cut, -0.015f), top + new Vector3(-w * 0.5f, 0, -0.015f), top + new Vector3(w * 0.5f, 0, -0.015f), top + new Vector3(w * 0.5f, -h + cut, -0.015f), cloth, 0.2f, 1f, true);
-            if (cut > 0f)
             {
-                var a = top + new Vector3(-w * 0.5f, -h + cut, -0.015f); var b = top + new Vector3(w * 0.5f, -h + cut, -0.015f); var c = top + new Vector3(0, -h, -0.015f);
+                // Player 0's point under it; player 1's banner has the same two triangles just behind the cloth, unseen.
+                var back = new Vector3(0f, 0f, cut > 0f ? 0f : 0.0015f);
+                var a = top + new Vector3(-w * 0.5f, -h + cut, -0.015f) + back; var b = top + new Vector3(w * 0.5f, -h + cut, -0.015f) + back;
+                var c = top + new Vector3(0, cut > 0f ? -h : -h * 0.6f, -0.015f) + back;
                 body.Tri(a, b, c, cloth, 0.2f, 0f);
                 body.Tri(b, a, c, cloth, 0.2f, 0f);
             }
