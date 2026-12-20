@@ -163,50 +163,127 @@ namespace AgeOfVillages.View
 
         static Color Washed(Color c, float share) { return share <= 0f ? c : Color.Lerp(c, look.Wash, share); }
 
-        static Color32 GroundPixel(MapDef map, float fx, float fy, int px, int py, GroundMarks marks)
+        // Map looks round: what stands at one tile corner of the blend: the terrain (255 beyond the map) and, above
+        // bit 8, the town zone's owner plus one.
+        static int CornerKey(MapDef map, GroundMarks marks, int tx, int ty)
         {
-            // Two samples with differently warped lookups, averaged: borders between terrains come out ragged and soft.
-            float wx = (Noise.Value(fx * 1.1f, fy * 1.1f, 101) - 0.5f) * 0.9f;
-            float wy = (Noise.Value(fx * 1.1f, fy * 1.1f, 202) - 0.5f) * 0.9f;
-            float vx = (Noise.Value(fx * 2.7f, fy * 2.7f, 303) - 0.5f) * 0.45f;
-            float vy = (Noise.Value(fx * 2.7f, fy * 2.7f, 404) - 0.5f) * 0.45f;
-            var a = Sample(map, fx + wx, fy + wy, fx, fy, px, py, marks);
-            var b = Sample(map, fx + vx, fy + vy, fx, fy, px, py, marks);
-            var c = Color.Lerp(a, b, 0.5f);
-            var here = TerrainAt(map, fx, fy);
-            bool open = here == Terrain.Grass || here == Terrain.Dirt || here == (Terrain)255;
-
-            // The towns: a thin team-coloured edge where the zone meets the wild.
+            if (!map.InBounds(tx, ty)) return 255;
+            int key = (int)map.At(tx, ty);
             if (marks.ZoneOwner != null)
             {
-                int owner = ZoneAt(map, marks, fx, fy);
-                if (owner >= 0)
+                int owner = marks.ZoneOwner[ty * map.Width + tx];
+                if (owner >= 0) key |= (owner + 1) << 8;
+            }
+            return key;
+        }
+
+        static bool OpenKey(int key) { int t = key & 255; return t == 255 || t == (int)Terrain.Grass || t == (int)Terrain.Dirt; }
+
+        static Color CornerColor(MapDef map, int key, float fx, float fy, int px, int py)
+        {
+            int t = key & 255;
+            if (t == 255)
+            {
+                // Outside the map: grass thins into desert over a few tiles.
+                float ox = Mathf.Max(0f, Mathf.Max(-fx, fx - map.Width));
+                float oy = Mathf.Max(0f, Mathf.Max(-fy, fy - map.Height));
+                float out01 = Mathf.SmoothStep(0f, 7f, Mathf.Sqrt(ox * ox + oy * oy) + (Noise.Value(fx * 0.5f, fy * 0.5f, 808) - 0.5f) * 4f);
+                return Color.Lerp(TerrainColor(Terrain.Grass, fx, fy, px, py), DesertColor(fx, fy, px, py), out01);
+            }
+            var c = TerrainColor((Terrain)t, fx, fy, px, py);
+            // Inside a town zone open ground is the town's packed caliche.
+            if ((key >> 8) != 0 && (t == (int)Terrain.Grass || t == (int)Terrain.Dirt)) c = Color.Lerp(c, TownColor(fx, fy, px, py), 0.55f);
+            return c;
+        }
+
+        static Color32 GroundPixel(MapDef map, float fx, float fy, int px, int py, GroundMarks marks)
+        {
+            // Map looks round: every pixel blends the four tiles round it, the lookup warped by two octaves of noise
+            // and grained by a per-pixel dither, so roads, forest floors, towns and zone edges meet in ragged, feathered
+            // lines instead of the tile grid's steps.
+            float wx = (Noise.Value(fx * 1.1f, fy * 1.1f, 101) - 0.5f) * 0.8f + (Noise.Value(fx * 3.3f, fy * 3.3f, 303) - 0.5f) * 0.3f;
+            float wy = (Noise.Value(fx * 1.1f, fy * 1.1f, 202) - 0.5f) * 0.8f + (Noise.Value(fx * 3.3f, fy * 3.3f, 404) - 0.5f) * 0.3f;
+            // A three-by-three bell over the tiles round the pixel, not just the nearest four: a lane's or a shore's
+            // staircase along a diagonal smooths out into one line, which the weights' contrast then draws crisp again.
+            float gx = fx + wx + (Noise.Hash(px, py, 515) - 0.5f) * 0.14f, gy = fy + wy + (Noise.Hash(px, py, 516) - 0.5f) * 0.14f;
+            int ix = Mathf.FloorToInt(gx), iy = Mathf.FloorToInt(gy);
+            float ox = gx - ix - 0.5f, oy = gy - iy - 0.5f;
+            float bx0 = 0.5f * (0.5f - ox) * (0.5f - ox), bx1 = 0.75f - ox * ox, bx2 = 0.5f * (0.5f + ox) * (0.5f + ox);
+            float by0 = 0.5f * (0.5f - oy) * (0.5f - oy), by1 = 0.75f - oy * oy, by2 = 0.5f * (0.5f + oy) * (0.5f + oy);
+            System.Span<int> keys = stackalloc int[9];
+            System.Span<float> ws = stackalloc float[9];
+            int kinds = 0;
+            for (int j = 0; j < 3; j++)
+                for (int i = 0; i < 3; i++)
                 {
-                    float edge = ZoneEdgeDistance(map, marks, fx, fy, owner);
-                    float band = 1f - Mathf.SmoothStep(0.12f, 0.34f, edge);
-                    if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.45f), band * 0.4f);
+                    int key = CornerKey(map, marks, ix + i - 1, iy + j - 1);
+                    float w = (i == 0 ? bx0 : i == 1 ? bx1 : bx2) * (j == 0 ? by0 : j == 1 ? by1 : by2);
+                    int at = 0;
+                    while (at < kinds && keys[at] != key) at++;
+                    if (at == kinds) { keys[kinds] = key; ws[kinds] = 0f; kinds++; }
+                    ws[at] += w;
+                }
+            Color c;
+            float openW, zoneW = 0f;
+            int owner = -1;
+            if (kinds == 1)
+            {
+                c = CornerColor(map, keys[0], fx, fy, px, py);
+                openW = OpenKey(keys[0]) ? 1f : 0f;
+            }
+            else
+            {
+                float total = 0f;
+                for (int i = 0; i < kinds; i++)
+                {
+                    if ((keys[i] >> 8) != 0) { zoneW += ws[i]; owner = (keys[i] >> 8) - 1; }
+                    float w = ws[i] * ws[i];
+                    ws[i] = w * w;
+                    total += ws[i];
+                }
+                c = new Color(0f, 0f, 0f, 0f);
+                openW = 0f;
+                for (int i = 0; i < kinds; i++)
+                {
+                    float w = ws[i] / total;
+                    if (w < 0.004f) continue;
+                    c += CornerColor(map, keys[i], fx, fy, px, py) * w;
+                    if (OpenKey(keys[i])) openW += w;
                 }
             }
 
-            // Lane trails: packed pale earth, two dark wagon ruts and a hoof-worn strip down the middle.
+            // The towns: a thin team-coloured edge where the zone meets the wild, along the blend's own contour.
+            if (owner >= 0 && zoneW > 0.2f && zoneW < 0.8f)
+            {
+                float band = 1f - Mathf.SmoothStep(0.05f, 0.17f, Mathf.Abs(zoneW - 0.5f));
+                if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.45f), band * 0.4f);
+            }
+
+            // Lane trails: packed pale earth with ragged, feathered shoulders, wagon ruts (a deep pair and the fainter
+            // lines of other wheels beside them) and a hoof-worn strip down the middle.
             float d = float.MaxValue;
             var p = new Vector2(fx, fy);
             var trails = marks.Trails;
             for (int i = 0; i + 1 < trails.Length; i += 2) d = Mathf.Min(d, SegmentDistance(p, trails[i], trails[i + 1]));
-            if (d < 2.6f && (open || d < 1.2f))
+            if (d < 2.8f)
             {
-                float half = 1.45f + (Noise.Value(fx * 0.35f, fy * 0.35f, 505) - 0.5f) * 0.35f;
-                float trail = 1f - Mathf.SmoothStep(half - 0.45f, half + 0.25f, d);
+                float half = 1.45f + (Noise.Value(fx * 0.35f, fy * 0.35f, 505) - 0.5f) * 0.45f + (Noise.Value(fx * 1.7f, fy * 1.7f, 506) - 0.5f) * 0.3f;
+                float trail = 1f - Mathf.SmoothStep(half - 0.6f, half + 0.35f, d + (Noise.Hash(px, py, 517) - 0.5f) * 0.14f);
+                // Over anything but open ground (a bridge, a ford, a field) only the middle of the track shows.
+                trail *= Mathf.Lerp(1f - Mathf.SmoothStep(0.9f, 1.5f, d), 1f, openW);
                 if (trail > 0f)
                 {
                     float grain = 0.95f + Noise.Hash(px, py, 606) * 0.08f;
-                    var tc = Palette.Trail * grain;
-                    // wiring: ruts wide and dark enough to read from the game camera (they vanished into the band).
-                    float rutOff = 0.72f + (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.08f;
-                    float rut = 1f - Mathf.SmoothStep(0.16f, 0.36f, Mathf.Abs(d - rutOff));
-                    tc = Color.Lerp(tc, new Color(Palette.TrailRut.r * 0.82f, Palette.TrailRut.g * 0.82f, Palette.TrailRut.b * 0.82f, 1f), rut);
+                    var tc = look.Trail * grain;
+                    var rutColor = new Color(look.TrailRut.r * 0.82f, look.TrailRut.g * 0.82f, look.TrailRut.b * 0.82f, 1f);
+                    float wander = (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.1f;
+                    float worn = 0.55f + 0.45f * Noise.Value(fx * 0.45f, fy * 0.45f, 609);
+                    float rut = (1f - Mathf.SmoothStep(0.13f, 0.32f, Mathf.Abs(d - 0.72f - wander))) * worn;
+                    float rut2 = (1f - Mathf.SmoothStep(0.05f, 0.16f, Mathf.Abs(d - 1.02f + wander * 1.6f))) * (1f - worn) * 0.75f;
+                    float rut3 = (1f - Mathf.SmoothStep(0.05f, 0.15f, Mathf.Abs(d - 0.42f - wander * 1.4f))) * (1f - worn) * 0.55f;
+                    tc = Color.Lerp(tc, rutColor, Mathf.Max(rut, Mathf.Max(rut2, rut3)));
                     float hoof = 1f - Mathf.SmoothStep(0.12f, 0.3f, d);
-                    tc = Color.Lerp(tc, Palette.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
+                    tc = Color.Lerp(tc, look.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
                     c = Color.Lerp(c, tc, trail * 0.92f);
                 }
             }
@@ -257,49 +334,12 @@ namespace AgeOfVillages.View
             return c;
         }
 
-        static int ZoneAt(MapDef map, GroundMarks marks, float fx, float fy)
-        {
-            int tx = Mathf.FloorToInt(fx), ty = Mathf.FloorToInt(fy);
-            if (!map.InBounds(tx, ty)) return -1;
-            return marks.ZoneOwner[ty * map.Width + tx];
-        }
-
-        // How far a point inside a zone tile is from the nearest edge it shares with a tile outside that zone.
-        static float ZoneEdgeDistance(MapDef map, GroundMarks marks, float fx, float fy, int owner)
-        {
-            int tx = Mathf.FloorToInt(fx), ty = Mathf.FloorToInt(fy);
-            float lx = fx - tx, ly = fy - ty;
-            float d = 9f;
-            if (ZoneAt(map, marks, tx - 0.5f, fy) != owner) d = Mathf.Min(d, lx);
-            if (ZoneAt(map, marks, tx + 1.5f, fy) != owner) d = Mathf.Min(d, 1f - lx);
-            if (ZoneAt(map, marks, fx, ty - 0.5f) != owner) d = Mathf.Min(d, ly);
-            if (ZoneAt(map, marks, fx, ty + 1.5f) != owner) d = Mathf.Min(d, 1f - ly);
-            return d;
-        }
-
         // Terrain at a tile coordinate; 255 stands for open desert outside the map.
         static Terrain TerrainAt(MapDef map, float x, float y)
         {
             int tx = Mathf.FloorToInt(x), ty = Mathf.FloorToInt(y);
             if (!map.InBounds(tx, ty)) return (Terrain)255;
             return map.At(tx, ty);
-        }
-
-        static Color Sample(MapDef map, float sx, float sy, float fx, float fy, int px, int py, GroundMarks marks)
-        {
-            var t = TerrainAt(map, sx, sy);
-            if (t != (Terrain)255)
-            {
-                // Inside a town zone open ground is the town's packed caliche.
-                if ((t == Terrain.Grass || t == Terrain.Dirt) && marks.ZoneOwner != null && ZoneAt(map, marks, sx, sy) >= 0)
-                    return Color.Lerp(TerrainColor(t, fx, fy, px, py), TownColor(fx, fy, px, py), 0.55f);
-                return TerrainColor(t, fx, fy, px, py);
-            }
-            // Outside the map: grass thins into desert over a few tiles.
-            float ox = Mathf.Max(0f, Mathf.Max(-sx, sx - map.Width));
-            float oy = Mathf.Max(0f, Mathf.Max(-sy, sy - map.Height));
-            float out01 = Mathf.SmoothStep(0f, 7f, Mathf.Sqrt(ox * ox + oy * oy) + (Noise.Value(fx * 0.5f, fy * 0.5f, 808) - 0.5f) * 4f);
-            return Color.Lerp(TerrainColor(Terrain.Grass, fx, fy, px, py), DesertColor(fx, fy, px, py), out01);
         }
 
         static Color TownColor(float fx, float fy, int px, int py)
@@ -352,6 +392,7 @@ namespace AgeOfVillages.View
                     float band = Mathf.Sin((fx * 0.8f + fy * 0.55f) * 2.2f + (mid - 0.5f) * 2.4f) * 0.5f + 0.5f;
                     var c = Color.Lerp(look.DriftDark, look.Drift, 0.25f + band * 0.5f + large * 0.25f);
                     if (fine > 0.97f) c *= 0.93f;
+                    if (look.Biome == MapBiome.Ash) c = Cinders(c, fx, fy, 0.5f);
                     return c;
                 }
                 case Terrain.Fertile:
@@ -374,23 +415,44 @@ namespace AgeOfVillages.View
                 }
                 case Terrain.Forest:
                 {
-                    // Shaded needle litter: darker and greener than the open grass, so the jungle reads as its own place.
-                    var c = Color.Lerp(Palette.ForestFloor * 0.78f, Palette.ForestFloor, large * 0.5f + mid * 0.5f);
-                    if (fine > 0.93f) c = Palette.Bark;
-                    else if (fine < 0.08f) c = Palette.Pine * 0.9f;
-                    else if (fine < 0.11f) c = Palette.Mesa * 0.7f;
-                    return Washed(c, look.WashForest);
+                    // Shaded litter under the trees, in the layout's own tones (needles, snow, ash, leaf mould).
+                    var c = Color.Lerp(look.ForestFloor * 0.8f, look.ForestFloor, large * 0.5f + mid * 0.5f);
+                    if (fine > 0.93f) c = look.ForestLitter;
+                    else if (fine < 0.08f) c = look.ForestFleck * 0.9f;
+                    else if (fine < 0.11f) c = Color.Lerp(c, look.ForestLitter, 0.5f);
+                    c.a = 1f;
+                    return c;
                 }
                 default:
                 {
                     var c = Color.Lerp(look.GrassDark, look.Grass, 0.35f + large * 0.4f + mid * 0.25f);
                     float patch = Noise.Value(fx * 0.8f, fy * 0.8f, 16);
                     if (patch > 0.72f) c = Color.Lerp(c, look.GrassPatch, (patch - 0.72f) * 2.4f);
+                    if (look.DetailShare > 0f)
+                    {
+                        // Combed by the wind: long streaks of the layout's second tone (blown snow, bent grass, cinders).
+                        float along = fx * 0.84f + fy * 0.54f, across = fy * 0.84f - fx * 0.54f;
+                        float streak = Noise.Value(along * 0.3f, across * 2.3f, 21) * 0.7f + Noise.Value(along * 0.9f, across * 5.5f, 22) * 0.3f;
+                        c = Color.Lerp(c, look.Detail, Mathf.SmoothStep(0.5f, 0.78f, streak) * look.DetailShare);
+                    }
                     if (fine > 0.94f) c *= 0.8f;
                     else if (fine < 0.05f) c = Color.Lerp(c, look.GrassFleck, 0.6f) * 1.06f;
+                    if (look.Biome == MapBiome.Ash) c = Cinders(c, fx, fy, 0.66f);
                     return c;
                 }
             }
+        }
+
+        // Ash country: here and there the ground is split by thin seams that still glow, black-lipped.
+        static Color Cinders(Color c, float fx, float fy, float rare)
+        {
+            float field = Noise.Value(fx * 0.11f, fy * 0.11f, 24);
+            if (field < rare) return c;
+            float seam = Mathf.Abs(Noise.Value(fx * 0.6f, fy * 0.6f, 23) - 0.5f);
+            float reach = Mathf.Clamp01((field - rare) * 6f);
+            if (seam < 0.05f) c = Color.Lerp(new Color(0.13f, 0.11f, 0.1f, 1f), c, Mathf.Lerp(1f, seam / 0.05f, reach));
+            if (seam < 0.013f) c = Color.Lerp(Color.Lerp(new Color(1f, 0.78f, 0.25f, 1f), new Color(0.95f, 0.36f, 0.08f, 1f), seam / 0.013f), c, 1f - reach);
+            return c;
         }
 
         static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)

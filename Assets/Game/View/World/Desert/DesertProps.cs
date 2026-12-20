@@ -25,7 +25,16 @@ namespace AgeOfVillages.View
 
         /// <summary>Where each scattered prop and set piece stands (map xz), for the keep-clear test.</summary>
         public readonly List<Vector2> Placed = new List<Vector2>();
+        /// <summary>Map looks round: the sea beyond a shore map's edge, for the caller to draw with the water's own
+        /// material (null on every other map).</summary>
+        public Mesh Sea;
+        /// <summary>How many landmark pieces were built (tests).</summary>
+        public int LandmarkCount;
 
+        readonly MapLook look;
+        // Low graphics thins the scatter further (on top of the level's and the layout's density).
+        readonly float thin;
+        int pumps;
         readonly DesertZones z;
         readonly TerrainLevelTuning t;
         readonly int seed;
@@ -38,13 +47,17 @@ namespace AgeOfVillages.View
             z = zones;
             t = tuning;
             this.seed = seed;
+            look = zones.Look;
+            thin = GameSettings.Quality <= 0 ? 0.6f : 1f;
         }
 
         public void Build()
         {
+            Landmarks();
             if (t.setPieces) SetPieces();
             Scatter();
             Horizon();
+            if (look.Biome == MapBiome.Shore) Sea = SeaBeyond();
             Flush("Desert props", bigKits, true);
             Flush("Desert small props", smallKits, false);
         }
@@ -95,8 +108,8 @@ namespace AgeOfVillages.View
                     float rest = Mathf.Clamp01(1f - mix.x - mix.y - mix.z - mix.w);
                     // How busy this ground is: rock and scrub the most, salt and dunes the least.
                     float busy = rest * 0.6f + mix.x * 0.35f + mix.y * 0.22f + mix.z * 1.25f + mix.w * 1f;
-                    float chance = (inside ? 0.06f : 0.07f) * busy * t.propDensity * z.PropDensity;
-                    float smallChance = (inside ? 0.045f : 0.035f) * t.propDensity * z.PropDensity;
+                    float chance = (inside ? 0.06f : 0.07f) * busy * t.propDensity * z.PropDensity * thin;
+                    float smallChance = (inside ? 0.045f : 0.035f) * t.propDensity * z.PropDensity * thin;
                     var p = new Vector2(tx + 0.15f + Noise.Hash(tx, ty, seed + 6302) * 0.7f, ty + 0.15f + Noise.Hash(tx, ty, seed + 6303) * 0.7f);
                     float yaw = Noise.Hash(tx, ty, seed + 6304) * 360f;
                     float sc = 0.8f + Noise.Hash(tx, ty, seed + 6305) * 0.5f;
@@ -107,6 +120,7 @@ namespace AgeOfVillages.View
                     if (mix.y > best) { zone = 2; best = mix.y; }
                     if (mix.z > best) { zone = 3; best = mix.z; }
                     if (mix.w > best) { zone = 4; }
+                    if (inside && MapLandmarks.Covers(z.Map, p.x, p.y)) continue;
                     if (r0 < chance && z.Free(p, 0.4f))
                     {
                         Big(zone, p, yaw, sc, id, Noise.Hash(tx, ty, seed + 6306), inside);
@@ -126,6 +140,8 @@ namespace AgeOfVillages.View
         {
             var k = Kit(p, true);
             var at = On(p);
+            // Map looks round: the map's own country first; the desert's table for what it leaves.
+            if (MapFlora.Big(look, k, Kit(p, false), zone, at, yaw, sc, id, pick, inside, z.Free(p, 1.2f))) return;
             switch (zone)
             {
                 case 4: // scrub
@@ -169,6 +185,7 @@ namespace AgeOfVillages.View
         {
             var k = Kit(p, false);
             var at = On(p);
+            if (MapFlora.Small(look, k, zone, at, yaw, sc, id, pick)) return;
             if (zone == 2) { if (pick < 0.5f) PlaceholderModels.Bones(k, at, yaw, sc, id); else PlaceholderModels.Rock(k, at, yaw, sc * 0.5f, id); return; }
             if (zone == 3) { PlaceholderModels.Rock(k, at, yaw, sc * 0.6f, id); return; }
             if (pick < 0.08f) PlaceholderModels.Bones(k, at, yaw, sc, id);
@@ -209,6 +226,7 @@ namespace AgeOfVillages.View
                         Wreck(k, p, yaw, id);
                         wrecks++;
                     }
+                    else if (BiomePiece(k, p, at, yaw, id, pick, inside)) { }
                     else if (pick < 0.4f)
                     {
                         PlaceholderModels.BrokenWagon(k, at, yaw, id);
@@ -230,6 +248,195 @@ namespace AgeOfVillages.View
                     SetPieceCount++;
                     Placed.Add(p);
                 }
+        }
+
+        // ---- Map looks round: landmarks and each country's own set pieces ----
+
+        void Landmarks()
+        {
+            var spots = MapLandmarks.Plan(z.Map);
+            for (int i = 0; i < spots.Count; i++)
+                if (spots[i].Radius > 0f) taken.Add(new Vector3(spots[i].At.x, spots[i].At.y, spots[i].Radius));
+            MapLandmarks.Build(z.Map, seed, p => Kit(p, true), Fires);
+            LandmarkCount = spots.Count;
+        }
+
+        // A few of one thing round p, each only where the ground is free.
+        void Cluster(Vector2 p, float yaw, int id, int count, float reach, System.Action<MeshKit, Vector3, float, float, int> one)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var q = i == 0 ? p : p + Rot(new Vector2(reach * (0.5f + Noise.Hash(id, i, 6421) * 0.5f), 0f), yaw + i * (360f / count) + Noise.Hash(id, i, 6422) * 40f);
+                if (i > 0 && !z.Free(q, 0.4f)) continue;
+                one(Kit(q, true), On(q), yaw + i * 71f, 0.85f + Noise.Hash(id, i, 6423) * 0.4f, id + i * 13);
+            }
+        }
+
+        // The set piece this map's country puts here; false leaves the desert's own (Badlands, Crown Mesa).
+        bool BiomePiece(MeshKit k, Vector2 p, Vector3 at, float yaw, int id, float pick, bool inside)
+        {
+            switch (look.Biome)
+            {
+                case MapBiome.Snow:
+                    if (pick < 0.3f)
+                    {
+                        PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                        Cluster(p, yaw, id, 4, 1.3f, (kk, a, y, s, i) => PlaceholderModels.Hummock(kk, a + Vector3.up * 0.05f, y, s * 1.5f, i, Swatch.Snow));
+                    }
+                    else if (pick < 0.55f)
+                    {
+                        PlaceholderModels.Campfire(k, at, yaw, id);
+                        Fires.Add(at);
+                        Cluster(p, yaw, id, 3, 1.8f, (kk, a, y, s, i) => { if (a != at) PlaceholderModels.SnowBoulder(kk, a, y, s, i); });
+                    }
+                    else if (pick < 0.8f) Cluster(p, yaw, id, 5, 2.2f, (kk, a, y, s, i) => PlaceholderModels.SnowPine(kk, a, y, s * 1.05f, i));
+                    else Cluster(p, yaw, id, 5, 1.6f, (kk, a, y, s, i) => PlaceholderModels.IceShards(kk, a, y, s * 1.8f, i));
+                    return true;
+                case MapBiome.Ash:
+                    if (pick < 0.3f)
+                    {
+                        PlaceholderModels.CinderVent(k, at, yaw, 2.4f, id);
+                        Fires.Add(at + Vector3.up * 0.6f);
+                        Cluster(p, yaw, id, 4, 2f, (kk, a, y, s, i) => { if (a != at) PlaceholderModels.CinderCrack(kk, a, y, s * 1.8f, i); });
+                    }
+                    else if (pick < 0.55f) Cluster(p, yaw, id, 5, 2.2f, (kk, a, y, s, i) => PlaceholderModels.CharredTrunk(kk, a, y, s * 1.2f, i));
+                    else if (pick < 0.75f)
+                    {
+                        var old = k.Remap;
+                        k.Remap = Burnt;
+                        PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                        k.Remap = old;
+                    }
+                    else Cluster(p, yaw, id, 5, 2f, (kk, a, y, s, i) => { if (i % 2 == 0) PlaceholderModels.BlackRock(kk, a, y, s * 1.6f, i); else PlaceholderModels.CinderCrack(kk, a, y, s * 2f, i); });
+                    return true;
+                case MapBiome.Prairie:
+                    if (pick < 0.3f) Fence(p, yaw, id);
+                    else if (pick < 0.52f) Cluster(p, yaw, id, 5, 1.8f, (kk, a, y, s, i) => PlaceholderModels.HayBale(kk, a, y, s * 1.2f, i));
+                    else if (pick < 0.7f && inside && pumps < 2) { PlaceholderModels.WindPump(k, at, yaw, id); pumps++; }
+                    else if (pick < 0.85f) PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                    else { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    return true;
+                case MapBiome.Shore:
+                    if (pick < 0.35f)
+                    {
+                        PlaceholderModels.Rowboat(k, at, yaw, 1.25f, id);
+                        Cluster(p, yaw, id, 3, 2f, (kk, a, y, s, i) => { if (a != at) PlaceholderModels.Driftwood(kk, a, y, s * 1.3f, i); });
+                    }
+                    else if (pick < 0.55f) Cluster(p, yaw, id, 5, 1.8f, (kk, a, y, s, i) => { if (i % 2 == 0) PlaceholderModels.Driftwood(kk, a, y, s * 1.4f, i); else PlaceholderModels.SeaRock(kk, a, y, s, i); });
+                    else if (pick < 0.72f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    else if (pick < 0.86f) Fence(p, yaw, id);
+                    else PlaceholderModels.Rowboat(k, at, yaw, 1.1f, id);
+                    return true;
+                case MapBiome.River:
+                    if (pick < 0.25f) PlaceholderModels.Rowboat(k, at, yaw, 1.2f, id);
+                    else if (pick < 0.5f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    else if (pick < 0.7f) Fence(p, yaw, id);
+                    else if (pick < 0.85f) Cluster(p, yaw, id, 4, 2f, (kk, a, y, s, i) => PlaceholderModels.Cottonwood(kk, a, y, s * 0.9f, i, Swatch.Juniper, Swatch.Crop));
+                    else PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                    return true;
+                case MapBiome.Canyon:
+                    if (pick < 0.32f) Cluster(p, yaw, id, 4, 1.8f, (kk, a, y, s, i) => PlaceholderModels.Hoodoo(kk, a, y, s * (inside ? 0.9f : 1.5f), i));
+                    else if (pick < 0.52f)
+                    {
+                        PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                        var bones = p + Rot(new Vector2(1.6f, 0.9f), yaw);
+                        if (z.Free(bones, 0.2f)) PlaceholderModels.Skeleton(k, On(bones), yaw + 40f, 0.9f, id);
+                    }
+                    else if (pick < 0.7f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    else Cluster(p, yaw, id, 4, 2f, (kk, a, y, s, i) => { if (i % 2 == 0) PlaceholderModels.Mesquite(kk, a, y, s * 1.2f, i, true); else PlaceholderModels.RedBoulder(kk, a, y, s * 1.6f, i); });
+                    return true;
+                case MapBiome.Salt:
+                    if (pick < 0.35f)
+                    {
+                        PlaceholderModels.SaltWagon(k, at, yaw, id);
+                        var bones = p + Rot(new Vector2(1.6f, 0.9f), yaw);
+                        if (z.Free(bones, 0.2f)) PlaceholderModels.Skeleton(k, On(bones), yaw + 40f, 0.9f, id);
+                    }
+                    else if (pick < 0.6f) Poles(p, yaw, id);
+                    else if (pick < 0.82f)
+                    {
+                        PlaceholderModels.Skeleton(k, at, yaw, 1.3f, id);
+                        Cluster(p, yaw, id, 4, 1.6f, (kk, a, y, s, i) => { if (a != at) PlaceholderModels.Bones(kk, a, y, s * 1.4f, i); });
+                    }
+                    else Fence(p, yaw, id);
+                    return true;
+                case MapBiome.Trail:
+                    if (pick < 0.25f) PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                    else if (pick < 0.47f) Cluster(p, yaw, id, 4, 1.4f, (kk, a, y, s, i) => PlaceholderModels.GraveCross(kk, a, yaw, s * 1.1f, i));
+                    else if (pick < 0.65f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    else if (pick < 0.85f) Fence(p, yaw, id);
+                    else
+                    {
+                        PlaceholderModels.Skeleton(k, at, yaw, 1.2f, id);
+                        PlaceholderModels.BareTree(k, On(p + Rot(new Vector2(-1.2f, 0.6f), yaw)), yaw, 1.4f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
+                    }
+                    return true;
+                case MapBiome.Mission:
+                    if (pick < 0.3f) PlaceholderModels.Arcade(k, at, yaw, id);
+                    else if (pick < 0.52f) Cluster(p, yaw, id, 5, 1.8f, (kk, a, y, s, i) => { if (i % 2 == 0) PlaceholderModels.AdobeChunk(kk, a, y, s * 1.2f, i); else PlaceholderModels.ClayPot(kk, a, y, s * 1.5f, i); });
+                    else if (pick < 0.7f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
+                    else if (pick < 0.85f) Fence(p, yaw, id);
+                    else PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                    return true;
+            }
+            return false;
+        }
+
+        static readonly Swatch[] Burnt = MapLook.Remap(Swatch.Timber, Swatch.FeltBlack, Swatch.TimberDark, Swatch.FeltBlack, Swatch.Plank, Swatch.Iron,
+            Swatch.Canvas, Swatch.Weathered, Swatch.Shingle, Swatch.Iron, Swatch.Leather, Swatch.FeltBlack);
+
+        // A short run of telegraph poles, the wire still up between them.
+        void Poles(Vector2 p, float yaw, int id)
+        {
+            var dir = Rot(Vector2.up, yaw);
+            Vector3 last = Vector3.zero;
+            bool have = false;
+            for (int i = 0; i < 3; i++)
+            {
+                var q = p + dir * (i * 5.5f);
+                if (i > 0 && !z.Free(q, 0.6f)) break;
+                float poleYaw = -Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                PlaceholderModels.TelegraphPole(Kit(q, true), On(q), poleYaw, (Noise.Hash(id, i, 6431) - 0.5f) * 10f, id + i);
+                var top = On(q) + Vector3.up * 2.24f;
+                if (have) PlaceholderModels.Wire(Kit(q, true), last, top, 0.4f);
+                last = top;
+                have = true;
+            }
+        }
+
+        // The sea goes on past a shore map's edge: flat water over the border wherever the nearest map tile is sea.
+        Mesh SeaBeyond()
+        {
+            var map = z.Map;
+            var verts = new List<Vector3>(); var normals = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            int x0 = -z.Border, x1 = map.Width + z.Border, y0 = -z.Border, y1 = map.Height + z.Border;
+            const float lift = 0.03f;
+            for (int ty = y0; ty < y1; ty++)
+            {
+                int run = int.MinValue;
+                for (int tx = x0; tx <= x1; tx++)
+                {
+                    bool sea = false;
+                    if (tx < x1 && !map.InBounds(tx, ty))
+                    {
+                        var near = map.At(Mathf.Clamp(tx, 0, map.Width - 1), Mathf.Clamp(ty, 0, map.Height - 1));
+                        sea = near == Sim.Terrain.Water || near == Sim.Terrain.Ford;
+                    }
+                    if (sea) { if (run == int.MinValue) run = tx; continue; }
+                    if (run == int.MinValue) continue;
+                    int k = verts.Count;
+                    verts.Add(new Vector3(run, lift, ty)); verts.Add(new Vector3(run, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty));
+                    for (int i = 0; i < 4; i++) normals.Add(Vector3.up);
+                    uvs.Add(new Vector2(run, ty)); uvs.Add(new Vector2(run, ty + 1)); uvs.Add(new Vector2(tx, ty + 1)); uvs.Add(new Vector2(tx, ty));
+                    tris.Add(k); tris.Add(k + 1); tris.Add(k + 2); tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
+                    run = int.MinValue;
+                }
+            }
+            if (verts.Count == 0) return null;
+            var mesh = new Mesh { name = "Sea beyond" };
+            mesh.SetVertices(verts); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         void Wreck(MeshKit k, Vector2 p, float yaw, int id)
@@ -289,9 +496,22 @@ namespace AgeOfVillages.View
                 var k = Kit(p, true);
                 float yaw = Noise.Hash(i, 3, seed + 6501) * 360f;
                 int id = seed + i * 53;
+                // Map looks round: the edge rock in the layout's own stone (ice, black lava, grey sea cliff, grassed
+                // bluff), and each country's own far pieces among it.
+                var old = k.Remap;
+                k.Remap = look.Scenery;
+                float tall = look.Biome == MapBiome.Prairie ? 0.45f : look.Biome == MapBiome.Shore ? 0.8f : 1f;
                 if (side == 0)
                 {
-                    if (Noise.Hash(i, 4, seed + 6501) < 0.8f) PlaceholderModels.Butte(k, On(p), yaw, 2.2f + Noise.Hash(i, 5, seed + 6501) * 2f, 6f + Noise.Hash(i, 6, seed + 6501) * 6f, id);
+                    if (look.Biome == MapBiome.Ash && i % 8 == 0)
+                    {
+                        k.Remap = old;
+                        float r = 7f + Noise.Hash(i, 5, seed + 6501) * 3f;
+                        var at = On(p + new Vector2(0f, 6f));
+                        PlaceholderModels.CinderCone(k, at, yaw, r, r * 1.15f, 0f, id);
+                        Fires.Add(at + Vector3.up * r);
+                    }
+                    else if (Noise.Hash(i, 4, seed + 6501) < 0.8f) PlaceholderModels.Butte(k, On(p), yaw, 2.2f + Noise.Hash(i, 5, seed + 6501) * 2f, (6f + Noise.Hash(i, 6, seed + 6501) * 6f) * tall, id);
                     else for (int j = 0; j < 3; j++) PlaceholderModels.Hoodoo(k, On(p + Rot(new Vector2(j * 1.3f, j % 2), yaw)), yaw + j * 40f, 1.3f + j * 0.2f, id + j);
                 }
                 else if (side == 2)
@@ -302,9 +522,28 @@ namespace AgeOfVillages.View
                 }
                 else
                 {
-                    if (Noise.Hash(i, 4, seed + 6501) < 0.5f) PlaceholderModels.Butte(k, On(p), yaw, 1.8f + Noise.Hash(i, 5, seed + 6501), 3f + Noise.Hash(i, 6, seed + 6501) * 3f, id);
+                    if (Noise.Hash(i, 4, seed + 6501) < 0.5f) PlaceholderModels.Butte(k, On(p), yaw, 1.8f + Noise.Hash(i, 5, seed + 6501), (3f + Noise.Hash(i, 6, seed + 6501) * 3f) * tall, id);
                     else PlaceholderModels.Boulder(k, On(p), yaw, 2.2f, id);
                 }
+                k.Remap = old;
+                // Trees and the like at the rock's foot, off the south side.
+                if (side != 2)
+                    for (int j = 0; j < 4; j++)
+                    {
+                        var q = p + Rot(new Vector2(4.5f + j * 1.1f, 0f), yaw + j * 85f);
+                        if (z.Outside(q) < 1f) continue;
+                        float s = 1.2f + Noise.Hash(i, 10 + j, seed + 6501) * 0.8f;
+                        switch (look.Biome)
+                        {
+                            case MapBiome.Snow: PlaceholderModels.SnowPine(k, On(q), yaw + j * 50f, s * 1.3f, id + j); break;
+                            case MapBiome.Ash: PlaceholderModels.CharredTrunk(k, On(q), yaw + j * 50f, s * 1.4f, id + j); break;
+                            case MapBiome.Prairie: if (j == 0) PlaceholderModels.HayBale(k, On(q), yaw, s, id + j); else PlaceholderModels.TallGrass(k, On(q), yaw, s * 1.6f, id + j); break;
+                            case MapBiome.Shore: PlaceholderModels.SeaRock(k, On(q), yaw + j * 50f, s * 1.6f, id + j); break;
+                            case MapBiome.River: PlaceholderModels.Cottonwood(k, On(q), yaw + j * 50f, s * 1.2f, id + j, Swatch.Juniper, Swatch.Crop); break;
+                            case MapBiome.Mission: PlaceholderModels.LiveOak(k, On(q), yaw + j * 50f, s * 1.3f, id + j); break;
+                            case MapBiome.Canyon: if (j < 2) PlaceholderModels.Hoodoo(k, On(q), yaw + j * 50f, s * 0.9f, id + j); break;
+                        }
+                    }
                 taken.Add(new Vector3(p.x, p.y, 4f));
             }
         }
@@ -313,6 +552,8 @@ namespace AgeOfVillages.View
         public static Mesh Mountains(MapDef map, int border, int seed)
         {
             var k = new MeshKit();
+            // Map looks round: white peaks over a snow map, a black ridge over the ash, grass hills over the prairie.
+            k.Remap = MapLook.Of(map).Scenery;
             var centre = new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f);
             int n = 22;
             for (int i = 0; i < n; i++)
