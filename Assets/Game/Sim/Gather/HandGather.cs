@@ -47,7 +47,7 @@ namespace AgeOfVillages.Sim
             if (!May(s, d, b.Owner, point)) { b.HandPoint = 0; b.HandTimer = 0; return false; }
             var p = s.Map.ResourcePoints[point];
             if (!BuilderSystem.GoTo(s, d, b, -2 - point, (x, y) => Gathering.InClaim(d, p, new TilePos(x, y), 1, 1))) return true;
-            b.HandTimer += WeatherSystem.WorkSteps(s);
+            b.HandTimer += WeatherSystem.WorkSteps(s, d, b.Pos);
             if (b.HandTimer < d.gather.handLoadTicks) return true;
             b.HandTimer = 0;
             b.HandKind = p.Kind;
