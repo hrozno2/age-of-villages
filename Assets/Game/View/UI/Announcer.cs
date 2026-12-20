@@ -53,7 +53,8 @@ namespace AgeOfVillages.View
             switch (e.Kind)
             {
                 case MatchEventKind.TowerFell: case MatchEventKind.BossRisen: case MatchEventKind.BossTaken:
-                case MatchEventKind.HighNoon: case MatchEventKind.Sundown: case MatchEventKind.TownAttack:
+                // cine: High noon is declared by its own banner (Cine.CineNoonBanner), not by a poster here.
+                case MatchEventKind.Sundown: case MatchEventKind.TownAttack:
                 case TownPlanLines.QuestEvent: // loop-town: a sidequest done
                 case MatchEventKind.Supplies: // loop-shop round
                 case MatchEventKind.Signature: // hero paths round

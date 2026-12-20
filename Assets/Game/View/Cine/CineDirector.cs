@@ -117,6 +117,14 @@ namespace AgeOfVillages.View.Cine
         // A replay plays: the scene's heroA and heroB are the replay's two framed figures, and its pace is the shots'.
         bool replayOn;
         float replayRate = 1f;
+        // The showdown: the clip kept on the tick the match ended, who stood where, and the first card's words.
+        bool ended, blowShown;
+        int showSerial, showClip = -1, showSubject, showActor, showSide;
+        Vector3 showHome;
+        string showKicker = "", showTitle = "";
+
+        /// <summary>True when the end of this match was recorded, so the showdown is a replay (else the staged ending).</summary>
+        public bool HasShowdown { get { return replay != null && replay.Has(showClip, showSerial); } }
 
         /// <summary>The replays' recorder and player (null on a screen with no match).</summary>
         public CineReplay Replay { get { return replay; } }
@@ -233,7 +241,13 @@ namespace AgeOfVillages.View.Cine
             bool was = Playing;
             if (was) Finish(true);
             var m = runner.Match;
-            if (replay != null && m != seenMatch) replay.Reset();
+            if (replay != null && m != seenMatch)
+            {
+                replay.Reset();
+                showSerial = 0; showClip = -1;
+                // A loaded match that is already over has no recording of its end.
+                ended = m != null && m.State.Winner != Winner.None;
+            }
             if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
             // A scene was cut short by a new match: the camera missed its own move home.
             if (was && rts != null && m != null && m.State.Tick == 0) rts.FocusOnHome();
@@ -258,6 +272,65 @@ namespace AgeOfVillages.View.Cine
             // The tick goes into the replay ring first, so a moment found in it keeps a clip that ends on it.
             if (replay != null) replay.Record(runner.Match.State, units, buildings);
             if (moments != null) moments.Tick();
+            if (runner.Match.State.Winner == Winner.None) ended = false;
+            else if (!ended) { ended = true; KeepShowdown(runner.Match); }
+        }
+
+        // The tick the match ended on: the last seconds at the deciding place are kept for the end screen's button.
+        // The hall fell: the falling hall and the winner's hero nearest it (the replay finds one of that side when
+        // no hero is near). No hall fell (sundown, a resignation): the two closest opposing heroes.
+        void KeepShowdown(Match m)
+        {
+            if (replay == null) return;
+            var s = m.State;
+            var text = CineData.File.text;
+            int me = runner.HumanPlayer;
+            bool draw = s.Winner == Winner.Draw;
+            int winner = draw ? 1 - me : s.Winner == Winner.Player0 ? 0 : 1;
+            int loser = 1 - winner;
+            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
+            Vector3 focus;
+            showSubject = showActor = 0;
+            if (!sundown && !resigned)
+            {
+                focus = Hall(s, loser);
+                showSide = winner;
+                showHome = Hall(s, winner);
+                showKicker = text.showdownKicker;
+                showTitle = text.showdownHallAlone;
+                long best = (long)CineReplay.ClipRadius * Geo.Tile; best *= best;
+                var hallAt = s.Map.TownHalls[loser];
+                var centre = new Vec2i(hallAt.X * Geo.Tile + Geo.Tile * 3 / 2, hallAt.Y * Geo.Tile + Geo.Tile * 3 / 2);
+                for (int i = 0; i < s.Heroes.Length; i++)
+                {
+                    if (s.Heroes[i].Owner != winner) continue;
+                    var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                    if (u == null) continue;
+                    long d2 = Geo.DistSq(u.Pos, centre);
+                    if (d2 >= best) continue;
+                    best = d2;
+                    showActor = u.Id;
+                    showTitle = text.showdownHall.Replace("{hero}", MatchEvents.HeroName(m.Defs, s.Heroes[i].Def));
+                }
+            }
+            else if (NearestPair(s, out int a, out int b, out _))
+            {
+                var ua = HeroSystem.HeroUnit(s, s.Heroes[a]);
+                var ub = HeroSystem.HeroUnit(s, s.Heroes[b]);
+                // The winner's hero is the one who does it; the other the one it happens to.
+                bool mine = winner == me;
+                showActor = (mine ? ua : ub).Id;
+                showSubject = (mine ? ub : ua).Id;
+                showSide = winner;
+                showHome = Hall(s, winner);
+                focus = (WorldSpace.FromMilli(ua.Pos) + WorldSpace.FromMilli(ub.Pos)) * 0.5f;
+                showKicker = text.showdownKickerPair;
+                showTitle = text.showdownPair.Replace("{heroA}", MatchEvents.HeroName(m.Defs, s.Heroes[mine ? a : b].Def))
+                    .Replace("{heroB}", MatchEvents.HeroName(m.Defs, s.Heroes[mine ? b : a].Def));
+            }
+            else { showSerial = 0; showClip = -1; return; }
+            showSerial = replay.Keep(focus, true, out showClip);
         }
 
         // A moment with something to show again keeps the last seconds around its place (a finished building, a
@@ -366,20 +439,9 @@ namespace AgeOfVillages.View.Cine
             var m = runner != null ? runner.Match : null;
             if (m == null || m.State.Winner == Winner.None) return false;
             if (Playing) Finish(true);
-            var s = m.State;
-            var text = CineData.File.text;
             BeginTokens(runner.Seed);
             MatchTokens(m);
-            int me = runner.HumanPlayer;
-            bool draw = s.Winner == Winner.Draw;
-            bool won = !draw && ((s.Winner == Winner.Player0 && me == 0) || (s.Winner == Winner.Player1 && me == 1));
-            ctxLoser = draw ? me : won ? 1 - me : me;
-            bool sundown = s.Lane != null && s.Lane.Sundown;
-            bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
-            Token("result", draw ? text.draw : won ? text.victory : text.defeat);
-            Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
-                : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
-                : won ? text.victoryLine : text.defeatLine);
+            ResultTokens(m);
             return Play("outro", null);
         }
 
@@ -417,7 +479,10 @@ namespace AgeOfVillages.View.Cine
         bool StartReplay(string sceneId)
         {
             replayOn = true;
+            blowShown = false;
+            int loser = ctxLoser;
             ctxA = 0; ctxB = 1;
+            ctxLoser = loser;
             if (!Play(sceneId, null)) { replayOn = false; replay.End(); return false; }
             int slowShot = -1;
             for (int i = 0; i < count; i++) if (scene.shots[plan[i]].slow < 0.9f && !scene.shots[plan[i]].hold) slowShot = i;
@@ -434,8 +499,39 @@ namespace AgeOfVillages.View.Cine
         // How fast a replay's clip runs during a shot: the shot's slow motion; not at all in a held beat.
         static float Rate(CineShot sh) { return sh.hold ? 0f : Mathf.Clamp(sh.slow, 0.05f, 1f); }
 
-        /// <summary>The end screen's Watch the showdown button: how the match ended, then the end screen again.</summary>
-        public bool PlayShowdown() { return PlayOutro(); }
+        /// <summary>The end screen's Watch the showdown button: how the match ended, then the end screen again.
+        /// It is the showdown replay when the match's end was recorded: the two it came down to in a wide two-shot (the
+        /// hero and the falling hall, or the two closest opposing heroes), a held beat, the deciding blow in slow
+        /// motion with a flash, then the result. Else the staged ending (a loaded match that was already over).</summary>
+        public bool PlayShowdown()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || m.State.Winner == Winner.None) return false;
+            if (Playing) Finish(true);
+            if (!HasShowdown || !replay.Begin(showClip, showSerial, showSubject, showActor, showSide, false, showHome, effects)) return PlayOutro();
+            BeginTokens(runner.Seed);
+            MatchTokens(m);
+            ResultTokens(m);
+            Token("showKicker", showKicker);
+            Token("showTitle", showTitle);
+            return StartReplay("showdown") || PlayOutro();
+        }
+
+        void ResultTokens(Match m)
+        {
+            var s = m.State;
+            var text = CineData.File.text;
+            int me = runner.HumanPlayer;
+            bool draw = s.Winner == Winner.Draw;
+            bool won = !draw && ((s.Winner == Winner.Player0 && me == 0) || (s.Winner == Winner.Player1 && me == 1));
+            ctxLoser = draw ? me : won ? 1 - me : me;
+            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
+            Token("result", draw ? text.draw : won ? text.victory : text.defeat);
+            Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
+                : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
+                : won ? text.victoryLine : text.defeatLine);
+        }
 
         /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
         public bool PlayLeader(string factionId, string quoteKind, int seed, Action done)
@@ -777,6 +873,12 @@ namespace AgeOfVillages.View.Cine
                 float want = returning ? 1f : Rate(scene.shots[plan[cur]]);
                 replayRate = !returning && scene.shots[plan[cur]].cut ? want : Mathf.MoveTowards(replayRate, want, dt * 4f);
                 replay.Advance(dt, replayRate, shared ? dt * replayRate : Time.deltaTime);
+                // The showdown's deciding blow: a flash and a shake on the frame it lands.
+                if (!blowShown && !returning && replay.FrameNow >= replay.MomentFrame)
+                {
+                    blowShown = true;
+                    if (scene.id == "showdown") { flashT = 0f; shakeT = 0f; }
+                }
             }
             if (returning)
             {

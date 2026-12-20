@@ -84,6 +84,12 @@ namespace AgeOfVillages.View.Cine
         public string ago = "{n} seconds ago", justNow = "Just now";
         /// <summary>The Watch card's small line, and the end screen's button.</summary>
         public string watch = "Watch", showdownButton = "Watch the showdown";
+        /// <summary>The High noon banner's line under the big words.</summary>
+        public string noonLine = "Creeps hit harder by the step. Somebody ends this.";
+        /// <summary>The showdown replay's first card: its small line (the hall fell; or not), and its words when a
+        /// hero stood at the falling hall ({hero}), when nobody did, and when two heroes faced each other.</summary>
+        public string showdownKicker = "The last stand", showdownKickerPair = "The showdown";
+        public string showdownHall = "{hero} at the falling town hall", showdownHallAlone = "The town hall falls", showdownPair = "{heroA} faces {heroB}";
     }
 
     [Serializable]

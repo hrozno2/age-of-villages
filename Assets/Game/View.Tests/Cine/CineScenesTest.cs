@@ -385,6 +385,13 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
             }
             StringAssert.Contains("HIGH NOON", chips.NewestText, "High noon brings a Watch card");
+            // And it is declared: the banner is up (or was, in a slow run), over a match that runs on.
+            var banner = CineNoonBanner.Current;
+            Assert.IsNotNull(banner, "the HUD has the High noon banner");
+            Assert.AreEqual(1, banner.Declared, "High noon is declared once");
+            Assert.AreEqual("HIGH NOON", banner.Title);
+            var poster = Object.FindAnyObjectByType<HudController>().Root.Q<Label>("poster-title");
+            Assert.IsFalse(poster != null && poster.text.Contains("NOON"), "the small poster leaves High noon to the banner");
             Assert.GreaterOrEqual(LaneSystem.HighNoonSteps(runner.Match.State, runner.Match.Defs), 1);
             int tick = runner.Match.State.Tick;
             yield return SimWait.Ticks(runner, 5);
@@ -591,13 +598,15 @@ namespace AgeOfVillages.View.Tests
             var watch = end.Q<Button>("end-watch");
             Assert.IsNotNull(watch, "with a Watch the showdown button");
             CineSettings.ForceAuto = false;
-            // Clicked: the ending plays over a hidden end screen, then the end screen is back.
+            // Clicked: the ending plays over a hidden end screen, then the end screen is back. It is the showdown
+            // replay when somebody was at the hall to be seen again, else the staged ending.
+            string ending = d.HasShowdown ? "showdown" : "outro";
             System.Func<bool> click = () => d.PlayShowdown();
-            if (!string.IsNullOrEmpty(Folder)) yield return PlayThrough(d, "outro", click);
+            if (!string.IsNullOrEmpty(Folder)) yield return PlayThrough(d, "showdown", click, "outro");
             else
             {
                 Assert.IsTrue(click(), "the button plays the ending");
-                Assert.AreEqual("outro", d.PlayingId);
+                if (d.PlayingId != "outro") Assert.AreEqual(ending, d.PlayingId);
                 yield return null;
                 Assert.AreEqual(Visibility.Hidden, hud.Root.resolvedStyle.visibility, "the end screen waits behind it");
                 d.StepOverride = 0.1f;
@@ -606,11 +615,71 @@ namespace AgeOfVillages.View.Tests
                 d.StepOverride = 0f;
                 Assert.IsFalse(d.LastSkipped);
             }
-            Assert.AreEqual("outro", d.LastFinished);
-            AssertGivenBack(d, rts, cam, before, null, false, "outro");
+            Assert.IsTrue(d.LastFinished == "outro" || d.LastFinished == "showdown", "the ending played: " + d.LastFinished);
+            AssertGivenBack(d, rts, cam, before, null, false, "the ending");
             yield return null;
             Assert.IsFalse(end.ClassListContains("hidden"), "then the end screen shows again");
             Assert.IsTrue(runner.Paused, "over a held match");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheShowdownReplaysTheDecidingBlowWithABeatAndSlowMotion()
+        {
+            // The match is three seconds old: the viewer's heroes still stand by their own hall.
+            yield return Match(0);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            yield return SimWait.Ticks(runner, 30);
+            var units = runner.GetComponent<UnitViews>();
+            var s = runner.Match.State;
+            Assert.IsFalse(d.HasShowdown, "nothing is kept before the end");
+            // The viewer's own hall falls (a direct write): a defeat, with the viewer's heroes at the falling hall.
+            int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[runner.HumanPlayer]);
+            foreach (var bld in s.Buildings) if (bld.Id == hall) bld.Hp = 0;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            float giveUp = Time.realtimeSinceStartup + 10f;
+            VisualElement end = null;
+            while (Time.realtimeSinceStartup < giveUp)
+            {
+                Assert.IsFalse(d.Playing, "nothing plays by itself at the end");
+                end = hud.Root.Q("end-screen");
+                if (s.Winner != Winner.None && end != null && !end.ClassListContains("hidden")) break;
+                yield return null;
+            }
+            Assert.AreNotEqual(Winner.None, s.Winner, "the match is over");
+            Assert.IsTrue(d.HasShowdown, "the last seconds at the hall were kept");
+            ulong sum = runner.Match.Checksum();
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            d.StepOverride = 0.05f;
+            Assert.IsTrue(d.PlayShowdown(), "the button plays the showdown");
+            Assert.AreEqual("showdown", d.PlayingId);
+            bool sawBeat = false, sawSlow = false, sawBlow = false, sawStandIns = false;
+            int heldFrame = -1, heldFor = 0;
+            giveUp = Time.realtimeSinceStartup + GiveUp;
+            while (d.Playing && Time.realtimeSinceStartup < giveUp)
+            {
+                yield return null;
+                if (!d.Playing) break;
+                Assert.IsTrue(units.Hidden, "the live figures are out of sight");
+                if (d.Replay.GhostsShown > 0) sawStandIns = true;
+                // The beat of stillness: the clip stands on one frame for a while before the blow.
+                if (d.Replay.FrameNow == heldFrame && d.Replay.FrameNow < d.Replay.MomentFrame) { if (++heldFor > 8) sawBeat = true; }
+                else { heldFrame = d.Replay.FrameNow; heldFor = 0; }
+                if (Time.timeScale < 0.5f && sawBeat) sawSlow = true;
+                if (d.Replay.FrameNow >= d.Replay.MomentFrame) sawBlow = true;
+            }
+            d.StepOverride = 0f;
+            Assert.IsFalse(d.Playing, "the showdown ended in time");
+            Assert.AreEqual("showdown", d.LastFinished);
+            Assert.IsTrue(sawStandIns, "stand-in figures played the end");
+            Assert.IsTrue(sawBeat, "there is a beat of stillness");
+            Assert.IsTrue(sawSlow, "then slow motion");
+            Assert.IsTrue(sawBlow, "and the deciding blow");
+            AssertGivenBack(d, rts, cam, before, null, false, "showdown");
+            Assert.IsFalse(units.Hidden, "the live figures show again");
+            Assert.AreEqual(sum, runner.Match.Checksum(), "the showdown changed nothing in the match");
+            yield return null;
+            Assert.IsFalse(end.ClassListContains("hidden"), "then the end screen shows again");
         }
 
         [UnityTest, Timeout(240000)]

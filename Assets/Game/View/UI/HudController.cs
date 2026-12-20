@@ -204,7 +204,8 @@ namespace AgeOfVillages.View
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
-                new Cine.CineAlertChips(), // cine: clickable alert chips for big moments
+                new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
+                new Cine.CineNoonBanner(), // cine: High noon declared
             };
         }
 
