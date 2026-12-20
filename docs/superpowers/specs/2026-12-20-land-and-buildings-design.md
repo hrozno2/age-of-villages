@@ -7,6 +7,21 @@ a faster horse for combat travel, or some consumables like potions ... allow to 
 available around towers should be more limited, the main bonuses are in main town." Then: "then build it." and "if you think some of my
 changes should be reconsidered let me know."
 
+
+## Changed on 20 December, evening: wells
+
+The owner: "the meeting house can do some passive auras, but i want the buildings to have active cooldown efffects for
+heroes, like the wells in hots." Where the text below says otherwise, this holds:
+
+- The Meeting House stays, one per town, with its passive boons. It takes no main street place.
+- Main street has five **wells**: Bathhouse (40/55/70% health and 40/60/80 grit at once), Apothecary (a bottle the hero
+  carries and drinks when nearly down, 25/35/45% health), Clock Tower (60/80/100% off the ability's wait), Livery (a
+  fresh horse, 30/40/50% faster until hit), Powder House (12/16/20% more damage for 45 s). One hero uses a charge, then
+  the building recharges (6 to 50 s by kind and level).
+- Places 2/3/4 by hall tier, at most two of a kind. With five kinds, 2/4/5 would have let every town build everything.
+- By lane towers: Water Wagon, Ammunition Crate, Hitching Post; two by an outer tower, one by an inner one.
+- Heroes walk to a ready well by themselves when they need it. The player decides what stands where.
+
 ## Measured today
 
 | | Minute 3 | Minute 8 | Minute 12 | Minute 20 |

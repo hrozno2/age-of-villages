@@ -129,3 +129,22 @@ The real test stays the owner saying "one more match".
 
 Fog of war: does the bot also play blind (recommended: no, screen only). LAN: own colours or always red and blue. Audiolog script. Names
 for dwarves, gnomes and goblins as peoples.
+
+## Running side by side (20 December, evening)
+
+The owner asked for as much as possible in parallel, a look at each little thing in the game, and a release at the end.
+
+| Lane | Branch | Part of the plan |
+|---|---|---|
+| Hand gathering, hero size, gates, wells | feature/hand-gather | 1 and 2 |
+| Big fights | feature/fun-1-big-fights | 1 |
+| The Sheriff's Hand | feature/fun-2-sheriffs-hand | 1 |
+| Training missions | feature/training | 1 |
+| Resources that run out, town growth, outposts | feature/land | 2 |
+| Every building's look | feature/art-buildings | 4 |
+| Every unit, hero and monster | feature/art-units | 4 |
+| The game updates itself | feature/auto-update | 8 |
+| Screens in wood | starts when big fights and the Sheriff's Hand are merged (same files) | 3 |
+
+Then: full rules tests and Unity, the local Unity folder and the installed app, push to GitHub, and a playtest release
+that installed copies update themselves to. After that, a release whenever finished features are ready.
