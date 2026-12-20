@@ -4,7 +4,7 @@ namespace AgeOfVillages.Sim
 {
     public enum Resource : byte { None, Food, Wood, Gold }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
-    public enum Winner : byte { None, Player0, Player1, Draw }
+    public enum Winner : byte { None, Player0, Player1, Draw, Player2, Player3, Player4 }
     public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group, Jungle }
     public enum HeroStance : byte { Bold, Steady, Careful }
     public enum HeroFocus : byte { Push, Hunt, Points, Guard }
@@ -18,6 +18,8 @@ namespace AgeOfVillages.Sim
         public List<Unit> Units;
         public CapturePoint[] Points;
         public Builder[] Builders;
+        /// <summary>Teams, focus and fallen towns of a match with more than two seats; empty with two (see <see cref="SeatSystem"/>).</summary>
+        public SeatState Seats = new SeatState();
         /// <summary>Heroes per player, 1..<see cref="Teams.MaxSize"/>.</summary>
         public int TeamSize;
 
@@ -144,6 +146,8 @@ namespace AgeOfVillages.Sim
         public int Slot;
         /// <summary>The lane the hero belongs to; its unit carries the same lane.</summary>
         public int Lane;
+        /// <summary>The final battle: percent on hp and damage all match long (the same as SeatState.Guard, which the checksum has); 0 else.</summary>
+        public int Guard;
         /// <summary>Index into the defs' heroes.</summary>
         [SaveDef(DefList.Hero)] public int Def;
         /// <summary>Entity id of the living hero unit, or 0 while dead.</summary>

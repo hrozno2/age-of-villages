@@ -1,32 +1,44 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// Who is on whose side. Today a match has two seats and each seat is its own team, so every answer here is the
-    /// two-side one; the rules ask this class instead of writing <c>1 - player</c>, so that the later stages of the
-    /// seats-and-teams work (docs/superpowers/specs/2026-12-20-n-player-teams-plan.md) change the answers in one place.
+    /// Who is on whose side. With two seats each is its own team and every answer here is the two-side one; with more
+    /// (the final battle) the teams are the match's (<see cref="SeatState"/>). The rules ask this class instead of
+    /// writing <c>1 - player</c> (docs/superpowers/specs/2026-12-20-n-player-teams-plan.md).
     /// A seat is a player index, 0..Count-1. Every method is plain arithmetic or a short read of the state and
     /// allocates nothing: they are called from per-tick loops.
     /// </summary>
     public static class Sides
     {
         /// <summary>The most seats a match will ever have; the size for a buffer handed to <see cref="Enemies"/>.</summary>
-        public const int MaxSeats = 4;
+        public const int MaxSeats = 5;
 
         /// <summary>The number of seats in the match.</summary>
         public static int Count(MatchState s) { return s.Players.Length; }
 
-        /// <summary>The team a seat plays for. Today every seat is its own team, so this is the seat itself.</summary>
-        public static int TeamOf(MatchState s, int player) { return player; }
+        /// <summary>The team a seat plays for: the seat itself with two seats, and for anyone who is no seat (the neutral owner).</summary>
+        public static int TeamOf(MatchState s, int player)
+        {
+            var t = s.Seats.Teams;
+            return (uint)player < (uint)t.Length ? t[player] : player;
+        }
 
         /// <summary>Whether two seats are on different teams. A seat is not hostile to itself.</summary>
         public static bool Hostile(MatchState s, int a, int b) { return TeamOf(s, a) != TeamOf(s, b); }
 
         /// <summary>
-        /// The one enemy on a two-seat map: exactly <c>1 - player</c>, for any value handed in. This is the bridge from
-        /// the two-side rules: a later stage replaces each call with a focus enemy (or a loop over
-        /// <see cref="Enemies"/>), and on a map with more than two seats this answer is not meaningful.
+        /// The enemy a seat measures itself against and marches on. With two seats exactly <c>1 - player</c>, for any
+        /// value handed in; with more, the seat's focus (<see cref="SeatState.Focus"/>: the weakest living enemy town),
+        /// or the first enemy seat when none is left, so that it is always a seat.
         /// </summary>
-        public static int Rival(MatchState s, int player) { return 1 - player; }
+        public static int Rival(MatchState s, int player)
+        {
+            var f = s.Seats.Focus;
+            if (f.Length == 0) return 1 - player;
+            if ((uint)player >= (uint)f.Length) return 0;
+            if (f[player] >= 0) return f[player];
+            for (int p = 0; p < f.Length; p++) if (Hostile(s, player, p)) return p;
+            return 0;
+        }
 
         /// <summary>
         /// Writes the seats hostile to the player into the buffer, lowest seat first, and returns how many there are.
@@ -64,7 +76,20 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Whether the match has ended with this seat as its winner (a draw is nobody's win). Reads <see cref="MatchState.Winner"/>.</summary>
-        public static bool Won(MatchState s, int player) { return Won(s.Winner, player); }
+        public static bool Won(MatchState s, int player) { return Won(s.Winner, player, s.Seats.Teams); }
+
+        /// <summary>As the last, with the match's teams beside it (<see cref="SeatState.Teams"/>, or a map's).</summary>
+        public static bool Won(Winner winner, int player, int[] teams)
+        {
+            if (teams == null || teams.Length == 0) return Won(winner, player);
+            return player >= 0 && player < teams.Length && winner != Winner.None && winner == WinnerOf(teams[player]);
+        }
+
+        /// <summary>The <see cref="Winner"/> that says this team won; a draw when there is no such team.</summary>
+        public static Winner WinnerOf(int team)
+        {
+            return team < 0 ? Winner.Draw : team == 0 ? Winner.Player0 : team == 1 ? Winner.Player1 : (Winner)((int)Winner.Player2 + team - 2);
+        }
 
         /// <summary>As <see cref="Won(MatchState, int)"/>, for a winner kept outside a live match (a save's header, a result).</summary>
         public static bool Won(Winner winner, int player)

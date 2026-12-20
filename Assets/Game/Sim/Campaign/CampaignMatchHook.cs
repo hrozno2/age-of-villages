@@ -9,12 +9,18 @@ namespace AgeOfVillages.Sim
         public int StartGold;
         public int FirstWavePercent;
         public string[] FreeBuildings;
+        /// <summary>The final battle's towns (see <see cref="SiegeTowns"/>): wood, food and people on top of the start, the
+        /// hall's tier, the Town Wall's level (standing), the heroes' level, and a lasting percent on fighters and heroes.</summary>
+        public int Wood, Food, People, HallTier, WallLevel, HeroLevel, GuardPercent;
 
-        /// <summary>One word for a save's header: "gold/percent/building+building".</summary>
+        /// <summary>One word for a save's header: "gold/percent/building+building", and for a town of the final battle
+        /// "/wood+food+people+hallTier+wallLevel+heroLevel+guardPercent" after it.</summary>
         public string Write()
         {
             return StartGold.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + FirstWavePercent.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + "/" + (FreeBuildings != null ? string.Join("+", FreeBuildings) : "");
+                + "/" + (FreeBuildings != null ? string.Join("+", FreeBuildings) : "")
+                + (Wood == 0 && Food == 0 && People == 0 && HallTier == 0 && WallLevel == 0 && HeroLevel == 0 && GuardPercent == 0 ? ""
+                    : "/" + string.Join("+", System.Array.ConvertAll(new[] { Wood, Food, People, HallTier, WallLevel, HeroLevel, GuardPercent }, n => n.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         }
 
         /// <summary>Reads <see cref="Write"/>'s word; null for "*" (no bonus). Throws FormatException on anything else.</summary>
@@ -22,11 +28,14 @@ namespace AgeOfVillages.Sim
         {
             if (word == "*") return null;
             var f = word.Split('/');
-            if (f.Length != 3) throw new System.FormatException("match bonus: " + word);
+            if (f.Length != 3 && f.Length != 4) throw new System.FormatException("match bonus: " + word);
+            var town = f.Length == 4 ? System.Array.ConvertAll(f[3].Split('+'), n => int.Parse(n, System.Globalization.CultureInfo.InvariantCulture)) : new int[7];
+            if (town.Length != 7) throw new System.FormatException("match bonus: " + word);
             return new MatchBonus
             {
                 StartGold = int.Parse(f[0], System.Globalization.CultureInfo.InvariantCulture), FirstWavePercent = int.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture),
                 FreeBuildings = f[2].Length > 0 ? f[2].Split('+') : new string[0],
+                Wood = town[0], Food = town[1], People = town[2], HallTier = town[3], WallLevel = town[4], HeroLevel = town[5], GuardPercent = town[6],
             };
         }
     }
@@ -60,8 +69,9 @@ namespace AgeOfVillages.Sim
                     s.Boost.WavePercent[p] = b.FirstWavePercent;
                     any = true;
                 }
+                SiegeTowns.Settle(s, d, p, b); // the final battle: nothing for a bonus without its fields
                 if (b.FreeBuildings != null)
-                    foreach (var id in b.FreeBuildings) PlaceFree(s, d, p, id);
+                    foreach (var id in b.FreeBuildings) if (SeatSystem.Active(s)) SiegeTowns.Place(s, d, p, id); else PlaceFree(s, d, p, id);
             }
             if (!any) s.Boost.WavePercent = null;
         }

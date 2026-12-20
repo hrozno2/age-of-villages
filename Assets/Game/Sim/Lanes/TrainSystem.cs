@@ -218,7 +218,7 @@ namespace AgeOfVillages.Sim
             if (across != 0) return across > 0 ? 1 : -1;
             Vec2i home;
             if (u.Owner == Camps.Neutral && u.Slot >= 0 && u.Slot < s.Lane.Camps.Length) home = Camps.Centre(s, u.Slot);
-            else if (u.Owner == 0 || u.Owner == 1) home = Defence.HallCentre(s, d, u.Owner);
+            else if (u.Owner >= 0 && u.Owner < s.Players.Length) home = Defence.HallCentre(s, d, u.Owner);
             else return 1;
             Project(s, home, out _, out long h);
             return h >= 0 ? 1 : -1;
@@ -404,7 +404,7 @@ namespace AgeOfVillages.Sim
             h.Add(t.Events.Count);
             foreach (var e in t.Events)
             {
-                h.Add(e.Tick); h.Add((int)e.Kind); h.Add(e.UnitId); h.Add(e.Owner); h.Add(e.HeroIndex); h.Add(e.Damage); h.Add(e.Dir); h.Add(e.Killed);
+                h.Add(e.Tick); h.Add((int)e.Kind); h.Add(e.UnitId); h.Add(Camps.InSum(e.Owner)); h.Add(e.HeroIndex); h.Add(e.Damage); h.Add(e.Dir); h.Add(e.Killed);
             }
         }
 

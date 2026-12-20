@@ -347,7 +347,10 @@ namespace AgeOfVillages.Sim
         public static int SpireTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
         {
             var g = s.Lattice;
-            if (g.Plays.Length == 0 || defending || u.Owner < 0 || u.Owner > 1 || !g.Plays[Sides.Rival(s, u.Owner)]) return -1;
+            if (g.Plays.Length == 0 || defending || u.Owner < 0 || u.Owner >= g.Plays.Length) return -1;
+            bool any = false;
+            for (int p = 0; p < g.Plays.Length; p++) any |= g.Plays[p] && Sides.Hostile(s, u.Owner, p);
+            if (!any) return -1;
             if (g.SpireDef < 0) g.SpireDef = SpireDef(d);
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range, bestDist = 0;
             int best = -1;

@@ -187,9 +187,10 @@ namespace AgeOfVillages.View
             var line = new Color(col.r, col.g, col.b, 0.95f);
             var fill = new Color(col.r, col.g, col.b, 0.22f);
             // The outline as a closed polygon: many points for the circle, four for the square and diamond.
-            int sides = owner == 0 ? 20 : 4;
+            bool round = HudArt.Team(owner) == 0; // the player's side: round, allied towns included
+            int sides = round ? 20 : 4;
             float turn = owner == 1 ? 45f : 0f;
-            float outer = owner == 0 ? r : owner == 1 ? r * 1.32f : r * 1.38f;
+            float outer = round ? r : owner == 1 ? r * 1.32f : r * 1.38f;
             var verts = new List<Vector3>();
             var colors = new List<Color>();
             var uvs = new List<Vector2>();

@@ -323,7 +323,7 @@ namespace AgeOfVillages.Sim
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
-            if (Placement.InZone(s, d, Sides.Rival(s, player), origin)) return PlacementResult.EnemyBase;
+            if (Gathering.InOthersZone(s, d, player, origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
@@ -339,7 +339,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static bool OnWallLine(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
-            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player > 1) return false;
+            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player >= s.Players.Length) return false;
             // Land round: the line of the wall as it stands (or would be bought now), and those it moves out to later.
             var f = Side(s, player);
             int first = f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.Step(s, d, player), last = TownGrowth.Tiers(s, d);
@@ -355,7 +355,7 @@ namespace AgeOfVillages.Sim
         {
             int tiers = TownGrowth.Tiers(s, d), k = player * tiers + tier - 1;
             var lines = s.Fort.Lines;
-            if (lines == null || lines.Length != 2 * tiers) lines = s.Fort.Lines = new HashSet<int>[2 * tiers];
+            if (lines == null || lines.Length != s.Players.Length * tiers) lines = s.Fort.Lines = new HashSet<int>[s.Players.Length * tiers];
             if (lines[k] != null) return lines[k];
             var set = new HashSet<int>();
             foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
@@ -457,6 +457,22 @@ namespace AgeOfVillages.Sim
             int sections = 0;
             for (int i = 0; i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on != null && on.Owner == player && on.Hp > 0 && Walls.IsPieceDef(s, on.Def)) sections++; }
             return sections;
+        }
+
+        /// <summary>The final battle's city: the whole Town Wall standing at this level, paid for by nobody.</summary>
+        internal static void RaiseAll(MatchState s, GameDefs d, int player, int level)
+        {
+            if (!Active(s, d) || Side(s, player) == null) return;
+            var p = s.Players[player];
+            int wood = p.Wood, gold = p.Gold;
+            p.Wood = p.Gold = 100000 * 1000;
+            Buy(s, d, player);
+            p.Wood = wood; p.Gold = gold;
+            var f = Side(s, player);
+            if (f.Level == 0) return;
+            f.Level = Math.Min(level, MaxLevel(d));
+            for (int i = 0; i <= f.Ring.Count && f.Raise < f.Ring.Count; i++) RaiseNext(s, d, player, f);
+            s.Fort.Events.Clear();
         }
 
         static void Upgrade(MatchState s, GameDefs d, int player)
@@ -646,7 +662,7 @@ namespace AgeOfVillages.Sim
                 long best = 0;
                 foreach (var u in s.Units)
                 {
-                    if (u.Owner == b.Owner || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                    if (!Sides.Hostile(s, u.Owner, b.Owner) || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
                     long dist = Geo.DistSq(u.Pos, c);
                     if (dist > reachSq || (near != null && dist >= best)) continue;
                     near = u; best = dist;

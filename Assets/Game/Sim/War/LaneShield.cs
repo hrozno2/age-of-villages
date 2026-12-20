@@ -43,7 +43,9 @@ namespace AgeOfVillages.Sim
                 }
                 else if (t == 2 && o.Lane >= 0 && o.Lane < lanes) covered |= 1L << o.Lane;
             }
-            return tier >= 3 && covered == (1L << lanes) - 1;
+            long all = 0; // the lanes that end at its town: all of them with two seats
+            for (int l = 0; l < lanes; l++) if (Lanes.Ends(s, l, b.Owner)) all |= 1L << l;
+            return tier >= 3 && covered == all;
         }
 
         // On a map with lanes the percent weakens from High noon on (see LaneSystem.ShieldedDamagePercent).

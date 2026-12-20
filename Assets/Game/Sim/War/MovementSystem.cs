@@ -63,7 +63,7 @@ namespace AgeOfVillages.Sim
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
-            if (site != 0 && OwnerOf(s, site) != u.Owner) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
+            if (site != 0 && Sides.Hostile(s, OwnerOf(s, site), u.Owner)) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             // QA round: the same on its own new site (an own gate is open, so a unit may stand in one).
             if (site != 0 && !Walls.IsOwnGate(s, TileOf(u.Pos), u.Owner)) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             var def = UnitStats.Of(s, d, u);
@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim
             }
             if (!u.IsHero && !rides && !engine && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
 
-            if (targetId < s.Points.Length && s.Points[targetId].Owner == u.Owner)
+            if (targetId < s.Points.Length && !Sides.Hostile(s, s.Points[targetId].Owner, u.Owner))
             {
                 long radius = (long)d.rules.capturePointRadius * Geo.Tile;
                 if (Geo.DistSq(u.Pos, Geo.TileCenter(s.Points[targetId].Pos)) <= radius * radius) return;
@@ -126,7 +126,7 @@ namespace AgeOfVillages.Sim
                 int building = s.Occupancy.BuildingAt(next);
                 if (building != 0 && !Walls.IsOwnGate(s, next, u.Owner))
                 {
-                    if (OwnerOf(s, building) != u.Owner) u.Blocker = building;
+                    if (Sides.Hostile(s, OwnerOf(s, building), u.Owner)) u.Blocker = building;
                     return;
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
@@ -235,7 +235,7 @@ namespace AgeOfVillages.Sim
             var next = field.Next(tile);
             if (next.X == tile.X && next.Y == tile.Y) return 0;
             int building = s.Occupancy.BuildingAt(next);
-            return building != 0 && OwnerOf(s, building) != u.Owner ? building : 0;
+            return building != 0 && Sides.Hostile(s, OwnerOf(s, building), u.Owner) ? building : 0;
         }
 
         /// <summary>
@@ -296,7 +296,7 @@ namespace AgeOfVillages.Sim
                 for (int j = i + 1; j < units.Count; j++)
                 {
                     var b = units[j];
-                    if (b.Owner != a.Owner || b.Hp <= 0) continue;
+                    if (Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
                     long dx = b.Pos.X - a.Pos.X, dy = b.Pos.Y - a.Pos.Y;
                     long distSq = dx * dx + dy * dy;
                     if (distSq >= rangeSq) continue;

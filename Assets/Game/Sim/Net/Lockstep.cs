@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
         readonly int[] sideOf;
         readonly Dictionary<long, string[]> bundles = new Dictionary<long, string[]>();
         readonly bool[] dropped;
-        readonly int[] droppedFrom;
+        readonly int[] droppedFrom, last;
         readonly List<string> pending = new List<string>();
         readonly Dictionary<int, ulong> sums = new Dictionary<int, ulong>();
         readonly Dictionary<long, ulong> theirs = new Dictionary<long, ulong>();
@@ -40,6 +40,8 @@ namespace AgeOfVillages.Sim
             sideOf = (int[])sideOfPeer.Clone();
             dropped = new bool[Peers];
             droppedFrom = new int[Peers];
+            last = new int[Peers];
+            for (int p = 0; p < Peers; p++) last[p] = Delay - 1;
             sealedThrough = Delay - 1; // the first Delay ticks have no orders from anyone
         }
 
@@ -64,13 +66,8 @@ namespace AgeOfVillages.Sim
 
         public bool IsDropped(int peer) { return dropped[peer]; }
 
-        /// <summary>The highest tick a bundle of this machine has arrived for.</summary>
-        public int LastFrom(int peer)
-        {
-            int best = Delay - 1;
-            foreach (var k in bundles.Keys) if ((int)(k % 16) == peer && (int)(k / 16) > best) best = (int)(k / 16);
-            return best;
-        }
+        /// <summary>The highest tick a bundle of this machine has arrived for, used already or not: a slower machine may still have to use it.</summary>
+        public int LastFrom(int peer) { return last[peer]; }
 
         /// <summary>The machine left: from this tick on it has no orders.</summary>
         public void Drop(int peer, int fromTick)
@@ -89,6 +86,7 @@ namespace AgeOfVillages.Sim
             if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int tick)) return;
             int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int checkTick);
             ulong.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong sum);
+            if (tick > last[peer]) last[peer] = tick;
             bundles[Key(peer, tick)] = parts[3].Length == 0 ? None : parts[3].Split(Sep);
             if (checkTick >= 0)
             {
@@ -124,6 +122,7 @@ namespace AgeOfVillages.Sim
                 var mine = pending.Count == 0 ? None : pending.ToArray();
                 pending.Clear();
                 sealedThrough = t + Delay;
+                last[Local] = sealedThrough;
                 bundles[Key(Local, sealedThrough)] = mine;
                 Send?.Invoke(sealedThrough.ToString(CultureInfo.InvariantCulture) + "|" + checkTick.ToString(CultureInfo.InvariantCulture) + "|"
                     + sum.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(Sep.ToString(), mine));

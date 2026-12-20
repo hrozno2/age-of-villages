@@ -97,8 +97,8 @@ namespace AgeOfVillages.View
             }
             if (HouseRules.On(s, HouseRule.BountyBoard))
             {
-                int them = st.Marked[1 - me], us = st.Marked[me];
-                int ticks = them >= 0 ? st.MarkTicks[1 - me] : us >= 0 ? st.MarkTicks[me] : st.NextPosting - s.Tick;
+                int them = BountyBoard.Quarry(s, me), us = BountyBoard.Guarded(s, me);
+                int ticks = them >= 0 ? st.MarkTicks[s.Heroes[them].Owner] : us >= 0 ? st.MarkTicks[s.Heroes[us].Owner] : st.NextPosting - s.Tick;
                 int sig = (them + 1) * 64 + us + 1, time = HudArt.Seconds(Mathf.Max(0, ticks));
                 if (sig != sigBounty || time != sigTime)
                 {
@@ -154,7 +154,7 @@ namespace AgeOfVillages.View
                     Post(e.Player, "Bounty claimed", Name(m, e.Hero) + (e.Player == me ? " is down. Our next upgrade is free" : " is down. Their next upgrade is free"));
             }
             if (!posted) return;
-            int them = st.Marked[1 - me], us = st.Marked[me];
+            int them = BountyBoard.Quarry(s, me), us = BountyBoard.Guarded(s, me);
             Post(-1, them >= 0 ? "Wanted: " + Name(m, them) : "Wanted", (them >= 0 ? "Bring it down for a free upgrade" : "") + (us >= 0 ? (them >= 0 ? ". " : "") + "Ours: guard " + Name(m, us) : ""));
         }
 

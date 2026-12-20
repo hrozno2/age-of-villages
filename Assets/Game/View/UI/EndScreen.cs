@@ -337,12 +337,17 @@ namespace AgeOfVillages.View
             bool won = Sides.Won(s, human);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
-            subtitle.text = CampaignGoal.EndLine(s, human) ?? (s.Lane.Sundown
+            bool five = s.Players.Length > 2; // the final battle: four towns against the city
+            subtitle.text = five
+                ? (draw ? "Nobody is left standing at the Spire."
+                    : won ? "The city has fallen. Four towns stand in the ruins, and the lanterns are out."
+                    : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.")
+                : CampaignGoal.EndLine(s, human) ?? (s.Lane.Sundown
                 ? (draw ? "Sundown: both towns hold the same structure health."
                     : won ? "Sundown: your town has more structure health left."
                     : "Sundown: the enemy town has more structure health left.")
                 : draw ? "Both town halls fell together."
-                : won ? (s.Players[1 - human].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
+                : won ? (s.Players[Sides.Rival(s, human)].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
                 : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen."));
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
             length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
@@ -362,6 +367,7 @@ namespace AgeOfVillages.View
             summary.Clear();
             Summary = s.Players.Length == 2 ? MatchSummary.Of(s, runner.Match.Defs, human, won) : null;
             summary.EnableInClassList("hidden", Summary == null || Summary.Rows.Count == 0);
+            if (s.Players.Length > 2) { ShowTowns(s, human); return; }
             if (Summary == null || Summary.Rows.Count == 0) return;
             var head = new Label(won ? "How it went: what went well" : "How it went");
             head.name = "end-summary-head";
@@ -378,6 +384,28 @@ namespace AgeOfVillages.View
             summary.Add(table);
             table.Add(SummaryRowElement("", "You", "Enemy", 0, true));
             foreach (var r in Summary.Rows) table.Add(SummaryRowElement(r.Name, r.Mine, r.Theirs, r.Better, false));
+        }
+
+        // The final battle: a row for each of the five towns, how it stood at the end and what its heroes did.
+        void ShowTowns(MatchState s, int human)
+        {
+            summary.RemoveFromClassList("hidden");
+            var head = new Label("The five towns") { name = "end-summary-head" };
+            head.AddToClassList("end-summary__head");
+            summary.Add(head);
+            var table = new VisualElement { name = "end-summary-table" };
+            table.AddToClassList("end-summary__table");
+            summary.Add(table);
+            table.Add(SummaryRowElement("", "Town hall", "Kills / deaths", 0, true));
+            for (int i = 0; i < s.Players.Length; i++)
+            {
+                int p = i == s.Players.Length - 1 ? BlackSpire.City : BlackSpire.Corner(i); // the city last
+                int kills = 0, deaths = 0;
+                foreach (var h in s.Heroes) if (h.Owner == p) { kills += KillCredit.Kills(s, h); deaths += KillCredit.Deaths(s, h); }
+                int at = s.Seats.OutAt[p] >= 0 ? Mathf.RoundToInt(s.Seats.OutAt[p] * MatchRunner.TickSeconds) : -1;
+                string hall = at >= 0 ? "fell at " + at / 60 + ":" + (at % 60).ToString("00") : SiegeHud.HallPercent(s, runner.Match.Defs, p) + "% standing";
+                table.Add(SummaryRowElement(SiegeHud.Name(s, runner.Match.Defs, p, human), hall, kills + " / " + deaths, 0, false));
+            }
         }
 
         static VisualElement SummaryRowElement(string name, string mine, string theirs, int better, bool header)

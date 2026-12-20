@@ -193,7 +193,9 @@ namespace AgeOfVillages.Sim
 
         internal static void HeroDied(MatchState s, HeroState h)
         {
-            if (On(s) && h != null && h.Owner >= 0 && h.Owner < 2) s.Mission.HeroesFelled[Sides.Rival(s, h.Owner)]++;
+            if (!On(s) || h == null || h.Owner < 0 || h.Owner > 1) return;
+            int by = Sides.Rival(s, h.Owner);
+            if (by < s.Mission.HeroesFelled.Length) s.Mission.HeroesFelled[by]++;
         }
 
         internal static void Step(MatchState s, GameDefs d)

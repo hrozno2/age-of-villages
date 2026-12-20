@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// Lightning is about to fall at a point: when a complete Rod stands within its radius the nearest one takes it
         /// (the lowest id on a tie). True then, with at moved to the rod; nobody is hurt and the owner's next wave on
-        /// the lane nearest the rod is charged.
+        /// its lane nearest the rod is charged.
         /// </summary>
         internal static bool Catch(MatchState s, GameDefs d, ref Vec2i at)
         {
@@ -93,7 +93,7 @@ namespace AgeOfVillages.Sim
             if (best == null) return false;
             at = Geo.TileCenter(best.Origin);
             var st = s.Frontier.Storm;
-            int lane = WheelSystem.NearestLane(s, at), slot = best.Owner * s.Map.Lanes.Length + lane;
+            int lane = WheelSystem.NearestLane(s, at, best.Owner), slot = best.Owner * s.Map.Lanes.Length + lane;
             st.RodStrikes++;
             if (slot < st.Charge.Length) st.Charge[slot] = r.rodWavePercent;
             s.Frontier.Add(new FrontierEvent { Tick = s.Tick, Kind = FrontierEventKind.RodStruck, Player = best.Owner, Lane = lane, A = best.Origin.X, B = best.Origin.Y });

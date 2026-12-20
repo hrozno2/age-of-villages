@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             if (p.Length < 8) return null;
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
-            if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout)) return null;
+            if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
             return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1" };
         }
 

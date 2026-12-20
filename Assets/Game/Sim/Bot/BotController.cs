@@ -241,7 +241,7 @@ namespace AgeOfVillages.Sim
                 int unit = m.AskSubject, from = -1, to = -1, toBusy = -1;
                 for (int i = 0; i < board.Length; i++)
                 {
-                    bool inLane = Lanes.OfSlot(d, s.Map, i) == m.AskLane;
+                    bool inLane = Lanes.OfSlot(s, d, player, i) == m.AskLane;
                     if (!inLane && from < 0 && board[i] == unit) from = i;
                     if (inLane && to < 0 && board[i] == -1) to = i;
                     if (inLane && toBusy < 0 && board[i] != -1 && board[i] != unit) toBusy = i;
@@ -774,7 +774,7 @@ namespace AgeOfVillages.Sim
         int ChooseTarget(MatchState s, GameDefs d)
         {
             int town = s.Points.Length, owned = 0;
-            for (int i = 0; i < s.Points.Length; i++) if (s.Points[i].Owner == player) owned++;
+            for (int i = 0; i < s.Points.Length; i++) if (!Sides.Hostile(s, s.Points[i].Owner, player)) owned++;
             if (owned >= 2 || s.Tick >= AttackTownTick) return town;
 
             var origin = s.Map.TownHalls[player];
@@ -784,7 +784,7 @@ namespace AgeOfVillages.Sim
             long bestDist = long.MaxValue;
             for (int i = 0; i < s.Points.Length; i++)
             {
-                if (s.Points[i].Owner == player) continue;
+                if (!Sides.Hostile(s, s.Points[i].Owner, player)) continue;
                 long dist = Geo.DistSq(hall, Geo.TileCenter(s.Points[i].Pos));
                 if (dist < bestDist) { bestDist = dist; best = i; }
             }

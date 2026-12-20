@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
             HudArt.Text("hold Tab", "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
-                int side = k == 0 ? me : 1 - me;
+                int side = k == 0 ? me : Sides.Rival(s, me);
                 var head = HudArt.Box("scoreboard__side " + (side == me ? "scoreboard__side--ally" : "scoreboard__side--enemy"), board);
                 head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             for (int k = 0; k < 2; k++)
             {
-                int side = k == 0 ? me : 1 - me;
+                int side = k == 0 ? me : Sides.Rival(s, me);
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);

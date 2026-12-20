@@ -35,7 +35,7 @@ namespace AgeOfVillages.View
                 var pattern = Swatches.Pattern(swatch);
                 bool scaled = SurfacePaint.ToScale(pattern);
                 bool accent = swatch == Swatch.TeamRed || swatch == Swatch.TeamBlue || swatch == Swatch.Electric
-                              || swatch == Swatch.GoldFleck || swatch == Swatch.Neutral;
+                              || swatch == Swatch.GoldFleck || swatch == Swatch.Neutral || swatch == Swatch.AllyGreen || swatch == Swatch.AllyPlum || swatch == Swatch.AllyBone;
                 int ox = (s % AtlasColumns) * Cell, oy = (s / AtlasColumns) * Cell;
                 for (int y = 0; y < Cell; y++)
                     for (int x = 0; x < Cell; x++)

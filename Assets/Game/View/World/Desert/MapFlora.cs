@@ -44,6 +44,11 @@ namespace AgeOfVillages.View
                     else if (pick < 0.88f) M.SwampCypress(k, at, yaw, scale * 0.75f, id);
                     else M.BareTree(k, at, yaw, scale * 1.15f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
                     break;
+                case MapBiome.Bog: // drowned trees, most of them dead
+                    if (pick < 0.6f) M.DeadTree(k, at, yaw, scale * 1.35f, id);
+                    else if (pick < 0.8f) M.CharredTrunk(k, at, yaw, scale * 1.2f, id);
+                    else M.Cottonwood(k, at, yaw, scale * 0.8f, id, Swatch.Juniper, Swatch.Juniper);
+                    break;
                 case MapBiome.River:
                     if (pick < 0.5f) M.Cottonwood(k, at, yaw, scale, id, Swatch.Juniper, Swatch.PineLight);
                     else if (pick < 0.74f) M.Cottonwood(k, at, yaw, scale * 0.85f, id, Swatch.Pine, Swatch.Juniper);
@@ -91,7 +96,7 @@ namespace AgeOfVillages.View
             pos.y = WorldGround.Height(pos.x, pos.z);
             int tx = Mathf.FloorToInt(pos.x), tz = Mathf.FloorToInt(pos.z);
             int ground = !inside ? 0 : t == Terrain.Dirt ? 1 : 2;
-            bool wet = inside && (look.Biome == MapBiome.River || look.Biome == MapBiome.Shore) && NearWater(map, tx, tz, 2);
+            bool wet = inside && (look.Biome == MapBiome.River || look.Biome == MapBiome.Shore || look.Biome == MapBiome.Bog) && NearWater(map, tx, tz, 2);
             float r = roll;
             switch (look.Biome)
             {
@@ -197,6 +202,13 @@ namespace AgeOfVillages.View
                         else if (r < 0.16f) M.Reeds(props, pos, yaw, sc, id);
                         else if (r < 0.172f) M.Sagebrush(props, pos, yaw, sc, id);
                     }
+                    return true;
+                case MapBiome.Bog:
+                    if (wet && r < 0.34f) M.Reeds(props, pos, yaw, sc * 1.1f, id);
+                    else if (r < 0.03f) M.DeadLog(props, pos, yaw, sc, id);
+                    else if (r < 0.1f) M.Tuft(props, pos, yaw, sc, id);
+                    else if (r < 0.115f && ground != 1) M.DeadTree(trees, pos, yaw, sc * 1.1f, id);
+                    else if (r < 0.13f) M.Bones(props, pos, yaw, sc * 0.8f, id);
                     return true;
                 case MapBiome.River:
                     if (wet)
@@ -399,6 +411,12 @@ namespace AgeOfVillages.View
                     else if (pick < 0.9f) M.ShorePine(k, at, WindYaw + pick * 40f, sc * 0.7f, id);
                     else M.DeadLog(k, at, yaw, sc, id);
                     return true;
+                case MapBiome.Bog:
+                    if (pick < 0.4f) M.DeadTree(k, at, yaw, sc * 1.3f, id);
+                    else if (pick < 0.65f) M.Reeds(k, at, yaw, sc * 1.2f, id);
+                    else if (pick < 0.85f) M.DeadLog(k, at, yaw, sc, id);
+                    else M.Snag(k, at, yaw, sc, id);
+                    return true;
                 case MapBiome.River:
                     if (zone == 3) return false;
                     if (pick < 0.25f) M.Sagebrush(k, at, yaw, sc * 1.2f, id);
@@ -481,6 +499,11 @@ namespace AgeOfVillages.View
                     else if (pick < 0.65f) M.Rock(k, at, yaw, sc * 0.5f, id);
                     else if (pick < 0.85f) M.Driftwood(k, at, yaw, sc * 0.55f, id);
                     else M.Bones(k, at, yaw, sc * 0.8f, id);
+                    return true;
+                case MapBiome.Bog:
+                    if (pick < 0.5f) M.Tuft(k, at, yaw, sc, id);
+                    else if (pick < 0.8f) M.Reeds(k, at, yaw, sc * 0.7f, id);
+                    else M.Bones(k, at, yaw, sc * 0.7f, id);
                     return true;
                 case MapBiome.River:
                     if (pick < 0.4f) M.Tuft(k, at, yaw, sc, id);

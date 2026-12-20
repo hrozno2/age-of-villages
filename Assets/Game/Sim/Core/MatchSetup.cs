@@ -32,5 +32,7 @@ namespace AgeOfVillages.Sim
         public string BotLevel;
         /// <summary>The Sheriff's Hand: both sides have the four powers (see <see cref="SheriffsHand"/>). False plays as before.</summary>
         public bool Hand;
+        /// <summary>Per seat, its team, on a map with more than two town halls; null takes the map's (<see cref="MapDef.Teams"/>).</summary>
+        public int[] Teams;
     }
 }

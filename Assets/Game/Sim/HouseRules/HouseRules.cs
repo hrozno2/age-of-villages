@@ -129,6 +129,13 @@ namespace AgeOfVillages.Sim
         internal static void Init(MatchState s, GameDefs d, MatchSetup setup)
         {
             s.HouseRules = new HouseRuleState { On = (int)Read(d, setup != null ? setup.HouseRules : null) };
+            int n = s.Players.Length;
+            if (n > 2)
+            {
+                var st = s.HouseRules;
+                st.Banked = new int[n]; st.Marked = new int[n]; st.MarkTicks = new int[n]; st.FreeSteps = new int[n]; st.Claimed = new int[n];
+                for (int p = 0; p < n; p++) st.Marked[p] = -1;
+            }
             if (On(s, HouseRule.BountyBoard)) s.HouseRules.NextPosting = d.houseRules.bounty.firstTick;
         }
 

@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
 
         readonly MatchRunner runner;
         readonly VisualElement map, marks, view;
-        readonly VisualElement[] hallMarks = new VisualElement[2];
+        readonly VisualElement[] hallMarks = new VisualElement[Sides.MaxSeats];
         Texture2D terrain;
         MapDef terrainFor;
         // Land round: the terrain picture's own pixels, and the state of the woods drawn on it.
@@ -332,9 +332,10 @@ namespace AgeOfVillages.View
             int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[w * h];
+            bool bog = MapTerrainView.LayoutOf(mapDef) == MapLayout.BlackSpire;
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
-                    pixels[py * w + px] = Land.Stump(m.State, px / PixelsPerTile, py / PixelsPerTile) ? TileColour(Sim.Terrain.Grass) : TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
+                    pixels[py * w + px] = Land.Stump(m.State, px / PixelsPerTile, py / PixelsPerTile) ? TileColour(Sim.Terrain.Grass, bog) : TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile), bog);
 
             var roads = MapView.RoadLines(mapDef);
             var road = (Color32)Palette.Road;
@@ -373,7 +374,7 @@ namespace AgeOfVillages.View
             landVersion = s.Land.Version;
             if (terrain == null || terrainPixels == null || !Land.On(s)) return;
             int w = s.Map.Width * PixelsPerTile;
-            Color32 pine = Palette.Pine, open = TileColour(Sim.Terrain.Grass);
+            Color32 pine = Palette.Pine, open = TileColour(Sim.Terrain.Grass, MapTerrainView.LayoutOf(s.Map) == MapLayout.BlackSpire);
             bool changed = false;
             foreach (int tile in s.Land.Cut)
             {
@@ -405,8 +406,9 @@ namespace AgeOfVillages.View
             return m.State.Map.InBounds(x, y) && Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
         }
 
-        static Color32 TileColour(Sim.Terrain t)
+        static Color32 TileColour(Sim.Terrain t, bool bog)
         {
+            if (bog && t != Sim.Terrain.GoldVein && t != Sim.Terrain.Fertile && t != Sim.Terrain.Forest) return MapTerrainView.PreviewColor(MapLayout.BlackSpire, t, Palette.Terrain(t)); // the final battle: black water in a dark bog
             switch (t)
             {
                 case Sim.Terrain.Forest: return Palette.Pine;
@@ -477,12 +479,12 @@ namespace AgeOfVillages.View
             }
             if (made)
                 for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
-                    if (s.Heroes[i].Owner == me) heads[i].BringToFront();
+                    if (HudArt.Friend(s.Heroes[i].Owner, me)) heads[i].BringToFront();
             for (int i = 0; i < heads.Count; i++)
             {
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
-                bool mine = h != null && h.Owner == me;
+                bool mine = h != null && HudArt.Friend(h.Owner, me);
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);
@@ -637,7 +639,7 @@ namespace AgeOfVillages.View
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
                 var team = HudArt.Side(u.Owner, runner.HumanPlayer);
-                if (u.Owner == runner.HumanPlayer)
+                if (HudArt.Friend(u.Owner, runner.HumanPlayer))
                 {
                     // Your creeps are round, theirs square (team never depends on hue alone).
                     p.BeginPath(); p.Arc(at, 2.4f, 0f, 360f); p.Fill();
@@ -738,7 +740,7 @@ namespace AgeOfVillages.View
             }
             else
             {
-                int hallOf = target == s.Points.Length ? 1 - player : player;
+                int hallOf = target == s.Points.Length ? Sides.Rival(s, player) : player;
                 if (hallOf < 0 || hallOf >= s.Map.TownHalls.Length) return;
                 world = WorldSpace.FootprintCenter(s.Map.TownHalls[hallOf], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 2.5f;

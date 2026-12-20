@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             column.Clear();
             boundTo = m;
             var s = m.State;
-            int them = 1 - runner.HumanPlayer;
+            int them = Sides.Rival(s, runner.HumanPlayer);
             var head = HudArt.Box("enemy-column__head panel-wood", column);
             HudArt.Text("AMBUSH", "caption", head);
             tiles = new Tile[s.TeamSize];
@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
             if (m == null || column == null || !hud.ClassListContains("hud--collapsed")) return;
             if (boundTo != m || tiles.Length != m.State.TeamSize) Make(m);
             var s = m.State;
-            int them = 1 - runner.HumanPlayer;
+            int them = Sides.Rival(s, runner.HumanPlayer);
             for (int slot = 0; slot < tiles.Length; slot++)
             {
                 var h = Teams.At(s, them, slot);

@@ -105,11 +105,10 @@ namespace AgeOfVillages.Sim
             var st = s.HouseRules;
             for (int i = 0; i < st.Errands.Count; i++) if (st.Errands[i].Owner == player && st.Errands[i].Sack == sack.Id) return;
             long danger = (long)r.fetchDangerTiles * Geo.Tile, reach = (long)r.fetchTiles * Geo.Tile;
-            int rival = Sides.Rival(s, player);
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Owner == rival && u.Hp > 0 && Geo.DistSq(u.Pos, sack.Pos) <= danger * danger) return;
+                if (u.Hp > 0 && u.Owner != Camps.Neutral && Sides.Hostile(s, u.Owner, player) && Geo.DistSq(u.Pos, sack.Pos) <= danger * danger) return;
             }
             Hauler best = null;
             long bestDist = reach * reach;

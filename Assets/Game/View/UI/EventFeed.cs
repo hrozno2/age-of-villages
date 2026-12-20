@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
             if (e.Kind == MatchEventKind.HighNoon || e.Kind == MatchEventKind.Sundown || e.Kind == MatchEventKind.TownAttack) return;
             int viewer = runner != null ? runner.HumanPlayer : 0;
             var box = HudArt.Box("tape");
-            box.AddToClassList(e.Side < 0 ? "tape--neutral" : e.Side == viewer ? "tape--ally" : "tape--enemy");
+            box.AddToClassList(e.Side < 0 ? "tape--neutral" : HudArt.Friend(e.Side, viewer) ? "tape--ally" : "tape--enemy");
             bool chat = e.Kind == MatchEventKind.Chat;
             if (chat) box.AddToClassList("tape--chat");
             if (chat && e.Sub == "ask") box.AddToClassList("tape--ask");

@@ -217,6 +217,10 @@ namespace AgeOfVillages.View
                         Ground(LandmarkKind.WindPump, P(30, -12), 1.6f, 200f, 1f);
                         Ground(LandmarkKind.Arcade, P(28, 14), 2.4f, 20f, 1f);
                         break;
+                    case MapLayout.BlackSpire:
+                        Ground(LandmarkKind.GallowsTree, P(-50, 14), 2.2f, 35f, 1f);
+                        Ground(LandmarkKind.GallowsTree, P(50, -14), 2.2f, 200f, 1f);
+                        break;
                     case MapLayout.AshfallCaldera:
                     {
                         bool big = OnRock(LandmarkKind.CinderCone, P(0, 28), 2, 2.6f) || OnRock(LandmarkKind.CinderCone, P(0, 28), 1, 2.1f);

@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
             {
                 var u = s.Units[i];
                 if (u.Hp <= 0 || u.IsHero || u.Lane < 0 || u.Lane >= lanes || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
-                laneLead[u.Lane] += u.Owner == player ? -1 : 1;
+                laneLead[u.Lane] += Sides.Hostile(s, u.Owner, player) ? 1 : -1;
             }
             int best = -1;
             for (int l = 0; l < lanes; l++)
@@ -83,7 +83,7 @@ namespace AgeOfVillages.Sim
                 {
                     var u = HeroSystem.HeroUnit(s, h);
                     if (u == null || u.Hp <= 0 || Geo.DistSq(u.Pos, at) > reachSq) continue;
-                    if (h.Owner == player) mine = true; else theirs = true;
+                    if (!Sides.Hostile(s, h.Owner, player)) mine = true; else theirs = true;
                 }
                 if (!mine || !theirs) continue;
                 // The free tile nearest the camp, ring by ring.

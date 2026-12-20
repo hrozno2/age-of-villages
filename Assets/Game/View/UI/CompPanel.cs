@@ -76,7 +76,7 @@ namespace AgeOfVillages.View
             // Rebuild only when something shown changes: the key covers the focus, the parts met and open/closed.
             var key = new StringBuilder(comp.id).Append(open).Append(side.Focus);
             foreach (var met in side.Met) key.Append(met ? '1' : '0');
-            var foe = TeamComps.Side(s, 1 - me);
+            var foe = TeamComps.Side(s, Sides.Rival(s, me));
             if (foe != null) key.Append(foe.Comp).Append(foe.Focus);
             string k = key.ToString();
             if (k == shown) return;
@@ -128,8 +128,8 @@ namespace AgeOfVillages.View
             }
             items.text = comp.items == null || comp.items.Count == 0 ? "" : want.ToString();
 
-            var enemyComp = TeamComps.CompOf(s, d, 1 - me);
-            var enemyFocus = TeamComps.FocusOf(s, d, 1 - me);
+            var enemyComp = TeamComps.CompOf(s, d, Sides.Rival(s, me));
+            var enemyFocus = TeamComps.FocusOf(s, d, Sides.Rival(s, me));
             enemy.text = enemyComp == null ? "" : "Enemy: " + enemyComp.name + ". " + enemyComp.line
                 + " Their town: " + (enemyFocus == null ? "mixed" : enemyFocus.name) + ".";
         }

@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             var p = BuildPaths.Get(d, h.Def, e.Count);
             if (p == null || p.signature == null) return;
             bool full = e.Kind == ShopEventKind.SignatureFull;
-            string text = (e.Player == me ? "" : "Enemy ") + MatchEvents.HeroName(d, h.Def) + ": " + p.signature.name;
+            string text = (e.Player == me ? "" : HudArt.Friend(e.Player, me) ? "Allied " : "Enemy ") + MatchEvents.HeroName(d, h.Def) + ": " + p.signature.name;
             string sub = (full ? "Full signature: " : "First mark: ") + p.signature.text;
             LastSignature = text;
             if (effects == null) effects = Object.FindAnyObjectByType<CombatEffects>();

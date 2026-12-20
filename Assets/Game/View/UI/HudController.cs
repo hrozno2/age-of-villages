@@ -227,6 +227,7 @@ namespace AgeOfVillages.View
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
                 new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
+                new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
@@ -331,7 +332,7 @@ namespace AgeOfVillages.View
             var def = d.buildings[b.Def];
             if (FortSystem.IsTownWallSection(s, d, b)) { FillWallCard(s, d, b); return; }
             infoName.text = def.name;
-            string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
+            string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
             if (!b.Complete)
             {
                 int pct = def.buildTicks > 0 ? b.BuildProgress * 100 / def.buildTicks : 100;
@@ -410,7 +411,7 @@ namespace AgeOfVillages.View
             int gates = 0;
             foreach (bool g in f.Gate) if (g) gates++;
             infoName.text = "Town Wall: " + d.fort.wallLevels[Mathf.Clamp(f.Level, 1, d.fort.wallLevels.Count) - 1].name;
-            string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
+            string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
             string state = f.NextTier != 0 ? "moving out to the new edge, " + f.NextRaise + " of " + f.NextRing.Count + " sections up" // land round
                 : f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
                 : breaches > 0 ? breaches + (breaches == 1 ? " breach" : " breaches") : "whole";

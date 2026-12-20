@@ -275,7 +275,7 @@ namespace AgeOfVillages.View.Cine
             var text = CineData.File.text;
             int me = runner.HumanPlayer;
             bool draw = s.Winner == Winner.Draw;
-            int winner = draw ? 1 - me : s.Winner == Winner.Player0 ? 0 : 1;
+            int winner = draw ? Sides.Rival(s, me) : s.Winner == Winner.Player0 ? 0 : 1;
             int loser = 1 - winner;
             bool sundown = s.Lane != null && s.Lane.Sundown;
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
@@ -349,7 +349,7 @@ namespace AgeOfVillages.View.Cine
                 if (ui == null) continue;
                 for (int j = 0; j < s.Heroes.Length; j++)
                 {
-                    if (s.Heroes[j].Owner == me) continue;
+                    if (HudArt.Friend(s.Heroes[j].Owner, me)) continue;
                     var uj = HeroSystem.HeroUnit(s, s.Heroes[j]);
                     if (uj == null) continue;
                     long dx = ui.Pos.X - uj.Pos.X, dy = ui.Pos.Y - uj.Pos.Y;
@@ -533,7 +533,7 @@ namespace AgeOfVillages.View.Cine
             int me = runner.HumanPlayer;
             bool draw = s.Winner == Winner.Draw;
             bool won = Sides.Won(s, me);
-            ctxLoser = draw ? me : won ? 1 - me : me;
+            ctxLoser = draw ? me : won ? Sides.Rival(s, me) : me;
             bool sundown = s.Lane != null && s.Lane.Sundown;
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Token("result", draw ? text.draw : won ? text.victory : text.defeat);
@@ -609,7 +609,7 @@ namespace AgeOfVillages.View.Cine
             var text = CineData.File.text;
             int me = runner.HumanPlayer;
             Token("own", SideName(m, me));
-            Token("enemy", SideName(m, 1 - me));
+            Token("enemy", SideName(m, Sides.Rival(m.State, me)));
             Token("map", m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
             Token("objective", text.objective);
             Token("objectiveSub", text.objectiveSub);
@@ -1058,7 +1058,7 @@ namespace AgeOfVillages.View.Cine
             int me = runner != null ? runner.HumanPlayer : 0;
             switch (c.at)
             {
-                case "enemyHall": at = Hall(s, 1 - me); break;
+                case "enemyHall": at = Hall(s, s == null ? 1 - me : Sides.Rival(s, me)); break;
                 case "ownHall": at = Hall(s, me); break;
                 case "loserHall": at = Hall(s, ctxLoser >= 0 ? ctxLoser : me); break;
                 case "mapCentre": at = s != null ? new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f) : Vector3.zero; break;
@@ -1090,7 +1090,7 @@ namespace AgeOfVillages.View.Cine
             int me = runner.HumanPlayer;
             var lanes = s.Map.Lanes;
             if (lanes == null || lane < 0 || lane >= lanes.Length || lanes[lane].Waypoints == null || lanes[lane].Waypoints.Length < 2)
-                return Vector3.Lerp(Hall(s, me), Hall(s, 1 - me), along);
+                return Vector3.Lerp(Hall(s, me), Hall(s, Sides.Rival(s, me)), along);
             var w = lanes[lane].Waypoints;
             // Waypoints run from player 0's hall to player 1's.
             float f = me == 0 ? along : 1f - along;
@@ -1189,7 +1189,7 @@ namespace AgeOfVillages.View.Cine
                 default:
                     if (s == null) return 0f;
                     int me = runner.HumanPlayer;
-                    return Angle(Hall(s, 1 - me) - Hall(s, me));
+                    return Angle(Hall(s, s == null ? 1 - me : Sides.Rival(s, me)) - Hall(s, me));
             }
         }
 

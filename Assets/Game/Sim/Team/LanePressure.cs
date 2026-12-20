@@ -17,15 +17,16 @@ namespace AgeOfVillages.Sim
         {
             int lanes = s.Map.Lanes.Length;
             var t = s.Team.Pressure;
-            if (t == null || t.Lanes != lanes) t = s.Team.Pressure = new Table { Lanes = lanes, Need = new int[2 * lanes], FightAt = new Vec2i[2 * lanes] };
+            int seats = s.Players.Length;
+            if (t == null || t.Lanes != lanes) t = s.Team.Pressure = new Table { Lanes = lanes, Need = new int[seats * lanes], FightAt = new Vec2i[seats * lanes] };
             System.Array.Clear(t.Need, 0, t.Need.Length);
             if (Lanes.Count(s.Map) <= 1 || d.team == null) return;
             long rangeSq = (long)d.team.threatRange * d.team.threatRange;
-            for (int owner = 0; owner < 2; owner++)
+            for (int owner = 0; owner < seats; owner++)
                 for (int lane = 0; lane < lanes; lane++)
                 {
                     int k = owner * lanes + lane;
-                    var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, owner), lane);
+                    var front = Lanes.Front(s, d, owner, lane);
                     if (front == null) continue;
                     int need = 0, nearest = -1;
                     long nearestDist = 0;
@@ -35,7 +36,7 @@ namespace AgeOfVillages.Sim
                         if (u.Hp <= 0 || u.Owner == Camps.Neutral) continue;
                         long dist = Geo.DistSq(MovementSystem.NearestPoint(d, front, u.Pos), u.Pos);
                         if (dist > rangeSq) continue;
-                        if (u.Owner == owner) { if (u.IsHero) need -= 3; continue; }
+                        if (!Sides.Hostile(s, u.Owner, owner)) { if (u.IsHero) need -= 3; continue; }
                         var h = Teams.Of(s, u);
                         int unitLane = h != null ? h.Lane : u.Lane;
                         // On Badlands an enemy hero counts where it stands: a roamer's lane setting changes every tick.
@@ -52,14 +53,14 @@ namespace AgeOfVillages.Sim
         internal static int Need(MatchState s, int owner, int lane)
         {
             var t = s.Team.Pressure;
-            if (t == null || owner < 0 || owner > 1 || lane < 0 || lane >= t.Lanes) return 0;
+            if (t == null || owner < 0 || owner >= s.Players.Length || lane < 0 || lane >= t.Lanes) return 0;
             return t.Need[owner * t.Lanes + lane];
         }
 
         internal static Vec2i FightAt(MatchState s, int owner, int lane)
         {
             var t = s.Team.Pressure;
-            if (t == null || owner < 0 || owner > 1 || lane < 0 || lane >= t.Lanes) return default(Vec2i);
+            if (t == null || owner < 0 || owner >= s.Players.Length || lane < 0 || lane >= t.Lanes) return default(Vec2i);
             return t.FightAt[owner * t.Lanes + lane];
         }
     }

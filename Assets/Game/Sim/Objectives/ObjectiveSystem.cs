@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim
             var st = s.Objective;
             var defs = ObjectiveDefs.Shipped;
             string id = setup != null ? setup.Objective : null;
-            if (defs == null || string.IsNullOrEmpty(id) || !LaneRoutes.Active(s)) return;
+            if (defs == null || string.IsNullOrEmpty(id) || !LaneRoutes.Active(s) || SeatSystem.Active(s)) return; // the rounds are for two towns
             st.Rng = ((uint)setup.Seed * 2654435761u) ^ 0x0B1EC7u;
             if (st.Rng == 0) st.Rng = 1;
             int index;

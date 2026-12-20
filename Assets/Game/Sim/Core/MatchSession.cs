@@ -68,22 +68,37 @@ namespace AgeOfVillages.Sim
         public event Action Ticked;
 
         readonly BotController bot, humanBot;
+        readonly BotController[] others; // the bots of a match with more than two seats after the first; else empty
         readonly List<Command> buffer = new List<Command>();
 
         /// <summary>The enemy bot and the bot that may play the human's side (their memory goes into a save).</summary>
         internal BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
+        internal BotController[] OtherBots { get { return others; } }
 
         public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null, bool openCalls = false, bool hand = false, string mission = null)
         {
             Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective; OpenCalls = openCalls; Hand = hand; Mission = mission; Bonuses = bonuses;
             Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel, OpenCalls = openCalls, Hand = hand, Mission = mission }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
-            bot = new BotController(1 - humanPlayer, seed) { Level = botLevel };
+            int seats = Match.State.Players.Length;
+            bot = new BotController(seats == 2 ? 1 - humanPlayer : humanPlayer == 0 ? 1 : 0, seed) { Level = Level(humanPlayer == 0 ? 1 : 0) };
             humanBot = new BotController(humanPlayer, seed + 7919);
+            // More than two seats: a bot for each seat left, in seat order.
+            others = new BotController[seats - 2];
+            for (int p = 0, n = 0; p < seats && n < others.Length; p++)
+                if (p != humanPlayer && p != bot.Player) others[n++] = new BotController(p, seed + 104729 * (p + 1)) { Level = Level(p) };
+        }
+
+        // The setup's level for the enemy's bots; an ally's is the final battle's own (siege.allyBotLevel).
+        string Level(int player)
+        {
+            if (Match.State.Players.Length == 2 || Sides.Hostile(Match.State, player, HumanPlayer)) return BotLevel;
+            var siege = Match.Defs.siege;
+            return siege == null || string.IsNullOrEmpty(siege.allyBotLevel) ? null : siege.allyBotLevel;
         }
 
         /// <summary>Teams of five on Badlands, one elsewhere: what a new match in the game uses.</summary>
-        public static int DefaultTeamSize(MapLayout layout) { return layout == MapLayout.Badlands || BadlandsFamily.Owns(layout) ? 5 : 1; }
+        public static int DefaultTeamSize(MapLayout layout) { return layout == MapLayout.Badlands || BadlandsFamily.Owns(layout) || layout == MapLayout.BlackSpire ? 5 : 1; }
 
         /// <summary>Queues a human-side command; it is applied on the next tick, which is the tick recorded.</summary>
         public void Enqueue(Command c) { Queue(c, false); }
@@ -127,6 +142,18 @@ namespace AgeOfVillages.Sim
                     buffer.Clear();
                     humanBot.Think(Match, buffer);
                     for (int i = 0; i < buffer.Count; i++) Queue(buffer[i], true);
+                }
+            }
+            // The further seats think two ticks apart, so that no tick carries every town's plans.
+            for (int n = 0; n < others.Length; n++)
+            {
+                if ((Match.State.Tick + 2 * (n + 1)) % BotThinkInterval != 0) continue;
+                buffer.Clear();
+                others[n].Think(Match, buffer);
+                for (int i = 0; i < buffer.Count; i++)
+                {
+                    Match.Enqueue(buffer[i]);
+                    CommandQueued?.Invoke(Match.State.Tick, buffer[i]);
                 }
             }
             if (replayAfter != null)
@@ -387,7 +414,7 @@ namespace AgeOfVillages.Sim
             if (!Enum.IsDefined(typeof(MapLayout), f.Layout)) throw new FormatException("unknown layout " + f.Layout);
             if (!Enum.IsDefined(typeof(Winner), f.Winner)) throw new FormatException("unknown winner " + f.Winner);
             if (f.TeamSize < 1 || f.TeamSize > Teams.MaxSize) throw new FormatException("team size " + f.TeamSize);
-            if (f.HumanPlayer < 0 || f.HumanPlayer > 1) throw new FormatException("human player " + f.HumanPlayer);
+            if (f.HumanPlayer < 0 || f.HumanPlayer >= MapGenerator.Seats(f.Layout)) throw new FormatException("human player " + f.HumanPlayer);
             if (f.Tick < 0) throw new FormatException("tick " + f.Tick);
             return f;
         }

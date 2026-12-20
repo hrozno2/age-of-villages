@@ -118,7 +118,7 @@ namespace AgeOfVillages.Sim
         {
             if (player < 0 || player >= s.Players.Length || to == null) return null;
             var cache = FlowFieldCache.Of(s, d);
-            int key = to.Id * 4 + player;
+            int key = to.Id * 8 + player;
             if (!cache.HaulFields.TryGetValue(key, out var f))
             {
                 if (cache.HaulFields.Count >= 64) cache.HaulFields.Clear(); // fields of fallen camps go
@@ -158,7 +158,7 @@ namespace AgeOfVillages.Sim
             if (player < 0 || player >= s.Players.Length) return null;
             int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)) & ~1, y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y)) & ~1;
             var cache = FlowFieldCache.Of(s, d);
-            int tile = y * s.Map.Width + x, key = tile * 4 + player;
+            int tile = y * s.Map.Width + x, key = tile * 8 + player;
             if (!cache.PointFields.TryGetValue(key, out var f))
             {
                 if (cache.PointFields.Count >= 32) cache.PointFields.Clear();
@@ -290,8 +290,9 @@ namespace AgeOfVillages.Sim
                 var building = s.Buildings[b];
                 var def = d.buildings[building.Def];
                 // Walls round: the player's own gate keeps its terrain cost; a wall piece costs an enemy its own rate.
-                if (building.Owner == player && Walls.IsGateDef(s, building.Def)) continue;
-                int value = building.Owner == player || haulTo != 0 ? Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
+                bool ours = !Sides.Hostile(s, building.Owner, player);
+                if (ours && Walls.IsGateDef(s, building.Def)) continue;
+                int value = ours || haulTo != 0 ? Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
                 for (int y = building.Origin.Y; y < building.Origin.Y + def.height; y++)
                     for (int x = building.Origin.X; x < building.Origin.X + def.width; x++)
                     {
@@ -321,7 +322,7 @@ namespace AgeOfVillages.Sim
         public readonly int[] SpotsVersion;
         public readonly bool[][] Corridors;
         public readonly MinHeap Heap;
-        /// <summary>QA 2 I2: hauler fields by building id * 4 + player.</summary>
+        /// <summary>QA 2 I2: hauler fields by building id * 8 + player.</summary>
         public readonly System.Collections.Generic.Dictionary<int, FlowField> HaulFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         public readonly System.Collections.Generic.Dictionary<int, FlowField> PointFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         // Lanes.NextEnemyStructure per player and lane, with the occupancy version it was found at.

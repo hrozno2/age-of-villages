@@ -91,6 +91,7 @@ namespace AgeOfVillages.Sim
             w.Object(0, "state", session.Match.State);
             w.Object(0, "bot", session.EnemyBot);
             w.Object(0, "humanBot", session.HumanSideBot);
+            for (int i = 0; i < session.OtherBots.Length; i++) w.Object(0, "seatBot" + i, session.OtherBots[i]); // more than two seats
             w.Raw(0, "pending [");
             foreach (var c in session.Match.Pending) w.Raw(1, CommandText.Write(c));
             w.Raw(0, "]");
@@ -115,9 +116,12 @@ namespace AgeOfVillages.Sim
             r.FixedArrays = false;
             if (root.Fields.TryGetValue("bot", out var bot)) r.Apply(bot, session.EnemyBot, "bot");
             if (root.Fields.TryGetValue("humanBot", out var humanBot)) r.Apply(humanBot, session.HumanSideBot, "humanBot");
+            for (int i = 0; i < session.OtherBots.Length; i++)
+                if (root.Fields.TryGetValue("seatBot" + i, out var seatBot)) r.Apply(seatBot, session.OtherBots[i], "seatBot" + i);
             session.BotPlaysHuman = root.Text("botPlaysHuman") == "1";
             session.Recorded.AddRange(save.Commands);
 
+            Camps.RenumberNeutral(s);
             Repair(s, d, r);
             // Caches built from the state: dropped, so they are rebuilt on first use from what was loaded.
             s.FlowFields = null;
@@ -468,7 +472,7 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 string tag = "building " + b.Id;
                 if (b.Owner < 0 || b.Owner >= s.Players.Length) { Bad(tag + " owner " + b.Owner); continue; }
-                if (b.Hp <= 0 && !(def.id == Placement.TownHallId && s.Winner != Winner.None)) Bad(tag + " hp " + b.Hp);
+                if (b.Hp <= 0 && !(def.id == Placement.TownHallId && (s.Winner != Winner.None || SeatSystem.IsOut(s, b.Owner)))) Bad(tag + " hp " + b.Hp);
                 int max = TownTech.MaxHp(s, d, b);
                 if (b.Hp > max) Bad(tag + " hp " + b.Hp + " above " + max);
                 if (b.Assigned < 0 || b.Assigned > def.workers || b.Workers < 0 || b.Workers > b.Assigned || (!b.Complete && b.Assigned > 0)) Bad(tag + " workers");

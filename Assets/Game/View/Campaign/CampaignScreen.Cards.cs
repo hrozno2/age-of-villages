@@ -72,18 +72,22 @@ namespace AgeOfVillages.View
             string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : "the land's own people";
             Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", T(b.Territory) + ", " + attacker + " against " + defender);
             if (b.Final) MenuUi.Text("The covens' city stands fully built. Everything the Banner gathered goes up the road with you.", "fe-sub", card, "campaign-battle-final");
-            string weather = WeatherName(b.Weather);
-            MenuUi.Text(text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + text.Terrain(t.Terrain).Blurb,
+            string weather = WeatherName(b.Final ? FinalBattle.Weather(MatchDefs(), b) : b.Weather);
+            MenuUi.Text((b.Final ? "Black bog" : text.TerrainName(t.Terrain)) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + (b.Final ? "One road for each town, over black water, to one city. Five towns, four of them yours." : text.Terrain(t.Terrain).Blurb),
                 "fe-body", card, "campaign-battle-ground");
             Briefing(card, b);
             MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
             if (b.Joined.Count > 0)
             {
                 var with = new List<string>();
-                for (int k = 0; k < b.Joined.Count; k++) with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)"));
-                MenuUi.Text("Under your Banner: " + string.Join(", ", with) + ".", "fe-body", card, "campaign-battle-joined");
+                for (int k = 0; k < b.Joined.Count; k++)
+                {
+                    string brings = b.Final ? FinalBattle.Brings(MatchDefs(), b.Joined[k], b.JoinedSworn[k]) : "";
+                    with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)") + (brings.Length > 0 ? ": " + char.ToLowerInvariant(brings[0]) + brings.Substring(1) : ""));
+                }
+                MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
-            MenuUi.Text("They bring: " + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
+            MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);
             int yours = b.PlayerAttacks ? chance : 1000 - chance;
             MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
@@ -100,7 +104,7 @@ namespace AgeOfVillages.View
             if (words.Reason.Length > 0 && b.PlayerAttacks) MenuUi.Text(words.Reason, "fe-body", card, "campaign-battle-reason");
             MenuUi.Text("Goal: " + CampaignGoal.Goal(b), "fe-faction__bonus", card, "campaign-battle-goal");
             string twist = !b.PlayerAttacks && words.DefendTwist.Length > 0 ? words.DefendTwist : words.Twist;
-            if (twist.Length > 0) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
+            if (twist.Length > 0 && !b.Final) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
             string goal = b.Mission.Goal.ToString().ToLowerInvariant();
             // The one across the field speaks; with nobody there to speak, the player's own leader does.
             int foe = b.PlayerAttacks ? b.Defender : b.Attacker;

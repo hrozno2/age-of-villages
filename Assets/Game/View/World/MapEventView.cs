@@ -711,7 +711,7 @@ namespace AgeOfVillages.View
             way.y = Mathf.Clamp(way.y, -1.6f, 1.6f);
             coach.rotation = Quaternion.LookRotation(way, Vector3.up);
             // Who rides with it so far: your colour, theirs, or gold while nobody leads.
-            int me = runner.HumanPlayer, lead = st.Escort[me] - st.Escort[1 - me];
+            int me = runner.HumanPlayer, lead = st.Escort[me] - st.Escort[Sides.Rival(runner.Match.State, me)];
             var ring = lead > 0 ? new Color32(120, 230, 130, 255) : lead < 0 ? new Color32(240, 100, 80, 255) : ink;
             // The escort's ring, draped over the rock too.
             int sides = Low ? 20 : 36;

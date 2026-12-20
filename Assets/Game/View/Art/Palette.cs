@@ -105,6 +105,8 @@ namespace AgeOfVillages.View
         public static readonly Color TeamRedDark = Hex(0x9E3B1C);
         public static readonly Color TeamBlue = Hex(0x2C7BD8);
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
+        /// <summary>The allied towns of the final battle (seats 2, 3, 4): bottle green, plum and bone.</summary>
+        public static readonly Color AllyGreen = Hex(0x62B04A), AllyPlum = Hex(0xB36BC4), AllyBone = Hex(0xF1E6CF);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
         public static readonly Color Wild = Hex(0xF2D04E);
@@ -140,12 +142,12 @@ namespace AgeOfVillages.View
 
         public static Color Team(int owner)
         {
-            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : Canvas;
+            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : owner == 2 ? AllyGreen : owner == 3 ? AllyPlum : owner == 4 ? AllyBone : Canvas;
         }
 
         public static Color TeamDark(int owner)
         {
-            return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : Weathered;
+            return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : owner >= 2 && owner <= 4 ? Color.Lerp(Team(owner), Color.black, 0.35f) : Weathered;
         }
 
         /// <summary>The colour a terrain type reads as from a distance (the ground texture adds grain on top).</summary>
@@ -180,15 +182,16 @@ namespace AgeOfVillages.View
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
         Lapis, // Ancient Elves; in the same row
         Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
+        AllyGreen, AllyPlum, AllyBone, // the final battle's allied towns: the last cells, so no other moved
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.Cedar + 1;
+        public const int Count = (int)Swatch.AllyBone + 1;
 
-        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
+        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
-        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : Swatch.Weathered; }
+        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : owner >= 2 && owner <= 4 ? Team(owner) : Swatch.Weathered; }
 
         public static Color ColorOf(Swatch s)
         {
@@ -249,6 +252,9 @@ namespace AgeOfVillages.View
                 case Swatch.Lapis: return Palette.Lapis;
                 case Swatch.Dirt: return Palette.WornEarth;
                 case Swatch.Cedar: return Palette.Cedar;
+                case Swatch.AllyGreen: return Palette.AllyGreen;
+                case Swatch.AllyPlum: return Palette.AllyPlum;
+                case Swatch.AllyBone: return Palette.AllyBone;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }

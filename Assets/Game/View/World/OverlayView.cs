@@ -247,7 +247,7 @@ namespace AgeOfVillages.View
             if (SelectedBuildingId != 0)
                 foreach (var b in s.Buildings) if (b.Id == SelectedBuildingId) { selected = b; break; }
             if (!FortSystem.IsTownWallSection(s, d, selected)) selected = null;
-            for (int p = 0; p < s.Players.Length && p < 2; p++)
+            for (int p = 0; p < s.Players.Length; p++)
             {
                 var f = FortSystem.Side(s, p);
                 if (f == null || f.Level == 0 || f.Ring.Count == 0) continue;
@@ -421,7 +421,7 @@ namespace AgeOfVillages.View
             }
             else if (target == s.Points.Length && s.Map.TownHalls.Length > 1)
             {
-                to = WorldSpace.FootprintCenter(s.Map.TownHalls[1 - player], hallDef.width, hallDef.height);
+                to = WorldSpace.FootprintCenter(s.Map.TownHalls[Sides.Rival(s, player)], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 1.6f;
             }
             else if (target == Targets.Home(s))

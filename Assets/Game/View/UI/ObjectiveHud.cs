@@ -162,7 +162,7 @@ namespace AgeOfVillages.View
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
 
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             var o = ObjectiveSystem.Current(s);
             Line(m, o, me, out string head, out string body, out string clock);
             if (head != shownTitle) { shownTitle = head; title.text = head; }
@@ -224,7 +224,7 @@ namespace AgeOfVillages.View
                 case ObjectiveKind.Wells:
                 {
                     int held = 0, lost = 0;
-                    foreach (var w in st.Zones) { if (w.Owner == me) held++; else if (w.Owner == 1 - me) lost++; }
+                    foreach (var w in st.Zones) { if (w.Owner == me) held++; else if (w.Owner >= 0 && Sides.Hostile(s, w.Owner, me)) lost++; }
                     return "wells held: you " + held + ", them " + lost;
                 }
                 case ObjectiveKind.Wagon:
@@ -239,7 +239,7 @@ namespace AgeOfVillages.View
                 case ObjectiveKind.Relic:
                     return (st.Bar[me] == st.Bar[1 - me] ? "even" : st.Bar[me] > st.Bar[1 - me] ? "you lead" : "they lead") + "  ·  " + here;
                 case ObjectiveKind.Herd:
-                    return "the herd is " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[1 - me] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
+                    return "the herd is " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[Sides.Rival(s, me)] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
             }
             return here;
         }
@@ -328,7 +328,7 @@ namespace AgeOfVillages.View
                 case ObjectiveEventKind.Won:
                     if (o == null) return;
                     kind = MatchEventKind.BossTaken; side = e.Player;
-                    text = e.Player < 0 ? o.name + ": nobody" : (e.Player == me ? "You" : "The enemy") + " won " + o.name;
+                    text = e.Player < 0 ? o.name + ": nobody" : (e.Player == me ? "You" : HudArt.Friend(e.Player, me) ? "Your allies" : "The enemy") + " won " + o.name;
                     sub = e.Player < 0 ? "No one takes the reward this time." : (e.Player == me ? "Your side " : "Their side ") + o.won;
                     break;
                 case ObjectiveEventKind.EventStart:

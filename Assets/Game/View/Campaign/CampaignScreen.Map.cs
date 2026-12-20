@@ -310,10 +310,17 @@ namespace AgeOfVillages.View
             }
         }
 
+        // The match's data, read once; null when it does not load.
+        GameDefs MatchDefs()
+        {
+            if (matchDefs == null) { try { matchDefs = DefsLoader.Load(); } catch (Exception e) { Debug.LogWarning(e.Message); } }
+            return matchDefs;
+        }
+
         string WeatherName(string id)
         {
             if (string.IsNullOrEmpty(id)) return "";
-            if (matchDefs == null) { try { matchDefs = DefsLoader.Load(); } catch (Exception e) { Debug.LogWarning(e.Message); } }
+            MatchDefs();
             if (matchDefs != null && matchDefs.weather != null && matchDefs.weather.weather != null)
                 foreach (var w in matchDefs.weather.weather) if (w != null && w.id == id) return w.name ?? id;
             return id;

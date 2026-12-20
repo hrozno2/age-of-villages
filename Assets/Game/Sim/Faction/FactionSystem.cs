@@ -365,7 +365,7 @@ namespace AgeOfVillages.Sim
                     s.Players[p].Gold += f.scrapUnitGold * 1000;
                     st.Scrap[p] += f.scrapUnitGold;
                 }
-                if (dead.Owner == p || dead.Owner == Camps.Neutral) continue;
+                if (!Sides.Hostile(s, dead.Owner, p) || dead.Owner == Camps.Neutral) continue;
                 var effect = FactionDefs.Effect(f);
                 if (effect == FactionEffect.Courthouse && dead.IsHero && HasUnique(s, d, p, f))
                 {

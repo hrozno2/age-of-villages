@@ -64,13 +64,13 @@ namespace AgeOfVillages.View.Cine
         readonly List<Tower> towers = new List<Tower>();
         readonly HashSet<int> finished = new HashSet<int>();
         bool[] keyDef = new bool[0];
-        readonly bool[] inZone = new bool[2];
-        readonly int[] zoneQuietUntil = new int[2];
+        readonly bool[] inZone = new bool[Sides.MaxSeats];
+        readonly int[] zoneQuietUntil = new int[Sides.MaxSeats];
         // Hero kills: who was alive last tick, the unit and place each hero was last seen at, and each side's run.
         bool[] heroUp = new bool[0];
         int[] heroUnit = new int[0];
         Vector3[] heroAt = new Vector3[0];
-        readonly int[] lastKillTick = new int[2], run = new int[2], bossKills = new int[2];
+        readonly int[] lastKillTick = new int[2], run = new int[2], bossKills = new int[Sides.MaxSeats];
         int killQuietUntil, kills;
         bool noon;
         static readonly string[] RunNames = { "", "", "Double kill", "Triple kill", "Rampage" };
@@ -165,7 +165,7 @@ namespace AgeOfVillages.View.Cine
             // The Thunderbird taken; High noon declared.
             if (s.Lane != null)
             {
-                for (int side = 0; side < 2 && s.Lane.BossKills != null && side < s.Lane.BossKills.Length; side++)
+                for (int side = 0; side < bossKills.Length && s.Lane.BossKills != null && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
                     {
@@ -188,7 +188,8 @@ namespace AgeOfVillages.View.Cine
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
                 towers[i] = t;
-                Record("tower", 1 - t.Owner, t.At, HeroNames.Lane(s.Map, t.Lane, false), null, HeroNames.Lane(s.Map, t.Lane, false));
+                if (SeatSystem.IsOut(s, t.Owner)) continue; // gone with its town
+                Record("tower", 1 - HudArt.Team(t.Owner), t.At, HeroNames.Lane(s.Map, t.Lane, false), null, HeroNames.Lane(s.Map, t.Lane, false));
             }
             // Key buildings finished.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -201,12 +202,12 @@ namespace AgeOfVillages.View.Cine
             }
             // A town broken into: the first enemy in its build zone after a quiet spell.
             if (s.Tick % 10 == 0)
-                for (int p = 0; p < 2 && p < s.Map.TownHalls.Length; p++)
+                for (int p = 0; p < inZone.Length && p < s.Map.TownHalls.Length; p++)
                 {
                     bool now = Defence.EnemyInZone(s, d, p, out var at);
                     if (now && !inZone[p] && s.Tick >= zoneQuietUntil[p])
                     {
-                        Record("breakin", 1 - p, WorldSpace.FromMilli(at), null, null, null);
+                        Record("breakin", 1 - HudArt.Team(p), WorldSpace.FromMilli(at), null, null, null);
                         zoneQuietUntil[p] = s.Tick + Mathf.RoundToInt(set.breakInCooldownSeconds * 10f);
                     }
                     inZone[p] = now;
@@ -225,11 +226,12 @@ namespace AgeOfVillages.View.Cine
                 if (u != null) { heroUnit[i] = u.Id; heroAt[i] = WorldSpace.FromMilli(u.Pos); heroUp[i] = true; continue; }
                 if (!heroUp[i]) continue;
                 heroUp[i] = false;
-                int by = 1 - h.Owner;
+                if (SeatSystem.IsOut(s, h.Owner)) continue; // its town fell; nobody killed it
+                int by = 1 - HudArt.Team(h.Owner);
                 if (by < 0 || by > 1) continue;
                 var team = TeamSystem.Of(s, h);
                 int killer = team != null ? team.LastKiller : -1;
-                if (killer < 0 || killer >= s.Heroes.Length || s.Heroes[killer].Owner != by) killer = -1;
+                if (killer < 0 || killer >= s.Heroes.Length || HudArt.Team(s.Heroes[killer].Owner) != by) killer = -1;
                 int window = Mathf.RoundToInt(set.streakWindowSeconds * 10f);
                 run[by] = kills > 0 && s.Tick - lastKillTick[by] <= window ? run[by] + 1 : 1;
                 lastKillTick[by] = s.Tick;
@@ -273,7 +275,7 @@ namespace AgeOfVillages.View.Cine
                     towers.Add(new Tower { Id = b.Id, Owner = b.Owner, Lane = b.Lane, At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0 });
                 if (b.Complete && b.Def < keyDef.Length && keyDef[b.Def]) finished.Add(b.Id);
             }
-            for (int p = 0; p < 2; p++)
+            for (int p = 0; p < inZone.Length; p++)
             {
                 inZone[p] = p < s.Map.TownHalls.Length && Defence.EnemyInZone(s, d, p, out _);
                 zoneQuietUntil[p] = 0;
@@ -292,6 +294,9 @@ namespace AgeOfVillages.View.Cine
             for (int p = 0; p < 2; p++)
             {
                 lastKillTick[p] = -100000; run[p] = 0;
+            }
+            for (int p = 0; p < bossKills.Length; p++)
+            {
                 bossKills[p] = s.Lane != null && s.Lane.BossKills != null && p < s.Lane.BossKills.Length ? s.Lane.BossKills[p] : 0;
             }
             killQuietUntil = 0;
@@ -361,7 +366,7 @@ namespace AgeOfVillages.View.Cine
             var text = CineData.File.Alert(kind);
             if (text == null || runner == null || runner.Match == null) return null;
             // High noon is nobody's: it reads as the viewer's own news.
-            bool ours = side == runner.HumanPlayer || side < 0;
+            bool ours = HudArt.Friend(side, runner.HumanPlayer) || side < 0;
             // The oldest record goes when all are in use.
             CineAlert a = null;
             for (int i = 0; i < pool.Length; i++) if (!pool[i].Live) { a = pool[i]; break; }

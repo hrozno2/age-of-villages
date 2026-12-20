@@ -27,6 +27,7 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
+        readonly bool[] townOut = new bool[Sides.MaxSeats];
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
         int handEvents; // the Sheriff's Hand
@@ -325,10 +326,14 @@ namespace AgeOfVillages.Sim
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 
+            // The final battle: every town that falls, by whichever way.
+            for (int p = 0; SeatSystem.Active(s) && p < s.Players.Length; p++)
+                if (!townOut[p] && SeatSystem.IsOut(s, p)) { townOut[p] = true; Emit(new Line(t, "town_out").N("player", p).S("reason", s.Players[p].Resigned ? "resigned" : "town hall fell")); }
+
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
-                string reason = s.Lane.Sundown ? "sundown"
+                string reason = s.Lane.Sundown ? "sundown" : SeatSystem.Active(s) ? "one team left"
                     : s.Players[0].Resigned ? "p0 resigned" : s.Players[1].Resigned ? "p1 resigned" : "town hall fell";
                 Snapshot(s, d, t);
                 Emit(new Line(t, "end").S("winner", s.Winner.ToString()).S("reason", reason));
@@ -442,7 +447,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).
-        readonly bool[] ringClosed = new bool[2];
+        readonly bool[] ringClosed = new bool[Sides.MaxSeats];
 
         void WallEvents(MatchState s, GameDefs d, int t)
         {

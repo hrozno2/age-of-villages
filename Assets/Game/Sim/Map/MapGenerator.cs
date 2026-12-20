@@ -17,6 +17,9 @@ namespace AgeOfVillages.Sim
         // centre line, and the forest share of the wedge ground.
         const int ArroyoHalfWidth = 3, ArroyoClearance = 5, WedgeLaneClearance = 4, WedgeForestPercent = 55;
 
+        /// <summary>How many towns a layout has.</summary>
+        public static int Seats(MapLayout layout) { return layout == MapLayout.BlackSpire ? BlackSpire.Seats : 2; }
+
         /// <summary>
         /// A two-player map (96x96, Badlands 128x128) of the given layout, point-symmetric about its centre and the same for the same
         /// seed. Both layouts have the same town zones (so town tuning carries over); they differ outside them.
@@ -24,6 +27,7 @@ namespace AgeOfVillages.Sim
         public static MapDef Create(MapLayout layout, int seed)
         {
             if (layout == MapLayout.Badlands) return CreateBadlands(seed);
+            if (layout == MapLayout.BlackSpire) return BlackSpire.Create(seed); // the final battle
             if (BadlandsFamily.Owns(layout)) return BadlandsFamily.Create(layout, seed); // maps round
             return layout == MapLayout.OneLane ? CreateOneLane(seed) : CreateThreeLanes(seed);
         }

@@ -530,6 +530,16 @@ namespace AgeOfVillages.View
             Filter = C(0.95f, 1.04f, 1.06f), Saturation = -8f, Contrast = 4f, Lamps = 1f, WeatherShare = 0.35f,
         };
 
+        // The final battle: a low green-black lid over the bog; the lanterns show, the ground still reads.
+        static readonly MapSky HagSky = new MapSky
+        {
+            Name = "hag sky",
+            Sun = C(0.84f, 0.95f, 0.8f), SunStrength = 0.85f, Shadow = 0.75f,
+            Haze = C(0.2f, 0.27f, 0.2f), Background = C(0.07f, 0.1f, 0.07f), HazeAmount = 0.9f, FogScale = 0.85f,
+            Ambient = C(0.64f, 0.74f, 0.64f), Equator = C(0.52f, 0.6f, 0.5f), AmbientAmount = 0.85f,
+            Filter = C(0.95f, 1.03f, 0.94f), Saturation = -4f, Contrast = 4f, Lamps = 0.8f, WeatherShare = 0.4f,
+        };
+
         public static MapSky For(MapLayout layout)
         {
             switch (layout)
@@ -548,6 +558,7 @@ namespace AgeOfVillages.View
                 case MapLayout.BitterFlats: return Glare;
                 case MapLayout.IronhorseCut: return CoalDusk; // content wave
                 case MapLayout.Wheelhouse: return Gaslight;
+                case MapLayout.BlackSpire: return HagSky;
                 default: return None;
             }
         }
