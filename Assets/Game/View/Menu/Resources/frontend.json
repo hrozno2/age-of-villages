@@ -4,26 +4,41 @@
       "id": "compact", "name": "The Frontier Compact",
       "idea": "Bomyardian crown settlers who carried the King's law across the sea to Kade and hold it with fences, deeds and a steady rifle.",
       "bonus": "Houses and walls cost less; towns grow faster.",
+      "style": "Grow fast and wide: cheap houses fill the town early, and every enemy hero brought down pays.",
+      "level": 1,
       "favoured": ["marshal", "preacher"]
     },
     {
       "id": "saints", "name": "The Rust Saints",
       "idea": "Salvagers who pray to machines of the Age of Advancement, found at the First Landing, and strip every wreck.",
       "bonus": "Scrap back from anything destroyed near town; Tesla and Smithy cheaper and stronger.",
+      "style": "Fight near home and get paid for the wreckage. A machine town whose heroes use their abilities more often.",
+      "level": 2,
       "favoured": ["tinkerer", "sapper"]
     },
     {
       "id": "kin", "name": "The Dune Kin",
       "idea": "Ingen river folk and Qiaatian riders who crossed together: herders of Kade's deep desert, gone before the dust settles.",
       "bonus": "Stables cheaper, units faster, gather from further; buildings cheap but weaker.",
+      "style": "Fast and thin: cheap camps, quick riders and haulers with a long reach. Hit, run, and never stand a siege.",
+      "level": 3,
       "favoured": ["outlaw", "wrangler"]
     },
     {
       "id": "dominion", "name": "The Brass Dominion",
       "idea": "An Estig guild house's steam-and-rail company state that buys the land it cannot take.",
       "bonus": "Buildings dearer but much tougher; trains carry more; towers hit harder.",
+      "style": "Slow and heavy: everything costs more and stands far longer, behind towers that hit harder.",
+      "level": 2,
       "favoured": ["prospector", "sawbones"]
     }
+  ],
+  "levels": ["Easy to pick up", "Takes some care", "For old hands"],
+  "peoples": [
+    { "id": "human", "plays": "The all-rounder. Nothing to lean on and nothing to cover for: the plain game, and the one to learn on." },
+    { "id": "elf", "plays": "Hero-first. Heroes that stay alive and fighting pull ahead in levels, so guard them early." },
+    { "id": "orc", "plays": "Lane brawlers. Tougher waves hold the road a little longer and win the even trades." },
+    { "id": "glacian", "plays": "The long siege. A town that takes more burning buys time to out-build the rival." }
   ],
   "tips": [
     "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",

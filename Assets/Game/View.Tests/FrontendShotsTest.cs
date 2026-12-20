@@ -66,6 +66,8 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("3-settings", menu.ShowSettings),
                 new KeyValuePair<string, System.Action>("4-offer", () => { PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0); menu.NewGame(); }),
                 new KeyValuePair<string, System.Action>("5-maps", menu.ShowMaps),
+                new KeyValuePair<string, System.Action>("5a-hoarfrost", () => { menu.ShowMaps(); menu.PickMap(MapLayout.HoarfrostPass); }),
+                new KeyValuePair<string, System.Action>("5b-people", () => { menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); }),
                 new KeyValuePair<string, System.Action>("6-team", () => { menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); }),
                 new KeyValuePair<string, System.Action>("7-oneLane", () => { menu.ShowMaps(); menu.PickMap(MapLayout.OneLane); }),
                 new KeyValuePair<string, System.Action>("8-saints", () => { menu.PickMap(MapLayout.Badlands); menu.PickFaction(FactionArt.Saints); menu.PickRival(FactionArt.Kin); menu.PickComp("powdergang"); }),
@@ -88,6 +90,11 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("3a-lan-join", () => { LanGame.Clear(); menu.ShowLanJoin(); }),
                 new KeyValuePair<string, System.Action>("3b-lan-lobby", () => { LanGame.Port = 47796; menu.ShowMaps(); menu.HostLan(); }),
             };
+            // AOV_SHOTS_ONLY=5,6,7,8 keeps only the screens whose name starts with one of these (a quick look at a few
+            // screens; the campaign's build on each other, so name them all or none).
+            string only = System.Environment.GetEnvironmentVariable("AOV_SHOTS_ONLY");
+            if (!string.IsNullOrEmpty(only))
+                screens.RemoveAll(sc => !System.Array.Exists(only.Split(','), o => o.Length > 0 && sc.Key.StartsWith(o)));
             foreach (var size in Sizes)
             {
                 var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);

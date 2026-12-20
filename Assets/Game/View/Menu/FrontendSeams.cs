@@ -39,6 +39,10 @@ namespace AgeOfVillages.View
     public sealed class FactionInfo
     {
         public string id, name, idea, bonus;
+        /// <summary>Setup round: how the faction plays, in a line; empty when the text file has none.</summary>
+        public string style;
+        /// <summary>Setup round: how much care it takes to play well, 1 (easy to pick up) to 3 (for old hands); 0 when not rated.</summary>
+        public int level;
         public List<string> favoured = new List<string>();
     }
 
