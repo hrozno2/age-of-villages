@@ -13,7 +13,9 @@ namespace AgeOfVillages.View
     /// shared by all models (Weathered.shader). Where the detail lies comes from <see cref="MeshKit"/>.
     /// <para>The layers are made here in code. A pair of packed pictures Resources/Surfaces/{Layer}_tone and
     /// {Layer}_bump takes a layer's place: "Age of Villages / Pack Surface Photos" makes them from a folder of images named
-    /// by layer (see SurfacePacker). High and Medium use up to <see cref="PhotoSize"/> texels, Low <see cref="Size"/>.</para>
+    /// by layer (see SurfacePacker). Eight layers come from CC0 photographs of Poly Haven (see the credits): Planks wood_planks_grey,
+    /// Shingles roof_09, Tin worn_corrugated_iron, Iron rusty_metal_02, Stone rustic_stone_wall_02, Brick red_brick_03, Plaster
+    /// plaster_grey_04, Cloth hessian_230; the colour is taken out, the swatch gives it. Leather, bark, thatch and earth are made here. The array is <see cref="Size"/> texels on every level; pictures may be larger (<see cref="PhotoSize"/>).</para>
     /// <para>tone: rgb light and dark round a middle grey (0.5 linear leaves the swatch as it is), alpha gloss.
     /// bump: alpha and green the normal's x and y, red the open sky a crack sees.</para>
     /// </summary>
@@ -23,7 +25,7 @@ namespace AgeOfVillages.View
         public const int Count = (int)SurfaceLayer.Earth + 1;
         public const int Size = 512, PhotoSize = 1024;
         /// <summary>Boards on one repeat of <see cref="SurfaceLayer.Planks"/>, and the units one repeat of any layer covers.</summary>
-        public const int Boards = 14;
+        public const int Boards = 12;
         public const float Repeat = 1.6f;
         public const float BoardWide = Repeat / Boards;
         public const string Folder = "Surfaces/";
@@ -108,10 +110,9 @@ namespace AgeOfVillages.View
         /// them to the shader.</summary>
         public static void Bind()
         {
-            bool photos = false;
-            for (int i = 0; i < Count && !photos; i++) photos = Photo(i, "_tone") != null;
-            int size = photos && !Shader.IsKeywordEnabled("_WEATHER_CHEAP") ? PhotoSize : Size;
-            if (tone == null || bump == null || builtSize != size) Build(size);
+            // One size on every level: 512 texels over 1.6 units is 3 mm a texel, finer than any screen shows a wall;
+            // a photograph gives up its largest size. Low leaves out the bumps, not the sharpness.
+            if (tone == null || bump == null || builtSize != Size) Build(Size);
             Shader.SetGlobalTexture("_LayerTone", tone);
             Shader.SetGlobalTexture("_LayerBump", bump);
         }

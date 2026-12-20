@@ -20,7 +20,7 @@ Shader "AgeOfVillages/Weathered"
         _Gloss ("Gloss (times the layer's own)", Range(0, 2)) = 0.8
 
         [Header(Surface layers)]
-        _Detail ("Light and dark of the layer", Range(0, 1.5)) = 0.85
+        _Detail ("Light and dark of the layer", Range(0, 1.5)) = 1
         _Relief ("Bumps (not on Low)", Range(0, 2)) = 1
         _Cracks ("Shade in the cracks (not on Low)", Range(0, 1)) = 0.8
         [HDR] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)

@@ -86,13 +86,25 @@ namespace AgeOfVillages.EditorTools
             File.WriteAllBytes(path, t.EncodeToPNG());
             Object.DestroyImmediate(t);
             AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.sRGBTexture = srgb;
-            importer.alphaSource = TextureImporterAlphaSource.FromInput; importer.alphaIsTransparency = false;
-            importer.mipmapEnabled = true; importer.wrapMode = TextureWrapMode.Repeat; importer.maxTextureSize = size;
-            // The array's own format, so the copy at start needs no work.
-            importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = size, format = TextureImporterFormat.DXT5 });
-            importer.SaveAndReimport();
+        }
+    }
+
+    /// <summary>Every picture in Resources/Surfaces comes in as the texture array wants it, so the copy at start needs no work.</summary>
+    public sealed class SurfaceImport : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Contains("/Resources/Surfaces/")) return;
+            var importer = (TextureImporter)assetImporter;
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = assetPath.Contains("_tone");
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = false;
+            importer.mipmapEnabled = true;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.maxTextureSize = SurfaceLayers.PhotoSize;
+            importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            { name = "Standalone", overridden = true, maxTextureSize = SurfaceLayers.PhotoSize, format = TextureImporterFormat.DXT5 });
         }
     }
 }
