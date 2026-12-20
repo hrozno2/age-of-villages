@@ -30,6 +30,7 @@ namespace AgeOfVillages.View
         /// <summary>A four-sided rod from a to b, t0 thick at a and t1 at b; open at a, where something always covers it.</summary>
         static void Rod(Vector3 a, Vector3 b, float t0, float t1, Swatch s)
         {
+            if (fine) { FineRod(a, b, t0, t1, s); return; }
             var axis = b - a;
             float len = axis.magnitude;
             f.Push(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, axis / len), Vector3.one));
@@ -43,6 +44,7 @@ namespace AgeOfVillages.View
         /// </summary>
         static void Loft(Vector3[] at, Vector2[] r, int sides, Swatch[] swatches, bool caps = true, float turn = 0f)
         {
+            if (fine) { FineLoft(at, r, sides, swatches, caps); return; }
             int last = at.Length - 1;
             for (int k = 0; k < last; k++)
                 for (int i = 0; i < sides; i++)
@@ -70,6 +72,7 @@ namespace AgeOfVillages.View
         static void SoldierHead(float neck, float y, float r, int rings = 4)
         {
             f.To(Limb.Head, new Vector3(0f, neck, 0f));
+            if (fine) { FineHead(neck, y, r); RaceHead(y, r); return; }
             f.Blob(new Vector3(0, y, 0), new Vector3(r, r * 1.1f, r), 6, rings, skinNow);
             f.Tri(new Vector3(-r * 0.2f, y - r * 0.3f, r * 0.86f), new Vector3(0f, y + r * 0.15f, r * 0.95f), new Vector3(0f, y - r * 0.22f, r * 1.26f), skinNow);
             f.Tri(new Vector3(0f, y - r * 0.22f, r * 1.26f), new Vector3(0f, y + r * 0.15f, r * 0.95f), new Vector3(r * 0.2f, y - r * 0.3f, r * 0.86f), skinNow);
@@ -84,6 +87,7 @@ namespace AgeOfVillages.View
         /// <summary>A felt hat: a brim of one thickness curled at the sides and dipped in front, a pinched crown with its band.</summary>
         static void SoldierHat(float y, float rx, float rz, float curl, float dip, Vector2 crown, Vector2 top, float h, float dent, Swatch s, Swatch band, float bandHeight)
         {
+            if (fine) { FineBrim(y, rx, rz, s, curl, dip, dip * 0.4f, 0f, s); FineCrown(y, crown, top, h, dent, s, band, bandHeight, 0f); return; }
             const int n = 8;
             for (int i = 0; i < n; i++)
             {
@@ -98,6 +102,7 @@ namespace AgeOfVillages.View
         /// <summary>The neckerchief in the side's colour: a thick roll round the neck and a corner hanging in front and behind.</summary>
         static void Kerchief(float y, float r, float drop, float front, float back, Swatch s)
         {
+            if (fine) { FineKerchief(y, r, drop, front, back, s); return; }
             f.Cylinder(new Vector3(0, y - 0.045f, 0), r * 1.45f, r, 0.075f, 6, s, s, false);
             f.Tri(new Vector3(r * 1.25f, y - 0.03f, front * 0.8f), new Vector3(-r * 1.25f, y - 0.03f, front * 0.8f), new Vector3(0f, y - drop, front), s);
             f.Tri(new Vector3(-r * 1.55f, y - 0.02f, -back * 0.92f), new Vector3(r * 1.55f, y - 0.02f, -back * 0.92f), new Vector3(0f, y - drop * 1.3f, -back), s);
@@ -107,6 +112,7 @@ namespace AgeOfVillages.View
         static void SoldierArm(int side, Vector3 shoulder, Vector3 elbow, Vector3 hand, float thick, Swatch sleeve, Swatch fore)
         {
             f.To(side < 0 ? Limb.ArmL : Limb.ArmR, shoulder);
+            if (fine) { FineArm(shoulder, elbow, hand, thick, sleeve, fore, skinNow); return; }
             Rod(shoulder + (shoulder - elbow).normalized * thick * 0.35f, elbow, thick * 1.25f, thick * 0.95f, sleeve);
             Rod(elbow, hand, thick * 0.95f, thick * 0.8f, fore);
             f.Blob(hand, Vector3.one * thick * 0.62f, 4, 2, skinNow);
@@ -135,9 +141,12 @@ namespace AgeOfVillages.View
             Badge(new Vector3(0.1f, 0.47f, 0.148f), 0.045f, Swatch.GoldFleck);
             Kerchief(0.59f, 0.085f, 0.14f, 0.14f, 0.185f, scarfNow);
             var sl = new Vector3(-0.19f, 0.51f, 0f); var el = new Vector3(-0.245f, 0.38f, 0.06f);
-            SoldierArm(-1, sl, el, new Vector3(-0.06f, 0.385f, 0.24f), 0.078f, team, team);
+            // Rounded, the jacket becomes a vest over shirt sleeves: one garment carries the side's colour.
+            var sleeve = fine ? shirtNow : team;
+            if (fine) HipHolster(0.155f, 0.27f, 0.02f);
+            SoldierArm(-1, sl, el, new Vector3(-0.06f, 0.385f, 0.24f), 0.078f, sleeve, sleeve);
             var sr = new Vector3(0.19f, 0.51f, 0f); var er = new Vector3(0.255f, 0.375f, -0.02f);
-            SoldierArm(1, sr, er, new Vector3(0.14f, 0.36f, 0.1f), 0.078f, team, team);
+            SoldierArm(1, sr, er, new Vector3(0.14f, 0.36f, 0.1f), 0.078f, sleeve, sleeve);
             Rod(new Vector3(0.12f, 0.365f, 0.11f), new Vector3(-0.14f, 0.425f, 0.43f), 0.05f, 0.046f, Swatch.Iron);
             Rod(new Vector3(0.12f, 0.37f, 0.12f), new Vector3(0.235f, 0.33f, -0.06f), 0.05f, 0.08f, Swatch.Timber);
             SoldierHead(0.6f, 0.675f, 0.086f);
@@ -152,14 +161,23 @@ namespace AgeOfVillages.View
             Legs(0.05f, 0.33f, 0.064f, Swatch.FeltBlack, bootsNow);
             Trunk(0.3f, new Vector2(0.1f, 0.075f), new Vector2(0.125f, 0.08f), 0.28f, shirtNow, 6);
             var coat = new Cloth { At = new Vector3(0f, 0.1f, 0f), Hem = new Vector2(0.215f, 0.16f), Top = new Vector2(0.135f, 0.092f), Height = 0.49f, Sides = 8, From = 38f, To = 322f, Sweep = 0.1f };
-            Hang(coat, team);
+            // Rounded, the long coat is of plain cloth and the cape over it, wider, is the side's.
+            var cloth = fine ? vestNow : team;
+            Hang(coat, cloth);
             var collar = new Cloth { At = new Vector3(0f, 0.55f, 0f), Hem = new Vector2(0.185f, 0.125f), Top = new Vector2(0.09f, 0.08f), Height = 0.075f, Sides = 7 };
-            Stripe(collar, 0f, 1f, coatNow, 0f);
+            if (fine)
+            {
+                collar = new Cloth { At = new Vector3(0f, 0.43f, 0f), Hem = new Vector2(0.235f, 0.175f), Top = new Vector2(0.085f, 0.075f), Height = 0.195f, Sides = 7 };
+                Hang(collar, team);
+                HipHolster(0.115f, 0.34f, 0.02f);
+            }
+            else Stripe(collar, 0f, 1f, coatNow, 0f);
             Trunk(0.32f, new Vector2(0.12f, 0.095f), new Vector2(0.12f, 0.095f), 0.05f, team, 6, false);
             f.Quad(new Vector3(-0.03f, 0.33f, 0.1f), new Vector3(-0.09f, 0.33f, 0.1f), new Vector3(-0.11f, 0.17f, 0.125f), new Vector3(-0.06f, 0.15f, 0.125f), team, true);
-            Kerchief(0.615f, 0.068f, 0.11f, 0.115f, 0.16f, shirtNow);
-            SoldierArm(-1, new Vector3(-0.14f, 0.555f, 0f), new Vector3(-0.235f, 0.44f, -0.03f), new Vector3(-0.17f, 0.32f, 0.06f), 0.06f, team, team);
-            SoldierArm(1, new Vector3(0.14f, 0.555f, 0f), new Vector3(0.2f, 0.44f, 0.06f), new Vector3(0.15f, 0.49f, 0.25f), 0.06f, team, team);
+            if (!fine) Kerchief(0.615f, 0.068f, 0.11f, 0.115f, 0.16f, shirtNow);
+            else FineHoop(Matrix4x4.Translate(new Vector3(0f, 0.615f, 0f)), 0.072f, 0.026f, 8, scarfNow);
+            SoldierArm(-1, new Vector3(-0.14f, 0.555f, 0f), new Vector3(-0.235f, 0.44f, -0.03f), new Vector3(-0.17f, 0.32f, 0.06f), 0.06f, cloth, cloth);
+            SoldierArm(1, new Vector3(0.14f, 0.555f, 0f), new Vector3(0.2f, 0.44f, 0.06f), new Vector3(0.15f, 0.49f, 0.25f), 0.06f, cloth, cloth);
             Rod(new Vector3(0.15f, 0.515f, 0.23f), new Vector3(0.15f, 0.535f, 0.45f), 0.042f, 0.028f, Swatch.Stone);
             SoldierHead(0.63f, 0.705f, 0.076f);
             SoldierHat(0.755f, 0.185f, 0.185f, 0f, -0.012f, new Vector2(0.08f, 0.085f), new Vector2(0.077f, 0.08f), 0.07f, 0f, HatOr(Swatch.FeltBlack), team, 0.032f);
@@ -177,9 +195,16 @@ namespace AgeOfVillages.View
             const float y = HorseSeat;
             f.To(Limb.Upper, new Vector3(0f, y, 0f));
             Trunk(y - 0.02f, new Vector2(0.12f, 0.085f), new Vector2(0.145f, 0.09f), 0.265f, team, 6);
+            if (fine)
+            {
+                Belt(y - 0.005f, 0.13f, 0.095f, 0.04f, Swatch.Leather);
+                // A leather waistcoat, open over the shirt.
+                Hang(new Cloth { At = new Vector3(0f, y + 0.02f, 0f), Hem = new Vector2(0.142f, 0.1f), Top = new Vector2(0.14f, 0.092f), Height = 0.22f, Sides = 6, From = 42f, To = 318f }, vestNow);
+            }
             Kerchief(y + 0.275f, 0.072f, 0.13f, 0.115f, 0.15f, scarfNow);
             f.To(Limb.ArmL, new Vector3(-0.15f, y + 0.21f, 0f));
-            Rod(new Vector3(-0.15f, y + 0.22f, 0f), new Vector3(-0.05f, y + 0.08f, 0.2f), 0.075f, 0.055f, team);
+            if (fine) FineArm(new Vector3(-0.15f, y + 0.21f, 0f), new Vector3(-0.2f, y + 0.09f, 0.04f), new Vector3(-0.05f, y + 0.08f, 0.2f), 0.062f, team, team, skinNow);
+            else Rod(new Vector3(-0.15f, y + 0.22f, 0f), new Vector3(-0.05f, y + 0.08f, 0.2f), 0.075f, 0.055f, team);
             SoldierArm(1, new Vector3(0.15f, y + 0.21f, 0f), new Vector3(0.24f, y + 0.1f, 0.02f), new Vector3(0.25f, y + 0.2f, 0.15f), 0.062f, team, team);
             Rod(new Vector3(0.25f, y + 0.17f, 0.14f), new Vector3(0.27f, y + 0.44f, 0.2f), 0.034f, 0.03f, Swatch.Stone);
             f.Tri(new Vector3(0.27f, y + 0.43f, 0.22f), new Vector3(0.275f, y + 0.62f, 0.1f), new Vector3(0.27f, y + 0.43f, 0.18f), Swatch.Stone);
@@ -250,6 +275,7 @@ namespace AgeOfVillages.View
         public static Mesh HaulerMesh(int owner)
         {
             lite = false;
+            SetFine(false);
             raceNow = RaceOf(owner);
             f.Begin(0.88f, LegStretch(raceNow), 0.85f);
             skinNow = SkinOf(raceNow);
@@ -266,6 +292,7 @@ namespace AgeOfVillages.View
             int k = Mathf.Clamp(owner, 0, 1);
             if (fallenHats[k] != null) return fallenHats[k];
             lite = false;
+            SetFine(false);
             raceNow = RaceOf(k);
             f.Begin(1f);
             Clothe(raceNow);

@@ -80,6 +80,7 @@ namespace AgeOfVillages.View
             kit.Tri(new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
             kit.Tri(new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
             // The driver on the seat, and the mule (its legs walk on their own).
+            SetFine(false);
             f.Begin(1f);
             lite = false;
             raceNow = RaceOf(owner); skinNow = SkinOf(raceNow); Clothe(raceNow);

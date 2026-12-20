@@ -63,11 +63,12 @@ namespace AgeOfVillages.View
         // broad piece that the camera sees: cape, ribbon and pennon, shirt, blanket, cap and keg band, tippet.
 
         /// <summary>The most vertices a hero's whole figure (body and glow) may have; HeroLookTest holds every hero to it.</summary>
-        public const int HeroVertexBudget = 2400;
+        public const int HeroVertexBudget = 6200;
 
         /// <summary>A neckerchief with its knot hanging in front.</summary>
         static void Scarf(float y, float r, Swatch s)
         {
+            if (fine) { FineKerchief(y + 0.03f, r * 1.05f, 0.1f, r * 1.3f, r * 1.2f, s); return; }
             f.Cylinder(new Vector3(0, y - 0.01f, 0), r * 1.15f, r * 0.92f, 0.06f, 7, s, s, false);
             f.Tri(new Vector3(r * 0.9f, y + 0.012f, r * 0.8f), new Vector3(-r * 0.9f, y + 0.012f, r * 0.8f), new Vector3(0f, y - 0.095f, r * 1.12f), s);
         }
@@ -302,7 +303,8 @@ namespace AgeOfVillages.View
             Head(0.59f, 0.67f, 0.1f);
             // The beard, in two falls, and the moustache over it.
             f.Taper(new Vector3(0, 0.36f, 0.165f), new Vector2(0.05f, 0.03f), new Vector2(0.2f, 0.09f), 0.17f, Swatch.Paint, Swatch.Paint, new Vector2(0f, -0.03f));
-            f.Blob(new Vector3(0, 0.595f, 0.07f), new Vector3(0.12f, 0.085f, 0.085f), lite ? 5 : 7, 3, Swatch.Paint);
+            if (fine) f.Blob(new Vector3(0, 0.575f, 0.068f), new Vector3(0.1f, 0.085f, 0.06f), 7, 3, Swatch.Paint);
+            else f.Blob(new Vector3(0, 0.595f, 0.07f), new Vector3(0.12f, 0.085f, 0.085f), lite ? 5 : 7, 3, Swatch.Paint);
             Moustache(0.642f, 0.115f, 0.075f, 0.03f, Swatch.Weathered);
             // The miner's dome: a short rolled rim, a ridge over the top, ear flaps, and the lamp on the front.
             Brim(0.735f, 0.145f, 0.16f, 10, Swatch.Leather);

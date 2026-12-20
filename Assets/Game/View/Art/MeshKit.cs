@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// UV-mapped across one <see cref="Swatch"/> cell of the shared atlas, bottom to top, so parts get the cell's
     /// gradient and grain. Shapes are placed through a transform stack.
     /// </summary>
-    public sealed class MeshKit
+    public sealed partial class MeshKit
     {
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();

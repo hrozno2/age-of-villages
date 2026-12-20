@@ -181,13 +181,13 @@ namespace AgeOfVillages.View
             int key = owner * 4 + sizeKey;
             if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
             float r = sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f;
-            float w = sizeKey == 1 ? 0.12f : 0.09f;
+            float w = sizeKey == 1 ? 0.07f : 0.05f;
             const float y = 0.035f;
             var col = Palette.Team(owner);
-            var line = new Color(col.r, col.g, col.b, 0.95f);
-            var fill = new Color(col.r, col.g, col.b, 0.22f);
+            var line = new Color(col.r, col.g, col.b, 0.5f);
+            var fill = new Color(col.r, col.g, col.b, 0.1f);
             // The outline as a closed polygon: many points for the circle, four for the square and diamond.
-            int sides = owner == 0 ? 20 : 4;
+            int sides = owner == 0 ? 28 : 4;
             float turn = owner == 1 ? 45f : 0f;
             float outer = owner == 0 ? r : owner == 1 ? r * 1.32f : r * 1.38f;
             var verts = new List<Vector3>();

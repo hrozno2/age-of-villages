@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             }
             var models = ViewArt.Require().ModelMaterial;
             var both = new[] { models, rim };
-            foreach (var r in figure.GetComponentsInChildren<MeshRenderer>(true))
+            foreach (var r in figure.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterial == models) r.sharedMaterials = both;
         }
 

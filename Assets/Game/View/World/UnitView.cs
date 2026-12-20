@@ -59,6 +59,7 @@ namespace AgeOfVillages.View
         FigureStyle.Style style = FigureStyle.Of("");
         Transform[] limbs;
         Transform upper, head, armL, armR, legL, legR, legFL, legFR, legBL, legBR, neck;
+        Transform shinL, shinR, shinFL, shinFR, shinBL, shinBR;
         Vector3 legLRest, legRRest;
         Renderer cull;
 
@@ -118,9 +119,17 @@ namespace AgeOfVillages.View
             legFL = Limb(PlaceholderModels.Limb.LegFL); legFR = Limb(PlaceholderModels.Limb.LegFR);
             legBL = Limb(PlaceholderModels.Limb.LegBL); legBR = Limb(PlaceholderModels.Limb.LegBR);
             neck = Limb(PlaceholderModels.Limb.Neck);
+            shinL = Limb(PlaceholderModels.Limb.ShinL); shinR = Limb(PlaceholderModels.Limb.ShinR);
+            shinFL = Limb(PlaceholderModels.Limb.ShinFL); shinFR = Limb(PlaceholderModels.Limb.ShinFR);
+            shinBL = Limb(PlaceholderModels.Limb.ShinBL); shinBR = Limb(PlaceholderModels.Limb.ShinBR);
             var probe = upper != null ? upper : legFL != null ? legFL : null;
             cull = probe != null ? probe.GetComponent<Renderer>() : null;
+            // The rounded figures are one skinned mesh beside the limbs.
+            if (cull == null) cull = Parts.Body.GetComponentInChildren<SkinnedMeshRenderer>(true);
         }
+
+        // Bends a knee (people and a horse's forelegs backward, its hocks forward); the simple figures have none.
+        static void Knee(Transform shin, float degrees) { if (shin != null) shin.localRotation = Quaternion.Euler(degrees, 0f, 0f); }
 
         Transform Limb(PlaceholderModels.Limb l) { return limbs[(int)l]; }
 
@@ -416,6 +425,10 @@ namespace AgeOfVillages.View
                 float step = walk * h * (0.05f + run * 0.03f);
                 legL.localPosition = legLRest + new Vector3(0f, Mathf.Max(0f, c) * step, 0f);
                 legR.localPosition = legRRest + new Vector3(0f, Mathf.Max(0f, -c) * step, 0f);
+                // The knee folds as the foot swings through, and gives a little under the weight.
+                float fold = 42f + run * 28f;
+                Knee(shinL, walk * (7f + Mathf.Max(0f, c) * fold) + stance * 16f);
+                Knee(shinR, walk * (7f + Mathf.Max(0f, -c) * fold) + stance * 9f);
             }
 
             float since = now - attackAt;
@@ -545,6 +558,10 @@ namespace AgeOfVillages.View
             if (legFR != null) legFR.localRotation = Quaternion.Euler(-Mathf.Sin(phase - 0.7f) * a, 0f, 0f);
             if (legBL != null) legBL.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI) * a, 0f, 0f);
             if (legBR != null) legBR.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI - 0.7f) * a, 0f, 0f);
+            Knee(shinFL, Mathf.Max(0f, Mathf.Cos(phase)) * 62f * walk);
+            Knee(shinFR, Mathf.Max(0f, Mathf.Cos(phase - 0.7f)) * 62f * walk);
+            Knee(shinBL, Mathf.Max(0f, Mathf.Cos(phase + Mathf.PI)) * -38f * walk);
+            Knee(shinBR, Mathf.Max(0f, Mathf.Cos(phase + Mathf.PI - 0.7f)) * -38f * walk);
             float rock = Mathf.Sin(phase + 0.6f) * 6f * walk;
             float bob = Mathf.Abs(Mathf.Sin(phase)) * h * 0.05f * walk;
             float hit = Kick(now - hitAt, 0.04f, 8f);
@@ -596,6 +613,9 @@ namespace AgeOfVillages.View
             if (legBR != null) legBR.localRotation = Quaternion.Euler(-s * a, 0f, 0f);
             if (legFR != null) legFR.localRotation = Quaternion.Euler(s * a, 0f, 0f);
             if (legBL != null) legBL.localRotation = Quaternion.Euler(s * a, 0f, 0f);
+            float swingA = Mathf.Max(0f, Mathf.Cos(phase)) * walk, swingB = Mathf.Max(0f, -Mathf.Cos(phase)) * walk;
+            Knee(shinFL, swingA * 45f); Knee(shinFR, swingB * 45f);
+            Knee(shinBR, swingA * -30f); Knee(shinBL, swingB * -30f);
             float since = now - attackAt;
             float bite = since >= 0f && since < 0.35f ? Mathf.Sin(since / 0.35f * Mathf.PI) : 0f;
             float hit = Kick(now - hitAt, 0.04f, 8f);
@@ -630,6 +650,8 @@ namespace AgeOfVillages.View
                 if (armR != null) armR.localRotation = Quaternion.Euler(-40f * e, 0f, 60f * e);
                 if (legL != null) legL.localRotation = Quaternion.Euler(-12f * e, 0f, -6f * e);
                 if (legR != null) legR.localRotation = Quaternion.Euler(-24f * e, 0f, 5f * e);
+                Knee(shinL, 18f * e); Knee(shinR, 46f * e);
+                Knee(shinFL, 50f * e); Knee(shinFR, 28f * e); Knee(shinBL, -24f * e); Knee(shinBR, -12f * e);
                 if (head != null) head.localRotation = Quaternion.Euler(-20f * e, 0f, 0f);
                 if (upper != null) upper.localRotation = Quaternion.Euler(-8f * e, 0f, 0f);
                 if (legFL != null) { legFL.localRotation = Quaternion.Euler(-25f * e, 0f, 0f); legBR.localRotation = Quaternion.Euler(20f * e, 0f, 0f); }
