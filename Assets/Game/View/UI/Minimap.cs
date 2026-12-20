@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
     {
         const float MarksEverySeconds = 0.2f;
         const float PingSeconds = 2f;
-        const int PixelsPerTile = 2;
+        const int PixelsPerTile = 3;
         const int MaxPings = 4;
 
         readonly MatchRunner runner;
@@ -318,30 +318,164 @@ namespace AgeOfVillages.View
 
         // ---------------- Terrain layer ----------------
 
+        // Owner: "lets also redo the minimaps to reflect the new graphics style." The terrain is a small painted map
+        // in the world's look, made once per map: the layout's own ground (MapLook: red earth, sage scrub, snow, salt,
+        // ash, bayou), broad and fine grain, woods darker in clumps, rock and cliffs in their stone with a light from
+        // the upper left (a soft height field), water deepening from its shore, the lanes as worn tracks with darker
+        // ruts, the rail beds as thin iron lines, the dry wash, both build zones outlined, and a darkened edge.
         void BuildTerrain(Match m)
         {
             var mapDef = m.State.Map;
             terrainFor = mapDef;
             DestroyTerrain();
-            int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
+            var layout = MapTerrainView.LayoutOf(mapDef);
+            var look = MapLook.Of(mapDef);
+            int mw = mapDef.Width, mh = mapDef.Height;
+            int w = mw * PixelsPerTile, h = mh * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[w * h];
+
+            // Per tile: height (rock 1, woods a little, water below) and wetness, sampled smoothly per pixel.
+            var height = new float[mw * mh];
+            var wet = new float[mw * mh];
+            var trees = new float[mw * mh];
+            for (int ty = 0; ty < mh; ty++)
+                for (int tx = 0; tx < mw; tx++)
+                {
+                    var t = mapDef.At(tx, ty);
+                    height[ty * mw + tx] = t == Sim.Terrain.Mesa ? 1f : t == Sim.Terrain.Forest ? 0.22f : t == Sim.Terrain.Water ? -0.25f : t == Sim.Terrain.Dune ? 0.18f : 0f;
+                    wet[ty * mw + tx] = t == Sim.Terrain.Water ? 1f : t == Sim.Terrain.Ford ? 0.5f : 0f;
+                    trees[ty * mw + tx] = t == Sim.Terrain.Forest ? 1f : 0f;
+                }
+
+            trees = Blur(trees, mw, mh, 2); // scattered forest tiles read as woods, not a checkerboard
+            var rockBlur = Blur(height, mw, mh, 1);
+            Color mesaSide = Swatches.ColorOf(look.MesaSide), mesaTop = Swatches.ColorOf(look.MesaTop);
+            Color open = look.Grass, openDark = look.GrassDark, earth = look.Earth, earthDark = look.EarthDark;
+            Color sand = look.Recolour ? look.Sand : look.GrassPatch, redRock = look.Recolour ? look.Rock : Palette.Mesa;
+            Color woods = Color.Lerp(look.ForestFloor, Palette.Pine, 0.62f) * 0.78f, woodsDeep = Color.Lerp(Palette.Pine, Palette.Bark, 0.35f) * 0.62f;
+            Color water = look.Water, deep = Color.Lerp(look.Water, new Color(0.10f, 0.16f, 0.20f), 0.45f), foam = Color.Lerp(look.Water, Color.white, 0.35f);
+            Color stone = (Color)MapTerrainView.PreviewColor(layout, Sim.Terrain.Mesa, Palette.Mesa);
+            Color stoneTop = Color.Lerp(stone, look.Recolour ? look.Dune : Palette.Canvas, 0.22f);
+            float seed = (int)layout * 17.3f + mw * 0.71f;
+
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
-                    pixels[py * w + px] = TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
+                {
+                    float fx = (px + 0.5f) / PixelsPerTile, fy = (py + 0.5f) / PixelsPerTile; // in tiles
+                    int tx = Mathf.Min(mw - 1, (int)fx), ty = Mathf.Min(mh - 1, (int)fy);
+                    var t = mapDef.At(tx, ty);
+                    float broad = Mathf.PerlinNoise(seed + fx * 0.07f, seed * 0.5f + fy * 0.07f);
+                    float mid = Mathf.PerlinNoise(seed * 1.3f + fx * 0.32f, 7.1f + fy * 0.32f);
+                    float grain = Grain(px, py);
+                    Color c;
+                    switch (t)
+                    {
+                        case Sim.Terrain.Fertile:
+                            c = Color.Lerp(Palette.FertileSoil, Palette.Crop, 0.25f + 0.25f * mid);
+                            if (py % 3 == 0) c = Color.Lerp(c, Palette.FertileFurrow, 0.45f);
+                            break;
+                        case Sim.Terrain.GoldVein:
+                            c = Color.Lerp(Palette.VeinRock, Palette.VeinRockDark, mid);
+                            if (grain > 0.82f) c = Color.Lerp(c, Palette.GoldFleck, 0.85f);
+                            break;
+                        case Sim.Terrain.Water: case Sim.Terrain.Ford:
+                        {
+                            float depth = Sample(wet, mw, mh, fx, fy);
+                            c = depth < 0.55f ? Color.Lerp(foam, water, Mathf.InverseLerp(0.3f, 0.55f, depth)) : Color.Lerp(water, deep, Mathf.InverseLerp(0.55f, 1f, depth));
+                            if (t == Sim.Terrain.Ford) c = Color.Lerp(c, earth, 0.4f);
+                            c = Color.Lerp(c, c * 1.12f, mid * 0.5f);
+                            break;
+                        }
+                        case Sim.Terrain.Bridge: c = (py % 2 == 0) ? Palette.Plank : Palette.Timber; break;
+                        case Sim.Terrain.Mesa:
+                        {
+                            // The cliff face in the side's stone, the top in its own (snow on the frost maps).
+                            float up = Mathf.SmoothStep(0.55f, 0.95f, Sample(rockBlur, mw, mh, fx, fy));
+                            c = Color.Lerp(Color.Lerp(stone, mesaSide, 0.5f), Color.Lerp(stoneTop, mesaTop, 0.45f), up);
+                            c = Color.Lerp(c, c * 0.88f, mid * 0.6f);
+                            break;
+                        }
+                        case Sim.Terrain.Dune: c = (Color)MapTerrainView.PreviewColor(layout, t, Palette.Desert); c = Color.Lerp(c, c * 0.9f, mid); break;
+                        case Sim.Terrain.Ruins: c = Color.Lerp((Color)MapTerrainView.PreviewColor(layout, t, Palette.Adobe), earth, 0.3f); if (grain > 0.8f) c *= 0.8f; break;
+                        case Sim.Terrain.Salt:
+                            c = look.Salt;
+                            if (Mathf.Abs(mid - 0.5f) < 0.025f) c = look.SaltCrack;
+                            break;
+                        case Sim.Terrain.Ice: case Sim.Terrain.Lava: c = (Color)HazardTerrainView.PreviewColor(t); break;
+                        case Sim.Terrain.Dirt:
+                            c = Color.Lerp(earth, earthDark, mid * 0.6f);
+                            if (look.WashDirt > 0f) c = Color.Lerp(c, look.Wash, look.WashDirt);
+                            break;
+                        default:
+                        {
+                            // Open ground: scrub over earth, the red earth and sand showing through in broad patches.
+                            c = Color.Lerp(open, openDark, mid * 0.55f);
+                            c = Color.Lerp(c, earth, Mathf.SmoothStep(0.4f, 0.7f, broad) * 0.55f);
+                            c = Color.Lerp(c, sand, Mathf.SmoothStep(0.62f, 0.8f, mid) * 0.35f);
+                            if (look.Recolour) c = Color.Lerp(c, redRock, Mathf.SmoothStep(0.7f, 0.9f, broad) * 0.35f);
+                            if (look.DetailShare > 0f && grain > 1f - look.DetailShare * 0.3f) c = Color.Lerp(c, look.Detail, 0.5f);
+                            break;
+                        }
+                    }
+                    // Woods: the forest tiles' density, smoothed (they stand scattered), darkens the ground under them and
+                    // gathers into clumps of crowns where they stand thick, as the trees do on the world's red earth.
+                    if (t != Sim.Terrain.Water && t != Sim.Terrain.Mesa && t != Sim.Terrain.Bridge)
+                    {
+                        float dens = Sample(trees, mw, mh, fx, fy);
+                        if (dens > 0.02f)
+                        {
+                            c = Color.Lerp(c, woods, Mathf.SmoothStep(0.1f, 0.6f, dens) * 0.55f);
+                            float crowns = Mathf.PerlinNoise(fx * 1.7f + seed, fy * 1.7f - seed);
+                            float k = Mathf.SmoothStep(0.6f, 0.75f, crowns * 0.75f + dens * 0.55f);
+                            c = Color.Lerp(c, woodsDeep, k * 0.75f);
+                            if (k > 0.5f && grain > 0.9f) c = Color.Lerp(c, Palette.PineLight, 0.3f);
+                        }
+                    }
+                    // Light from the upper left over the soft height field (texture rows run bottom-up).
+                    float gx = Sample(height, mw, mh, fx + 0.45f, fy) - Sample(height, mw, mh, fx - 0.45f, fy);
+                    float gy = Sample(height, mw, mh, fx, fy + 0.45f) - Sample(height, mw, mh, fx, fy - 0.45f);
+                    float light = Mathf.Clamp(1f + 0.85f * (gx - gy), 0.5f, 1.3f);
+                    c *= light * (0.94f + 0.12f * grain);
+                    // The frame's edge: a soft darkening, like an old print.
+                    float ex = Mathf.Abs(px / (float)w - 0.5f) * 2f, ey = Mathf.Abs(py / (float)h - 0.5f) * 2f;
+                    float edge = Mathf.Max(ex, ey);
+                    c *= 1f - 0.3f * Mathf.SmoothStep(0.72f, 1f, edge);
+                    c.a = 1f;
+                    pixels[py * w + px] = c;
+                }
 
+            // The dry wash, then the lanes: darker ruts as the track's bed, the packed trail down the middle.
+            if (mapDef.Arroyo != null)
+                for (int i = 0; i + 1 < mapDef.Arroyo.Length; i++)
+                    Line(pixels, w, h, Tile(mapDef.Arroyo[i]), Tile(mapDef.Arroyo[i + 1]), 2.2f, Palette.ArroyoBed, 0.45f);
+            // The Badlands railway down the arroyo, end to end: a dark bed, sleepers across it, the iron along it.
+            if (mapDef.Arroyo != null && mapDef.Arroyo.Length > 1 && TrainSystem.Active(m.State, m.Defs))
+            {
+                Vector2 ra = Tile(mapDef.Arroyo[0]), rb = Tile(mapDef.Arroyo[mapDef.Arroyo.Length - 1]);
+                Line(pixels, w, h, ra, rb, 1.9f, Palette.TimberDark, 0.55f);
+                var along = (rb - ra).normalized;
+                var across = new Vector2(-along.y, along.x) * 1.7f;
+                float len = (rb - ra).magnitude;
+                for (float k = 1.5f; k < len; k += 3f)
+                {
+                    var at = ra + along * k;
+                    Line(pixels, w, h, at - across, at + across, 0.45f, Palette.Timber, 0.85f);
+                }
+                Line(pixels, w, h, ra, rb, 0.6f, Palette.Iron, 0.95f);
+            }
             var roads = MapView.RoadLines(mapDef);
-            var road = (Color32)Palette.Road;
-            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.6f, road);
-            if (FrontierView.Railed(mapDef)) // content wave: the rail beds
-                for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.8f, (Color32)Palette.Iron);
+            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 2.3f, look.TrailRut, 0.55f);
+            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.3f, look.Trail, 0.8f);
+            if (FrontierView.Railed(mapDef)) // content wave: the rail beds, a thin iron line on each
+                for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.7f, Palette.Iron, 1f);
 
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             for (int player = 0; player < m.State.Players.Length; player++)
             {
                 var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
-                for (int ty = 0; ty < mapDef.Height; ty++)
-                    for (int tx = 0; tx < mapDef.Width; tx++)
+                for (int ty = 0; ty < mh; ty++)
+                    for (int tx = 0; tx < mw; tx++)
                     {
                         if (!InZone(m, player, tx, ty)) continue;
                         bool l = !InZone(m, player, tx - 1, ty), r = !InZone(m, player, tx + 1, ty);
@@ -360,6 +494,46 @@ namespace AgeOfVillages.View
             map.style.backgroundImage = new StyleBackground(terrain);
         }
 
+        // A box blur of a per-tile field over (2r+1) squared tiles, clamped at the edge. Once per map.
+        static float[] Blur(float[] field, int mw, int mh, int r)
+        {
+            var o = new float[field.Length];
+            for (int y = 0; y < mh; y++)
+                for (int x = 0; x < mw; x++)
+                {
+                    float sum = 0f; int n = 0;
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= mw || yy >= mh) continue;
+                            sum += field[yy * mw + xx]; n++;
+                        }
+                    o[y * mw + x] = sum / n;
+                }
+            return o;
+        }
+
+        static Vector2 Tile(TilePos t) { return new Vector2((t.X + 0.5f) * PixelsPerTile, (t.Y + 0.5f) * PixelsPerTile); }
+
+        // A fixed per-pixel grain in 0..1 (a hash, the same every build).
+        static float Grain(int x, int y)
+        {
+            uint hsh = (uint)(x * 374761393 + y * 668265263);
+            hsh = (hsh ^ (hsh >> 13)) * 1274126177u;
+            return ((hsh ^ (hsh >> 16)) & 0xFFFF) / 65535f;
+        }
+
+        // A per-tile field sampled between tile centres (bilinear), clamped at the map's edge.
+        static float Sample(float[] field, int mw, int mh, float fx, float fy)
+        {
+            float x = Mathf.Clamp(fx - 0.5f, 0f, mw - 1.001f), y = Mathf.Clamp(fy - 0.5f, 0f, mh - 1.001f);
+            int x0 = (int)x, y0 = (int)y;
+            float ax = x - x0, ay = y - y0;
+            float a = field[y0 * mw + x0], b = field[y0 * mw + x0 + 1], c = field[(y0 + 1) * mw + x0], d = field[(y0 + 1) * mw + x0 + 1];
+            return Mathf.Lerp(Mathf.Lerp(a, b, ax), Mathf.Lerp(c, d, ax), ay);
+        }
+
         void DestroyTerrain()
         {
             if (terrain != null) Object.Destroy(terrain);
@@ -371,23 +545,12 @@ namespace AgeOfVillages.View
             return m.State.Map.InBounds(x, y) && Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
         }
 
-        static Color32 TileColour(Sim.Terrain t)
+        // A line of the given half-width in texture pixels, laid over what is there at the given strength with a soft
+        // edge (texture rows run bottom-up, like the map's y).
+        static void Line(Color32[] pixels, int w, int h, Vector2 a, Vector2 b, float halfWidth, Color c, float strength)
         {
-            switch (t)
-            {
-                case Sim.Terrain.Forest: return Palette.Pine;
-                case Sim.Terrain.GoldVein: return Palette.GoldFleck;
-                case Sim.Terrain.Fertile: return Palette.FertileSoil;
-                case Sim.Terrain.Ice: case Sim.Terrain.Lava: return HazardTerrainView.PreviewColor(t); // hazards round
-                default: return Palette.Terrain(t);
-            }
-        }
-
-        // A thick line of the given half-width in texture pixels (texture rows run bottom-up, like the map's y).
-        static void Line(Color32[] pixels, int w, int h, Vector2 a, Vector2 b, float halfWidth, Color32 c)
-        {
-            float x0 = Mathf.Min(a.x, b.x) - halfWidth, x1 = Mathf.Max(a.x, b.x) + halfWidth;
-            float y0 = Mathf.Min(a.y, b.y) - halfWidth, y1 = Mathf.Max(a.y, b.y) + halfWidth;
+            float x0 = Mathf.Min(a.x, b.x) - halfWidth - 1f, x1 = Mathf.Max(a.x, b.x) + halfWidth + 1f;
+            float y0 = Mathf.Min(a.y, b.y) - halfWidth - 1f, y1 = Mathf.Max(a.y, b.y) + halfWidth + 1f;
             var ab = b - a;
             float len2 = Mathf.Max(1e-4f, ab.sqrMagnitude);
             for (int y = Mathf.Max(0, (int)y0); y <= Mathf.Min(h - 1, (int)y1); y++)
@@ -395,7 +558,14 @@ namespace AgeOfVillages.View
                 {
                     var p = new Vector2(x + 0.5f, y + 0.5f);
                     float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
-                    if ((a + ab * t - p).sqrMagnitude <= halfWidth * halfWidth) pixels[y * w + x] = c;
+                    float dist = (a + ab * t - p).magnitude;
+                    float k = Mathf.Clamp01(halfWidth + 0.5f - dist) * strength;
+                    if (k <= 0f) continue;
+                    var under = (Color)pixels[y * w + x];
+                    var shadeK = 0.92f + 0.16f * Grain(x, y);
+                    var mixed = Color.Lerp(under, c * shadeK, k);
+                    mixed.a = 1f;
+                    pixels[y * w + x] = mixed;
                 }
         }
 
@@ -589,9 +759,14 @@ namespace AgeOfVillages.View
                 var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
                 if (Sim.Walls.IsPieceDef(s, b.Def)) colour = Color.Lerp(colour, Palette.Stone, 0.5f); // walls round: stone-tinted line
                 if (!b.Complete) colour = Color.Lerp(colour, Color.white, 0.45f);
-                p.fillColor = colour;
+                // A small building: a dark rim, the owner's colour, a lighter roof line along its top.
                 var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
-                Rect(p, at.x, at.y, Mathf.Max(2.5f, def.width * px), Mathf.Max(2.5f, def.height * px));
+                float bw = Mathf.Max(3f, def.width * px), bh = Mathf.Max(3f, def.height * px);
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
+                Rect(p, at.x - 0.8f, at.y - 0.8f, bw + 1.6f, bh + 1.6f);
+                p.fillColor = colour;
+                Rect(p, at.x, at.y, bw, bh);
+                if (bh >= 4f) { p.fillColor = Color.Lerp(colour, Color.white, 0.4f); Rect(p, at.x, at.y, bw, Mathf.Max(1f, bh * 0.3f)); }
             }
 
             // Units: dots with a dark rim, so red and blue both read on the ground.
