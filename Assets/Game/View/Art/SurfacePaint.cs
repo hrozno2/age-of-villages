@@ -18,7 +18,8 @@ namespace AgeOfVillages.View
         {
             return p == SwatchPattern.Boards || p == SwatchPattern.RoofBoards || p == SwatchPattern.Shingles
                 || p == SwatchPattern.Bricks || p == SwatchPattern.Masonry || p == SwatchPattern.Plaster
-                || p == SwatchPattern.Sheet || p == SwatchPattern.Cloth || p == SwatchPattern.Thatch;
+                || p == SwatchPattern.Sheet || p == SwatchPattern.Cloth || p == SwatchPattern.Thatch
+                || p == SwatchPattern.WaveIron;
         }
 
         /// <summary>True for a long upright piece of board: its corners are to be given a quarter turn on, so the grain runs its length.</summary>
@@ -152,6 +153,21 @@ namespace AgeOfVillages.View
                     float rust = Mathf.Clamp01((Noise.Value(u * 9f, v * 2.2f, seed + 1) * 0.65f + Noise.Value(u * 26f, v * 9f, seed + 2) * 0.35f - 0.56f) * 3.2f);
                     return new Vector3(tone * (1f + 0.95f * rust), tone * (1f + 0.28f * rust), tone * (1f - 0.1f * rust));
                 }
+                case SwatchPattern.WaveIron:
+                {
+                    // Wave iron, patched: sheets of their own tone lapped over each other, rust run down from the laps and nails.
+                    const float sheet = 0.36f;
+                    int col = Mathf.FloorToInt(u / sheet);
+                    float x = u - col * sheet, cut = 0.5f + 0.45f * Noise.Hash(col, 2, seed);
+                    int course = v > cut ? 1 : 0;
+                    float own = Noise.Hash(col, course, seed + 3), top = course == 1 ? Tall : cut;
+                    float tone = (0.74f + 0.44f * Noise.Hash(col, course + 5, seed)) * (0.84f + 0.2f * Mathf.Sin(u * Mathf.PI * 2f / 0.072f));
+                    tone *= (1f - 0.45f * Line(x, 0.014f)) * (1f - 0.55f * Line(v - cut + 0.012f, 0.03f));
+                    float run = Noise.Value(u * 19f, v * 1.5f, seed + 1) * 0.6f + Noise.Value(u * 5f, v * 3f, seed + 2) * 0.4f;
+                    float rust = Mathf.Clamp01((run - 0.5f + 0.3f * Mathf.Clamp01(1f - (top - v) / 0.5f)) * 2.6f);
+                    if (own > 0.72f) rust = 0.55f + 0.45f * run; // a sheet rusted through and through
+                    return new Vector3(tone * (1f + 0.1f * rust), tone * (1f - 0.36f * rust), tone * (1f - 0.58f * rust));
+                }
                 case SwatchPattern.Cloth:
                 {
                     // Cloth sewn from widths, sun-bleached above, dust-stained below, with soft folds down it.
@@ -174,6 +190,14 @@ namespace AgeOfVillages.View
                 default:
                     return Vector3.one;
             }
+        }
+
+        /// <summary>How far the paint on a painted wall has worn off, 0 to 1: along the boards, and most at the foot.</summary>
+        public static float Bare(float u, float v, int seed)
+        {
+            int row = Mathf.FloorToInt(v / 0.085f);
+            float worn = Noise.Value(u * 2.4f + row * 7f, row * 0.7f, seed + 11) * 0.55f + Noise.Value(u * 9f, v * 24f, seed + 12) * 0.45f;
+            return Mathf.Clamp01((worn - 0.56f + 0.16f * (1f - Mathf.Clamp01(v / 0.4f))) * 5f) * 0.8f;
         }
 
         // One board: close to its neighbours in tone, now and then an odd one, with grain along it and here and there a split.

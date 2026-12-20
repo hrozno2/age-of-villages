@@ -75,6 +75,9 @@ namespace AgeOfVillages.View
             var map = new Swatch[Swatches.Count];
             for (int i = 0; i < map.Length; i++) map[i] = (Swatch)i;
             for (int i = 0; i + 1 < pairs.Length; i += 2) map[(int)pairs[i]] = pairs[i + 1];
+            // A people builds in its own stuff: no tin, and none of the human town's body colours.
+            map[(int)Swatch.Tin] = map[(int)Swatch.Shingle];
+            for (var c = Swatch.BarnRed; c <= Swatch.Sage; c++) map[(int)c] = map[(int)Swatch.Weathered];
             return map;
         }
 
@@ -103,9 +106,9 @@ namespace AgeOfVillages.View
                 }
                 case "glacian":
                 {
-                    // Thick walls: the lower part slopes out to the ground, the roofs keep their height.
+                    // Thick walls: the lower part slopes out to the ground, everything sits a little lower.
                     float k = 1f + 0.09f * Mathf.Clamp01(1f - t / 0.4f);
-                    return new Vector3(p.x * k, p.y, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.95f, p.z * k);
                 }
                 case LatticeRace: return LatticeWarp(p, t);
                 default:

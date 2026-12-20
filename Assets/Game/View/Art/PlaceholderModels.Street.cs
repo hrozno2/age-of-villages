@@ -17,15 +17,16 @@ namespace AgeOfVillages.View
             Frame(new Vector3(0, b, 0.32f), 1.7f, 1.04f, 1.08f, Swatch.TimberDark);
             Lean(-0.92f, 0.92f, -0.3f, b + 1.32f, 0.92f, b + 1.02f, Swatch.Shingle);
             body.Block(new Vector3(0, b + 1.04f, fz - 0.04f), new Vector3(1.78f, 0.36f, 0.08f), Swatch.Timber);
+            Sign(new Vector3(-0.3f, b + 1.07f, fz - 0.1f), 1.12f, 0.28f, "TRADE", team);
             body.Block(new Vector3(0, b + 1.38f, fz - 0.06f), new Vector3(1.86f, 0.06f, 0.15f), Swatch.TimberDark);
             Opening(-0.02f, b, fz, 0.36f, 0.66f, Swatch.TimberDark, Swatch.Plank);
             Opening(-0.54f, b + 0.24f, fz, 0.44f, 0.4f);
             Opening(0.5f, b + 0.24f, fz, 0.44f, 0.4f);
-            Awning(new Vector3(0, b + 0.98f, fz - 0.02f), 1.8f, 0.52f, 0.2f, team, 7);
+            Awning(new Vector3(0, b + 0.98f, fz - 0.02f), 1.8f, 0.52f, 0.2f, Swatch.Sage, 7);
             for (int i = 0; i < 3; i++) Post(-0.84f + i * 0.84f, -0.7f, b, b + 0.78f, 0.055f, Swatch.TimberDark);
             Deck(0, -0.6f, 1.82f, 0.72f, b, 8);
             // The sign: a hat as wide as a door, the band in the side's colour.
-            var hat = new Vector3(0, b + 1.44f, fz - 0.02f);
+            var hat = new Vector3(0.48f, b + 1.44f, fz - 0.02f);
             body.Cylinder(hat, 0.42f, 0.44f, 0.05f, 12, Swatch.Leather, Swatch.Leather);
             body.Cylinder(hat + Vector3.up * 0.05f, 0.24f, 0.24f, 0.08f, 12, team, team, false);
             body.Cylinder(hat + Vector3.up * 0.13f, 0.24f, 0.18f, 0.22f, 12, Swatch.Leather, Swatch.Felt);
@@ -62,7 +63,7 @@ namespace AgeOfVillages.View
                 Post(x, -0.68f, b, b + 0.8f, 0.07f, Swatch.TimberDark);
                 body.Beam(new Vector3(x, b + 0.56f, -0.68f), new Vector3(x, b + 0.86f, -0.42f), 0.045f, Swatch.TimberDark);
             }
-            Valance(new Vector3(-0.09f, b + 0.82f, -0.79f), 1.74f, 0.16f, 11, team);
+            Sign(new Vector3(-0.09f, b + 0.78f, -0.8f), 1.2f, 0.24f, "FREIGHT", team);
             Opening(-0.44f, b, fz - 0.01f, 0.52f, 0.62f, Swatch.TimberDark, Swatch.Weathered);
             Opening(0.2f, b + 0.22f, fz - 0.01f, 0.28f, 0.3f);
             // Freight: trunks on a two-wheeled barrow, sacks, a scale.
@@ -113,8 +114,8 @@ namespace AgeOfVillages.View
         {
             Foundation(1.5f, 1.6f);
             const float b = 0.1f, x0 = -0.16f, fz = -0.22f;
-            body.Block(new Vector3(x0, b, 0.3f), new Vector3(1.12f, 1.12f, 1.04f), Swatch.Paint);
-            Frame(new Vector3(x0, b, 0.3f), 1.12f, 1.12f, 1.04f, Swatch.Pine);
+            body.Block(new Vector3(x0, b, 0.3f), new Vector3(1.12f, 1.12f, 1.04f), Swatch.Whitewash);
+            Frame(new Vector3(x0, b, 0.3f), 1.12f, 1.12f, 1.04f, Swatch.Sage);
             body.Taper(new Vector3(x0, b + 1.1f, 0.3f), new Vector2(1.4f, 1.32f), new Vector2(0.42f, 0.34f), 0.62f, Swatch.Cedar, Swatch.Cedar, Vector2.zero, true);
             body.Block(new Vector3(x0, b + 1.72f, 0.3f), new Vector3(0.46f, 0.05f, 0.38f), Swatch.Pine);
             body.Block(new Vector3(x0 + 0.3f, b + 1.4f, 0.5f), new Vector3(0.2f, 0.72f, 0.2f), Swatch.Brick, Swatch.FeltBlack);
@@ -127,8 +128,8 @@ namespace AgeOfVillages.View
             Opening(x0 + 0.24f, b + 0.26f, fz, 0.32f, 0.36f);
             Lean(x0 - 0.68f, x0 + 0.68f, -0.8f, b + 0.8f, fz, b + 0.98f, Swatch.Cedar);
             for (int i = 0; i < 3; i++) Post(x0 - 0.6f + i * 0.6f, -0.73f, b, b + 0.82f, 0.055f, Swatch.Paint);
-            Valance(new Vector3(x0, b + 0.82f, -0.82f), 1.34f, 0.13f, 7, team);
             Deck(x0, -0.5f, 1.38f, 0.58f, b, 6);
+            Sign(new Vector3(x0, b + 0.83f, -0.82f), 1.1f, 0.22f, "DOCTOR", team);
             // The sign: a white board with a red-brown cross, hung from the porch.
             body.Block(new Vector3(x0 + 0.34f, b + 0.44f, -0.79f), new Vector3(0.28f, 0.28f, 0.03f), Swatch.Canvas);
             body.Block(new Vector3(x0 + 0.34f, b + 0.48f, -0.81f), new Vector3(0.07f, 0.2f, 0.02f), Swatch.Brick);
@@ -189,7 +190,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, 0, 0.62f), new Vector3(1.0f, 0.28f, 0.42f), Swatch.Plank);
             body.Block(new Vector3(0, 0.28f, 0.74f), new Vector3(1.0f, 0.2f, 0.2f), Swatch.Timber);
             for (int sx = -1; sx <= 1; sx += 2) { Post(sx * 0.48f, 0.42f, 0, 1.16f, 0.055f, Swatch.TimberDark); Post(sx * 0.48f, 0.84f, 0, 1.42f, 0.055f, Swatch.TimberDark); }
-            Awning(new Vector3(0, 1.46f, 0.88f), 1.12f, 0.56f, 0.28f, team, 5);
+            Awning(new Vector3(0, 1.46f, 0.88f), 1.12f, 0.56f, 0.28f, Swatch.Canvas, 5);
             // Straw men, one in an old hat, and the post with its swinging arm.
             for (int i = 0; i < 2; i++)
             {
@@ -220,7 +221,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, b + 1.05f, 0.28f), new Vector3(1.9f, 0.1f, 1.2f), Swatch.TimberDark, Swatch.Cedar, true);
             body.Block(new Vector3(0.34f, b + 1.02f, fz), new Vector3(1.26f, 0.42f, 0.12f), Swatch.Adobe);
             body.Block(new Vector3(0.34f, b + 1.44f, fz), new Vector3(0.74f, 0.16f, 0.12f), Swatch.Adobe);
-            CrestBoard(new Vector3(0.34f, b + 1.12f, fz - 0.09f), 0.78f, 0.26f, team);
+            Sign(new Vector3(0.34f, b + 1.12f, fz - 0.09f), 1.1f, 0.26f, "STAGE", team);
             for (int i = 0; i < 3; i++) body.Beam(new Vector3(-0.82f + i * 0.26f, b + 0.96f, fz), new Vector3(-0.82f + i * 0.26f, b + 0.96f, fz - 0.2f), 0.06f, Swatch.TimberDark);
             for (int sx = -1; sx <= 1; sx += 2) body.Beam(new Vector3(0.34f + sx * 0.5f, b + 0.72f, fz), new Vector3(0.34f + sx * 0.26f, b + 1.02f, fz), 0.1f, Swatch.TimberDark);
             Opening(-0.68f, b, fz, 0.32f, 0.62f, Swatch.TimberDark, Swatch.Timber);
@@ -232,8 +233,8 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0.36f, 0.86f, -0.36f), new Vector3(0.5f, 0.05f, 0.8f), Swatch.Timber);
             body.Block(new Vector3(0.36f, 0.91f, -0.26f), new Vector3(0.36f, 0.13f, 0.3f), Swatch.Leather);
             body.Block(new Vector3(0.36f, 0.44f, -0.78f), new Vector3(0.4f, 0.2f, 0.16f), Swatch.TimberDark);
-            body.Block(new Vector3(0.59f, 0.42f, -0.36f), new Vector3(0.02f, 0.2f, 0.22f), team);
-            body.Block(new Vector3(0.13f, 0.42f, -0.36f), new Vector3(0.02f, 0.2f, 0.22f), team);
+            body.Block(new Vector3(0.59f, 0.42f, -0.36f), new Vector3(0.02f, 0.2f, 0.22f), Swatch.Ochre);
+            body.Block(new Vector3(0.13f, 0.42f, -0.36f), new Vector3(0.02f, 0.2f, 0.22f), Swatch.Ochre);
             for (int i = 0; i < 4; i++) CartWheel(new Vector3(0.36f + (i % 2 == 0 ? -0.28f : 0.28f), i < 2 ? 0.2f : 0.24f, i < 2 ? -0.7f : -0.06f), i < 2 ? 0.2f : 0.24f, Quaternion.Euler(0, 90, 0));
             body.Beam(new Vector3(0.36f, 0.2f, -0.84f), new Vector3(0.36f, 0.16f, -1.18f), 0.04f, Swatch.Timber);
             Trough(new Vector3(-0.56f, 0, -0.82f), 0.56f, true);
@@ -254,7 +255,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(x0 + 0.26f, b, fz - 0.1f), new Vector3(0.5f, 0.8f, 0.22f), Swatch.Weathered, Swatch.Shingle);
             Opening(x0 + 0.26f, b + 0.3f, fz - 0.21f, 0.4f, 0.38f);
             Opening(x0 - 0.28f, b, fz, 0.32f, 0.62f, team, Swatch.Weathered);
-            CrestBoard(new Vector3(x0, b + 0.98f, -0.42f), 0.6f, 0.24f, team);
+            Sign(new Vector3(x0, b + 0.96f, -0.44f), 1.16f, 0.24f, "TELEGRAPH", team);
             Deck(x0, -0.56f, 1.3f, 0.36f, b, 6);
             // The pole.
             var pole = new Vector3(0.66f, 0, 0.12f);
@@ -299,14 +300,13 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, b + 1.44f, fz - 0.04f), new Vector3(1.6f, 0.36f, 0.16f), Swatch.Stone);
             body.Block(new Vector3(0, b + 1.8f, fz - 0.04f), new Vector3(1.7f, 0.06f, 0.24f), Swatch.RockDark);
             body.Block(new Vector3(0, b + 1.74f, 0.78f), new Vector3(1.6f, 0.12f, 0.12f), Swatch.Stone);
-            CrestBoard(new Vector3(0, b + 1.48f, fz - 0.14f), 0.9f, 0.26f, team);
+            Sign(new Vector3(0, b + 1.47f, fz - 0.14f), 1.2f, 0.3f, "BANK", team);
             // The doors: iron, studded, under a brass coin.
             Opening(0, b, fz - 0.01f, 0.42f, 0.76f, Swatch.Iron, Swatch.Brass);
             for (int i = 0; i < 2; i++) body.Block(new Vector3(0, b + 0.2f + i * 0.28f, fz - 0.06f), new Vector3(0.42f, 0.05f, 0.02f), Swatch.Brass);
             body.Push(Matrix4x4.TRS(new Vector3(0, b + 1.02f, fz - 0.03f), Quaternion.Euler(-90f, 0f, 0f), Vector3.one));
             body.Cylinder(Vector3.zero, 0.13f, 0.13f, 0.05f, 12, Swatch.Brass, Swatch.GoldFleck);
             body.Pop();
-            Banner(new Vector3(-0.7f, b + 1.1f, fz - 0.22f), 0.2f, 0.62f, team);
             Banner(new Vector3(0.7f, b + 1.1f, fz - 0.22f), 0.2f, 0.62f, team);
             Steps(0, -0.98f, 0.9f, 3, b);
             body.Block(new Vector3(0.36f, b + 1.44f, 0.4f), new Vector3(0.24f, 0.5f, 0.24f), Swatch.Brick, Swatch.FeltBlack);

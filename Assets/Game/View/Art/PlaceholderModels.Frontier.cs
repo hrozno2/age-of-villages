@@ -17,7 +17,6 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(-0.35f, b + 0.4f, 0.02f), new Vector3(1.0f, 0.62f, 0.78f), Swatch.Plank, Swatch.Shingle);
             Roof(new Vector3(-0.35f, b + 1.02f, 0.02f), 1.0f, 0.78f, 0.34f, 0.12f, Swatch.Shingle, Swatch.Plank, true, Swatch.TimberDark, 19);
             Opening(-0.35f, b + 0.56f, -0.38f, 0.7f, 0.32f);
-            Valance(new Vector3(-0.35f, b + 0.56f, -0.4f), 1.0f, 0.14f, 7, team);
             body.Block(new Vector3(-0.86f, b + 0.34f, 0.02f), new Vector3(0.14f, 0.05f, 0.7f), Swatch.Plank);
             LampBox(new Vector3(0.18f, b + 0.62f, -0.36f));
             // Three levers in a frame, one thrown.

@@ -45,8 +45,11 @@ namespace AgeOfVillages.View
                         if (scaled)
                         {
                             var m = SurfacePaint.Shade(pattern, (x + 0.5f - Inset) / (Cell - 2 * Inset) * SurfacePaint.Wide, t * SurfacePaint.Tall, s);
-                            c = new Color(Mathf.Clamp01(baseColor.r * m.x), Mathf.Clamp01(baseColor.g * m.y), Mathf.Clamp01(baseColor.b * m.z));
+                            var under = !Swatches.Painted(swatch) ? baseColor : Color.Lerp(baseColor, Palette.Weathered,
+                                SurfacePaint.Bare((x + 0.5f - Inset) / (Cell - 2 * Inset) * SurfacePaint.Wide, t * SurfacePaint.Tall, s));
+                            c = new Color(Mathf.Clamp01(under.r * m.x), Mathf.Clamp01(under.g * m.y), Mathf.Clamp01(under.b * m.z));
                         }
+                        else if (pattern == SwatchPattern.Sign) c = SignPaint.Pixel(s - (int)Swatch.SignA, (x + 0.5f - Inset) / (Cell - 2 * Inset), t);
                         else
                         {
                             int cx = x / Coarse, cy = y / Coarse;
