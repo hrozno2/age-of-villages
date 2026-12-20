@@ -79,6 +79,7 @@ namespace AgeOfVillages.View
                 case "ammocrate": AmmoCrate(team); fp = new Vector2(1, 1); h = 0.8f; break;
                 case "hitchingpost": HitchingPost(team); fp = new Vector2(1, 1); h = 1.2f; break;
                 default:
+                    if (Landmark(s, id, team, roof, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
                     DefaultBuilding(s, team);

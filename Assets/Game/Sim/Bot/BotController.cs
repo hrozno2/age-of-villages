@@ -122,11 +122,13 @@ namespace AgeOfVillages.Sim
             if (!levelResolved) { level = BotLevels.Get(d, Level); levelResolved = true; }
             if (level != null && level.thinkEvery > 1 && thinks++ % level.thinkEvery != 0) return;
             int firstOut = output.Count;
-            if (!focusResolved) ResolveFocus(s, d);
+            if (!focusResolved) { ResolveFocus(s, d); PaceOrder(s, d); }
+            PaceThink(s, d, output); // pace: the late things, food for gold (Pace/BotPace.cs)
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
-            bool placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            bool placedAsk = OpeningBuild(s, d, output); // pace: its founding buildings first
+            if (!placedAsk) placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
             if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
@@ -202,6 +204,7 @@ namespace AgeOfVillages.Sim
                             break;
                         }
                         var b = d.buildings[m.AskSubject];
+                        if (PaceSystem.On(s) && b.hallTier > TownTech.HallTier(s, player)) break; // pace: not open yet, so not saved for
                         if (wood < b.costWood * 1000L || gold < b.costGold * 1000L)
                         {
                             // Past the opening, the build order waits while the town saves up for the first asked building.
@@ -354,6 +357,7 @@ namespace AgeOfVillages.Sim
             while (step < order.Length)
             {
                 int def = DefIndex.Building(d, order[step]);
+                if (def >= 0 && PaceSystem.On(s) && d.buildings[def].hallTier > TownTech.HallTier(s, player)) return -1; // pace: waits for the next act
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
                     && !(def == house && shortOfFood))
                     return def;

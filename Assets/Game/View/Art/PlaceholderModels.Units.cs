@@ -178,6 +178,7 @@ namespace AgeOfVillages.View
 
         static Spec BuildUnit(string id, int owner)
         {
+            if (id == "siegetrain") return SiegeEngine(owner); // pace (View/Pace)
             glow.Clear();
             var s = new Spec();
             var team = Swatches.Team(owner);

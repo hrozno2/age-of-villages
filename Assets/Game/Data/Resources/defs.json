@@ -2826,6 +2826,93 @@
       "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
     }
   },
+  "pace": {
+    "on": true,
+    "firstWaveTicks": 750,
+    "pickFromTicks": 1200,
+    "pickGapTicks": 400,
+    "firstTierWood": 150,
+    "firstTierGold": 180,
+    "firstTierTicks": 600,
+    "botSaveTierTicks": [0, 2100, 5400],
+    "buildings": [
+      { "tier": 2, "ids": ["range", "stable", "saloon", "market", "watchtower", "meetinghouse", "windmill", "depot", "freightdepot"] },
+      { "tier": 3, "ids": ["generator", "teslaworkshop", "gatlingtower", "sharpshootertower"] }
+    ],
+    "research": [
+      { "tier": 2, "ids": ["weapons1", "coats1", "tinstars", "longbarrels", "freshhorses"] },
+      { "tier": 3, "ids": ["weapons2", "weapons3", "coats2", "coats3", "overcharge"] }
+    ],
+    "helpsTier": 2,
+    "wallTier": 2,
+    "escortTier": 3,
+    "starThreeTier": 3,
+    "acts": [
+      { "name": "Settle", "text": "Found the town" },
+      { "name": "Grow", "text": "New in town: range, stable, saloon, marketplace, watchtower, Meeting House, windmill" },
+      { "name": "Boomtown", "text": "New in town: power, the big turrets, a landmark and the siege train" }
+    ],
+    "openings": {
+      "list": [
+        { "building": "homestead", "name": "Homestead", "text": "People come 40% faster", "growthPercent": 40, "botWeight": 25, "botFirst": ["homestead", "lumbercamp", "mine"] },
+        { "building": "lumbercamp", "name": "Lumber camp", "text": "Buildings cost 15% less and rise 30% faster", "costPercent": -15, "workPercent": 30, "botWeight": 25, "botFirst": ["lumbercamp", "homestead", "mine"] },
+        { "building": "mine", "name": "Mine", "text": "Each hero starts with 60 gold for a first item; gold buys food", "heroStake": 60, "buysFood": true, "botWeight": 25, "botFirst": ["mine", "homestead", "lumbercamp"] },
+        { "building": "sheriff", "name": "Sheriff's Office", "text": "A posse rides out to clear monster camps, which pay the town food and gold", "posse": true, "botWeight": 25, "botFirst": ["sheriff", "homestead", "lumbercamp"] }
+      ],
+      "posseUnit": { "id": "rider", "name": "Posse rider", "hp": 300, "damage": 16, "range": 3000, "cooldownTicks": 10, "speed": 200, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      "posseLooks": "rider",
+      "posseCount": 4,
+      "posseFirstTicks": 200,
+      "posseBackTicks": 900,
+      "posseHpPercentPerAct": 50,
+      "campFood": 50,
+      "campGold": 35,
+      "foodLot": 100,
+      "foodGold": 40,
+      "foodWaitTicks": 100
+    },
+    "masterworks": {
+      "tier": 3,
+      "price": 2000,
+      "timeoutTicks": 600,
+      "list": [
+        { "id": "lastword", "name": "The Last Word", "text": "Every hit also strikes the enemies round the target for 60%; 20% more damage", "families": ["weapon"], "damagePercent": 20, "cleavePercent": 60, "cleaveRadius": 1800 },
+        { "id": "widowscoat", "name": "The Widow's Coat", "text": "When it would fall, the hero stands up again with half its health; once in 90 seconds", "families": ["coat"], "windPercent": 50, "windTicks": 900 },
+        { "id": "oldthunder", "name": "Old Thunder", "text": "Every 6 seconds lightning strikes the 5 nearest enemies", "families": ["gadget", "trinket"], "stormTicks": 60, "stormRadius": 5000, "stormTargets": 5, "stormPercent": 200 },
+        { "id": "palehorse", "name": "The Pale Horse", "text": "The hero and everyone riding with it move 25% faster; 10% more damage", "families": ["horse"], "damagePercent": 10, "auraRadius": 5000, "auraSpeed": 25 },
+        { "id": "judgement", "name": "Judgement Day", "text": "80% more damage to buildings, 15% to everything else", "families": ["sight", "powder"], "damagePercent": 15, "buildingPercent": 65 },
+        { "id": "mercybell", "name": "The Mercy Bell", "text": "Friends nearby take 15% less damage and heal 1% of their health a second", "families": ["trinket", "coat"], "auraRadius": 4000, "auraArmor": 15, "auraHeal": 1 }
+      ]
+    },
+    "siegeTrain": {
+      "tier": 3,
+      "costWood": 200,
+      "costGold": 250,
+      "purseGold": 1500,
+      "warnTicks": 200,
+      "waitTicks": 1500,
+      "unit": { "id": "siegetrain", "name": "Siege train", "hp": 14000, "damage": 160, "range": 5000, "cooldownTicks": 20, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      "looks": "deputy",
+      "guardRadius": 4000,
+      "guardPercent": 20,
+      "stopGold": 200,
+      "weight": 4
+    },
+    "landmarks": {
+      "giftGold": 10,
+      "giftTicks": 3,
+      "list": [
+        { "focus": "sustain", "text": "Heroes come back 40% sooner after a fall and heal wherever they are", "respawnPercent": 40, "healPercent": 5,
+          "building": { "id": "hospital", "name": "Mercy Hospital", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "siege", "text": "Sends a siege train by itself every 4 minutes, for nothing", "trainTicks": 2400,
+          "building": { "id": "ironworks", "name": "The Ironworks", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "jungle", "text": "Heroes and soldiers deal 18% more damage", "damagePercent": 18,
+          "building": { "id": "trophylodge", "name": "Trophy Lodge", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "defensive", "text": "The town's buildings and lane towers take 35% less damage, and the towers mend themselves", "guardPercent": 35, "mendPercent": 3,
+          "building": { "id": "citadel", "name": "The Citadel", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } }
+      ]
+    }
+  },
   "lattice": {
     "race": "ancient_elf",
     "name": "The Lattice",

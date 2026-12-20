@@ -10,7 +10,7 @@
     {
       "id": "build",
       "title": "Raise a building",
-      "body": "Pick a House or an Economy building on the build bar, then click open ground in your town to place it. The builder walks over and puts it up.",
+      "body": "Pick a House or an Economy building on the build bar, then click open ground in your town to place it. The builder walks over and puts it up. The first Homestead, Lumber camp, Mine or Sheriff's Office you finish gives the town its own gift for the whole match: hover the row under the resources to compare them.",
       "target": "build-bar",
       "done": "command:PlaceBuilding"
     },
@@ -24,7 +24,7 @@
     {
       "id": "market",
       "title": "Short of wood or food?",
-      "body": "Build a Marketplace and Buy appears next to wood and food on the resource bar: one click buys 100 at the going price, shift-click or hold buys 5. Each buy raises the price a little; it drifts back. A warning over the bar says when something is blocked. Your town keeps only so much of each: a stock that turns amber with \"max\" is full and its haulers wait, so spend it, raise the hall tier or build Depots.",
+      "body": "Raise the hall to a Town, build a Marketplace and Buy appears next to wood and food on the resource bar: one click buys 100 at the going price, shift-click or hold buys 5. Each buy raises the price a little; it drifts back. A warning over the bar says when something is blocked. Your town keeps only so much of each: a stock that turns amber with \"max\" is full and its haulers wait, so spend it, raise the hall tier or build Depots.",
       "target": "resource-bar|build-dock",
       "done": "ack"
     },
@@ -52,7 +52,7 @@
     {
       "id": "boons",
       "title": "One hall, three boons",
-      "body": "The Support tab has one building, the Meeting House. Build it and pick a boon for the posse: faster respawns, more grit, extra xp, quick rides to the lanes, team calls or growing purses. Each level you buy for it (they need a Town, then a Boomtown) gives one more pick, and every boon gets stronger with the house. Picks are for good, so choose the ones your comp's town focus names.",
+      "body": "The Support tab has one building, the Meeting House, open once the hall is a Town. Build it and pick a boon for the posse: faster respawns, more grit, extra xp, quick rides to the lanes, team calls or growing purses. Each level you buy for it (they need a Town, then a Boomtown) gives one more pick, and every boon gets stronger with the house. Picks are for good, so choose the ones your comp's town focus names.",
       "target": "build-dock",
       "done": "command:PickBoon|ack"
     },

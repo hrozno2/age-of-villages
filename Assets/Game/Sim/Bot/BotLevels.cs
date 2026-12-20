@@ -67,6 +67,8 @@ namespace AgeOfVillages.Sim
                 case SendSupplyWagon _: return d.shopLoop != null && d.shopLoop.wagon != null ? d.shopLoop.wagon.costGold * 1000L : 0;
                 case ThrowSwitch _: return d.frontier != null && d.frontier.freight != null && d.frontier.freight.switchHouse != null ? d.frontier.freight.switchHouse.costGold * 1000L : 0; // content wave
                 case HireBrigade _: return d.frontier != null && d.frontier.storm != null && d.frontier.storm.brigade != null ? d.frontier.storm.brigade.costGold * 1000L : 0;
+                case SendSiegeTrain _: return d.pace != null && d.pace.siegeTrain != null ? d.pace.siegeTrain.costGold * 1000L : 0; // pace
+                case BuyFood _: return d.pace != null && d.pace.openings != null ? d.pace.openings.foodGold * 1000L : 0;
                 default: return 0;
             }
         }

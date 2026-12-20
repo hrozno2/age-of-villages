@@ -33,6 +33,8 @@ namespace AgeOfVillages.Sim
             if (people != PlacementResult.Ok) return people;
             var frontier = FrontierSystem.CheckPlace(s, d, player, def, origin); // content wave: the Switch House by a rail bed, rods and braziers by a lane tower
             if (frontier != PlacementResult.Ok) return frontier;
+            var landmark = TownLandmarks.CheckPlace(s, d, player, def); // pace: one landmark a town
+            if (landmark != PlacementResult.Ok) return landmark;
             var gather = Gathering.CheckSite(s, d, player, def, origin);
             if (gather != PlacementResult.Ok) return gather;
             var mill = Mills.CheckSite(s, d, player, def, origin);

@@ -55,6 +55,11 @@ namespace AgeOfVillages.Sim.Tests
             public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
             public List<int> Total = new List<int>();
             public int[] Feasts = new int[2];
+            // Pace: per side the opening, the ticks acts 2 and 3 began, masterworks, siege trains, the landmark, hero gold spent on them.
+            public string[] Openings = { "-", "-" };
+            public string[] Landmarks = { "-", "-" };
+            public int[,] ActAt = new int[2, 2];
+            public int[] Works = new int[2], Trains = new int[2], Late = new int[2];
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
             public Exception Error;
@@ -143,6 +148,7 @@ namespace AgeOfVillages.Sim.Tests
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
                     m.Tick();
+                    for (int p = 0; p < 2; p++) for (int a = 0; a < 2; a++) if (r.ActAt[p, a] == 0 && TownTech.HallTier(s, p) >= a + 2) r.ActAt[p, a] = s.Tick;
                     if (RuckusSystem.Active(s)) for (int p = 0; p < 2; p++) r.RuckusPeak[p] = Math.Max(r.RuckusPeak[p], RuckusSystem.Points(s, p));
                     if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
                     for (int i = 0; i < s.Heroes.Length; i++)
@@ -173,6 +179,13 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     if (RuckusSystem.Has(s, p)) { r.Roars[p] = s.Peoples.Ruckus.Roars[p]; r.Slings[p] = s.Peoples.Ruckus.Slings[p]; }
                     if (SupplyLine.Active(s)) { r.Depots[p] = SupplyLine.HasDepot(s, m.Defs, p) ? 1 : 0; r.Freights[p] = s.Peoples.Supply.FreightsCalled[p]; }
+                }
+                for (int p = 0; p < 2 && PaceSystem.On(s); p++)
+                {
+                    r.Openings[p] = Openings.Of(s, m.Defs, p)?.building ?? "none";
+                    r.Landmarks[p] = TownLandmarks.Of(s, m.Defs, p)?.building.id ?? "none";
+                    r.Trains[p] = s.Pace.Sides[p].Trains; r.Late[p] = s.Pace.Sides[p].PursePaid / 1000;
+                    foreach (var h in s.Heroes) if (h.Owner == p && Masterworks.Of(s, m.Defs, h) != null) r.Works[p]++;
                 }
                 foreach (var h in s.Heroes)
                 {
@@ -354,6 +367,16 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| hero deaths per side, mean | ").Append((ok.Sum(r => r.Deaths[0] + r.Deaths[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
             sb.Append("| town gold banked, mean per minute sample | ").Append(ok.Sum(r => (r.BankSum[0] + r.BankSum[1]) / Math.Max(1, r.BankSamples)) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| gold unspent at the end per side: town / hero purses | ").Append(ok.Sum(r => r.GoldEnd[0] + r.GoldEnd[1]) / (2 * ok.Count)).Append(" / ").Append(ok.Sum(r => r.PurseEnd[0] + r.PurseEnd[1]) / (2 * ok.Count)).Append(" |\n");
+            for (int a = 0; a < 2; a++)
+            {
+                var at = ok.SelectMany(r => new[] { r.ActAt[0, a], r.ActAt[1, a] }).Where(t => t > 0).ToList();
+                sb.Append("| act ").Append(a + 2).Append(" begins, median minute (sides that got there) | ").Append((Median(at) / 600.0).ToString("0.0")).Append(" (").Append(at.Count).Append(" of ").Append(2 * ok.Count).Append(") |\n");
+            }
+            sb.Append("| masterworks / siege trains / hero gold on late things, per side | ").Append(ok.Sum(r => r.Works[0] + r.Works[1]) * 5 / ok.Count / 10.0).Append(" / ")
+                .Append(ok.Sum(r => r.Trains[0] + r.Trains[1]) * 5 / ok.Count / 10.0).Append(" / ").Append(ok.Sum(r => r.Late[0] + r.Late[1]) / (2 * ok.Count)).Append(" |\n");
+            foreach (var pick in new (string what, Func<Match1, string[]> of)[] { ("opening", r => r.Openings), ("landmark", r => r.Landmarks) })
+                foreach (var g in ok.SelectMany(r => new[] { (r, side: 0), (r, side: 1) }).GroupBy(x => pick.of(x.r)[x.side]).OrderBy(g => g.Key, StringComparer.Ordinal))
+                    if (g.Key != "-") sb.Append("| ").Append(pick.what).Append(' ').Append(g.Key).Append(": sides, won | ").Append(g.Count()).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.side), g.Count()).Trim()).Append(" |\n");
             sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
             if (spec.Races != null)
                 for (int p = 0; p < 2; p++)

@@ -56,6 +56,8 @@ namespace AgeOfVillages.Sim
         [NonSerialized] public FactionRules factions;
         /// <summary>Races round: the races and their one trait each (see <see cref="RaceSystem"/>); a missing block means everyone is human.</summary>
         public RaceRules races;
+        /// <summary>Pace: the three acts, the four openings and the late things (see <see cref="PaceSystem"/>); missing or off plays as before.</summary>
+        public PaceRules pace;
         public FrontierRules frontier; // content wave: Ironhorse Cut, the Wheelhouse and the storm answers (see FrontierSystem)
         public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>

@@ -95,7 +95,7 @@ namespace AgeOfVillages.Sim
 
         // A camp on the nearest point of this kind it may claim (free, or one of its home points with room), at the
         // first valid spot nearest the point.
-        static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
+        internal static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
         {
             var points = s.Map.ResourcePoints;
             var hall = Defence.HallCentre(s, d, player);
