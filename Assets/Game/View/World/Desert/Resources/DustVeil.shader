@@ -58,14 +58,14 @@ Shader "AgeOfVillages/DustVeil"
             half4 Frag(Varyings input) : SV_Target
             {
                 half up = saturate((input.at.z - _Span.x) / max(0.01, _Span.y - _Span.x));
-                half a = (up * up * 0.4h + up * 0.6h) * _Veil;
+                half a = (up * up * 0.65h + up * 0.35h) * _Veil;
                 half3 col = _Tint.rgb;
                 if (_Drift > 0.01)
                 {
                     half big = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, (input.at.xy - _Wind.xy) * 0.009).a;
                     half wisp = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, (input.at.xy - _Wind.xy * 1.6) * float2(0.017, 0.031) + 0.3).r;
                     half dust = smoothstep(0.5h, 0.7h, big * 0.6h + wisp * 0.4h) * saturate(up * 4.0h);
-                    a = a * (0.75h + 0.5h * wisp) + dust * (0.05h + 0.14h * up) * _Drift;
+                    a = a * (0.75h + 0.5h * wisp) + dust * (0.02h + 0.15h * up) * _Drift;
                     col *= 1.0h + dust * 0.1h;
                 }
                 return half4(col, saturate(a));

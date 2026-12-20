@@ -112,12 +112,16 @@ Shader "AgeOfVillages/DesertGround"
                 half4 nFine = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.53 + 0.11);
                 if (_MaskMode < 0.5)
                 {
-                    base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                    // The painted ground is read through fine noise, so its patches end in grit and broken edges, not in a
+                    // blur, however close the camera comes. (_MaskTexel is half a tile.)
+                    float2 jag = ((nFine.ra - 0.5) * 0.42 + (nFine.ga - 0.5) * 0.14 + (nMid.ra - 0.5) * 0.2) * _MaskTexel * 2.0;
+                    base = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, input.uv + jag, ddx(input.uv), ddy(input.uv)).rgb;
                     zone = SAMPLE_TEXTURE2D(_ZoneMap, sampler_ZoneMap, input.uv);
-                    half4 use = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv);
+                    float2 at = input.uv + jag * 1.6; // slopes break up in the same grit
+                    half4 use = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at);
                     wild = use.r; wet = use.g; wear = use.b; relief = use.a;
-                    half hx = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv + float2(_MaskTexel, 0)).a;
-                    half hz = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv + float2(0, _MaskTexel)).a;
+                    half hx = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at + float2(_MaskTexel, 0)).a;
+                    half hz = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at + float2(0, _MaskTexel)).a;
                     slope = float2(hx - relief, hz - relief);
                 }
                 else
@@ -150,7 +154,7 @@ Shader "AgeOfVillages/DesertGround"
                 half rest = saturate(1.0h - zone.r - zone.g - zone.b - zone.a);
                 half3 desert = sand * rest + dune * zone.r + salt * zone.g + rock * zone.b + scrub * zone.a;
                 // Loose stones in drifts: pale chips, each with a dark side.
-                half stone = smoothstep(0.66h, 0.74h, nFine.b) * smoothstep(0.56h, 0.64h, nMid.r) * (1.0h - zone.r) * _Detail;
+                half stone = smoothstep(1.02h, 1.08h, nFine.b + (nMid.r - 0.5h) * 1.9h + (nFine.a - 0.5h) * 0.7h) * (1.0h - zone.r) * _Detail;
                 desert = lerp(desert, lerp(_RockColor.rgb, _SaltColor.rgb, 0.35h + 0.3h * nFine.a) * (0.7h + 0.5h * nFine.r), stone * 0.8h);
                 // Broad country-wide variation: lighter and darker, warmer and cooler, as in the baked ground.
                 half warm = (nMacro.a - 0.5h) * 0.16h;
@@ -160,6 +164,11 @@ Shader "AgeOfVillages/DesertGround"
                 // Close to, the calm ground has a grain of its own as well.
                 half calm = (1.0h - wild) * _Detail;
                 col *= 1.0h + ((nFine.r - 0.5h) * 0.18h + (nMid.g - 0.5h) * 0.08h) * calm;
+                // Pebbles in drifts, each with a hard edge and a dark foot.
+                half heap = nFine.b + (nMid.a - 0.5h) * 1.9h + (nFine.a - 0.5h) * 0.7h;
+                half pebble = smoothstep(1.06h, 1.12h, heap) * calm;
+                col *= 1.0h - 0.26h * smoothstep(0.92h, 1.06h, heap) * calm * (1.0h - pebble);
+                col = lerp(col, lerp(col, _SaltColor.rgb, 0.4h) * (0.72h + 0.55h * nFine.r), pebble * 0.85h);
                 // Grit and small gravel lying in drifts, half of it pale, half dark.
                 half grit = smoothstep(0.7h, 0.8h, nFine.g) * smoothstep(0.46h, 0.66h, nMid.r * 0.6h + nFine.a * 0.4h) * calm;
                 col *= 1.0h + grit * (nMid.a > 0.5h ? 0.22h : -0.26h);

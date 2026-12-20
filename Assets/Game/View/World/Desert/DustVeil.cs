@@ -8,12 +8,12 @@ namespace AgeOfVillages.View
     /// The dusty air of a map (view only): the far part of the picture pales into the map's haze, with a few wisps
     /// drifting on the wind (DustVeil.shader), so the near ground stands out from the far. It follows whatever the main
     /// camera sees, at any height, and reads the haze's colour from the fog, which the time of day, the map's sky and
-    /// the weather set. One quad over two thirds of the picture; no wisps on Low. Added by Atmosphere.
+    /// the weather set. One quad over the upper half of the picture: what the camera looks at always keeps its full contrast, near or far; no wisps on Low. Added by Atmosphere.
     /// </summary>
     public sealed class DustVeil : MonoBehaviour
     {
         /// <summary>How far down the picture the veil reaches (0 the bottom, 1 the top).</summary>
-        const float Low = 0.3f;
+        const float Low = 0.5f, Starts = 0.58f;
 
         static readonly int TintId = Shader.PropertyToID("_Tint"), VeilId = Shader.PropertyToID("_Veil"),
             DriftId = Shader.PropertyToID("_Drift"), WindId = Shader.PropertyToID("_Wind"), SpanId = Shader.PropertyToID("_Span"),
@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
             var a = Under(cam, 0f, Low); var b = Under(cam, 1f, Low); var c = Under(cam, 0f, 1f); var d = Under(cam, 1f, 1f);
             material.SetVector(C0, a); material.SetVector(C1, b); material.SetVector(C2, c); material.SetVector(C3, d);
             var t = cam.transform;
-            material.SetVector(SpanId, new Vector4(Vector3.Dot(a - t.position, t.forward), Vector3.Dot(c - t.position, t.forward), 0f, 0f));
+            material.SetVector(SpanId, new Vector4(Vector3.Dot(Under(cam, 0.5f, Starts) - t.position, t.forward), Vector3.Dot(c - t.position, t.forward), 0f, 0f));
             var haze = RenderSettings.fogColor;
             haze.a = 1f;
             material.SetColor(TintId, haze);

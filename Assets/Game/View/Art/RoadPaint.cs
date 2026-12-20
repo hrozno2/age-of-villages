@@ -168,9 +168,9 @@ namespace AgeOfVillages.View
             float verge = Step(half - 0.2f, half + 0.14f, d) * (1f - Step(half + reach * 0.35f, half + reach, d + dither)) * open * end;
             if (verge > 0.01f)
             {
-                var vc = look.Verge.a > 0f ? Color.Lerp(c, look.Verge, 0.8f) : new Color(c.r * 0.6f, c.g * 0.62f, c.b * 0.64f, 1f);
+                var vc = look.Verge.a > 0f ? Color.Lerp(c, look.Verge, 0.8f) : new Color(c.r * 0.72f, c.g * 0.72f, c.b * 0.72f, 1f);
                 float clump = 0.25f + 0.75f * Step(0.22f, 0.6f, Noise.Value(along * 0.45f, side * 5.5f, id + 8)); // thick here, worn through there
-                c = Color.Lerp(c, vc, verge * clump * (0.45f + 0.55f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
+                c = Color.Lerp(c, vc, verge * clump * 0.72f * (0.45f + 0.55f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
                 // Dry grass standing in clumps along the edge, and stones kicked out of the road.
                 float blades = Step(0.58f, 0.72f, Noise.Value(fx * 1.1f, fy * 1.1f, id + 11) * 0.5f + Noise.Value(fx * 5.2f, fy * 5.2f, 520) * 0.5f);
                 c = Color.Lerp(c, Color.Lerp(look.GrassFleck, look.GrassDark, Noise.Value(fx * 8f, fy * 8f, 521)), verge * blades * 0.75f);

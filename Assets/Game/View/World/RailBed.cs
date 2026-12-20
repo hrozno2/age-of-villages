@@ -21,9 +21,9 @@ namespace AgeOfVillages.View
                 float ma = Mathf.Lerp(ta, fa, 0.42f + Rough(index, s, seed + 2) * 0.2f), mb = Mathf.Lerp(tb, fb, 0.42f + Rough(index + 1, s, seed + 2) * 0.2f);
                 var t0 = a + sideA * (s * ta) + up; var t1 = b + sideB * (s * tb) + up;
                 var m0 = a + sideA * (s * ma) + up * 0.42f; var m1 = b + sideB * (s * mb) + up * 0.42f;
-                var f0 = a + sideA * (s * fa) - Vector3.up * 0.02f; var f1 = b + sideB * (s * fb) - Vector3.up * 0.02f;
-                if (s > 0) { k.Quad(m0, t0, t1, m1, Swatch.RockDark); k.Quad(f0, m0, m1, f1, Swatch.Rock); k.Quad(a + up, b + up, t1, t0, Swatch.Rock); }
-                else { k.Quad(m1, t1, t0, m0, Swatch.RockDark); k.Quad(f1, m1, m0, f0, Swatch.Rock); k.Quad(t0, t1, b + up, a + up, Swatch.Rock); }
+                var f0 = a + sideA * (s * fa) - Vector3.up * 0.07f; var f1 = b + sideB * (s * fb) - Vector3.up * 0.07f;
+                if (s > 0) { k.Quad(m0, t0, t1, m1, Swatch.RockDark); k.Quad(f0, m0, m1, f1, Swatch.RockDark); k.Quad(a + up, b + up, t1, t0, Swatch.Rock); }
+                else { k.Quad(m1, t1, t0, m0, Swatch.RockDark); k.Quad(f1, m1, m0, f0, Swatch.RockDark); k.Quad(t0, t1, b + up, a + up, Swatch.Rock); }
             }
         }
 
@@ -31,16 +31,16 @@ namespace AgeOfVillages.View
         public static void Gravel(MeshKit k, Vector3 a, Vector3 b, Vector3 side, float top, float foot, float high, int index, int seed, bool low)
         {
             float len = (b - a).magnitude;
-            int stones = Mathf.RoundToInt(len * (low ? 4f : 9f));
+            int stones = Mathf.RoundToInt(len * (low ? 6f : 18f));
             for (int i = 0; i < stones; i++)
             {
-                int id = index * 32 + i;
+                int id = index * 64 + i;
                 // Thickest on the shoulder, thinning out over the foot and past it.
-                float h = Noise.Hash(id, 1, seed + 5), far = Mathf.Lerp(top * 0.1f, foot + 0.75f, h * (0.45f + 0.55f * h));
+                float h = Noise.Hash(id, 1, seed + 5), far = Mathf.Lerp(top * 0.1f, foot + 0.6f, h);
                 float s = (i & 1) == 0 ? -1f : 1f;
                 float y = far < top ? high : Mathf.Max(0f, high * (1f - (far - top) / Mathf.Max(0.05f, foot - top)));
-                float size = 0.09f + 0.17f * Noise.Hash(id, 2, seed + 5) * Noise.Hash(id, 3, seed + 5);
-                if (far < top) size *= 0.7f;
+                float size = 0.12f + 0.26f * Noise.Hash(id, 2, seed + 5) * Noise.Hash(id, 3, seed + 5);
+                if (far < top) size *= 0.65f;
                 var at = Vector3.Lerp(a, b, Noise.Hash(id, 4, seed + 5)) + side * (s * far) + Vector3.up * (y - size * 0.25f);
                 k.Push(at, Noise.Hash(id, 5, seed + 5) * 360f);
                 float n = Noise.Hash(id, 6, seed + 5);

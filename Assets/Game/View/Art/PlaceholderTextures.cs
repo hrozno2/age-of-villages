@@ -348,8 +348,8 @@ namespace AgeOfVillages.View
         // Stones, gravel heaps, dark clods and dry tufts over a piece of open ground; share thins them all.
         static Color Litter(Color c, float fx, float fy, float share, Color stone, Color clod, Color tuft)
         {
-            float k = Bit(fx, fy, 0.95f, 6100, 0.5f * share, 0.14f, 0.36f, 1.5f, out float t);
-            if (k > 0f) c = Color.Lerp(c, Color.Lerp(clod, tuft, 0.55f) * t, k * 0.5f);
+            float k = Bit(fx, fy, 0.95f, 6100, 0.24f * share, 0.1f, 0.26f, 1.7f, out float t);
+            if (k > 0f) c = Color.Lerp(c, Color.Lerp(clod, tuft, 0.55f) * t, k * 0.4f);
             k = Bit(fx, fy, 0.3f, 6120, 0.42f * share, 0.05f, 0.12f, 1.2f, out t);
             if (k > 0f) c = Color.Lerp(c, clod * t, k * 0.6f);
             k = Bit(fx, fy, 0.62f, 6140, 0.34f * share, 0.07f, 0.23f, 1.15f, out t);
@@ -357,46 +357,22 @@ namespace AgeOfVillages.View
             return c;
         }
 
-        // A worn pavement of cobbles or caked mud: 0 in a seam, 1 on a stone; tone tells the stones apart.
-        static float Cobble(float u, float v, out float tone)
-        {
-            int cx = Mathf.FloorToInt(u), cy = Mathf.FloorToInt(v);
-            float a = 9f, b = 9f;
-            tone = 0f;
-            for (int j = -1; j <= 1; j++)
-                for (int i = -1; i <= 1; i++)
-                {
-                    float dx = cx + i + 0.2f + 0.6f * Noise.Hash(cx + i, cy + j, 6201) - u, dy = cy + j + 0.2f + 0.6f * Noise.Hash(cx + i, cy + j, 6202) - v;
-                    float m = dx * dx + dy * dy;
-                    if (m < a) { b = a; a = m; tone = Noise.Hash(cx + i, cy + j, 6203); }
-                    else if (m < b) b = m;
-                }
-            return DesertZones.Step(0.05f, 0.2f, Mathf.Sqrt(b) - Mathf.Sqrt(a));
-        }
-
         // A town's own ground: trodden earth worn pale in the middle of the yards, thin grass left standing in the
-        // corners, dark damp patches, stretches of cobble and caked mud, gravel, chips and splinters off the sawhorses.
+        // corners, dark damp patches, gravel, chips and splinters off the sawhorses.
         static Color TownColor(float fx, float fy, int px, int py)
         {
             float a = Noise.Value(fx * 0.17f, fy * 0.17f, 4701) * 0.5f + Noise.Value(fx * 0.52f, fy * 0.52f, 4702) * 0.3f + Noise.Value(fx * 1.7f, fy * 1.7f, 4704) * 0.2f;
             float b = Noise.Value(fx * 0.13f, fy * 0.13f, 4705) * 0.45f + Noise.Value(fx * 0.6f, fy * 0.6f, 4706) * 0.33f + Noise.Value(fx * 2.3f, fy * 2.3f, 4707) * 0.22f;
-            var town = Color.Lerp(Palette.TownGround, look.Earth, 0.6f);
+            var town = look.Town.a > 0f ? look.Town : Color.Lerp(Palette.TownGround, look.Earth, 0.6f);
             var c = Color.Lerp(town * 0.8f, town, DesertZones.Step(0.3f, 0.62f, a));
             c = Color.Lerp(c, Color.Lerp(look.Trail, town, 0.4f), DesertZones.Step(0.54f, 0.68f, a) * 0.7f);
             c = Color.Lerp(c, Color.Lerp(look.EarthDark, town, 0.35f), DesertZones.Step(0.6f, 0.5f, b + 0.16f) * 0.5f);
-            float grass = DesertZones.Step(0.53f, 0.63f, b);
-            if (grass > 0f) c = Color.Lerp(c, Color.Lerp(look.Grass, look.GrassDark, Noise.Value(fx * 3.4f, fy * 3.4f, 4708)), grass * 0.62f);
-            // Pavement, broken up at its edges.
-            float paved = DesertZones.Step(0.68f, 0.77f, Noise.Value(fx * 0.11f, fy * 0.11f, 4709) * 0.7f + Noise.Value(fx * 0.8f, fy * 0.8f, 4710) * 0.3f);
-            if (paved > 0f)
-            {
-                float on = Cobble(fx * 1.8f + (a - 0.5f) * 1.6f, fy * 1.8f + (b - 0.5f) * 1.6f, out float tone);
-                c = Color.Lerp(c, Color.Lerp(c * 0.76f, Color.Lerp(c, look.VergeStone, 0.3f) * (0.88f + 0.26f * tone), on), paved * 0.75f);
-            }
+            float grass = DesertZones.Step(0.58f, 0.66f, b);
+            if (grass > 0f) c = Color.Lerp(c, Color.Lerp(look.Grass, look.GrassDark, Noise.Value(fx * 3.4f, fy * 3.4f, 4708)), grass * look.TownGrass);
             // Puddles drying out, oil, ash: a few dark stains with an edge like spilt water.
             float k = Bit(fx + (Noise.Value(fx * 1.9f, fy * 1.9f, 4711) - 0.5f) * 0.9f, fy + (Noise.Value(fx * 1.9f, fy * 1.9f, 4712) - 0.5f) * 0.9f,
-                4.3f, 6160, 0.34f, 0.5f, 1.5f, 1.35f, out float t);
-            if (k > 0f) c = Color.Lerp(c, new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.66f, 1f), k * 0.6f);
+                4.3f, 6160, 0.26f, 0.45f, 1.4f, 1.35f, out float t);
+            if (k > 0f) c = Color.Lerp(c, new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.66f, 1f), k * 0.42f);
             c = Litter(c, fx, fy, 0.75f, look.VergeStone, look.EarthDark * 0.8f, look.GrassDark);
             k = Bit(fx, fy, 1.15f, 6180, 0.2f, 0.03f, 0.065f, 6.5f, out t); // splinters and dropped slats
             if (k > 0f) c = Color.Lerp(c, Palette.Plank * (0.75f + 0.4f * t), k * 0.7f);
