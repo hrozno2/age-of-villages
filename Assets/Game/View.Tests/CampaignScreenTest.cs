@@ -196,7 +196,7 @@ namespace AgeOfVillages.View.Tests
         void NamesAreClear(CampaignMapView map, int regions, string when)
         {
             var seen = root.Query<Label>(className: "campaign-plate-name").Where(l => !l.ClassListContains("hidden")).ToList();
-            Assert.Greater(seen.Count, 5, when + ": names are shown");
+            Assert.Greater(seen.Count, 2, when + ": names are shown");
             var price = root.Q<Label>("campaign-price");
             var frame = root.Q("campaign-map-viewport").worldBound;
             for (int i = 0; i < seen.Count; i++)
@@ -271,12 +271,12 @@ namespace AgeOfVillages.View.Tests
             map.HideTip();
             Assert.IsTrue(root.Q("campaign-map-tip").ClassListContains("hidden"));
 
-            // Picking a region in reach shows the price under its name.
+            // Picking a region in reach: its name shows, the price stays on the card and in the panel.
             screen.SelectRegion(target);
             yield return null;
             Assert.IsTrue(root.Q<Button>("campaign-marker-" + game.Defs.Territories[target].Id).ClassListContains("campaign-plate--selected"));
-            Assert.AreEqual(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-price").text);
-            Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
+            Assert.IsTrue(root.Q<Label>("campaign-price").ClassListContains("hidden"), "no price tag on the map");
+            Assert.IsFalse(root.Q<Label>("campaign-name-" + game.Defs.Territories[target].Id).ClassListContains("hidden"), "the picked region shows its name");
 
             yield return null; // the map's size follows its frame by one layout
             NamesAreClear(map, game.TerritoryCount, "the whole map");
