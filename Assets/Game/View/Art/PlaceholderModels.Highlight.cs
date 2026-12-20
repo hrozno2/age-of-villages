@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// What marks a hero out in a crowd without making the figure bigger: a broad ring on the ground and a thin line of
+    /// What marks a hero out in a crowd without making the figure bigger: a fine ring on the ground and a thin line of
     /// light round the outline, both in the side's colour. The ring is a spur's rowel (a circle with points) for the first
     /// side and a square with corner brackets for the second, so the sides differ by shape too, and it carries an
     /// arrowhead the way the hero faces. One mesh and one draw for the ring.
@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
             var team = Palette.Team(owner);
             var line = new Color(team.r, team.g, team.b, 1f);
             var pale = Color.Lerp(line, Color.white, 0.55f);
-            var ink = new Color(0.07f, 0.05f, 0.04f, 0.6f);
+            var ink = new Color(0.07f, 0.05f, 0.04f, 0.38f);
             var none = new Color(team.r, team.g, team.b, 0f);
             var k = new Flat();
             bool round = owner == 0;
@@ -61,10 +61,9 @@ namespace AgeOfVillages.View
             // Distances are to a corner: the square's corners reach further for the same width of ring.
             float r = round ? 0.6f : 0.8f, w = round ? 1f : 1.414f;
             // A pool of the side's light inside, brightest at the ring; the dark edge that lifts it off any ground; the band.
-            k.Band(at, 0.12f, r - 0.05f * w, none, new Color(team.r, team.g, team.b, 0.42f));
-            k.Band(at, r - 0.085f * w, r + 0.085f * w, ink, ink);
-            k.Band(at, r - 0.055f * w, r + 0.055f * w, line, line);
-            k.Band(at, r - 0.012f * w, r + 0.018f * w, pale, pale);
+            k.Band(at, 0.12f, r - 0.05f * w, none, new Color(team.r, team.g, team.b, 0.2f));
+            k.Band(at, r - 0.05f * w, r + 0.05f * w, ink, ink);
+            k.Band(at, r - 0.028f * w, r + 0.028f * w, line, line);
             if (round)
             {
                 // The rowel's points, all but the front one.
@@ -72,8 +71,8 @@ namespace AgeOfVillages.View
                 {
                     float a = i * Mathf.PI * 0.25f;
                     var d = new Vector2(Mathf.Sin(a), Mathf.Cos(a)); var across = new Vector2(d.y, -d.x);
-                    k.Tri(d * (r + 0.06f) - across * 0.1f, d * (r + 0.27f), d * (r + 0.06f) + across * 0.1f, ink, ink, ink);
-                    k.Tri(d * (r + 0.04f) - across * 0.07f, d * (r + 0.21f), d * (r + 0.04f) + across * 0.07f, line, line, line);
+                    k.Tri(d * (r + 0.03f) - across * 0.07f, d * (r + 0.2f), d * (r + 0.03f) + across * 0.07f, ink, ink, ink);
+                    k.Tri(d * (r + 0.02f) - across * 0.045f, d * (r + 0.16f), d * (r + 0.02f) + across * 0.045f, line, line, line);
                 }
             }
             else
@@ -85,8 +84,8 @@ namespace AgeOfVillages.View
                     for (int s = -1; s <= 1; s += 2)
                     {
                         // Each arm runs back along the side of the square it belongs to.
-                        var along = (-d + across * s) * 0.7071f; var tip = d * (r + 0.24f); var inner = d * (r + 0.14f);
-                        Vector2 a = tip, b = tip + along * 0.34f, c = inner + along * 0.34f - along * 0.07f;
+                        var along = (-d + across * s) * 0.7071f; var tip = d * (r + 0.2f); var inner = d * (r + 0.145f);
+                        Vector2 a = tip, b = tip + along * 0.26f, c = inner + along * 0.26f - along * 0.04f;
                         if (s > 0) { k.Tri(a, b, c, line, line, line); k.Tri(a, c, inner, line, line, line); }
                         else { k.Tri(a, c, b, line, line, line); k.Tri(a, inner, c, line, line, line); }
                     }
@@ -94,8 +93,8 @@ namespace AgeOfVillages.View
             }
             // The arrowhead: which way the hero faces.
             float front = round ? r + 0.1f : 0.8f * 0.7071f + 0.12f;
-            k.Tri(new Vector2(-0.21f, front - 0.04f), new Vector2(0f, front + 0.33f), new Vector2(0.21f, front - 0.04f), ink, ink, ink);
-            k.Tri(new Vector2(-0.15f, front), new Vector2(0f, front + 0.26f), new Vector2(0.15f, front), pale, line, pale);
+            k.Tri(new Vector2(-0.14f, front - 0.03f), new Vector2(0f, front + 0.23f), new Vector2(0.14f, front - 0.03f), ink, ink, ink);
+            k.Tri(new Vector2(-0.1f, front), new Vector2(0f, front + 0.18f), new Vector2(0.1f, front), pale, line, pale);
             mesh = new Mesh { name = "Hero marker " + owner };
             mesh.SetVertices(k.Verts);
             mesh.SetColors(k.Colors);
@@ -155,7 +154,7 @@ namespace AgeOfVillages.View
                 for (int c = 0; c < 4; c++)
                 {
                     float u = c == 0 || c == 1 ? -1f : 1f, v = c == 0 || c == 3 ? -1f : 1f;
-                    verts.Add((a * u + b * v) * 0.5f); uvs.Add(new Vector2(u * 0.5f + 0.5f, v * 0.5f + 0.5f)); cols.Add(new Color(1f, 0.5f, 0.14f, 0.8f));
+                    verts.Add((a * u + b * v) * 0.17f); uvs.Add(new Vector2(u * 0.5f + 0.5f, v * 0.5f + 0.5f)); cols.Add(new Color(1f, 0.42f, 0.1f, 0.5f));
                 }
                 tris.Add(n); tris.Add(n + 1); tris.Add(n + 2); tris.Add(n); tris.Add(n + 2); tris.Add(n + 3);
             }
