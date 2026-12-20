@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
+            if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
             else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);

@@ -38,7 +38,7 @@ namespace AgeOfVillages.View.Tests
             FogOfWar.Force = false;
             FogOfWar.Mission = FogOfWar.MissionAsks = false;
             SetLast(null);
-            MatchLaunch.EndTutorial();
+            typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, false);
             GraphicsQuality.EndPlay();
         }
 
@@ -367,7 +367,7 @@ namespace AgeOfVillages.View.Tests
             typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, true);
             yield return null; yield return null;
             Assert.IsFalse(FogOfWar.On, "no fog in the tutorial");
-            MatchLaunch.EndTutorial();
+            typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, false);
             FogOfWar.Mission = true;
             yield return null; yield return null;
             Assert.IsFalse(FogOfWar.On, "no fog in a training mission");
