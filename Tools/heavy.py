@@ -6,7 +6,7 @@
                                          a compile (dotnet build, view-compile.sh) takes seconds, so compiles have a
                                          lane of their own, one at a time, and never wait for a long test
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
-                                         one rules run may go on beside it
+                                         two rules runs may go on beside it
 
 While ~/.cache/age-of-villages/go-easy exists (the owner uses the Mac), one job of any kind runs at a time.
 
@@ -41,6 +41,7 @@ def release():
 
 
 # A ticket is a file its owner keeps locked while it waits: a file nobody locks belongs to a job that is gone.
+CORES = os.cpu_count() or 8
 tickets = os.path.join(folder, "queue-" + kind)
 os.makedirs(tickets, exist_ok=True)
 try:
@@ -102,10 +103,21 @@ def go_easy():
     return os.path.exists(os.path.join(folder, "go-easy"))
 
 
+def processors_used():
+    """Processors at work over one second. Not the load average: Unity's sleeping threads drove that to 75 on 20 December
+    2026 while six of the ten processors had nothing to do, and every test waited for nothing."""
+    try:
+        last = subprocess.run(["iostat", "-c", "2", "-w", "1", "-n", "0"], capture_output=True, text=True, timeout=10).stdout.split("\n")[-2].split()
+        return (100 - float(last[2])) / 100 * CORES
+    except Exception:
+        return min(os.getloadavg()[0], CORES)
+
+
 said = ""
 while True:
     reason = ""
-    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and kind != "build" and not (kind == "unity" and os.environ.get("AOV_FIRST")):
+    used = processors_used() if said != "the game is being played" else 0
+    if used >= 0.93 * CORES and kind != "build" and not (kind == "unity" and os.environ.get("AOV_FIRST")):
         reason = "the Mac is busy"
     elif kind == "unity" and playing():
         reason = "the game is being played"
@@ -119,14 +131,16 @@ while True:
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
-        if take(locks[0]) or ((os.environ.get("AOV_FIRST") or os.getloadavg()[0] < 1.4 * (os.cpu_count() or 8)) and take(locks[4])):
+        if take(locks[0]) or ((os.environ.get("AOV_FIRST") or used < 0.6 * CORES) and take(locks[4])):
             if not playing():
                 break
             release()
         reason = "other tests are running"
     elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
-    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and not unity_runs() and not unity_waits() and (take(locks[2]) or take(locks[3])):
+    elif used < 0.75 * CORES and not playing() and take(locks[2]):
+        break  # one Unity run (4 workers) and two rules runs (2 threads each) leave this Mac two processors
+    elif used < 0.5 * CORES and not playing() and not unity_runs() and not unity_waits() and (take(locks[2]) or take(locks[3])):
         break
     else:
         reason = "other tests are running"
