@@ -14,6 +14,8 @@ namespace AgeOfVillages.Sim
         public int[] BuffTicks = new int[2], CampsCleared = new int[2], BossKills = new int[2];
         /// <summary>The Badlands railway (see <see cref="TrainSystem"/>); never null.</summary>
         public TrainState Train = new TrainState();
+        /// <summary>Map events round: the layout's events (see <see cref="MapEventSystem"/>); never null.</summary>
+        public MapEventsState Events = new MapEventsState();
     }
 
     /// <summary>The lane stream's numbers, read from the "lane" block of defs.json (stream A). A missing block loads as an empty object.</summary>
@@ -59,6 +61,7 @@ namespace AgeOfVillages.Sim
         {
             Camps.Init(s, d);
             TrainSystem.Init(s, d);
+            MapEventSystem.Init(s, d);
         }
 
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
@@ -66,6 +69,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Lane.Camps.Length > 0) Camps.Step(s, d);
             TrainSystem.Step(s, d);
+            MapEventSystem.Step(s, d);
         }
 
         /// <summary>Applies the command if it is this stream's and returns true; returns false for any other. An invalid command of its own is ignored, never thrown on.</summary>
@@ -80,6 +84,7 @@ namespace AgeOfVillages.Sim
             h.Add(s.Lane.Sundown);
             Camps.Checksum(s, ref h);
             if (s.Map.Arroyo != null && s.Map.Arroyo.Length >= 2) TrainSystem.Checksum(s, ref h);
+            MapEventSystem.Checksum(s, ref h); // nothing on a map without events
         }
 
         /// <summary>High noon and Sundown apply only on a map with lanes, so OneLane and ThreeLanes do not move.</summary>

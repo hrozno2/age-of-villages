@@ -132,6 +132,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
             FrontierDefs.Validate(defs, errors); // content wave
             TerrainRules.Validate(defs, errors); // hazards round
+            MapEventSystem.Validate(defs, errors); // map events round
             return errors;
         }
 

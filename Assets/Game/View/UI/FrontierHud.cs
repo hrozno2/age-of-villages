@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         public const string RowName = "frontier-row";
 
         /// <summary>The announcer's kind for these (a part's own kind, like the weather's).</summary>
-        public const MatchEventKind FrontierEvent = (MatchEventKind)102;
+        public const MatchEventKind FrontierEvent = (MatchEventKind)103;
 
         /// <summary>What the row says now, for tests: "" when hidden; and the last announcement's title.</summary>
         public static string LastLine { get; private set; } = "";

@@ -83,7 +83,27 @@
     { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Creeps hit harder by the step. Somebody ends this.",
       "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Creeps hit harder by the step. Somebody ends this." }
   ],
+  "mapEvents": [
+    { "id": "train", "kicker": "On the railway", "title": "Train coming", "line": "It stops for nobody. Heroes step off the track; creeps on it do not.", "chip": "Train coming" },
+    { "id": "flashFlood", "kicker": "Up the river", "title": "Flash flood", "line": "The fords go under and whoever wades them is carried off. The bridges stand.", "chip": "Flash flood coming" },
+    { "id": "rockslide", "kicker": "In the gorge", "title": "Rockslide", "line": "The road shuts at the middle until the rocks are cleared. The side passes stay open.", "chip": "Rockslide coming" },
+    { "id": "payrollCoach", "kicker": "Through the slot canyon", "title": "The payroll stage", "line": "Ride with it: the posse that keeps it company longest is paid in gold.", "chip": "Payroll stage rolling",
+      "wonLine": "Your posse rode with it: {gold} gold in every hero's purse.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Nobody rode with it. The pay went on east." },
+    { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Stand clear of the marked slope.", "chip": "Avalanche coming" },
+    { "id": "stormTide", "kicker": "On both beaches", "title": "Storm tide", "line": "The sea comes up over the shore roads and throws back whoever stands there.", "chip": "Storm tide rising" },
+    { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Do not be standing in it.", "chip": "Stampede coming" },
+    { "id": "lavaBombs", "kicker": "In the bowl", "title": "The mountain spits fire", "line": "Lava bombs fall on the marked ground along both roads. Step off the rings.", "chip": "Lava bombs falling" },
+    { "id": "iceBreak", "kicker": "Along the creek", "title": "The ice is breaking", "line": "The creek opens to black water for a while. Get off the ice and keep off it.", "chip": "Creek ice breaking" },
+    { "id": "marshLights", "kicker": "On the swamp roads", "title": "Marsh lights", "line": "Lights rise out of the bog. Whoever is near one when it bursts stands frozen with fright.", "chip": "Marsh lights rising" }
+  ],
   "scenes": [
+    { "id": "mapEvent", "pause": false, "shots": [
+      { "dur": 3.0, "cut": true, "ease": "inout",
+        "from": { "at": "event", "dist": 40, "pitch": 54, "yawMode": "view", "yaw": -14, "fov": 38 },
+        "to":   { "at": "event", "dist": 30, "pitch": 46, "yawMode": "view", "yaw": 10, "fov": 38 },
+        "card": { "kicker": "{eventKicker}", "title": "{eventTitle}", "sub": "{eventLine}", "style": "title", "at": 0.3 } }
+    ] },
+
     { "id": "intro", "pause": true, "shots": [
       { "dur": 3.4, "cut": true, "ease": "inout",
         "from": { "at": "enemyHall", "dist": 38, "pitch": 26, "yawMode": "view", "yaw": -28, "fov": 34, "oy": 1 },

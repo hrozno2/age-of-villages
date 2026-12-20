@@ -5,6 +5,7 @@
 #   NIGHT_ROUNDS=3        rounds of real-scene matches over every map (a new seed, people and weather each round)
 #   NIGHT_SEEDS=20        rules-only matches per map;  NIGHT_FROM=1 first seed;  NIGHT_THREADS=2
 #   NIGHT_LAYOUTS="..."   only these maps in the scene stage
+# Every rules-only match writes its line to matches.log as it ends, so a stopped night still shows what it played.
 # Rules-only work runs at background priority so the fans stay quiet; Unity must not be throttled, so it is not.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; cd "$here"
@@ -37,7 +38,7 @@ say "start: $(git log --oneline -1), stages: $stages"
 for s in $stages; do case "$s" in
   sim) stage sim-suite 5400 taskpolicy -b bash Tools/sim-test.sh ;;
   soak)
-    export SOAK_SEEDS="$seeds" SOAK_FROM="$from" SOAK_THREADS="$threads" SOAK_OUT="$out"
+    export SOAK_SEEDS="$seeds" SOAK_FROM="$from" SOAK_THREADS="$threads" SOAK_OUT="$out/matches.log"
     for t in EveryMapMatrix PlausibleFuzz WildFuzz InvalidCommandsLeaveNoTrace IdleHumanMatches; do sim "soak-$t" 10800 "Name=$t"; done ;;
   campaign) CAMPAIGN_SEEDS="$((seeds * 3))" sim campaign-soak 5400 "Name=CampaignSoak" ;;
   scene)
