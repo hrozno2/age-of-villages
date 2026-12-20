@@ -28,6 +28,20 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Next", root.Q<Button>("team-continue").text);
             Assert.AreEqual("", menu.Weather, "clear skies until picked");
             Assert.IsNotNull(root.Q<Button>("weather-clear"));
+            // Weather mechanics round: a map with a climate starts on it; the player's pick for that map holds, Clear included.
+            menu.PickMap(MapLayout.BitterFlats);
+            yield return null;
+            Assert.AreEqual("heat", menu.Weather, "Bitter Flats starts on its own weather");
+            Assert.IsTrue(root.Q<Button>("weather-heat").ClassListContains("fe-seg--on"));
+            StringAssert.StartsWith("This map's own weather.", root.Q<Label>("weather-line").text);
+            menu.PickWeather("");
+            Assert.AreEqual("", menu.Weather, "Clear stays available");
+            menu.PickMap(MapLayout.Badlands);
+            Assert.AreEqual("", menu.Weather);
+            menu.PickMap(MapLayout.BitterFlats);
+            Assert.AreEqual("", menu.Weather, "the pick made for this map holds");
+            menu.PickMap(MapLayout.Badlands);
+            yield return null;
             menu.PickWeather("dust");
             yield return null;
             Assert.IsTrue(root.Q<Button>("weather-dust").ClassListContains("fe-seg--on"));
@@ -88,7 +102,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("dust", runner.Match.State.Weather.id, "and its weather");
 
             if (!had) RaceUnlocks.Forget("glacian");
-            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey);
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
             PlayerPrefs.DeleteKey(SkirmishSetup.RaceKey); PlayerPrefs.DeleteKey(SkirmishSetup.RivalRaceKey);
             // Leave no setup behind for the tests that start matches directly.
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);

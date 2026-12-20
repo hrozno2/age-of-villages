@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
+        int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
+        bool weatherOn;
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -49,6 +51,7 @@ namespace AgeOfVillages.Sim
             shopEvents = s.Shop != null ? s.Shop.Total : 0;
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
+            strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -305,6 +308,8 @@ namespace AgeOfVillages.Sim
                     .S("text", ScriptedChatVoice.Instance.Text(s, d, e)));
             }
 
+            WeatherLines(s, t);
+
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 
@@ -318,6 +323,32 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Weather mechanics round: the weather coming on and passing, each gust's direction, and every lightning
+        // strike with where it fell (tile), its radius in milli-tiles and what it hit.
+        void WeatherLines(MatchState s, int t)
+        {
+            if (s.Weather == null) return;
+            bool on = WeatherSystem.Active(s);
+            if (on != weatherOn)
+            {
+                weatherOn = on;
+                Emit(new Line(t, on ? "weather_on" : "weather_off").S("weather", s.Weather.id));
+            }
+            var st = s.Storm;
+            if (st.Gusts != gusts)
+            {
+                gusts = st.Gusts;
+                Emit(new Line(t, "gust").N("dir", st.WindDir).N("x", WeatherSystem.WindX(s)).N("y", WeatherSystem.WindY(s)).N("push", s.Weather.windPush));
+            }
+            if (strikeEvents < st.Dropped) strikeEvents = st.Dropped;
+            for (; strikeEvents < st.Total; strikeEvents++)
+            {
+                var e = st.Events[strikeEvents - st.Dropped];
+                Emit(new Line(e.Tick, "lightning").N("x", e.X / Geo.Tile).N("y", e.Y / Geo.Tile).N("radius", e.Radius)
+                    .N("units", e.Units).N("killed", e.Killed).N("buildings", e.Buildings));
+            }
         }
 
         // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).

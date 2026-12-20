@@ -2615,11 +2615,18 @@
   "weather": {
     "weather": [
       { "id": "clear", "name": "Clear", "blurb": "Fine weather. No effects.", "startTick": 0, "onTicks": 0, "offTicks": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": 0 },
-      { "id": "dust", "name": "Dust Storm", "blurb": "Wind and stinging sand. Fighters sent out in it are weaker.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0 },
-      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6 },
-      { "id": "heat", "name": "Heat Wave", "blurb": "Hard sun. Heroes learn faster, and fighters sent out in it are weaker.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0 },
-      { "id": "rain", "name": "Heavy Rain", "blurb": "Rain soaks the footings. Buildings are weaker while it falls.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5 },
-      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5 }
-    ]
+      { "id": "dust", "name": "Dust Storm", "blurb": "Wind and stinging sand. Fighters sent out in it are weaker.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0, "rangedRangePercent": -15 },
+      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6, "moveSpeedPercent": -15 },
+      { "id": "heat", "name": "Heat Wave", "blurb": "Hard sun. Heroes learn faster, and fighters sent out in it are weaker.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0, "workSpeedPercent": -15 },
+      { "id": "rain", "name": "Heavy Rain", "blurb": "Rain soaks the footings. Buildings are weaker while it falls.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5, "moveSpeedPercent": -10 },
+      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5, "rangedRangePercent": -10 },
+      { "id": "thunder", "name": "Thunderhead", "blurb": "A black anvil of cloud over the range. Rain blurs every sight, and lightning hunts whoever is out in it.", "startTick": 1500, "onTicks": 450, "offTicks": 600, "rangedRangePercent": -10, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800 },
+      { "id": "twister", "name": "Twister Season", "blurb": "The sky goes green and the wind takes the plain. Every gust blows its own way, shoving anyone caught in the open and throwing shots wide.", "startTick": 1800, "onTicks": 350, "offTicks": 550, "rangedDamagePercent": -20, "windPush": 20 },
+      { "id": "snowfall", "name": "High Country Snow", "blurb": "Quiet, heavy snow off the peaks. Nothing breaks, but every step and every load takes longer.", "startTick": 2000, "onTicks": 500, "offTicks": 500, "moveSpeedPercent": -20, "workSpeedPercent": -20 },
+      { "id": "fog", "name": "Gulch Fog", "blurb": "Cold fog pools in the low ground. Nobody can shoot what they cannot see.", "startTick": 900, "onTicks": 400, "offTicks": 500, "rangedRangePercent": -30 }
+    ],
+    "rangedMinRange": 2000,
+    "lightningBuildingFloorPercent": 50,
+    "lightningScatterTiles": 3
   }
 }

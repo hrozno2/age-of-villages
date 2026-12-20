@@ -30,8 +30,16 @@ namespace AgeOfVillages.Sim
             if (b.Path == null) return;
 
             while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
-            if (b.PathIndex < b.Path.Count) { Walk(b, d.rules.builderSpeed); return; }
+            if (b.PathIndex < b.Path.Count) { Walk(b, WeatherSystem.WorkSpeed(s, d.rules.builderSpeed)); return; } // weather mechanics round: heat and snow
 
+            // Weather mechanics round: a tick counts for 0, 1 or 2 ticks of work in heat or snow; always 1 otherwise.
+            for (int n = WeatherSystem.WorkSteps(s); n > 0; n--)
+                if (Build(s, d, b, site, def)) return;
+        }
+
+        // One tick of work on the site; true when that finished it.
+        static bool Build(MatchState s, GameDefs d, Builder b, Building site, BuildingDef def)
+        {
             // Hp grows by the step in the build curve, so damage taken while under construction is kept.
             int prev = BuiltHp(def, site.BuildProgress);
             site.BuildProgress++;
@@ -41,9 +49,10 @@ namespace AgeOfVillages.Sim
                 site.Hp += def.hp - prev;
                 site.Hp += TownTech.MaxHp(s, d, site) - def.hp; // town-wall round: a stronger watchtower on Badlands
                 b.Queue.RemoveAt(0);
-                return;
+                return true;
             }
             site.Hp += BuiltHp(def, site.BuildProgress) - prev;
+            return false;
         }
 
         // Hp an undamaged site has after this many build ticks: max(1, hp * progress / buildTicks). New sites start at 1.

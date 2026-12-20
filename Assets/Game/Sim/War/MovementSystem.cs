@@ -25,6 +25,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
+                WeatherSystem.Blow(s, d, u); // weather mechanics round: the wind pushes first, so the unit can walk back into range
                 var was = u.Pos;
                 Move(s, d, u);
                 TrainSystem.Hold(s, d, u, was);

@@ -52,7 +52,16 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The stitch of a leather button (the menus' and the pause menu's), once.</summary>
-        public static void Stitch(VisualElement button) { Trim(button, FrameTrim.Kind.Leather); }
+        /// Drawn by the button itself: a text element with a child stops measuring its own text, so a trim child
+        /// collapses the button to its padding and the label wraps one letter a line.
+        public static void Stitch(VisualElement button)
+        {
+            if (button == null || button.ClassListContains(StitchedClass)) return;
+            button.AddToClassList(StitchedClass);
+            button.generateVisualContent += FrameTrim.DrawStitch;
+        }
+
+        const string StitchedClass = "stitched";
 
         /// <summary>A rule with a diamond at its middle, for under a card's title. It keeps the plain rule's class.</summary>
         public static VisualElement OrnamentRule()
@@ -117,6 +126,17 @@ namespace AgeOfVillages.View
             style.position = Position.Absolute;
             style.left = 0; style.top = 0; style.right = 0; style.bottom = 0;
             generateVisualContent += Draw;
+        }
+
+        /// <summary>The leather stitch, drawn inside the border of whatever element is being painted.</summary>
+        public static void DrawStitch(MeshGenerationContext ctx)
+        {
+            var e = ctx.visualElement;
+            if (e == null) return;
+            float bl = e.resolvedStyle.borderLeftWidth, bt = e.resolvedStyle.borderTopWidth;
+            var r = new Rect(bl, bt, e.layout.width - bl - e.resolvedStyle.borderRightWidth, e.layout.height - bt - e.resolvedStyle.borderBottomWidth);
+            if (float.IsNaN(r.width) || r.width < 24f || r.height < 18f) return;
+            Stitches(ctx.painter2D, r);
         }
 
         void Draw(MeshGenerationContext ctx)
