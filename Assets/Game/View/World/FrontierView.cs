@@ -191,10 +191,9 @@ namespace AgeOfVillages.View
                 if (w[i].y >= OnDeck && w[i + 1].y >= OnDeck) continue;
                 var a = w[i]; var b = w[i + 1]; a.y = b.y = 0f;
                 var sa = Side(w, i); var sb = Side(w, i + 1);
-                var up = Vector3.up * BedHigh; var lo = Vector3.up * 0.012f;
-                k.Quad(a + sa * BedTop + up, a - sa * BedTop + up, b - sb * BedTop + up, b + sb * BedTop + up, Swatch.Rock);
-                k.Quad(b - sb * BedFoot + lo, b - sb * BedTop + up, a - sa * BedTop + up, a - sa * BedFoot + lo, Swatch.RockDark);
-                k.Quad(a + sa * BedFoot + lo, a + sa * BedTop + up, b + sb * BedTop + up, b + sb * BedFoot + lo, Swatch.RockDark);
+                var lo = Vector3.up * 0.012f;
+                RailBed.Bank(k, a + lo, b + lo, sa, sb, BedTop, BedFoot, BedHigh + 0.02f, i, 8500 + lane * 10);
+                RailBed.Gravel(k, a, b, sa, BedTop, BedFoot, BedHigh + 0.02f, i, 8500 + lane * 10, GameSettings.Quality <= 0);
             }
             // Ties, then the rails: a ribbon with a top and two sides, joined end to end.
             float len = 0f;

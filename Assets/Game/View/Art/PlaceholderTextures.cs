@@ -194,7 +194,7 @@ namespace AgeOfVillages.View
             }
             var c = TerrainColor((Terrain)t, fx, fy, px, py);
             // Inside a town zone open ground is the town's packed caliche.
-            if ((key >> 8) != 0 && (t == (int)Terrain.Grass || t == (int)Terrain.Dirt)) c = Color.Lerp(c, TownColor(fx, fy, px, py), 0.55f);
+            if ((key >> 8) != 0 && (t == (int)Terrain.Grass || t == (int)Terrain.Dirt)) c = Color.Lerp(c, TownColor(fx, fy, px, py), 0.78f);
             return c;
         }
 
@@ -321,24 +321,93 @@ namespace AgeOfVillages.View
             return map.At(tx, ty);
         }
 
+        // Ground round two: what lies about on the ground. One loose thing in a cell of its own size: most are small, a
+        // few are big, they lie in heaps and leave bare stretches between, and none of it follows the tiles (an even
+        // sprinkle of specks reads as polka dots). Returns how much of the pixel it covers; tone is its shade, lighter
+        // on the sun's side. stretch makes splinters and planks of it.
+        static float Bit(float fx, float fy, float cell, int seed, float chance, float small, float big, float stretch, out float tone)
+        {
+            tone = 1f;
+            float u = (fx * 0.87f + fy * 0.49f) / cell, v = (fy * 0.87f - fx * 0.49f) / cell;
+            int cx = Mathf.FloorToInt(u), cy = Mathf.FloorToInt(v);
+            float heap = DesertZones.Step(0.42f, 0.78f, Noise.Value(fx * 0.31f, fy * 0.31f, seed + 1) * 0.6f + Noise.Value(fx * 1.1f, fy * 1.1f, seed + 2) * 0.4f);
+            if (Noise.Hash(cx, cy, seed) > chance * (0.12f + 1.6f * heap)) return 0f;
+            float size = Noise.Hash(cx, cy, seed + 3);
+            float r = Mathf.Lerp(small, big, size * size * size) / cell;
+            float room = Mathf.Max(0f, 0.5f - r * stretch);
+            float dx = u - cx - 0.5f - (Noise.Hash(cx, cy, seed + 4) - 0.5f) * 2f * room;
+            float dy = v - cy - 0.5f - (Noise.Hash(cx, cy, seed + 5) - 0.5f) * 2f * room;
+            float a = Noise.Hash(cx, cy, seed + 6) * Mathf.PI, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+            float lx = (dx * ca + dy * sa) / stretch, ly = dy * ca - dx * sa;
+            float m = Mathf.Sqrt(lx * lx + ly * ly * (1f + 0.8f * Noise.Hash(cx, cy, seed + 7)));
+            if (m >= r) return 0f;
+            tone = 0.8f + 0.35f * Noise.Hash(cx, cy, seed + 8) - 0.3f * Mathf.Clamp(dx / r, -1f, 1f);
+            return 1f - DesertZones.Step(r * 0.7f, r, m);
+        }
+
+        // Stones, gravel heaps, dark clods and dry tufts over a piece of open ground; share thins them all.
+        static Color Litter(Color c, float fx, float fy, float share, Color stone, Color clod, Color tuft)
+        {
+            float k = Bit(fx, fy, 0.95f, 6100, 0.5f * share, 0.14f, 0.36f, 1.5f, out float t);
+            if (k > 0f) c = Color.Lerp(c, Color.Lerp(clod, tuft, 0.55f) * t, k * 0.5f);
+            k = Bit(fx, fy, 0.3f, 6120, 0.42f * share, 0.05f, 0.12f, 1.2f, out t);
+            if (k > 0f) c = Color.Lerp(c, clod * t, k * 0.6f);
+            k = Bit(fx, fy, 0.62f, 6140, 0.34f * share, 0.07f, 0.23f, 1.15f, out t);
+            if (k > 0f) c = Color.Lerp(c, stone * t, k * 0.85f);
+            return c;
+        }
+
+        // A worn pavement of cobbles or caked mud: 0 in a seam, 1 on a stone; tone tells the stones apart.
+        static float Cobble(float u, float v, out float tone)
+        {
+            int cx = Mathf.FloorToInt(u), cy = Mathf.FloorToInt(v);
+            float a = 9f, b = 9f;
+            tone = 0f;
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++)
+                {
+                    float dx = cx + i + 0.2f + 0.6f * Noise.Hash(cx + i, cy + j, 6201) - u, dy = cy + j + 0.2f + 0.6f * Noise.Hash(cx + i, cy + j, 6202) - v;
+                    float m = dx * dx + dy * dy;
+                    if (m < a) { b = a; a = m; tone = Noise.Hash(cx + i, cy + j, 6203); }
+                    else if (m < b) b = m;
+                }
+            return DesertZones.Step(0.05f, 0.2f, Mathf.Sqrt(b) - Mathf.Sqrt(a));
+        }
+
+        // A town's own ground: trodden earth worn pale in the middle of the yards, thin grass left standing in the
+        // corners, dark damp patches, stretches of cobble and caked mud, gravel, chips and splinters off the sawhorses.
         static Color TownColor(float fx, float fy, int px, int py)
         {
-            var town = Color.Lerp(Palette.TownGround, look.Earth, 0.45f);
-            var c = Color.Lerp(town * 0.9f, town, Noise.Value(fx * 0.6f, fy * 0.6f, 4701));
-            c *= 0.96f + Noise.Value(fx * 3.1f, fy * 3.1f, 4702) * 0.08f;
-            float fine = Noise.Hash(px, py, 4703);
-            if (fine > 0.975f) c *= 0.86f;
-            else if (fine < 0.02f) c = Color.Lerp(c, Palette.Tuft, 0.5f);
-            return Washed(c, look.WashDirt * 0.6f);
+            float a = Noise.Value(fx * 0.17f, fy * 0.17f, 4701) * 0.5f + Noise.Value(fx * 0.52f, fy * 0.52f, 4702) * 0.3f + Noise.Value(fx * 1.7f, fy * 1.7f, 4704) * 0.2f;
+            float b = Noise.Value(fx * 0.13f, fy * 0.13f, 4705) * 0.45f + Noise.Value(fx * 0.6f, fy * 0.6f, 4706) * 0.33f + Noise.Value(fx * 2.3f, fy * 2.3f, 4707) * 0.22f;
+            var town = Color.Lerp(Palette.TownGround, look.Earth, 0.6f);
+            var c = Color.Lerp(town * 0.8f, town, DesertZones.Step(0.3f, 0.62f, a));
+            c = Color.Lerp(c, Color.Lerp(look.Trail, town, 0.4f), DesertZones.Step(0.54f, 0.68f, a) * 0.7f);
+            c = Color.Lerp(c, Color.Lerp(look.EarthDark, town, 0.35f), DesertZones.Step(0.6f, 0.5f, b + 0.16f) * 0.5f);
+            float grass = DesertZones.Step(0.53f, 0.63f, b);
+            if (grass > 0f) c = Color.Lerp(c, Color.Lerp(look.Grass, look.GrassDark, Noise.Value(fx * 3.4f, fy * 3.4f, 4708)), grass * 0.62f);
+            // Pavement, broken up at its edges.
+            float paved = DesertZones.Step(0.68f, 0.77f, Noise.Value(fx * 0.11f, fy * 0.11f, 4709) * 0.7f + Noise.Value(fx * 0.8f, fy * 0.8f, 4710) * 0.3f);
+            if (paved > 0f)
+            {
+                float on = Cobble(fx * 1.8f + (a - 0.5f) * 1.6f, fy * 1.8f + (b - 0.5f) * 1.6f, out float tone);
+                c = Color.Lerp(c, Color.Lerp(c * 0.76f, Color.Lerp(c, look.VergeStone, 0.3f) * (0.88f + 0.26f * tone), on), paved * 0.75f);
+            }
+            // Puddles drying out, oil, ash: a few dark stains with an edge like spilt water.
+            float k = Bit(fx + (Noise.Value(fx * 1.9f, fy * 1.9f, 4711) - 0.5f) * 0.9f, fy + (Noise.Value(fx * 1.9f, fy * 1.9f, 4712) - 0.5f) * 0.9f,
+                4.3f, 6160, 0.34f, 0.5f, 1.5f, 1.35f, out float t);
+            if (k > 0f) c = Color.Lerp(c, new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.66f, 1f), k * 0.6f);
+            c = Litter(c, fx, fy, 0.75f, look.VergeStone, look.EarthDark * 0.8f, look.GrassDark);
+            k = Bit(fx, fy, 1.15f, 6180, 0.2f, 0.03f, 0.065f, 6.5f, out t); // splinters and dropped slats
+            if (k > 0f) c = Color.Lerp(c, Palette.Plank * (0.75f + 0.4f * t), k * 0.7f);
+            return Washed(c * (0.97f + Noise.Hash(px, py, 4703) * 0.06f), look.WashDirt * 0.6f);
         }
 
         static Color DesertColor(float fx, float fy, int px, int py)
         {
             float m = Noise.Value(fx * 0.3f, fy * 0.3f, 909);
             var c = Color.Lerp(look.Earth, look.EarthDark, m * 0.45f);
-            float fine = Noise.Hash(px, py, 910);
-            if (fine > 0.972f) c = look.VergeStone * 0.75f;
-            else if (fine < 0.03f) c *= 1.08f;
+            c = Litter(c, fx, fy, 0.5f, look.VergeStone * 0.85f, look.EarthDark * 0.85f, look.EarthDark) * (0.97f + Noise.Hash(px, py, 910) * 0.06f);
             return Washed(c * (0.94f + Noise.Value(fx * 3f, fy * 3f, 911) * 0.1f), look.WashBorder);
         }
 
@@ -352,8 +421,7 @@ namespace AgeOfVillages.View
                 case Terrain.Dirt:
                 {
                     var c = Color.Lerp(look.EarthDark, look.Earth, 0.35f + large * 0.4f + mid * 0.25f);
-                    if (fine > 0.972f) c = look.VergeStone;
-                    else if (fine < 0.025f) c = look.EarthDark * 0.85f;
+                    c = Litter(c, fx, fy, 0.7f, look.VergeStone, look.EarthDark * 0.85f, look.GrassDark) * (0.97f + fine * 0.06f);
                     return Washed(c, look.WashDirt);
                 }
                 case Terrain.Salt:
@@ -416,8 +484,10 @@ namespace AgeOfVillages.View
                         float streak = Noise.Value(along * 0.3f, across * 2.3f, 21) * 0.7f + Noise.Value(along * 0.9f, across * 5.5f, 22) * 0.3f;
                         c = Color.Lerp(c, look.Detail, DesertZones.Step(0.5f, 0.78f, streak) * look.DetailShare);
                     }
-                    if (fine > 0.94f) c *= 0.8f;
-                    else if (fine < 0.05f) c = Color.Lerp(c, look.GrassFleck, 0.6f) * 1.06f;
+                    // Blades and seed heads in tufts, not an even sprinkle.
+                    float tuft = Bit(fx, fy, 0.42f, 6190, 0.55f, 0.06f, 0.17f, 1.8f, out float lit);
+                    if (tuft > 0f) c = Color.Lerp(c, lit > 0.97f ? look.GrassFleck : look.GrassDark * 0.82f, tuft * 0.55f);
+                    c = Litter(c, fx, fy, 0.45f, look.VergeStone * 0.9f, look.GrassDark * 0.85f, look.GrassDark) * (0.96f + fine * 0.08f);
                     if (look.Biome == MapBiome.Ash) c = Cinders(c, fx, fy, 0.66f);
                     return c;
                 }

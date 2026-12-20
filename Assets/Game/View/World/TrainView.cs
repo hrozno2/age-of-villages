@@ -164,9 +164,13 @@ namespace AgeOfVillages.View
                     Mathf.Min(WorldGround.Height(At(s, mid, -1.3f, 0f).x, At(s, mid, -1.3f, 0f).z),
                               WorldGround.Height(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
                 c.y = ground;
-                kit.Push(c, yaw);
-                kit.Taper(Vector3.zero, new Vector2(2.7f, BedStep + 0.04f), new Vector2(1.75f, BedStep + 0.04f), BedTop - ground, Swatch.RockDark, Swatch.Rock);
-                kit.Pop();
+                // The stone lies up round the ties, so they sit in it and not on it.
+                var from = At(s, a, 0f, ground); var to = At(s, Mathf.Min(len, a + BedStep), 0f, ground);
+                var side = Vector3.Cross(Vector3.up, dir);
+                int tile = Mathf.RoundToInt(a / BedStep);
+                float high = BedTop + 0.065f - ground;
+                RailBed.Bank(kit, from, to, side, side, 0.92f, 1.45f, high, tile, 8400);
+                RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GameSettings.Quality <= 0);
             }
             const float seg = 0.75f;
             for (float a = 0f; a < len; a += seg)

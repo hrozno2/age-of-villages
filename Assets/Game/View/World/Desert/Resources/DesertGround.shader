@@ -141,7 +141,7 @@ Shader "AgeOfVillages/DesertGround"
                 half strata = sin((w.x * 0.21 + w.y * 0.13) * 6.0 + nMacro.r * 14.0) * 0.5 + 0.5;
                 half3 rock = _RockColor.rgb * (0.82h + 0.22h * strata) * (0.9h + 0.2h * nMid.g);
                 // Scrub: sand flecked with dark tufts.
-                half tufts = smoothstep(0.72h, 0.8h, nFine.g) * (0.6h + 0.4h * nMid.r);
+                half tufts = smoothstep(0.52h, 0.64h, nFine.r * 0.6h + nFine.a * 0.4h) * (0.5h + 0.5h * nMid.r); // clumps, not dots
                 half3 scrub = lerp(_ScrubColor.rgb * (0.92h + 0.14h * nMid.r), _ScrubDark.rgb, tufts * 0.85h);
                 // The growth comes in ragged islands, greener and denser inside, bare earth between them.
                 half growth = smoothstep(0.44h, 0.56h, nMacro.a * 0.45h + nMid.a * 0.4h + nFine.r * 0.15h);
@@ -156,6 +156,13 @@ Shader "AgeOfVillages/DesertGround"
                 half warm = (nMacro.a - 0.5h) * 0.16h;
                 desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
+
+                // Close to, the calm ground has a grain of its own as well.
+                half calm = (1.0h - wild) * _Detail;
+                col *= 1.0h + ((nFine.r - 0.5h) * 0.18h + (nMid.g - 0.5h) * 0.08h) * calm;
+                // Grit and small gravel lying in drifts, half of it pale, half dark.
+                half grit = smoothstep(0.7h, 0.8h, nFine.g) * smoothstep(0.46h, 0.66h, nMid.r * 0.6h + nFine.a * 0.4h) * calm;
+                col *= 1.0h + grit * (nMid.a > 0.5h ? 0.22h : -0.26h);
 
                 // Wind ripples on loose sand (not on salt or rock), faded out where they would shimmer.
                 float phase = dot(w, across) * 6.9 + (nMid.a - 0.5) * 9.0 + nMacro.r * 4.0;
@@ -184,7 +191,7 @@ Shader "AgeOfVillages/DesertGround"
                 half shadow = light.shadowAttenuation * light.distanceAttenuation;
                 // Cloud shadows drifting over the ground.
                 half cloud = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, (w + _AovClouds.xy) * _AovClouds.w).a;
-                half cloudShade = 1.0h - _AovClouds.z * smoothstep(0.5h, 0.68h, cloud);
+                half cloudShade = 1.0h - _AovClouds.z * smoothstep(0.4h, 0.72h, cloud);
                 half3 direct = light.color * (ndl * shadow * cloudShade);
                 half3 ambient = SampleSH(n);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
