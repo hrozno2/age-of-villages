@@ -87,8 +87,8 @@ namespace AgeOfVillages.View.Tests
                 for (int i = 0; i < clutter.Plan.Trails.Count; i++)
                 {
                     var t = clutter.Plan.Trails[i];
-                    Vector2 a = new Vector2(t.x, t.y), b = new Vector2(t.z, t.w) - a;
-                    float far = (a + b * Mathf.Clamp01(Vector2.Dot(p.At - a, b) / Mathf.Max(1e-4f, b.sqrMagnitude)) - p.At).magnitude;
+                    Vector2 from = new Vector2(t.x, t.y), along = new Vector2(t.z, t.w) - from;
+                    float far = (from + along * Mathf.Clamp01(Vector2.Dot(p.At - from, along) / Mathf.Max(1e-4f, along.sqrMagnitude)) - p.At).magnitude;
                     Assert.Greater(far, 0.24f, p.Kind + " lies on a trodden path");
                 }
             }
