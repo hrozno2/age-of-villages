@@ -280,7 +280,7 @@ namespace AgeOfVillages.View
             f.Begin(0.88f, LegStretch(raceNow), 0.85f);
             skinNow = SkinOf(raceNow);
             Clothe(raceNow);
-            HaulerFigure(Swatches.Team(owner));
+            HaulerFigure(Swatches.Cloth(owner));
             return f.Whole.ToMesh("Hauler " + owner);
         }
 
@@ -296,7 +296,7 @@ namespace AgeOfVillages.View
             raceNow = RaceOf(k);
             f.Begin(1f);
             Clothe(raceNow);
-            SoldierHat(0f, 0.2f, 0.19f, 0.05f, -0.03f, new Vector2(0.085f, 0.095f), new Vector2(0.06f, 0.08f), 0.11f, 0.03f, hatNow, Swatches.Team(k), 0.04f);
+            SoldierHat(0f, 0.2f, 0.19f, 0.05f, -0.03f, new Vector2(0.085f, 0.095f), new Vector2(0.06f, 0.08f), 0.11f, 0.03f, hatNow, Swatches.Cloth(k), 0.04f);
             return fallenHats[k] = f.Whole.ToMesh("Fallen hat " + k);
         }
 

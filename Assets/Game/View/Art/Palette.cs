@@ -113,6 +113,10 @@ namespace AgeOfVillages.View
         public static readonly Color TeamRedDark = Hex(0x9E3B1C);
         public static readonly Color TeamBlue = Hex(0x2C7BD8);
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
+        // The sides' colours as people wear them: the same hues dyed into worn cloth and faded by sun and dust, so a
+        // figure carries its side on one garment without the paint-box loudness of the rings and bars.
+        public static readonly Color ClothRed = Hex(0xB23C2C), ClothRedDark = Hex(0x7A2A20);
+        public static readonly Color ClothBlue = Hex(0x416590), ClothBlueDark = Hex(0x2B4462);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
         public static readonly Color Wild = Hex(0xF2D04E);
@@ -194,15 +198,29 @@ namespace AgeOfVillages.View
         Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
         // The target town: patched wave iron, a body colour for each kind of building, and lettered sign boards; an eighth row.
         Tin, BarnRed, Ochre, Whitewash, Sage, SignA, SignB, SignC,
+        // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
+        ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.SignC + 1;
+        public const int Count = (int)Swatch.ClothBlueDark + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
         public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : Swatch.Weathered; }
+
+        /// <summary>The side's colour on a person's clothes: the faded cloth, not the ring's paint.</summary>
+        public static Swatch Cloth(int owner) { return owner == 1 ? Swatch.ClothBlue : owner == 0 ? Swatch.ClothRed : Team(owner); }
+
+        public static Swatch ClothDark(int owner) { return owner == 1 ? Swatch.ClothBlueDark : owner == 0 ? Swatch.ClothRedDark : TeamDark(owner); }
+
+        /// <summary>Any swatch that stands for a side: the paint, its dark, and the cloth.</summary>
+        public static bool Side(Swatch s)
+        {
+            return s == Swatch.TeamRed || s == Swatch.TeamRedDark || s == Swatch.TeamBlue || s == Swatch.TeamBlueDark || s == Swatch.Neutral
+                   || (s >= Swatch.ClothRed && s <= Swatch.ClothBlueDark);
+        }
 
         public static Color ColorOf(Swatch s)
         {
@@ -248,6 +266,10 @@ namespace AgeOfVillages.View
                 case Swatch.TeamRedDark: return Palette.TeamRedDark;
                 case Swatch.TeamBlue: return Palette.TeamBlue;
                 case Swatch.TeamBlueDark: return Palette.TeamBlueDark;
+                case Swatch.ClothRed: return Palette.ClothRed;
+                case Swatch.ClothRedDark: return Palette.ClothRedDark;
+                case Swatch.ClothBlue: return Palette.ClothBlue;
+                case Swatch.ClothBlueDark: return Palette.ClothBlueDark;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
@@ -327,6 +349,10 @@ namespace AgeOfVillages.View
                 case Swatch.Canvas:
                 case Swatch.TeamRed:
                 case Swatch.TeamBlue:
+                case Swatch.ClothRed:
+                case Swatch.ClothRedDark:
+                case Swatch.ClothBlue:
+                case Swatch.ClothBlueDark:
                     return SwatchPattern.Cloth;
                 case Swatch.Hay:
                     return SwatchPattern.Thatch;

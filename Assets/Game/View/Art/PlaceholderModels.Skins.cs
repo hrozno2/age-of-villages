@@ -649,6 +649,7 @@ namespace AgeOfVillages.View
         // A horse standing at a rail, its head a live part that nods.
         static void HitchedHorse(Vector3 at, float yaw, Swatch blanket)
         {
+            if (body.Fine) { RoundHitchedHorse(at, yaw, blanket); return; }
             body.Push(at, yaw, 0.9f);
             const float back = 0.55f;
             float[] lx = { -0.08f, 0.08f };
@@ -676,6 +677,35 @@ namespace AgeOfVillages.View
             k.Pop();
             var neck = Quaternion.Euler(0f, yaw, 0f) * new Vector3(0, back * 0.9f, 0.25f * 0.9f);
             AddHead(at + neck, "Horse head");
+        }
+
+        // The close-up one: the rounded horse of the figures, its neck and head the part that nods.
+        static void RoundHitchedHorse(Vector3 at, float yaw, Swatch blanket)
+        {
+            SetFine(true);
+            fine = true;
+            detail = PropHorse;
+            propHorse = true;
+            f.Begin(1f);
+            HorseLeg(Limb.LegBL, -0.085f, -0.265f, -0.045f);
+            HorseLeg(Limb.LegBR, 0.085f, -0.265f, -0.045f);
+            HorseLeg(Limb.LegFL, -0.08f, 0.235f, 0.02f);
+            HorseLeg(Limb.LegFR, 0.08f, 0.235f, 0.02f);
+            f.To(Limb.Base);
+            HorseTrunk(blanket, blanket, false);
+            body.Push(at, yaw, 0.9f);
+            body.Add(f.Whole);
+            body.Pop();
+            f.Begin(1f);
+            HorseNeck();
+            propHorse = false;
+            var k = part.Clear();
+            k.Push(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one * 0.9f));
+            k.Push(Matrix4x4.Translate(new Vector3(0f, -0.55f, -0.25f)));
+            k.Add(f.Whole);
+            k.Pop();
+            k.Pop();
+            AddHead(at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0, 0.55f * 0.9f, 0.25f * 0.9f), "Horse head");
         }
 
         // ---------------------------------------------------------------- construction, damage and ruin meshes
