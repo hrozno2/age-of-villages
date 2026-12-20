@@ -188,7 +188,7 @@ namespace AgeOfVillages.View.Cine
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
                 towers[i] = t;
-                Record("tower", 1 - t.Owner, t.At, HeroNames.Lane(s.Map, t.Lane, false), null, HeroNames.Lane(s.Map, t.Lane, false));
+                Record("tower", 1 - HudArt.Team(t.Owner), t.At, HeroNames.Lane(s.Map, t.Lane, false), null, HeroNames.Lane(s.Map, t.Lane, false));
             }
             // Key buildings finished.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -225,11 +225,11 @@ namespace AgeOfVillages.View.Cine
                 if (u != null) { heroUnit[i] = u.Id; heroAt[i] = WorldSpace.FromMilli(u.Pos); heroUp[i] = true; continue; }
                 if (!heroUp[i]) continue;
                 heroUp[i] = false;
-                int by = 1 - h.Owner;
+                int by = 1 - HudArt.Team(h.Owner);
                 if (by < 0 || by > 1) continue;
                 var team = TeamSystem.Of(s, h);
                 int killer = team != null ? team.LastKiller : -1;
-                if (killer < 0 || killer >= s.Heroes.Length || s.Heroes[killer].Owner != by) killer = -1;
+                if (killer < 0 || killer >= s.Heroes.Length || HudArt.Team(s.Heroes[killer].Owner) != by) killer = -1;
                 int window = Mathf.RoundToInt(set.streakWindowSeconds * 10f);
                 run[by] = kills > 0 && s.Tick - lastKillTick[by] <= window ? run[by] + 1 : 1;
                 lastKillTick[by] = s.Tick;

@@ -17,11 +17,22 @@ namespace AgeOfVillages.View
         public static readonly Color Cream = Hex(0xF4E7CA), Brass = Hex(0xC9A043), Noon = Hex(0xE8A33A);
         public static readonly Color Fallen = new Color(0.55f, 0.52f, 0.48f, 1f);
 
+        /// <summary>
+        /// Which of the two sides a seat fights on: itself with two seats; on a map with more (the final battle) the enemy
+        /// is seat 1 and every further seat is allied with seat 0, the player's. The view's one place for it: the rules
+        /// ask Sides.Hostile.
+        /// </summary>
+        public static int Team(int owner) { return owner > 1 && owner < Sides.MaxSeats ? 0 : owner; }
+
+        /// <summary>The viewer's own town or a town allied with it.</summary>
+        public static bool Friend(int owner, int viewer) { return owner >= 0 && Team(owner) == Team(viewer); }
+
         /// <summary>The colour of a side as the human sees it: its own side is the ally colour, whoever it plays.</summary>
         public static Color Side(int owner, int viewer)
         {
             if (owner == viewer) return Ally;
             if (owner == 0 || owner == 1) return Enemy;
+            if (Friend(owner, viewer)) return Palette.Team(owner);
             return Neutral;
         }
 
@@ -29,14 +40,15 @@ namespace AgeOfVillages.View
         {
             if (owner == viewer) return AllyLight;
             if (owner == 0 || owner == 1) return EnemyLight;
+            if (Friend(owner, viewer)) return Color.Lerp(Palette.Team(owner), Color.white, 0.35f);
             return Neutral;
         }
 
         /// <summary>The side's name in the HUD: the Posse is yours, the Ambush theirs.</summary>
-        public static string SideName(int owner, int viewer) { return owner == viewer ? "Posse" : "Ambush"; }
+        public static string SideName(int owner, int viewer) { return owner == viewer ? "Posse" : Friend(owner, viewer) ? "Allies" : "Ambush"; }
 
         /// <summary>"ally" or "enemy", the class that sets ring or square frames and the side colour.</summary>
-        public static string SideClass(int owner, int viewer) { return owner == viewer ? "ally" : "enemy"; }
+        public static string SideClass(int owner, int viewer) { return Friend(owner, viewer) ? "ally" : "enemy"; }
 
         public static string Portrait(GameDefs d, int heroDef)
         {

@@ -327,6 +327,12 @@ namespace AgeOfVillages.View
                     else if (pick < 0.86f) Fence(p, yaw, id);
                     else PlaceholderModels.Rowboat(k, at, yaw, 1.1f, id);
                     return true;
+                case MapBiome.Bog:
+                    if (pick < 0.2f) PlaceholderModels.Rowboat(k, at, yaw, 1.2f, id);
+                    else if (pick < 0.35f) Fence(p, yaw, id);
+                    else if (pick < 0.8f) Cluster(p, yaw, id, 4, 2f, (kk, a, y, s, i) => PlaceholderModels.DeadTree(kk, a, y, s * 1.5f, i));
+                    else PlaceholderModels.BrokenWagon(k, at, yaw, id);
+                    return true;
                 case MapBiome.River:
                     if (pick < 0.25f) PlaceholderModels.Rowboat(k, at, yaw, 1.2f, id);
                     else if (pick < 0.5f) { PlaceholderModels.Campfire(k, at, yaw, id); Fires.Add(at); }
@@ -539,6 +545,7 @@ namespace AgeOfVillages.View
                             case MapBiome.Ash: PlaceholderModels.CharredTrunk(k, On(q), yaw + j * 50f, s * 1.4f, id + j); break;
                             case MapBiome.Prairie: if (j == 0) PlaceholderModels.HayBale(k, On(q), yaw, s, id + j); else PlaceholderModels.TallGrass(k, On(q), yaw, s * 1.6f, id + j); break;
                             case MapBiome.Shore: PlaceholderModels.SeaRock(k, On(q), yaw + j * 50f, s * 1.6f, id + j); break;
+                            case MapBiome.Bog: PlaceholderModels.DeadTree(k, On(q), yaw + j * 50f, s * 1.6f, id + j); break;
                             case MapBiome.River: PlaceholderModels.Cottonwood(k, On(q), yaw + j * 50f, s * 1.2f, id + j, Swatch.Juniper, Swatch.Crop); break;
                             case MapBiome.Mission: PlaceholderModels.LiveOak(k, On(q), yaw + j * 50f, s * 1.3f, id + j); break;
                             case MapBiome.Canyon: if (j < 2) PlaceholderModels.Hoodoo(k, On(q), yaw + j * 50f, s * 0.9f, id + j); break;

@@ -243,7 +243,7 @@ namespace AgeOfVillages.View
             if (SelectedBuildingId != 0)
                 foreach (var b in s.Buildings) if (b.Id == SelectedBuildingId) { selected = b; break; }
             if (!FortSystem.IsTownWallSection(s, d, selected)) selected = null;
-            for (int p = 0; p < s.Players.Length && p < 2; p++)
+            for (int p = 0; p < s.Players.Length; p++)
             {
                 var f = FortSystem.Side(s, p);
                 if (f == null || f.Level == 0 || f.Ring.Count == 0) continue;

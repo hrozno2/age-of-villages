@@ -205,9 +205,9 @@ namespace AgeOfVillages.View
         // only where neither side of that corner does, so the chamfer reads as one run and an L as a corner.
         static readonly int[] LinkX = { 1, 0, -1, 0, 1, -1, -1, 1 }, LinkY = { 0, 1, 0, -1, 1, 1, -1, -1 };
         static readonly int[] DiagA = { 0, 2, 2, 0 }, DiagB = { 1, 1, 3, 3 };
-        readonly HashSet<long>[] ringTiles = { new HashSet<long>(), new HashSet<long>() };
-        readonly FortSide[] ringSide = new FortSide[2];
-        readonly int[] ringCount = { -1, -1 };
+        readonly HashSet<long>[] ringTiles = { new HashSet<long>(), new HashSet<long>(), new HashSet<long>(), new HashSet<long>(), new HashSet<long>() };
+        readonly FortSide[] ringSide = new FortSide[Sides.MaxSeats];
+        readonly int[] ringCount = { -1, -1, -1, -1, -1 };
 
         int Links(MatchState s, Building b, out int gateLinks, out int level)
         {
@@ -215,7 +215,7 @@ namespace AgeOfVillages.View
             var f = FortSystem.Side(s, b.Owner);
             level = f != null ? f.Level : 0;
             int o = b.Owner;
-            bool town = level > 0 && f.Ring.Count > 0 && o >= 0 && o < 2;
+            bool town = level > 0 && f.Ring.Count > 0 && o >= 0 && o < ringSide.Length;
             if (town && (f != ringSide[o] || f.Ring.Count != ringCount[o]))
             {
                 ringTiles[o].Clear();

@@ -327,7 +327,12 @@ namespace AgeOfVillages.View
             bool won = Sides.Won(s, human);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
-            subtitle.text = s.Lane.Sundown
+            bool five = s.Players.Length > 2; // the final battle: four towns against the city
+            subtitle.text = five
+                ? (draw ? "Nobody is left standing at the Spire."
+                    : won ? "The city has fallen. Four towns stand in the ruins, and the lanterns are out."
+                    : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.")
+                : s.Lane.Sundown
                 ? (draw ? "Sundown: both towns hold the same structure health."
                     : won ? "Sundown: your town has more structure health left."
                     : "Sundown: the enemy town has more structure health left.")

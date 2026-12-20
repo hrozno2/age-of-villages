@@ -93,16 +93,16 @@ namespace AgeOfVillages.View
             switch (e.Kind)
             {
                 case MatchEventKind.TowerFell:
-                    ink = e.Side == viewer ? "poster--enemy" : "poster--ally"; glyph = "icon-i-tower"; break;
+                    ink = HudArt.Friend(e.Side, viewer) ? "poster--enemy" : "poster--ally"; glyph = "icon-i-tower"; break;
                 case MatchEventKind.BossTaken:
-                    ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-boss"; break;
+                    ink = HudArt.Friend(e.Side, viewer) ? "poster--ally" : "poster--enemy"; glyph = "icon-i-boss"; break;
                 case MatchEventKind.BossRisen: ink = "poster--neutral"; glyph = "icon-i-boss"; break;
                 case MatchEventKind.HighNoon: case MatchEventKind.Sundown: ink = "poster--noon"; glyph = "icon-i-sun"; break;
                 case TownPlanLines.QuestEvent: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-town
                 case MatchEventKind.Supplies: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-shop round
-                case MatchEventKind.Signature: ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-lead"; break; // hero paths round
+                case MatchEventKind.Signature: ink = HudArt.Friend(e.Side, viewer) ? "poster--ally" : "poster--enemy"; glyph = "icon-i-lead"; break; // hero paths round
                 case WeatherHud.WeatherEvent: ink = "poster--noon"; glyph = "icon-i-sun"; break; // weather maps round
-                case MapEventView.EventKind: ink = e.Side < 0 ? "poster--neutral" : e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-alert"; break; // map events round
+                case MapEventView.EventKind: ink = e.Side < 0 ? "poster--neutral" : HudArt.Friend(e.Side, viewer) ? "poster--ally" : "poster--enemy"; glyph = "icon-i-alert"; break; // map events round
                 default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
             }
             // The weather's line is its whole list of effects: that poster grows and wraps instead of running wide.
