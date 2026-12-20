@@ -210,7 +210,7 @@ namespace AgeOfVillages.View
             if (game.SpineLocked(i, out int need)) return "Sealed until " + text.TerritoryName(defs.Territories[need].Id) + " is found.";
             var fs = game.State.Factions[p];
             if (fs.Attacks >= 1) return "You have attacked this turn.";
-            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food.";
+            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food. Supply lines cost more with every territory you hold.";
             if (fs.Gold < game.Rules.AttackGold) return "Needs " + game.Rules.AttackGold + " gold.";
             return null;
         }
