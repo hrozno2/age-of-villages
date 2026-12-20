@@ -22,7 +22,8 @@ Three real matches (match logs of 18 Dec, two matches, and 20 Dec).
 On 20 Dec, minute by minute:
 - 3:24 to 5:42: all five of the owner's heroes died, one after another, one of them under the train.
   No order existed that could have saved one.
-- Four of those five were back in 14 seconds, the fifth in 26. A death cost nothing the player could feel.
+- Four of those five were back in 14 seconds, the fifth in 26. That time is normal: Dota 2 starts at 12 seconds.
+  What is missing is the rest of the price: no lost gold, no bounty, no announcement, nothing to decide.
 - 3:39: the owner's first item. It cost 60 gold. (In the long match it came at 1:04, so this varies a lot.)
 - The only new hero powers were item signatures, from minute 10. Levels gave numbers, no choice.
 
@@ -42,11 +43,13 @@ Watched as still frames at several points, with the sound off; facts from the wi
 |---|---|---|
 | Warcraft III | At 5:45 two heroes are already fighting inside the enemy town. Ultimate at hero level 6. Camps drop items. | Early contact. A level that changes how a hero plays. |
 | League of Legends | Two countdowns to the next big fights stay in the corner. First dragon 5:00, then every 5 minutes; Baron 20:00. Gold lead always on top. Separate lines for first blood, streaks and shutdowns. | Fights by appointment. Kills that sound and pay differently. |
-| SMITE 2 | 11 to 10 kills at 20 minutes, with the gold of both sides side by side at the top. | Close scores, one line to read them. |
-| StarCraft II | 369 actions a minute at 9:12, by a world-class player. | Not for us. Ours should be few orders that matter. |
+| SMITE 2 | 11 to 10 kills at 20 minutes, with the gold of both sides side by side at the top. Three jungle bosses, each with a different prize: gold for all, weaker enemy buildings, a buff to end the game. | Close scores, one line to read them. Prizes that differ. |
+| Heroes of the Storm | Every map is built round its own event, and its wiki says teamfights "are usually forced" there. A new choice at levels 1, 4, 7, 10, 13, 16 and 20; at 10 a pick of one of two big moves. Both teams can see the picks. | Our map events are the same idea. Pick one of two. |
+| StarCraft II | 369 actions a minute at 9:12, by a world-class player. But its Protoss campaign gives the player a ship with powers cast from a bar above the battle: a beam, a strafing run, a freeze, a mass recall. Its makers also wanted economy buttons to be fun, not a chore, and not needed by beginners. | Not the speed. The bar of powers is Stage 2 of this plan. |
+| Age of Empires IV | Holy places in the middle take 30 seconds to capture, then pay gold and count towards a win. | A reason to hold ground between fights. |
 | Mechabellum | Nobody controls the fight. A round clock, the enemy's army in plain sight, and the question "what do I answer with?" | Watching works when you made a bet on it a moment ago. |
 | Majesty | Heroes act for themselves; the player pays for spells and puts money on targets. | The town reaches into the fight, and pays for it. |
-| Dota 2 | Pay to bring a dead hero back at once, with a long cooldown. | Losing a hero becomes a decision. |
+| Dota 2 | A dead hero waits 12 seconds at level 1, 26 at level 6, 44 at level 12 and 100 at level 25, and loses gold. From 3 kills in a row, the price on the killer's head rises. First blood pays extra. Coming back at once costs 200 gold plus a 13th of all the hero owns, and makes the next wait 25 seconds longer. | Losing a hero becomes a decision. These numbers are our starting point. |
 
 Mechabellum and Majesty are our nearest relatives: both show that heroes you do not control can still grip.
 
@@ -79,7 +82,7 @@ you can throw at a fight.
 | Q | Patch Up | Heals heroes in a small circle. The save. | food |
 | W | Dynamite Drop | Lands after 1.5 seconds; both sides see the mark. The skill shot. | wood |
 | E | Bugle | Heroes near the mark ride to it for 8 seconds. | nothing, cooldown only |
-| R | Last Round | A dead hero gets up at once. Price climbs each time. | gold |
+| R | Last Round | A dead hero gets up at once. The price grows with what it owns, and its next wait is longer. | gold |
 
 Later your people or nation swaps one of them (the orc roar, the elves' regrow and the glacians' Deep Winter already
 exist as buttons and would move here). That gives each race its own hands, not a bigger bar.
@@ -88,7 +91,8 @@ exist as buttons and would move here). That gives each race its own hands, not a
 
 - **A showstopper at level 6**, one per hero, with its own look and sound. Eight heroes, eight moves.
 - **A choice of two at levels 3 and 9**, asked in the same small card as the build pick. Wait and the hero picks.
-- **Deaths weigh more, later:** respawn stays short early, then grows faster than today (14 seconds early, 40 at minute 28).
+- **Deaths weigh more, later:** the wait stays short early and grows faster than today (14 seconds early, 40 at minute 28;
+  Dota 2 passes 40 at level 12). A fallen hero also drops some of its purse, as in the Gold Rush house rule.
 - **A price on heads:** three kills in a row marks a hero; ending the streak pays the team that did it. This is also
   the way back for the side behind. The Bounty Board house rule already has most of it.
 - **The announcer counts:** first blood, double, triple, streak ended, posse wiped out.
@@ -131,8 +135,9 @@ The real test is the owner saying "one more match". Each stage is played before 
 
 ## Not checked
 
-Full videos were not watched end to end, and nothing was heard. Liquipedia, the SMITE, Age of Empires and Heroes of the
-Storm wikis refused automated reading, so their numbers are left out. Dota's buyback is from an older news article.
+Full videos were not watched end to end, and nothing was heard. Liquipedia asks visitors to prove they are human, so it was
+not read; the Fandom wikis gave the same facts. Those wikis are written by players and can lag behind the newest patch.
+SMITE 2's wiki does not give boss times.
 
 ## Sources
 
@@ -142,4 +147,7 @@ Storm wikis refused automated reading, so their numbers are left out. Dota's buy
 - Wikis: [Warcraft III heroes](https://warcraft.wiki.gg/wiki/Warcraft_III_heroes), [creeps](https://warcraft.wiki.gg/wiki/Creep),
   [League dragon pit](https://wiki.leagueoflegends.com/en-us/Dragon_pit), [Baron](https://wiki.leagueoflegends.com/en-us/Baron_Nashor),
   [announcer](https://wiki.leagueoflegends.com/en-us/Announcer), [Mechabellum](https://en.wikipedia.org/wiki/Mechabellum),
-  [Majesty](https://en.wikipedia.org/wiki/Majesty:_The_Fantasy_Kingdom_Sim), [Dota buyback](https://win.gg/news/how-does-buyback-work-dota-2-lets-you-cheat-death-for-a-price/)
+  [Majesty](https://en.wikipedia.org/wiki/Majesty:_The_Fantasy_Kingdom_Sim),
+  [Dota 2 heroes: death, streaks, buyback](https://dota2.fandom.com/wiki/Heroes/Mechanics), [Heroes of the Storm battlegrounds](https://heroesofthestorm.fandom.com/wiki/Battleground),
+  [talents](https://heroesofthestorm.fandom.com/wiki/Talent), [SMITE 2 Conquest](https://wiki.smite2.com/w/Conquest), [StarCraft: Spear of Adun](https://starcraft.fandom.com/wiki/Spear_of_Adun),
+  [StarCraft: macro](https://starcraft.fandom.com/wiki/Macro), [Age of Empires IV sacred sites](https://ageofempires.fandom.com/wiki/Sacred_Site)
