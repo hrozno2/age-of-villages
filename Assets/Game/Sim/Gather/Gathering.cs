@@ -227,7 +227,7 @@ namespace AgeOfVillages.Sim
             int point = PointOf(s, d, b);
             bool free = point < 0 && Land.On(s) && CampResource(d, b.Def) == Resource.Wood; // land round: trees far from any wood point
             if (point < 0 && !free) return 0;
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b) + Outworks.BoostPercent(s, d, b);
             if (percent < 0) percent = 0;
             long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
@@ -245,7 +245,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def))) continue;
+                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def) && !Outworks.TakesLoads(s, d, b))) continue;
                 long dist = Geo.DistSq(from, MovementSystem.NearestPoint(d, b, from));
                 if (best != null && (dist > bestDist || (dist == bestDist && b.Id > best.Id))) continue;
                 best = b; bestDist = dist;
@@ -283,10 +283,12 @@ namespace AgeOfVillages.Sim
         /// <summary>What a camp hands in a minute as staffed now: workers x load / trip time, in milli-units.</summary>
         public static long PerMinute(MatchState s, GameDefs d, Building camp)
         {
-            if (!camp.Complete || camp.Workers <= 0 || !IsCamp(d, camp.Def)) return 0;
+            if (!camp.Complete || !IsCamp(d, camp.Def)) return 0;
+            int crew = camp.Workers + Outworks.ExtraCrew(s, d, camp);
+            if (crew <= 0) return 0;
             int trip = TripTicks(s, d, camp);
             if (trip <= 0) return 0;
-            long raw = (long)camp.Workers * Load(s, d, camp) * TicksPerMinute / trip;
+            long raw = (long)crew * Load(s, d, camp) * TicksPerMinute / trip;
             // Economy catch-up round: the point gives at most so much a minute (before bonuses), shared by its camps as they draw.
             int point = PointOf(s, d, camp);
             long cap = point >= 0 ? EconSystem.PointPerMinute(s, d, point) : long.MaxValue;
@@ -295,10 +297,12 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (!b.Complete || b.Workers <= 0 || b.Hp <= 0 || PointOf(s, d, b) != point) continue;
+                if (!b.Complete || b.Hp <= 0 || PointOf(s, d, b) != point) continue;
+                int hands = b.Workers + Outworks.ExtraCrew(s, d, b);
+                if (hands <= 0) continue;
                 int t = TripTicks(s, d, b);
                 if (t <= 0) continue;
-                long baseDraw = (long)b.Workers * EconSystem.BaseLoad(s, d, b, point) * TicksPerMinute / t;
+                long baseDraw = (long)hands * EconSystem.BaseLoad(s, d, b, point) * TicksPerMinute / t;
                 demand += baseDraw;
             }
             if (demand <= cap || demand <= 0) return raw;

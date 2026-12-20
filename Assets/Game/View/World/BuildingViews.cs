@@ -177,7 +177,7 @@ namespace AgeOfVillages.View
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(def.id, b.Owner, skin);
+                : PlaceholderModels.Building(LandView.Look(runner.Match.Defs, def.id), b.Owner, skin);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);

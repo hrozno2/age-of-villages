@@ -382,6 +382,12 @@ namespace AgeOfVillages.Sim.Tests
                         .Append(both(r => r.Home12)).Append(" / ").Append(both(r => r.Away12)).Append(", ").Append(h).Append(" / ").Append(a)
                         .Append(" (").Append(h + a > 0 ? a * 100 / (h + a) : 0).Append("% outside) |\n");
                 }
+                for (int p = 0; p < 2; p++)
+                {
+                    int pp = p;
+                    sb.Append("| seat ").Append(p).Append(": food / wood / gold from the ground to minute 12 | ")
+                        .Append(string.Join(" / ", Enumerable.Range(0, 3).Select(k => ok.Sum(r => r.Home12[pp * 3 + k] + r.Away12[pp * 3 + k]) / ok.Count))).Append(" |\n");
+                }
                 sb.Append("| trees felled a match | ").Append(ok.Sum(r => r.Felled) / ok.Count).Append(" |\n");
             }
             sb.Append("| items per side at minute ").Append(string.Join("/", Minutes)).Append(" | ");

@@ -81,11 +81,24 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (!b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players) b.Assigned = 0;
-                else if ((!b.HandSet && !CanWork(s, d, def, b)) || Land.Idle(s, d, b)) b.Assigned = 0;
+                else if ((!b.HandSet && !CanWork(s, d, def, b)) || Land.Idle(s, d, b) || Outworks.Idle(s, d, b)) b.Assigned = 0;
                 else if (b.Assigned > def.workers) b.Assigned = def.workers;
                 else if (b.Assigned < 0) b.Assigned = 0;
                 if (b.Assigned > 0) assigned[b.Owner] += b.Assigned;
             }
+
+            // Land round: a town that staffs itself sends its people where a full load waits; a worked-out home vein or
+            // wood is filled last, with whoever is left over.
+            bool lean = false;
+            if (Land.On(s))
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (b.HandSet || b.Owner < 0 || b.Owner >= players || s.Players[b.Owner].WorkersSetByHand || !Land.Lean(s, d, b)) continue;
+                    lean = true;
+                    assigned[b.Owner] -= b.Assigned;
+                    b.Assigned = 0;
+                }
 
             for (int i = s.Buildings.Count - 1; i >= 0; i--)
             {
@@ -98,10 +111,12 @@ namespace AgeOfVillages.Sim
                 assigned[b.Owner] -= take;
             }
 
-            for (int i = 0; i < s.Buildings.Count; i++)
+            for (int n = 0; n < s.Buildings.Count * (lean ? 2 : 1); n++)
             {
+                int i = n % s.Buildings.Count;
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
+                if (lean && n < s.Buildings.Count && !s.Players[b.Owner < 0 ? 0 : b.Owner].WorkersSetByHand && Land.Lean(s, d, b)) continue;
                 if (b.HandSet || !b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players || !CanWork(s, d, def, b)) continue;
                 bool opening = !b.Opened;
                 b.Opened = true;
@@ -132,7 +147,7 @@ namespace AgeOfVillages.Sim
 
         static bool CanWork(MatchState s, GameDefs d, BuildingDef def, Building b)
         {
-            return (!def.requiresPower || b.Powered) && !Land.Idle(s, d, b); // land round: nobody works a spent site
+            return (!def.requiresPower || b.Powered) && !Land.Idle(s, d, b) && !Outworks.Idle(s, d, b); // land round: nobody works a spent site, nor by a lost Outpost
         }
 
         /// <summary>People of this player neither enlisted nor assigned to a building; never below 0. Read-only.</summary>

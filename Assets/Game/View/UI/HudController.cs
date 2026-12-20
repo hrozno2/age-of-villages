@@ -611,7 +611,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
                 // town-wall round
                 case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
-                case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";
+                case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
                 case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
                 case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
@@ -625,6 +625,8 @@ namespace AgeOfVillages.View
                 case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
                 case PlacementResult.PostCap: return "No more of these: the town has its fill";
                 case PlacementResult.StreetFull: return "Main street is full: raise the town hall for another place";
+                case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round
+                case PlacementResult.OutpostFull: return "This Outpost has no place left (" + m.Defs.land.outworks.places + " of " + m.Defs.land.outworks.places + ")";
                 case PlacementResult.NeedsTrees: return "Build it within " + m.Defs.land.chopReach + " tiles of standing trees"; // land round
                 case PlacementResult.TowerPostsFull: return "This tower has no room for another post";
                 default: return "Can't build that";

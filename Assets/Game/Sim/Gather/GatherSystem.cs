@@ -34,11 +34,11 @@ namespace AgeOfVillages.Sim
                 var camp = s.Buildings[b];
                 var kind = Gathering.CampResource(d, camp.Def);
                 if (kind == Resource.None || !camp.Complete || camp.Hp <= 0) continue;
-                int have = 0;
+                int have = 0, crew = camp.Workers + Outworks.ExtraCrew(s, d, camp); // land round: a Bunkhouse's people
                 for (int i = 0; i < list.Count; i++) if (list[i].CampId == camp.Id) have++;
-                for (int i = list.Count - 1; i >= 0 && have > camp.Workers; i--)
+                for (int i = list.Count - 1; i >= 0 && have > crew; i--)
                     if (list[i].CampId == camp.Id) { list.RemoveAt(i); have--; }
-                for (; have < camp.Workers; have++)
+                for (; have < crew; have++)
                     list.Add(new Hauler
                     {
                         Id = g.NextHaulerId++, Owner = camp.Owner, CampId = camp.Id, Kind = kind,

@@ -321,12 +321,15 @@ namespace AgeOfVillages.Sim
             if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
             if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
-            if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
+            if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
             if (Placement.InZone(s, d, Sides.Rival(s, player), origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
+            if (Land.On(s)) // land round: or by a Lumber camp of one's own, wherever that stands
+                foreach (var c in s.Buildings)
+                    if (c.Owner == player && c.Hp > 0 && Gathering.CampResource(d, c.Def) == Resource.Wood && Math.Abs(Gathering.Centre(d, c).X - Geo.TileCenter(origin).X) <= r * Geo.Tile && Math.Abs(Gathering.Centre(d, c).Y - Geo.TileCenter(origin).Y) <= r * Geo.Tile) return PlacementResult.Ok;
             return PlacementResult.NeedsPoint;
         }
 

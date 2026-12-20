@@ -32,6 +32,8 @@ namespace AgeOfVillages.Sim
         public int botWoodInReach;
         /// <summary>Bot: how far from its hall it puts a Lumber camp, in tiles.</summary>
         public int botWoodTiles;
+        /// <summary>Outposts and the buildings round them.</summary>
+        public OutworkRules outworks;
     }
 
     /// <summary>The land round's mutable state: what is left in each site and which trees are cut. Off (and out of the

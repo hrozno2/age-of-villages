@@ -54,6 +54,14 @@ namespace AgeOfVillages.View
             foreach (var f in new[] { heaps, light }) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
         }
 
+        /// <summary>The model a building wears: an Outpost's building borrows another's until it has one of its own.</summary>
+        public static string Look(GameDefs d, string id)
+        {
+            if (d.land != null && d.land.outworks != null)
+                foreach (var k in d.land.outworks.kinds) if (k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
+            return id;
+        }
+
         static int Look(MatchState s, int tile)
         {
             var t = new TilePos(tile % s.Map.Width, tile / s.Map.Width);

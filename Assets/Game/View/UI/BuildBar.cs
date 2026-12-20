@@ -100,6 +100,7 @@ namespace AgeOfVillages.View
                 if (s != null && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, i)) continue;
                 // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
                 if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
+                if (s != null && Outworks.Of(d, i) != null && !Outworks.On(s, d)) continue; // land round
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
@@ -394,7 +395,7 @@ namespace AgeOfVillages.View
                 case "stable": return "Trains Riders";
                 case "teslaworkshop": return "Trains Sparkers; needs power";
                 case "watchtower": return "Shoots enemy units; few per town";
-                case "outpost": return "Watch post by resource points; warns of raiders";
+                case "outpost": return "Holds a site outside the town: warns, shoots and has places round it";
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Stands open to your side, shut to theirs";
@@ -407,6 +408,15 @@ namespace AgeOfVillages.View
                 case "croupierspost": return "Strike one event from the Wheel";
                 case "lightningrod": return "By a lane tower: takes the lightning, charges a wave";
                 case "brazier": return "By a lane tower: no cold near it";
+                // land round: round an Outpost
+                case "storehouse": return "By an Outpost: loads are handed in here, no long walk home";
+                case "bunkhouse": return "By an Outpost: four more people work at the nearest camp there";
+                case "sawpit": return "By an Outpost: 25% more out of this site's wood";
+                case "stampmill": return "By an Outpost: 25% more out of this site's gold";
+                case "ranch": return "By an Outpost: food that never runs out";
+                case "picket": return "By an Outpost: shoots raiders";
+                case "relaystation": return "By an Outpost: heroes riding between town and here keep their horse";
+                case "deepshaft": return "By an Outpost: a spent vein gives half again";
                 // wells
                 case "bathhouse": return "Heroes wash up: health and grit at once";
                 case "apothecary": return "Hands each hero a bottle for when they are nearly down";

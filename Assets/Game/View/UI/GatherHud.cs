@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
             int id = placement != null ? placement.SelectedBuildingId : 0;
             Building b = null;
             if (id != 0) foreach (var x in m.State.Buildings) if (x.Id == id) { b = x; break; }
-            bool show = b != null && Gathering.IsGatherBuilding(m.Defs, b.Def);
+            bool show = b != null && (Gathering.IsGatherBuilding(m.Defs, b.Def) || Outworks.Of(m.Defs, b.Def) != null);
             info.EnableInClassList("hidden", !show);
             if (!show) return;
             info.text = Text(m.State, m.Defs, b);
@@ -74,6 +74,8 @@ namespace AgeOfVillages.View
         /// <summary>The info card line for a camp or Depot.</summary>
         public static string Text(MatchState s, GameDefs d, Building b)
         {
+            var outwork = Outworks.Of(d, b.Def); // land round
+            if (outwork != null) return outwork.text + "." + (Outworks.Stopped(s, d, b) ? "\nStopped: its Outpost is gone. Build another within " + d.land.outworks.reachTiles + " tiles." : "");
             if (Gathering.IsDepot(d, b.Def)) return "Drop-off: haulers of nearby camps hand their loads in here." + EconSystem.DepotLine(s, d, b);
             var kind = Gathering.CampResource(d, b.Def);
             int point = Gathering.PointOf(s, d, b);

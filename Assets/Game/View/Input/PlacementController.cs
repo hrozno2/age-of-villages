@@ -431,7 +431,7 @@ namespace AgeOfVillages.View
             int key = DefIndex.Building(runner.Match.Defs, bd.id);
             if (ghosts.TryGetValue(key, out var go) && go != null) return go;
             var art = ViewArt.Require();
-            go = PlaceholderModels.Building(bd.id, runner.HumanPlayer);
+            go = PlaceholderModels.Building(LandView.Look(runner.Match.Defs, bd.id), runner.HumanPlayer);
             go.name = "Ghost " + bd.id;
             go.transform.SetParent(transform, false);
             var parts = go.GetComponent<ModelParts>();

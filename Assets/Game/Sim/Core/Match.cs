@@ -341,6 +341,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
+            Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             return s;
         }
 

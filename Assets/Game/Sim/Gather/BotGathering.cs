@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim
             var r = d.gather;
             var p = s.Players[player];
             var count = new int[4];
-            int room = 0;
+            int room = 0, spare = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -24,6 +24,7 @@ namespace AgeOfVillages.Sim
                 if (b.Owner != player || kind == Resource.None) continue;
                 if (Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
                 count[(int)kind]++;
+                if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
                 room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
             for (int k = 1; k <= 3; k++)
@@ -37,7 +38,7 @@ namespace AgeOfVillages.Sim
 
             if (Depot(s, d, player, output)) return true;
 
-            if (EconomySystem.FreeWorkers(s, d, player) - room < r.botFreeWorkers) return false;
+            if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
@@ -133,7 +134,7 @@ namespace AgeOfVillages.Sim
             var points = s.Map.ResourcePoints;
             for (int i = 0; i < points.Length; i++)
             {
-                if (points[i].Kind != kind) continue;
+                if (points[i].Kind != kind || (Land.On(s) && s.Land.PointLeft[i] * 2 < s.Land.PointFull[i])) continue; // land round: half gone, better look outside
                 var holder = Gathering.ClaimedBy(s, d, i);
                 if (holder != null && holder.Owner == player && Gathering.CampsOn(s, d, i) < Gathering.Capacity(s, d, player, i)) return true;
             }

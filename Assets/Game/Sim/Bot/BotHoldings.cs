@@ -40,7 +40,18 @@ namespace AgeOfVillages.Sim
 
             int outpost = FortSystem.OutpostDef(d);
             if (outpost < 0 || s.Tick < r.botOutpostFromTicks || s.Builders[player].Queue.Count > 0) return;
-            if (FortSystem.Outposts(s, d, player) >= System.Math.Min(r.botOutposts, r.outpostCap)) return;
+            if (Outworks.On(s, d) && s.Tick >= d.land.outworks.botFromTicks)
+                foreach (var b in s.Buildings)
+                {
+                    // Land round: then what its Outposts want round them.
+                    if (b.Def != outpost || b.Owner != player || !b.Complete || b.Hp <= 0) continue;
+                    int want = Outworks.BotWants(s, d, player, b);
+                    if (want < 0 || wood < d.buildings[want].costWood * 1000L || gold < d.buildings[want].costGold * 1000L) continue;
+                    if (!Outworks.BotSpot(s, d, player, b, want, out var spot)) continue;
+                    output.Add(new PlaceBuilding { Player = player, Def = want, Origin = spot });
+                    return;
+                }
+            if (FortSystem.Outposts(s, d, player) >= (Outworks.On(s, d) ? Outworks.Cap(s, d, player) : System.Math.Min(r.botOutposts, r.outpostCap))) return;
             var od = d.buildings[outpost];
             if (wood < od.costWood * 1000L || gold < od.costGold * 1000L) return;
             var camp = RichestUnwatched(s, d, player, outpost);
@@ -71,7 +82,7 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        // A valid Outpost tile within reach of the camp's point, nearest the camp's centre, first in row-major order.
+        // A valid Outpost tile within reach of the camp's point, nearest the camp's centre.
         static bool Spot(MatchState s, GameDefs d, int player, int outpost, Building camp, out TilePos at)
         {
             Gathering.SiteOf(s, d, camp, out var pt);
@@ -79,12 +90,13 @@ namespace AgeOfVillages.Sim
             int reach = d.fort.outpostReachTiles;
             at = new TilePos(-1, -1);
             long best = long.MaxValue;
+            int side = Land.SideOf(s, d, player); // ties as seen from the player's own side of the map
             for (int y = pt.Y - reach; y <= pt.Y + reach; y++)
                 for (int x = pt.X - reach; x <= pt.X + reach; x++)
                 {
                     var t = new TilePos(x, y);
                     long dist = Geo.DistSq(Geo.TileCenter(t), c);
-                    if (dist >= best || dist < 2L * Geo.Tile * Geo.Tile) continue; // not hard against the camp: haulers pass
+                    if (dist > best || (dist == best && (y * side > at.Y * side || (y == at.Y && x * side > at.X * side))) || dist < 2L * Geo.Tile * Geo.Tile) continue; // not hard against the camp: haulers pass
                     if (Placement.Validate(s, d, player, outpost, t) != PlacementResult.Ok) continue;
                     best = dist; at = t;
                 }

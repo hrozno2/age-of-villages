@@ -264,6 +264,14 @@ namespace AgeOfVillages.Sim
 
         // ---------------- Sites ----------------
 
+        /// <summary>A complete wood or gold camp at a worked-out site that still gives part of a load.</summary>
+        public static bool Lean(MatchState s, GameDefs d, Building b)
+        {
+            if (!On(s) || !b.Complete || b.Hp <= 0) return false;
+            var kind = Gathering.CampResource(d, b.Def);
+            return (kind == Resource.Wood || kind == Resource.Gold) && YieldPercent(s, d, b) < 100;
+        }
+
         /// <summary>What a load from this camp is worth now, in percent: 100 while its site holds anything; then a field's
         /// or a spent home site's share; 0 when there is nothing left to work (its people are free).</summary>
         public static int YieldPercent(MatchState s, GameDefs d, Building camp)
@@ -273,13 +281,14 @@ namespace AgeOfVillages.Sim
             if (kind == Resource.None) return 100;
             int point = Gathering.PointOf(s, d, camp);
             if (kind == Resource.Wood && AnyTree(s, d, Gathering.Centre(d, camp))) return 100;
-            return kind != Resource.Wood && point >= 0 && s.Land.PointLeft[point] > 0 ? 100 : SpentPercent(s, d, kind, point);
+            return kind != Resource.Wood && point >= 0 && s.Land.PointLeft[point] > 0 ? 100 : SpentPercent(s, d, kind, point, camp.Owner);
         }
 
-        static int SpentPercent(MatchState s, GameDefs d, Resource kind, int point)
+        static int SpentPercent(MatchState s, GameDefs d, Resource kind, int point, int player = -1)
         {
             if (kind == Resource.Food) return d.land.fieldPercent;
-            return point >= 0 && s.Map.ResourcePoints[point].Tier == 0 ? d.land.homeSpentPercent : 0;
+            int home = point >= 0 && s.Map.ResourcePoints[point].Tier == 0 ? d.land.homeSpentPercent : 0;
+            return kind == Resource.Gold && point >= 0 && player >= 0 ? Math.Max(home, Outworks.ShaftPercent(s, d, player, point)) : home;
         }
 
         /// <summary>A camp with nothing left to work: it takes no people.</summary>
@@ -445,6 +454,7 @@ namespace AgeOfVillages.Sim
         {
             var r = d.land;
             if (r == null || r.treeWood <= 0) return;
+            Outworks.Validate(d, errors);
             if (r.siteAmount == null || r.siteAmount.Count == 0) errors.Add("land.siteAmount needs at least one amount");
             if (r.chopReach < 2 || r.chopReach > 20) errors.Add("land.chopReach must be 2 to 20");
             if (r.siteRadius < 1 || r.clearEveryTicks < 1) errors.Add("land.siteRadius and land.clearEveryTicks must be 1 or more");

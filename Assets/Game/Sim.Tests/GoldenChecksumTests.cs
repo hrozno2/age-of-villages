@@ -47,9 +47,9 @@ namespace AgeOfVillages.Sim.Tests
             Row(MapLayout.Badlands, 2221486510656673364UL, 6247734662927914121UL, 5954551608206211637UL, 9000, Winner.None),
             Row(MapLayout.Splitwater, 14113428383327139037UL, 16594853730257788546UL, 5062152070459310638UL, 9000, Winner.None), // map events round: re-recorded (flash flood)
             Row(MapLayout.SawtoothGorge, 7503796888576259877UL, 349845664578622597UL, 349845664578622597UL, 1294, Winner.Player0), // map events round: re-recorded (rockslide)
-            Row(MapLayout.BitterFlats, 6599692755511450576UL, 11250648347367415937UL, 9609184086727166052UL, 9000, Winner.None),
+            Row(MapLayout.BitterFlats, 6599692755511450576UL, 11250648347367415937UL, 2540960724689460698UL, 9000, Winner.None),
             Row(MapLayout.CrownMesa, 14447982410535778418UL, 5091122469853225282UL, 10179319403560004996UL, 9000, Winner.None), // map events round: re-recorded (payroll stage)
-            Row(MapLayout.SawtoothGorge, 14401219325315183249UL, 9133999731686480679UL, 12310873409720836170UL, 9000, Winner.None, seed: 1), // map events round: re-recorded (rockslide)
+            Row(MapLayout.SawtoothGorge, 14401219325315183249UL, 9133999731686480679UL, 9612733749570871092UL, 9000, Winner.None, seed: 1), // map events round: re-recorded (rockslide)
             Row(MapLayout.Badlands, 2257199159910290660UL, 17624005943036947293UL, 1211398338996049870UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"), // peoples round: the Ruckus and the Ice Galleries are on in this match
         };
 
