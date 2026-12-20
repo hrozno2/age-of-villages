@@ -293,22 +293,23 @@ namespace AgeOfVillages.View
         // ---------------------------------------------------------------- whole-shape skin variants
 
         /// <summary>True when this skin draws its own shape for this building (replacing the shared model).</summary>
-        static bool SkinShape(Spec s, string id, string skin, Swatch team, Swatch roof, ref Vector2 fp, ref float h)
+        static bool SkinShape(Spec s, string id, string skin, Swatch team, ref Vector2 fp, ref float h)
         {
             if (skin == null) return false;
             if (id == "house")
             {
                 if (skin == FactionLook.Kin) { KinTent(s, team); fp = new Vector2(2, 2); h = 2.3f; return true; }
                 if (skin == FactionLook.Saints) { SaintsHull(s, team); fp = new Vector2(2, 2); h = 1.7f; return true; }
-                if (skin == FactionLook.Dominion) { DominionRow(s, team, roof); fp = new Vector2(2, 2); h = 2.6f; return true; }
+                if (skin == FactionLook.Dominion) { DominionRow(s, team); fp = new Vector2(2, 2); h = 2.6f; return true; }
             }
-            if (id == "townhall" && skin == FactionLook.Kin) { KinLodge(s, team); fp = new Vector2(3, 3); h = 3.6f; return true; }
+            int tier = HallTierOf(id);
+            if (tier > 0 && skin == FactionLook.Kin) { KinLodge(s, team); if (tier > 1) LodgeGrowth(s, team, tier); fp = new Vector2(3, 3); h = 3.6f; return true; }
             switch (id)
             {
-                case "courthouse": Courthouse(s, team, roof); fp = new Vector2(3, 3); h = 4.2f; return true;
+                case "courthouse": Courthouse(s, team); fp = new Vector2(3, 3); h = 4.2f; return true;
                 case "reliquary": Reliquary(s, team); fp = new Vector2(2, 2); h = 2.8f; return true;
-                case "waystation": Waystation(s, team); fp = new Vector2(3, 3); h = 2.6f; return true;
-                case "boilerhouse": case "boiler_house": case "boiler-house": BoilerHouse(s, team); fp = new Vector2(2, 2); h = 3.1f; return true;
+                case "waystation": Waystation(s, team); Reshape(s, v => v * 0.67f); fp = new Vector2(2, 2); h = 1.8f; return true;
+                case "boilerhouse": case "boiler_house": case "boiler-house": BoilerHouse(s, team); Reshape(s, v => v * 1.4f); fp = new Vector2(3, 3); h = 4.3f; return true;
             }
             return false;
         }
@@ -320,7 +321,7 @@ namespace AgeOfVillages.View
             const float r = 0.82f, hh = 1.75f;
             body.Cylinder(new Vector3(0, 0.03f, 0.05f), r, 0.12f, hh, 9, Swatch.Weathered, Swatch.Weathered, false, 10f);
             body.Cylinder(new Vector3(0, 0.45f, 0.05f), r * 0.81f, r * 0.74f, 0.16f, 9, Swatch.Paint, Swatch.Paint, false, 10f);
-            body.Cylinder(new Vector3(0, 1.05f, 0.05f), r * 0.46f, r * 0.4f, 0.08f, 9, team, team, false, 10f);
+            body.Cylinder(new Vector3(0, 1.05f, 0.05f), r * 0.56f, r * 0.48f, 0.14f, 9, team, team, false, 10f);
             for (int i = 0; i < 7; i++)
             {
                 float a = i * Mathf.PI * 2f / 7f + 0.3f;
@@ -383,7 +384,7 @@ namespace AgeOfVillages.View
 
         // A Dominion row house: two storeys of brick under a slate roof, chimney stacks at both gables, sash windows,
         // a stone stoop and a brass knocker plate in the team colour.
-        static void DominionRow(Spec s, Swatch team, Swatch roof)
+        static void DominionRow(Spec s, Swatch team)
         {
             Foundation(1.75f, 1.6f, 0.14f);
             const float b = 0.14f, wh = 1.45f;
@@ -450,13 +451,13 @@ namespace AgeOfVillages.View
 
         // The Compact's courthouse: two storeys of whitewash behind a columned portico with a pediment, a clock tower
         // with a bell and the team flag, wide steps and a pair of lamp posts.
-        static void Courthouse(Spec s, Swatch team, Swatch roof)
+        static void Courthouse(Spec s, Swatch team)
         {
             Foundation(2.85f, 2.85f, 0.22f);
             const float b = 0.22f, wh = 1.9f;
             body.Block(new Vector3(0, b, 0.25f), new Vector3(2.3f, wh, 1.9f), Swatch.Paint, Swatch.Shingle);
             body.Block(new Vector3(0, b + 0.95f, -0.71f), new Vector3(2.34f, 0.07f, 0.04f), Swatch.TimberDark, Swatch.TimberDark);
-            body.Gable(new Vector3(0, b + wh, 0.25f), 2.3f, 1.9f, 0.6f, 0.12f, roof, Swatch.Paint, true);
+            Roof(new Vector3(0, b + wh, 0.25f), 2.3f, 1.9f, 0.6f, 0.12f, Swatch.Shingle, Swatch.Paint, true, Swatch.TimberDark, 37);
             // The portico: four columns, an entablature, and a pediment with the team in its tympanum.
             const float pz = -1.12f;
             for (int i = 0; i < 4; i++)
@@ -466,7 +467,7 @@ namespace AgeOfVillages.View
                 body.Block(new Vector3(x, b, pz), new Vector3(0.22f, 0.08f, 0.22f), Swatch.Stone, Swatch.Stone);
             }
             body.Block(new Vector3(0, b + 1.62f, pz + 0.2f), new Vector3(1.85f, 0.18f, 0.62f), Swatch.Paint, Swatch.Paint);
-            body.Gable(new Vector3(0, b + 1.8f, pz + 0.2f), 1.85f, 0.62f, 0.42f, 0.06f, roof, Swatch.Paint, false);
+            body.Gable(new Vector3(0, b + 1.8f, pz + 0.2f), 1.85f, 0.62f, 0.42f, 0.06f, Swatch.Shingle, Swatch.Paint, false);
             body.Push(Matrix4x4.TRS(new Vector3(0, b + 1.86f, pz - 0.13f), Quaternion.identity, Vector3.one));
             body.Tri(new Vector3(-0.6f, 0, 0), new Vector3(0, 0.3f, 0), new Vector3(0.6f, 0, 0), team);
             body.Pop();
@@ -493,7 +494,7 @@ namespace AgeOfVillages.View
             }
             body.Cylinder(new Vector3(0, tb + 0.68f, tz), 0.14f, 0.07f, 0.26f, 8, Swatch.Brass, Swatch.Brass);
             body.Block(new Vector3(0, tb + 1.05f, tz), new Vector3(0.7f, 0.08f, 0.7f), Swatch.Paint, Swatch.Paint);
-            body.Cylinder(new Vector3(0, tb + 1.13f, tz), 0.42f, 0f, 0.62f, 4, roof, roof, false, 45f);
+            body.Cylinder(new Vector3(0, tb + 1.13f, tz), 0.42f, 0f, 0.62f, 4, Swatch.Shingle, Swatch.Shingle, false, 45f);
             FlagPole(s, new Vector3(0, tb + 1.72f, tz), 0.7f);
             for (int i = -1; i <= 1; i += 2)
             {
@@ -502,6 +503,8 @@ namespace AgeOfVillages.View
                 body.Blob(post + Vector3.up * 1.09f, new Vector3(0.07f, 0.09f, 0.07f), 6, 3, Swatch.Brass);
                 life.Lamps.Add(post + Vector3.up * 1.09f);
             }
+            Banner(new Vector3(-1.0f, b + 1.7f, -0.76f), 0.28f, 0.8f, team);
+            Banner(new Vector3(1.0f, b + 1.7f, -0.76f), 0.28f, 0.8f, team);
             HangingSign(new Vector3(0.72f, b + 1.5f, pz - 0.15f), 0.42f, 0.22f, Swatch.TimberDark, team);
         }
 
@@ -600,8 +603,8 @@ namespace AgeOfVillages.View
             // The boiler drum lying along z on two cradles.
             var drum = new Vector3(0.48f, b + 0.62f, -0.75f);
             body.Push(Matrix4x4.TRS(drum, Quaternion.Euler(90f, 0f, 0f), Vector3.one));
-            body.Cylinder(Vector3.zero, 0.38f, 0.38f, -1.5f, 10, Swatch.Iron, Swatch.Iron);
-            for (int i = 0; i < 4; i++) body.Cylinder(new Vector3(0, -0.2f - i * 0.38f, 0), 0.4f, 0.4f, -0.05f, 10, Swatch.Brass, Swatch.Brass, false);
+            body.Cylinder(Vector3.zero, 0.38f, 0.38f, 1.5f, 10, Swatch.Iron, Swatch.Iron);
+            for (int i = 0; i < 4; i++) body.Cylinder(new Vector3(0, 0.18f + i * 0.36f, 0), 0.4f, 0.4f, 0.05f, 10, Swatch.Brass, Swatch.Brass, false);
             body.Pop();
             for (int i = 0; i < 2; i++) body.Block(new Vector3(0.48f, b, -0.45f + i * 0.9f), new Vector3(0.6f, 0.3f, 0.12f), Swatch.Weathered, Swatch.Stone);
             body.Cylinder(drum + new Vector3(0, 0.33f, 0.75f), 0.14f, 0.1f, 0.22f, 8, Swatch.Brass, Swatch.Brass);

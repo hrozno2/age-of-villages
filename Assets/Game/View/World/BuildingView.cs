@@ -16,6 +16,8 @@ namespace AgeOfVillages.View
         public int Def;
         /// <summary>Wall-edge round: a wall or gate's joins and the Town Wall level its model was drawn for.</summary>
         public int Links, GateLinks, WallLevel;
+        /// <summary>The town hall's tier this model was built for; 0 for any other building.</summary>
+        public int Tier;
 
         public ModelParts Parts { get; private set; }
         /// <summary>Buildings lane: the model's live parts (signs, turret, lamps, frame, rubble), or null.</summary>

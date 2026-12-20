@@ -10,42 +10,56 @@ namespace AgeOfVillages.View
     {
         public const int AtlasColumns = 8;
         public const int AtlasRows = (Swatches.Count + AtlasColumns - 1) / AtlasColumns;
-        const int Cell = 32;
+        const int Cell = 128;
         // Each face samples only the inner part of a cell, so mip levels never bleed a neighbour's colour in.
-        const int Inset = 5;
+        const int Inset = 16;
+        // The simple patterns are drawn on a coarse grid of this many texels.
+        const int Coarse = 4;
 
         /// <summary>One shaded cell per <see cref="Swatch"/>: a bottom-to-top gradient, grain, and the swatch's pattern.</summary>
         public static Texture2D Atlas()
         {
             int w = AtlasColumns * Cell, h = AtlasRows * Cell;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, 3, false)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, 5, false)
             {
                 name = "SwatchAtlas",
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                anisoLevel = 2,
+                filterMode = FilterMode.Trilinear,
+                anisoLevel = 4,
             };
             var px = new Color32[w * h];
-            for (int s = 0; s < Swatches.Count; s++)
+            Parallel.For(0, Swatches.Count, s =>
             {
                 var swatch = (Swatch)s;
                 var baseColor = Swatches.ColorOf(swatch);
                 var pattern = Swatches.Pattern(swatch);
+                bool scaled = SurfacePaint.ToScale(pattern);
                 bool accent = swatch == Swatch.TeamRed || swatch == Swatch.TeamBlue || swatch == Swatch.Electric
                               || swatch == Swatch.GoldFleck || swatch == Swatch.Neutral;
                 int ox = (s % AtlasColumns) * Cell, oy = (s / AtlasColumns) * Cell;
                 for (int y = 0; y < Cell; y++)
                     for (int x = 0; x < Cell; x++)
                     {
-                        float t = (y - Inset) / (float)(Cell - 2 * Inset);
-                        float shade = accent ? 0.9f + 0.14f * Mathf.Clamp01(t) : 0.78f + 0.3f * Mathf.Clamp01(t);
-                        shade += (Noise.Hash(x, y, s * 31 + 7) - 0.5f) * (accent ? 0.03f : 0.07f);
-                        shade *= PatternShade(pattern, x - Inset, y - Inset, s);
-                        var c = baseColor * shade;
+                        float t = (y + 0.5f - Inset) / (Cell - 2 * Inset);
+                        Color c;
+                        if (scaled)
+                        {
+                            var m = SurfacePaint.Shade(pattern, (x + 0.5f - Inset) / (Cell - 2 * Inset) * SurfacePaint.Wide, t * SurfacePaint.Tall, s);
+                            c = new Color(Mathf.Clamp01(baseColor.r * m.x), Mathf.Clamp01(baseColor.g * m.y), Mathf.Clamp01(baseColor.b * m.z));
+                        }
+                        else
+                        {
+                            int cx = x / Coarse, cy = y / Coarse;
+                            float shade = accent ? 0.9f + 0.14f * Mathf.Clamp01(t) : 0.78f + 0.3f * Mathf.Clamp01(t);
+                            shade += (Noise.Hash(cx, cy, s * 31 + 7) - 0.5f) * (accent ? 0.03f : 0.07f);
+                            shade *= PatternShade(pattern, cx - Inset / Coarse, cy - Inset / Coarse, s);
+                            if (swatch == Swatch.Dirt) shade *= Gravel(x, y, s);
+                            c = baseColor * shade;
+                        }
                         c.a = 1f;
                         px[(oy + y) * w + ox + x] = c;
                     }
-            }
+            });
             tex.SetPixels32(px);
             tex.Apply(true, false);
             return tex;
@@ -60,32 +74,18 @@ namespace AgeOfVillages.View
             return new Rect(x / w, y / h, (Cell - 2 * Inset) / w, (Cell - 2 * Inset) / h);
         }
 
+        // Trodden earth: grit, and the dark of damp and dung in it.
+        static float Gravel(int x, int y, int seed)
+        {
+            float grit = Noise.Hash(x / 2, y / 2, seed + 40);
+            float stain = Noise.Value(x / 17f, y / 13f, seed + 41);
+            return (grit > 0.95f ? 1.22f : grit < 0.06f ? 0.74f : 1f) * (0.82f + 0.3f * stain);
+        }
+
         static float PatternShade(SwatchPattern p, int x, int y, int seed)
         {
             switch (p)
             {
-                case SwatchPattern.Boards:
-                {
-                    int row = Mathf.FloorToInt(y / 5.5f);
-                    float f = 1f + (Noise.Hash(row, 3, seed) - 0.5f) * 0.16f;
-                    f += (Noise.Hash(x / 5, y, seed + 11) - 0.5f) * 0.06f;
-                    if (Mod(y, 6) == 0) f *= 0.7f;
-                    return f;
-                }
-                case SwatchPattern.Shingles:
-                {
-                    int row = Mathf.FloorToInt(y / 5f);
-                    float f = 1f + (Noise.Hash(row, (x + (row & 1) * 3) / 6, seed) - 0.5f) * 0.18f;
-                    if (Mod(y, 5) == 0) f *= 0.68f;
-                    if (Mod(x + (row & 1) * 3, 6) == 0) f *= 0.84f;
-                    return f;
-                }
-                case SwatchPattern.Bricks:
-                {
-                    int row = Mathf.FloorToInt(y / 4f);
-                    if (Mod(y, 4) == 0 || Mod(x + (row & 1) * 4, 8) == 0) return 1.22f;
-                    return 1f + (Noise.Hash((x + (row & 1) * 4) / 8, row, seed) - 0.5f) * 0.2f;
-                }
                 case SwatchPattern.Blotchy:
                     return 0.92f + Noise.Value(x / 5f, y / 5f, seed) * 0.16f;
                 case SwatchPattern.Stalks:
