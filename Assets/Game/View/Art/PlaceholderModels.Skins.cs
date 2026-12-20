@@ -73,14 +73,20 @@ namespace AgeOfVillages.View
         /// A finished building of this def id for this owner in a faction skin, with its live parts
         /// (<see cref="BuildingLife"/>), its root at the footprint centre on the ground.
         /// </summary>
-        public static GameObject Building(string id, int owner, string skin)
+        public static GameObject Building(string id, int owner, string skin) { return Building(id, owner, skin, 0); }
+
+        /// <summary>The same in one of the building's looks (see <see cref="Looks"/>).</summary>
+        public static GameObject Building(string id, int owner, string skin, int look)
         {
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
-            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner);
+            look = Looks(id) > 1 ? look % Looks(id) : 0;
+            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
             var spec = SpecFor(key, () =>
             {
+                variant = look;
                 var sp = BuildBuilding(id, owner, skin);
+                variant = 0;
                 lifeSpecs[key] = life;
                 return sp;
             });
@@ -680,7 +686,7 @@ namespace AgeOfVillages.View
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.25f, hz = footprint.y * 0.5f - 0.25f;
             float top = Mathf.Clamp(height * 0.55f, 0.7f, 1.8f);
-            const float t = 0.07f;
+            const float t = 0.052f;
             k.Block(Vector3.zero, new Vector3(hx * 2f + 0.1f, 0.1f, hz * 2f + 0.1f), Swatch.Stone, Swatch.Stone);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -689,7 +695,7 @@ namespace AgeOfVillages.View
                 k.Beam(new Vector3(-hx, top, side * hz), new Vector3(hx, top, side * hz), t, Swatch.Plank);
                 k.Beam(new Vector3(side * hx, top, -hz), new Vector3(side * hx, top, hz), t, Swatch.Plank);
             }
-            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.4f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.4f));
+            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.6f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.6f));
             for (int i = 0; i <= nx; i++)
             {
                 float x = -hx + 2f * hx * i / nx;
