@@ -412,3 +412,8 @@
 .fe .fe-credits__line { font-size: 17px; color: rgb(238, 226, 206); margin-bottom: 3px; white-space: normal; }
 .fe .fe-link--foot { margin-left: 14px; }
 .fe .campaign-news__row .campaign-news__line { flex-grow: 1; flex-shrink: 1; border-bottom-width: 0; }
+
+/* The panel in framed cards, as on a ledger. */
+.fe .campaign-stats, .fe .campaign-region, .fe .campaign-ledger { background-color: rgba(14, 8, 4, 0.55); border-width: 1px; border-color: rgba(181, 138, 69, 0.75); border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; }
+.fe .campaign-region__crest--none { background-color: #D9C79E; border-width: 1px; border-color: #6B4A26; }
+.fe .campaign-map-card .fe-button.campaign-cta--attack { border-width: 2px; border-color: #E8C06A; border-bottom-color: #8A6420; }

@@ -212,7 +212,7 @@ namespace AgeOfVillages.View
         void KeyChip(string words, bool capital, bool attack, bool shut, bool unknown = false)
         {
             var chip = MenuUi.Box("campaign-legend__chip", key);
-            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; if (unknown) { Hatched(ctx.painter2D, new Rect(r.center.x - 10f, r.center.y - 8f, 20f, 16f)); return; } Symbol(ctx.painter2D, r.center + new Vector2(0f, capital ? 4f : 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
+            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; if (unknown) { Hatched(ctx.painter2D, new Rect(r.center.x - 10f, r.center.y - 8f, 20f, 16f)); return; } Symbol(ctx.painter2D, r.center + new Vector2(capital ? 15f : 0f, 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
             sign.RemoveFromClassList("campaign-map-layer");
             sign.AddToClassList("campaign-key__sign");
             chip.Add(sign);

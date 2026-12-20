@@ -389,7 +389,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                float up = 0f, glow = i == Selected ? 0.62f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
+                float up = 0f, glow = i == Selected ? 0.95f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
                 float a = Towards(lift[i], up, dt, 12f), b = Towards(lit[i], glow, dt, 12f), c = Mathf.MoveTowards(veil[i], cloud, dt * 0.6f);
                 if (a != lift[i] || b != lit[i] || c != veil[i]) any = true;
                 lift[i] = a; lit[i] = b; veil[i] = c;
@@ -492,7 +492,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>How tall the flags stand now: larger when the table is seen from afar, so a people is told by its emblem.</summary>
-        float FlagSize { get { return Mathf.Lerp(1.15f, 0.75f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
+        float FlagSize { get { return Mathf.Lerp(1.5f, 0.85f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
 
         /// <summary>From afar only capitals fly a flag, so a big nation is not a forest of them; close up every held town does.</summary>
         bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown; }
@@ -530,7 +530,7 @@ namespace AgeOfVillages.View
             return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, b.y), b.x, c.y);
         }
 
-        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 1.85f : 1.45f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
+        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 2.3f : 1.85f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
 
         public Vector3 FlagTop(int i) { return Site(i) + new Vector3(0f, 2.6f * FlagSize * (regions[i].Capital ? 1.25f : 1f), 0f); }
 

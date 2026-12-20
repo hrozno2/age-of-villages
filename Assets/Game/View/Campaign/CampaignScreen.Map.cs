@@ -220,6 +220,12 @@ namespace AgeOfVillages.View
                 crest.style.backgroundColor = accent;
                 crest.Add(new FactionEmblem(defs.Factions[owner].Id));
             }
+            else
+            {
+                // Nobody's land: a plain parchment crest with a map pin on it.
+                var crest = MenuUi.Box("campaign-region__crest campaign-region__crest--none", title, "campaign-region-crest");
+                crest.Add(new CampaignIcon("regions"));
+            }
             var names = MenuUi.Box("campaign-region__names", title);
             MenuUi.Text(words.Name, "campaign-region__name", names, "campaign-region-name");
             string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);

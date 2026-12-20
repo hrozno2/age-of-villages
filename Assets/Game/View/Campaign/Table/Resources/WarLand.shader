@@ -71,7 +71,7 @@ Shader "AgeOfVillages/WarLand"
                 float3 albedo = lerp(base, cord, edge.r * 0.9);
                 float3 c = Lit(albedo, n, lerp(shade, 1, edge.r * 0.6), saturate(skin.a / 0.85));
                 c += tint.rgb * (edge.g * edge.g * 0.75 + edge.r * 0.30) * (1 - edge.a); // a soft glow along the nation's border
-                c += (tint.rgb * 0.6 + 0.16) * region.w * (0.30 + 1.9 * edge.g * edge.g + 1.4 * edge.r); // the picked region's edge burns brighter
+                c += (tint.rgb * 0.6 + 0.16) * region.w * (0.55 + 2.6 * edge.g * edge.g + 2.2 * edge.r); // the picked region's edge burns brighter
                 // Wet sand at the water's edge, snow that sparkles, fire in the mountain.
                 c *= lerp(0.62, 1, smoothstep(0.0, 0.16, i.w.y - region.x));
                 float3 h = normalize(_WtSun.xyz + normalize(_WtEye.xyz - i.w));
