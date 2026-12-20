@@ -128,11 +128,11 @@ namespace AgeOfVillages.View
                         c *= 0.95f + grain * 0.1f;
                         // Scree at the foot: rock dust over the ground's colour.
                         var scree = Color.Lerp(side, ground, 0.5f) * (0.82f + grain * 0.14f);
-                        c = Color.Lerp(scree, c, Mathf.SmoothStep(0.12f, 0.5f, y));
+                        c = Color.Lerp(scree, c, DesertZones.Step(0.12f, 0.5f, y));
                         if (SnowLine > 0f)
                         {
                             float drift = Noise.Value(x * 10f / TexW, row / 30f, 9205, 10);
-                            float s = Mathf.SmoothStep(SnowLine, SnowLine + 4.5f, y + (drift - 0.5f) * 1.6f) * 0.6f;
+                            float s = DesertZones.Step(SnowLine, SnowLine + 4.5f, y + (drift - 0.5f) * 1.6f) * 0.6f;
                             if (fr > 0.8f && y > SnowLine - 0.8f) s = Mathf.Max(s, 0.5f); // snow lying on the ledges
                             c = Color.Lerp(c, Snow * (0.96f + grain * 0.04f), s);
                         }
@@ -156,7 +156,7 @@ namespace AgeOfVillages.View
                     {
                         float t = Mathf.Clamp01((row - CapRow0) / (CapRows - 1f));
                         c = top * (0.9f + t * 0.18f);
-                        if (SnowLine > 0f) c = Color.Lerp(c, Snow, Mathf.SmoothStep(0.05f, 0.45f, t));
+                        if (SnowLine > 0f) c = Color.Lerp(c, Snow, DesertZones.Step(0.05f, 0.45f, t));
                     }
                     c.a = 1f;
                     px[row * TexW + x] = c;
@@ -230,6 +230,7 @@ namespace AgeOfVillages.View
                 // Benches near the rim; the inside of a table is left smooth.
                 float q = h / Terrace, fl = Mathf.Floor(q);
                 float mix = TerraceMix * (1f - 0.8f * Mathf.Clamp01(depth - 0.6f));
+                // Unity's SmoothStep here returns 0.62 to 1 (not 0 to 1): the cliff heights and landmarks are tuned to that.
                 h = Mathf.Lerp(h, Terrace * (fl + Mathf.SmoothStep(0.62f, 1f, q - fl)), mix);
             }
             return Mathf.Max(h, Cliff * 0.55f);

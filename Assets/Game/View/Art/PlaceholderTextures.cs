@@ -187,7 +187,7 @@ namespace AgeOfVillages.View
                 // Outside the map: grass thins into desert over a few tiles.
                 float ox = Mathf.Max(0f, Mathf.Max(-fx, fx - map.Width));
                 float oy = Mathf.Max(0f, Mathf.Max(-fy, fy - map.Height));
-                float out01 = Mathf.SmoothStep(0f, 7f, Mathf.Sqrt(ox * ox + oy * oy) + (Noise.Value(fx * 0.5f, fy * 0.5f, 808) - 0.5f) * 4f);
+                float out01 = DesertZones.Step(0f, 7f, Mathf.Sqrt(ox * ox + oy * oy) + (Noise.Value(fx * 0.5f, fy * 0.5f, 808) - 0.5f) * 4f);
                 return Color.Lerp(TerrainColor(Terrain.Grass, fx, fy, px, py), DesertColor(fx, fy, px, py), out01);
             }
             var c = TerrainColor((Terrain)t, fx, fy, px, py);
@@ -255,7 +255,7 @@ namespace AgeOfVillages.View
             // The towns: a thin team-coloured edge where the zone meets the wild, along the blend's own contour.
             if (owner >= 0 && zoneW > 0.2f && zoneW < 0.8f)
             {
-                float band = 1f - Mathf.SmoothStep(0.05f, 0.17f, Mathf.Abs(zoneW - 0.5f));
+                float band = 1f - DesertZones.Step(0.05f, 0.17f, Mathf.Abs(zoneW - 0.5f));
                 if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.45f), band * 0.4f);
             }
 
@@ -268,9 +268,9 @@ namespace AgeOfVillages.View
             if (d < 2.8f)
             {
                 float half = 1.45f + (Noise.Value(fx * 0.35f, fy * 0.35f, 505) - 0.5f) * 0.45f + (Noise.Value(fx * 1.7f, fy * 1.7f, 506) - 0.5f) * 0.3f;
-                float trail = 1f - Mathf.SmoothStep(half - 0.6f, half + 0.35f, d + (Noise.Hash(px, py, 517) - 0.5f) * 0.14f);
+                float trail = 1f - DesertZones.Step(half - 0.6f, half + 0.35f, d + (Noise.Hash(px, py, 517) - 0.5f) * 0.14f);
                 // Over anything but open ground (a bridge, a ford, a field) only the middle of the track shows.
-                trail *= Mathf.Lerp(1f - Mathf.SmoothStep(0.9f, 1.5f, d), 1f, openW);
+                trail *= Mathf.Lerp(1f - DesertZones.Step(0.9f, 1.5f, d), 1f, openW);
                 if (trail > 0f)
                 {
                     float grain = 0.95f + Noise.Hash(px, py, 606) * 0.08f;
@@ -278,11 +278,11 @@ namespace AgeOfVillages.View
                     var rutColor = new Color(look.TrailRut.r * 0.82f, look.TrailRut.g * 0.82f, look.TrailRut.b * 0.82f, 1f);
                     float wander = (Noise.Value(fx * 0.6f, fy * 0.6f, 607) - 0.5f) * 0.1f;
                     float worn = 0.55f + 0.45f * Noise.Value(fx * 0.45f, fy * 0.45f, 609);
-                    float rut = (1f - Mathf.SmoothStep(0.13f, 0.32f, Mathf.Abs(d - 0.72f - wander))) * worn;
-                    float rut2 = (1f - Mathf.SmoothStep(0.05f, 0.16f, Mathf.Abs(d - 1.02f + wander * 1.6f))) * (1f - worn) * 0.75f;
-                    float rut3 = (1f - Mathf.SmoothStep(0.05f, 0.15f, Mathf.Abs(d - 0.42f - wander * 1.4f))) * (1f - worn) * 0.55f;
+                    float rut = (1f - DesertZones.Step(0.13f, 0.32f, Mathf.Abs(d - 0.72f - wander))) * worn;
+                    float rut2 = (1f - DesertZones.Step(0.05f, 0.16f, Mathf.Abs(d - 1.02f + wander * 1.6f))) * (1f - worn) * 0.75f;
+                    float rut3 = (1f - DesertZones.Step(0.05f, 0.15f, Mathf.Abs(d - 0.42f - wander * 1.4f))) * (1f - worn) * 0.55f;
                     tc = Color.Lerp(tc, rutColor, Mathf.Max(rut, Mathf.Max(rut2, rut3)));
-                    float hoof = 1f - Mathf.SmoothStep(0.12f, 0.3f, d);
+                    float hoof = 1f - DesertZones.Step(0.12f, 0.3f, d);
                     tc = Color.Lerp(tc, look.TrailHoof, hoof * (0.45f + Noise.Hash(px / 2, py / 2, 608) * 0.3f));
                     c = Color.Lerp(c, tc, trail * 0.92f);
                 }
@@ -296,15 +296,15 @@ namespace AgeOfVillages.View
                 float off = Mathf.Abs(across);
                 if (along > 0f && off < 5.5f)
                 {
-                    float bed = (1f - Mathf.SmoothStep(2.0f, 3.6f, off + (Noise.Value(fx * 0.7f, fy * 0.7f, 4502) - 0.5f) * 0.8f)) * along;
+                    float bed = (1f - DesertZones.Step(2.0f, 3.6f, off + (Noise.Value(fx * 0.7f, fy * 0.7f, 4502) - 0.5f) * 0.8f)) * along;
                     var bedColor = Color.Lerp(Palette.ArroyoBed, Palette.DirtDark, Noise.Value(fx * 1.3f, fy * 1.3f, 4503) * 0.35f);
                     float fine = Noise.Hash(px, py, 4504);
                     if (fine > 0.95f) bedColor = Palette.Rock * 0.9f;
                     else if (fine < 0.04f) bedColor *= 0.8f;
-                    float wet = 1f - Mathf.SmoothStep(0.35f, 1.3f, Mathf.Abs(across - ArroyoMeander(fx - fy)));
+                    float wet = 1f - DesertZones.Step(0.35f, 1.3f, Mathf.Abs(across - ArroyoMeander(fx - fy)));
                     bedColor = Color.Lerp(bedColor, Palette.ArroyoWet, wet * 0.85f);
                     c = Color.Lerp(c, bedColor, bed * 0.9f);
-                    float bank = (1f - Mathf.SmoothStep(0f, 0.9f, Mathf.Abs(off - 3.4f))) * along;
+                    float bank = (1f - DesertZones.Step(0f, 0.9f, Mathf.Abs(off - 3.4f))) * along;
                     float streak = Noise.Value(fx * 2.4f + fy * 0.3f, fy * 2.4f, 4505);
                     if (bank > 0f) c = Color.Lerp(c, Palette.ArroyoBank * (0.85f + streak * 0.3f), bank * 0.55f);
                 }
@@ -317,12 +317,12 @@ namespace AgeOfVillages.View
                 float dx = fx - camps[i].x, dz = fy - camps[i].y, r = camps[i].z;
                 float dist = Mathf.Sqrt(dx * dx + dz * dz) + (Noise.Value(fx * 1.4f, fy * 1.4f, 4600 + i) - 0.5f) * 0.6f;
                 if (dist > r + 0.8f) continue;
-                float inside = 1f - Mathf.SmoothStep(r - 0.6f, r, dist);
+                float inside = 1f - DesertZones.Step(r - 0.6f, r, dist);
                 var cc = Palette.CampGround * (0.9f + Noise.Value(fx * 3f, fy * 3f, 4610) * 0.2f);
                 float f = Noise.Hash(px, py, 4611);
                 if (f > 0.985f) cc = Palette.Bone;
                 c = Color.Lerp(c, cc, inside * 0.85f);
-                float rim = 1f - Mathf.SmoothStep(0.05f, 0.35f, Mathf.Abs(dist - r - 0.15f));
+                float rim = 1f - DesertZones.Step(0.05f, 0.35f, Mathf.Abs(dist - r - 0.15f));
                 c = Color.Lerp(c, Palette.Bone * 0.85f, rim * 0.35f);
             }
 
@@ -399,7 +399,7 @@ namespace AgeOfVillages.View
                 {
                     // Furrows run north-south, three to a tile, with a soft ridge between them.
                     float f = Mathf.Abs(Mathf.Sin(fx * Mathf.PI * 3f + (mid - 0.5f) * 0.6f));
-                    var c = Color.Lerp(Palette.FertileFurrow, Palette.FertileSoil, Mathf.SmoothStep(0.15f, 0.85f, f));
+                    var c = Color.Lerp(Palette.FertileFurrow, Palette.FertileSoil, DesertZones.Step(0.15f, 0.85f, f));
                     c *= 0.92f + mid * 0.14f;
                     if (fine > 0.985f) c = Palette.Crop * 0.8f;
                     return c;
@@ -433,7 +433,7 @@ namespace AgeOfVillages.View
                         // Combed by the wind: long streaks of the layout's second tone (blown snow, bent grass, cinders).
                         float along = fx * 0.84f + fy * 0.54f, across = fy * 0.84f - fx * 0.54f;
                         float streak = Noise.Value(along * 0.3f, across * 2.3f, 21) * 0.7f + Noise.Value(along * 0.9f, across * 5.5f, 22) * 0.3f;
-                        c = Color.Lerp(c, look.Detail, Mathf.SmoothStep(0.5f, 0.78f, streak) * look.DetailShare);
+                        c = Color.Lerp(c, look.Detail, DesertZones.Step(0.5f, 0.78f, streak) * look.DetailShare);
                     }
                     if (fine > 0.94f) c *= 0.8f;
                     else if (fine < 0.05f) c = Color.Lerp(c, look.GrassFleck, 0.6f) * 1.06f;
@@ -500,7 +500,7 @@ namespace AgeOfVillages.View
                 for (int x = 0; x < size; x++)
                 {
                     float dx = (x + 0.5f - r) / r, dy = (y + 0.5f - r) / r;
-                    float a = 1f - Mathf.SmoothStep(0.25f, 1f, Mathf.Sqrt(dx * dx + dy * dy));
+                    float a = 1f - DesertZones.Step(0.25f, 1f, Mathf.Sqrt(dx * dx + dy * dy));
                     px[y * size + x] = new Color(1f, 1f, 1f, a);
                 }
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
@@ -557,7 +557,7 @@ namespace AgeOfVillages.View
                     float m = Noise.Value(fx * 6f, fy * 6f, 3401, 0) * 0.6f + Noise.Value(fx * 24f, fy * 24f, 3402, 0) * 0.4f;
                     var c = Color.Lerp(Palette.Canvas, Palette.Plank, m * 0.45f);
                     float ex = Mathf.Min(fx, 1f - fx), ey = Mathf.Min(fy, 1f - fy);
-                    float edge = 1f - Mathf.SmoothStep(0f, 0.12f, Mathf.Min(ex, ey));
+                    float edge = 1f - DesertZones.Step(0f, 0.12f, Mathf.Min(ex, ey));
                     c = Color.Lerp(c, Palette.Timber, edge * 0.45f);
                     c.a = 1f;
                     px[y * size + x] = c;
