@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
     {
         public const string RowName = "house-rules-row";
         /// <summary>The announcer's kind for a bounty posted or claimed (a part's own kind, like the weather's).</summary>
-        public const MatchEventKind RuleEvent = (MatchEventKind)102;
+        public const MatchEventKind RuleEvent = (MatchEventKind)120;
 
         /// <summary>What the row says now, and the last poster's title, for tests.</summary>
         public static string LastLine { get; private set; } = "";
