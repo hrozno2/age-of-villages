@@ -286,11 +286,13 @@ namespace AgeOfVillages.View.Tests
             var hall = s.Map.TownHalls[Me]; var other = s.Map.TownHalls[1 - Me];
             var dir = new Vector2(other.X - hall.X, other.Y - hall.Y).normalized;
             Vec2i Along(float tiles) { return new Vec2i((int)((hall.X + dir.x * tiles) * Geo.Tile), (int)((hall.Y + dir.y * tiles) * Geo.Tile)); }
-            // Out to one spot, then back by about its sight.
-            yield return Hold(scout, Along(40f), 8);
-            var stay = Along(26f);
+            // Out to a spot none of ours sees, then back by about its sight.
+            float far = 36f;
+            while (far < 80f && NearSight(WorldSpace.FromMilli(Along(far)), 8)) far += 4f;
+            yield return Hold(scout, Along(far), 8);
+            var stay = Along(far - 15f);
             yield return Hold(scout, stay, 8);
-            var look = WorldSpace.FromMilli(Along(40f));
+            var look = WorldSpace.FromMilli(Along(far));
             System.Action keep = () => { scout.Pos = stay; scout.Hp = scout.MaxHp; };
             yield return Shot(look, 40f, "5-states-" + layout, keep);
             if (layout == MapLayout.Badlands)
@@ -301,41 +303,64 @@ namespace AgeOfVillages.View.Tests
             }
             yield return Hold(scout, stay, 4);
 
-            // The same ground looked at from straight above, its tiles sorted by what the fog says of them.
+            // The same view with the fog and without it, tile by tile, sorted by what the fog says of them.
             var cam = Camera.main;
             rts.LookAt(look, 40f);
             yield return null;
-            var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
-            var was = cam.targetTexture;
-            cam.targetTexture = rt; cam.Render();
-            var sum = new Vector3[3]; var n = new int[3];
-            var tex = Read(rt);
+            var fogged = Photo(cam);
+            var state = new int[s.Map.Width * s.Map.Height];
             for (int y = 0; y < s.Map.Height; y++)
                 for (int x = 0; x < s.Map.Width; x++)
                 {
                     var world = new Vector3(x + 0.5f, 0f, y + 0.5f);
-                    var p = cam.WorldToViewportPoint(world);
-                    if (p.z <= 0f || p.x < 0.02f || p.x > 0.98f || p.y < 0.02f || p.y > 0.98f) continue;
-                    int k = WellInSight(world) ? 2 : NearSight(world, 2) ? -1 : FogOfWar.Seen(world) ? 1 : 0;
-                    if (k < 0) continue;
-                    var c = tex.GetPixel((int)(p.x * 960f), (int)(p.y * 540f));
-                    sum[k] += new Vector3(c.r, c.g, c.b); n[k]++;
+                    state[y * s.Map.Width + x] = WellInSight(world) ? 2 : NearSight(world, 2) ? -1 : FogOfWar.Seen(world) ? 1 : NearSeen(world, 2) ? -1 : 0;
                 }
-            cam.targetTexture = was;
-            Object.Destroy(tex); rt.Release(); Object.Destroy(rt);
-            var mean = new Color[3];
+            FogOfWar.Force = false;
+            yield return null; yield return null;
+            rts.LookAt(look, 40f);
+            var clear = Photo(cam);
+            FogOfWar.Force = true;
+            float[] light = new float[3], plain = new float[3], chroma = new float[3]; var n = new int[3];
+            for (int i = 0; i < state.Length; i++)
+            {
+                var p = cam.WorldToViewportPoint(new Vector3(i % s.Map.Width + 0.5f, 0f, i / s.Map.Width + 0.5f));
+                if (state[i] < 0 || p.z <= 0f || p.x < 0.02f || p.x > 0.98f || p.y < 0.02f || p.y > 0.98f) continue;
+                int px = (int)(p.x * 960f), py = (int)(p.y * 540f), k = state[i];
+                var c = fogged.GetPixel(px, py);
+                light[k] += c.grayscale; plain[k] += clear.GetPixel(px, py).grayscale; n[k]++;
+                chroma[k] += Mathf.Max(c.r, c.g, c.b) - Mathf.Min(c.r, c.g, c.b);
+            }
+            Object.Destroy(fogged); Object.Destroy(clear);
             for (int k = 0; k < 3; k++)
             {
                 Assert.Greater(n[k], 10, layout + ": ground in state " + k + " is in the picture");
-                var v = sum[k] / n[k]; mean[k] = new Color(v.x, v.y, v.z);
+                chroma[k] /= n[k]; light[k] /= plain[k];
             }
-            Debug.Log("[fog] " + layout + ": never " + mean[0] + ", before " + mean[1] + ", in sight " + mean[2]);
-            float Warm(Color c) { return c.r - c.b; }
-            Assert.Less(Mathf.Abs(Warm(mean[0])), 0.03f, layout + ": never seen is black and white");
-            Assert.Greater(Warm(mean[1]), Warm(mean[0]) + 0.04f, layout + ": seen before keeps some colour");
-            Assert.Greater(mean[1].grayscale, mean[0].grayscale + 0.04f, layout + ": seen before is lighter than never seen");
-            Assert.Greater(mean[2].grayscale, mean[1].grayscale + 0.06f, layout + ": in sight is lighter than seen before");
-            Assert.Greater(mean[0].grayscale, 0.12f, layout + ": never seen is not black");
+            Debug.Log("[fog] " + layout + ": light kept never " + light[0].ToString("0.00") + ", before " + light[1].ToString("0.00") + ", in sight " + light[2].ToString("0.00")
+                + "; colour never " + chroma[0].ToString("0.000") + ", before " + chroma[1].ToString("0.000") + ", in sight " + chroma[2].ToString("0.000"));
+            Assert.Less(chroma[0], 0.035f, layout + ": never seen is black and white");
+            // Snow has no colour of its own to keep: there the light has to tell them apart.
+            Assert.IsTrue(chroma[1] > chroma[0] + 0.04f || light[1] > light[0] + 0.15f, layout + ": seen before is told from never seen");
+            Assert.Greater(light[2], 0.9f, layout + ": in sight is as it is");
+            Assert.Less(light[1], 0.92f, layout + ": seen before is darker than in sight");
+            Assert.Less(light[0], light[1] - 0.08f, layout + ": never seen is darker still");
+            Assert.Greater(light[0], 0.3f, layout + ": and not black");
+        }
+
+        static bool NearSeen(Vector3 at, int tiles)
+        {
+            for (int y = -tiles; y <= tiles; y++) for (int x = -tiles; x <= tiles; x++) if (FogOfWar.Seen(at + new Vector3(x, 0f, y))) return true;
+            return false;
+        }
+
+        static Texture2D Photo(Camera cam)
+        {
+            var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
+            var was = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = was;
+            var t = Read(rt);
+            rt.Release(); Object.Destroy(rt);
+            return t;
         }
 
         // ---------------- when there is no fog ----------------

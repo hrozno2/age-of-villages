@@ -5,34 +5,44 @@
 // in sight as it is; seen before muted and warm, like an old photograph; never seen black and white and a good deal
 // darker. The globals are set by FogOfWar.cs; off (a menu, a finished match) everything is in sight.
 TEXTURE2D(_FogSight); SAMPLER(sampler_FogSight);
+// What keeps grey land grey after the grade, which warms the lights and cools the shadows (FogOfWar.cs works it out):
+// for a dark, a middling and a light grey; the first one's w is the exposure.
+float4 _FogNeutralLow, _FogNeutralMid, _FogNeutralHigh;
 float4 _FogSightMap; // 1 / map width, 1 / map height, the glide from the last look to this one, 1 while there is fog
 
 // x: in sight now, y: ever seen, both 0..1 with soft edges. One texture read.
 half2 FogSightAt(float2 ground)
 {
+    // The line wanders by up to half a tile, so a lone rider's sight is not a spotlight's circle.
+    ground += 0.35 * sin(ground.yx * 0.83 + 1.7) + 0.2 * sin(ground.xy * 1.9 + ground.yx * 0.6);
     float2 uv = ground * _FogSightMap.xy;
     half4 s = SAMPLE_TEXTURE2D_LOD(_FogSight, sampler_FogSight, uv, 0);
     half2 k = lerp(s.rb, s.ga, _FogSightMap.z);
     // The land past the map's edge was never seen: the clamped edge texels run out over a few tiles.
     float2 past = max(max(-uv, uv - 1.0), 0.0) / _FogSightMap.xy;
     half inside = saturate(1.0 - max(past.x, past.y) * 0.125);
-    k = smoothstep(0.3h, 0.8h, k) * inside;
+    k = smoothstep(0.06h, 0.94h, k) * inside;
     return lerp(half2(1, 1), k, _FogSightMap.w);
 }
 
 half FogGrey(half3 c) { return dot(c, half3(0.2126h, 0.7152h, 0.0722h)); }
 
-static const half FogBeforeColour = 0.4h;                    // of its colour a spot seen before keeps
-static const half3 FogBeforeTint = half3(0.74h, 0.64h, 0.52h);
-static const half3 FogNeverTint = half3(0.43h, 0.43h, 0.43h);
+static const half FogBeforeColour = 0.45h;                   // of its colour a spot seen before keeps
+static const half3 FogBeforeTint = half3(0.66h, 0.57h, 0.46h);
+static const half FogNeverLight = 0.33h;
 
 // What the land's colour is multiplied by.
 half3 FogFactor(half3 c, half2 sight)
 {
-    c = max(c, 0.015h);
+    c = max(c, 0.004h);
     half g = FogGrey(c);
-    half3 never = FogNeverTint * g / c;
-    half3 before = FogBeforeTint * lerp(g.xxx, c, FogBeforeColour) / c;
+    // Pale land (salt, snow) darkens more than dark land (ash), so both stay readable and neither passes for lit.
+    half lift = pow(g, -0.12h);
+    half v = FogNeverLight * g * lift;
+    half e = v * _FogNeutralLow.w;
+    half3 grey = lerp(lerp(_FogNeutralLow.rgb, _FogNeutralMid.rgb, smoothstep(0.015h, 0.12h, e)), _FogNeutralHigh.rgb, smoothstep(0.12h, 0.5h, e));
+    half3 never = grey * v / c;
+    half3 before = FogBeforeTint * lift * lerp(g.xxx, c, FogBeforeColour) / c;
     return lerp(lerp(never, before, sight.y), half3(1, 1, 1), sight.x);
 }
 

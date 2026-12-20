@@ -145,6 +145,7 @@ namespace AgeOfVillages.View
                 Add(parent, built, owned, crust.ToMesh("Lava crust"), mat, false);
                 var hot = new Material(art.OverlayGlow) { name = "Lava glow (runtime)" };
                 hot.SetColor("_Color", new Color(1.3f, 1.3f, 1.3f, 1f)); // LavaGlow breathes round this
+                hot.SetFloat("_Fogged", 1f); // fog of war: no orange in the black and white land
                 owned.Add(hot);
                 var go = Add(parent, built, owned, glow.ToMesh("Lava glow"), hot, false);
                 go.AddComponent<LavaGlow>().Glow = hot;
