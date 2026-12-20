@@ -125,6 +125,43 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(all[0].Net.IsDropped(2));
         }
 
+        // The host has used every order of the one who left, a slower machine has not: both must hand the town to the
+        // bot on the same tick, with a tick the bots think on in between.
+        [Test]
+        public void ASlowerMachineHandsTheLeaversTownToTheBotOnTheSameTick()
+        {
+            const int host = 0, slow = 1, leaver = 2;
+            var all = Start(new[] { 0, 0, 1 }, 15);
+            for (int i = 0; i < all.Length; i++)
+            {
+                int from = i;
+                all[i].Net.Send = text => { for (int to = 0; to < all.Length; to++) if (to != from && !all[to].Gone) all[to].Net.Receive(from, text); };
+            }
+            int think = 10 * MatchSession.BotThinkInterval;
+            for (int guard = 0; guard < 2000 && all[slow].Session.Match.State.Tick < think - 1; guard++)
+                foreach (var m in all) if (m.Session.Match.State.Tick < think - 1) m.Net.TryStep(m.Session);
+            while (all[host].Net.TryStep(all[host].Session)) { }
+            var hs = all[host].Session.Match.State; var ss = all[slow].Session.Match.State;
+            Assert.Greater(hs.Tick, think, "the host is past the bots' tick");
+            Assert.LessOrEqual(ss.Tick, think, "the slow machine is not");
+            Assert.AreEqual(slow, all[host].Net.WaitingFor(hs.Tick));
+
+            // As LanGame does it: the host names the tick, everyone drops the leaver from it.
+            all[leaver].Gone = true;
+            int drop = all[host].Net.LastFrom(leaver) + 1, stood = hs.Tick;
+            all[host].Net.Drop(leaver, drop);
+            all[slow].Net.Drop(leaver, drop);
+            for (int round = 0; round < 600; round++) { all[host].Net.TryStep(all[host].Session); all[slow].Net.TryStep(all[slow].Session); }
+            while (ss.Tick < hs.Tick && all[slow].Net.TryStep(all[slow].Session)) { }
+            while (hs.Tick < ss.Tick && all[host].Net.TryStep(all[host].Session)) { }
+            Assert.Greater(hs.Tick, think + 300);
+            Assert.AreEqual(-1, all[host].Net.DesyncPeer, "split at " + all[host].Net.DesyncTick);
+            Assert.AreEqual(-1, all[slow].Net.DesyncPeer, "split at " + all[slow].Net.DesyncTick);
+            Assert.AreEqual(hs.Tick, ss.Tick);
+            Assert.AreEqual(all[host].Session.Match.Checksum(), all[slow].Session.Match.Checksum());
+            Assert.AreEqual(stood, drop, "the first tick the leaver sent nothing for");
+        }
+
         [Test]
         public void ADifferentMatchIsReported()
         {
