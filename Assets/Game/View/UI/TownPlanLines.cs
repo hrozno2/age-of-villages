@@ -14,7 +14,15 @@ namespace AgeOfVillages.View
         public int Reveal = -1;
         /// <summary>An own building to select instead (0 none).</summary>
         public int Select;
-        public CardInfo Card;
+        /// <summary>The hover card, built when first asked for (the panel re-reads the lines twice a second, and building
+        /// every card each time was most of a late match's garbage).</summary>
+        public CardInfo Card
+        {
+            get { if (card == null && Make != null) { card = Make(); Make = null; } return card; }
+            set { card = value; Make = null; }
+        }
+        CardInfo card;
+        internal System.Func<CardInfo> Make;
         /// <summary>Balance3: wood + gold the line's next building costs (0 when there is nothing to pay or it stands
         /// already), for sorting unfinished-and-cheapest first.</summary>
         public int Cost = int.MaxValue / 2;
@@ -58,7 +66,8 @@ namespace AgeOfVillages.View
                     }
                     line.Done = have == e.likes.Count;
                     line.Text = hero + " likes " + string.Join(", ", names) + " (" + have + "/" + e.likes.Count + ")";
-                    line.Card = LikesCard(s, d, h, e, ph);
+                    var he = h; var ee = e; var pph = ph;
+                    line.Make = () => LikesCard(s, d, he, ee, pph);
                     lines.Add(line);
                 }
                 if (e.quest != null)
@@ -68,7 +77,8 @@ namespace AgeOfVillages.View
                     if (!ph.Done && e.quest.parts != null)
                         foreach (var part in e.quest.parts)
                             if (!TownPlan.PartMet(s, d, player, part)) { PartTarget(s, d, player, part, q); break; }
-                    q.Card = QuestCard(s, d, h);
+                    var qh = h;
+                    q.Make = () => QuestCard(s, d, qh);
                     lines.Add(q);
                 }
             }
@@ -82,11 +92,14 @@ namespace AgeOfVillages.View
                 // What the set still costs to finish.
                 line.Cost = 0;
                 foreach (var id in set.ids) { int bd = DefIndex.Building(d, id); if (bd >= 0 && !Owns(s, player, bd)) line.Cost += d.buildings[bd].costWood + d.buildings[bd].costGold; }
-                var c = new CardInfo { Title = set.name, Icon = "set" };
-                c.Effects.Add("All built: " + TownPlan.Text(set.bonus) + (TownPlan.HeroKind(TownPlan.Kind(set.bonus.kind)) ? " for every hero" : ""));
-                foreach (var id in set.ids) c.Needs.Add((Owns(s, player, DefIndex.Building(d, id)) ? "[x] " : "[ ] ") + Name(d, id));
-                c.Hint = "Lost again while any of them is down.";
-                line.Card = c;
+                line.Make = () =>
+                {
+                    var c = new CardInfo { Title = set.name, Icon = "set" };
+                    c.Effects.Add("All built: " + TownPlan.Text(set.bonus) + (TownPlan.HeroKind(TownPlan.Kind(set.bonus.kind)) ? " for every hero" : ""));
+                    foreach (var id in set.ids) c.Needs.Add((Owns(s, player, DefIndex.Building(d, id)) ? "[x] " : "[ ] ") + Name(d, id));
+                    c.Hint = "Lost again while any of them is down.";
+                    return c;
+                };
                 lines.Add(line);
             }
             for (int k = 0; d.plan.pairs != null && k < d.plan.pairs.Count && side != null && k < side.Pairs.Length; k++)
@@ -94,10 +107,13 @@ namespace AgeOfVillages.View
                 var pair = d.plan.pairs[k];
                 var line = new PlanLine { Group = Pairs, Done = side.Pairs[k], Text = pair.name };
                 if (!line.Done && pair.a != null && pair.a.Count > 0) Target(s, d, player, pair.a[0], line);
-                var c = new CardInfo { Title = pair.name, Icon = "pair", Hint = "The placement ghost names the pair it would make." };
-                c.Effects.Add(Capital(pair.text));
-                if (pair.bonus == null || string.IsNullOrEmpty(pair.bonus.kind)) c.Needs.Add("Works through the buildings' own bonus");
-                line.Card = c;
+                line.Make = () =>
+                {
+                    var c = new CardInfo { Title = pair.name, Icon = "pair", Hint = "The placement ghost names the pair it would make." };
+                    c.Effects.Add(Capital(pair.text));
+                    if (pair.bonus == null || string.IsNullOrEmpty(pair.bonus.kind)) c.Needs.Add("Works through the buildings' own bonus");
+                    return c;
+                };
                 lines.Add(line);
             }
             Sort(lines);
@@ -143,11 +159,14 @@ namespace AgeOfVillages.View
                 var part = focus.parts[i];
                 var line = new PlanLine { Group = Focus, Done = TeamComps.PartMet(s, d, player, best, i), Text = part.text };
                 if (part.kind == "Building" && part.ids != null && part.ids.Count > 0) Target(s, d, player, part.ids[0], line);
-                var c = new CardInfo { Title = focus.name + " town", Icon = "plan" };
-                foreach (var b in focus.bonuses) c.Effects.Add(b.text);
-                c.Needs.Add(part.text);
-                c.Hint = comp.name + "'s best town focus";
-                line.Card = c;
+                line.Make = () =>
+                {
+                    var c = new CardInfo { Title = focus.name + " town", Icon = "plan" };
+                    foreach (var b in focus.bonuses) c.Effects.Add(b.text);
+                    c.Needs.Add(part.text);
+                    c.Hint = comp.name + "'s best town focus";
+                    return c;
+                };
                 lines.Add(line);
             }
         }

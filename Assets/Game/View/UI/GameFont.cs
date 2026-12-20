@@ -343,7 +343,8 @@ namespace AgeOfVillages.View
             RenderTexture.active = prev;
             RenderTexture.ReleaseTemporary(rt);
             int lit = 0;
-            foreach (var p in t.GetPixels32()) if (p.a > 8 || p.r > 8) lit++;
+            var px = t.GetPixelData<Color32>(0); // a view of the texture's own memory, no managed copy
+            for (int i = 0; i < px.Length; i++) if (px[i].a > 8 || px[i].r > 8) lit++;
             Object.Destroy(t);
             return lit;
         }

@@ -27,6 +27,8 @@ namespace AgeOfVillages.View
 
         sealed class Tile
         {
+            // The tick its need and can-buy mark were last read on (they are read on every fifth tick, once).
+            public int NeedTick = -1, CanBuyTick = -1;
             public Button Box;
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
@@ -156,7 +158,7 @@ namespace AgeOfVillages.View
                 ShowPath(m, h, t);
                 bool mark = !dead && (t.Asks || t.NeedsYou);
                 if (mark != t.Marked || t.Fresh) { t.Marked = mark; t.Mark.EnableInClassList("hidden", !mark); }
-                if (t.Fresh || s.Tick % 5 == 0) ShowCanBuy(m, h, t);
+                if (t.Fresh || (s.Tick % 5 == 0 && s.Tick != t.CanBuyTick)) { t.CanBuyTick = s.Tick; ShowCanBuy(m, h, t); }
                 // Twice a second at most: what it is doing now (a death and a return are told at once).
                 if (t.Fresh || s.Tick >= t.DoingAt + 5 || s.Tick < t.DoingAt || dead != t.DoingDead)
                 {
@@ -236,7 +238,8 @@ namespace AgeOfVillages.View
         void ShowNeed(Match m, HeroState h, Tile t)
         {
             var s = m.State; var d = m.Defs;
-            if (s.Tick % 5 != 0 && !t.Fresh && t.NeedKey >= 0) return;
+            if ((s.Tick % 5 != 0 || s.Tick == t.NeedTick) && !t.Fresh && t.NeedKey >= 0) return;
+            t.NeedTick = s.Tick;
             var n = HeroNeeds.Of(s, d, h);
             int key = n.Key;
             var hr = d.hud;

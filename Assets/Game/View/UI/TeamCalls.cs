@@ -93,13 +93,20 @@ namespace AgeOfVillages.View
             return info;
         }
 
+        Minimap wiredMinimap;
+        System.Action<Vector3> onMapAlt;
+
         public void Refresh()
         {
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
-            if (hud != null && hud.Minimap != null)
+            if (hud != null && hud.Minimap != null && !ReferenceEquals(hud.Minimap, wiredMinimap))
             {
-                hud.Minimap.AltClicked -= OnMapAlt;
-                hud.Minimap.AltClicked += OnMapAlt;
+                // Once per minimap: a delegate made every frame was garbage.
+                onMapAlt ??= OnMapAlt;
+                if (wiredMinimap != null) wiredMinimap.AltClicked -= onMapAlt;
+                hud.Minimap.AltClicked -= onMapAlt;
+                hud.Minimap.AltClicked += onMapAlt;
+                wiredMinimap = hud.Minimap;
             }
             var m = runner != null ? runner.Match : null;
             if (m == null || buttons[0] == null || m.State.Tick == shownTick) return;
