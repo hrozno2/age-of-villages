@@ -59,7 +59,10 @@ namespace AgeOfVillages.View
             {
                 Layout = layout, Seed = seed,
                 Factions = new[] { At(factions, 0), At(factions, 1) }, Races = new[] { At(races, 0), At(races, 1) },
-                Weather = MatchWiring.Weather(defs) ?? "", BotLevel = MatchWiring.BotLevel() ?? "",
+                // The skirmish's rule: the host's own pick when it was made for this map, else the map's own weather
+                // (thunder on Thunderhead Strand, ash in the caldera...). The id goes out in the start line, so every
+                // machine plays the same weather whatever its own menu last picked.
+                Weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor), BotLevel = MatchWiring.BotLevel() ?? "",
             };
             SkirmishSetup.Last = keep;
             HookLan();

@@ -256,6 +256,11 @@
     margin: 0;
 }
 
+/* Weather maps round: a poster whose line is long (a weather's effects) wraps and grows instead of running wide. */
+.poster--long { height: auto; min-height: 56px; padding-top: 5px; padding-bottom: 6px; }
+.poster--long .poster__words { max-width: 560px; }
+.poster--long .poster__sub { white-space: normal; -unity-text-align: upper-center; }
+
 /* ---------- Scoreboard (Tab held) ---------- */
 
 #scoreboard {

@@ -10,6 +10,9 @@ namespace AgeOfVillages.View
     /// hotter orange as High noon arrives and sinks low and red towards Sundown, with the ambient light, the haze and a
     /// runtime colour-grade volume following it, and windows lighting up as dusk falls. On maps without the ending
     /// clock the opening light stays.
+    /// Weather maps round: each weather map also has a sky of its own (<see cref="MapSky"/>) that the day and the
+    /// weather are laid over: overcast on Hoarfrost Pass, a black anvil over Thunderhead Strand, yellow haze on
+    /// Windscour Prairie, red-lit smoke in Ashfall Caldera, white glare on Bitter Flats. The other maps have none.
     /// </summary>
     public sealed class Atmosphere : MonoBehaviour
     {
@@ -43,6 +46,18 @@ namespace AgeOfVillages.View
         ColorAdjustments weatherGrade;
         WeatherGrade weather = WeatherGrade.Neutral;
         float weatherWeight, weatherFlash, underSaturation, underContrast, baseFogStart, baseFogEnd;
+
+        // Weather maps round: the map's own sky, under the time of day and the weather. A fourth volume (below the
+        // time of day's) carries its grade; the light, the haze and the ambient are pulled to it in Apply.
+        Volume skyVolume;
+        VolumeProfile skyProfile;
+        ColorAdjustments skyGrade;
+        MapSky sky = MapSky.None;
+        Match skyFor;
+        float rawFogStart, rawFogEnd, rawSaturation, rawContrast, rawShadow;
+
+        /// <summary>The sky of the map being played; <see cref="MapSky.None"/> on a map without one.</summary>
+        public MapSky Sky { get { return sky; } }
 
         /// <summary>How much of the weather's look is on: 0 none, 1 all of it.</summary>
         public float WeatherWeight { get { return weatherWeight; } }
@@ -83,12 +98,27 @@ namespace AgeOfVillages.View
             volume.sharedProfile = profile;
             DesertGrade();
 
-            baseFogStart = RenderSettings.fogStartDistance;
-            baseFogEnd = RenderSettings.fogEndDistance;
+            rawFogStart = baseFogStart = RenderSettings.fogStartDistance;
+            rawFogEnd = baseFogEnd = RenderSettings.fogEndDistance;
             var tune = TerrainTuning.Current;
             float gw = Mathf.Clamp01(tune.gradeWeight);
-            underSaturation = Mathf.Lerp(SceneSaturation, tune.gradeSaturation, gw);
-            underContrast = Mathf.Lerp(SceneContrast, tune.gradeContrast, gw);
+            rawSaturation = underSaturation = Mathf.Lerp(SceneSaturation, tune.gradeSaturation, gw);
+            rawContrast = underContrast = Mathf.Lerp(SceneContrast, tune.gradeContrast, gw);
+            rawShadow = sun != null ? sun.shadowStrength : 1f;
+            skyProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            skyProfile.name = "Map sky (runtime)";
+            skyGrade = skyProfile.Add<ColorAdjustments>(false);
+            skyGrade.colorFilter.overrideState = true;
+            skyGrade.saturation.overrideState = true;
+            skyGrade.contrast.overrideState = true;
+            var sgo = new GameObject("Map sky volume");
+            sgo.transform.SetParent(transform, false);
+            skyVolume = sgo.AddComponent<Volume>();
+            skyVolume.isGlobal = true;
+            skyVolume.priority = 4f;
+            skyVolume.weight = 1f;
+            skyVolume.sharedProfile = skyProfile;
+            skyVolume.enabled = false;
             weatherProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             weatherProfile.name = "Weather (runtime)";
             weatherGrade = weatherProfile.Add<ColorAdjustments>(false);
@@ -165,6 +195,7 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             if (profile != null) Destroy(profile);
+            if (skyProfile != null) Destroy(skyProfile);
             if (weatherProfile != null) Destroy(weatherProfile);
             if (gradeProfile != null) Destroy(gradeProfile);
             WindowGlow.Level = 0f;
@@ -176,6 +207,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) { cam = Camera.main; if (cam != null) baseBackground = cam.backgroundColor; }
             var s = m.State;
+            if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map))); }
             var lane = m.Defs.lane;
             float noon = 0f, dusk = 0f;
             if (lane != null && LaneSystem.EndingRulesApply(s) && lane.highNoonStartTicks > 0 && lane.sundownTicks > lane.highNoonStartTicks)
@@ -186,6 +218,46 @@ namespace AgeOfVillages.View
                 dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
             }
             Apply(noon, dusk);
+        }
+
+        /// <summary>
+        /// Weather maps round: the map's own sky from now on (a match sets its map's by itself; tests and
+        /// screenshots may set another). The fog's reach, the shadows' strength and the grade under the weather
+        /// are set here once; the colours are laid over the day's at every <see cref="Apply"/>.
+        /// </summary>
+        public void SetSky(MapSky to)
+        {
+            sky = to ?? MapSky.None;
+            baseFogStart = rawFogStart * sky.FogScale;
+            baseFogEnd = rawFogEnd * sky.FogScale;
+            RenderSettings.fogStartDistance = baseFogStart;
+            RenderSettings.fogEndDistance = baseFogEnd;
+            underSaturation = rawSaturation + sky.Saturation;
+            underContrast = rawContrast + sky.Contrast;
+            if (sun != null) sun.shadowStrength = rawShadow * sky.Shadow;
+            bool on = !ReferenceEquals(sky, MapSky.None);
+            skyVolume.enabled = on;
+            var f = SceneFilter * sky.Filter;
+            f.a = 1f;
+            skyGrade.colorFilter.value = f;
+            skyGrade.saturation.value = underSaturation;
+            skyGrade.contrast.value = underContrast;
+        }
+
+        // The map's sky over the day just set: the sun takes its colour and strength, the haze, the ambient light
+        // and the far background move towards its own by their shares. Nothing on a map without a sky.
+        void ApplySky()
+        {
+            if (ReferenceEquals(sky, MapSky.None)) return;
+            if (sun != null)
+            {
+                sun.color = sun.color * sky.Sun;
+                sun.intensity = sun.intensity * sky.SunStrength;
+            }
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, sky.Haze, sky.HazeAmount);
+            RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, sky.Ambient, sky.AmbientAmount);
+            RenderSettings.ambientEquatorColor = Color.Lerp(RenderSettings.ambientEquatorColor, sky.Equator, sky.AmbientAmount);
+            if (cam != null) cam.backgroundColor = Color.Lerp(cam.backgroundColor, sky.Background, sky.HazeAmount);
         }
 
         /// <summary>Sets the look for these two phases (also used by tests and screenshots).</summary>
@@ -209,10 +281,13 @@ namespace AgeOfVillages.View
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
             float w = Mathf.Max(0.001f, volume.weight);
-            grade.colorFilter.value = Color.Lerp(Color.white, Color.Lerp(NoonFilter, DuskFilter, dusk), Mathf.Max(noon, dusk) / w);
+            var day = Color.Lerp(Color.white, Color.Lerp(NoonFilter, DuskFilter, dusk), Mathf.Max(noon, dusk) / w) * sky.Filter;
+            day.a = 1f;
+            grade.colorFilter.value = day;
             grade.postExposure.value = Mathf.Lerp(0.42f, 0.2f, dusk);
             balance.temperature.value = Mathf.Lerp(10f, 16f, dusk);
-            WindowGlow.Level = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk));
+            WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
+            ApplySky();
             ApplyWeather();
         }
 
@@ -234,11 +309,14 @@ namespace AgeOfVillages.View
                 return;
             }
             float lift = 1f + flash * 0.45f;
-            var tint = Color.Lerp(Color.white, weather.Filter, w);
+            // Under a map's own sky the weather's dimming and tint count for less (the sky has dimmed the day
+            // already), so the two together never take the light the figures are read by.
+            float lw = w * sky.WeatherShare;
+            var tint = Color.Lerp(Color.white, weather.Filter, lw);
             if (sun != null)
             {
                 sun.color = sun.color * tint;
-                sun.intensity = sun.intensity * Mathf.Lerp(1f, weather.Sun, w) * lift;
+                sun.intensity = sun.intensity * Mathf.Lerp(1f, weather.Sun, lw) * lift;
             }
             float haze = weather.HazeAmount * w;
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, weather.Haze, haze) * lift;
@@ -250,13 +328,13 @@ namespace AgeOfVillages.View
 
             // The grade: the filter under this volume (the scene's, then the time of day's by its weight) times the
             // weather's, so the weather tints the day instead of replacing it.
-            var under = Color.Lerp(SceneFilter, grade.colorFilter.value, volume.weight);
+            var under = Color.Lerp(SceneFilter * sky.Filter, grade.colorFilter.value, volume.weight);
             weatherVolume.weight = Mathf.Max(w, 0.001f);
-            var f = under * weather.Filter * lift;
+            var f = under * Color.Lerp(Color.white, weather.Filter, sky.WeatherShare) * lift;
             f.a = 1f;
             weatherGrade.colorFilter.value = f;
-            weatherGrade.saturation.value = underSaturation + weather.Saturation;
-            weatherGrade.contrast.value = underContrast + weather.Contrast;
+            weatherGrade.saturation.value = underSaturation + weather.Saturation * sky.WeatherShare;
+            weatherGrade.contrast.value = underContrast + weather.Contrast * sky.WeatherShare;
         }
     }
 
@@ -271,6 +349,91 @@ namespace AgeOfVillages.View
         public float Saturation, Contrast, HazeAmount, Sun, FogScale;
 
         public static readonly WeatherGrade Neutral = new WeatherGrade { Filter = Color.white, Haze = Color.white, Sun = 1f, FogScale = 1f };
+    }
+
+    /// <summary>
+    /// Weather maps round: one map's own sky and light (view only, plain data), laid under the time of day and the
+    /// weather. Sun multiplies the sun's colour and SunStrength its strength; Shadow scales how dark shadows fall
+    /// (an overcast sky throws soft ones); the haze, the far background and the ambient light move towards Haze,
+    /// Background, Ambient and Equator by HazeAmount and AmbientAmount; FogScale pulls the haze in (1: where it was);
+    /// Filter multiplies the picture and Saturation and Contrast are added to its grade; Lamps keeps windows lit
+    /// by day (0 to 1) under a dark sky; WeatherShare is how much of a weather's own dimming and tint is laid on
+    /// top (1 all of it; less under a sky that is dark or tinted already). Every sky keeps the ambient light bright enough that figures and their
+    /// team colours read as they do on Badlands.
+    /// </summary>
+    public sealed class MapSky
+    {
+        public string Name = "";
+        public Color Sun = Color.white, Haze = Color.white, Background = Color.white, Ambient = Color.white, Equator = Color.white, Filter = Color.white;
+        public float SunStrength = 1f, Shadow = 1f, HazeAmount, AmbientAmount, FogScale = 1f, Saturation, Contrast, Lamps, WeatherShare = 1f;
+
+        static Color C(float r, float g, float b) { return new Color(r, g, b, 1f); }
+
+        /// <summary>Badlands, its first family and the old maps: the day as it always was.</summary>
+        public static readonly MapSky None = new MapSky();
+
+        // A lid of cloud over the pass: cold blue-white light from everywhere, weak sun, soft pale shadows.
+        static readonly MapSky Overcast = new MapSky
+        {
+            Name = "overcast",
+            Sun = C(0.84f, 0.91f, 1f), SunStrength = 0.78f, Shadow = 0.55f,
+            Haze = C(0.83f, 0.88f, 0.94f), Background = C(0.8f, 0.86f, 0.93f), HazeAmount = 0.85f, FogScale = 0.8f,
+            Ambient = C(0.78f, 0.86f, 1f), Equator = C(0.72f, 0.78f, 0.88f), AmbientAmount = 0.85f,
+            Filter = C(0.94f, 0.98f, 1.05f), Saturation = -8f, Contrast = -4f, WeatherShare = 0.7f,
+        };
+
+        // The storm's anvil: the sky is black-blue, the light thin and steely, and lamps burn by day.
+        static readonly MapSky Anvil = new MapSky
+        {
+            Name = "anvil",
+            Sun = C(0.8f, 0.86f, 0.98f), SunStrength = 0.82f, Shadow = 0.7f,
+            Haze = C(0.18f, 0.21f, 0.28f), Background = C(0.07f, 0.08f, 0.12f), HazeAmount = 0.92f, FogScale = 0.9f,
+            Ambient = C(0.62f, 0.68f, 0.82f), Equator = C(0.52f, 0.56f, 0.64f), AmbientAmount = 0.9f,
+            Filter = C(0.9f, 0.94f, 1.03f), Saturation = -6f, Contrast = 4f, Lamps = 0.55f, WeatherShare = 0.35f,
+        };
+
+        // Dust in the wind from horizon to horizon: a yellow haze that eats the distance.
+        static readonly MapSky YellowHaze = new MapSky
+        {
+            Name = "yellow haze",
+            Sun = C(1f, 0.96f, 0.8f), SunStrength = 0.95f, Shadow = 0.8f,
+            Haze = C(0.86f, 0.77f, 0.44f), Background = C(0.84f, 0.75f, 0.44f), HazeAmount = 0.9f, FogScale = 0.62f,
+            Ambient = C(0.88f, 0.85f, 0.68f), Equator = C(0.82f, 0.76f, 0.56f), AmbientAmount = 0.6f,
+            Filter = C(1.02f, 1f, 0.91f), Saturation = -6f, WeatherShare = 0.7f,
+        };
+
+        // Under the volcano's smoke: dark, and what light there is comes red off the fire.
+        static readonly MapSky RedSmoke = new MapSky
+        {
+            Name = "red smoke",
+            Sun = C(1f, 0.8f, 0.68f), SunStrength = 0.86f, Shadow = 0.85f,
+            Haze = C(0.3f, 0.15f, 0.11f), Background = C(0.13f, 0.06f, 0.05f), HazeAmount = 0.92f, FogScale = 0.75f,
+            Ambient = C(0.7f, 0.6f, 0.58f), Equator = C(0.64f, 0.5f, 0.45f), AmbientAmount = 0.85f,
+            Filter = C(1.02f, 0.95f, 0.92f), Saturation = -6f, Contrast = 4f, Lamps = 0.45f, WeatherShare = 0.4f,
+        };
+
+        // Salt under a bare sun: everything washed towards white, hard short shadows.
+        static readonly MapSky Glare = new MapSky
+        {
+            Name = "glare",
+            Sun = C(1f, 0.98f, 0.93f), SunStrength = 1.22f, Shadow = 1.08f,
+            Haze = C(0.97f, 0.95f, 0.88f), Background = C(0.97f, 0.95f, 0.9f), HazeAmount = 0.85f, FogScale = 0.75f,
+            Ambient = C(0.98f, 0.98f, 0.96f), Equator = C(0.95f, 0.92f, 0.85f), AmbientAmount = 0.85f,
+            Filter = C(1.06f, 1.06f, 1.03f), Saturation = -14f, Contrast = -2f, WeatherShare = 0.6f,
+        };
+
+        public static MapSky For(MapLayout layout)
+        {
+            switch (layout)
+            {
+                case MapLayout.HoarfrostPass: return Overcast;
+                case MapLayout.ThunderheadStrand: return Anvil;
+                case MapLayout.WindscourPrairie: return YellowHaze;
+                case MapLayout.AshfallCaldera: return RedSmoke;
+                case MapLayout.BitterFlats: return Glare;
+                default: return None;
+            }
+        }
     }
 
     /// <summary>

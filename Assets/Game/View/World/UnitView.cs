@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         float attackAt = -10f, hitAt = -10f, dyingSince = -1f, nextAttackAt = -1f, combatUntil = -10f, aim;
         bool attackMelee, landed, hasFace;
         int shots;
-        Vector3 faceTarget, lastPos;
+        Vector3 faceTarget, lastPos, windLean;
         float fallPitch, fallRoll;
 
         public void Init(int id, int owner, int def, ModelParts parts, Vector3 at, int cooldown)
@@ -135,6 +135,9 @@ namespace AgeOfVillages.View
             faceTarget = target;
             hasFace = true;
         }
+
+        /// <summary>The gust this figure leans with now: its direction times 0 to 1; zero when no wind pushes it.</summary>
+        public Vector3 WindLean { get { return windLean; } }
 
         /// <summary>The heading the figure is turned to, in degrees round the up axis (0 is +z).</summary>
         public float Yaw { get { return yaw; } }
@@ -234,7 +237,17 @@ namespace AgeOfVillages.View
             }
             if (dt > 1e-5f) yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.1f, 1000f, dt);
             transform.localPosition = pos;
-            transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var facing = Quaternion.Euler(0f, yaw, 0f);
+            // Weather: a figure the gust shoves (in the open; camp monsters are not pushed) leans the way it blows.
+            var gust = Owner != Sim.Camps.Neutral ? WeatherView.LeanAt(pos) : Vector3.zero;
+            if (gust != windLean) windLean = Vector3.MoveTowards(windLean, gust, dt * 2.5f);
+            if (windLean.x != 0f || windLean.z != 0f)
+            {
+                float strength = windLean.magnitude;
+                float degrees = strength * WeatherView.MaxLean * (1f + 0.18f * Mathf.Sin(now * 5f + seed));
+                facing = Quaternion.AngleAxis(degrees, new Vector3(windLean.z, 0f, -windLean.x) / strength) * facing;
+            }
+            transform.localRotation = facing;
 
             aim = Mathf.MoveTowards(aim, engaged ? 1f : 0f, dt * 5f);
             float walk = Mathf.Clamp01(speed / 0.45f);
