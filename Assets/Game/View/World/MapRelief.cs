@@ -31,6 +31,11 @@ namespace AgeOfVillages.View
         public float Band = 0.3f, BandDark = 0.72f;
         /// <summary>Scales the look's side swatch (darker rock under snow, so the faces stand out from it).</summary>
         public float SideShade = 1f;
+        /// <summary>How far the rock's colour is drained towards grey.</summary>
+        public float Bleach = 0.08f;
+        /// <summary>The tops are drawn with the ground's own shader where there is one (Medium and up); snow and the
+        /// crater's black ridge keep the painted cap.</summary>
+        public bool GroundCaps { get { return SnowLine <= 0f && Slope < 1f; } }
 
         // ---- Snow and ice ----
         /// <summary>Above this height the faces are dusted with snow (0: no snow).</summary>
@@ -68,7 +73,7 @@ namespace AgeOfVillages.View
         static readonly MapRelief Caldera = new MapRelief { Cliff = 1.3f, Slope = 1.1f, MaxRise = 2.4f, Rough = 0.5f, Terrace = 0f, SteepNy = 0.6f, BandDark = 0.6f };
 
         // Content wave. The railway cut: sheer slate blasted in benches, its long walls climbing away from the beds.
-        static readonly MapRelief Ironhorse = new MapRelief { Cliff = 1.9f, Slope = 0.42f, MaxRise = 3.4f, Rough = 0.55f, Terrace = 1.1f, TerraceMix = 0.85f, Band = 0.28f, BandDark = 0.6f };
+        static readonly MapRelief Ironhorse = new MapRelief { Cliff = 1.9f, Slope = 0.42f, MaxRise = 3.4f, Rough = 0.55f, Terrace = 1.1f, TerraceMix = 0.85f, Band = 0.28f, BandDark = 0.6f, Bleach = 0.55f };
         // The mill bottoms: low mossy banks.
         static readonly MapRelief Bottoms = new MapRelief { Cliff = 1.1f, Slope = 0.2f, MaxRise = 0.6f, Rough = 0.2f, Terrace = 0f, Foot = 0.15f, CapGround = 0.6f };
 
@@ -105,10 +110,10 @@ namespace AgeOfVillages.View
         public static readonly float BankV = BankRow / TexH, FordV = FordRow / TexH, StoneV = StoneRow / TexH,
             DuneV = DuneRow / TexH, FloorV = FloorRow / TexH;
 
-        static Color Bleached(Color c)
+        Color Bleached(Color c)
         {
             float grey = c.grayscale;
-            return Color.Lerp(c, new Color(grey, grey, grey, 1f), 0.08f);
+            return Color.Lerp(c, new Color(grey, grey, grey, 1f), Bleach);
         }
 
         /// <summary>The relief texture for a layout's look (64 by 512, no mips; the caller owns it).</summary>
@@ -167,8 +172,8 @@ namespace AgeOfVillages.View
                     else if (row < 370) c = Color.Lerp(ground, look.Recolour ? look.Wet : ground * 0.45f, 0.55f);
                     else if (row < 390) c = Color.Lerp(look.Water, Color.Lerp(ground, Color.white, 0.3f), 0.4f);
                     else if (row < 410) c = Color.Lerp(Swatches.ColorOf(Swatch.Rock), look.Water, 0.3f);
-                    else if (row < 430) c = Color.Lerp(Swatches.ColorOf(look.DuneTint), ground, 0.35f);
-                    else if (row < 448) c = Color.Lerp(ruin, ground, 0.45f);
+                    else if (row < 430) c = Color.Lerp(look.Recolour ? look.Dune : Swatches.ColorOf(look.DuneTint), ground, 0.2f) * (0.95f + grain * 0.08f);
+                    else if (row < 448) c = Color.Lerp(ruin, look.Recolour ? look.Earth : ground, 0.7f);
                     else
                     {
                         float t = Mathf.Clamp01((row - CapRow0) / (CapRows - 1f));
@@ -292,7 +297,7 @@ namespace AgeOfVillages.View
         static Vector3 OnGround(Vector3 p) { p.y += WorldGround.Height(p.x, p.z); return p; }
 
         // One top triangle: cap where it lies flat enough, rock face where it is steep.
-        void Top(ReliefMesh mesh, ReliefField f, float[] h, Vector3 a, Vector3 b, Vector3 c)
+        void Top(ReliefMesh mesh, ReliefMesh caps, ReliefField f, float[] h, Vector3 a, Vector3 b, Vector3 c)
         {
             var n = Vector3.Cross(b - a, c - a);
             if (n.sqrMagnitude < 1e-12f) return;
@@ -301,7 +306,7 @@ namespace AgeOfVillages.View
             else
             {
                 var flat = n.y < 0f ? -n.normalized : n.normalized;
-                mesh.Tri(OnGround(a), OnGround(b), OnGround(c), CapUV(a), CapUV(b), CapUV(c), Worn(f, h, a, flat), Worn(f, h, b, flat), Worn(f, h, c, flat), Vector3.up);
+                caps.Tri(OnGround(a), OnGround(b), OnGround(c), CapUV(a), CapUV(b), CapUV(c), Worn(f, h, a, flat), Worn(f, h, b, flat), Worn(f, h, c, flat), Vector3.up);
             }
         }
 
@@ -309,7 +314,7 @@ namespace AgeOfVillages.View
         /// Adds the map's rock to the mesh: the mesa tiles as one smoothed mass. perTile lattice points a tile along
         /// the rim (2 on low graphics, 3 otherwise); tiles wholly inside a mass are two triangles each either way.
         /// </summary>
-        internal void BuildRock(MapDef map, int perTile, bool low, ReliefMesh mesh)
+        internal void BuildRock(MapDef map, int perTile, bool low, ReliefMesh mesh, ReliefMesh caps)
         {
             var f = new ReliefField(map, t => t == Sim.Terrain.Mesa, perTile, Margin);
             if (!f.Any) return;
@@ -355,10 +360,10 @@ namespace AgeOfVillages.View
             top = f; topHeights = h;
 
             // The rim's fine cells: the top out to the rim, and from each piece of the rim the cliff down to its foot.
-            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.88f, 0.62f, 0.52f, 0.2f, 0f };
-            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.4f, 0.52f, 0.26f, 0.6f, 1f };
+            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.8f, 0.54f, 0.2f, 0f };
+            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.5f, 0.26f, 0.6f, 1f };
             f.March(RimLevel, h, coarse,
-                (p, n) => { for (int k = 1; k + 1 < n; k++) Top(mesh, f, h, p[0], p[k], p[k + 1]); },
+                (p, n) => { for (int k = 1; k + 1 < n; k++) Top(mesh, caps, f, h, p[0], p[k], p[k + 1]); },
                 (a, b) =>
                 {
                     var na = f.Outward(a.x, a.z); var nb = f.Outward(b.x, b.z);
@@ -388,8 +393,8 @@ namespace AgeOfVillages.View
                     float x0 = f.X(i0), z0 = f.X(j0);
                     var p00 = new Vector3(x0, h[a], z0); var p10 = new Vector3(x0 + 1f, h[a + S], z0);
                     var p01 = new Vector3(x0, h[a + S * f.Nx], z0 + 1f); var p11 = new Vector3(x0 + 1f, h[a + S * f.Nx + S], z0 + 1f);
-                    if (((tx + ty) & 1) == 0) { Top(mesh, f, h, p00, p01, p11); Top(mesh, f, h, p00, p11, p10); }
-                    else { Top(mesh, f, h, p00, p01, p10); Top(mesh, f, h, p10, p01, p11); }
+                    if (((tx + ty) & 1) == 0) { Top(mesh, caps, f, h, p00, p01, p11); Top(mesh, caps, f, h, p00, p11, p10); }
+                    else { Top(mesh, caps, f, h, p00, p01, p10); Top(mesh, caps, f, h, p10, p01, p11); }
                 }
         }
 

@@ -212,12 +212,13 @@ namespace AgeOfVillages.View
             tc = Color.Lerp(tc, lip, light * (1f - dark));
             tc = Color.Lerp(tc, rut, dark * 0.72f);
             // Hooves and boots: small dark prints over the middle of the road.
-            const float print = 0.3f;
+            const float print = 0.26f;
             int hx = Mathf.FloorToInt(fx / print), hy = Mathf.FloorToInt(fy / print);
-            if (d < 1.2f && Noise.Hash(hx, hy, 608) > 0.62f)
+            if (d < 1.3f && Noise.Hash(hx, hy, 608) > 0.93f - 0.22f * soil)
             {
                 float ox = fx / print - hx - 0.3f - Noise.Hash(hx, hy, 609) * 0.4f, oy = fy / print - hy - 0.3f - Noise.Hash(hx, hy, 610) * 0.4f;
-                if (ox * ox + oy * oy < 0.07f) tc = Color.Lerp(tc, rut, 0.42f);
+                float m = ox * ox * (0.7f + Noise.Hash(hx, hy, 611)) + oy * oy;
+                if (m < 0.09f) tc = Color.Lerp(tc, rut, 0.3f * (1f - Step(0.03f, 0.09f, m)));
             }
             tc.a = 1f;
             // Between the wheels the country grows back through in patches.

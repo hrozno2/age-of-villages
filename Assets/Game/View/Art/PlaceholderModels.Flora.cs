@@ -187,7 +187,7 @@ namespace AgeOfVillages.View
             {
                 float a = (i + Fh(seed, i) * 0.5f) * Mathf.PI * 0.5f;
                 float r = 0.24f + Fh(seed, 4 + i) * 0.16f;
-                k.Blob(new Vector3(Mathf.Cos(a) * 0.3f, 0.6f + Fh(seed, 8 + i) * 0.2f, Mathf.Sin(a) * 0.27f), new Vector3(r, r * 0.7f, r), 7, 3, Fh(seed, 14) > 0.7f ? Swatch.Juniper : Swatch.Leaf, 0.22f, seed + i * 3);
+                k.Blob(new Vector3(Mathf.Cos(a) * 0.3f, 0.6f + Fh(seed, 8 + i) * 0.2f, Mathf.Sin(a) * 0.27f), new Vector3(r, r * 0.7f, r), 7, 3, Fh(seed, 14 + i) > 0.6f ? Swatch.Juniper : Swatch.Pine, 0.22f, seed + i * 3);
             }
             k.Blob(new Vector3(0.02f, 0.9f, 0), new Vector3(0.3f, 0.2f, 0.28f), 7, 3, Fh(seed, 15) > 0.5f ? Swatch.PineLight : Swatch.Pine, 0.22f, seed + 21);
             k.Pop();
@@ -199,8 +199,8 @@ namespace AgeOfVillages.View
             k.Push(at, yaw, scale);
             float h = 1.15f + Fh(seed, 1) * 0.35f;
             k.Cylinder(Vector3.zero, 0.05f, 0.04f, 0.16f, 5, Swatch.Bark, Swatch.Bark, false);
-            k.Cylinder(new Vector3(0, 0.1f, 0), 0.13f, 0.19f, h * 0.3f, 6, Swatch.Leaf, Swatch.Leaf, false, seed);
-            k.Cylinder(new Vector3(0, 0.1f + h * 0.3f, 0), 0.19f, 0.02f, h * 0.7f, 6, Swatch.Leaf, Swatch.Leaf, false, seed);
+            k.Cylinder(new Vector3(0, 0.1f, 0), 0.13f, 0.19f, h * 0.3f, 6, Swatch.Pine, Swatch.Pine, false, seed);
+            k.Cylinder(new Vector3(0, 0.1f + h * 0.3f, 0), 0.19f, 0.02f, h * 0.7f, 6, Swatch.Pine, Swatch.Pine, false, seed);
             k.Pop();
         }
 
