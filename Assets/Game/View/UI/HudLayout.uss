@@ -3,31 +3,8 @@
    Reference pixels (1600 x 900). 8 px gutter everywhere. Right-hand regions hang from the right edge and the
    centre regions stretch between the side columns, so a wider screen widens the world box, never overlaps. */
 
-:root {
-    --ally: #E0702E;
-    --ally-light: #F5A266;
-    --ally-dark: #8C3E17;
-    --ally-ink: #A84A12;
-    --enemy: #3D86D6;
-    --enemy-light: #9CC4F0;
-    --enemy-dark: #1F4E86;
-    --enemy-ink: #1F4E86;
-    --neutral: #D9C9A0;
-    --neutral-dark: #8A7A55;
-    --grit: #F0C24A;
-    --paper: #EADBB8;
-    --paper-dark: #CDB98E;
-    --ink: #2E2015;
-    --ink-dim: #6B5440;
-    --noon: #E8A33A;
-    --wood-900: #1C120B;
-    --wood-800: #2A1B10;
-    --wood-700: #3A2718;
-    --star: #F4C64E;
-    /* v1's team red becomes the ally orange (red against green bars and red "bad" text was not colour-blind safe). */
-    --team: #E0702E;
-    --team-dark: #8C3E17;
-}
+/* The side colours (your side orange, theirs blue; v1's team red became the ally orange, since red against green
+   bars and red "bad" text was not colour-blind safe) are in Theme.uss with every other name. */
 
 /* ---------- Regions ---------- */
 

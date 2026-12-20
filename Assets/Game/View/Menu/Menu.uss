@@ -101,7 +101,7 @@
     color: var(--text);
     text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.7);
     background-color: rgba(20, 12, 7, 0.55);
-    border-radius: 4px;
+    border-radius: var(--radius);
     padding: 4px 10px;
     margin: 0;
 }
@@ -186,10 +186,10 @@
 }
 
 .menu-seed > .unity-text-field__input {
-    background-color: #F7EDD5;
+    background-color: var(--paper-light);
     border-color: var(--brass-dark);
     border-width: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: var(--paper-ink);
     font-size: var(--size-label);
     -unity-font-style: bold;
@@ -530,7 +530,7 @@
     background-color: rgba(46, 32, 21, 0.25);
     border-width: 2px;
     border-color: var(--brass-dark);
-    border-radius: 4px;
+    border-radius: var(--radius);
 }
 
 .loading-bar__fill {

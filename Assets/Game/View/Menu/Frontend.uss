@@ -4,13 +4,15 @@
    Everything sits under .fe (the menu root) so the HUD's sheets are never touched. Sizes at the 1600 x 900 reference.
    Textures are made in code (FrontendArt.cs) and put on fe-leather, fe-wood, fe-paper, fe-vignette and fe-shade. */
 
+/* The front end's names are Theme.uss's colours under the names this sheet was written with: brass, text on dark
+   (cream), ink on paper, blood red (oxblood). Change a colour in Theme.uss and here together. */
 .fe {
-    --fe-brass: #C9A043;
-    --fe-brass-light: #F0D27E;
-    --fe-brass-dark: #6E4F1C;
-    --fe-cream: #F3E6C8;
-    --fe-cream-dim: #CDB792;
-    --fe-ink: #2E2015;
+    --fe-brass: #CFA54C;
+    --fe-brass-light: #F0D48A;
+    --fe-brass-dark: #6E5020;
+    --fe-cream: #F4E8CC;
+    --fe-cream-dim: #C3AD87;
+    --fe-ink: #2B1D12;
     --fe-ink-dim: #6B5440;
     --fe-oxblood: #7A2418;
     --fe-oxblood-light: #9A3322;
@@ -171,14 +173,14 @@
 }
 
 .fe .menu-foot {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--fe-cream-dim);
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
     margin: 0 0 4px 22px;
 }
 
 .fe .fe-version {
-    font-size: 11.5px;
+    font-size: 13px;
     -unity-font-style: normal;
     letter-spacing: 1px;
     opacity: 0.75;
@@ -252,9 +254,9 @@
 }
 
 .fe .fe-key-label {
-    font-size: 12px;
+    font-size: 13px;
     -unity-font-style: bold;
-    letter-spacing: 2.5px;
+    letter-spacing: 2px;
     color: var(--fe-brass);
     padding: 0;
     margin: 10px 0 5px 0;
@@ -273,7 +275,7 @@
 }
 
 .fe .fe-sub {
-    font-size: 12px;
+    font-size: 13px;
     -unity-text-align: middle-left;
     color: var(--fe-cream-dim);
     white-space: normal;
@@ -310,6 +312,34 @@
 .fe .fe-button.menu-button--primary:hover, .fe .fe-button.menu-button--primary.fe-focus {
     background-color: var(--fe-oxblood-light);
     border-color: #FFE3A0;
+}
+
+/* Danger (leave, give up): a gunmetal plate with a red edge and its word in pale red; never the primary's fill. */
+.fe .fe-button.menu-button--danger {
+    background-color: var(--gunmetal);
+    border-color: var(--danger-dark);
+    border-top-color: var(--danger);
+    border-bottom-color: var(--blood-dark);
+    color: var(--danger-text);
+}
+
+.fe .fe-button.menu-button--danger:hover, .fe .fe-button.menu-button--danger.fe-focus {
+    background-color: var(--blood-dark);
+    border-color: var(--danger);
+    color: #FFFFFF;
+}
+
+/* Pressed: every button gives a little (the scale is Theme.uss's) and darkens. */
+.fe .fe-button:active {
+    background-color: rgba(24, 14, 8, 0.96);
+}
+
+.fe .fe-button.menu-button--primary:active {
+    background-color: var(--blood-dark);
+}
+
+.fe .fe-button.fe-item:active, .fe .fe-button.fe-link:active {
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .fe .fe-button:disabled {
@@ -849,8 +879,8 @@
     margin-bottom: 12px;
     background-color: rgba(0, 0, 0, 0.26);
     border-width: 1px;
-    border-color: rgba(201, 160, 67, 0.28);
-    border-radius: 7px;
+    border-color: rgba(207, 165, 76, 0.3);
+    border-radius: var(--radius-lg);
 }
 
 .fe .fe-group__title {
@@ -888,7 +918,7 @@
 
 .fe .fe-key__cap {
     min-width: 116px;
-    font-size: 12.5px;
+    font-size: 13px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     color: #24160A;
@@ -927,7 +957,7 @@
 }
 
 .fe .fe-levels__name {
-    font-size: 12px;
+    font-size: 13px;
     -unity-font-style: bold;
     color: var(--fe-cream-dim);
     padding: 0;
@@ -1256,7 +1286,7 @@
 }
 
 .fe .campaign-marker__label {
-    font-size: 11px;
+    font-size: 13px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     margin: 0;
@@ -1287,7 +1317,8 @@
     background-color: rgba(14, 8, 4, 0.45);
     border-width: 1px;
     border-color: var(--fe-brass-dark);
-    border-radius: 5px;
+    border-top-color: var(--hairline);
+    border-radius: var(--radius-lg);
 }
 
 .fe .campaign-row {
@@ -1330,7 +1361,7 @@
 }
 
 .fe .campaign-reason {
-    font-size: 12.5px;
+    font-size: 13px;
     color: #E0A070;
     white-space: normal;
     margin: 2px 0 0 0; padding: 0;
@@ -1344,11 +1375,11 @@
     background-color: rgba(14, 8, 4, 0.45);
     border-width: 1px;
     border-color: var(--fe-brass-dark);
-    border-radius: 5px;
+    border-radius: var(--radius-lg);
 }
 
 .fe .campaign-news__line {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--fe-cream-dim);
     white-space: normal;
     margin: 0 0 3px 0; padding: 0;
@@ -1523,13 +1554,13 @@
     min-height: 190px;
     padding: 12px 14px;
     border-width: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-lg);
     background-color: rgba(0, 0, 0, 0.28);
-    border-color: rgba(200, 80, 60, 0.75);
+    border-color: var(--ally);
 }
 
 .fe .fe-lan__town--1 {
-    border-color: rgba(80, 130, 210, 0.8);
+    border-color: var(--enemy);
 }
 
 .fe .fe-lan__townname {

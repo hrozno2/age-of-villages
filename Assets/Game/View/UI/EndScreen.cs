@@ -77,8 +77,9 @@ namespace AgeOfVillages.View
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
             column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
-            column.Add(MenuButton("pause-resign", "Resign", ResignMatch, false));
-            if (CampaignBattle.Fighting != null) column.Add(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false));
+            // The two that give the match up are the danger variant (a red edge and their word), below the rest.
+            column.Add(Danger(MenuButton("pause-resign", "Resign", ResignMatch, false)));
+            if (CampaignBattle.Fighting != null) column.Add(Danger(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)));
             else column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
         }
 
@@ -192,11 +193,16 @@ namespace AgeOfVillages.View
             return card;
         }
 
+        // Under a card's title: the rule with a diamond at its middle.
         static VisualElement Rule()
         {
-            var r = new VisualElement();
-            r.AddToClassList("info-card__rule");
-            return r;
+            return HudSkin.OrnamentRule();
+        }
+
+        static Button Danger(Button b)
+        {
+            b.AddToClassList("menu-button--danger");
+            return b;
         }
 
         static VisualElement Buttons(VisualElement card)
@@ -213,6 +219,7 @@ namespace AgeOfVillages.View
             b.ClearClassList();
             b.AddToClassList("menu-button");
             if (primary) b.AddToClassList("menu-button--primary");
+            HudSkin.Stitch(b); // leather, stitched (drawn once per size)
             return b;
         }
 
