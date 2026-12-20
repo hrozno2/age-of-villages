@@ -144,6 +144,8 @@ namespace AgeOfVillages.View
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
                 view.WindUp(u.TargetEntityId != 0 ? u.Cooldown * MatchRunner.TickSeconds : -1f);
+                // Where its target is now, so a figure standing to fight turns to the target it holds (see UnitView.Aim).
+                if (u.TargetEntityId != 0 && TargetPoint(u, view, out var aim)) view.Aim(aim);
                 view.Stunned = u.StunTicks > 0;
                 if (view.Stunned && effects != null && view.IsVisible) Dazed(effects, view, s.Tick);
                 if (view.LastHp >= 0 && u.Hp < view.LastHp) Hurt(view, u);
@@ -217,13 +219,19 @@ namespace AgeOfVillages.View
 
         void Attack(Unit u, UnitDef def, UnitView view)
         {
-            Vector3 target;
-            if (views.TryGetValue(u.TargetEntityId, out var tv)) target = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f);
-            else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv)) target = bv.SurfaceToward(view.Current);
-            else return;
+            if (!TargetPoint(u, view, out var target)) return;
             view.Attacked(target, !FigureStyle.IsRanged(view.Weapon));
             if (effects == null) return;
             Fire(effects, view, target, def.splashRadius / (float)Geo.Tile, u.Owner == Camps.Neutral);
+        }
+
+        // Where the unit's target is for its figure: the middle of a figure, or the nearest face of a building.
+        bool TargetPoint(Unit u, UnitView view, out Vector3 target)
+        {
+            if (views.TryGetValue(u.TargetEntityId, out var tv) && tv != null) { target = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f); return true; }
+            if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv) && bv != null) { target = bv.SurfaceToward(view.Current); return true; }
+            target = default;
+            return false;
         }
 
         static readonly Color Daze = new Color(1f, 0.9f, 0.35f);

@@ -100,6 +100,161 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Playtest: "on minimap my heroes should always be visible". The viewer's heads are the last glyphs drawn (so
+        // over the enemy's heads, the towers, the camps and the pins), larger than the enemy's, and one of its heroes
+        // that is down stays on the map, dimmed, while a dead enemy's head hides. Only the alert layer is above them.
+        [UnityTest]
+        public IEnumerator YourHeroesAreDrawnOverEveryOtherGlyphAndStayWhenDown()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var root = hud.Root;
+            var s = runner.Match.State;
+            int me = runner.HumanPlayer;
+            yield return new WaitForSecondsRealtime(0.5f); // the marks are placed five times a second
+
+            var map = root.Q("minimap-map");
+            var glyphs = root.Q("minimap-glyphs");
+            var alerts = root.Q("minimap-alerts");
+            Assert.IsNotNull(glyphs); Assert.IsNotNull(alerts);
+            Assert.AreEqual(map.childCount - 1, map.IndexOf(alerts), "the alert layer is the map's last child");
+            Assert.Less(map.IndexOf(glyphs), map.IndexOf(alerts));
+
+            int mine = 0, lowestMine = int.MaxValue, highestOther = -1;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                var head = root.Q("minimap-head-" + i);
+                Assert.IsNotNull(head, "hero " + i + " has a head");
+                int at = glyphs.IndexOf(head);
+                Assert.GreaterOrEqual(at, 0);
+                if (s.Heroes[i].Owner == me)
+                {
+                    mine++;
+                    lowestMine = Mathf.Min(lowestMine, at);
+                    Assert.IsTrue(head.ClassListContains("ally"), "hero " + i + " is yours");
+                    Assert.AreEqual(DisplayStyle.Flex, head.resolvedStyle.display, "your hero " + i + " shows");
+                    Assert.AreEqual(16f, head.layout.width, 0.5f, "your heads are 16 px");
+                }
+                else
+                {
+                    highestOther = Mathf.Max(highestOther, at);
+                    Assert.IsTrue(head.ClassListContains("enemy"));
+                }
+            }
+            Assert.Greater(mine, 0);
+            Assert.AreEqual(glyphs.childCount - mine, lowestMine, "your heads are the last children of the glyph layer");
+            Assert.Less(highestOther, lowestMine, "every enemy head is under yours");
+
+            // Test-only write, as the sim tests do: one hero of each side is taken off the field for good.
+            int myHero = -1, theirHero = -1;
+            for (int i = 0; i < s.Heroes.Length; i++)
+            {
+                if (HeroSystem.HeroUnit(s, s.Heroes[i]) == null) continue;
+                if (s.Heroes[i].Owner == me && myHero < 0) myHero = i;
+                if (s.Heroes[i].Owner != me && theirHero < 0) theirHero = i;
+            }
+            Assert.GreaterOrEqual(myHero, 0); Assert.GreaterOrEqual(theirHero, 0);
+            var fellAt = hud.Minimap.ToMinimap(WorldSpace.FromMilli(HeroSystem.HeroUnit(s, s.Heroes[myHero]).Pos));
+            foreach (int i in new[] { myHero, theirHero })
+            {
+                var h = s.Heroes[i];
+                s.Units.Remove(HeroSystem.HeroUnit(s, h));
+                h.UnitId = 0; h.Mode = HeroMode.Dead; h.RespawnTicks = 1000000000;
+            }
+            yield return new WaitForSecondsRealtime(0.5f);
+            var down = root.Q("minimap-head-" + myHero);
+            Assert.AreEqual(DisplayStyle.Flex, down.resolvedStyle.display, "your dead hero stays on the map");
+            Assert.IsTrue(down.ClassListContains("down"), "dimmed");
+            Assert.Less(down.resolvedStyle.opacity, 0.9f);
+            Assert.AreEqual(fellAt.x, down.layout.center.x, 3f, "where it fell (x)");
+            Assert.AreEqual(fellAt.y, down.layout.center.y, 3f, "where it fell (y)");
+            Assert.AreEqual(DisplayStyle.None, root.Q("minimap-head-" + theirHero).resolvedStyle.display, "a dead enemy's head hides");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Playtest: "for towers or buildings under attack, a minimap alert on that location should show up". A building
+        // of yours that loses health gets the marker (over everything, at its spot), not again within 8 s however
+        // often it is hit; another building gets its own; a frame that only pulses the markers allocates nothing.
+        [UnityTest]
+        public IEnumerator ABuildingUnderAttackIsMarkedOnTheMinimap()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var bar = Object.FindAnyObjectByType<TargetBar>();
+            var m = runner.Match;
+            var s = m.State;
+            int me = runner.HumanPlayer;
+            yield return null; yield return null; // the alert has looked at the town once
+
+            // A lane tower of yours and one more building of yours (the hall will do).
+            Building tower = null, other = null;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != me || b.Hp <= 100) continue;
+                if (m.Defs.buildings[b.Def].laneTier > 0) { if (tower == null) tower = b; }
+                else if (other == null) other = b;
+            }
+            Assert.IsNotNull(tower, "the human has a lane tower on Badlands");
+            Assert.IsNotNull(other);
+            Assert.AreEqual(0, hud.Minimap.LiveAlerts, "no marker at the start");
+            int before = bar.Alert.BuildingPings;
+
+            // Test-only write: the tower is hit.
+            tower.Hp -= 10;
+            yield return SimWait.Ticks(runner);
+            var towerDef = m.Defs.buildings[tower.Def];
+            var towerAt = WorldSpace.FootprintCenter(tower.Origin, towerDef.width, towerDef.height);
+            Assert.AreEqual(before + 1, bar.Alert.BuildingPings, "the hit was noticed once");
+            Assert.AreEqual(1, hud.Minimap.LiveAlerts);
+            Assert.IsTrue(hud.Minimap.AlertShownAt(towerAt), "the marker is on the tower");
+            VisualElement mark = null;
+            for (int i = 0; i < Minimap.MaxAlerts; i++)
+            {
+                var e = hud.Root.Q("minimap-alert-" + i);
+                Assert.IsNotNull(e);
+                if (e.resolvedStyle.display == DisplayStyle.Flex) { Assert.IsNull(mark, "one marker shows"); mark = e; }
+            }
+            Assert.IsNotNull(mark, "a marker element shows");
+            var expected = hud.Minimap.ToMinimap(towerAt);
+            Assert.AreEqual(expected.x, mark.layout.center.x, 1.5f, "marker x");
+            Assert.AreEqual(expected.y, mark.layout.center.y, 1.5f, "marker y");
+
+            // Hit again and again: no second marker and no second count inside the quiet time.
+            for (int k = 0; k < 3; k++) { tower.Hp -= 10; yield return SimWait.Ticks(runner); }
+            Assert.AreEqual(before + 1, bar.Alert.BuildingPings, "not again within 8 s");
+            Assert.AreEqual(1, hud.Minimap.LiveAlerts);
+
+            // Another building is its own alert.
+            other.Hp -= 10;
+            yield return SimWait.Ticks(runner);
+            var otherDef = m.Defs.buildings[other.Def];
+            Assert.AreEqual(before + 2, bar.Alert.BuildingPings);
+            Assert.AreEqual(2, hud.Minimap.LiveAlerts);
+            Assert.IsTrue(hud.Minimap.AlertShownAt(WorldSpace.FootprintCenter(other.Origin, otherDef.width, otherDef.height)));
+
+            // Frames that only pulse the markers (the marks are re-placed five times a second; the least of ten
+            // frames is one that did not) allocate nothing.
+            var cam = Camera.main;
+            long least = long.MaxValue;
+            for (int f = 0; f < 10; f++)
+            {
+                long b0 = System.GC.GetAllocatedBytesForCurrentThread();
+                hud.Minimap.Update(m, cam);
+                long used = System.GC.GetAllocatedBytesForCurrentThread() - b0;
+                if (used < least) least = used;
+                yield return null;
+            }
+            Assert.AreEqual(0, least, "pulsing the markers allocates nothing");
+
+            // The markers go by themselves.
+            yield return new WaitForSecondsRealtime(Minimap.AlertSeconds + 0.5f);
+            Assert.AreEqual(0, hud.Minimap.LiveAlerts, "the markers are gone after " + Minimap.AlertSeconds + " s");
+            Assert.AreEqual(DisplayStyle.None, mark.resolvedStyle.display);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // The Input System screen point (origin bottom-left) that a panel point maps from.
         static Vector2 PanelToScreen(IPanel panel, Vector2 panelPoint)
         {
