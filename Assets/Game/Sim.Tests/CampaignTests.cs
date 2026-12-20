@@ -672,6 +672,41 @@ namespace AgeOfVillages.Sim.Tests
             Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
         }
 
+        // Overnight (Tools/overnight.sh): CAMPAIGN_SEEDS campaigns a nation, each played beside a copy that is saved and
+        // loaded every fifth turn. Both must reach the same state every turn, and every campaign must end.
+        [Test, Explicit("long: run by Tools/overnight.sh")]
+        public void CampaignSoak()
+        {
+            int seeds = int.TryParse(System.Environment.GetEnvironmentVariable("CAMPAIGN_SEEDS"), out var n) ? n : 25;
+            var d = Defs();
+            var bad = new List<string>();
+            var endings = new SortedDictionary<string, int>();
+            for (int seed = 1001; seed < 1001 + seeds; seed++)
+                for (int f = 0; f < 4; f++)
+                {
+                    string who = d.Factions[f].Id + " seed " + seed;
+                    try
+                    {
+                        var g = CampaignGame.New(d, seed, d.Factions[f].Id);
+                        var h = CampaignGame.New(d, seed, d.Factions[f].Id);
+                        int guard = 0;
+                        while (!g.Over && guard++ < 700)
+                        {
+                            CampaignAutoPlayer.PlayTurn(g);
+                            if (guard % 5 == 0) h = CampaignGame.Load(d, h.Save());
+                            CampaignAutoPlayer.PlayTurn(h);
+                            if (g.Checksum() != h.Checksum()) { bad.Add(who + ": the loaded copy went its own way by turn " + g.State.Turn); break; }
+                        }
+                        if (!g.Over && guard >= 700) bad.Add(who + ": no ending by turn " + g.State.Turn);
+                        string key = d.Factions[f].Id + " " + g.Ending;
+                        endings.TryGetValue(key, out int c); endings[key] = c + 1;
+                    }
+                    catch (System.Exception e) { bad.Add(who + " threw: " + e); }
+                }
+            foreach (var k in endings) TestContext.Out.WriteLine("campaign soak: " + k.Key + " " + k.Value);
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
         // Balance report over 200 seeded campaigns.
         [Test, Explicit]
         public void CampaignBalanceReport()

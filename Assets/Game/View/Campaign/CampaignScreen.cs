@@ -80,8 +80,8 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", words);
-            MenuUi.Text("Campaign  -  The Race for Kade", "fe-heading__sub", words);
+            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
+            MenuUi.Text("Campaign  -  four nations, one blank on the map", "fe-heading__sub", words);
 
             if (savedGame != null)
             {
@@ -183,6 +183,7 @@ namespace AgeOfVillages.View
             game = CampaignGame.New(defs, seed, factionId);
             savedGame = null;
             ShowMap();
+            Scene("prologue");
         }
 
         /// <summary>Loads the saved campaign and opens the map.</summary>
@@ -211,7 +212,7 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", words);
+            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
             MenuUi.Text(message, "fe-body", card, "campaign-error-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
@@ -226,6 +227,7 @@ namespace AgeOfVillages.View
 
         public void Hide()
         {
+            StopScenes();
             if (root != null) root.RemoveFromHierarchy();
             root = null;
             game = null;

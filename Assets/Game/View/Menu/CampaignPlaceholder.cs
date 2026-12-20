@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var headWords = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", headWords);
+            MenuUi.Text("THE RACE FOR KADE", "fe-heading", headWords);
             MenuUi.Text("Campaign  -  the war for Caldera's one continent", "fe-heading__sub", headWords);
             var body = MenuUi.Box("fe-campaign__body", card);
             var sheet = MenuUi.Box("fe-campaign__map fe-paper", body);
