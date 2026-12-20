@@ -11,6 +11,7 @@ namespace AgeOfVillages.View
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
         public const string QualityKey = "video.quality", EdgePanKey = "camera.edgePan";
         public const string TutorialOfferedKey = "tutorial.offered";
+        public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         const float DefaultMaster = 0.8f;
 
         public static float Master
@@ -21,6 +22,12 @@ namespace AgeOfVillages.View
         public static bool Muted { get { return PlayerPrefs.GetInt(MatchAudio.MutedKey, 0) != 0; } }
 
         public static bool EdgePan { get { return PlayerPrefs.GetInt(EdgePanKey, 1) != 0; } }
+
+        /// <summary>The town foreman's two jobs (<see cref="Foreman"/>), each on unless switched off.</summary>
+        public static bool ForemanMerges { get { return PlayerPrefs.GetInt(ForemanMergeKey, 1) != 0; } }
+        public static bool ForemanHelpers { get { return PlayerPrefs.GetInt(ForemanHelpersKey, 1) != 0; } }
+        public static void SetForemanMerges(bool on) { PlayerPrefs.SetInt(ForemanMergeKey, on ? 1 : 0); }
+        public static void SetForemanHelpers(bool on) { PlayerPrefs.SetInt(ForemanHelpersKey, on ? 1 : 0); }
 
         public static bool Fullscreen { get { return PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0; } }
 

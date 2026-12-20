@@ -271,6 +271,7 @@ namespace AgeOfVillages.View
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
         }
 
+        readonly Foreman foreman = new Foreman();
         LoadingCard card;
         string lanStatus;
 
@@ -296,6 +297,7 @@ namespace AgeOfVillages.View
                 Save(SaveSlots.Auto, false);
                 CampaignBattle.Record(Match.State.Winner, HumanPlayer, Session.Seed); // campaign: the result is safe whatever the player presses next
             }
+            foreman.Tick(this); // the town foreman: routine orders for the person at this screen
             Ticked?.Invoke();
             return true;
         }
