@@ -47,6 +47,8 @@ namespace AgeOfVillages.View
             body.Beam(new Vector3(0.74f, b + 0.66f, 0.42f), new Vector3(0.74f, b + 1.62f, 0.42f), 0.09f, Swatch.Iron);
             body.Cylinder(new Vector3(0.74f, b + 1.6f, 0.42f), 0.1f, 0.06f, 0.08f, 8, Swatch.Iron, Swatch.FeltBlack);
             Boardwalk(1.7f, -0.58f, 0.5f, -0.78f);
+            CrestBoard(new Vector3(-0.12f, b + 0.86f, -0.38f), 0.6f, 0.26f, team);
+            Valance(new Vector3(-0.12f, b + 0.76f, -0.385f), 1.6f, 0.14f, 9, team);
             // The tub: staves, two hoops, blue water.
             body.Cylinder(new Vector3(0.42f, 0.11f, -0.6f), 0.26f, 0.3f, 0.26f, 12, Swatch.Plank, Swatch.Denim);
             body.Ring(new Vector3(0.42f, 0.2f, -0.6f), 0.27f, 0.31f, 12, Swatch.Iron);
@@ -113,7 +115,8 @@ namespace AgeOfVillages.View
             body.Taper(new Vector3(0f, b + 2.64f, 0.08f), new Vector2(0.9f, 0.9f), new Vector2(0.06f, 0.06f), 0.62f, Swatch.Shingle, Swatch.Brass);
             body.Beam(new Vector3(0f, b + 3.2f, 0.08f), new Vector3(0f, b + 3.5f, 0.08f), 0.03f, Swatch.Brass);
             Opening(0f, b, -0.44f, 0.3f, 0.58f, Swatch.TimberDark, Swatch.Stone);
-            body.Block(new Vector3(0f, b + 0.82f, -0.46f), new Vector3(0.26f, 0.5f, 0.02f), team);
+            Banner(new Vector3(0f, b + 1.38f, -0.455f), 0.34f, 0.62f, team);
+            Valance(new Vector3(0f, b + 1.5f, -0.42f), 0.8f, 0.13f, 5, team);
             Boardwalk(1.3f, -0.66f, 0.3f, 0.6f);
         }
 
@@ -131,7 +134,8 @@ namespace AgeOfVillages.View
             body.Gable(new Vector3(0f, b + 0.98f, 0.2f), 1.66f, 1.0f, 0.5f, 0.14f, Swatch.Weathered, Swatch.Timber, false);
             body.Blob(new Vector3(-0.4f, b + 0.1f, 0.4f), new Vector3(0.22f, 0.16f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 2);
             body.Blob(new Vector3(0.42f, b + 0.1f, 0.4f), new Vector3(0.2f, 0.13f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 8);
-            body.Block(new Vector3(0f, b + 0.94f, -0.36f), new Vector3(0.8f, 0.2f, 0.04f), team, Swatch.Canvas);
+            CrestBoard(new Vector3(0f, b + 0.94f, -0.36f), 0.8f, 0.22f, team);
+            Valance(new Vector3(0f, b + 0.92f, -0.34f), 1.5f, 0.13f, 9, team);
             // The sign: a horseshoe over the stalls.
             for (int i = 0; i < 7; i++)
             {
@@ -159,13 +163,14 @@ namespace AgeOfVillages.View
             {
                 float a0 = Mathf.PI * i / strips, a1 = Mathf.PI * (i + 1) / strips;
                 float x0 = -Mathf.Cos(a0) * 0.68f, x1 = -Mathf.Cos(a1) * 0.68f, y0 = b + 0.7f + Mathf.Sin(a0) * 0.42f, y1 = b + 0.7f + Mathf.Sin(a1) * 0.42f;
-                body.Quad(new Vector3(x0, y0, -0.36f), new Vector3(x0, y0, 0.8f), new Vector3(x1, y1, 0.8f), new Vector3(x1, y1, -0.36f), i % 2 == 0 ? Swatch.Brick : Swatch.RockDark, 0f, 1f, true);
+                body.Quad(new Vector3(x0, y0, -0.36f), new Vector3(x0, y0, 0.8f), new Vector3(x1, y1, 0.8f), new Vector3(x1, y1, -0.36f), i % 2 == 0 ? Swatch.Iron : Swatch.RockDark, 0f, 1f, true);
                 body.Tri(new Vector3(x0, y0, -0.34f), new Vector3(x1, y1, -0.34f), new Vector3(0f, b + 0.7f, -0.34f), Swatch.Stone);
                 body.Tri(new Vector3(x1, y1, 0.78f), new Vector3(x0, y0, 0.78f), new Vector3(0f, b + 0.7f, 0.78f), Swatch.Stone);
             }
             Opening(0f, b, -0.36f, 0.42f, 0.6f, Swatch.Iron, Swatch.RockDark);
             for (int i = 0; i < 2; i++) body.Block(new Vector3(0f, b + 0.14f + i * 0.3f, -0.42f), new Vector3(0.44f, 0.05f, 0.02f), Swatch.FeltBlack);
-            body.Block(new Vector3(0f, b + 0.78f, -0.4f), new Vector3(0.36f, 0.2f, 0.03f), team);
+            CrestBoard(new Vector3(0f, b + 0.76f, -0.4f), 0.5f, 0.24f, team);
+            Valance(new Vector3(0f, b + 0.75f, -0.4f), 0.62f, 0.13f, 5, team);
             Barrel(new Vector3(-0.62f, 0.02f, -0.6f), 1f);
             Barrel(new Vector3(-0.34f, 0.02f, -0.68f), 0.9f);
             Barrel(new Vector3(-0.5f, 0.32f, -0.62f), 0.8f);
@@ -192,7 +197,8 @@ namespace AgeOfVillages.View
             body.Beam(new Vector3(-0.14f, 0.26f, -0.34f), new Vector3(-0.14f, 0.06f, -0.62f), 0.04f, Swatch.Timber);
             body.Beam(new Vector3(0.14f, 0.26f, -0.34f), new Vector3(0.14f, 0.06f, -0.62f), 0.04f, Swatch.Timber);
             body.Beam(new Vector3(0.24f, 0.3f, 0.36f), new Vector3(0.24f, 1.2f, 0.36f), 0.035f, Swatch.TimberDark);
-            body.Block(new Vector3(0.08f, 0.94f, 0.36f), new Vector3(0.32f, 0.22f, 0.02f), team);
+            body.Block(new Vector3(0.08f, 0.92f, 0.36f), new Vector3(0.36f, 0.26f, 0.02f), team);
+            Crest(new Vector3(0.08f, 1.05f, 0.335f), 0.09f, Swatch.Canvas);
         }
 
         // One tile: an open crate of cartridges on a trestle, belts over the side.
@@ -204,7 +210,10 @@ namespace AgeOfVillages.View
             for (int x = 0; x < 5; x++)
                 for (int z = 0; z < 3; z++) body.Cylinder(new Vector3(-0.22f + x * 0.11f, 0.36f, -0.1f + z * 0.12f), 0.032f, 0.022f, 0.13f, 6, Swatch.Brass, Swatch.Copper);
             body.Push(Matrix4x4.TRS(new Vector3(0f, 0.4f, 0.25f), Quaternion.Euler(-62f, 0f, 0f), Vector3.one));
-            body.Block(new Vector3(0f, 0f, 0.2f), new Vector3(0.66f, 0.04f, 0.42f), Swatch.Plank, team);
+            body.Block(new Vector3(0f, 0f, 0.2f), new Vector3(0.66f, 0.04f, 0.42f), Swatch.Plank, Swatch.Plank);
+            body.Block(new Vector3(0f, 0.03f, 0.2f), new Vector3(0.66f, 0.015f, 0.26f), team);
+            body.Block(new Vector3(0f, 0.04f, 0.2f), side == 1 ? new Vector3(0.15f, 0.012f, 0.15f) : new Vector3(0.06f, 0.012f, 0.26f), Swatch.Canvas);
+            if (side != 1) body.Block(new Vector3(0f, 0.04f, 0.2f), new Vector3(0.26f, 0.012f, 0.06f), Swatch.Canvas);
             body.Pop();
             for (int i = 0; i < 5; i++) body.Cylinder(new Vector3(0.36f, 0.32f - i * 0.07f, -0.12f + i * 0.02f), 0.028f, 0.028f, 0.05f, 5, Swatch.Brass, Swatch.Brass);
         }
@@ -220,7 +229,8 @@ namespace AgeOfVillages.View
             HorseShape(body, team, true);
             body.Pop();
             body.Beam(new Vector3(-0.42f, 0.5f, -0.36f), new Vector3(-0.42f, 1.15f, -0.36f), 0.035f, Swatch.TimberDark);
-            body.Block(new Vector3(-0.27f, 0.9f, -0.36f), new Vector3(0.28f, 0.2f, 0.02f), team);
+            body.Block(new Vector3(-0.25f, 0.86f, -0.36f), new Vector3(0.32f, 0.26f, 0.02f), team);
+            Crest(new Vector3(-0.25f, 0.99f, -0.385f), 0.09f, Swatch.Canvas);
         }
     }
 }

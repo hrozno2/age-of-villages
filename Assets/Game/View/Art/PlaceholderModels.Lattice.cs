@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
             return latticeRemap ?? (latticeRemap = MakeRemap(
                 Swatch.Timber, Swatch.Birch, Swatch.Weathered, Swatch.Snow, Swatch.Adobe, Swatch.Snow, Swatch.Plank, Swatch.Birch,
                 Swatch.Brick, Swatch.IceStone, Swatch.Stone, Swatch.Snow, Swatch.TimberDark, Swatch.Brass,
-                Swatch.Paint, Swatch.Lapis, Swatch.Shingle, Swatch.Lapis, Swatch.Canvas, Swatch.Snow, Swatch.Copper, Swatch.Brass));
+                Swatch.Paint, Swatch.Lapis, Swatch.Shingle, Swatch.Lapis, Swatch.Cedar, Swatch.Lapis, Swatch.Canvas, Swatch.Snow, Swatch.Copper, Swatch.Brass));
         }
 
         static Swatch[] EchoRemap()
