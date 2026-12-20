@@ -19,6 +19,13 @@ namespace AgeOfVillages.View
         public const string StillClass = "hud--still";
         public const string EnterClass = "hud-enter";
 
+        // The panels with a wood frame (what is inside one is leather, and draws no frame of its own).
+        static readonly string[] Planks =
+        {
+            "score-header", "minimap", "resource-strip", "build-dock", "army-column", "shop-panel", "hero-panel",
+            "town-drawer", "team-calls", "stats-board", "town-plan", "scoreboard", "hover-card", PathPicker.RegionName,
+        };
+
         static bool still;
 
         /// <summary>True on the Low graphics preset (read when the HUD binds).</summary>
@@ -31,16 +38,8 @@ namespace AgeOfVillages.View
             var hud = root.Q("hud") ?? root;
             still = GraphicsQuality.Current == GraphicsQuality.Level.Low;
             hud.EnableInClassList(StillClass, still);
-            Trim(hud.Q("roster-mount"), FrameTrim.Kind.Leather);
-            Trim(hud.Q("score-header"), FrameTrim.Kind.Wood);
-            Trim(hud.Q("minimap"), FrameTrim.Kind.Wood);
-            Trim(hud.Q("army-header"), FrameTrim.Kind.Wood);
-            Trim(hud.Q("resource-strip"), FrameTrim.Kind.Wood);
-            Trim(hud.Q("build-bar"), FrameTrim.Kind.Wood);
-            Trim(hud.Q("shop-panel"), FrameTrim.Kind.Paper);
-            Trim(hud.Q("info-card"), FrameTrim.Kind.Paper);
-            Trim(hud.Q("hero-panel"), FrameTrim.Kind.Leather);
-            Trim(hud.Q(PathPicker.RegionName), FrameTrim.Kind.Wood);
+            // One frame for every panel of the match screen: dark planks with a brass nail in each corner.
+            foreach (var name in Planks) Trim(hud.Q(name), FrameTrim.Kind.Nails);
         }
 
         /// <summary>Puts one trim on the frame (once; a second call changes nothing).</summary>
@@ -110,7 +109,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class FrameTrim : VisualElement
     {
-        public enum Kind { Wood, Paper, Leather, Divider }
+        public enum Kind { Wood, Paper, Leather, Divider, Nails }
 
         static readonly Color Brass = new Color(0.86f, 0.69f, 0.33f, 1f), BrassDark = new Color(0.42f, 0.30f, 0.12f, 1f);
         static readonly Color Ink = new Color(0.36f, 0.25f, 0.15f, 0.55f), Stitch = new Color(0.85f, 0.70f, 0.46f, 0.45f);
@@ -147,6 +146,7 @@ namespace AgeOfVillages.View
             switch (kind)
             {
                 case Kind.Wood: Depth(p, r); Brackets(p, r); break;
+                case Kind.Nails: Depth(p, r); Nails(p, r); break;
                 case Kind.Divider: Divider(p, r); break;
                 case Kind.Paper: Rule(p, r); break;
                 default: Stitches(p, r); break;
@@ -201,6 +201,26 @@ namespace AgeOfVillages.View
             p.MoveTo(new Vector2(x, y - s)); p.LineTo(new Vector2(x + s, y)); p.LineTo(new Vector2(x, y + s)); p.LineTo(new Vector2(x - s, y));
             p.ClosePath();
             p.Fill();
+        }
+
+        // A domed brass nail in each corner: its shadow, the head, and the light on it.
+        static void Nails(Painter2D p, Rect r)
+        {
+            const float i = 6f, size = 2.6f;
+            for (int c = 0; c < 4; c++)
+            {
+                float x = c % 2 == 0 ? r.xMin + i : r.xMax - i, y = c < 2 ? r.yMin + i : r.yMax - i;
+                Dot(p, x + 0.5f, y + 1f, size + 1.1f, new Color(0f, 0f, 0f, 0.55f));
+                Dot(p, x, y, size, BrassDark);
+                Dot(p, x - 0.3f, y - 0.4f, size - 0.6f, Brass);
+                Dot(p, x - 0.8f, y - 0.9f, 0.8f, new Color(1f, 0.95f, 0.78f, 1f));
+            }
+        }
+
+        static void Dot(Painter2D p, float x, float y, float radius, Color c)
+        {
+            p.fillColor = c;
+            p.BeginPath(); p.Arc(new Vector2(x, y), radius, 0f, 360f); p.Fill();
         }
 
         static void Brackets(Painter2D p, Rect r)

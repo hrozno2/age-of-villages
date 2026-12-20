@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The next-wave timer in the HUD's top row: a bar filling toward the human's next wave, the seconds left, and how
+    /// The next-wave timer under the faces, at the left edge: a bar filling toward the human's next wave, the seconds left, and how
     /// many units the wave will spawn with the food and gold in stock now, and which of the two stops the rest.
     /// </summary>
     [DefaultExecutionOrder(105)]
@@ -97,9 +97,8 @@ namespace AgeOfVillages.View
             root = doc.Q("wave-timer");
             root.Clear();
             root.pickingMode = PickingMode.Position;
-            root.AddToClassList("panel-wood");
 
-            var caption = new Label("NEXT WAVE") { pickingMode = PickingMode.Ignore };
+            var caption = new Label("Next wave") { pickingMode = PickingMode.Ignore };
             caption.AddToClassList("caption");
             var row = new VisualElement { pickingMode = PickingMode.Ignore };
             row.AddToClassList("wave-timer__row");
@@ -108,7 +107,7 @@ namespace AgeOfVillages.View
             seconds.AddToClassList("num"); // Theme.uss: numbers that matter
             units = new Label { name = "wave-units", pickingMode = PickingMode.Ignore };
             units.AddToClassList("wave-timer__units");
-            row.Add(seconds); row.Add(units);
+            row.Add(units);
             var track = new VisualElement { pickingMode = PickingMode.Ignore };
             track.AddToClassList("wave-timer__track");
             fill = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -118,6 +117,7 @@ namespace AgeOfVillages.View
             var head = new VisualElement { pickingMode = PickingMode.Ignore };
             head.AddToClassList("wave-timer__head");
             head.Add(caption);
+            head.Add(seconds);
             var board = new Button(() => { var bp = FindAnyObjectByType<BoardPanel>(); if (bp != null) bp.Toggle(); })
                 { name = "board-open", focusable = false, text = "" };
             board.ClearClassList();
@@ -164,6 +164,7 @@ namespace AgeOfVillages.View
             else if (f.Spawning == f.Wanted) units.text = f.Spawning + (f.Spawning == 1 ? " unit" : " units");
             else units.text = f.Spawning + " of " + f.Wanted + (f.Wanted == 1 ? " unit" : " units") + ShortText(f);
             units.EnableInClassList("short", f.Spawning < f.Wanted);
+            seconds.EnableInClassList("short", f.Spawning < f.Wanted);
             units.EnableInClassList("idle", f.Active == 0);
         }
 

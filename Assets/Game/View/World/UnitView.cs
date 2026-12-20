@@ -44,6 +44,32 @@ namespace AgeOfVillages.View
         public bool Working;
         /// <summary>Set while the unit is stunned: it reels.</summary>
         public bool Stunned;
+        /// <summary>Set while the mark under the figure should stand out: in a mixed fight, under the pointer, or always.</summary>
+        public bool MarkStrong;
+        float mark;
+        int markStep;
+        MeshFilter markShape;
+
+        /// <summary>How strong the mark under the figure is now, 0 (quiet) to 1; always 0 on a hero, whose ring is its own.</summary>
+        public float Mark { get { return mark; } }
+
+        // The mark goes from quiet to strong in a few steps of shared meshes, so all marks of a step still draw together.
+        void StepMark()
+        {
+            if (mark == (MarkStrong ? 1f : 0f) || Bars != null) return;
+            mark = MarkNeeds.Fade(mark, MarkStrong);
+            int step = Mathf.RoundToInt(mark * (PlaceholderModels.MarkSteps - 1));
+            if (step == markStep) return;
+            if (markShape == null)
+            {
+                var m = transform.Find("Marker");
+                if (m == null) { mark = MarkStrong ? 1f : 0f; return; }
+                markShape = m.GetComponent<MeshFilter>();
+            }
+            markStep = step;
+            markShape.sharedMesh = PlaceholderModels.TeamMarker(Owner, Parts.Height, false, step);
+        }
+
         /// <summary>Where landing dust goes when the figure hits the ground (optional).</summary>
         public CombatEffects Fx;
 
@@ -155,7 +181,7 @@ namespace AgeOfVillages.View
             if (ride != Riding) Ride(ride);
             if (carried != Bottle)
             {
-                if (bottle == null) bottle = Sign("Bottle", PlaceholderModels.BeltBottle(), ViewArt.Require().ModelMaterial);
+                if (bottle == null) bottle = Sign("Bottle", PlaceholderModels.BeltBottle(), ViewArt.Require().FigureMaterial);
                 bottle.gameObject.SetActive(carried);
             }
             if (freshPowder != Powder)
@@ -318,6 +344,7 @@ namespace AgeOfVillages.View
         {
             float now = ViewClock.Time;
             if (Dying) { RenderDeath(now); return; }
+            StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
             float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;

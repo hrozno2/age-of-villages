@@ -84,11 +84,14 @@ namespace AgeOfVillages.View
             }
         }
 
+        MarkNeeds needs;
+
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
             units = GetComponent<UnitViews>();
             effects = GetComponent<CombatEffects>();
+            needs = MarkNeeds.On(gameObject);
             var art = ViewArt.Require();
             glow = new QuadBatch("Hero rings", transform, art.OverlayGlow);
             marks = new QuadBatch("Status marks", transform, art.SoftGlow);
@@ -534,7 +537,7 @@ namespace AgeOfVillages.View
                     e.a = 0.5f + 0.4f * pulse;
                     // Dimmed before the additive glow material brightens it, so it stays blue instead of blooming white.
                     e = new Color(e.r * 0.35f, e.g * 0.35f, e.b * 0.35f, e.a * 0.6f);
-                    Ring(glow, at, 0.85f + pulse * 0.1f, 0.04f, e, 24);
+                    if (RingOn(hu.Id)) Ring(glow, at, 0.85f + pulse * 0.1f, 0.04f, e, 24);
                     // Crackles climbing the hero.
                     for (int k = 0; k < 3; k++)
                     {
@@ -546,8 +549,8 @@ namespace AgeOfVillages.View
                     }
                 }
 
-            // Hero paths round: a brass ring (armor), a green one (speed) or a pink one (damage; not the team's red) under
-            // units a signature buffs.
+            // Hero paths round: units a signature buffs have two sparks circling up round them, brass (armor), green (speed)
+            // or pink (damage; not the team's red). The ring under them in that colour shows on hover, or always.
             if (s.Shop != null && s.Shop.Buffs != null && units != null)
                 for (int i = 0; i < s.Shop.Buffs.Count; i++)
                 {
@@ -555,6 +558,14 @@ namespace AgeOfVillages.View
                     if (!units.TryGet(b.UnitId, out var v) || v.Dying) continue;
                     var c = b.Stat == BuffStat.Armor ? Brass : b.Stat == BuffStat.Speed ? new Color(0.45f, 1f, 0.5f) : new Color(1f, 0.35f, 0.8f);
                     float pulse = 0.5f + 0.5f * Mathf.Sin(now * 4f + i);
+                    var feet = v.transform.position;
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float a = now * 1.8f + k * Mathf.PI + i, rise = Mathf.Repeat(now * 0.55f + k * 0.5f + i * 0.27f, 1f);
+                        var spark = (Color32)new Color(c.r, c.g, c.b, 0.75f * (1f - rise));
+                        marks.Billboard(feet + new Vector3(Mathf.Cos(a) * 0.38f, 0.15f + rise * v.Parts.Height, Mathf.Sin(a) * 0.38f), right * 0.07f, up * 0.07f, spark);
+                    }
+                    if (!RingOn(b.UnitId)) continue;
                     c = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.5f + 0.3f * pulse);
                     Ring(glow, v.transform.position, 0.7f + 0.12f * (int)b.Stat + pulse * 0.06f, 0.05f, c, 20);
                 }
@@ -597,6 +608,8 @@ namespace AgeOfVillages.View
             marks.End();
             text.End();
         }
+
+        bool RingOn(int unit) { return GroundMarks.Always || needs.HoveredUnit == unit; }
 
         static void Ring(QuadBatch batch, Vector3 center, float radius, float width, Color color, int segments)
         {

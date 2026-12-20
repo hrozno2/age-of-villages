@@ -574,7 +574,7 @@ namespace AgeOfVillages.View.Tests
                 var panel = Object.FindAnyObjectByType<HeroPanel>();
                 Assert.IsTrue(tut.Active, "pass " + pass + ": the tutorial runs");
                 yield return Frames(2);
-                StringAssert.StartsWith("STEP 1 OF", Text(hud.Root, "tutorial-counter"), "pass " + pass + " starts at step 1");
+                StringAssert.StartsWith("Step 1 of", Text(hud.Root, "tutorial-counter"), "pass " + pass + " starts at step 1");
                 var seen = new List<string>();
                 for (int guard = 0; guard < 30 && tut.Active; guard++)
                 {
@@ -583,7 +583,7 @@ namespace AgeOfVillages.View.Tests
                     runner.Paused = true;
                     yield return Frames(6);
                     Assert.AreEqual(id, tut.StepId, "pass " + pass + ": the " + id + " step waits for the player");
-                    StringAssert.StartsWith("STEP " + seen.Count + " OF", Text(hud.Root, "tutorial-counter"));
+                    StringAssert.StartsWith("Step " + seen.Count + " of", Text(hud.Root, "tutorial-counter"));
                     var next = hud.Root.Q<Button>("tutorial-next");
                     var s = runner.Match.State;
                     switch (id)
@@ -1007,32 +1007,10 @@ namespace AgeOfVillages.View.Tests
             Click(hud.Root.Q<Button>("tutorial-skip-all"));
             for (int i = 0; i < 6 && CompareStrip.Hint.Length == 0; i++) { for (int k = 0; k < 3; k++) Teams.At(s, 1, k).Level = 12; yield return SimWait.Ticks(runner, 6); }
             Assert.IsNotEmpty(CompareStrip.Hint, "the hint line comes once the tutorial is gone");
-            var settings = hud.GetComponent<UIDocument>().panelSettings;
-            var problems = new List<string>();
-            foreach (var size in HudOverlapTest.Sizes)
-            {
-                var into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
-                settings.targetTexture = into;
-                runner.Paused = true;
-                yield return Frames(4);
-                var hint = hud.Root.Q("compare-hint");
-                var screen = hud.Root.panel.visualTree.layout;
-                var r = hint.worldBound;
-                string at = " at " + size.x + "x" + size.y;
-                if (!Shown(hint)) problems.Add("the hint is not shown" + at);
-                if (r.xMin < 0 || r.yMin < 0 || r.xMax > screen.width + 0.5f || r.yMax > screen.height + 0.5f) problems.Add("the hint " + r + " leaves the screen" + at);
-                foreach (var other in hud.Root.Query(className: "region").ToList())
-                {
-                    if (!Shown(other) || other.name == "compare-strip" || Contains(other, hint) || Contains(hint, other)) continue;
-                    var o = other.worldBound;
-                    if (o.Overlaps(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4))) problems.Add("the hint " + r + " overlaps " + other.name + " " + o + at);
-                }
-                settings.targetTexture = null;
-                yield return null;
-                into.Release(); Object.Destroy(into);
-            }
-            runner.Paused = false;
-            Assert.IsEmpty(problems, string.Join("\n", problems));
+            // Match screen redesign: the line is one of the message list's.
+            bool told = false;
+            for (int i = 0; i < 4 && !told; i++) { yield return null; for (int k = 0; k < EventFeed.MaxLines; k++) told |= EventFeed.Current.TextOf(k) == CompareStrip.Hint; }
+            Assert.IsTrue(told, "the hint is in the message list: " + CompareStrip.Hint);
             LogAssert.NoUnexpectedReceived();
         }
 

@@ -7,11 +7,23 @@
     "rewardStepPercent": 25,
     "maxRewardPercent": 200
   },
+  "fights": {
+    "firstStartTicks": 1800,
+    "warningTicks": 300,
+    "repeatTicks": 1800,
+    "lastStartTicks": 19800,
+    "firstRewardPercent": 50,
+    "rewardStepPercent": 10,
+    "maxRewardPercent": 150
+  },
   "contest": {
     "heroes": 3,
     "minHpPercent": 45,
     "spreadMilli": 1400,
-    "eventSeekTiles": 30
+    "eventSeekTiles": 30,
+    "botRideHeroes": 3,
+    "botRideHpPercent": 50,
+    "botHoldPercent": 10
   },
   "objectives": [
     {
@@ -21,6 +33,8 @@
       "announce": "The old wells in the wash are running sweet again. Hold them and your waves drink deep.",
       "warn": "The wells open soon. Send riders to the water.",
       "won": "holds the water rights. Their waves drink deep; the other town goes thirsty.",
+      "place": "the two wells",
+      "prize": "stronger waves",
       "sites": [
         { "point": "well_west", "fx": 315, "fy": 630 },
         { "point": "well_east", "fx": 685, "fy": 370 }
@@ -42,6 +56,8 @@
       "announce": "An armoured payroll wagon rolls down the dry wash. The town behind rides escort; the other may rob it.",
       "warn": "The payroll wagon leaves the depot soon.",
       "won": "takes the payroll. Their posse is paid and fights like it.",
+      "place": "the dry wash",
+      "prize": "gold and a paid posse",
       "sites": [
         { "point": "wash_north", "fx": 126, "fy": 874 },
         { "point": "wash_south", "fx": 874, "fy": 126 }
@@ -64,6 +80,8 @@
       "announce": "A dust front is rolling off the salt flats. Whoever lights the beacon steers it.",
       "warn": "The storm front is near. Take the beacon.",
       "won": "steers the storm. The other town's towers are firing blind.",
+      "place": "the beacon",
+      "prize": "the other town's towers half blind",
       "sites": [
         { "point": "beacon", "fx": 591, "fy": 409 }
       ],
@@ -82,10 +100,12 @@
       "announce": "A new face on the bounty board. Bring him down and he rides for you.",
       "warn": "The outlaw has holed up in the wash.",
       "won": "brings in the outlaw. He signs on as their hired gun.",
+      "place": "the hideout",
+      "prize": "a hired gun",
       "sites": [
-        { "point": "hideout_a", "fx": 591, "fy": 409 },
-        { "point": "hideout_b", "fx": 268, "fy": 732 },
-        { "point": "hideout_c", "fx": 732, "fy": 268 }
+        { "point": "hideout_a", "fx": 591, "fy": 409, "place": "the middle hideout" },
+        { "point": "hideout_b", "fx": 268, "fy": 732, "place": "the west hideout" },
+        { "point": "hideout_c", "fx": 732, "fy": 268, "place": "the east hideout" }
       ],
       "names": [
         "Jubal \"Saltlick\" Crane",
@@ -117,6 +137,8 @@
       "announce": "Diggers struck metal in the middle ground: a First Landing machine, still warm.",
       "warn": "The dig site opens soon. Bring hands to wake the machine.",
       "won": "wakes the old machine. It fires on the enemy's front tower.",
+      "place": "the dig site",
+      "prize": "a shot at the other town's front tower",
       "sites": [
         { "point": "dig_site", "fx": 496, "fy": 504 }
       ],
@@ -136,6 +158,8 @@
       "announce": "A wild herd is grazing in the wash. Drive it to your corral for meat and a stampede.",
       "warn": "The herd is coming down the wash.",
       "won": "drives the herd home. Fresh meat, and a stampede down the lane.",
+      "place": "the wash",
+      "prize": "food and a stampede",
       "sites": [
         { "point": "herd_graze", "fx": 496, "fy": 504 },
         { "point": "corral_0", "fx": 236, "fy": 764 },
@@ -153,10 +177,132 @@
       "xp": 60
     }
   ],
+  "maps": [
+    {
+      "layout": "Splitwater",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "beacon", "fx": 504, "fy": 496 },
+        { "point": "hideout_a", "fx": 504, "fy": 496 },
+        { "point": "hideout_b", "fx": 244, "fy": 756 },
+        { "point": "hideout_c", "fx": 764, "fy": 236 }
+      ]
+    },
+    {
+      "layout": "SawtoothGorge",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "beacon", "fx": 504, "fy": 496 },
+        { "point": "hideout_a", "fx": 504, "fy": 496 },
+        { "point": "hideout_b", "fx": 339, "fy": 661 },
+        { "point": "hideout_c", "fx": 661, "fy": 339 }
+      ]
+    },
+    {
+      "layout": "BitterFlats",
+      "leaveOut": [],
+      "sites": [
+        { "point": "well_west", "fx": 244, "fy": 756 },
+        { "point": "well_east", "fx": 756, "fy": 244 }
+      ]
+    },
+    {
+      "layout": "CrownMesa",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "hideout_a", "fx": 622, "fy": 378 },
+        { "point": "hideout_b", "fx": 362, "fy": 638 },
+        { "point": "hideout_c", "fx": 835, "fy": 165 },
+        { "point": "dig_site", "fx": 622, "fy": 378 }
+      ]
+    },
+    {
+      "layout": "HoarfrostPass",
+      "leaveOut": ["payroll_train"],
+      "sites": [
+        { "point": "well_west", "fx": 433, "fy": 567 },
+        { "point": "well_east", "fx": 567, "fy": 433 },
+        { "point": "beacon", "fx": 551, "fy": 449 },
+        { "point": "hideout_a", "fx": 504, "fy": 496 },
+        { "point": "hideout_b", "fx": 433, "fy": 567 },
+        { "point": "hideout_c", "fx": 567, "fy": 433 },
+        { "point": "corral_0", "fx": 402, "fy": 598 },
+        { "point": "corral_1", "fx": 598, "fy": 402 }
+      ]
+    },
+    {
+      "layout": "ThunderheadStrand",
+      "leaveOut": [],
+      "sites": [
+        { "point": "well_west", "fx": 268, "fy": 732 },
+        { "point": "well_east", "fx": 732, "fy": 268 },
+        { "point": "wash_north", "fx": 244, "fy": 756 },
+        { "point": "wash_south", "fx": 756, "fy": 244 }
+      ]
+    },
+    {
+      "layout": "WindscourPrairie",
+      "leaveOut": [],
+      "sites": [
+        { "point": "well_west", "fx": 386, "fy": 614 },
+        { "point": "well_east", "fx": 614, "fy": 386 },
+        { "point": "hideout_a", "fx": 504, "fy": 496 },
+        { "point": "hideout_b", "fx": 386, "fy": 614 },
+        { "point": "hideout_c", "fx": 614, "fy": 386 },
+        { "point": "corral_0", "fx": 362, "fy": 638 },
+        { "point": "corral_1", "fx": 638, "fy": 362 }
+      ]
+    },
+    {
+      "layout": "AshfallCaldera",
+      "leaveOut": ["cattle_drive"],
+      "sites": [
+        { "point": "hideout_b", "fx": 386, "fy": 614 },
+        { "point": "hideout_c", "fx": 858, "fy": 142 },
+        { "point": "dig_site", "fx": 409, "fy": 591 }
+      ]
+    },
+    {
+      "layout": "LongwinterHollow",
+      "leaveOut": [],
+      "sites": [
+        { "point": "wash_north", "fx": 220, "fy": 780 },
+        { "point": "wash_south", "fx": 780, "fy": 220 }
+      ]
+    },
+    {
+      "layout": "HangmossBayou",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "dig_site", "fx": 386, "fy": 614 }
+      ]
+    },
+    {
+      "layout": "IronhorseCut",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "beacon", "fx": 504, "fy": 496 },
+        { "point": "hideout_a", "fx": 504, "fy": 496 }
+      ]
+    },
+    {
+      "layout": "Wheelhouse",
+      "leaveOut": ["payroll_train", "cattle_drive"],
+      "sites": [
+        { "point": "beacon", "fx": 764, "fy": 236 },
+        { "point": "hideout_a", "fx": 551, "fy": 449 },
+        { "point": "hideout_b", "fx": 244, "fy": 756 },
+        { "point": "hideout_c", "fx": 764, "fy": 236 },
+        { "point": "dig_site", "fx": 244, "fy": 756 }
+      ]
+    }
+  ],
   "events": {
     "count": 4,
     "firstTicks": 1800,
     "lastTicks": 21000,
+    "marginTicks": 50,
+    "minRoomTicks": 450,
     "sites": [
       { "point": "event_a", "fx": 591, "fy": 409 },
       { "point": "event_b", "fx": 268, "fy": 732 },

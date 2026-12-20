@@ -16,14 +16,14 @@ namespace AgeOfVillages.View
 
         public void Show(VisualElement host, Action back)
         {
-            card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign", host, "menu-campaign");
+            card = MenuUi.Box("menu-card fe-sheet fe-campaign", host, "menu-campaign");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var headWords = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE RACE FOR KADE", "fe-heading", headWords);
-            MenuUi.Text("Campaign  -  the war for Caldera's one continent", "fe-heading__sub", headWords);
+            MenuUi.Text("The Race for Kade", "fe-heading", headWords);
+            MenuUi.Text("The war for Caldera's one continent", "fe-heading__sub", headWords);
             var body = MenuUi.Box("fe-campaign__body", card);
-            var sheet = MenuUi.Box("fe-campaign__map fe-paper", body);
+            var sheet = MenuUi.Box("fe-campaign__map", body);
             var sketch = new Sketch();
             sheet.Add(sketch);
             var words = MenuUi.Box("fe-campaign__words", body);
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Four factions start in its corners. Take a neighbour's territory by winning the battle for it, trade and make pacts between battles, and hold eighteen territories or every rival capital to rule the Long Dry.",
                 "fe-body", words);
             var note = MenuUi.Box("fe-note", words);
-            MenuUi.Text("SURVEYORS STILL OUT", "fe-key-label", note);
+            MenuUi.Text("Surveyors still out", "fe-key-label", note);
             MenuUi.Text("The campaign map is being drawn. Skirmish lets you fight on any ground with any faction meanwhile.", "fe-body fe-body--small", note, "campaign-note");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", () => { MenuSounds.Back(); back(); }, false));

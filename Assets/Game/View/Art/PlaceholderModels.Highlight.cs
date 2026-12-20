@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
                 rim.SetColor("_Color", Color.Lerp(Palette.Team(owner), Color.white, 0.12f));
                 rims[owner] = rim;
             }
-            var models = ViewArt.Require().ModelMaterial;
+            var models = ViewArt.Require().FigureMaterial;
             var both = new[] { models, rim };
             foreach (var r in figure.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterial == models) r.sharedMaterials = both;

@@ -349,13 +349,20 @@ namespace AgeOfVillages.Sim.Tests
         public void TheBotsUseBothMechanicsAndASaveBringsThemBack()
         {
             var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, races: new[] { "orc", "human" }) { BotPlaysHuman = true };
-            int peak = 0;
-            for (int i = 0; i < 6000 && live.Match.State.Winner == Winner.None; i++) { live.Step(); peak = System.Math.Max(peak, RuckusSystem.Points(live.Match.State, 0)); }
+            int peak = 0, first = -1;
+            for (int i = 0; i < 6000 && live.Match.State.Winner == Winner.None; i++)
+            {
+                live.Step();
+                peak = System.Math.Max(peak, RuckusSystem.Points(live.Match.State, 0));
+                if (first >= 0 || i % 50 != 0) continue;
+                SupplyLine.Count(live.Match.State, live.Match.Defs, 1, out int now, out _);
+                if (now > 0) first = live.Match.State.Tick;
+            }
             var s = live.Match.State;
             var rk = s.Peoples.Ruckus; var sp = s.Peoples.Supply;
             SupplyLine.Count(s, live.Match.Defs, 1, out int supplied, out int total);
             TestContext.Out.WriteLine("tick " + s.Tick + " winner " + s.Winner + ": ruckus peak " + peak + ", roars " + rk.Roars[0] + ", slings " + rk.Slings[0]
-                + "; depots " + sp.Depots + ", supplied " + supplied + " of " + total + ", freights " + sp.FreightsCalled[1]);
+                + "; depots " + sp.Depots + ", supplied " + supplied + " of " + total + " (first at " + first + "), freights " + sp.FreightsCalled[1]);
             Assert.Greater(peak, 0, "the orc town's meter moved");
             Assert.GreaterOrEqual(sp.Depots, 1, "the human bot built its Depot");
             Assert.GreaterOrEqual(supplied, 1, "and something is supplied");

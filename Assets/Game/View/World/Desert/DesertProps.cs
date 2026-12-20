@@ -35,6 +35,9 @@ namespace AgeOfVillages.View
         // Low graphics thins the scatter further (on top of the level's and the layout's density).
         readonly float thin;
         int pumps;
+        // Rock round: the standing rock, in meshes of its own.
+        readonly RockScape rock;
+        public RockScape Rock { get { return rock; } }
         readonly DesertZones z;
         readonly TerrainLevelTuning t;
         readonly int seed;
@@ -49,6 +52,7 @@ namespace AgeOfVillages.View
             this.seed = seed;
             look = zones.Look;
             thin = GameSettings.Quality <= 0 ? 0.6f : 1f;
+            rock = new RockScape(zones, seed, GameSettings.Quality <= 0, t.propDensity, p => Kit(p, true));
         }
 
         public void Build()
@@ -56,18 +60,23 @@ namespace AgeOfVillages.View
             Landmarks();
             if (t.setPieces) SetPieces();
             Scatter();
+            if (t.smallProps) PropCount += MapFlora.Groups(look, z, seed, p => Kit(p, true), p => Kit(p, false)); // art round: plants at rock feet and verges
             Horizon();
             if (look.Biome == MapBiome.Shore) Sea = SeaBeyond();
+            rock.Build(); // last: it also draws the rocks the rest asked for, and writes its plants into the kits
             Flush("Desert props", bigKits, true);
             Flush("Desert small props", smallKits, false);
         }
+
+        /// <summary>The detailed trees among the props when its owner can draw a grove; null: they go into the meshes.</summary>
+        public Grove Grove;
 
         MeshKit Kit(Vector2 p, bool big)
         {
             int cx = Mathf.FloorToInt((p.x - z.MinX) / Chunk), cz = Mathf.FloorToInt((p.y - z.MinX) / Chunk);
             int key = cz * 64 + cx;
             var kits = big ? bigKits : smallKits;
-            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit(); kits[key] = k; }
+            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit { StonesAt = RockScape.Stony, Grove = Grove, Rocks = rock.Asked }; kits[key] = k; }
             return k;
         }
 
@@ -190,7 +199,7 @@ namespace AgeOfVillages.View
             if (zone == 3) { PlaceholderModels.Rock(k, at, yaw, sc * 0.6f, id); return; }
             if (pick < 0.08f) PlaceholderModels.Bones(k, at, yaw, sc, id);
             else if (pick < 0.13f) PlaceholderModels.Skull(k, at, yaw, sc);
-            else if (pick < 0.45f) PlaceholderModels.Tuft(k, at, yaw, sc, id);
+            else if (pick < 0.45f) PlaceholderModels.TuftOf(k, at, yaw, sc, id, Swatch.Tuft, Swatch.Hay);
             else if (pick < 0.7f) PlaceholderModels.Agave(k, at, yaw, sc * 0.6f, id);
             else PlaceholderModels.Rock(k, at, yaw, sc * 0.45f, id);
         }
@@ -427,7 +436,7 @@ namespace AgeOfVillages.View
                     int k = verts.Count;
                     verts.Add(new Vector3(run, lift, ty)); verts.Add(new Vector3(run, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty));
                     for (int i = 0; i < 4; i++) normals.Add(Vector3.up);
-                    uvs.Add(new Vector2(run, ty)); uvs.Add(new Vector2(run, ty + 1)); uvs.Add(new Vector2(tx, ty + 1)); uvs.Add(new Vector2(tx, ty));
+                    for (int i = 0; i < 4; i++) uvs.Add(Vector2.right); // open water: the deep end of the water's shade
                     tris.Add(k); tris.Add(k + 1); tris.Add(k + 2); tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
                     run = int.MinValue;
                 }
@@ -511,19 +520,18 @@ namespace AgeOfVillages.View
                         PlaceholderModels.CinderCone(k, at, yaw, r, r * 1.15f, 0f, id);
                         Fires.Add(at + Vector3.up * r);
                     }
-                    else if (Noise.Hash(i, 4, seed + 6501) < 0.8f) PlaceholderModels.Butte(k, On(p), yaw, 2.2f + Noise.Hash(i, 5, seed + 6501) * 2f, (6f + Noise.Hash(i, 6, seed + 6501) * 6f) * tall, id);
+                    else if (Noise.Hash(i, 4, seed + 6501) < 0.8f) rock.Stand(p, 2f + Noise.Hash(i, 5, seed + 6501) * 1.8f, (5f + Noise.Hash(i, 6, seed + 6501) * 5f) * tall, id);
                     else for (int j = 0; j < 3; j++) PlaceholderModels.Hoodoo(k, On(p + Rot(new Vector2(j * 1.3f, j % 2), yaw)), yaw + j * 40f, 1.3f + j * 0.2f, id + j);
                 }
                 else if (side == 2)
                 {
                     // South: low, the camera looks over them.
-                    PlaceholderModels.RockPile(k, On(p), yaw, 2.2f, id);
-                    PlaceholderModels.Boulder(k, On(p + new Vector2(1.8f, 0.7f)), yaw, 1.6f, id + 1);
+                    rock.Stand(p, 1.1f + Noise.Hash(i, 5, seed + 6501), 1.1f * tall, id);
                 }
                 else
                 {
-                    if (Noise.Hash(i, 4, seed + 6501) < 0.5f) PlaceholderModels.Butte(k, On(p), yaw, 1.8f + Noise.Hash(i, 5, seed + 6501), (3f + Noise.Hash(i, 6, seed + 6501) * 3f) * tall, id);
-                    else PlaceholderModels.Boulder(k, On(p), yaw, 2.2f, id);
+                    if (Noise.Hash(i, 4, seed + 6501) < 0.5f) rock.Stand(p, 1.7f + Noise.Hash(i, 5, seed + 6501), (3f + Noise.Hash(i, 6, seed + 6501) * 3f) * tall, id);
+                    else rock.Stand(p, 1.3f, 1.6f * tall, id);
                 }
                 k.Remap = old;
                 // Trees and the like at the rock's foot, off the south side.

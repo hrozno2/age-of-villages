@@ -10,7 +10,7 @@ editor="$(sed -n 's/^m_EditorVersion: //p' "$here/ProjectSettings/ProjectVersion
 unity="/Applications/Unity/Hub/Editor/$editor/Unity.app/Contents/MacOS/Unity"
 log="$here/Builds/build.log"
 mkdir -p "$here/Builds/release"
-"$unity" -batchmode -quit -projectPath "$here" -executeMethod AgeOfVillages.EditorTools.BuildPlayers.All -logFile "$log" \
+"$unity" -job-worker-count 6 -batchmode -quit -projectPath "$here" -executeMethod AgeOfVillages.EditorTools.BuildPlayers.All -logFile "$log" \
   || { echo "Build failed; see $log"; grep -E "Release build|error CS|Error building" "$log" | tail -20; exit 1; }
 grep "Release build" "$log"
 cd "$here/Builds"

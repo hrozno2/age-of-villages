@@ -114,7 +114,7 @@ namespace AgeOfVillages.View.Tests
         {
             var line = new LanSetup { Layout = MapLayout.Badlands, Seed = 4, HouseRules = All }.Write();
             Assert.AreEqual(All, LanSetup.Parse(line).HouseRules);
-            Assert.AreEqual("", LanSetup.Parse(line.Substring(0, line.LastIndexOf(','))).HouseRules);
+            Assert.AreEqual("", LanSetup.Parse(string.Join(",", line.Split(','), 0, 8)).HouseRules);
         }
 
         [UnityTest, Timeout(400000)]
@@ -173,6 +173,8 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreSame(MapSky.Night, Object.FindAnyObjectByType<Atmosphere>().Sky);
             var row = hud.Root.Q(HouseRulesHud.RowName);
+            hud.State.SetTown(true); // match screen redesign: the row stands in the town drawer
+            yield return null; yield return null;
             Assert.IsTrue(HudOverlapTest.Shown(row));
             StringAssert.Contains("Next bounty", HouseRulesHud.LastLine);
             yield return Shot(hudDoc, "match-night-town", 1366, 768, true);

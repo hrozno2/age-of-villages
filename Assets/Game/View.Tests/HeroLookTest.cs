@@ -219,7 +219,7 @@ namespace AgeOfVillages.View.Tests
                 int n = Renderers(v, mats);
                 Assert.LessOrEqual(n, RenderersBefore[i], Heroes[i] + ": no renderer (draw call) added to the jointed figure");
                 Assert.GreaterOrEqual(n, 6, Heroes[i] + ": torso, head, two arms and two legs");
-                foreach (var m in mats) Assert.IsTrue(m == art.ModelMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
+                foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
                 Object.Destroy(v.gameObject);
 
                 // One mesh (Low): the body, and one glow mesh at most.
@@ -227,7 +227,7 @@ namespace AgeOfVillages.View.Tests
                 mats.Clear();
                 int whole = Renderers(low, mats);
                 Assert.LessOrEqual(whole, 2, Heroes[i] + ": one body and at most one glow on Low");
-                foreach (var m in mats) Assert.IsTrue(m == art.ModelMaterial || m == art.Glow, Heroes[i] + " on Low: only the shared materials");
+                foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + " on Low: only the shared materials");
                 Object.Destroy(low.gameObject);
                 yield return null;
             }

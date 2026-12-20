@@ -16,7 +16,9 @@ namespace AgeOfVillages.View
         readonly MatchRunner runner;
         readonly Func<bool> blocked;
         readonly VisualElement icons;
-        readonly Label line, cost;
+        readonly Label line, count;
+        readonly PriceTag cost;
+        readonly VisualElement sendCell;
         readonly Button send;
         readonly CooldownRing ring;
         readonly List<VisualElement> slots = new List<VisualElement>();
@@ -28,16 +30,10 @@ namespace AgeOfVillages.View
         {
             this.runner = runner;
             this.blocked = blocked;
-            var box = HudArt.Box("shelf-strip", panel, "shelf-strip");
-            var head = HudArt.Box("shelf-strip__head", box);
-            var cap = new Label("WAITING ON THE SHELF") { pickingMode = PickingMode.Ignore };
-            cap.AddToClassList("caption");
-            cap.AddToClassList("info-card__caption");
-            cap.AddToClassList("shop-panel__caption");
-            head.Add(cap);
-            line = HudArt.Text("", "shelf-strip__line", head, "shelf-strip-line");
-            var row = HudArt.Box("shelf-strip__row", box);
-            icons = HudArt.Box("shelf-strip__icons", row, "shelf-strip-icons");
+            var box = HudArt.Box("pn-well shelf-strip", panel, "shelf-strip");
+            count = HudArt.Text("", "shelf-strip__title", box, "shelf-strip-count");
+            icons = HudArt.Box("shelf-strip__icons", box, "shelf-strip-icons");
+            line = HudArt.Text("", "shelf-strip__line", box, "shelf-strip-line");
             send = new Button(Send) { name = "shop-send-wagon", focusable = false };
             send.ClearClassList();
             send.AddToClassList("trade-button");
@@ -45,11 +41,14 @@ namespace AgeOfVillages.View
             ring = new CooldownRing();
             ring.AddToClassList("shelf-strip__ring");
             send.Add(ring);
-            var words = HudArt.Box("shelf-strip__words", send);
-            HudArt.Text("Send supply wagon", "trade-button__text shelf-strip__send-text", words);
-            cost = HudArt.Text("", "shelf-strip__cost", words);
-            row.Add(send);
-            HoverCard.Attach(send, Card);
+            HudArt.Text("Wagon", "trade-button__text shelf-strip__send-text", send);
+            cost = new PriceTag("shelf-strip__cost");
+            send.Add(cost);
+            // A disabled button takes no pointer events, so the hover card lives on its cell.
+            sendCell = HudArt.Box("shelf-strip__cell", box);
+            sendCell.pickingMode = PickingMode.Position;
+            sendCell.Add(send);
+            HoverCard.Attach(sendCell, Card);
         }
 
         void Send()
@@ -93,11 +92,12 @@ namespace AgeOfVillages.View
         {
             var w = d.shopLoop != null ? d.shopLoop.wagon : null;
             bool on = w != null;
-            send.EnableInClassList("hidden", !on);
+            sendCell.EnableInClassList("hidden", !on);
+            PanelKit.Set(count, "Shelf " + sp.Shelf.Count + " / " + d.shop.shelfSlots);
             // Icons: one per shelf entry, with the hero it waits for.
             while (slots.Count < sp.Shelf.Count)
             {
-                var cell = HudArt.Box("shelf-item", icons);
+                var cell = HudArt.Box("pn-slot shelf-item", icons);
                 cell.pickingMode = PickingMode.Position;
                 int at = slots.Count;
                 HoverCard.Attach(cell, () =>
@@ -121,7 +121,7 @@ namespace AgeOfVillages.View
                 if (item == shownItem[i] && slot == shownFor[i]) continue;
                 shownItem[i] = item; shownFor[i] = slot;
                 slots[i].Clear();
-                slots[i].Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "shelf-item__image"));
+                slots[i].Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
                 slots[i].EnableInClassList("shelf-item--part", slot < 0);
                 if (slot >= 0)
                 {
@@ -131,16 +131,12 @@ namespace AgeOfVillages.View
                     slots[i].Add(pt.Root);
                 }
             }
-            int waiting = 0, field = SupplyWagons.Loadable(s, d, player, sp);
-            for (int i = 0; i < sp.Shelf.Count; i++) if (ShopSystem.For(sp, i) >= 0) waiting++;
             var cart = sp.Wagon.Cart;
-            string text = cart != null ? "Wagon on the road with " + cart.Items.Count + (cart.Items.Count == 1 ? " item" : " items")
-                : waiting == 0 ? "Nothing waiting" : waiting + (waiting == 1 ? " item waits" : " items wait") + (field > 0 ? ", " + field + " for heroes in the field" : ", heroes collect at home");
+            string text = cart != null ? "Wagon out with " + cart.Items.Count : sp.Shelf.Count == 0 ? "Empty" : "";
             if (line.text != text) line.text = text;
             if (!on) return;
-            string c = w.costGold + " gold" + (w.costWood > 0 ? ", " + w.costWood + " wood" : "");
             string why = Why(s, d, player);
-            cost.text = why.Length == 0 ? c : why;
+            cost.Set(w.costWood, w.costGold);
             bool ok = why.Length == 0 && !blocked();
             if (send.enabledSelf != ok) send.SetEnabled(ok);
             send.EnableInClassList("shelf-strip__send--ready", ok);

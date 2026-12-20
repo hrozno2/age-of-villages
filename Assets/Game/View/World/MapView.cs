@@ -62,6 +62,7 @@ namespace AgeOfVillages.View
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = RoadLines(map);
             WorldGround.Use(map);
+            RockLook.OnMap.Clear();
             var art = ViewArt.Require();
             BuildGround(m, art);
             BuildStream(map, art);
@@ -233,7 +234,7 @@ namespace AgeOfVillages.View
         void BuildLandmarks(Match m, ViewArt art)
         {
             var map = m.State.Map;
-            var k = new MeshKit();
+            var k = new MeshKit { Rocks = RockLook.OnMap };
             if (map.Camps != null)
                 for (int i = 0; i < map.Camps.Length; i++)
                 {
@@ -357,8 +358,7 @@ namespace AgeOfVillages.View
             owned.Add(mesh);
             MeshObject("Hills", mesh, art.Hills, ShadowCastingMode.Off);
 
-            var k = new MeshKit();
-            k.Remap = MapLook.Of(map).Scenery; // map looks round: the ring of mesas in the layout's own rock
+            RockLook.FarStands.Clear();
             for (int i = 0; i < 18; i++)
             {
                 float a = i * (360f / 18f) + Noise.Hash(i, 1, 77) * 14f;
@@ -372,11 +372,9 @@ namespace AgeOfVillages.View
                 float dx = Mathf.Max(0f, Mathf.Max(-inner - c.x, c.x - (map.Width + inner)));
                 float dz = Mathf.Max(0f, Mathf.Max(-inner - c.z, c.z - (map.Height + inner)));
                 if (dx + dz > 0f) y = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dz * dz) - 2f) / 40f)) * 2f;
-                PlaceholderModels.Mesa(k, c + Vector3.up * y, Noise.Hash(i, 3, 77) * 360f, 5f + Noise.Hash(i, 4, 77) * 7f, 6f + Noise.Hash(i, 5, 77) * 9f, i);
+                // Rock round: the buttes themselves are the rock scape's (RockScape.FarStands).
+                RockLook.FarStands.Add(new Vector4(c.x, c.z, 4f + Noise.Hash(i, 4, 77) * 5f, y + 6f + Noise.Hash(i, 5, 77) * 8f));
             }
-            var mesas = k.ToMesh("Mesas");
-            owned.Add(mesas);
-            MeshObject("Mesas", mesas, art.ModelMaterial, ShadowCastingMode.On);
         }
 
         readonly System.Collections.Generic.HashSet<long> wallLine = new System.Collections.Generic.HashSet<long>();
@@ -402,18 +400,22 @@ namespace AgeOfVillages.View
                 for (int p = 0; p < map.TownHalls.Length; p++)
                     foreach (var kv in BotWalls.TownWallOutline(s, d, p)) wallLine.Add(((long)kv.Key.X << 32) | (uint)kv.Key.Y);
             TreeCount = 0;
+            // Cinematic round: above Low the trees are noted chunk by chunk and drawn from shared detailed meshes.
+            var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed trees");
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
-            var props = new MeshKit();
+            var props = new MeshKit { StonesAt = RockScape.Stony, Rocks = RockLook.OnMap }; // rock round: loose stones lie in drifts, never alone
             for (int cz = 0; cz < chunksX; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
                 {
                     trees.Clear();
                     props.Clear();
+                    trees.Grove = props.Grove = forest != null ? new Grove() : null;
                     int tx0 = -Border + cx * ChunkTiles, tz0 = -Border + cz * ChunkTiles;
                     for (int tz = tz0; tz < tz0 + ChunkTiles; tz++)
                         for (int tx = tx0; tx < tx0 + ChunkTiles; tx++)
                             DecorateTile(map, tx, tz, seed, halls, zoneR, pointR, trees, props);
+                    if (forest != null) forest.Set(cz * 1024 + cx, trees.Grove);
                     if (trees.VertexCount > 0)
                     {
                         var mesh = trees.ToMesh("Trees " + cx + "," + cz);
@@ -440,18 +442,8 @@ namespace AgeOfVillages.View
             if (inside && t == Terrain.Forest && wallLine.Contains(((long)tx << 32) | (uint)tz)) return;
             if (inside && t == Terrain.Forest)
             {
-                // One or two trees per forest tile, jittered, spun and sized so no two stand alike.
-                int count = r0 < 0.45f ? 2 : 1;
-                for (int i = 0; i < count; i++)
-                {
-                    float jx = count == 1 ? 0.5f + (r1 - 0.5f) * 0.5f : (i == 0 ? 0.3f : 0.7f) + (r1 - 0.5f) * 0.2f;
-                    float jz = count == 1 ? 0.5f + (r2 - 0.5f) * 0.5f : (i == 0 ? 0.32f + r2 * 0.1f : 0.68f - r3 * 0.1f);
-                    var at = new Vector3(tx + jx, 0, tz + jz);
-                    TreeCount++;
-                    float scale = (count == 1 ? 1.05f : 0.85f) * (0.82f + Noise.Hash(tx, tz + i, seed + 9) * 0.4f);
-                    float yaw = Noise.Hash(tx + i, tz, seed + 10) * 360f;
-                    MapFlora.Tree(look, trees, at, yaw, scale, id + i, Noise.Hash(tx, tz + i, seed + 11)); // map looks round: the map's own species
-                }
+                // Art round: the wood's own picture of this tile, and what spills from it onto open ground.
+                TreeCount += MapFlora.Wood(look, map, tx, tz, seed, id, OpenRound(map, tx, tz, pointR), trees);
                 return;
             }
             if (inside && t != Terrain.Grass && t != Terrain.Dirt) return;
@@ -508,6 +500,26 @@ namespace AgeOfVillages.View
                 PlaceholderModels.Tuft(props, new Vector3(tx + 1f - r2 * 0.7f, 0, tz + 1f - r1 * 0.7f), r1 * 360f, 0.8f, id + 5);
         }
 
+        // Which of the eight tiles round a forest tile are free ground its undergrowth may creep onto: not a road, a
+        // town's wall line or a capture point. Bit 0 is the one at +x, then turning towards +z.
+        int OpenRound(MapDef map, int tx, int tz, float pointR)
+        {
+            int open = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 0.25f;
+                int x = tx + Mathf.RoundToInt(Mathf.Cos(a)), z = tz + Mathf.RoundToInt(Mathf.Sin(a));
+                if (!map.InBounds(x, z) || (map.At(x, z) != Terrain.Grass && map.At(x, z) != Terrain.Dirt)) continue;
+                if (wallLine.Contains(((long)x << 32) | (uint)z)) continue;
+                var c = new Vector2(x + 0.5f, z + 0.5f);
+                bool free = !NearRoad(c, 1.1f);
+                for (int p = 0; free && p < map.Points.Length; p++)
+                    free = (c - new Vector2(map.Points[p].X + 0.5f, map.Points[p].Y + 0.5f)).sqrMagnitude >= pointR * pointR;
+                if (free) open |= 1 << i;
+            }
+            return open;
+        }
+
         bool NearRoad(Vector2 p, float within)
         {
             var roads = Roads;
@@ -526,7 +538,7 @@ namespace AgeOfVillages.View
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
+            r.sharedMaterial = Flora.For(mesh, mat);
             r.shadowCastingMode = shadows;
             r.receiveShadows = true;
             r.lightProbeUsage = LightProbeUsage.Off;

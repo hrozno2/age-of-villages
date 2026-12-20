@@ -113,7 +113,7 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        static bool CanCall(MatchState s, GameDefs d, int player) { return SupportSystem.Has(s, d, player, SupportSystem.Telegraph); }
+        static bool CanCall(MatchState s, GameDefs d, int player) { return TeamCalls.Allowed(s, d, player); }
 
         /// <summary>"the Telegraph Desk boon at the Meeting House" (or the old Telegraph Office where there is no house).</summary>
         static string Telegraph(MatchState s, GameDefs d)

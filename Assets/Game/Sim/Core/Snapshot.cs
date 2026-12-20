@@ -103,7 +103,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static MatchSession Restore(SaveFile save, GameDefs defs, List<string> notes)
         {
-            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules);
+            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand);
             var d = session.Match.Defs;
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));
@@ -214,6 +214,15 @@ namespace AgeOfVillages.Sim
                 s.Occupancy.ClearId(b.Id);
                 s.Buildings.RemoveAt(i);
                 r.Note("removed a building whose def no longer exists");
+            }
+            // Walls and gates took a worker until 20 December 2026: a building that asks for fewer people now sends the rest home.
+            foreach (var b in s.Buildings)
+            {
+                int places = d.buildings[b.Def].workers;
+                if (b.Assigned <= places) continue;
+                b.Assigned = places;
+                if (b.Workers > places) b.Workers = places;
+                r.Note("sent workers home from a building that needs fewer now");
             }
             foreach (var bu in s.Builders)
                 if (bu != null && bu.Queue != null && bu.Queue.RemoveAll(o => o.Def < 0 || o.Def >= nb) > 0) r.Note("dropped a build order whose def no longer exists");

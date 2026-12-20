@@ -226,17 +226,21 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
-                new ObjectiveHud(), // objectives lane: the objective's readout and map markers
+                new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
+                new HandHud(), // the Sheriff's Hand: the four powers along the build bar's foot
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
                 new Cine.CineNoonBanner(), // cine: High noon declared
+                // Match screen redesign: the wells beside the build tabs, hero chat over their heads, every message in the
+                // one list, and last the part that arranges what all the others built.
+                new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(),
             };
         }
 
@@ -256,7 +260,7 @@ namespace AgeOfVillages.View
                 if (s.Buildings[i].Owner == runner.HumanPlayer) workers += s.Buildings[i].Workers;
             if (workers != shownWorkers || p.Population != shownPopulation || p.PopulationCap != shownCap)
             {
-                populationValue.text = workers + " / " + p.Population + " / " + p.PopulationCap;
+                populationValue.text = p.Population + " / " + p.PopulationCap; // who works, is enlisted or is free: the stock's hover
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
             }
             if (p.Enlisted != shownEnlisted)

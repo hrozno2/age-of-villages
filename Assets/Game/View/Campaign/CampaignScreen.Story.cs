@@ -28,6 +28,14 @@ namespace AgeOfVillages.View
             }
         }
 
+        // "ACT III - ONE BANNER", as the story text has it, in the menus' normal letters: "Act III, One banner".
+        static string ActLine(string act)
+        {
+            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
+            if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
+            return "Act " + act.Substring(4, dash - 4) + ", " + Wood.Plain(act.Substring(dash + 3));
+        }
+
         string ActName()
         {
             int act = game.Act;
@@ -90,7 +98,7 @@ namespace AgeOfVillages.View
         {
             if (!game.Story) return;
             int p = game.Player;
-            MenuUi.Text("RELICS  -  " + game.Treasures(p) + " of " + defs.Treasures.Count + " carried, in every battle", "fe-label", card, "campaign-relics-title");
+            MenuUi.Text("Relics: " + game.Treasures(p) + " of " + defs.Treasures.Count + " carried, in every battle", "fe-label", card, "campaign-relics-title");
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-relics" };
             scroll.AddToClassList("campaign-journal");
             scroll.AddToClassList("campaign-relics");
@@ -100,7 +108,7 @@ namespace AgeOfVillages.View
             {
                 if (game.TreasureHolder(tr.Index) != p) continue;
                 var row = MenuUi.Box("campaign-leader campaign-relic", scroll.contentContainer, "campaign-relic-" + tr.Id);
-                MenuUi.Text(text.Treasure(tr.Id).Name + "  -  " + T(tr.Index), "campaign-leader__name", row);
+                MenuUi.Text(text.Treasure(tr.Id).Name + ", " + T(tr.Index), "campaign-leader__name", row);
                 MenuUi.Text(Boon(tr) + ".", "fe-sub", row);
                 shown++;
             }
@@ -114,7 +122,7 @@ namespace AgeOfVillages.View
         {
             int beat = storyQueue.Peek();
             var words = text.StoryBeat(BeatKey(beat));
-            Head(card, words.Title.ToUpperInvariant(), words.Act);
+            Head(card, Wood.Plain(words.Title), ActLine(words.Act));
             if (!string.IsNullOrEmpty(words.Text)) MenuUi.Text(words.Text, "fe-body campaign-discovery__text", card, "campaign-story-text");
             if (!string.IsNullOrEmpty(words.UnlocksRace)) MenuUi.Text(UnlockLine(words.UnlocksRace, words.UnlocksRaceName), "fe-faction__bonus", card, "campaign-story-unlock");
             if (beat == (int)StoryBeat.Pact)
@@ -158,7 +166,7 @@ namespace AgeOfVillages.View
             string sub = !game.ElderEntered ? "The nations race alone. No one marches under one banner until there is something to fear."
                 : game.BannerFlying ? "The Banner flies. The Black Spire can be attacked: that is the final battle."
                 : "Every rival sworn or taken, and the Banner flies.  " + under + " of " + rivals + " so far.";
-            Head(card, "ONE BANNER", sub);
+            Head(card, "One Banner", sub);
             if (leadersNote.Length > 0) MenuUi.Text(leadersNote, "fe-note campaign-leaders__note", card, "campaign-banner-note");
             if (game.ElderEntered)
             {
@@ -190,7 +198,7 @@ namespace AgeOfVillages.View
             MenuUi.Box("campaign-leader__swatch", top).style.backgroundColor = FactionArt.Of(def.Id).Primary;
             MenuUi.Text(info.Name, "campaign-leader__name", top);
             MenuUi.Box("menu-grow", top).pickingMode = PickingMode.Ignore;
-            MenuUi.Text(unity == UnityState.Sworn ? "SWORN" : unity == UnityState.Taken ? "TAKEN" : "APART", "campaign-unity__state", top, "campaign-unity-state-" + def.Id);
+            MenuUi.Text(unity == UnityState.Sworn ? "Sworn" : unity == UnityState.Taken ? "Taken" : "Apart", "campaign-unity__state", top, "campaign-unity-state-" + def.Id);
 
             if (unity == UnityState.Taken)
             {
@@ -300,7 +308,7 @@ namespace AgeOfVillages.View
                 case EventKind.Story:
                 {
                     var words = text.StoryBeat(BeatKey(e.Amount));
-                    return (words.Act.Length > 0 ? words.Act + ".  " : "") + words.Title + ". The Journal has it.";
+                    return (words.Act.Length > 0 ? ActLine(words.Act) + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
                 }
                 case EventKind.ElderRose:
                     return F(e.Faction) + " rose over " + T(e.Territory) + (e.Other >= 0 ? ", driving out " + F(e.Other) : "") + ".";

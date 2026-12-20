@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
                 // Meeting House round: its boons, and what each does now.
                 int max = d.tech != null ? d.tech.maxLevel : 3;
                 var picks = SupportSystem.Picks(s, b.Owner);
-                focus.text = "BOONS " + picks.Count + " OF " + max;
+                focus.text = picks.Count + " of " + max + " boons picked";
                 perk.text = HouseText(s, d, b);
                 return;
             }
@@ -71,12 +71,12 @@ namespace AgeOfVillages.View
             {
                 int level = TownTech.Level(s, b);
                 bool idle = def.workers > 0 && b.Workers < 1;
-                focus.text = !b.Complete ? "NOT BUILT YET" : idle ? "IDLE: NEEDS A WORKER" : b.Cooldown > 0 ? "READY IN " + (b.Cooldown + 9) / 10 + " S" : "READY";
+                focus.text = !b.Complete ? "Not built yet" : idle ? "Idle: needs a worker" : b.Cooldown > 0 ? "Ready in " + (b.Cooldown + 9) / 10 + " s" : "Ready for the next hero";
                 perk.text = "A hero who needs it walks up and gets " + WellSystem.Describe(well, level)
                     + (d.tech != null && level < d.tech.maxLevel ? "\nLevel " + (level + 1) + ": " + WellSystem.Describe(well, level + 1) : "");
                 return;
             }
-            focus.text = def.focus.ToUpperInvariant() + " FOCUS";
+            focus.text = def.focus + " focus";
             perk.text = Text(s, d, b);
         }
 
@@ -122,7 +122,7 @@ namespace AgeOfVillages.View
                         + Perk(r.trainingAllXpPerMinute) + bonus;
                 case SupportSystem.Stagecoach:
                     return "Heroes leave town " + Perk(r.stagecoachSpeedPercent) + "% faster for " + r.stagecoachGallopTicks / 10 + " s" + bonus;
-                case SupportSystem.Telegraph: return "Unlocks team calls; shows the Thunderbird's timer";
+                case SupportSystem.Telegraph: return (s.Support.OpenCalls ? "Quicker team calls" : "Unlocks team calls") + "; shows the Thunderbird's timer";
                 case SupportSystem.Bank:
                     return "Heroes' purses earn " + Perk(r.bankPurseInterestPercent) + "% a minute for the Hero Shop; "
                         + Perk(r.bankCampPurse) + " gold per camp to heroes in the jungle" + bonus;

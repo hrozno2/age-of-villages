@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
             Stepper(rows, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
+            Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
             Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
@@ -48,8 +49,8 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// The main menu's settings: the same rows (same names) in three groups, Sound, Display and Controls, with what
-        /// the picked graphics level does spelled out under it and the game's keys listed. Back is "settings-back".
+        /// The main menu's settings: the same rows (same names) in four groups, Sound, Game, Display and Keys; what a
+        /// setting does is in its hover text. Back is "settings-back".
         /// </summary>
         public static void BuildGrouped(VisualElement parent, Action back)
         {
@@ -60,21 +61,22 @@ namespace AgeOfVillages.View
             var left = MenuUi.Box("fe-settings__col", cols);
             var right = MenuUi.Box("fe-settings__col", cols);
 
-            var sound = Group(left, "SOUND");
-            Stepper(sound, refresh, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
+            var sound = Group(left, "Sound");
+            Stepper(sound, refresh, "settings-volume", "Volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
                 d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
             Switch(sound, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
 
-            var controls = Group(left, "CONTROLS");
-            Switch(controls, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
-            foreach (var key in fe.keys)
-            {
-                var row = MenuUi.Box("fe-key", controls);
-                MenuUi.Text(key.name, "fe-key__cap", row);
-                MenuUi.Text(key.line, "fe-key__line", row);
-            }
+            // The game's own switches: one more (updates, say) is one more Switch line here.
+            var play = Group(left, "Game");
+            Switch(play, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off",
+                () => "The map scrolls when the pointer touches the edge of the screen.");
+            Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
+                () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
+            Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
+                () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
+            Cine.CineSettings.AddRow(play, refresh);
 
-            var display = Group(right, "DISPLAY");
+            var display = Group(right, "Display");
             Switch(display, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
             var sizes = Resolutions();
             Stepper(display, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; },
@@ -86,24 +88,16 @@ namespace AgeOfVillages.View
                     GameSettings.SetResolution(sizes[i].x, sizes[i].y);
                 });
             Stepper(display, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
-                d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
-            var levels = MenuUi.Box("fe-levels", display);
-            var pips = new List<VisualElement>();
-            for (int i = 0; i < 3; i++)
+                d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)),
+                () => fe.Graphics(GraphicsQuality.Current));
+
+            var controls = Group(right, "Keys");
+            foreach (var key in fe.keys)
             {
-                var pip = MenuUi.Box("fe-levels__pip", levels);
-                MenuUi.Text(GraphicsQuality.Names[i], "fe-levels__name", pip);
-                pips.Add(pip);
+                var row = MenuUi.Box("fe-key", controls);
+                MenuUi.Text(key.name, "fe-key__cap", row);
+                MenuUi.Text(key.line, "fe-key__line", row);
             }
-            var explain = MenuUi.Text(fe.Graphics(GraphicsQuality.Current), "fe-explain", display, "settings-quality-explain");
-            Action showLevel = () =>
-            {
-                string t = fe.Graphics(GraphicsQuality.Current);
-                if (explain.text != t) explain.text = t;
-                for (int i = 0; i < pips.Count; i++) pips[i].EnableInClassList("fe-levels__pip--on", i == (int)GraphicsQuality.Current);
-            };
-            showLevel();
-            refresh.Add(showLevel);
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
             foot.Add(MenuUi.Button("settings-back", "Back", back, true));
@@ -131,23 +125,30 @@ namespace AgeOfVillages.View
             return list;
         }
 
-        static void Stepper(VisualElement parent, List<Action> refresh, string name, string title, Func<string> value, Action<int> step)
+        static void Stepper(VisualElement parent, List<Action> refresh, string name, string title, Func<string> value, Action<int> step, Func<string> tip = null)
         {
             var row = Row(parent, name, title);
             var shown = MenuUi.Text(value(), "settings__value", null, name + "-value");
             refresh.Add(() => { string v = value(); if (shown.text != v) shown.text = v; });
-            row.Add(MenuUi.Button(name + "-down", "<", () => { step(-1); shown.text = value(); }, false, "menu-button--small"));
-            row.Add(shown);
-            row.Add(MenuUi.Button(name + "-up", ">", () => { step(1); shown.text = value(); }, false, "menu-button--small"));
+            var down = MenuUi.Button(name + "-down", "<", () => { step(-1); shown.text = value(); }, false, "menu-button--small");
+            var up = MenuUi.Button(name + "-up", ">", () => { step(1); shown.text = value(); }, false, "menu-button--small");
+            row.Add(down); row.Add(shown); row.Add(up);
+            Explain(title, tip, down, up);
         }
 
-        static void Switch(VisualElement parent, List<Action> refresh, string name, string title, Func<bool> get, Action<bool> set, string on, string off)
+        static void Switch(VisualElement parent, List<Action> refresh, string name, string title, Func<bool> get, Action<bool> set, string on, string off, Func<string> tip = null)
         {
             var row = Row(parent, name, title);
             Button b = null;
             b = MenuUi.Button(name + "-toggle", get() ? on : off, () => { set(!get()); b.text = get() ? on : off; }, false, "settings__switch");
             refresh.Add(() => { string v = get() ? on : off; if (b.text != v) b.text = v; });
             row.Add(b);
+            Explain(title, tip, b);
+        }
+
+        static void Explain(string title, Func<string> tip, params Button[] on)
+        {
+            if (tip != null) foreach (var b in on) MenuTip.On(b, () => new TipText(title, tip()));
         }
 
         static VisualElement Row(VisualElement parent, string name, string title)

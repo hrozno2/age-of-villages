@@ -71,7 +71,17 @@ namespace AgeOfVillages.View.Tests
             }
 
             Assert.AreEqual(0, hud.BuildBar.Tab, "Town is open at the start");
-            CollectionAssert.AreEqual(new[] { "build-house", "build-saloon", "build-market" }, Visible(root));
+            // The Freight Depot only for a Supply Line town (PeoplesSystem.Offered), at the end of the Town tab.
+            var town = new System.Collections.Generic.List<string> { "build-house", "build-saloon", "build-market" };
+            if (PeoplesSystem.Offered(runner.Match.State, d, runner.HumanPlayer, DefIndex.Building(d, "freightdepot"))) town.Add("build-freightdepot");
+            CollectionAssert.AreEqual(town, Visible(root));
+
+            // Each card's building is photographed once, one a frame, in the match's first seconds.
+            for (int f = 0; f < 120 && BuildingPictures.Left > 0; f++) yield return null;
+            Assert.AreEqual(0, BuildingPictures.Left, "pictures still to take");
+            var house = root.Q<Button>("build-house").Q<Image>(className: BuildingPictures.PictureClass);
+            Assert.IsNotNull(house, "the House card shows the house");
+            Assert.IsNotNull(house.image);
 
             Submit(tabs[2]);
             yield return null;
@@ -85,6 +95,9 @@ namespace AgeOfVillages.View.Tests
                 var name = button.Q<Label>(className: "build-button__name");
                 var def = d.buildings[DefIndex.Building(d, military[i].Substring(6))];
                 Assert.AreEqual(def.name, name.text);
+                // Match screen redesign: a picture, a price and a key; the name shows while there is room for it.
+                Assert.IsNotNull(button.Q<DrawnIcon>(), military[i] + " has its picture");
+                if (name.resolvedStyle.display == DisplayStyle.None) continue;
                 // Untruncated: the label is as wide as its text needs.
                 var needed = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                 Assert.GreaterOrEqual(name.contentRect.width + 0.5f, needed.x, military[i] + " name fits");

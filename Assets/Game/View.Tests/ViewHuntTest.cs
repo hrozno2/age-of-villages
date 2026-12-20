@@ -1044,7 +1044,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     placement.Select(b.Id);
                     for (int f = 0; f < 3; f++) yield return null;
-                    Clipped(hud.Root, "selection-slot", runner.Match.Defs.buildings[b.Def].id + at, problems);
+                    Clipped(hud.Root, "building-slot", runner.Match.Defs.buildings[b.Def].id + at, problems);
                 }
                 placement.Select(0);
                 shotSettings.targetTexture = null;
