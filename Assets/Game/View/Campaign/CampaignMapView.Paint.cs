@@ -100,10 +100,8 @@ namespace AgeOfVillages.View
         internal static void Symbol(Painter2D p, Vector2 c, Color fill, bool held, bool capital, bool attack, bool shut)
         {
             if (attack && !shut) { Ring(p, c, 11.5f, InkColour, 4.2f); Ring(p, c, 11.5f, new Color(1f, 0.80f, 0.30f), 2.4f); }
-            var house = new List<Vector2> { c + new Vector2(-6f, 6f), c + new Vector2(-6f, -1f), c + new Vector2(0f, -7f), c + new Vector2(6f, -1f), c + new Vector2(6f, 6f) };
-            if (held) Shape(p, house, fill, InkColour, 1.6f);
-            else { Shape(p, house, new Color(0.96f, 0.92f, 0.82f), InkColour, 1.6f); Shape(p, new List<Vector2> { c + new Vector2(-3.4f, 4.2f), c + new Vector2(-3.4f, -0.2f), c + new Vector2(0f, -3.8f), c + new Vector2(3.4f, -0.2f), c + new Vector2(3.4f, 4.2f) }, new Color(0.62f, 0.52f, 0.36f), new Color(0, 0, 0, 0), 0.01f); }
-            if (capital) Shape(p, PaintKit.Star(c + new Vector2(0f, -12.5f), 6.2f, 2.6f, 5, -90f), BrassLight, InkColour, 1.3f);
+            // The town itself stands on the table; the map adds only what it cannot say.
+            if (capital) Shape(p, PaintKit.Star(c + new Vector2(-15f, 2f), 6.4f, 2.7f, 5, -90f), BrassLight, InkColour, 1.3f);
             if (shut)
             {
                 var at = c + new Vector2(10f, 5f);

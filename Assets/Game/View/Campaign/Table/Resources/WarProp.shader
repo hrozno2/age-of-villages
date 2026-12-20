@@ -126,7 +126,7 @@ Shader "AgeOfVillages/WarProp"
             HLSLPROGRAM
             V Vert(A i)
             {
-                V o; float4 r = _WtRegion[(int)i.info.x]; bool loose = i.info.z > 0.5; float k = loose ? 1 : smoothstep(0, 1, r.z);
+                V o; float4 r = _WtRegion[(int)i.info.x]; bool loose = i.info.z > 0.5; float k = loose ? 1 : 0; // never over land: unknown land wears its hatched fog
                 float seed = i.n.z;
                 float2 away = normalize(float2(sin(i.foot.x * 3.1 + i.foot.z), cos(i.foot.z * 2.7 - i.foot.x)) + 0.001);
                 float3 foot = i.foot + float3(away.x, 0.5, away.y) * (1 - k) * 2.6;

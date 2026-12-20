@@ -43,8 +43,8 @@ Shader "AgeOfVillages/WarLand"
                 // The land keeps its own look; the holder's colour lies over it as a thin glaze that deepens to the border.
                 // Whose land it is, at a glance: a flat fill in the holder's colour (parchment tan for nobody's, pale
                 // blue-grey for the ice) over the land's own look, which still shows through.
-                float3 fill = tint.rgb * (0.80 + 0.35 * saturate(lum * 1.6));
-                base = lerp(base, fill, 0.78 * (1 - edge.a));
+                float3 fill = tint.rgb * (0.70 + 0.55 * saturate(lum * 1.6));
+                base = lerp(base, fill, 0.66 * (1 - edge.a));
                 // Unknown land lies under a faint parchment fog: the shape of the coast shows, nothing on it.
                 float fog = max(edge.a, region.z) * (0.80 + 0.12 * Noise2(i.w.xz * 0.9 + _WtTime * 0.02));
                 base = lerp(base, float3(0.30, 0.27, 0.23) * (0.92 + 0.16 * Noise2(i.w.xz * 3.1)), fog);
@@ -70,7 +70,7 @@ Shader "AgeOfVillages/WarLand"
                 float3 cord = tint.rgb * 0.42; // the border: a darker line of the same colour
                 float3 albedo = lerp(base, cord, edge.r * 0.9);
                 float3 c = Lit(albedo, n, lerp(shade, 1, edge.r * 0.6), saturate(skin.a / 0.85));
-                c += tint.rgb * (edge.g * edge.g * 0.22 + edge.r * 0.25) * (1 - edge.a);
+                c += tint.rgb * (edge.g * edge.g * 0.75 + edge.r * 0.30) * (1 - edge.a); // a soft glow along the nation's border
                 c += (tint.rgb * 0.6 + 0.16) * region.w * (0.30 + 1.9 * edge.g * edge.g + 1.4 * edge.r); // the picked region's edge burns brighter
                 // Wet sand at the water's edge, snow that sparkles, fire in the mountain.
                 c *= lerp(0.62, 1, smoothstep(0.0, 0.16, i.w.y - region.x));

@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
             // The key to the symbols, just above the owners.
             key = MenuUi.Box("campaign-key", this, "campaign-key");
             key.pickingMode = PickingMode.Ignore;
-            KeyChip("Town", false, false, false); KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true); KeyChip("Unknown", false, false, false, true);
+            KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true); KeyChip("Unknown", false, false, false, true);
             tip = MenuUi.Box("campaign-tip hidden", this, "campaign-map-tip");
             tip.pickingMode = PickingMode.Ignore;
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
@@ -596,7 +596,7 @@ namespace AgeOfVillages.View
                 int rank = i == selected ? 0 : capital ? 1 : mine ? 2 : canAttack[i] ? 3 : game.Owner(i) >= 0 ? 4 : hiddenOf(i) ? 6 : 5;
                 orderKeys[i] = rank * 1000L + i;
                 order[i] = i;
-                float size = i == selected || capital ? 14f : 13f;
+                float size = i == selected || capital ? 17f : 15f;
                 if (labelsMeasured && labelSize[i] != size) { labelSize[i] = size; labels[i].style.fontSize = size; labels[i].style.height = size + 6f; }
                 var f = table.FlagBox(i);
                 flags[i] = new Rect(f.x * width, f.y * height, f.width * width, f.height * height);
@@ -607,7 +607,7 @@ namespace AgeOfVillages.View
             var l = legend.layout;
             if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
             bool priced = false;
-            const float r = 9f;
+            const float r = 14f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];

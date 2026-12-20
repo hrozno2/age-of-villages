@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
     public sealed partial class WarTable : IDisposable
     {
         public const float MaxZoom = 4f;
-        const float Fov = 30f, FarPitch = 89.5f, NearPitch = 89.5f;
+        const float Fov = 30f, FarPitch = 67f, NearPitch = 58f;
 
         static WarLand land;
         static readonly object landLock = new object();
@@ -272,7 +272,7 @@ namespace AgeOfVillages.View
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
             tv *= 1f - coverBottom;
             // The whole chart with its paper edge.
-            const float hx = 56.2f, zn = -40.6f, zf = 40.6f;
+            const float hx = 57.6f, zn = -42.4f, zf = 42.4f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
@@ -478,11 +478,13 @@ namespace AgeOfVillages.View
             var here = Matrix4x4.identity;
             cmd.DrawMesh(table, here, propMat, 0, 0, block);
             cmd.DrawMesh(ground, here, landMat, 0, 0);
+            cmd.DrawMesh(props, here, propMat, 0, 0, block);
             DrawTowns();
             DrawLife(time, false);
             cmd.DrawMesh(sea, here, seaMat, 0, 0);
             cmd.DrawMesh(trails, here, propMat, 0, 3, block);
             cmd.DrawMesh(mist, here, propMat, 0, 2, block);
+            cmd.DrawMesh(clouds, here, propMat, 0, 1, block); // only the loose ones at the rim show
             if (arrowMesh != null) cmd.DrawMesh(arrowMesh, here, propMat, 0, 3, block);
             DrawLife(time, true);
             Graphics.ExecuteCommandBuffer(cmd);
@@ -490,10 +492,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>How tall the flags stand now: larger when the table is seen from afar, so a people is told by its emblem.</summary>
-        float FlagSize { get { return Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
+        float FlagSize { get { return Mathf.Lerp(1.15f, 0.75f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
 
         /// <summary>From afar only capitals fly a flag, so a big nation is not a forest of them; close up every held town does.</summary>
-        bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown && regions[i].Capital; }
+        bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown; }
 
         void DrawTowns()
         {
@@ -504,9 +506,10 @@ namespace AgeOfVillages.View
                 if (r.Unknown) continue;
                 var at = Site(i);
                 block.SetVector(ExtraId, new Vector4(1f, 0f, 0f, 0f));
-                // The map's own symbols stand for the towns (drawn flat over the picture); only a capital flies a flag.
-                if (r.Holder < 0) continue;
+                // One small town a region, all of a size (a capital a little bigger), with one flag.
+                if (r.Holder < 0) { cmd.DrawMesh(stones, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (1.1f * grow)), propMat, 0, 0, block); continue; }
                 float s = TownSize(i);
+                cmd.DrawMesh(Town(r.Holder, Mathf.Min(r.Fort, 1), r.Capital), Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * s), propMat, 0, 0, block);
                 Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear;
                 block.SetVector(ColourId, new Vector4(c.r, c.g, c.b, 1f)); block.SetTexture(EmblemId, emblems[r.Holder]);
                 float f = FlagSize * (r.Capital ? 1.25f : 1f);
@@ -527,7 +530,7 @@ namespace AgeOfVillages.View
             return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, b.y), b.x, c.y);
         }
 
-        float TownSize(int i) { var r = regions[i]; return Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.2f : 0.9f + 0.08f * r.Fort) * Mathf.Lerp(1.45f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
+        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 1.45f : 1.15f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
 
         public Vector3 FlagTop(int i) { return Site(i) + new Vector3(0f, 2.6f * FlagSize * (regions[i].Capital ? 1.25f : 1f), 0f); }
 

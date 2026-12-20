@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(F(game.Player), "campaign-head__who", words);
             var plaque = MenuUi.Box("campaign-plaque", head);
             mapSub = MenuUi.Text("", "campaign-plaque__text", plaque, "campaign-map-sub");
-            stats = MenuUi.Box("campaign-stats", head, "campaign-stats");
+            MenuUi.Box("campaign-head__words", head); // the stores moved to the panel
 
             // The map fills everything between the two bars; the panel floats on the table to its right.
             var body = MenuUi.Box("campaign-map-body", card);
@@ -72,8 +72,9 @@ namespace AgeOfVillages.View
             var column = MenuUi.Box("campaign-side", body, "campaign-side");
             FrontendArt.Trim(column);
             var side = MenuUi.Box("campaign-side__top", column, "campaign-side-top");
-            regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
+            stats = MenuUi.Box("campaign-stats", side, "campaign-stats");
             ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
+            regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
             MenuUi.Text("News", "fe-label campaign-news__title", side);
             newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
             newsScroll.AddToClassList("campaign-news");
@@ -463,7 +464,11 @@ namespace AgeOfVillages.View
             for (int i = news.Count - 1; i >= 0 && shown < 3; i--)
             {
                 if (news[i].StartsWith("-  Turn", System.StringComparison.Ordinal)) continue;
-                MenuUi.Text(Coloured(news[i]), "campaign-news__line", newsList);
+                var row = MenuUi.Box("campaign-news__row", newsList);
+                int who = FirstNation(news[i]);
+                var dot = MenuUi.Box("campaign-news__dot", row);
+                dot.style.backgroundColor = who >= 0 ? (Color)WarTowns.Tint(defs.Factions[who].Id) : new Color(0.72f, 0.62f, 0.42f);
+                MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
                 shown++;
             }
             if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
@@ -481,6 +486,19 @@ namespace AgeOfVillages.View
                 line = line.Replace(who, "<b><color=#" + hex + ">" + who + "</color></b>");
             }
             return line;
+        }
+
+        int FirstNation(string line)
+        {
+            int best = -1, at = int.MaxValue;
+            for (int f = 0; f < defs.Factions.Count; f++)
+            {
+                string who = F(f);
+                if (who.StartsWith("The ", System.StringComparison.Ordinal)) who = who.Substring(4);
+                int k = who.Length < 3 ? -1 : line.IndexOf(who, System.StringComparison.Ordinal);
+                if (k >= 0 && k < at) { at = k; best = f; }
+            }
+            return best;
         }
 
         string F(int f) { return f < 0 || f >= defs.Factions.Count ? "no one" : text.FactionName(defs.Factions[f].Id); }
