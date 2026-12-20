@@ -1078,6 +1078,7 @@
     "callCooldownTicks": [1200, 900, 1800],
     "callSharedTicks": 300,
     "telegraphCooldownPercent": [100, 80, 60],
+    "openCallCooldownPercent": 150,
     "callAnswerHpPercent": [30, 50, 70],
     "backOffBoldStayPercent": 70,
     "backOffHoldRange": 3000,

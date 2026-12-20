@@ -125,6 +125,15 @@ namespace AgeOfVillages.Sim
         /// <summary>Wagon: the side escorting it. Outlaw: his name's index. Wells: ticks both wells have been one side's.</summary>
         public int Escort = -1, Name = -1, BothHeld;
         public int LastWinner = -1;
+        /// <summary>
+        /// Big fights (setup "fights"): every round draws its own objective from the map's fitting ones, each once before any
+        /// comes again. Objective is then the next (or current) round's, Bag the ones still to come, NextSite the site the next
+        /// one takes (-1: its first), Last and LastPercent the round settled last and what share of its reward it paid, SettledAt
+        /// when. A side's Commit is for one round. All of it is in the checksum while Rotates.
+        /// </summary>
+        public bool Rotates;
+        public List<int> Bag = new List<int>();
+        public int NextSite = -1, Last = -1, LastPercent, SettledAt = -1;
         public List<ObjectiveZone> Zones = new List<ObjectiveZone>();
         public List<ObjectiveEffect> Effects = new List<ObjectiveEffect>();
         public List<ObjectiveSpawn> Spawned = new List<ObjectiveSpawn>();

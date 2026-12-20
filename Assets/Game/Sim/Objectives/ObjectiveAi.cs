@@ -25,6 +25,7 @@ namespace AgeOfVillages.Sim
             if (!st.On || ObjectiveDefs.Shipped == null || hero == null || h.Owner < 0 || h.Owner > 1) return false;
             if (best != HeroMode.Lane && best != HeroMode.Rotate && best != HeroMode.Group && best != HeroMode.Jungle) return false;
             if (h.Focus == HeroFocus.Guard) return false;
+            if (st.Rotates && TeamCalls.BackingOff(s, h)) return false; // Fall back is an order
             var c = ObjectiveDefs.Shipped.contest;
             if ((long)hero.Hp * 100 < (long)c.minHpPercent * hero.MaxHp) return false;
             if (HeroAi.UnderSiege(s, d, h.Owner, out _)) return false;

@@ -319,6 +319,7 @@ namespace AgeOfVillages.Sim
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);
+            s.Support.OpenCalls = setup.OpenCalls;
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);
