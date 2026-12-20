@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
         // a further list per vertex has to be copied from `like` here too.
         int Vert(Vector3 p, Vector3 n, int like)
         {
-            verts.Add(p); normals.Add(n); uvs.Add(uvs[like]);
+            verts.Add(p); normals.Add(n); uvs.Add(uvs[like]); edges.Add(edges[like]); laid.Add(laid[like]);
             return verts.Count - 1;
         }
 

@@ -365,6 +365,10 @@ namespace AgeOfVillages.View.Tests
 
         internal static void Render(Camera cam, RenderTexture rt)
         {
+#if UNITY_EDITOR
+            // The editor otherwise draws a shader's first frame while it still compiles: round 5's black fight1-a.
+            UnityEditor.ShaderUtil.allowAsyncCompilation = false;
+#endif
             var old = cam.targetTexture;
             cam.targetTexture = rt;
             cam.Render();
