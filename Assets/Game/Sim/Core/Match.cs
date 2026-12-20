@@ -355,9 +355,9 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
-            Bargains.Init(s, defs); // peoples round, Hag Covens
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
+            Bargains.Init(s, defs); // peoples round, Hag Covens: after the Outposts' buildings, so none of theirs moves
             PaceSystem.Init(s, defs); // pace: last, once every building is known
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
             TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
