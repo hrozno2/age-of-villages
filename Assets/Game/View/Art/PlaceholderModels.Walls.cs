@@ -24,24 +24,23 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, 0.55f, 0), new Vector3(1.02f, 0.1f, 0.62f), team);
         }
 
-        /// <summary>Two heavy posts, a crossbeam with a team banner and a pair of plank doors between them.</summary>
+        /// <summary>Two heavy posts, a crossbeam with a team banner and a pair of plank doors swung open.</summary>
         static void GatePiece(Swatch team, Swatch roof)
         {
             body.Block(Vector3.zero, new Vector3(1f, 0.08f, 1f), Swatch.Stone, Swatch.Stone);
             body.Block(new Vector3(-0.42f, 0.08f, 0), new Vector3(0.18f, 1.35f, 0.5f), Swatch.TimberDark);
             body.Block(new Vector3(0.42f, 0.08f, 0), new Vector3(0.18f, 1.35f, 0.5f), Swatch.TimberDark);
-            body.Block(new Vector3(0, 1.3f, 0), new Vector3(1.04f, 0.16f, 0.56f), Swatch.Timber, roof);
-            body.Block(new Vector3(0, 1.0f, -0.29f), new Vector3(0.5f, 0.26f, 0.03f), team);
-            body.Block(new Vector3(-0.17f, 0.12f, 0.02f), new Vector3(0.32f, 0.78f, 0.08f), Swatch.Plank);
-            body.Block(new Vector3(0.17f, 0.12f, 0.02f), new Vector3(0.32f, 0.78f, 0.08f), Swatch.Plank);
-            body.Beam(new Vector3(-0.32f, 0.5f, -0.03f), new Vector3(0.32f, 0.5f, -0.03f), 0.04f, Swatch.Iron);
+            body.Block(new Vector3(0, 1.43f, 0), new Vector3(1.1f, 0.14f, 0.16f), Swatch.Timber, Swatch.Plank);
+            body.Block(new Vector3(0, 1.12f, 0), new Vector3(0.5f, 0.28f, 0.03f), team);
+            GateLeaf(new Vector3(-0.33f, 0.08f, 0.2f), 12f, 0.6f);
+            GateLeaf(new Vector3(0.33f, 0.08f, 0.2f), -12f, 0.6f);
         }
 
         // Wall-edge round: the Town Wall drawn as one continuous structure. Each section's model joins its neighbours:
         // links has a bit per direction (0 east, 1 north, 2 west, 3 south, 4 north-east, 5 north-west, 6 south-west,
         // 7 south-east) towards a neighbouring part of the line; gateLinks marks which of those are gates. A section
         // draws half of each joining run from its centre, so two neighbours meet in one unbroken palisade; ends and
-        // turns get a corner post, a gate run gets plank doors under one lintel with a tall post at each end.
+        // turns get a corner post; a gate run is an open way: a tall post and a door swung open at each end, one thin beam above.
         static readonly float[] LinkYaw = { 90f, 0f, 270f, 180f, 45f, 315f, 225f, 135f };
 
         /// <summary>A section of a wall line for this owner joined to its neighbours (see the bits above), at the Town
@@ -85,9 +84,9 @@ namespace AgeOfVillages.View
             {
                 if (count == 0) { GatePiece(team, roof); return Finish(s, "gate", new Vector2(1, 1), 1.5f, true); }
                 // The middle of a gate run carries the town's banner.
-                if (count >= 2 && (gateLinks & links) == links) body.Block(new Vector3(0, 1.05f, 0), new Vector3(0.4f, 0.28f, 0.4f), team);
+                if (count >= 2 && (gateLinks & links) == links) body.Block(new Vector3(0, 1.44f, 0), new Vector3(0.36f, 0.34f, 0.36f), team);
             }
-            return Finish(s, gate ? "gate" : "wall", new Vector2(1, 1), gate ? 1.6f : 1.2f + footing - 0.12f, true);
+            return Finish(s, gate ? "gate" : "wall", new Vector2(1, 1), gate ? 2.05f : 1.2f + footing - 0.12f, true);
         }
 
         // A run of palisade from the centre along +z for len: footing, sharpened logs, a team rail; a walkway from level 2.
@@ -107,21 +106,37 @@ namespace AgeOfVillages.View
             if (level >= 2) body.Block(new Vector3(0.24f, footing + 0.55f, l * 0.5f), new Vector3(0.26f, 0.05f, l), Swatch.Plank, Swatch.Plank);
         }
 
-        // Part of a gate run from the centre along +z: a low sill, plank doors and the lintel overhead.
+        // Part of a gate run from the centre along +z: worn ground to ride over and one thin beam high overhead, so the
+        // way through is open to see from the play camera.
         static void GateRun(float len, Swatch team, Swatch roof)
         {
             float l = len + 0.02f;
-            body.Block(new Vector3(0, 0, l * 0.5f), new Vector3(0.66f, 0.05f, l), Swatch.Stone, Swatch.Stone);
-            body.Block(new Vector3(0, 0.05f, l * 0.5f), new Vector3(0.08f, 0.8f, l - 0.04f), Swatch.Plank);
-            body.Beam(new Vector3(0, 0.45f, 0.02f), new Vector3(0, 0.45f, l - 0.02f), 0.05f, Swatch.Iron);
-            body.Block(new Vector3(0, 1.3f, l * 0.5f), new Vector3(0.56f, 0.16f, l), Swatch.Timber, roof);
+            body.Block(new Vector3(0, 0, l * 0.5f), new Vector3(0.9f, 0.03f, l), Swatch.Dirt, Swatch.Dirt);
+            body.Block(new Vector3(0, 1.78f, l * 0.5f), new Vector3(0.14f, 0.14f, l), Swatch.Timber, Swatch.Plank);
+        }
+
+        // One plank door hung at a post and swung open: it reaches length along its own +z from the hinge.
+        static void GateLeaf(Vector3 hinge, float yaw, float length)
+        {
+            body.Push(hinge, yaw);
+            int boards = Mathf.Max(2, Mathf.RoundToInt(length / 0.15f));
+            for (int i = 0; i < boards; i++)
+            {
+                float w = length / boards;
+                body.Block(new Vector3(0, 0.05f, (i + 0.5f) * w), new Vector3(0.06f, 0.86f + (i % 3) * 0.04f, w * 0.9f), i % 2 == 0 ? Swatch.Plank : Swatch.Weathered);
+            }
+            body.Beam(new Vector3(0.05f, 0.25f, 0.02f), new Vector3(0.05f, 0.25f, length - 0.02f), 0.05f, Swatch.TimberDark);
+            body.Beam(new Vector3(0.05f, 0.75f, 0.02f), new Vector3(0.05f, 0.75f, length - 0.02f), 0.05f, Swatch.TimberDark);
+            body.Beam(new Vector3(0.05f, 0.25f, 0.04f), new Vector3(0.05f, 0.75f, length - 0.04f), 0.05f, Swatch.TimberDark);
+            body.Pop();
         }
 
         // The tall post at a gate's end, where the gate meets the palisade.
         static void GatePost(Vector3 at, Swatch roof)
         {
-            body.Block(at, new Vector3(0.42f, 1.6f, 0.42f), Swatch.TimberDark);
-            body.Block(at + Vector3.up * 1.6f, new Vector3(0.5f, 0.12f, 0.5f), roof, roof);
+            body.Block(at, new Vector3(0.34f, 1.95f, 0.34f), Swatch.TimberDark);
+            body.Block(at + Vector3.up * 1.95f, new Vector3(0.44f, 0.1f, 0.44f), roof, roof);
+            GateLeaf(at + new Vector3(0.17f, 0f, -0.1f), 90f, 0.75f);
         }
 
         // The post where a palisade turns or ends.

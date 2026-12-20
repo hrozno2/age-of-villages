@@ -16,8 +16,9 @@ namespace AgeOfVillages.View
                 || id == WranglerId || id == SapperId || id == SawbonesId;
         }
 
-        /// <summary>Heroes are drawn well over half again as big as the soldiers they fight beside (the drawing only).</summary>
-        const float HeroScale = 1.6f;
+        /// <summary>Heroes stand a head taller than the soldiers beside them, no more: the ring under them, their bar and
+        /// their outfit mark them, not their size (the drawing only).</summary>
+        const float HeroScale = 1.15f;
 
         static Mesh barBack, barFill;
         static readonly System.Collections.Generic.Dictionary<int, Mesh> teamBarFills = new System.Collections.Generic.Dictionary<int, Mesh>();
