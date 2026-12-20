@@ -65,6 +65,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Step(s, Defs); // Ancient Elves
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
+            SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             s.Tick++;
@@ -123,6 +124,7 @@ namespace AgeOfVillages.Sim
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
+                    if (SheriffsHand.Apply(s, Defs, c)) break; // the Sheriff's Hand
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
@@ -322,6 +324,7 @@ namespace AgeOfVillages.Sim
             TeamSystem.Init(s, defs);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);
+            s.Support.OpenCalls = setup.OpenCalls;
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);
@@ -339,6 +342,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
+            SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             return s;
         }
 
@@ -484,6 +488,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
+            SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             return h.Value;
         }
 

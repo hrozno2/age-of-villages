@@ -18,8 +18,8 @@
   "veil": 0.4,
   "cloudShadow": 0.2, "cloudScale": 210, "cloudSpeed": 1.6,
   "sunPitch": 36, "sunYaw": 58, "sunIntensity": 1.75, "shadowStrength": 0.84,
-  "sunColor": [1.0, 0.87, 0.71],
-  "gradeWeight": 1, "exposure": 0.26, "gradeSaturation": -9, "gradeContrast": 15,
-  "gradeHighlights": [0.99, 0.965, 0.91, 0.0],
-  "gradeShadows": [1.01, 0.98, 1.02, 0.0]
+  "sunColor": [1.0, 0.89, 0.76],
+  "gradeWeight": 1, "exposure": 0.26, "gradeSaturation": -18, "gradeContrast": 15,
+  "gradeHighlights": [0.99, 0.97, 0.93, 0.0],
+  "gradeShadows": [0.95, 0.99, 1.09, 0.0]
 }

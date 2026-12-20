@@ -65,6 +65,36 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ATiredHeroGetsGritAtTheBathhouse()
+        {
+            var m = New(); Alone(m);
+            var b = Stand(m, "bathhouse");
+            var h = HeroBy(m, b, 100, out _);
+            SupportSystem.Of(m.State, h).Grit = 5000;
+            WellSystem.Step(m.State, m.Defs);
+            Assert.AreEqual(45000, SupportSystem.Of(m.State, h).Grit);
+            Assert.Greater(b.Cooldown, 0);
+        }
+
+        [Test]
+        public void AHeroOnItsWayToASiegeOrACallDoesNotTurnAsideUnlessHurt()
+        {
+            var m = New(); Alone(m);
+            var livery = Stand(m, "livery");
+            livery.Cooldown = 2;
+            var h = HeroBy(m, livery, 100, out var u);
+            WellSystem.Step(m.State, m.Defs); // the first building makes the system live; still recharging
+            u.Pos = new Vec2i((livery.Origin.X + 1) * Geo.Tile, (livery.Origin.Y - 6) * Geo.Tile);
+            livery.Cooldown = 0;
+            Assert.IsTrue(WellSystem.Steer(m.State, m.Defs, h, u, HeroMode.Group, false, out _));
+            Assert.IsFalse(WellSystem.Steer(m.State, m.Defs, h, u, HeroMode.Group, true, out _));
+            livery.Cooldown = 1000;
+            Stand(m, "bathhouse");
+            u.Hp = u.MaxHp * 30 / 100;
+            Assert.IsTrue(WellSystem.Steer(m.State, m.Defs, h, u, HeroMode.Heal, true, out _));
+        }
+
+        [Test]
         public void TheClockMakesTheAbilityReadySooner()
         {
             var m = New(); Alone(m);
@@ -179,7 +209,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, 3);
             var bots = new[] { new BotController(0, 1), new BotController(1, 2) };
             var output = new System.Collections.Generic.List<Command>();
-            for (int i = 0; i < 9000 && m.State.Winner == Winner.None; i++)
+            for (int i = 0; i < 14000 && m.State.Winner == Winner.None; i++)
             {
                 output.Clear();
                 foreach (var b in bots) b.Think(m, output);

@@ -21,12 +21,15 @@ namespace AgeOfVillages.View
         string wanted;
         float stickReady;
 
+        /// <summary>The ring was moved here by key or pad (null: the screen changed): its hover text follows (<see cref="MenuTip"/>).</summary>
+        public System.Action<VisualElement> Moved;
+
         public MenuNav(VisualElement root) { this.root = root; }
 
         public VisualElement Current { get { return current; } }
 
         /// <summary>After a screen is built: focus goes to the element named <paramref name="name"/> (else the first primary button).</summary>
-        public void Reset(string name = null) { wanted = name; Set(null); }
+        public void Reset(string name = null) { wanted = name; Set(null); if (Moved != null) Moved(null); }
 
         /// <summary>Keeps the ring on the element of this name if a refresh rebuilt it.</summary>
         public void Keep() { wanted = current != null ? current.name : wanted; }
@@ -58,7 +61,14 @@ namespace AgeOfVillages.View
         void Collect()
         {
             candidates.Clear();
-            root.Query<VisualElement>().ForEach(e => { if (Usable(e)) candidates.Add(e); });
+            Scope().Query<VisualElement>().ForEach(e => { if (Usable(e)) candidates.Add(e); });
+        }
+
+        // A card that must be answered (class "fe-modal", shown) keeps the ring to itself.
+        VisualElement Scope()
+        {
+            VisualElement modal = root.Q(className: "fe-modal");
+            return modal != null && modal.resolvedStyle.display != DisplayStyle.None ? modal : root;
         }
 
         /// <summary>Reads the keys and pad. Returns true when back was asked for.</summary>
@@ -70,6 +80,7 @@ namespace AgeOfVillages.View
                 if (current.panel == null) wanted = wanted ?? current.name;
                 Set(null);
             }
+            if (current != null) { var scope = Scope(); if (scope != root && !scope.Contains(current)) Set(null); }
             if (current == null)
             {
                 Collect();
@@ -126,14 +137,14 @@ namespace AgeOfVillages.View
             return back;
         }
 
-        void Step(int by)
+        public void Step(int by)
         {
             Collect();
             if (candidates.Count == 0) return;
             int i = current != null ? candidates.IndexOf(current) : -1;
             i = ((i + by) % candidates.Count + candidates.Count) % candidates.Count;
             Set(candidates[i]);
-            MenuSounds.Hover();
+            Arrived();
         }
 
         /// <summary>Moves the ring to the nearest usable element in that screen direction (y down).</summary>
@@ -157,7 +168,16 @@ namespace AgeOfVillages.View
                 float score = along + across * 2.2f;
                 if (score < bestScore) { bestScore = score; best = c; }
             }
-            if (best != null) { Set(best); MenuSounds.Hover(); }
+            if (best != null) { Set(best); Arrived(); }
+        }
+
+        // The ring got somewhere by key or pad: it ticks, a list scrolls to it, and its hover text opens.
+        void Arrived()
+        {
+            MenuSounds.Hover();
+            var list = current.GetFirstAncestorOfType<ScrollView>();
+            if (list != null) list.ScrollTo(current);
+            if (Moved != null) Moved(current);
         }
 
         public void Submit()

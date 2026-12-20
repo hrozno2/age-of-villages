@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public sealed partial class ViewArt : MonoBehaviour
     {
-        [Tooltip("URP Lit with the swatch atlas: buildings, units, trees and props.")]
+        [Tooltip("Weathered.shader with the swatch atlas: buildings, units, trees and props. How strong the wear and the light from the ground are is set here.")]
         public Material Models;
         [Tooltip("URP Lit for the map ground; MapView gives an instance its generated texture.")]
         public Material Ground;
@@ -32,7 +32,24 @@ namespace AgeOfVillages.View
         Texture2D atlas;
         Material runtimeModels;
 
-        /// <summary>The model material in use: the asset's settings with the generated atlas.</summary>
+        Material runtimeFigures, runtimeTravel;
+
+        // The shader's number for "one of these swatches": they keep their full colour and stay nearly clean.
+        static readonly Swatch[] kept =
+        {
+            Swatch.TeamRed, Swatch.TeamRedDark, Swatch.TeamBlue, Swatch.TeamBlueDark, Swatch.Neutral, Swatch.Electric,
+            Swatch.GoldFleck, Swatch.Window, Swatch.Skin, Swatch.SkinOrc, Swatch.SkinElf, Swatch.SkinGlacian, Swatch.Snow, Swatch.Lapis,
+        };
+
+        static Vector4 KeptBits()
+        {
+            var bits = Vector4.zero;
+            foreach (var s in kept) bits[(int)s / 16] += 1 << ((int)s % 16);
+            return bits;
+        }
+
+        /// <summary>The model material in use: the asset's settings with the generated atlas. It weathers: for what stands on
+        /// the map. People use <see cref="FigureMaterial"/>, wagons and trains <see cref="TravelMaterial"/>.</summary>
         public Material ModelMaterial
         {
             get
@@ -42,8 +59,39 @@ namespace AgeOfVillages.View
                     atlas = PlaceholderTextures.Atlas();
                     runtimeModels = new Material(Models) { name = "Models (runtime)" };
                     runtimeModels.SetTexture("_BaseMap", atlas);
+                    runtimeModels.SetTexture("_WearMap", DesertTextures.NoiseMap);
+                    runtimeModels.SetVector("_Cells", new Vector4(PlaceholderTextures.AtlasColumns, PlaceholderTextures.AtlasRows, 0f, 0f));
+                    runtimeModels.SetVector("_Keep", KeptBits());
                 }
                 return runtimeModels;
+            }
+        }
+
+        /// <summary>The same atlas without any wear: people, heroes, beasts of a side, bars. Always clear and saturated.</summary>
+        public Material FigureMaterial
+        {
+            get
+            {
+                if (runtimeFigures == null)
+                {
+                    runtimeFigures = new Material(ModelMaterial) { name = "Figures (runtime)" };
+                    runtimeFigures.DisableKeyword("_WEATHERED");
+                }
+                return runtimeFigures;
+            }
+        }
+
+        /// <summary>Weathered, for things that travel (trains, wagons, herds): the stains stay on the body as it moves.</summary>
+        public Material TravelMaterial
+        {
+            get
+            {
+                if (runtimeTravel == null)
+                {
+                    runtimeTravel = new Material(ModelMaterial) { name = "Travellers (runtime)" };
+                    runtimeTravel.SetFloat("_Rooted", 0f);
+                }
+                return runtimeTravel;
             }
         }
 
@@ -56,6 +104,8 @@ namespace AgeOfVillages.View
         {
             if (Current == this) Current = null;
             if (runtimeModels != null) Destroy(runtimeModels);
+            if (runtimeFigures != null) Destroy(runtimeFigures);
+            if (runtimeTravel != null) Destroy(runtimeTravel);
             if (atlas != null) Destroy(atlas);
         }
 

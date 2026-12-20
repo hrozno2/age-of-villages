@@ -574,7 +574,7 @@ namespace AgeOfVillages.View.Tests
                 var panel = Object.FindAnyObjectByType<HeroPanel>();
                 Assert.IsTrue(tut.Active, "pass " + pass + ": the tutorial runs");
                 yield return Frames(2);
-                StringAssert.StartsWith("STEP 1 OF", Text(hud.Root, "tutorial-counter"), "pass " + pass + " starts at step 1");
+                StringAssert.StartsWith("Step 1 of", Text(hud.Root, "tutorial-counter"), "pass " + pass + " starts at step 1");
                 var seen = new List<string>();
                 for (int guard = 0; guard < 30 && tut.Active; guard++)
                 {
@@ -583,7 +583,7 @@ namespace AgeOfVillages.View.Tests
                     runner.Paused = true;
                     yield return Frames(6);
                     Assert.AreEqual(id, tut.StepId, "pass " + pass + ": the " + id + " step waits for the player");
-                    StringAssert.StartsWith("STEP " + seen.Count + " OF", Text(hud.Root, "tutorial-counter"));
+                    StringAssert.StartsWith("Step " + seen.Count + " of", Text(hud.Root, "tutorial-counter"));
                     var next = hud.Root.Q<Button>("tutorial-next");
                     var s = runner.Match.State;
                     switch (id)

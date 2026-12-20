@@ -5,8 +5,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Objectives lane: loads Resources/objectives.json into <see cref="ObjectiveDefs.Shipped"/> and says which objective
-    /// a new match names. The setting is off unless the player (or a menu) picks one: an objective id, "random" (rolled
-    /// from the match seed) or "events" (random events only). The tutorial never has one.
+    /// a new match names. A skirmish has big fights ("fights") unless its setup screen says Off; a match started any other
+    /// way (a campaign battle, the tutorial, a scene opened by itself) has none.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ObjectiveChoice
@@ -23,11 +23,11 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void LoadEarly() { Ensure(); }
 
-        /// <summary>The saved choice: "off", "random", "events" or an objective id.</summary>
+        /// <summary>The skirmish setup's saved choice: "fights" (the start) or "off".</summary>
         public static string Setting
         {
-            get { return PlayerPrefs.GetString(PrefKey, Off); }
-            set { PlayerPrefs.SetString(PrefKey, string.IsNullOrEmpty(value) ? Off : value); }
+            get { return PlayerPrefs.GetString(PrefKey, ObjectiveSystem.Fights); }
+            set { PlayerPrefs.SetString(PrefKey, value == Off ? Off : ObjectiveSystem.Fights); }
         }
 
         /// <summary>Loads the defs once (a broken file leaves objectives off and says why in the log).</summary>
@@ -48,8 +48,11 @@ namespace AgeOfVillages.View
         {
             Ensure();
             if (MatchLaunch.Tutorial) return null;
-            string v = Override ?? Setting;
+            string v = Override ?? (SkirmishSetup.Last != null ? SkirmishSetup.Last.BigFights ? ObjectiveSystem.Fights : Off : Off);
             return string.IsNullOrEmpty(v) || v == Off ? null : v;
         }
+
+        /// <summary>Whether a new match has team calls from the first minute: every skirmish, with or without big fights.</summary>
+        public static bool OpenCalls() { return !MatchLaunch.Tutorial && SkirmishSetup.Last != null; }
     }
 }

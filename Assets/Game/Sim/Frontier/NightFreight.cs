@@ -113,6 +113,7 @@ namespace AgeOfVillages.Sim
             {
                 case TrainPhase.Idle:
                     if (s.Tick < st.NextRun - r.warningTicks) return;
+                    if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((SupplyLine.LaneLength(s, st.NextLane) + r.length) / r.speed))) { st.NextRun = s.Tick + 1 + r.warningTicks; return; } // a big fight goes first
                     st.Phase = TrainPhase.Warning;
                     st.Lane = st.NextLane;
                     st.Thrower = st.NextThrower;

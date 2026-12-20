@@ -212,7 +212,7 @@ namespace AgeOfVillages.View
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else if (!rightPressed || PointerOverUi || !GatherAt(m)) Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
             }
 
             if (Active) UpdatePlacing(m, keyboard);
@@ -346,6 +346,14 @@ namespace AgeOfVillages.View
             var panelPos = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
             var picked = panel.Pick(panelPos);
             return picked != null;
+        }
+
+        /// <summary>The building under the pointer now (0: none), and the ground there (false: none), for what shows on hover.</summary>
+        public int BuildingUnderPointer() { return runner.Match != null && cam != null ? PickBuilding(runner.Match) : 0; }
+        public bool PointerGround(out Vector3 at)
+        {
+            at = default;
+            return cam != null && GroundPoint(Pointer, out at);
         }
 
         // The nearest building whose box (footprint by model height) the pointer's ray passes through.

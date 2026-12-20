@@ -73,14 +73,20 @@ namespace AgeOfVillages.View
         /// A finished building of this def id for this owner in a faction skin, with its live parts
         /// (<see cref="BuildingLife"/>), its root at the footprint centre on the ground.
         /// </summary>
-        public static GameObject Building(string id, int owner, string skin)
+        public static GameObject Building(string id, int owner, string skin) { return Building(id, owner, skin, 0); }
+
+        /// <summary>The same in one of the building's looks (see <see cref="Looks"/>).</summary>
+        public static GameObject Building(string id, int owner, string skin, int look)
         {
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
-            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner);
+            look = Looks(id) > 1 ? look % Looks(id) : 0;
+            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
             var spec = SpecFor(key, () =>
             {
+                variant = look;
                 var sp = BuildBuilding(id, owner, skin);
+                variant = 0;
                 lifeSpecs[key] = life;
                 return sp;
             });
@@ -99,6 +105,7 @@ namespace AgeOfVillages.View
             var bl = go.AddComponent<BuildingLife>();
             bl.Skin = skin;
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(parts.Footprint), ViewArt.Require().ModelMaterial, true);
+            ContactShadow(bl.Rubble.transform, parts.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
             return go;
@@ -134,6 +141,7 @@ namespace AgeOfVillages.View
                 bl.Boards.SetActive(false);
             }
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(spec.Footprint), mat, true);
+            ContactShadow(bl.Rubble.transform, spec.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
         }
@@ -293,22 +301,23 @@ namespace AgeOfVillages.View
         // ---------------------------------------------------------------- whole-shape skin variants
 
         /// <summary>True when this skin draws its own shape for this building (replacing the shared model).</summary>
-        static bool SkinShape(Spec s, string id, string skin, Swatch team, Swatch roof, ref Vector2 fp, ref float h)
+        static bool SkinShape(Spec s, string id, string skin, Swatch team, ref Vector2 fp, ref float h)
         {
             if (skin == null) return false;
             if (id == "house")
             {
                 if (skin == FactionLook.Kin) { KinTent(s, team); fp = new Vector2(2, 2); h = 2.3f; return true; }
                 if (skin == FactionLook.Saints) { SaintsHull(s, team); fp = new Vector2(2, 2); h = 1.7f; return true; }
-                if (skin == FactionLook.Dominion) { DominionRow(s, team, roof); fp = new Vector2(2, 2); h = 2.6f; return true; }
+                if (skin == FactionLook.Dominion) { DominionRow(s, team); fp = new Vector2(2, 2); h = 2.6f; return true; }
             }
-            if (id == "townhall" && skin == FactionLook.Kin) { KinLodge(s, team); fp = new Vector2(3, 3); h = 3.6f; return true; }
+            int tier = HallTierOf(id);
+            if (tier > 0 && skin == FactionLook.Kin) { KinLodge(s, team); if (tier > 1) LodgeGrowth(s, team, tier); fp = new Vector2(3, 3); h = 3.6f; return true; }
             switch (id)
             {
-                case "courthouse": Courthouse(s, team, roof); fp = new Vector2(3, 3); h = 4.2f; return true;
+                case "courthouse": Courthouse(s, team); fp = new Vector2(3, 3); h = 4.2f; return true;
                 case "reliquary": Reliquary(s, team); fp = new Vector2(2, 2); h = 2.8f; return true;
-                case "waystation": Waystation(s, team); fp = new Vector2(3, 3); h = 2.6f; return true;
-                case "boilerhouse": case "boiler_house": case "boiler-house": BoilerHouse(s, team); fp = new Vector2(2, 2); h = 3.1f; return true;
+                case "waystation": Waystation(s, team); Reshape(s, v => v * 0.67f); fp = new Vector2(2, 2); h = 1.8f; return true;
+                case "boilerhouse": case "boiler_house": case "boiler-house": BoilerHouse(s, team); Reshape(s, v => v * 1.4f); fp = new Vector2(3, 3); h = 4.3f; return true;
             }
             return false;
         }
@@ -320,7 +329,7 @@ namespace AgeOfVillages.View
             const float r = 0.82f, hh = 1.75f;
             body.Cylinder(new Vector3(0, 0.03f, 0.05f), r, 0.12f, hh, 9, Swatch.Weathered, Swatch.Weathered, false, 10f);
             body.Cylinder(new Vector3(0, 0.45f, 0.05f), r * 0.81f, r * 0.74f, 0.16f, 9, Swatch.Paint, Swatch.Paint, false, 10f);
-            body.Cylinder(new Vector3(0, 1.05f, 0.05f), r * 0.46f, r * 0.4f, 0.08f, 9, team, team, false, 10f);
+            body.Cylinder(new Vector3(0, 1.05f, 0.05f), r * 0.56f, r * 0.48f, 0.14f, 9, team, team, false, 10f);
             for (int i = 0; i < 7; i++)
             {
                 float a = i * Mathf.PI * 2f / 7f + 0.3f;
@@ -383,7 +392,7 @@ namespace AgeOfVillages.View
 
         // A Dominion row house: two storeys of brick under a slate roof, chimney stacks at both gables, sash windows,
         // a stone stoop and a brass knocker plate in the team colour.
-        static void DominionRow(Spec s, Swatch team, Swatch roof)
+        static void DominionRow(Spec s, Swatch team)
         {
             Foundation(1.75f, 1.6f, 0.14f);
             const float b = 0.14f, wh = 1.45f;
@@ -450,13 +459,13 @@ namespace AgeOfVillages.View
 
         // The Compact's courthouse: two storeys of whitewash behind a columned portico with a pediment, a clock tower
         // with a bell and the team flag, wide steps and a pair of lamp posts.
-        static void Courthouse(Spec s, Swatch team, Swatch roof)
+        static void Courthouse(Spec s, Swatch team)
         {
             Foundation(2.85f, 2.85f, 0.22f);
             const float b = 0.22f, wh = 1.9f;
             body.Block(new Vector3(0, b, 0.25f), new Vector3(2.3f, wh, 1.9f), Swatch.Paint, Swatch.Shingle);
             body.Block(new Vector3(0, b + 0.95f, -0.71f), new Vector3(2.34f, 0.07f, 0.04f), Swatch.TimberDark, Swatch.TimberDark);
-            body.Gable(new Vector3(0, b + wh, 0.25f), 2.3f, 1.9f, 0.6f, 0.12f, roof, Swatch.Paint, true);
+            Roof(new Vector3(0, b + wh, 0.25f), 2.3f, 1.9f, 0.6f, 0.12f, Swatch.Shingle, Swatch.Paint, true, Swatch.TimberDark, 37);
             // The portico: four columns, an entablature, and a pediment with the team in its tympanum.
             const float pz = -1.12f;
             for (int i = 0; i < 4; i++)
@@ -466,7 +475,7 @@ namespace AgeOfVillages.View
                 body.Block(new Vector3(x, b, pz), new Vector3(0.22f, 0.08f, 0.22f), Swatch.Stone, Swatch.Stone);
             }
             body.Block(new Vector3(0, b + 1.62f, pz + 0.2f), new Vector3(1.85f, 0.18f, 0.62f), Swatch.Paint, Swatch.Paint);
-            body.Gable(new Vector3(0, b + 1.8f, pz + 0.2f), 1.85f, 0.62f, 0.42f, 0.06f, roof, Swatch.Paint, false);
+            body.Gable(new Vector3(0, b + 1.8f, pz + 0.2f), 1.85f, 0.62f, 0.42f, 0.06f, Swatch.Shingle, Swatch.Paint, false);
             body.Push(Matrix4x4.TRS(new Vector3(0, b + 1.86f, pz - 0.13f), Quaternion.identity, Vector3.one));
             body.Tri(new Vector3(-0.6f, 0, 0), new Vector3(0, 0.3f, 0), new Vector3(0.6f, 0, 0), team);
             body.Pop();
@@ -493,7 +502,7 @@ namespace AgeOfVillages.View
             }
             body.Cylinder(new Vector3(0, tb + 0.68f, tz), 0.14f, 0.07f, 0.26f, 8, Swatch.Brass, Swatch.Brass);
             body.Block(new Vector3(0, tb + 1.05f, tz), new Vector3(0.7f, 0.08f, 0.7f), Swatch.Paint, Swatch.Paint);
-            body.Cylinder(new Vector3(0, tb + 1.13f, tz), 0.42f, 0f, 0.62f, 4, roof, roof, false, 45f);
+            body.Cylinder(new Vector3(0, tb + 1.13f, tz), 0.42f, 0f, 0.62f, 4, Swatch.Shingle, Swatch.Shingle, false, 45f);
             FlagPole(s, new Vector3(0, tb + 1.72f, tz), 0.7f);
             for (int i = -1; i <= 1; i += 2)
             {
@@ -502,6 +511,8 @@ namespace AgeOfVillages.View
                 body.Blob(post + Vector3.up * 1.09f, new Vector3(0.07f, 0.09f, 0.07f), 6, 3, Swatch.Brass);
                 life.Lamps.Add(post + Vector3.up * 1.09f);
             }
+            Banner(new Vector3(-1.0f, b + 1.7f, -0.76f), 0.28f, 0.8f, team);
+            Banner(new Vector3(1.0f, b + 1.7f, -0.76f), 0.28f, 0.8f, team);
             HangingSign(new Vector3(0.72f, b + 1.5f, pz - 0.15f), 0.42f, 0.22f, Swatch.TimberDark, team);
         }
 
@@ -600,8 +611,8 @@ namespace AgeOfVillages.View
             // The boiler drum lying along z on two cradles.
             var drum = new Vector3(0.48f, b + 0.62f, -0.75f);
             body.Push(Matrix4x4.TRS(drum, Quaternion.Euler(90f, 0f, 0f), Vector3.one));
-            body.Cylinder(Vector3.zero, 0.38f, 0.38f, -1.5f, 10, Swatch.Iron, Swatch.Iron);
-            for (int i = 0; i < 4; i++) body.Cylinder(new Vector3(0, -0.2f - i * 0.38f, 0), 0.4f, 0.4f, -0.05f, 10, Swatch.Brass, Swatch.Brass, false);
+            body.Cylinder(Vector3.zero, 0.38f, 0.38f, 1.5f, 10, Swatch.Iron, Swatch.Iron);
+            for (int i = 0; i < 4; i++) body.Cylinder(new Vector3(0, 0.18f + i * 0.36f, 0), 0.4f, 0.4f, 0.05f, 10, Swatch.Brass, Swatch.Brass, false);
             body.Pop();
             for (int i = 0; i < 2; i++) body.Block(new Vector3(0.48f, b, -0.45f + i * 0.9f), new Vector3(0.6f, 0.3f, 0.12f), Swatch.Weathered, Swatch.Stone);
             body.Cylinder(drum + new Vector3(0, 0.33f, 0.75f), 0.14f, 0.1f, 0.22f, 8, Swatch.Brass, Swatch.Brass);
@@ -677,7 +688,7 @@ namespace AgeOfVillages.View
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.25f, hz = footprint.y * 0.5f - 0.25f;
             float top = Mathf.Clamp(height * 0.55f, 0.7f, 1.8f);
-            const float t = 0.07f;
+            const float t = 0.052f;
             k.Block(Vector3.zero, new Vector3(hx * 2f + 0.1f, 0.1f, hz * 2f + 0.1f), Swatch.Stone, Swatch.Stone);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -686,7 +697,7 @@ namespace AgeOfVillages.View
                 k.Beam(new Vector3(-hx, top, side * hz), new Vector3(hx, top, side * hz), t, Swatch.Plank);
                 k.Beam(new Vector3(side * hx, top, -hz), new Vector3(side * hx, top, hz), t, Swatch.Plank);
             }
-            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.4f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.4f));
+            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.6f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.6f));
             for (int i = 0; i <= nx; i++)
             {
                 float x = -hx + 2f * hx * i / nx;
@@ -747,21 +758,44 @@ namespace AgeOfVillages.View
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.1f, hz = footprint.y * 0.5f - 0.1f;
             int seed = (int)(footprint.x * 7 + footprint.y * 13);
-            k.Blob(new Vector3(0, -0.05f, 0), new Vector3(hx * 0.95f, 0.22f + hx * 0.1f, hz * 0.95f), 9, 3, Swatch.FeltBlack, 0.25f, seed);
-            int n = Mathf.RoundToInt(footprint.x * footprint.y * 3f) + 3;
+            // Ash in broken patches: many low heaps, smaller towards the edge, none of them black. The burnt ground itself is
+            // a soft stain under the ruin (ContactShadow).
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f + seed, far = Mathf.Sqrt(i / 9f) * 0.85f, r = (0.36f - 0.2f * far) * (0.7f + 0.6f * Noise.Hash(i, 3, seed)) * hx;
+                k.Blob(new Vector3(Mathf.Cos(a) * far * hx, -0.02f, Mathf.Sin(a) * far * hz), new Vector3(r, 0.05f + 0.09f * (1f - far), r * 0.8f), 6, 3, i % 3 == 0 ? Swatch.Rock : i % 3 == 1 ? Swatch.Dirt : Swatch.RockDark, 0.35f, seed + i);
+            }
+            // The sill it stood on, broken in places.
+            k.Block(new Vector3(-hx * 0.3f, 0, hz * 0.86f), new Vector3(hx * 1.3f, 0.1f, 0.14f), Swatch.Stone, Swatch.Stone);
+            k.Block(new Vector3(-hx * 0.9f, 0, hz * 0.1f), new Vector3(0.14f, 0.1f, hz * 1.4f), Swatch.Stone, Swatch.Stone);
+            k.Block(new Vector3(hx * 0.9f, 0, hz * 0.35f), new Vector3(0.14f, 0.08f, hz * 0.7f), Swatch.Stone, Swatch.Stone);
+            // Half a wall at the back, its boards burnt off at every height, and a corner post.
+            int boards = Mathf.RoundToInt(hx * 1.2f / 0.13f);
+            for (int i = 0; i < boards; i++)
+            {
+                float high = 0.22f + 0.6f * (1f - i / (float)boards) * (0.5f + 0.5f * Noise.Hash(i, 7, seed));
+                var foot = new Vector3(-hx * 0.88f + i * 0.13f, 0.08f, hz * 0.84f);
+                k.Block(foot, new Vector3(0.12f, high, 0.045f), Swatch.Timber, Swatch.FeltBlack);
+                k.Taper(foot + Vector3.up * high, new Vector2(0.12f, 0.045f), new Vector2(0.03f, 0.03f), 0.09f, Swatch.FeltBlack, Swatch.FeltBlack);
+            }
+            k.Beam(new Vector3(-hx * 0.88f, 0f, hz * 0.8f), new Vector3(-hx * 0.86f, 1.05f, hz * 0.8f), 0.09f, Swatch.TimberDark);
+            k.Beam(new Vector3(hx * 0.8f, 0f, -hz * 0.6f), new Vector3(hx * 0.84f, 0.5f, -hz * 0.62f), 0.085f, Swatch.TimberDark);
+            // Charred roof beams fallen against it and across each other.
+            for (int i = 0; i < 6; i++)
+            {
+                float u = (i / 5f * 2f - 1f) * hx * 0.75f, r = Noise.Hash(i, 8, seed);
+                k.Beam(new Vector3(Mathf.Clamp(u + (r - 0.5f) * 2.2f, -hx, hx), 0.06f, -hz * (0.3f + 0.6f * r)), new Vector3(u, 0.18f + 0.55f * Noise.Hash(i, 9, seed) * (i < 4 ? 1f : 0.3f), hz * (0.75f - 0.5f * r)), 0.075f, i % 3 == 1 ? Swatch.TimberDark : Swatch.FeltBlack);
+            }
+            // Broken boards and bricks lying about.
+            int n = Mathf.RoundToInt(footprint.x * footprint.y * 4f) + 4;
             for (int i = 0; i < n; i++)
             {
-                float u = Noise.Hash(i, 1, seed) * 2f - 1f, v = Noise.Hash(i, 2, seed) * 2f - 1f;
-                float yaw = Noise.Hash(i, 3, seed) * 360f, tilt = (Noise.Hash(i, 4, seed) - 0.5f) * 50f;
-                var at = new Vector3(u * hx * 0.85f, 0.05f + Noise.Hash(i, 5, seed) * 0.15f, v * hz * 0.85f);
-                k.Push(Matrix4x4.TRS(at, Quaternion.Euler(tilt, yaw, tilt * 0.5f), Vector3.one));
-                if (i % 3 == 0) k.Blob(Vector3.zero, new Vector3(0.14f, 0.1f, 0.12f), 5, 3, Swatch.Stone, 0.2f, i);
-                else k.Block(Vector3.zero, new Vector3(0.6f + Noise.Hash(i, 6, seed) * 0.4f, 0.05f, 0.1f), i % 3 == 1 ? Swatch.Plank : Swatch.TimberDark, Swatch.Weathered);
+                var at = new Vector3((Noise.Hash(i, 11, seed) * 2f - 1f) * hx, 0.02f, (Noise.Hash(i, 12, seed) * 2f - 1f) * hz);
+                k.Push(Matrix4x4.TRS(at, Quaternion.Euler((Noise.Hash(i, 14, seed) - 0.5f) * 24f, Noise.Hash(i, 13, seed) * 360f, 0f), Vector3.one));
+                if (i % 2 == 0) k.Block(Vector3.zero, new Vector3(0.11f, 0.06f, 0.07f), i % 4 == 0 ? Swatch.Brick : Swatch.Stone);
+                else k.Block(Vector3.zero, new Vector3(0.3f + 0.3f * Noise.Hash(i, 15, seed), 0.03f, 0.08f), i % 3 == 0 ? Swatch.Weathered : Swatch.Timber);
                 k.Pop();
             }
-            // A charred post or two still standing.
-            k.Beam(new Vector3(-hx * 0.6f, 0f, hz * 0.4f), new Vector3(-hx * 0.55f, 0.7f, hz * 0.45f), 0.08f, Swatch.FeltBlack);
-            k.Beam(new Vector3(hx * 0.5f, 0f, -hz * 0.3f), new Vector3(hx * 0.62f, 0.45f, -hz * 0.36f), 0.07f, Swatch.TimberDark);
             mesh = k.ToMesh("Rubble");
             rubbleMeshes[footprint] = mesh;
             return mesh;

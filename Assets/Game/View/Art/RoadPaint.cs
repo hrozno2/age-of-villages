@@ -202,25 +202,25 @@ namespace AgeOfVillages.View
             for (int k = 0; k < 2; k++)
             {
                 // Each pair of wheels keeps its gauge and wanders over the road; the second comes and goes.
-                float way = (Noise.Value(along * 0.075f, k * 5.3f, id + 3) - 0.5f) * 1.3f + (Noise.Value(along * 0.26f, k * 3.7f, id + 10) - 0.5f) * 0.75f;
+                float way = (Noise.Value(along * 0.075f, k * 5.3f, id + 3) - 0.5f) * 1.2f + (Noise.Value(along * 0.21f, k * 3.7f, id + 10) - 0.5f) * 0.3f;
                 float deep = k == 0 ? 0.62f + 0.38f * Noise.Value(along * 0.17f, 2.2f, id + 4) : Step(0.35f, 0.8f, Noise.Value(along * 0.06f, k * 9.1f, id + 5)) * 0.7f;
                 deep *= 0.35f + 0.65f * near0; // the wheels part ways over the yard
                 if (deep < 0.02f) continue;
                 if (k == 0) crown = Mathf.Abs(x - way);
                 for (int w = -1; w <= 1; w += 2)
                 {
-                    float o = x - way - w * 0.56f - (Noise.Value(along * 0.8f, w + k * 3f, id + 6) - 0.5f) * 0.12f;
-                    float wide = (k == 0 ? 0.16f : 0.11f) * (0.7f + 0.7f * Noise.Value(along * 0.6f, w * 2f + k * 7f, id + 9));
-                    float cut = Noise.Value(along * 0.7f, w * 4f + k, id + 7) * 0.6f + Noise.Value(fx * 2.7f, fy * 2.7f, 519) * 0.4f; // shallower where the ground is hard, never a gap
-                    float line = (1f - Step(wide * 0.1f, wide * 1.15f, Mathf.Abs(o))) * deep * (0.5f + 0.5f * cut) * 1.15f;
+                    float o = x - way - w * 0.56f - (Noise.Value(along * 0.8f, w + k * 3f, id + 6) - 0.5f) * 0.07f;
+                    float wide = (k == 0 ? 0.1f : 0.075f) * (0.7f + 0.7f * Noise.Value(along * 0.6f, w * 2f + k * 7f, id + 9));
+                    float cut = Noise.Value(along * 0.7f, w * 4f + k, id + 7) * 0.6f + Noise.Value(fx * 2.7f, fy * 2.7f, 519) * 0.4f; // shallower where the ground is hard, crumbled in places
+                    float line = (1f - Step(wide * 0.1f, wide * 1.15f, Mathf.Abs(o))) * deep * (0.3f + 0.9f * Step(0.22f, 0.6f, cut));
                     dark = Mathf.Max(dark, line);
-                    light = Mathf.Max(light, (1f - Step(0.02f, 0.1f, Mathf.Abs(o - wide - 0.05f))) * deep * 0.5f);
+                    light = Mathf.Max(light, (1f - Step(0.02f, 0.1f, Mathf.Abs(o - wide - 0.05f))) * deep * 0.35f);
                 }
             }
             // The crown between the wheels stands dry and pale; the wheel ways are packed a little darker.
             tc *= 1.02f - 0.1f * Step(0.2f, 0.55f, crown) * (1f - Step(0.7f, 1.2f, crown));
             tc = Color.Lerp(tc, lip, light * (1f - dark));
-            tc = Color.Lerp(tc, rut, Mathf.Min(1f, dark) * 0.46f);
+            tc = Color.Lerp(tc, rut, Mathf.Min(1f, dark) * 0.78f);
             // Hooves and boots: small dark prints over the middle of the road.
             const float print = 0.26f;
             int hx = Mathf.FloorToInt(fx / print), hy = Mathf.FloorToInt(fy / print);

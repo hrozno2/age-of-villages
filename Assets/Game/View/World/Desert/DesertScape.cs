@@ -39,6 +39,9 @@ namespace AgeOfVillages.View
         /// <summary>Map looks round: the landmark pieces of the last build.</summary>
         public int LandmarkCount { get; private set; }
 
+        /// <summary>Rock round: the standing rock of the last build (tests read its counts and places).</summary>
+        public RockScape Rock { get; private set; }
+
         /// <summary>Where each scattered prop and set piece stands (map xz).</summary>
         public readonly List<Vector2> Placed = new List<Vector2>();
 
@@ -166,8 +169,22 @@ namespace AgeOfVillages.View
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
-                MeshObject(kv.Key.name, kv.Key, art.ModelMaterial, kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                MeshObject(kv.Key.name, kv.Key, Flora.For(kv.Key, art.ModelMaterial), kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
             }
+            if (props.Rock.Chunks.Count > 0)
+            {
+                // Rock round: cliffs, buttresses and rock groups, in the map's own stone.
+                var rockMat = RockLook.Material(MapLook.Of(m.State.Map), art);
+                owned.Add(rockMat);
+                foreach (var chunk in props.Rock.Chunks)
+                {
+                    if (chunk.Value.Tris.Count == 0) continue;
+                    var mesh = chunk.Value.ToMesh("Rock " + chunk.Key);
+                    owned.Add(mesh);
+                    MeshObject(mesh.name, mesh, rockMat, ShadowCastingMode.On);
+                }
+            }
+            Rock = props.Rock;
             if (props.Sea != null)
             {
                 // The sea beyond a shore map's edge, in the map's own water colour.
@@ -276,7 +293,7 @@ namespace AgeOfVillages.View
         }
 
         // The Town Walls' preset lines, kept clear like the map view keeps them clear of trees.
-        static HashSet<long> WallLine(Match m)
+        internal static HashSet<long> WallLine(Match m)
         {
             var set = new HashSet<long>();
             var s = m.State;

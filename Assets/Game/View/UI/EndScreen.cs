@@ -185,18 +185,19 @@ namespace AgeOfVillages.View
         static VisualElement Card(VisualElement screen, string cls)
         {
             var card = new VisualElement();
-            card.AddToClassList("panel-paper");
             card.AddToClassList("end-card");
             card.AddToClassList(cls);
             screen.Add(card);
-            HudSkin.Trim(card, FrameTrim.Kind.Paper); // HUD theme round: the paper frame's ink rule
+            Wood.Nail(card); // the wooden board (Wood.uss)
             return card;
         }
 
-        // Under a card's title: the rule with a diamond at its middle.
+        // Under a card's title: a thin cut across the board.
         static VisualElement Rule()
         {
-            return HudSkin.OrnamentRule();
+            var r = new VisualElement { pickingMode = PickingMode.Ignore };
+            r.AddToClassList("wood-rule");
+            return r;
         }
 
         static Button Danger(Button b)
@@ -219,7 +220,6 @@ namespace AgeOfVillages.View
             b.ClearClassList();
             b.AddToClassList("menu-button");
             if (primary) b.AddToClassList("menu-button--primary");
-            HudSkin.Stitch(b); // leather, stitched (drawn once per size)
             return b;
         }
 
@@ -257,6 +257,7 @@ namespace AgeOfVillages.View
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
+            if (HandView.CancelOnEscape(frame)) return; // the Sheriff's Hand: Esc drops the aim first
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
             OpenMenu();

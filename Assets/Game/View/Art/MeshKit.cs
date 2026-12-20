@@ -27,9 +27,16 @@ namespace AgeOfVillages.View
         /// </summary>
         public Swatch[] Remap;
 
+        /// <summary>Rock round: when set, a loose stone asked for at a map point (x, z) this says no to is left out, so
+        /// scattered stones lie in drifts (<see cref="RockScape.Stony"/>).</summary>
+        public System.Func<float, float, bool> StonesAt;
+
+        /// <summary>No loose stone here: asked for on the open map (not as part of a model), where none lie.</summary>
+        public bool Stoneless(Vector3 at) { return StonesAt != null && stack.Count == 0 && !StonesAt(at.x, at.z); }
+
         public MeshKit Clear()
         {
-            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
+            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear(); colors.Clear();
             m = Matrix4x4.identity;
             Remap = null;
             return this;
@@ -108,14 +115,103 @@ namespace AgeOfVillages.View
             a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c);
             if (Remap != null) s = Remap[(int)s];
             var n = Vector3.Cross(b - a, c - a).normalized;
-            var r = PlaceholderTextures.AtlasRect(s);
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, (c - a).magnitude, ((a + c) * 0.5f - b).magnitude, ref v0, ref v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c);
             normals.Add(n); normals.Add(n); normals.Add(n);
-            uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
-            uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
-            uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            if (s == Swatch.Dirt)
+            {
+                bool path = v0 >= 0.5f;
+                uvs.Add(SurfacePaint.OnGround(r, a, path)); uvs.Add(SurfacePaint.OnGround(r, b, path)); uvs.Add(SurfacePaint.OnGround(r, c, path));
+            }
+            else
+            {
+                uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
+                uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
+                uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            }
             tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
+        // A triangle too thin to see (a cone's tip, a blob's pole) costs an index and draws nothing: left out.
+        static bool Thin(Vector3 a, Vector3 b, Vector3 c) { return Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f; }
+
+        /// <summary>
+        /// Rounds off the light: faces that meet at less than crease degrees share their normals, so turned and grown
+        /// things show no facets while a carpenter's edges stay sharp. lift turns every normal that far toward the sky
+        /// (grass, which would glitter otherwise). Works on all that is in the kit: do it per model, before adding it.
+        /// </summary>
+        public void Smooth(float crease, float lift = 0f)
+        {
+            float near = Mathf.Cos(crease * Mathf.Deg2Rad);
+            var last = new Dictionary<Vector3Int, int>(verts.Count);
+            var before = new int[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 2000f);
+                before[i] = last.TryGetValue(key, out int j) ? j : -1;
+                last[key] = i;
+            }
+            var made = new Vector3[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var sum = Vector3.zero;
+                for (int j = last[Vector3Int.RoundToInt(verts[i] * 2000f)]; j >= 0; j = before[j])
+                    if (Vector3.Dot(normals[i], normals[j]) >= near) sum += normals[j];
+                made[i] = Vector3.Lerp(sum.normalized, Vector3.up, lift).normalized;
+            }
+            for (int i = 0; i < made.Length; i++) normals[i] = made[i];
+        }
+
+        /// <summary>Adds a finished model (its colours as they are) at the current place.</summary>
+        public void Add(MeshKit other)
+        {
+            int start = verts.Count;
+            if (other.colors.Count > 0)
+            {
+                while (colors.Count < start) colors.Add(Still);
+                colors.AddRange(other.colors);
+                while (colors.Count < start + other.verts.Count) colors.Add(Still);
+            }
+            for (int i = 0; i < other.verts.Count; i++)
+            {
+                verts.Add(m.MultiplyPoint3x4(other.verts[i]));
+                normals.Add(m.MultiplyVector(other.normals[i]).normalized);
+                uvs.Add(other.uvs[i]);
+            }
+            for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
+        }
+
+        // ---- Plants: cards of leaves (drawn by Flora's material; see Flora.For) ----
+
+        // Empty until the first card. A card's corners carry its colour, and in a how far the wind moves them; every
+        // other face is white and still.
+        readonly List<Color32> colors = new List<Color32>();
+        static readonly Color32 Still = new Color32(255, 255, 255, 0);
+
+        /// <summary>True when there is a leaf card in it: such a mesh needs the plants' material.</summary>
+        public bool Leafy { get { return colors.Count > 0; } }
+
+        /// <summary>A world direction as the model being placed sees it.</summary>
+        public Vector3 Inward(Vector3 world) { return m.transpose.MultiplyVector(world).normalized; }
+
+        /// <summary>
+        /// A card from the leaf sheet, given like <see cref="Quad"/>, seen from both sides, with a soft normal at each
+        /// corner (which way the clump it belongs to bulges) and a colour at its foot and its head.
+        /// </summary>
+        public void Card(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Rect cell, Color32 foot, Color32 head)
+        {
+            while (colors.Count < verts.Count) colors.Add(Still);
+            int i = verts.Count;
+            verts.Add(m.MultiplyPoint3x4(a)); verts.Add(m.MultiplyPoint3x4(b)); verts.Add(m.MultiplyPoint3x4(c)); verts.Add(m.MultiplyPoint3x4(d));
+            normals.Add(m.MultiplyVector(na).normalized); normals.Add(m.MultiplyVector(nb).normalized);
+            normals.Add(m.MultiplyVector(nc).normalized); normals.Add(m.MultiplyVector(nd).normalized);
+            // Two to the right of the atlas: how the shader knows a leaf from a painted face.
+            uvs.Add(new Vector2(2f + cell.xMin, cell.yMin)); uvs.Add(new Vector2(2f + cell.xMin, cell.yMax));
+            uvs.Add(new Vector2(2f + cell.xMax, cell.yMax)); uvs.Add(new Vector2(2f + cell.xMax, cell.yMin));
+            colors.Add(foot); colors.Add(head); colors.Add(head); colors.Add(foot);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
         }
 
         void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
@@ -125,15 +221,17 @@ namespace AgeOfVillages.View
             if (n.sqrMagnitude < 1e-12f) return;
             n.Normalize();
             if (Remap != null) s = Remap[(int)s];
-            var r = PlaceholderTextures.AtlasRect(s);
+            // A post's boards run up it, and a face shows as much of the pattern as it is big.
+            if ((v0 == 0f || v0 >= 0.8f) && v1 == 1f && SurfacePaint.RunsUp(s, (d - a).magnitude, (b - a).magnitude)) { var first = a; a = b; b = c; c = d; d = first; }
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, Mathf.Max((d - a).magnitude, (c - b).magnitude), Mathf.Max((b - a).magnitude, (c - d).magnitude), ref v0, ref v1);
             float y0 = Mathf.Lerp(r.yMin, r.yMax, v0), y1 = Mathf.Lerp(r.yMin, r.yMax, v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
             normals.Add(n); normals.Add(n); normals.Add(n); normals.Add(n);
             uvs.Add(new Vector2(r.xMin, y0)); uvs.Add(new Vector2(r.xMin, y1));
             uvs.Add(new Vector2(r.xMax, y1)); uvs.Add(new Vector2(r.xMax, y0));
-            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
-            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            if (!Thin(a, b, c)) { tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
+            if (!Thin(a, c, d)) { tris.Add(i); tris.Add(i + 2); tris.Add(i + 3); }
         }
 
         /// <summary>Eight corners: bottom then top, each in the order (-x,-z), (+x,-z), (+x,+z), (-x,+z).</summary>
@@ -278,13 +376,47 @@ namespace AgeOfVillages.View
                 bottomCenter + new Vector3(hw, height, 0), bottomCenter + new Vector3(hw, 0, 0), s, 0f, 1f, twoSided);
         }
 
-        public Mesh ToMesh(string name)
+        /// <summary>
+        /// The way out of the model at each vertex, all faces that meet there taken together: what the outline shader
+        /// pushes along, since the flat-shaded normals would tear it open at every edge. Goes in the tangents.
+        /// </summary>
+        List<Vector4> Outward()
+        {
+            var sum = new Dictionary<Vector3Int, Vector3>();
+            var centre = Vector3.zero;
+            for (int i = 0; i < verts.Count; i++)
+            {
+                centre += verts[i];
+                var key = Vector3Int.RoundToInt(verts[i] * 2000f);
+                sum.TryGetValue(key, out var n);
+                sum[key] = n + normals[i];
+            }
+            if (verts.Count > 0) centre /= verts.Count;
+            var list = new List<Vector4>(verts.Count);
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var n = sum[Vector3Int.RoundToInt(verts[i] * 2000f)];
+                if (n.sqrMagnitude < 0.01f) n = verts[i] - centre; // a blade's edge: its two faces cancel
+                n.Normalize();
+                list.Add(new Vector4(n.x, n.y, n.z, 1f));
+            }
+            return list;
+        }
+
+        /// <summary>outlined: also keep what the hero outline needs (see <see cref="Outward"/>).</summary>
+        public Mesh ToMesh(string name, bool outlined = false)
         {
             var mesh = new Mesh { name = name };
             if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
+            if (outlined) mesh.SetTangents(Outward());
             mesh.SetUVs(0, uvs);
+            if (colors.Count > 0)
+            {
+                while (colors.Count < verts.Count) colors.Add(Still);
+                mesh.SetColors(colors);
+            }
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);

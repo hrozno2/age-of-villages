@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
 
         // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
         // the shadow side of everything is cool against the warm sun and the bleached ground.
-        static readonly Color ShadeSky = new Color(0.62f, 0.66f, 0.8f), ShadeEquator = new Color(0.68f, 0.62f, 0.62f);
+        static readonly Color ShadeSky = new Color(0.56f, 0.66f, 0.88f), ShadeEquator = new Color(0.61f, 0.62f, 0.71f);
         // And the sunlit ground throws its light back up under eaves, hats and crowns.
         static readonly Color Bounce = new Color(0.62f, 0.49f, 0.4f), DuskBounce = new Color(0.46f, 0.32f, 0.3f);
 
@@ -577,7 +577,7 @@ namespace AgeOfVillages.View
     {
         static Material material;
         static float level;
-        static readonly Color Lamp = new Color(2.6f, 1.45f, 0.55f);
+        static readonly Color Lamp = new Color(2.5f, 1.22f, 0.34f);
         static readonly Color Dark = new Color(0.035f, 0.03f, 0.027f);
 
         public static Material Material

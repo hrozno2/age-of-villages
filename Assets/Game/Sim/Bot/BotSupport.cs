@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// Support round: the bot's support buildings and team calls. It builds the buildings of its plan (one focus
     /// group deep, or one of each group), then raises their levels, and makes team calls once it has a Telegraph
-    /// Office. On Badlands only unless forced; <see cref="BuildsSupport"/> turns it off for the harness.
+    /// Office (from the start in a match with open calls). On Badlands only unless forced; <see cref="BuildsSupport"/> turns it off for the harness.
     /// </summary>
     public sealed partial class BotController
     {
@@ -238,7 +238,7 @@ namespace AgeOfVillages.Sim
         void Call(MatchState s, GameDefs d, List<Command> output)
         {
             var r = d.support;
-            if (!SupportSystem.Has(s, d, player, SupportSystem.Telegraph)) return;
+            if (!TeamCalls.Allowed(s, d, player)) return;
             if (TeamCalls.Running(s, player, out _)) return;
             int hurt = 0, fit = 0, first = Teams.First(s, player);
             for (int slot = 0; slot < s.TeamSize; slot++)

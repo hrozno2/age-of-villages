@@ -26,7 +26,11 @@ namespace AgeOfVillages.View
             public readonly List<FlapPart> Flaps = new List<FlapPart>();
             public float Height = 1f;
             public Vector2 Footprint = Vector2.one;
+            /// <summary>Where the door stands along the front, for the path worn to it; <see cref="NoDoor"/> without one, NaN where the earth is not worn at all.</summary>
+            public float Door = float.NaN;
         }
+
+        const float NoDoor = 50f;
 
         struct SpinPart
         {
@@ -74,12 +78,15 @@ namespace AgeOfVillages.View
         static GameObject Assemble(Spec spec, string name, int owner, bool building, bool hero = false)
         {
             var art = ViewArt.Require();
+            // People and beasts stay clear; buildings wear.
+            var models = building ? art.ModelMaterial : art.FigureMaterial;
             var root = new GameObject(name);
             var parts = root.AddComponent<ModelParts>();
             parts.Height = spec.Height;
             parts.Footprint = spec.Footprint;
+            parts.Door = spec.Door;
 
-            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, art.ModelMaterial, true);
+            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, models, true);
             parts.Body = bodyGo.transform;
 
             if (spec.Lit != null)
@@ -102,7 +109,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < n; i++)
             {
                 var sp = spec.Spinners[i];
-                var pivot = NewMeshObject("Spinner", bodyGo.transform, sp.Mesh, sp.Glow ? art.Glow : art.ModelMaterial, !sp.Glow);
+                var pivot = NewMeshObject("Spinner", bodyGo.transform, sp.Mesh, sp.Glow ? art.Glow : models, !sp.Glow);
                 pivot.transform.localPosition = sp.Position;
                 pivot.transform.localRotation = Quaternion.Euler(sp.Euler);
                 parts.Spinners[i] = pivot.transform;
@@ -118,7 +125,7 @@ namespace AgeOfVillages.View
                 var pivot = new GameObject("Flap");
                 pivot.transform.SetParent(bodyGo.transform, false);
                 pivot.transform.localPosition = fp.Pivot;
-                NewMeshObject("Wing", pivot.transform, fp.Mesh, art.ModelMaterial, true);
+                NewMeshObject("Wing", pivot.transform, fp.Mesh, models, true);
                 if (fp.Glow != null) NewMeshObject("Wing glow", pivot.transform, fp.Glow, art.Glow, false);
                 parts.Flaps[i] = pivot.transform;
                 parts.FlapSides[i] = fp.Side;
@@ -127,7 +134,7 @@ namespace AgeOfVillages.View
             parts.Flags = new Transform[spec.Flags.Count];
             for (int i = 0; i < spec.Flags.Count; i++)
             {
-                var flag = NewMeshObject("Flag", bodyGo.transform, FlagMesh(owner), art.ModelMaterial, true);
+                var flag = NewMeshObject("Flag", bodyGo.transform, FlagMesh(owner), models, true);
                 flag.transform.localPosition = spec.Flags[i];
                 parts.Flags[i] = flag.transform;
             }
@@ -139,13 +146,13 @@ namespace AgeOfVillages.View
             if (!building && owner >= 0)
             {
                 // The team marker on the ground under every unit, so sides read by shape as well as colour.
-                var marker = NewMeshObject("Marker", root.transform, TeamMarker(owner, spec.Height, hero), art.Overlay, false);
+                var marker = NewMeshObject("Marker", root.transform, hero ? HeroMarker(owner) : TeamMarker(owner, spec.Height, hero), art.Overlay, false);
                 marker.GetComponent<MeshRenderer>().receiveShadows = false;
             }
 
             if (building)
             {
-                ContactShadow(root.transform, spec.Footprint, art.Soft);
+                ContactShadow(root.transform, spec.Footprint, spec.Door, art.Soft);
                 if (spec.Scaffold != null)
                 {
                     parts.Scaffold = NewMeshObject("Scaffold", root.transform, spec.Scaffold, art.ModelMaterial, true);
@@ -171,77 +178,117 @@ namespace AgeOfVillages.View
 
         static readonly Dictionary<int, Mesh> markerMeshes = new Dictionary<int, Mesh>();
 
+        /// <summary>How many strengths a unit's mark comes in, from 0 (quiet) to this less one (a mixed fight, a hover).</summary>
+        public const int MarkSteps = 4;
+
         /// <summary>
         /// A flat outline on the ground in the owner's colour: a circle for player 0, a square for player 1, a
         /// diamond for neutral monsters, with a faint fill. Big figures (the Thunderbird, heroes) get a wider one.
+        /// At step 0 it is a thin line with soft edges that the ground shows through; each step up is firmer.
         /// </summary>
-        static Mesh TeamMarker(int owner, float height, bool hero)
+        public static Mesh TeamMarker(int owner, float height, bool hero, int step = 0)
         {
             int sizeKey = hero ? 1 : height > 2.2f ? 2 : height > 1.25f ? 1 : 0;
-            int key = owner * 4 + sizeKey;
+            step = Mathf.Clamp(step, 0, MarkSteps - 1);
+            int key = (owner * 4 + sizeKey) * MarkSteps + step;
             if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
-            float r = sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f;
-            float w = sizeKey == 1 ? 0.12f : 0.09f;
-            const float y = 0.035f;
+            float k = step / (MarkSteps - 1f);
+            // Distances are to a corner: the square's and the diamond's reach further for the same width of line.
+            bool round = owner == 0;
+            float reach = round ? 1f : owner == 1 ? 1.32f : 1.38f, corner = round ? 1f : 1.414f;
+            float r = (sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f) * reach;
+            float w = Mathf.Lerp(0.035f, sizeKey == 1 ? 0.1f : 0.075f, k) * corner, soft = Mathf.Lerp(0.03f, 0.015f, k) * corner;
             var col = Palette.Team(owner);
-            var line = new Color(col.r, col.g, col.b, 0.95f);
-            var fill = new Color(col.r, col.g, col.b, 0.22f);
-            // The outline as a closed polygon: many points for the circle, four for the square and diamond.
-            int sides = owner == 0 ? 20 : 4;
-            float turn = owner == 1 ? 45f : 0f;
-            float outer = owner == 0 ? r : owner == 1 ? r * 1.32f : r * 1.38f;
-            var verts = new List<Vector3>();
-            var colors = new List<Color>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
-            verts.Add(new Vector3(0, y, 0)); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+            var line = new Color(col.r, col.g, col.b, Mathf.Lerp(0.5f, 0.95f, k));
+            var none = new Color(col.r, col.g, col.b, 0f);
+            var fill = new Color(col.r, col.g, col.b, Mathf.Lerp(0.05f, 0.22f, k));
+            int sides = round ? 20 : 4;
+            var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)
             {
-                float a = (turn + i * 360f / sides) * Mathf.Deg2Rad;
-                var d = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
-                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
-                verts.Add(d * outer + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
-                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+                float a = ((owner == 1 ? 45f : 0f) + i * 360f / sides) * Mathf.Deg2Rad;
+                at[i] = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
             }
-            for (int i = 0; i < sides; i++)
-            {
-                int a = 1 + i * 3, b = 1 + ((i + 1) % sides) * 3;
-                // The band: inner and outer edge of this side.
-                tris.Add(a); tris.Add(a + 1); tris.Add(b + 1);
-                tris.Add(a); tris.Add(b + 1); tris.Add(b);
-                // The fill: a fan from the centre.
-                tris.Add(0); tris.Add(a + 2); tris.Add(b + 2);
-            }
+            var f = new Flat();
+            f.Band(at, 0f, r - w - soft, fill, fill);
+            f.Band(at, r - w - soft, r - w, fill, line);
+            f.Band(at, r - w, r, line, line);
+            f.Band(at, r, r + soft, line, none);
             mesh = new Mesh { name = "Marker " + key };
-            mesh.SetVertices(verts);
-            mesh.SetColors(colors);
+            mesh.SetVertices(f.Verts);
+            mesh.SetColors(f.Colors);
+            var uvs = new List<Vector2>(f.Verts.Count);
+            for (int i = 0; i < f.Verts.Count; i++) uvs.Add(new Vector2(0.5f, 0.5f));
             mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
+            mesh.SetTriangles(f.Tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             markerMeshes[key] = mesh;
             return mesh;
         }
 
-        static readonly Dictionary<Vector2, Mesh> contactMeshes = new Dictionary<Vector2, Mesh>();
+        static readonly Dictionary<Vector3, Mesh> contactMeshes = new Dictionary<Vector3, Mesh>();
 
-        // A soft dark patch under the footprint: the cheap ambient occlusion that sits a building on the ground.
-        static void ContactShadow(Transform parent, Vector2 footprint, Material soft)
+        // What sits a building on the ground, in one see-through mesh: trodden earth that is full under the walls and fades
+        // out unevenly into the ground round them, pulled out towards the street in front of the door, and over it a soft
+        // dark patch under the footprint (the cheap ambient occlusion).
+        static GameObject ContactShadow(Transform parent, Vector2 footprint, float door, Material soft, bool burnt = false)
         {
-            if (!contactMeshes.TryGetValue(footprint, out var mesh) || mesh == null)
+            bool worn = !float.IsNaN(door);
+            var key = new Vector3(footprint.x, footprint.y, burnt ? 99f : worn ? door : -99f);
+            if (!contactMeshes.TryGetValue(key, out var mesh) || mesh == null)
             {
+                var verts = new List<Vector3>();
+                var uvs = new List<Vector2>();
+                var colors = new List<Color>();
+                var tris = new List<int>();
+                var mid = new Vector2(0.5f, 0.5f); // the soft spot's full middle: here the mesh itself does the fading
+                if (worn)
+                {
+                    const int n = 16, rings = 3;
+                    int seed = Mathf.RoundToInt(door * 100f) + Mathf.RoundToInt(footprint.x * 7f);
+                    var earth = burnt ? Palette.BurntEarth : Palette.TroddenEarth;
+                    verts.Add(new Vector3(0f, 0.011f, 0f)); uvs.Add(mid); colors.Add(earth);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / n, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                        // A rounded rectangle, not an oval, so the corners of the plot are covered too.
+                        float m = Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(c), Mathf.Abs(s)), 0.7f);
+                        var edge = new Vector3(c * m * footprint.x * 0.5f, 0.011f, s * m * footprint.y * 0.5f);
+                        float path = s < 0f ? Mathf.Clamp01(1f - Mathf.Abs(edge.x - door) / 0.6f) : 0f;
+                        var outward = new Vector3(c, 0f, s);
+                        for (int k = 0; k < rings; k++)
+                        {
+                            float wild = Noise.Hash(i, seed, 61 + k), reach = k == 0 ? -0.16f + 0.14f * wild : k == 1 ? 0.06f + 0.2f * wild + 0.2f * path : 0.4f + 0.42f * wild + 0.35f * path;
+                            verts.Add(edge + outward * reach); uvs.Add(mid);
+                            colors.Add(new Color(earth.r, earth.g, earth.b, earth.a * (k == 0 ? 1f : k == 1 ? 0.45f + 0.35f * wild : 0f)));
+                        }
+                        int at = 1 + i * rings, to = 1 + (i + 1) % n * rings;
+                        tris.Add(0); tris.Add(to); tris.Add(at);
+                        for (int k = 0; k + 1 < rings; k++)
+                        {
+                            tris.Add(at + k); tris.Add(to + k); tris.Add(to + k + 1);
+                            tris.Add(at + k); tris.Add(to + k + 1); tris.Add(at + k + 1);
+                        }
+                    }
+                }
                 float hx = footprint.x * 0.5f + 0.35f, hz = footprint.y * 0.5f + 0.35f;
-                var c = Palette.ContactShadow;
-                c.a = 0.55f;
+                var dark = Palette.ContactShadow;
+                dark.a = 0.55f;
+                int f = verts.Count;
+                verts.Add(new Vector3(-hx, 0.015f, -hz)); verts.Add(new Vector3(-hx, 0.015f, hz)); verts.Add(new Vector3(hx, 0.015f, hz)); verts.Add(new Vector3(hx, 0.015f, -hz));
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(1, 0));
+                for (int i = 0; i < 4; i++) colors.Add(dark);
+                tris.Add(f); tris.Add(f + 1); tris.Add(f + 2); tris.Add(f); tris.Add(f + 2); tris.Add(f + 3);
                 mesh = new Mesh { name = "Contact" };
-                mesh.SetVertices(new List<Vector3> { new Vector3(-hx, 0.015f, -hz), new Vector3(-hx, 0.015f, hz), new Vector3(hx, 0.015f, hz), new Vector3(hx, 0.015f, -hz) });
-                mesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) });
-                mesh.SetColors(new List<Color> { c, c, c, c });
-                mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uvs);
+                mesh.SetColors(colors);
+                mesh.SetTriangles(tris, 0);
                 mesh.RecalculateBounds();
-                contactMeshes[footprint] = mesh;
+                contactMeshes[key] = mesh;
             }
-            NewMeshObject("Contact", parent, mesh, soft, false);
+            return NewMeshObject("Contact", parent, mesh, soft, false);
         }
 
         static ParticleSystem SmokeEmitter(Transform parent, Vector3 at, Material soft)
@@ -258,7 +305,7 @@ namespace AgeOfVillages.View
             main.playOnAwake = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3.2f, 4.2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.24f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             var smoke = Palette.Smoke;
             main.startColor = new ParticleSystem.MinMaxGradient(smoke, smoke * 0.85f);
@@ -285,7 +332,7 @@ namespace AgeOfVillages.View
             col.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.15f), new GradientAlphaKey(0.3f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.15f), new GradientAlphaKey(0.2f, 0.6f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = soft;
@@ -295,55 +342,76 @@ namespace AgeOfVillages.View
             return ps;
         }
 
-        // A pennant in three folds, so it reads as cloth; its pivot is the pole edge.
+        // A flag in three folds, so it reads as cloth; its pivot is the pole edge. Player 0 flies a long pennant that runs
+        // out to a point; player 1 a square flag with a pale bar across it, so the two read apart without their colours.
         static Mesh FlagMesh(int owner)
         {
             if (flagMeshes.TryGetValue(owner, out var mesh) && mesh != null) return mesh;
             var k = part.Clear();
             var s = Swatches.Team(owner);
+            bool square = owner == 1;
             const float h = 0.36f;
-            var p0 = new Vector3(0, 0, 0); var p1 = new Vector3(0.22f, 0.02f, 0.05f);
-            var p2 = new Vector3(0.44f, 0.0f, -0.03f); var p3 = new Vector3(0.62f, 0.03f, 0.03f);
-            var up = new Vector3(0, h, 0);
-            k.Quad(p0, p0 + up, p1 + up, p1, s, 0.2f, 1f, true);
-            k.Quad(p1, p1 + up, p2 + up * 0.97f, p2, s, 0.2f, 1f, true);
-            k.Quad(p2, p2 + up * 0.97f, p3 + up * 0.9f + Vector3.up * 0.02f, p3 + Vector3.up * 0.06f, s, 0.2f, 1f, true);
+            float long_ = square ? 0.52f : 0.74f;
+            float[] wave = { 0f, 0.05f, -0.03f, 0.03f };
+            for (int i = 0; i < 3; i++)
+            {
+                float u0 = i / 3f, u1 = (i + 1) / 3f;
+                float lo0 = square ? 0f : h * 0.5f * u0, hi0 = h - lo0, lo1 = square ? 0f : h * 0.5f * Mathf.Min(u1, 0.96f), hi1 = h - lo1;
+                int bars = square ? 3 : 1;
+                for (int b = 0; b < bars; b++)
+                {
+                    float f0 = b / (float)bars, f1 = (b + 1f) / bars;
+                    k.Quad(new Vector3(u0 * long_, Mathf.Lerp(lo0, hi0, f0), wave[i]), new Vector3(u0 * long_, Mathf.Lerp(lo0, hi0, f1), wave[i]),
+                        new Vector3(u1 * long_, Mathf.Lerp(lo1, hi1, f1), wave[i + 1]), new Vector3(u1 * long_, Mathf.Lerp(lo1, hi1, f0), wave[i + 1]),
+                        bars == 3 && b == 1 ? Swatch.Canvas : s, 0.2f, 1f, true);
+                }
+            }
             mesh = k.ToMesh("Flag " + owner);
             flagMeshes[owner] = mesh;
             return mesh;
         }
 
-        // Timber scaffolding around the whole footprint up to the model's height, shown while it is being built.
-        static Mesh Scaffolding(Vector2 footprint, float height)
+        // Light scaffolding round the footprint while it is being built: a few thin poles, each a little higher than the
+        // roof behind it, one rail along their tops and one walkway of planks on the front and a side. Built from the body
+        // that was just put together, so it follows its roof.
+        static Mesh Scaffolding(Vector2 footprint)
         {
             var k = part.Clear();
-            float hx = footprint.x * 0.5f - 0.05f, hz = footprint.y * 0.5f - 0.05f;
-            float top = Mathf.Max(0.9f, height * 0.85f);
-            const float t = 0.05f;
-            int nx = Mathf.Max(1, Mathf.RoundToInt(footprint.x / 0.7f)), nz = Mathf.Max(1, Mathf.RoundToInt(footprint.y / 0.7f));
-            for (int i = 0; i <= nx; i++)
+            float hx = footprint.x * 0.5f - 0.04f, hz = footprint.y * 0.5f - 0.04f;
+            const float t = 0.034f;
+            int nx = Mathf.Max(1, Mathf.RoundToInt(footprint.x / 1.1f)), nz = Mathf.Max(1, Mathf.RoundToInt(footprint.y / 1.1f));
+            Vector3 Pole(float x, float z)
             {
-                float x = -hx + 2f * hx * i / nx;
-                k.Beam(new Vector3(x, 0, -hz), new Vector3(x, top, -hz), t, Swatch.Weathered);
-                k.Beam(new Vector3(x, 0, hz), new Vector3(x, top, hz), t, Swatch.Weathered);
+                float roof = 0f;
+                for (int i = 1; i <= 3; i++) roof = Mathf.Max(roof, body.HeightAt(x * (1f - i * 0.13f), z * (1f - i * 0.13f)));
+                return new Vector3(x, Mathf.Clamp(roof + 0.12f, 0.6f, 2.1f), z);
             }
-            for (int i = 1; i < nz; i++)
+            for (int s = -1; s <= 1; s += 2)
             {
-                float z = -hz + 2f * hz * i / nz;
-                k.Beam(new Vector3(-hx, 0, z), new Vector3(-hx, top, z), t, Swatch.Weathered);
-                k.Beam(new Vector3(hx, 0, z), new Vector3(hx, top, z), t, Swatch.Weathered);
+                var prev = Pole(-hx, s * hz);
+                k.Beam(new Vector3(prev.x, 0, prev.z), prev, t, Swatch.Weathered);
+                for (int i = 1; i <= nx; i++)
+                {
+                    var p = Pole(-hx + 2f * hx * i / nx, s * hz);
+                    k.Beam(new Vector3(p.x, 0, p.z), p, t, Swatch.Weathered);
+                    k.Beam(prev + Vector3.down * 0.08f, p + Vector3.down * 0.08f, t * 0.8f, Swatch.Weathered);
+                    prev = p;
+                }
+                prev = Pole(s * hx, -hz);
+                for (int i = 1; i <= nz; i++)
+                {
+                    var p = Pole(s * hx, -hz + 2f * hz * i / nz);
+                    if (i < nz) k.Beam(new Vector3(p.x, 0, p.z), p, t, Swatch.Weathered);
+                    k.Beam(prev + Vector3.down * 0.08f, p + Vector3.down * 0.08f, t * 0.8f, Swatch.Weathered);
+                    prev = p;
+                }
             }
-            for (float y = 0.45f; y <= top + 0.01f; y += 0.45f)
-            {
-                k.Block(new Vector3(0, y, -hz - 0.04f), new Vector3(2f * hx + 0.12f, 0.04f, 0.14f), Swatch.Plank);
-                k.Block(new Vector3(0, y, hz + 0.04f), new Vector3(2f * hx + 0.12f, 0.04f, 0.14f), Swatch.Plank);
-                k.Block(new Vector3(-hx - 0.04f, y, 0), new Vector3(0.14f, 0.04f, 2f * hz), Swatch.Plank);
-                k.Block(new Vector3(hx + 0.04f, y, 0), new Vector3(0.14f, 0.04f, 2f * hz), Swatch.Plank);
-            }
-            // Cross braces on the front, and a stack of fresh planks waiting by the corner.
-            k.Beam(new Vector3(-hx, 0.05f, -hz - 0.06f), new Vector3(hx, top, -hz - 0.06f), t * 0.8f, Swatch.Plank);
-            k.Beam(new Vector3(hx, 0.05f, -hz - 0.06f), new Vector3(-hx, top, -hz - 0.06f), t * 0.8f, Swatch.Plank);
-            for (int i = 0; i < 4; i++)
+            float walk = Mathf.Max(0.35f, Mathf.Min(Pole(-hx, -hz).y, Pole(hx, -hz).y) * 0.55f);
+            k.Block(new Vector3(0, walk, -hz - 0.05f), new Vector3(2f * hx + 0.12f, 0.03f, 0.15f), Swatch.Plank, Swatch.Plank, true);
+            k.Block(new Vector3(hx + 0.05f, walk, 0), new Vector3(0.15f, 0.03f, 2f * hz), Swatch.Plank, Swatch.Plank, true);
+            // One brace, and a stack of fresh planks waiting by the corner.
+            k.Beam(new Vector3(-hx, 0.05f, -hz - 0.03f), new Vector3(-hx + 2f * hx / nx, walk, -hz - 0.03f), t * 0.8f, Swatch.Weathered);
+            for (int i = 0; i < 3; i++)
                 k.Block(new Vector3(hx - 0.25f, i * 0.05f, -hz - 0.28f), new Vector3(0.5f, 0.05f, 0.18f), i % 2 == 0 ? Swatch.Plank : Swatch.Timber);
             return k.ToMesh("Scaffold");
         }
@@ -356,7 +424,7 @@ namespace AgeOfVillages.View
             lit.Clear();
             s.Footprint = footprint;
             s.Height = height;
-            if (building) s.Scaffold = Scaffolding(footprint, height);
+            if (building) s.Scaffold = Scaffolding(footprint);
             return s;
         }
 

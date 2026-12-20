@@ -29,9 +29,11 @@ namespace AgeOfVillages.Sim
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
+        int handEvents; // the Sheriff's Hand
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
         int ruleEvents; // house rules
+        int fightEvents; // objectives: big fights and the small events between them
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -54,8 +56,10 @@ namespace AgeOfVillages.Sim
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
             frontierEvents = s.Frontier.Total;
+            handEvents = s.Hand.Total;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
             ruleEvents = s.HouseRules.Total;
+            fightEvents = s.Objective.Dropped + s.Objective.Events.Count;
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -314,7 +318,9 @@ namespace AgeOfVillages.Sim
 
             WeatherLines(s, t);
             HouseRuleLines(s);
+            FightLines(s);
             FrontierLines(s, d);
+            HandLines(s);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
@@ -329,6 +335,43 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Objectives: each round announced (with how many each side sends), started and settled, its rewards, and the small events.
+        void FightLines(MatchState s)
+        {
+            var st = s.Objective;
+            var defs = ObjectiveDefs.Shipped;
+            if (!st.On || defs == null) return;
+            if (fightEvents < st.Dropped) fightEvents = st.Dropped;
+            for (; fightEvents < st.Dropped + st.Events.Count; fightEvents++)
+            {
+                var e = st.Events[fightEvents - st.Dropped];
+                bool small = e.Kind == ObjectiveEventKind.EventStart || e.Kind == ObjectiveEventKind.EventEnd;
+                string id = small ? (e.Value >= 0 && e.Value < defs.events.kinds.Count ? defs.events.kinds[e.Value].id : "")
+                    : e.Objective >= 0 && e.Objective < defs.objectives.Count ? defs.objectives[e.Objective].id : "";
+                var line = new Line(e.Tick, small ? "small_event" : "big_fight").S("event", e.Kind.ToString()).S("id", id).N("round", e.Round).N("p", e.Player)
+                    .N("value", e.Value).N("x", e.Pos.X / Geo.Tile).N("y", e.Pos.Y / Geo.Tile);
+                if (e.Kind == ObjectiveEventKind.Start) line.N("sent0", Bits(st.Sent[0])).N("sent1", Bits(st.Sent[1]));
+                Emit(line);
+            }
+        }
+
+        static int Bits(int v) { int n = 0; for (; v != 0; v &= v - 1) n++; return n; }
+
+        // The Sheriff's Hand: every use with what it did, and every blast with whom it hit.
+        void HandLines(MatchState s)
+        {
+            var st = s.Hand;
+            if (handEvents < st.Dropped) handEvents = st.Dropped;
+            for (; handEvents < st.Total; handEvents++)
+            {
+                var e = st.Events[handEvents - st.Dropped];
+                var line = e.Kind == HandEventKind.Blast
+                    ? new Line(e.Tick, "hand_blast").N("p", e.Player).N("heroes", e.Heroes).N("fighters", e.Amount).N("killed", e.Killed)
+                    : new Line(e.Tick, "hand").N("p", e.Player).S("power", e.Power.ToString()).N("hero", e.Hero).N("heroes", e.Heroes).N("amount", e.Amount);
+                Emit(line.N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
         }
 
         // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.
@@ -387,6 +430,8 @@ namespace AgeOfVillages.Sim
                     case FrontierEventKind.RodStruck: Emit(new Line(e.Tick, "rod_struck").N("p", e.Player).N("lane", e.Lane).N("x", e.A).N("y", e.B)); break;
                     case FrontierEventKind.ChargedWave: Emit(new Line(e.Tick, "charged_wave").N("p", e.Player).N("lane", e.Lane)); break;
                     case FrontierEventKind.PowderBlast: break; // one per fallen fighter: the deaths are in the log already
+                    case FrontierEventKind.WellUsed: Emit(new Line(e.Tick, "well_used").N("p", e.Player).N("hero", e.Lane).S("well", d.buildings[e.B].id)); break;
+                    case FrontierEventKind.BottleDrunk: Emit(new Line(e.Tick, "bottle_drunk").N("p", e.Player).N("hero", e.Lane)); break;
                     case FrontierEventKind.BrigadeHired: Emit(new Line(e.Tick, "brigade_hired").N("p", e.Player)); break;
                     default:
                         var w = WheelSystem.Words(d, e.A);

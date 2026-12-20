@@ -13,6 +13,8 @@ Shader "AgeOfVillages/DesertGround"
         _ZoneMap ("Zones (dune, salt, rock, scrub)", 2D) = "black" {}
         _UseMap ("Use (wild, wet, wear, relief)", 2D) = "black" {}
         _NoiseMap ("Noise", 2D) = "gray" {}
+        _PathMap ("Town paths (trodden, by a wall)", 2D) = "black" {}
+        _PathColor ("Trodden earth", Color) = (0.86, 0.78, 0.65, 1)
         _SandColor ("Packed sand", Color) = (0.79, 0.65, 0.48, 1)
         _DuneColor ("Dune sand", Color) = (0.85, 0.71, 0.53, 1)
         _SaltColor ("Salt flat", Color) = (0.86, 0.82, 0.74, 1)
@@ -49,11 +51,12 @@ Shader "AgeOfVillages/DesertGround"
         TEXTURE2D(_UseMap); SAMPLER(sampler_UseMap);
         TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
         TEXTURE2D_ARRAY(_MatColour); SAMPLER(sampler_MatColour);
+        TEXTURE2D(_PathMap); SAMPLER(sampler_PathMap);
         TEXTURE2D_ARRAY(_MatBumps); SAMPLER(sampler_MatBumps);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor, _BareColor;
+            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor, _BareColor, _PathColor;
             float4 _KeyEarth, _KeySand, _KeyGrass, _KeyGravel, _KeyMud;
             float4 _WindDir;
             float _Relief, _Detail, _MaskMode, _HillWild, _MaskTexel, _MatScale;
@@ -137,6 +140,8 @@ Shader "AgeOfVillages/DesertGround"
 
                 #if defined(_GROUND_LITE)
                     half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                    half trod = smoothstep(0.24h, 0.6h, SAMPLE_TEXTURE2D(_PathMap, sampler_PathMap, input.uv).r);
+                    col = lerp(col, _PathColor.rgb * 0.92h, trod * 0.4h);
                     half3 seen = sqrt(col);
                     half whole = seen.r + seen.g + seen.b;
                     half2 one = 0, two = 0;
@@ -159,6 +164,7 @@ Shader "AgeOfVillages/DesertGround"
                 half3 base;
                 half4 zone;
                 half wild, wet, wear, relief;
+                half2 town = 0;
                 float2 slope = 0;
                 half4 nMacro = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.021);
                 half4 nMid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.097 + 0.37);
@@ -173,6 +179,7 @@ Shader "AgeOfVillages/DesertGround"
                     float2 at = input.uv + jag * 1.6; // slopes break up in the same grit
                     half4 use = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at);
                     wild = use.r; wet = use.g; wear = use.b; relief = use.a;
+                    town = SAMPLE_TEXTURE2D(_PathMap, sampler_PathMap, input.uv).rg;
                     half hx = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at + float2(_MaskTexel, 0)).a;
                     half hz = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, at + float2(0, _MaskTexel)).a;
                     slope = float2(hx - relief, hz - relief);
@@ -214,6 +221,20 @@ Shader "AgeOfVillages/DesertGround"
                 desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
 
+                // The town's trodden ground (TownPaths): worn paths from every door to the street, grime and grass where the
+                // walls stand.
+                half fray = (nMid.r - 0.5h) * 0.5h + (nFine.r - 0.5h) * 0.45h;
+                half path = smoothstep(0.24h, 0.5h, town.r + fray) * step(0.01h, town.r);
+                half foot = town.g * (1.0h - path) * smoothstep(0.4h, 0.56h, town.g * 0.4h + nMid.r * 0.35h + nFine.a * 0.35h);
+                half grime = town.g * smoothstep(0.36h, 0.6h, town.g * 0.45h + nMid.a * 0.5h + (nFine.a - 0.5h) * 0.4h);
+                col *= 1.0h - half3(0.22h, 0.24h, 0.26h) * grime * (1.0h - foot);
+                col = lerp(col, lerp(_ScrubColor.rgb, _ScrubDark.rgb, 0.35h + 0.4h * nMid.a), foot * 0.75h);
+                col = lerp(col, lerp(col * 1.12h, _PathColor.rgb * 0.94h, 0.55h), path * 0.6h);
+                // Two wheel tracks along a path, cut and crumbled by the same grit; a kicked-up rim beside it.
+                half wheel = (1.0h - smoothstep(0.03h, 0.09h, abs(town.r + (nFine.r - 0.5h) * 0.16h - 0.5h))) * smoothstep(0.3h, 0.45h, nMid.a * 0.6h + nFine.g * 0.4h);
+                col *= 1.0h - half3(0.3h, 0.34h, 0.36h) * wheel;
+                col *= 1.0h - 0.13h * smoothstep(0.1h, 0.3h, town.r + fray) * (1.0h - path) * step(0.01h, town.r);
+
                 // The materials. On played ground the paint says which, in the wild the zones; the two strongest meet along
                 // their heights: stones stand out of the sand, the earth shows between the blades.
                 half3 seen = sqrt(base);
@@ -225,11 +246,11 @@ Shader "AgeOfVillages/DesertGround"
                 half all = 1.0h / (f0 + f1 + f2 + f3 + f4 + 0.0001h);
                 half green = zone.a * growth;
                 half2 one = 0, two = 0;
-                Rank(lerp(f0 * all, saturate(rest * 0.75h + zone.a * (1.0h - growth) + zone.b * 0.35h), wild), _KeyEarth.w, one, two);
-                Rank(lerp(f1 * all, saturate(zone.r + rest * 0.25h + zone.g * 0.4h), wild), _KeySand.w, one, two);
-                Rank(lerp(f2 * all, green, wild) * (1.0h - wet), _KeyGrass.w, one, two);
+                Rank(lerp(f0 * all, saturate(rest * 0.75h + zone.a * (1.0h - growth) + zone.b * 0.35h), wild) * (1.0h - foot), _KeyEarth.w, one, two);
+                Rank(lerp(f1 * all, saturate(zone.r + rest * 0.25h + zone.g * 0.4h), wild) + path * 0.3h, _KeySand.w, one, two);
+                Rank(lerp(f2 * all, green, wild) * (1.0h - wet) * (1.0h - path) + foot * 1.2h, _KeyGrass.w, one, two);
                 Rank(lerp(f3 * all, saturate(zone.b * 0.65h + drift * 1.2h), wild), _KeyGravel.w, one, two);
-                Rank(lerp(f4 * all, 0.0h, wild) + wet, _KeyMud.w, one, two);
+                Rank(lerp(f4 * all, 0.0h, wild) + wet + wheel * 0.6h, _KeyMud.w, one, two);
                 float2 tile = w * _MatScale;
                 half4 m1 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, one.y), m2 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, two.y);
                 half4 b1 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, one.y), b2 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, two.y);

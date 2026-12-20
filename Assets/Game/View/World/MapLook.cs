@@ -94,12 +94,13 @@ namespace AgeOfVillages.View
         public static readonly MapLook Default = new MapLook
         {
             Recolour = true,
-            Grass = Hex(0xA99C70),
-            GrassDark = Hex(0x807B54),
+            Grass = Hex(0xA09C7E),
+            GrassDark = Hex(0x74765A),
             GrassFleck = Hex(0xC2B584),
             GrassPatch = Hex(0xBC8C66),
-            Earth = Hex(0xC08A67),
-            Town = Hex(0xC58A64), TownGrass = 0.72f,
+            Earth = Hex(0xB9896C),
+            VergeStone = Hex(0xC4B8A8),
+            Town = Hex(0xBC866A), TownGrass = 0.72f,
             EarthDark = Hex(0x96674B),
             Trail = Hex(0xE0B790),
             TrailRut = Hex(0x78503A),
@@ -108,8 +109,8 @@ namespace AgeOfVillages.View
             Dune = Hex(0xCFAE88),
             SaltFlat = Hex(0xD2C8B8),
             Rock = Hex(0xA26449),
-            Scrub = Hex(0xA99C78),
-            ScrubDark = Hex(0x6C6D4C),
+            Scrub = Hex(0xA29C80),
+            ScrubDark = Hex(0x666A50),
             Wet = Hex(0x664634),
             ForestFloor = Hex(0x6A6645),
         };

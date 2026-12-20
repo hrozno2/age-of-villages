@@ -20,6 +20,14 @@ namespace AgeOfVillages.View
         WaveHorn, ObjectiveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
         // Interface
         UiHover, UiClick, UiOpen, UiClose, UiError, ChatBlip,
+        // The second batch (recipes in Synth.World.cs). New sounds go at the END: the number seeds the noise, so a moved
+        // sound would change.
+        WellWash, WellBottle, WellDrink, WellBell, WellHorse, WellPowder, WellWater, GateBuilt, WallPiece,
+        Breach, Raised, HallTier, Research, Chop, TreeFall, Pick, Harvest, Shortage,
+        TowerAlert, PowerSpike, Purchase, Crafted, PathPicked, Lasso, Whip, Sabre, Keg,
+        Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
+        PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
+        Drums, ThunderFar,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -32,7 +40,7 @@ namespace AgeOfVillages.View
     /// loudness in the game is set by the gains in audio.json.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class Synth
+    public static partial class Synth
     {
         public const float OneShotPeak = 0.7f;
         const float TwoPi = Dsp.TwoPi;
@@ -58,6 +66,18 @@ namespace AgeOfVillages.View
             new Entry("amb.bird", 5, Bus.Ambience), new Entry("amb.creak", 4, Bus.Ambience),
             new Entry("ui.hover", 3, Bus.Ui), new Entry("ui.click", 4, Bus.Ui), new Entry("ui.open", 3, Bus.Ui), new Entry("ui.close", 3, Bus.Ui),
             new Entry("ui.error", 3, Bus.Ui), new Entry("ui.chat", 3, Bus.Ui),
+            new Entry("well.wash", 3), new Entry("well.bottle", 3), new Entry("well.drink", 3), new Entry("well.bell", 3),
+            new Entry("well.horse", 3), new Entry("well.powder", 3), new Entry("well.water", 3), new Entry("build.gate", 3),
+            new Entry("build.wall", 4), new Entry("build.breach", 3), new Entry("build.raised", 3), new Entry("build.hallTier", 3),
+            new Entry("build.research", 3), new Entry("work.chop", 5), new Entry("work.treeFall", 3), new Entry("work.pick", 4),
+            new Entry("work.harvest", 3), new Entry("alert.shortage", 3), new Entry("alert.tower", 3), new Entry("hero.spike", 3),
+            new Entry("econ.buy", 4), new Entry("econ.crafted", 3), new Entry("hero.path", 3), new Entry("ability.lasso", 3),
+            new Entry("hit.whip", 3), new Entry("hit.sabre", 4), new Entry("ability.keg", 3), new Entry("ability.surgery", 3),
+            new Entry("monster.coyote", 3), new Entry("monster.grizzly", 3), new Entry("monster.lanterneye", 3), new Entry("monster.mudjaw", 3),
+            new Entry("monster.hollowback", 3), new Entry("alert.objectiveWon", 3), new Entry("alert.objectiveLost", 3), new Entry("alert.call", 3),
+            new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
+            new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
+            new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
         };
 
         public static int Count { get { return Table.Length; } }
@@ -133,13 +153,13 @@ namespace AgeOfVillages.View
                 case Sound.Sundown: x = SundownSting(rate, ref r); break;
                 case Sound.Bird: x = Bird(rate, ref r, v); break;
                 case Sound.Creak: x = Creak(rate, ref r, k); break;
-                case Sound.UiHover: x = Tick(rate, 1500f * (1f + 0.05f * k), 0.035f, 0.004f); break;
-                case Sound.UiClick: x = Click(rate, ref r, k); break;
-                case Sound.UiOpen: x = TwoPluck(rate, ref r, 392f, 587.33f, k); break;
-                case Sound.UiClose: x = TwoPluck(rate, ref r, 587.33f, 392f, k); break;
-                case Sound.UiError: x = Buzz(rate, k); break;
+                case Sound.UiHover: x = WoodTap(rate, ref r, 880f * (1f + 0.05f * k), 0.007f); break;
+                case Sound.UiClick: x = WoodTap(rate, ref r, 430f * (1f + 0.05f * k), 0.015f); break;
+                case Sound.UiOpen: x = Drawer(rate, ref r, true, k); break;
+                case Sound.UiClose: x = Drawer(rate, ref r, false, k); break;
+                case Sound.UiError: x = ShutBox(rate, ref r, k); break;
                 case Sound.ChatBlip: x = Blip(rate, k); break;
-                default: throw new ArgumentOutOfRangeException(nameof(s));
+                default: x = MakeWorld(s, v, rate, ref r, k); break;
             }
             Dsp.DcBlock(x, rate);
             Dsp.Fade(x, rate, 0.001f, 0.015f);
@@ -796,53 +816,7 @@ namespace AgeOfVillages.View
             return x;
         }
 
-        // ---------------- Interface ----------------
-
-        static float[] Tick(int rate, float hz, float dur, float tau)
-        {
-            var x = Buf(rate, dur);
-            for (int i = 0; i < x.Length; i++) { float t = i / (float)rate; x[i] = (float)Math.Sin(TwoPi * hz * t) * Env(t, tau) * Math.Min(1f, t / 0.0008f); }
-            return x;
-        }
-
-        /// <summary>A woody click: a short knock with a muted high tick.</summary>
-        static float[] Click(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 0.06f);
-            float f = 1900f * (1f + 0.04f * k);
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                x[i] = (float)Math.Sin(TwoPi * f * t) * Env(t, 0.006f) * 0.7f + (float)Math.Sin(TwoPi * 520f * t) * Env(t, 0.012f) + rng.Next() * 0.25f * Env(t, 0.0015f);
-            }
-            return x;
-        }
-
-        /// <summary>Two quick plucks (a panel opening rises, closing falls).</summary>
-        static float[] TwoPluck(int rate, ref Rng rng, float a, float b, float k)
-        {
-            var x = Buf(rate, 0.35f);
-            float p = 1f + 0.02f * k;
-            Dsp.Pluck(x, 0, rate, a * p, 0.3f, 1f, 0.5f, 0.35f, 0.2f, ref rng);
-            Dsp.Pluck(x, (int)(0.07f * rate), rate, b * p, 0.28f, 0.9f, 0.5f, 0.35f, 0.2f, ref rng);
-            return x;
-        }
-
-        /// <summary>A soft low double buzz: not allowed.</summary>
-        static float[] Buzz(int rate, float k)
-        {
-            var x = Buf(rate, 0.3f);
-            float phase = 0f, hz = 155f * (1f + 0.03f * k);
-            var lp = OnePole.Of(1200f, rate);
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                phase = Dsp.Wrap(phase + hz / rate);
-                float gate = Dsp.Ahr(t, 0.005f, 0.08f, 0.015f) + Dsp.Ahr(t - 0.14f, 0.005f, 0.09f, 0.02f);
-                x[i] = lp.Low(Dsp.Pulse(phase, hz / rate, 0.4f)) * gate;
-            }
-            return x;
-        }
+        // ---------------- Interface (the wooden parts are in Synth.World.cs) ----------------
 
         // wiring: a soft two-note tick for a hero's chat line.
         static float[] Blip(int rate, float k)
