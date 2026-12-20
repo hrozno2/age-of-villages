@@ -207,6 +207,7 @@ namespace AgeOfVillages.View
             {
                 case "farm": case "homestead": case "wall": case "gate": case "outertower": case "innertower":
                 case "watchtower": case "gatlingtower": case "sharpshootertower": case "guardpost": case "outpost":
+                case "picket": case MineSpentId: case LumberSpentId: case FieldId:
                     return;
             }
             float hx = fp.x * 0.5f - 0.18f, hz = fp.y * 0.5f - 0.18f;

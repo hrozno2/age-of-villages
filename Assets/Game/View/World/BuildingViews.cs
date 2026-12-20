@@ -137,7 +137,10 @@ namespace AgeOfVillages.View
                 }
                 // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
                 int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
-                bool rebuilt = view != null && view.Tier != tier;
+                // A camp whose site is used up is drawn boarded up, a homestead as its field; asked once a second.
+                bool worn = view != null ? view.Worn : LandView.Worn(s, d, b);
+                if (view != null && s.Tick >= view.WornAt) { worn = LandView.Worn(s, d, b); view.WornAt = s.Tick + 10; }
+                bool rebuilt = view != null && (view.Tier != tier || view.Worn != worn);
                 if (rebuilt)
                 {
                     Destroy(view.gameObject);
@@ -148,7 +151,7 @@ namespace AgeOfVillages.View
                 if (view == null)
                 {
                     views.Remove(b.Id);
-                    view = Create(b, def, piece, links, gateLinks, wallLevel, tier);
+                    view = Create(b, def, piece, links, gateLinks, wallLevel, tier, worn);
                     if (rebuilt && effects != null) effects.Dust(view.transform.position, 1.4f, 12);
                     views.Add(b.Id, view);
                     shownDirty = true;
@@ -183,12 +186,12 @@ namespace AgeOfVillages.View
             }
         }
 
-        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier)
+        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier, bool worn)
         {
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, def.id), b.Owner, skin);
+                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, b.Def, worn), b.Owner, skin);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -208,6 +211,7 @@ namespace AgeOfVillages.View
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
             view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
+            view.Worn = worn; view.WornAt = s.Tick + 10 + b.Id % 10;
             return view;
         }
 

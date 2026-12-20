@@ -83,27 +83,38 @@ namespace AgeOfVillages.View
             doorX = 0.6f;
         }
 
-        // The Scrap post: a heap of broken iron round a leaning boom that slings more of it; a rag of the side's colour.
+        // The Scrap post: a ring of broken iron as high as a man, boiler shells and wheels stood up in it, and in the middle
+        // a stout sling with its arm laid back, loaded; a rag of the side's colour.
         static void ScrapPost(Swatch team)
         {
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 9; i++)
             {
-                float a = i * 0.93f;
-                body.Push(Matrix4x4.TRS(new Vector3(Mathf.Cos(a) * 0.28f, 0.02f, Mathf.Sin(a) * 0.26f), Quaternion.Euler(18f * Mathf.Sin(i * 2.1f), i * 53f, 14f * Mathf.Cos(i * 1.7f)), Vector3.one));
-                body.Block(Vector3.zero, new Vector3(0.24f, 0.14f + (i % 3) * 0.09f, 0.16f), i % 3 == 0 ? Swatch.Copper : i % 3 == 1 ? Swatch.Iron : Swatch.Weathered);
+                float a = i * 0.7f + 0.2f;
+                body.Push(Matrix4x4.TRS(new Vector3(Mathf.Cos(a) * 0.38f, 0f, Mathf.Sin(a) * 0.38f), Quaternion.Euler(16f * Mathf.Sin(i * 2.1f), -a * Mathf.Rad2Deg, 8f + 10f * Mathf.Cos(i * 1.7f)), Vector3.one));
+                body.Block(Vector3.zero, new Vector3(0.12f, (a > 3.6f && a < 5.8f ? 0.24f : 0.5f) + (i % 3) * 0.12f, 0.3f), i % 3 == 0 ? Swatch.Copper : i % 3 == 1 ? Swatch.Iron : Swatch.Weathered, i % 2 == 0 ? Swatch.Iron : Swatch.Stone);
                 body.Pop();
             }
-            CartWheel(new Vector3(-0.28f, 0.24f, -0.3f), 0.22f, Quaternion.Euler(20f, 24f, 0));
-            body.Cylinder(new Vector3(0.3f, 0, -0.22f), 0.11f, 0.11f, 0.32f, 8, Swatch.Copper, Swatch.FeltBlack);
-            // The sling: an A-frame, the arm, its weight and its cup.
-            body.Beam(new Vector3(-0.32f, 0, 0.02f), new Vector3(-0.05f, 1.2f, 0.02f), 0.08f, Swatch.Timber);
-            body.Beam(new Vector3(0.32f, 0, 0.02f), new Vector3(0.05f, 1.2f, 0.02f), 0.08f, Swatch.Timber);
-            body.Beam(new Vector3(-0.2f, 0.55f, 0.02f), new Vector3(0.2f, 0.55f, 0.02f), 0.05f, Swatch.TimberDark);
-            body.Beam(new Vector3(0, 0.82f, -0.4f), new Vector3(0, 1.84f, 0.42f), 0.07f, Swatch.TimberDark);
-            body.Block(new Vector3(0, 0.62f, -0.4f), new Vector3(0.26f, 0.26f, 0.2f), Swatch.Iron, Swatch.RockDark);
-            body.Cylinder(new Vector3(0, 1.8f, 0.42f), 0.08f, 0.15f, 0.1f, 8, Swatch.Iron, Swatch.Copper);
-            body.Beam(new Vector3(-0.16f, 1.18f, 0.02f), new Vector3(0.16f, 1.18f, 0.02f), 0.06f, Swatch.Iron);
-            Valance(new Vector3(0, 0.56f, -0.03f), 0.4f, 0.22f, 3, team);
+            body.Blob(new Vector3(0, 0, 0.06f), new Vector3(0.36f, 0.34f, 0.34f), 7, 3, Swatch.RockDark, 0.2f, 8);
+            // A boiler shell on its side at the front, a wheel against it, a barrel.
+            body.Push(Matrix4x4.TRS(new Vector3(-0.1f, 0.16f, -0.44f), Quaternion.Euler(0, 8f, -90f), Vector3.one));
+            body.Cylinder(Vector3.zero, 0.16f, 0.16f, 0.46f, 9, Swatch.Copper, Swatch.FeltBlack);
+            body.Pop();
+            CartWheel(new Vector3(-0.3f, 0.24f, -0.5f), 0.22f, Quaternion.Euler(16f, 18f, 0));
+            // The sling: two heavy frames, the axle, the arm with its weight low in front and its cup behind.
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                body.Beam(new Vector3(sx * 0.2f, 0.1f, -0.32f), new Vector3(sx * 0.16f, 1.16f, 0f), 0.1f, Swatch.Timber);
+                body.Beam(new Vector3(sx * 0.2f, 0.1f, 0.36f), new Vector3(sx * 0.16f, 1.16f, 0f), 0.1f, Swatch.Timber);
+                CartWheel(new Vector3(sx * 0.25f, 1.12f, 0f), 0.14f, Quaternion.Euler(0, 90f, 0));
+            }
+            body.Beam(new Vector3(-0.28f, 1.12f, 0), new Vector3(0.28f, 1.12f, 0), 0.08f, Swatch.Iron);
+            body.Beam(new Vector3(0, 0.84f, -0.42f), new Vector3(0, 1.62f, 0.46f), 0.12f, Swatch.TimberDark);
+            body.Block(new Vector3(0, 0.6f, -0.4f), new Vector3(0.28f, 0.34f, 0.24f), Swatch.Iron, Swatch.RockDark);
+            body.Taper(new Vector3(0, 1.6f, 0.42f), new Vector2(0.22f, 0.22f), new Vector2(0.38f, 0.34f), 0.15f, Swatch.Iron, Swatch.FeltBlack);
+            body.Push(new Vector3(0, 1.68f, 0.42f), 32f);
+            body.Block(Vector3.zero, new Vector3(0.2f, 0.16f, 0.16f), Swatch.Copper, Swatch.Stone);
+            body.Pop();
+            Banner(new Vector3(0, 0.9f, -0.53f), 0.26f, 0.3f, team);
             doorX = float.NaN;
         }
 

@@ -90,6 +90,7 @@ namespace AgeOfVillages.View
                 case "telegraph": TelegraphOffice(s, team); h = 2.7f; break;
                 case "bank": Bank(s, team); h = 2.1f; break;
                 default:
+                    if (OutpostShape(s, id, team, ref fp, ref h)) break; // PlaceholderModels.Outposts.cs
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
                     DefaultBuilding(s, team);

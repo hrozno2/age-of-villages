@@ -221,7 +221,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>What a spent vein gives this player again, in percent of a load; 0 without a Deep shaft there.</summary>
-        internal static int ShaftPercent(MatchState s, GameDefs d, int player, int point)
+        public static int ShaftPercent(MatchState s, GameDefs d, int player, int point)
         {
             return On(s, d) && Serves(s, d, player, Geo.TileCenter(s.Map.ResourcePoints[point].Pos), "shaft") ? Rules(d).deepShaftPercent : 0;
         }
