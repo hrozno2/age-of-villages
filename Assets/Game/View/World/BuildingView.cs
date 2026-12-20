@@ -52,6 +52,13 @@ namespace AgeOfVillages.View
         /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
         public int Level = 1;
 
+        /// <summary>The boardwalk to the next building on its right, the gap it spans (-1 none), and the town it was laid out for.</summary>
+        public GameObject Walk;
+        public int WalkGap = -1, WalkSeen = -1;
+
+        /// <summary>Degrees the model stands off the street's line.</summary>
+        public float Turn;
+
         /// <summary>Seconds rubble lies before it sinks away.</summary>
         public const float RubbleSeconds = 45f;
 
@@ -61,7 +68,7 @@ namespace AgeOfVillages.View
         int collapseStep;
         bool shownComplete, shownPowered, initialised, smokeOn;
         int lastCooldown, lastOutput;
-        float collapseStart = -1f, ruinedAt;
+        float collapseStart = -1f, ruinedAt, nextWisp;
 
         public void Init(int id, int owner, int def, ModelParts parts)
         {
@@ -122,12 +129,14 @@ namespace AgeOfVillages.View
         void Stage(float progress)
         {
             float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+            var stands = Quaternion.Euler(0f, Turn, 0f);
+            if (collapseStart < 0f) Parts.Body.localRotation = stands;
             bool staged = Life != null && Life.Frame != null && progress < 1f;
             if (staged)
             {
                 const float frameEnd = 0.35f;
                 float frame = Mathf.Clamp01(progress / frameEnd);
-                Life.Frame.SetActive(progress < 0.85f);
+                Life.Frame.SetActive(progress < 0.6f); // then the walls have closed round it
                 Life.Frame.transform.localScale = new Vector3(grow, Mathf.Lerp(0.08f, 1f, frame) * grow, grow);
                 bool walls = progress >= frameEnd;
                 Parts.Body.gameObject.SetActive(walls);
@@ -144,7 +153,7 @@ namespace AgeOfVillages.View
             Parts.Body.localScale = new Vector3(grow, grow, grow);
             if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = Vector3.one;
             if (collapseStart < 0f)
-                Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, 0f, -3.5f) : Quaternion.identity;
+                Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, Turn, -3.5f) : stands;
         }
 
         /// <summary>True on the tick a tower's cooldown restarts, which is the tick it fired.</summary>
@@ -199,6 +208,7 @@ namespace AgeOfVillages.View
                 effects.Debris(transform.position + Vector3.up * Parts.Height * 0.5f, size, 10 + (int)(size * 8f));
                 effects.Ring(transform.position, size * 1.4f, Palette.Dust, 0.8f);
             }
+            if (Walk != null) { Destroy(Walk); Walk = null; }
             Parts.SetSmoking(false);
             Parts.Spinning = false;
             if (Parts.Glow != null) Parts.Glow.SetActive(false);
@@ -220,6 +230,12 @@ namespace AgeOfVillages.View
             {
                 // The rubble lies, then settles into the ground and is gone.
                 float left = ruinedAt + RubbleSeconds - ViewClock.Time;
+                // Thin smoke off the ashes for the first half minute.
+                if (effects != null && left > 15f && ViewClock.Time >= nextWisp && TownLife.Detail != GraphicsQuality.Level.Low)
+                {
+                    nextWisp = ViewClock.Time + 0.7f;
+                    effects.Puff(transform.position + new Vector3(Mathf.Sin(ViewClock.Time * 3f) * 0.3f, 0.4f, 0.1f), 0.2f, 1, Palette.Smoke);
+                }
                 if (left <= 0f) { Destroy(gameObject); return; }
                 if (left < 3f && Life != null && Life.Rubble != null) Life.Rubble.transform.localPosition = new Vector3(0f, -(3f - left) * 0.12f, 0f);
                 return;
@@ -245,7 +261,7 @@ namespace AgeOfVillages.View
             float shake = t < 0.35f ? Mathf.Sin(ViewClock.Time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
             float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
             Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
-            Parts.Body.localRotation = Quaternion.Euler(sink * 11f, 0f, sink * 7f);
+            Parts.Body.localRotation = Quaternion.Euler(sink * 11f, Turn, sink * 7f);
             if (Life != null && Life.Rubble != null && t > 0.5f)
             {
                 // The heap shows under the falling walls for the last half.

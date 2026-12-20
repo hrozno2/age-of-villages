@@ -13,6 +13,11 @@ namespace AgeOfVillages.View
         // The owner of the model being built (for the cut of its cloth), and where its door is, for the path to it.
         static int side;
         static float doorX;
+        // Which of its looks the model being built has (0 unless it has several, see Looks).
+        static int variant;
+
+        /// <summary>How many looks a building has, so that two side by side need not be copies.</summary>
+        public static int Looks(string id) { return id == "house" ? 4 : 1; }
 
         // ---------------------------------------------------------------- cloth and crests
 
@@ -68,6 +73,17 @@ namespace AgeOfVillages.View
             Crest(bottom + new Vector3(0, h * 0.5f, -0.022f), Mathf.Min(w, h) * 0.36f, Swatch.Canvas);
         }
 
+        /// <summary>An old sign board with painted letters (see <see cref="SignPaint"/>), facing -z, and the side's crest at its
+        /// left end: the one spot of the side's colour up there.</summary>
+        static void Sign(Vector3 bottom, float w, float h, string word, Swatch cloth)
+        {
+            body.Block(bottom + new Vector3(0, 0, 0.01f), new Vector3(w, h, 0.05f), Swatch.TimberDark);
+            float l = -w * 0.5f + h * 0.92f, r = w * 0.5f - 0.015f, z = bottom.z - 0.022f, y0 = bottom.y + 0.015f, y1 = bottom.y + h - 0.015f;
+            var s = SignPaint.Strip(word, out float v0, out float v1);
+            body.Quad(new Vector3(bottom.x + l, y0, z), new Vector3(bottom.x + l, y1, z), new Vector3(bottom.x + r, y1, z), new Vector3(bottom.x + r, y0, z), s, v0, v1);
+            Crest(new Vector3(bottom.x - w * 0.5f + h * 0.5f, bottom.y + h * 0.5f, z), h * 0.38f, cloth);
+        }
+
         // ---------------------------------------------------------------- roofs
 
         /// <summary>A gable roof with a ridge cap, barge boards on its front end (or a fascia along the front eave when the
@@ -78,17 +94,17 @@ namespace AgeOfVillages.View
             body.Push(Matrix4x4.TRS(eave, alongX ? Quaternion.identity : Quaternion.Euler(0, 90, 0), Vector3.one));
             float L = (alongX ? w : d) * 0.5f + over, H = (alongX ? d : w) * 0.5f, drop = rise * over / H;
             body.Block(new Vector3(0, rise - 0.02f, 0), new Vector3(2f * L + 0.03f, 0.05f, 0.11f), Swatch.TimberDark);
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 2; i++)
             {
                 float t = 0.22f + 0.42f * Noise.Hash(i, seed, 3), u = (Noise.Hash(i, seed, 5) - 0.5f) * 1.5f * L, hu = 0.12f + 0.07f * Noise.Hash(i, seed, 7), t1 = t + 0.2f;
-                RoofPatch(i == 1 ? 1f : -1f, u - hu, u + hu, t, t1, rise, H, i == 0 ? Swatch.Plank : i == 1 ? Swatch.TimberDark : Swatch.Shingle);
+                RoofPatch(i == 1 ? 1f : -1f, u - hu, u + hu, t, t1, rise, H, i == 1 ? (roof == Swatch.Tin ? Swatch.Weathered : Swatch.Tin) : roof == Swatch.Shingle ? Swatch.Timber : roof == Swatch.Cedar ? Swatch.Weathered : Swatch.Cedar);
             }
             // Board ends of every length past the eaves: no roof here was cut to a line.
             for (int i = 0; i < 10; i++)
             {
                 float slope = i % 2 == 0 ? -1f : 1f, u = ((i / 2 + 0.2f + 0.6f * Noise.Hash(i, seed, 41)) / 5f * 2f - 1f) * (L - 0.1f);
                 float t0 = (H + over) / H, t1 = t0 + (0.03f + 0.055f * Noise.Hash(i, seed, 43)) / H;
-                RoofPatch(slope, u - 0.055f, u + 0.055f, t0 - 0.02f, t1, rise, H, i % 5 == 2 ? Swatch.Plank : roof);
+                RoofPatch(slope, u - 0.055f, u + 0.055f, t0 - 0.02f, t1, rise, H, roof);
             }
             if (alongX) body.Block(new Vector3(0, -drop - 0.085f, -(H + over) - 0.012f), new Vector3(2f * L, 0.075f, 0.035f), trim, trim);
             else
@@ -154,7 +170,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < boards; i++)
             {
                 float w = width / boards, jut = (i * 7 % 3) * 0.018f;
-                body.Block(new Vector3(x - width * 0.5f + (i + 0.5f) * w, 0.01f, z - jut), new Vector3(w - 0.016f, top - 0.01f, depth), i % 3 == 1 ? Swatch.Timber : Swatch.Plank);
+                body.Block(new Vector3(x - width * 0.5f + (i + 0.5f) * w, 0.01f, z - jut), new Vector3(w - 0.016f, top - 0.01f, depth), Swatch.Plank);
             }
         }
 
@@ -189,9 +205,10 @@ namespace AgeOfVillages.View
         static void LampBox(Vector3 at)
         {
             body.Block(at, new Vector3(0.1f, 0.02f, 0.1f), Swatch.Iron);
-            body.Block(at + Vector3.up * 0.02f, new Vector3(0.07f, 0.11f, 0.07f), Swatch.Hay);
-            lit.Block(at + Vector3.up * 0.02f, new Vector3(0.085f, 0.11f, 0.085f), Swatch.Hay);
-            body.Taper(at + Vector3.up * 0.13f, new Vector2(0.13f, 0.13f), new Vector2(0.03f, 0.03f), 0.06f, Swatch.Iron, Swatch.Iron);
+            body.Block(at + Vector3.up * 0.02f, new Vector3(0.09f, 0.14f, 0.09f), Swatch.Hay);
+            lit.Block(at + Vector3.up * 0.02f, new Vector3(0.11f, 0.14f, 0.11f), Swatch.Hay);
+            life.Lamps.Add(at + new Vector3(0f, 0.09f, -0.06f));
+            body.Taper(at + Vector3.up * 0.16f, new Vector2(0.16f, 0.16f), new Vector2(0.03f, 0.03f), 0.06f, Swatch.Iron, Swatch.Iron);
         }
 
         static void StovePipe(Spec s, Vector3 at, float height, bool smoke)
@@ -294,7 +311,7 @@ namespace AgeOfVillages.View
             {
                 // The front corners first, where the camera sees them, then along the sides and the back.
                 int k = (i / 2) * 2 + (i + seed) % 2;
-                var at = new Vector3((k % 2 == 0 ? -1f : 1f) * hx, 0f, k < 2 ? -hz : k < 4 ? -hz * 0.1f : hz);
+                var at = new Vector3((k % 2 == 0 ? -1f : 1f) * hx, 0f, k < 2 ? -hz : k < 4 ? -hz * 0.1f : hz - 0.25f);
                 float lift = body.HeightAt(at.x, at.z), inward = k % 2 == 0 ? 1f : -1f;
                 if (lift > 0.16f || Mathf.Abs(body.HeightAt(at.x, at.z + 0.24f) - lift) > 0.06f || Mathf.Abs(body.HeightAt(at.x + inward * 0.2f, at.z) - lift) > 0.06f) continue;
                 at.y = lift;
@@ -314,31 +331,12 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>Worn earth under and just round a building, a trodden path out from its door, grass tufts and stones
-        /// against the walls. Flat and opaque, part of the body mesh: no object or draw call added.</summary>
+        /// <summary>What lies at the foot of the walls: goods, loose boards, broken stone, grass tufts. The worn earth under
+        /// it is <see cref="ContactShadow"/>'s, which fades out into whatever ground is there.</summary>
         static void Ground(Vector2 fp, int seed)
         {
             Goods(fp, seed); // before the earth, so a free corner is one with nothing on it
-            const int n = 12;
             float hx = fp.x * 0.5f + 0.07f, hz = fp.y * 0.5f + 0.07f;
-            var prev = Vector3.zero;
-            for (int i = 0; i <= n; i++)
-            {
-                float a = i * Mathf.PI * 2f / n, c = Mathf.Cos(a), s = Mathf.Sin(a), j = 0.93f + 0.13f * Noise.Hash(i % n, seed, 11);
-                float m = Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(c), Mathf.Abs(s)), 0.75f) * j;
-                var p = new Vector3(Mathf.Clamp(c * m, -1.04f, 1.04f) * hx, 0.011f, Mathf.Clamp(s * m, -1.04f, 1.04f) * hz);
-                if (i > 0) body.Tri(p, prev, new Vector3(0, 0.011f, 0), Swatch.Dirt, 0.35f, 0.8f);
-                prev = p;
-            }
-            if (!float.IsNaN(doorX))
-                for (int i = 0; i < 6; i++)
-                {
-                    // Fanned out where feet turn off either way.
-                    float a0 = Mathf.PI * (1f + i / 6f), a1 = Mathf.PI * (1f + (i + 1) / 6f);
-                    var c = new Vector3(Mathf.Clamp(doorX, 0.4f - fp.x * 0.5f, fp.x * 0.5f - 0.4f), 0.013f, -fp.y * 0.5f + 0.06f);
-                    float r0 = 0.35f + 0.08f * Noise.Hash(i, seed, 23), r1 = 0.35f + 0.08f * Noise.Hash(i + 1, seed, 23);
-                    body.Tri(c + new Vector3(Mathf.Cos(a0) * r0, 0, Mathf.Sin(a0) * r0), c, c + new Vector3(Mathf.Cos(a1) * r1, 0, Mathf.Sin(a1) * r1), Swatch.Dirt, 0.6f, 0.9f);
-                }
             // Loose boards and broken stone lying about, clear of the door.
             for (int i = 0; i < 5; i++)
             {

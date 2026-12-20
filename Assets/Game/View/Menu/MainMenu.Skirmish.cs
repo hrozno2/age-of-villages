@@ -718,7 +718,6 @@ namespace AgeOfVillages.View
             {
                 string body = race.blurb;
                 if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
-                if (!on) foreach (var m in mechanics) body += "\n\n" + m.name + ": " + m.text;
                 string plays = fe.Plays(race.id);
                 if (plays.Length > 0) body += "\n\n" + plays;
                 return new TipText(race.name, body);

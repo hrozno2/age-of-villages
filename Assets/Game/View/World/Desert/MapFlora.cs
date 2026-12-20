@@ -9,9 +9,9 @@ namespace AgeOfVillages.View
     /// Map looks round: which trees and wild scenery a map's country grows (view only). The map view asks it for each
     /// forest tile's tree and each open tile's scatter; the desert props ask it for their big and small pieces. Every
     /// answer is written into the caller's merged kit, so nothing here adds a mesh, a material or per-frame work.
-    /// Badlands and Crown Mesa keep the desert's own cactus, sage and pinyon.
+    /// How a forest tile is filled, and the desert's own scatter, are in MapFlora.Woods.cs.
     /// </summary>
-    public static class MapFlora
+    public static partial class MapFlora
     {
         /// <summary>The yaw that points a model's local +x down the wind.</summary>
         static float WindYaw { get { return TerrainTuning.Current.windHeading - 90f; } }
@@ -32,8 +32,9 @@ namespace AgeOfVillages.View
                     else M.BareTree(k, at, yaw, scale * 1.1f, id, Swatch.Weathered, Swatch.Iron, Swatch.Weathered);
                     break;
                 case MapBiome.Prairie:
-                    if (pick < 0.7f) M.Cottonwood(k, at, WindYaw + (pick - 0.35f) * 60f, scale, id, pick < 0.2f ? Swatch.Crop : Swatch.Juniper, pick < 0.45f ? Swatch.Hay : Swatch.PineLight, 0.45f);
-                    else M.Cottonwood(k, at, WindYaw + (pick - 0.85f) * 80f, scale * 0.85f, id, Swatch.Juniper, Swatch.Crop, 0.35f);
+                    if (pick < 0.3f) M.Cottonwood(k, at, WindYaw + (pick - 0.35f) * 60f, scale, id, M.Gold, 0.35f);
+                    else if (pick < 0.82f) M.Cottonwood(k, at, WindYaw + (pick - 0.5f) * 60f, scale, id, M.CottonGreen.Toward(new Color(0.78f, 0.7f, 0.28f), Noise.Hash(id, 6, 8201) * 0.6f), 0.35f);
+                    else M.LiveOak(k, at, yaw, scale, id);
                     break;
                 case MapBiome.Shore:
                     if (pick < 0.78f) M.ShorePine(k, at, WindYaw + (pick - 0.4f) * 70f, scale * 1.1f, id);
@@ -45,9 +46,9 @@ namespace AgeOfVillages.View
                     else M.BareTree(k, at, yaw, scale * 1.15f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
                     break;
                 case MapBiome.River:
-                    if (pick < 0.5f) M.Cottonwood(k, at, yaw, scale, id, Swatch.Juniper, Swatch.PineLight);
-                    else if (pick < 0.74f) M.Cottonwood(k, at, yaw, scale * 0.85f, id, Swatch.Pine, Swatch.Juniper);
-                    else if (pick < 0.84f) M.Cottonwood(k, at, yaw, scale * 0.95f, id, Swatch.PineLight, Swatch.Crop);
+                    if (pick < 0.14f) M.Maple(k, at, yaw, scale * 1.08f, id, M.Burning);
+                    else if (pick < 0.34f) M.Cottonwood(k, at, yaw, scale * 1.05f, id, M.Gold);
+                    else if (pick < 0.8f) M.Cottonwood(k, at, yaw, scale, id, M.CottonGreen.Toward(new Color(0.62f, 0.66f, 0.3f), Noise.Hash(id, 6, 8201) * 0.5f));
                     else M.Juniper(k, at, yaw, scale, id);
                     break;
                 case MapBiome.Canyon:
@@ -61,8 +62,10 @@ namespace AgeOfVillages.View
                     else M.BareTree(k, at, yaw, scale * 1.1f, id, Swatch.Weathered, Swatch.Paint, Swatch.Weathered);
                     break;
                 case MapBiome.Trail:
-                    if (pick < 0.42f) M.Juniper(k, at, yaw, scale * 0.95f, id);
-                    else if (pick < 0.7f) M.Pine(k, at, yaw, scale, id);
+                    if (pick < 0.1f) M.Cottonwood(k, at, yaw, scale, id, M.Gold);
+                    else if (pick < 0.46f) M.Juniper(k, at, yaw, scale, id);
+                    else if (pick < 0.64f) M.Pine(k, at, yaw, scale * 1.05f, id);
+                    else if (pick < 0.8f) M.TallPine(k, at, yaw, scale, id, M.PineDull);
                     else M.BareTree(k, at, yaw, scale * 1.15f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
                     break;
                 case MapBiome.Mission:
@@ -71,8 +74,14 @@ namespace AgeOfVillages.View
                     else M.Juniper(k, at, yaw, scale * 0.95f, id);
                     break;
                 default:
-                    if (pick < 0.72f) M.Pine(k, at, yaw, scale, id);
-                    else M.Juniper(k, at, yaw, scale * 0.95f, id);
+                    // The badlands: tall ragged pines, twisted pinyons and silver junipers, mesquite at the dry end, and
+                    // once in a long while one great tree on fire with autumn.
+                    if (pick < 0.025f) M.Maple(k, at, yaw, scale * 1.2f, id, M.Burning);
+                    else if (pick < 0.06f) M.Cottonwood(k, at, yaw, scale, id, M.Gold);
+                    else if (pick < 0.6f) M.TallPine(k, at, yaw, scale, id, M.PineDull.Toward(new Color(0.45f, 0.44f, 0.28f), Noise.Hash(id, 6, 8201) * 0.45f));
+                    else if (pick < 0.76f) M.Pine(k, at, yaw, scale, id);
+                    else if (pick < 0.92f) M.Juniper(k, at, yaw, scale, id);
+                    else M.Mesquite(k, at, yaw, scale * 1.1f, id, pick > 0.975f);
                     break;
             }
         }
@@ -85,14 +94,17 @@ namespace AgeOfVillages.View
         public static bool Scatter(MapLook look, MapDef map, bool inside, Terrain t, float roll, Vector3 pos, float yaw, float sc, int id, MeshKit trees, MeshKit props)
         {
             if (inside && MapLandmarks.Covers(map, pos.x, pos.z)) return true;
-            if (look.Biome == MapBiome.Badlands || look.Biome == MapBiome.Mesa) return false;
+            bool desert = look.Biome == MapBiome.Badlands || look.Biome == MapBiome.Mesa;
+            // The wash keeps the map view's own pebbles.
+            if (desert && inside && t == Terrain.Dirt && map.Arroyo != null && map.Arroyo.Length >= 2 && Mathf.Abs(PlaceholderTextures.ArroyoAcross(pos.x, pos.z)) < 4.6f) return false;
             // Low graphics: half the scatter.
             if (GameSettings.Quality <= 0 && Noise.Hash(id, 3, 8201) < 0.5f) return true;
             pos.y = WorldGround.Height(pos.x, pos.z);
             int tx = Mathf.FloorToInt(pos.x), tz = Mathf.FloorToInt(pos.z);
             int ground = !inside ? 0 : t == Terrain.Dirt ? 1 : 2;
             bool wet = inside && (look.Biome == MapBiome.River || look.Biome == MapBiome.Shore) && NearWater(map, tx, tz, 2);
-            float r = roll;
+            float r = wet ? roll : Gather(roll, pos.x, pos.z, map.Width);
+            if (desert) { DesertScatter(props, trees, ground, r, pos, yaw, sc, id); return true; }
             switch (look.Biome)
             {
                 case MapBiome.Snow:
@@ -112,7 +124,8 @@ namespace AgeOfVillages.View
                     }
                     else
                     {
-                        if (r < 0.07f) M.Hummock(props, pos, yaw, sc * 1.1f, id, Swatch.Snow);
+                        if (r < 0.04f) M.Hummock(props, pos, yaw, sc * 1.1f, id, Swatch.Snow);
+                        else if (r < 0.07f) M.FernPlant(props, pos, yaw, sc * 0.9f, id, M.FrostFern);
                         else if (r < 0.1f) M.SnowBoulder(props, pos, yaw, sc * 0.85f, id);
                         else if (r < 0.125f) M.TuftOf(props, pos, yaw, sc, id, Swatch.Weathered, Swatch.Snow);
                         else if (r < 0.145f) M.BareTree(props, pos, yaw, sc * 0.65f, id, Swatch.Bark, Swatch.Weathered, Swatch.Snow);
@@ -209,18 +222,18 @@ namespace AgeOfVillages.View
                     {
                         if (r < 0.05f) M.Rock(props, pos, yaw, sc * 1.3f, id);
                         else if (r < 0.09f) M.Sagebrush(props, pos, yaw, sc * 1.2f, id);
-                        else if (r < 0.13f) M.Tuft(props, pos, yaw, sc, id);
+                        else if (r < 0.13f) GrassClump(props, pos, sc, id, M.Straw);
                         else if (r < 0.15f) M.Cottonwood(trees, pos, yaw, sc * 0.7f, id, Swatch.Juniper, Swatch.Crop);
                     }
                     else if (ground == 1)
                     {
                         if (r < 0.06f) M.Rock(props, pos, yaw, sc, id);
-                        else if (r < 0.09f) M.DryBush(props, pos, yaw, sc, id);
-                        else if (r < 0.11f) M.Tuft(props, pos, yaw, sc, id);
+                        else if (r < 0.09f) M.BrownBrush(props, pos, yaw, sc, id);
+                        else if (r < 0.11f) GrassClump(props, pos, sc, id, M.Straw);
                     }
                     else
                     {
-                        if (r < 0.1f) M.Tuft(props, pos, yaw, sc, id);
+                        if (r < 0.1f) GrassClump(props, pos, sc, id, M.Straw);
                         else if (r < 0.13f) M.Sagebrush(props, pos, yaw, sc, id);
                         else if (r < 0.15f) M.Rock(props, pos, yaw, sc * 0.9f, id);
                         else if (r < 0.165f) M.Cottonwood(props, pos, yaw, sc * 0.55f, id, Swatch.Juniper, Swatch.Crop);
@@ -248,7 +261,7 @@ namespace AgeOfVillages.View
                         else if (r < 0.075f) M.Hoodoo(props, pos, yaw, sc * 0.5f, id);
                         else if (r < 0.105f) M.Mesquite(props, pos, yaw, sc * 0.8f, id, true);
                         else if (r < 0.13f) M.Agave(props, pos, yaw, sc * 0.9f, id);
-                        else if (r < 0.15f) M.Tuft(props, pos, yaw, sc, id);
+                        else if (r < 0.15f) GrassClump(props, pos, sc, id, M.Straw);
                         else if (r < 0.165f) M.Ocotillo(props, pos, yaw, sc * 0.9f, id);
                     }
                     return true;
@@ -295,7 +308,7 @@ namespace AgeOfVillages.View
                     {
                         if (r < 0.08f) M.Sagebrush(props, pos, yaw, sc * 1.2f, id);
                         else if (r < 0.11f) M.Tumbleweed(props, pos, yaw, sc, id);
-                        else if (r < 0.135f) M.Tuft(props, pos, yaw, sc, id);
+                        else if (r < 0.135f) GrassClump(props, pos, sc, id, M.Straw);
                         else if (r < 0.155f) M.Rock(props, pos, yaw, sc * 0.9f, id);
                         else if (r < 0.168f) M.BareTree(props, pos, yaw, sc * 0.7f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
                         else if (r < 0.176f) M.Cactus(props, pos, yaw, sc, id);
@@ -314,11 +327,11 @@ namespace AgeOfVillages.View
                     {
                         if (r < 0.06f) M.Rock(props, pos, yaw, sc, id);
                         else if (r < 0.09f) M.Agave(props, pos, yaw, sc, id);
-                        else if (r < 0.11f) M.DryBush(props, pos, yaw, sc, id);
+                        else if (r < 0.11f) M.BrownBrush(props, pos, yaw, sc, id);
                     }
                     else
                     {
-                        if (r < 0.07f) M.Tuft(props, pos, yaw, sc, id);
+                        if (r < 0.07f) GrassClump(props, pos, sc, id, M.Straw);
                         else if (r < 0.1f) M.Agave(props, pos, yaw, sc, id);
                         else if (r < 0.125f) M.Yucca(props, pos, yaw, sc * 0.9f, id);
                         else if (r < 0.145f) M.PricklyPear(props, pos, yaw, sc * 1.1f, id);
@@ -404,7 +417,7 @@ namespace AgeOfVillages.View
                     if (pick < 0.25f) M.Sagebrush(k, at, yaw, sc * 1.2f, id);
                     else if (pick < 0.45f) M.Reeds(k, at, yaw, sc * 1.2f, id);
                     else if (pick < 0.62f) M.Cottonwood(k, at, yaw, sc * 0.65f, id, Swatch.Juniper, Swatch.Crop);
-                    else if (pick < 0.76f) M.DryBush(k, at, yaw, sc * 1.3f, id);
+                    else if (pick < 0.76f) M.BrownBrush(k, at, yaw, sc * 1.3f, id);
                     else if (pick < 0.9f) M.DeadLog(k, at, yaw, sc, id);
                     else M.Snag(k, at, yaw, sc, id);
                     return true;

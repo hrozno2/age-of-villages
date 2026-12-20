@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
         Mesh lizardMesh, hazeMesh;
         Material lizardMaterial, hazeMaterial;
         RenderParams lizardParams;
-        ParticleSystem laneDust, smoke, embers;
+        ParticleSystem laneDust, smoke, embers, motes;
         GameObject haze;
         Vector2[] roads = new Vector2[0];
         float dustDebt, smokeDebt;
@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
                     k.Beam(new Vector3(sx * 0.03f, 0.03f, sz), new Vector3(sx * 0.08f, 0.005f, sz + 0.02f), 0.015f, Swatch.Leather);
                 }
                 lizardMesh = k.ToMesh("Lizard");
-                lizardMaterial = new Material(art.ModelMaterial) { name = "Lizards (runtime)", enableInstancing = true };
+                lizardMaterial = new Material(art.TravelMaterial) { name = "Lizards (runtime)", enableInstancing = true };
                 lizardParams = new RenderParams(lizardMaterial)
                 {
                     shadowCastingMode = ShadowCastingMode.Off,
@@ -117,7 +117,8 @@ namespace AgeOfVillages.View
                     worldBounds = new Bounds(new Vector3(64, 0, 64), Vector3.one * 600f),
                     layer = gameObject.layer,
                 };
-                laneDust = Puffs("Lane dust", art.Soft, 120, false);
+                laneDust = Puffs("Lane dust", art.Soft, 220, false);
+                motes = Puffs("Dust motes", art.Soft, 90, false);
                 smoke = Puffs("Camp smoke", art.Soft, 160, true);
                 embers = Embers(art.SoftGlow);
                 for (int i = 0; i < MaxDevils; i++) devils[i].Ps = DevilSystem(art.Soft, i);
@@ -169,6 +170,8 @@ namespace AgeOfVillages.View
             Lizards(map, focus, now, dt);
             Devils(map, focus, now, dt);
             LaneDust(focus, dt);
+            WalkerDust(m.State, focus, now);
+            Motes(focus, dt);
             Smoke(focus, dt);
         }
 
@@ -410,6 +413,70 @@ namespace AgeOfVillages.View
                 laneDust.Emit(e, 1);
             }
             if (dustDebt > 8f) dustDebt = 0f;
+        }
+
+        // Specks of dust hanging between the camera and the ground, catching the sun as they drift by.
+        float moteDebt;
+
+        void Motes(Vector3 focus, float dt)
+        {
+            if (tune.laneDust <= 0f) return;
+            moteDebt = Mathf.Min(4f, moteDebt + tune.laneDust * 1.3f * dt);
+            while (moteDebt >= 1f)
+            {
+                moteDebt -= 1f;
+                int f = Time.frameCount * 5 + (int)(moteDebt * 3f);
+                var sun = RenderSettings.sun != null ? RenderSettings.sun.color : Color.white;
+                motes.Emit(new ParticleSystem.EmitParams
+                {
+                    position = focus + new Vector3((Noise.Hash(f, 1, 9331) - 0.5f) * 40f, 0.8f + Noise.Hash(f, 2, 9331) * 5f, (Noise.Hash(f, 3, 9331) - 0.4f) * 28f),
+                    velocity = wind * (0.25f + Noise.Hash(f, 4, 9331) * 0.4f) + Vector3.up * ((Noise.Hash(f, 5, 9331) - 0.4f) * 0.25f),
+                    startSize = 0.07f + Noise.Hash(f, 6, 9331) * 0.08f,
+                    startLifetime = 4f + Noise.Hash(f, 7, 9331) * 4f,
+                    startColor = new Color(sun.r, sun.g, sun.b, 0.5f),
+                }, 1);
+            }
+        }
+
+        // Boots, hooves and wheels raise dust: a few people near the view are looked at each frame, and whoever has moved
+        // since the last look leaves a small puff behind. The pool and the looks are fixed, however many walk.
+        const int Looks = 6;
+        struct Step { public int Id; public Vector3 At; public float When; }
+        readonly Step[] steps = new Step[256];
+        UnitViews walkers;
+        int nextWalker;
+
+        void WalkerDust(MatchState s, Vector3 focus, float now)
+        {
+            if (tune.laneDust <= 0f || s.Units.Count == 0) return;
+            if (walkers == null) { walkers = FindAnyObjectByType<UnitViews>(); if (walkers == null) return; }
+            if (walkers.Hidden) return;
+            int looks = Mathf.Min(Looks, s.Units.Count);
+            for (int i = 0; i < looks; i++)
+            {
+                nextWalker = (nextWalker + 1) % s.Units.Count;
+                int id = s.Units[nextWalker].Id;
+                if (!walkers.TryGet(id, out var view) || view == null || !view.IsVisible) continue;
+                var at = view.Current;
+                if ((at - focus).sqrMagnitude > 26f * 26f) continue;
+                ref var step = ref steps[id & 255];
+                var moved = at - step.At;
+                float far = moved.sqrMagnitude;
+                if (step.Id == id && far < 0.3f) continue;
+                bool walking = step.Id == id && far < 9f && now - step.When < 2.5f;
+                step.Id = id; step.At = at; step.When = now;
+                if (!walking) continue;
+                int f = Time.frameCount + i * 7919;
+                laneDust.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at - moved.normalized * 0.35f + Vector3.up * 0.16f,
+                    velocity = wind * 0.35f + Vector3.up * 0.16f - moved.normalized * 0.15f,
+                    startSize = 0.55f + Noise.Hash(f, 1, 9321) * 0.65f,
+                    startLifetime = 1.2f + Noise.Hash(f, 2, 9322) * 1.1f,
+                    startColor = new Color(Palette.Dust.r, Palette.Dust.g * 0.97f, Palette.Dust.b * 0.92f, 0.3f),
+                    rotation = Noise.Hash(f, 3, 9323) * 360f,
+                }, 1);
+            }
         }
 
         void Smoke(Vector3 focus, float dt)

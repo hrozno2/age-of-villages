@@ -164,9 +164,13 @@ namespace AgeOfVillages.View
                     Mathf.Min(WorldGround.Height(At(s, mid, -1.3f, 0f).x, At(s, mid, -1.3f, 0f).z),
                               WorldGround.Height(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
                 c.y = ground;
-                kit.Push(c, yaw);
-                kit.Taper(Vector3.zero, new Vector2(2.7f, BedStep + 0.04f), new Vector2(1.75f, BedStep + 0.04f), BedTop - ground, Swatch.RockDark, Swatch.Rock);
-                kit.Pop();
+                // The stone lies up round the ties, so they sit in it and not on it.
+                var from = At(s, a, 0f, ground); var to = At(s, Mathf.Min(len, a + BedStep), 0f, ground);
+                var side = Vector3.Cross(Vector3.up, dir);
+                int tile = Mathf.RoundToInt(a / BedStep);
+                float high = BedTop + 0.065f - ground;
+                RailBed.Bank(kit, from, to, side, side, 0.92f, 1.45f, high, tile, 8400);
+                RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GameSettings.Quality <= 0);
             }
             const float seg = 0.75f;
             for (float a = 0f; a < len; a += seg)
@@ -311,7 +315,7 @@ namespace AgeOfVillages.View
             wheels.Clear(); wheelRadius.Clear(); rods.Clear();
             for (int i = 0; i <= Cars; i++)
             {
-                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : carMeshes[(i - 1) % 3], art.ModelMaterial, ShadowCastingMode.On, root.transform);
+                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : carMeshes[(i - 1) % 3], art.TravelMaterial, ShadowCastingMode.On, root.transform);
                 cars[i] = go.transform;
                 carOffsets[i] = step * (i + 0.5f);
                 go.SetActive(false);
@@ -322,7 +326,7 @@ namespace AgeOfVillages.View
                             AddWheel(go.transform, driver, art, new Vector3(side * 0.5f, 0.32f, -0.9f + w * 0.9f), 0.3f);
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        var r = MeshObject("Side rod", rod, art.ModelMaterial, ShadowCastingMode.On, go.transform);
+                        var r = MeshObject("Side rod", rod, art.TravelMaterial, ShadowCastingMode.On, go.transform);
                         r.transform.localPosition = new Vector3(side * 0.6f, 0.32f, -0.9f + 0.9f);
                         rods.Add(r.transform);
                     }
@@ -338,7 +342,7 @@ namespace AgeOfVillages.View
 
         void AddWheel(Transform car, Mesh mesh, ViewArt art, Vector3 at, float radius)
         {
-            var w = MeshObject("Wheel", mesh, art.ModelMaterial, ShadowCastingMode.On, car);
+            var w = MeshObject("Wheel", mesh, art.TravelMaterial, ShadowCastingMode.On, car);
             w.transform.localPosition = at;
             wheels.Add(w.transform);
             wheelRadius.Add(radius);

@@ -67,8 +67,8 @@ namespace AgeOfVillages.View
             if (shader == null || !shader.isSupported) return null;
             var m = new Material(shader) { name = "River water (runtime)" };
             m.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
-            m.SetColor("_Shallow", Color.Lerp(look.Water, look.Sand, 0.35f));
-            m.SetColor("_Deep", new Color(look.Water.r * 0.5f, look.Water.g * 0.6f, look.Water.b * 0.68f, 1f));
+            m.SetColor("_Shallow", Color.Lerp(look.Water, look.Sand, 0.5f));
+            m.SetColor("_Deep", Color.Lerp(new Color(look.Water.r * 0.55f, look.Water.g * 0.58f, look.Water.b * 0.6f, 1f), look.Wet, 0.22f));
             m.SetColor("_Sky", Color.Lerp(look.Water, Color.white, 0.4f));
             m.SetFloat("_Sheet", 1f);
             m.SetFloat("_EdgeFoam", 0f);

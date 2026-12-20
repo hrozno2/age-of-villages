@@ -6,7 +6,7 @@ Shader "AgeOfVillages/HeroRim"
     Properties
     {
         _Color ("Color", Color) = (1,1,1,1)
-        _Pixels ("Width in pixels at 1080 lines", Float) = 1.9
+        _Pixels ("Width in pixels at 1080 lines", Float) = 1.1
         _Back ("Set back (world units)", Float) = 0.4
     }
     SubShader
@@ -48,7 +48,7 @@ Shader "AgeOfVillages/HeroRim"
                 // The normal across the screen, in pixels, so the line is as wide everywhere.
                 float2 across = mul((float3x3)UNITY_MATRIX_VP, n).xy * _ScreenParams.xy;
                 across /= max(length(across), 1e-4);
-                float pixels = max(1.3, _Pixels * _ScreenParams.y / 1080.0);
+                float pixels = max(0.9, _Pixels * _ScreenParams.y / 1080.0);
                 clip.xy += across * pixels * 2.0 / _ScreenParams.xy * clip.w;
                 float4 behind = TransformWorldToHClip(world + normalize(world - _WorldSpaceCameraPos) * _Back);
                 clip.z = behind.z / behind.w * clip.w;

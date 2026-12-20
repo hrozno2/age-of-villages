@@ -386,6 +386,14 @@ namespace AgeOfVillages.View
             return false;
         }
 
+        /// <summary>The building under the pointer now (0: none), and the ground there (false: none), for what shows on hover.</summary>
+        public int BuildingUnderPointer() { return runner.Match != null && cam != null ? PickBuilding(runner.Match) : 0; }
+        public bool PointerGround(out Vector3 at)
+        {
+            at = default;
+            return cam != null && GroundPoint(Pointer, out at);
+        }
+
         // The nearest building whose box (footprint by model height) the pointer's ray passes through.
         int PickBuilding(Match m)
         {
