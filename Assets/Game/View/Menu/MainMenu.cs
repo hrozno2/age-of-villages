@@ -97,6 +97,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (caption == null) return;
+            Updates.Updater.Tick();
             if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             int at = shot != null ? shot.ShotSeed : int.MinValue;
@@ -177,9 +178,29 @@ namespace AgeOfVillages.View
             // The foot: the version, with room beside it for one small line about updates.
             var foot = MenuUi.Box("fe-versionrow", side, "menu-version-row");
             foot.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("Version " + Application.version, "fe-version", foot, "menu-version");
+            UpdateLine(foot);
             FrontendUi.FadeIn(side);
             nav.Reset();
+        }
+
+        // The version, or how an update is coming along, with one link when there is something to press.
+        static void UpdateLine(VisualElement parent)
+        {
+            Updates.Updater.MenuOpened();
+            var row = MenuUi.Box("fe-update", parent, "menu-update");
+            var line = MenuUi.Text("", "fe-version fe-update__line", row, "menu-update-line");
+            var go = FrontendUi.Button("menu-update-go", "", Updates.Updater.Press, false, "fe-link fe-update__go");
+            row.Add(go);
+            System.Action show = () =>
+            {
+                var s = Updates.Updater.Status;
+                if (line.text != s.Line) line.text = s.Line;
+                string words = s.Action;
+                if (words != null && go.text != words) go.text = words;
+                go.EnableInClassList("hidden", words == null);
+            };
+            show();
+            row.schedule.Execute(show).Every(250);
         }
 
         VisualElement OpenCenter(string cls, string name)

@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// The main menu's settings: the same rows (same names) in four groups, Sound, Game, Display and Keys; what a
+        /// The main menu's settings: the same rows (same names) in four groups, Sound, Game (updates too), Display and Keys; what a
         /// setting does is in its hover text. Back is "settings-back".
         /// </summary>
         public static void BuildGrouped(VisualElement parent, Action back)
@@ -72,6 +72,8 @@ namespace AgeOfVillages.View
             Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
                 () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
             Cine.CineSettings.AddRow(play, refresh);
+            Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
+                () => "The game looks for a newer version when the menu opens and installs it by itself.");
 
             var display = Group(right, "Display");
             Switch(display, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");

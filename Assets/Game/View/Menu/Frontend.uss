@@ -84,6 +84,9 @@
 .fe .fe-item__hint { font-size: 13px; color: var(--w-text); -unity-text-align: middle-center; background-color: rgba(18, 10, 5, 0.8); border-radius: 3px; padding: 3px 8px; margin: 0 0 4px 0; }
 .fe .fe-links { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top-width: 2px; border-color: #150B05; }
 .fe .fe-button.fe-link { width: 49%; font-size: 14px; padding: 6px 4px; margin: 2px 0; white-space: nowrap; }
+.fe .fe-update { flex-direction: row; align-items: center; flex-shrink: 1; }
+.fe .fe-update__line { flex-shrink: 1; }
+.fe .fe-button.fe-update__go { width: auto; min-width: 0; font-size: 13px; padding: 2px 8px; margin: 0 0 0 8px; }
 .fe .fe-versionrow { flex-direction: row; align-items: center; flex-shrink: 0; }
 .fe .fe-version { font-size: 13px; color: var(--w-dim); text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8); padding: 0; margin: 0; }
 

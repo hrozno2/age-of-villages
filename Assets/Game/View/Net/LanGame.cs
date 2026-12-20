@@ -272,8 +272,14 @@ namespace AgeOfVillages.View
                 case "HELLO":
                 {
                     var f = (p.Length > 1 ? p[1] : "").Split('|');
-                    string why = State != Phase.Lobby ? "The match has already started." : Peers.Count >= MaxPeople ? "The game is full."
-                        : f.Length < 2 || f[1] != Version ? "The host plays version " + Version + "." : null;
+                    string why = State != Phase.Lobby ? "The match has already started." : Peers.Count >= MaxPeople ? "The game is full." : null;
+                    if (f.Length < 2 || f[1] != Version)
+                    {
+                        // Two versions would play two different matches. Both people are told, with both numbers.
+                        string theirs = f.Length < 2 ? "an unknown version" : "version " + CleanName(f[1]);
+                        why = "You have " + theirs + " of the game and the host has version " + Version + ". Both need the same one: the older copy has to update.";
+                        if (State == Phase.Lobby) Say(CleanName(f[0]) + " could not join: they have " + theirs + ", you have version " + Version + ".");
+                    }
                     if (why != null) { link.Send(conn, "NO|" + why); link.Close(conn); return; }
                     int id = nextId++;
                     // New people go to the side with fewer on it.
