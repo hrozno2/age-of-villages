@@ -86,7 +86,7 @@ def unity_runs():
 said = ""
 while True:
     reason = ""
-    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8):
+    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and not (kind == "unity" and os.environ.get("AOV_FIRST")):
         reason = "the Mac is busy"
     elif kind == "unity" and playing():
         reason = "the game is being played"
@@ -115,6 +115,11 @@ ticket.close()
 env = dict(os.environ, AOV_HEAVY="1")
 if kind == "sim":
     env.update(DOTNET_PROCESSOR_COUNT="2", MSBUILDDISABLENODEREUSE="1")
+# One picture run took 8 of 10 cores (20 December 2026): four worker threads each, so two fit side by side.
+for i, part in enumerate(command):
+    if part.endswith("/Unity.app/Contents/MacOS/Unity") and "-job-worker-count" not in command:
+        command = command[:i + 1] + ["-job-worker-count", "4"] + command[i + 1:]
+        break
 # Never taskpolicy -b: on a busy Mac it got 4 minutes of processor time in 37 and blocked the whole queue.
 command = ["nice", "-n", "10"] + command
 sys.exit(subprocess.call(command, env=env))
