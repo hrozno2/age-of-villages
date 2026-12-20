@@ -256,6 +256,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
 
             // Zoom: in, and back out to the whole map; the map never shrinks below its frame.
+            yield return null; // the map's size follows its frame by one layout
             float wide = root.Q("campaign-map-content").resolvedStyle.width;
             Assert.Greater(wide, 300f);
             map.ZoomBy(2f);

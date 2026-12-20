@@ -1,10 +1,11 @@
-/* HUD v2 layout (docs/superpowers/mockups/hud-layout-v2-notes.md). Every region's box is here and nowhere else;
-   the chunk sheets (HudMatch, HudTeam, HudMap, HudBuilder) only style what is inside a region.
-   Reference pixels (1600 x 900). 8 px gutter everywhere. Right-hand regions hang from the right edge and the
-   centre regions stretch between the side columns, so a wider screen widens the world box, never overlaps. */
+/* The match screen's layout (docs/superpowers/specs/2026-12-20-ui-redesign-design.md). Every region's box is here and
+   nowhere else; the chunk sheets and HudMatchScreen.uss only style what is inside a region.
+   Reference pixels (1600 x 900; a wider or taller screen only adds world).
 
-/* The side colours (your side orange, theirs blue; v1's team red became the ally orange, since red against green
-   bars and red "bad" text was not colour-blind safe) are in Theme.uss with every other name. */
+   Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (team calls,
+   build, your hand); the stocks top right; the score and the next fight top centre; the five faces top left, each with
+   what it is doing, and the next wave by trail under them; one list of
+   messages over the minimap. Everything else opens when asked for, one at a time, in the space between. */
 
 /* ---------- Regions ---------- */
 
@@ -12,206 +13,167 @@
     position: absolute;
 }
 
-/* Top left: comp read-out and roster. */
+/* Top left: the five faces, and the next wave under them. */
 .region.team-column {
     left: 8px;
     top: 8px;
-    width: 248px;
-    max-height: 508px;
-    overflow: hidden;
+    width: 132px;
 }
 
-/* Left, under the team column. */
+/* The messages: over the minimap, the newest at the bottom, at most three lines. */
 .region.event-feed {
     left: 8px;
-    top: 524px;
-    width: 248px;
-    height: 144px;
-    overflow: hidden;
+    bottom: 270px;
+    width: 420px;
+    height: 114px;
+    justify-content: flex-end;
 }
 
-/* Bottom left: the minimap, 216 square with a 200 map inside. */
+/* Bottom left: the minimap, 264 square with a 252 map inside (the old one was 216 with 200). */
 .region.minimap {
-    left: 8px;
+    left: 0;
     top: auto;
-    bottom: 8px;
-    width: 216px;
-    height: 216px;
-    padding: 6px;
+    bottom: 0;
+    width: 264px;
+    height: 264px;
+    padding: 5px;
 }
 
 .region.minimap .minimap__map {
-    width: 200px;
-    height: 200px;
+    width: 252px;
+    height: 252px;
 }
 
-/* Beside the minimap: the call buttons. */
-.region.team-calls {
-    left: 228px;
-    bottom: 8px;
-    width: 28px;
-    height: 216px;
+/* Bottom: the console, from the minimap to the right edge. */
+.region.build-dock {
+    left: 264px;
+    right: 0;
+    bottom: 0;
+    height: 164px;
+    flex-direction: row;
+    align-items: stretch;
 }
 
-/* Top centre. */
+/* Top centre: the score, and one line under it. */
 .region.score-header {
     left: 50%;
-    margin-left: -320px;
-    top: 8px;
-    width: 640px;
-    height: 68px;
+    margin-left: -125px;
+    top: 4px;
+    width: 250px;
+    height: 44px;
 }
 
-/* Hero-first round: under the score header, the you-versus-them strip and its hint line. UI declutter round: the
-   four numbers moved to the Advanced stats board; only the hint line stays, under the board's button. */
-.region.compare-strip {
+.region.objective-readout {
     left: 50%;
-    margin-left: -320px;
-    top: 152px;
-    width: 640px;
-    max-height: 20px;
+    margin-left: -220px;
+    top: 52px;
+    width: 440px;
+    height: 26px;
 }
-#compare-strip > #compare-row { display: none; }
 
-/* UI declutter round: the Advanced stats button under the score header, and its board over the world box, under
-   the banner's top and above the warning line (bottom 180 + 26 at 900 high: 128 + 560 + 6 < 694), so it never covers the build bar. */
-.region.stats-toggle {
+.region.fight-card {
     left: 50%;
-    margin-left: -90px;
-    top: 128px;
-    width: 180px;
-    height: 22px;
-    align-items: center;
+    margin-left: -270px;
+    top: 92px;
+    width: 540px;
 }
 
-.region.stats-board {
-    left: 264px;
-    right: 400px;
-    top: 176px;
-    max-height: 548px;
-}
-.hud--stats #announce { display: none; }
-.hud--scoreboard #stats-board { display: none; }
-
-/* Under it, between the side columns. */
+/* The four big moments, in the middle of the screen. */
 .region.announce {
-    left: 264px;
-    right: 400px;
-    top: 176px;
-    height: 64px;
+    left: 50%;
+    margin-left: -300px;
+    width: 600px;
+    top: 92px;
+    height: 72px;
     align-items: center;
     justify-content: center;
 }
 
-/* Top right: army header, then the board. */
-.region.army-column {
-    right: 8px;
-    top: 8px;
-    width: 384px;
-    max-height: 456px;
-}
-
-.army-header {
-    max-height: 142px;
-    overflow: hidden;
-}
-
-.board-mount {
-    margin-top: 8px;
-    max-height: 330px;
-}
-
-/* Bottom right: the selection, anchored to the bottom edge, never above y 472. */
-.region.selection-slot {
-    right: 8px;
-    bottom: 8px;
-    width: 384px;
-    max-height: 420px;
+/* Top right: the stocks, and under them the small buttons that open the rest. */
+.region.resource-dock {
+    right: 4px;
+    top: 4px;
+    height: 40px;
+    flex-direction: row;
     justify-content: flex-end;
 }
 
-/* The right column below the army header: the Hero Shop. */
-.region.shop-slot {
-    right: 8px;
-    top: 158px;
-    bottom: 8px;
+.region.tools-row {
+    right: 4px;
+    top: 48px;
+    height: 32px;
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+/* ---------- Opened when asked for ---------- */
+
+/* A hero's full card, beside the faces. */
+.region.selection-slot {
+    left: 148px;
+    top: 8px;
     width: 384px;
     display: none;
 }
 
-/* Spectating only: the enemy five. */
+/* The board, over the console's right end . */
+.region.army-column {
+    right: 4px;
+    bottom: 168px;
+    width: 744px;
+    display: none;
+}
+
+.region.shop-slot {
+    right: 4px;
+    top: 84px;
+    bottom: 168px;
+    width: 400px;
+    display: none;
+}
+
+.region.town-drawer {
+    right: 4px;
+    top: 84px;
+    width: 420px;
+    max-height: 640px;
+    display: none;
+}
+
+.region.stats-board {
+    left: 50%;
+    margin-left: -468px;
+    width: 936px;
+    top: 92px;
+    max-height: 600px;
+}
+
+.region.scoreboard {
+    left: 50%;
+    margin-left: -468px;
+    width: 936px;
+    top: 92px;
+    max-height: 600px;
+    display: none;
+}
+
+/* Spectating only (`): the enemy five, under the stocks. */
 .region.enemy-column {
-    right: 8px;
-    top: 56px;
+    right: 4px;
+    top: 84px;
     width: 248px;
     max-height: 400px;
     display: none;
 }
 
-/* HUD theme round: under the score header, the resource strip (36), between the side columns. */
-.region.resource-dock {
-    left: 264px;
-    right: 400px;
-    top: 84px;
-    height: 36px;
-}
-
-/* Bottom centre: the build bar (128); the resource strip moved to the top. */
-.region.build-dock {
-    left: 264px;
-    right: 400px;
-    bottom: 8px;
-    height: 128px;
-    justify-content: flex-end;
-}
-
-/* Held Tab: covers the world box only. */
-.region.scoreboard {
-    left: 264px;
-    right: 400px;
-    top: 176px;
-    max-height: 576px;
-    display: none;
-}
-
-/* Hero-first round: the one warning line, just over the resource strip. */
-.region.resource-warning {
-    left: 264px;
-    right: 400px;
-    bottom: 144px;
-    height: 26px;
-}
-.hud--collapsed #resource-warning { display: none; }
-.hud--scoreboard #resource-warning { display: none; }
-
-/* Big fights: the one line under the resource strip (124 to 150), and the card that asks before a fight. The rows below
-   the line step down by 28 (ObjectiveHud moves those that place themselves); the banner makes way for the card. */
-.region.objective-readout {
-    left: 50%;
-    margin-left: -320px;
-    top: 124px;
-    width: 640px;
-    height: 26px;
-}
-.region.fight-card {
-    left: 50%;
-    margin-left: -270px;
-    top: 204px;
-    width: 540px;
-}
-.hud--fights .region.stats-toggle { top: 154px; }
-.hud--fights .region.compare-strip { top: 180px; }
-.hud--fights .region.announce { top: 204px; }
-.hud--fights .region.stats-board { top: 204px; max-height: 520px; }
-.hud--fights .region.scoreboard { top: 204px; max-height: 548px; }
-.hud--fights.hud--fight-card .region.announce { top: 364px; }
-.hud--scoreboard #fight-card,
-.hud--stats #fight-card { display: none; }
+/* These say their piece in the one message list now; the elements stay, hidden, for what reads them. */
+.region.stats-toggle { position: relative; }
+#resource-warning, #hero-prompt, #compare-strip, #cine-alerts { display: none; }
 
 /* ---------- Moved v1 elements: drop their old absolute positions ---------- */
 
 #selection-slot > .hero-panel,
-#selection-slot > .info-card,
+#building-slot > .info-card,
 #board-mount > .board-panel,
 #build-dock > .build-bar,
 #roster-mount > .roster-strip,
@@ -225,63 +187,44 @@
     width: auto;
 }
 
-#army-header > .top-row {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    margin-top: 0;
-}
+/* ---------- States (HudState and MatchScreen put these classes on #hud) ---------- */
 
-#top-row > .wave-timer {
-    width: auto;
-}
+/* A building selected: its card takes the place of the build pictures. */
+.hud--building #build-bar { display: none; }
+.hud--building #building-slot { display: flex; }
 
-/* ---------- States (HudState puts these classes on #hud) ---------- */
-
-/* A building selected: its card replaces the hero panel. */
-.hud--building #hero-panel { display: none; }
-
-/* Hero Shop open (G): it takes the right column; the board and the selection give way. */
+.hud--hero #selection-slot { display: flex; }
+.hud--board #army-column { display: flex; }
 .hud--shop #shop-slot { display: flex; }
-.hud--shop #selection-slot,
-.hud--shop #board-mount { display: none; }
+.hud--town #town-drawer { display: flex; }
 
-/* Builder collapsed (`): one-line comp and army header, the build bar folds away, the enemy five show. */
-.hud--collapsed #build-bar,
-.hud--collapsed #board-mount,
-.hud--collapsed #target-bar,
-.hud--collapsed #wave-sets-up { display: none; }
+/* Builder collapsed (`): the console folds away and the enemy five show. */
+.hud--collapsed #build-dock,
+.hud--collapsed #army-column { display: none; }
 .hud--collapsed #enemy-column { display: flex; }
-/* The army header's one line: caption, timer and bar side by side. */
-.hud--collapsed #wave-timer { flex-direction: row; align-items: center; }
-.hud--collapsed #wave-timer > .wave-timer__head { flex-grow: 0; }
-.hud--collapsed #wave-timer > .wave-timer__row { margin: 0 8px; }
-.hud--collapsed #wave-timer > .wave-timer__track { flex-grow: 1; margin-top: 0; }
 .hud--collapsed #builder-toggle { display: flex; }
 
-/* Scoreboard held (Tab): the banner queue pauses under it. */
+/* Scoreboard held (Tab). */
 .hud--scoreboard #scoreboard { display: flex; }
-.hud--scoreboard #announce { display: none; }
+.hud--scoreboard #announce,
+.hud--scoreboard #stats-board,
+.hud--scoreboard #fight-card,
+.hud--stats #announce,
+.hud--stats #fight-card { display: none; }
+
+/* A fight's question holds the place of the big moments while it is asked. */
+.hud--fight-card #announce { top: 250px; }
 
 /* ---------- Ultrawide (HudController puts hud--wide on #hud from 1760 reference pixels of width) ----------
-   The corner regions stay in their corners. The centre regions stop stretching between the side columns: they keep
-   the width they have at 16:9 (1600 - 264 - 400 = 936) and sit around the screen's centre, like the score header.
-   936 centred needs 468 + 400 on the right, so this starts well clear of the right column. */
-.hud--wide .region.resource-dock,
-.hud--wide .region.build-dock,
-.hud--wide .region.announce,
-.hud--wide .region.stats-board,
-.hud--wide .region.scoreboard,
-.hud--wide .region.resource-warning,
-.hud--wide .region.hero-prompt {
-    left: 50%;
+   The corner regions stay in their corners; the console keeps its 16:9 width beside the minimap, and the board stays
+   over the console's right end. */
+
+.hud--wide .region.build-dock {
     right: auto;
-    width: 936px;
-    margin-left: -468px;
+    width: 1336px;
 }
 
-/* The Town plan opens over the build bar's left end, wherever that is. */
-.hud--wide .region.town-plan {
-    left: 50%;
-    margin-left: -468px;
+.hud--wide .region.army-column {
+    right: auto;
+    left: 856px;
 }

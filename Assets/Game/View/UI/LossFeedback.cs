@@ -47,6 +47,9 @@ namespace AgeOfVillages.View
 
         public static bool Showing { get { return current != null && current.line != null && !current.line.ClassListContains("hidden"); } }
 
+        /// <summary>The words on the prompt's button ("" when hidden or without one).</summary>
+        public static string FixText { get { return Showing ? current.shownFix : ""; } }
+
         /// <summary>The building the fix button places (-1: none).</summary>
         public static int FixBuilding { get { return current != null ? current.fixBuilding : -1; } }
 
@@ -247,9 +250,10 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             var old = root.Q(ButtonName);
             if (old != null) old.RemoveFromHierarchy();
+            current = this;
             button = null; shown = null; shownTick = int.MinValue; Text = "";
-            var strip = root.Q("resource-strip");
-            var notices = strip != null ? strip.Q(className: "notice-chips") : null;
+            // Match screen redesign: with the food it spends, beside Buy and Sell, under the stock while it is hovered.
+            var notices = root.Q("bar-trade-food") ?? root.Q(className: "notice-chips");
             if (notices == null) return;
             button = new Button(Send) { name = ButtonName, focusable = false };
             button.ClearClassList();
@@ -257,13 +261,18 @@ namespace AgeOfVillages.View
             button.AddToClassList("feast-button");
             button.AddToClassList("hidden");
             label = HudArt.Text("", "bar-trade__text", button);
-            notices.Insert(0, button);
+            notices.Add(button);
             HoverCard.Attach(button, () =>
             {
                 var m = runner != null ? runner.Match : null;
                 return m == null || !EconSystem.Active(m.State, m.Defs) ? null : EconActions.FeastCard(m.State, m.Defs, runner.HumanPlayer);
             });
         }
+
+        static FeastButton current;
+
+        /// <summary>Holds the feast, as the button does (the message list offers it).</summary>
+        public static void Press() { if (current != null) current.Send(); }
 
         void Send()
         {

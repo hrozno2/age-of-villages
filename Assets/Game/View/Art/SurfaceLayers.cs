@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
             switch (s)
             {
                 case Swatch.Timber: case Swatch.TimberDark: case Swatch.Weathered: case Swatch.Plank: case Swatch.Birch:
-                case Swatch.Paint: case Swatch.Cedar: return SurfaceLayer.Planks;
+                case Swatch.Paint: case Swatch.Cedar: case Swatch.BarnRed: case Swatch.Ochre: case Swatch.Whitewash: case Swatch.Sage: return SurfaceLayer.Planks;
                 case Swatch.Shingle: case Swatch.TeamRedDark: case Swatch.TeamBlueDark: case Swatch.IceDark: case Swatch.Lapis: return SurfaceLayer.Shingles;
                 case Swatch.Tin: return SurfaceLayer.Tin;
                 case Swatch.Stone: case Swatch.IceStone: return SurfaceLayer.Stone;
@@ -67,6 +67,9 @@ namespace AgeOfVillages.View
         /// <summary>The layer's lines run up a roof or a sheet, not along the wall.</summary>
         public static bool RunsDownSlope(Swatch s) { return s == Swatch.Cedar; }
 
+        // Pictures in the atlas: read sharply, with no surface over them.
+        static bool Lettered(Swatch s) { return s == Swatch.SignA || s == Swatch.SignB || s == Swatch.SignC; }
+
         static bool Rusts(Swatch s) { return s == Swatch.Tin || s == Swatch.Iron || s == Swatch.Copper; }
 
         // The sides' colours, gold, glass, skin: full colour always, nearly clean.
@@ -82,7 +85,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// The table the shader reads, one texel a swatch: r the layer, g its scale (times 32), b 255 where it rusts, a 255
+        /// The table the shader reads, one texel a swatch: r the layer, g its scale (times 32; 0: a lettered sign), b 255 where it rusts, a 255
         /// where it stays clear. swap gives some swatches another layer (a people's materials); null for the plain table.
         /// </summary>
         public static Texture2D Table(Func<Swatch, SurfaceLayer?> swap = null)
@@ -93,7 +96,7 @@ namespace AgeOfVillages.View
                 var s = (Swatch)i;
                 var layer = i >= Swatches.Count ? SurfaceLayer.Smooth : swap?.Invoke(s) ?? Of(s);
                 bool rust = layer == SurfaceLayer.Tin || (Rusts(s) && layer == Of(s));
-                px[i] = new Color32((byte)layer, (byte)Mathf.RoundToInt(Scale(s) * 32f), rust ? (byte)255 : (byte)0, Clear(s) ? (byte)255 : (byte)0);
+                px[i] = new Color32((byte)layer, Lettered(s) ? (byte)0 : (byte)Mathf.RoundToInt(Scale(s) * 32f), rust ? (byte)255 : (byte)0, Clear(s) ? (byte)255 : (byte)0);
             }
             var tex = new Texture2D(px.Length, 1, TextureFormat.RGBA32, false, true) { name = "Swatch table", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(px);

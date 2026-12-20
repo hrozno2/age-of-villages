@@ -231,6 +231,16 @@ namespace AgeOfVillages.View.Tests
             }
             Debug.Log("quiet ground: fight at tick " + s.Tick + ", " + most + " of each side at least");
             var spot = WorldSpace.FromMilli(at);
+            // Soldiers of both sides brought together there, in two mixed rows, so there is always a fight to look at.
+            int[] put = new int[2];
+            foreach (var u in s.Units)
+                if (!u.IsHero && u.Owner < 2 && u.Hp > 0 && put[u.Owner] < 8)
+                {
+                    int n = put[u.Owner]++;
+                    u.Pos = new Vec2i(at.X + (n % 4 * 2 + (n / 4 + u.Owner) % 2 - 4) * 900, at.Y + (n / 4 * 2 + u.Owner - 2) * 900);
+                }
+            Assert.Greater(Mathf.Min(put[0], put[1]), 0, "both sides have soldiers");
+            yield return SimWait.Ticks(runner, 3);
             rts.LookAt(spot, 22f);
             float t = Time.realtimeSinceStartup + 1.2f;
             while (Time.realtimeSinceStartup < t) yield return null;
@@ -247,7 +257,7 @@ namespace AgeOfVillages.View.Tests
                 else if (v.Mark == 0f) quiet++;
             }
             Debug.Log("quiet ground: " + strong + " strong marks, " + quiet + " quiet ones");
-            Assert.Greater(strong + quiet, 0);
+            Assert.Greater(strong, 0, "soldiers stand mixed");
             foreach (var bars in Object.FindObjectsByType<HeroBars>()) { Assert.IsTrue(int.TryParse(bars.LevelText, out _), "the level is a plain number"); break; }
             GroundMarks.SetAlways(true);
             t = Time.realtimeSinceStartup + 1f;
@@ -256,14 +266,28 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("fight-always");
             GroundMarks.SetAlways(false);
 
-            // A wave on its way through town: quiet marks, and the way to the target for a moment.
-            s.Players[0].WaveCountdown = 2;
+            // A wave on its way through town: quiet marks, and only worn chalk on the road.
             rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(3f, 0f, 3f), 24f);
+            yield return Until(() => needs.Way == 0f, "the way goes again");
+            s.Players[0].WaveCountdown = 2;
             yield return SimWait.Ticks(runner, 4);
-            yield return Until(() => needs.Way == 1f, "a wave setting out shows the way");
-            yield return Shot("wave-sets-out");
-            yield return Until(() => needs.Way == 0f, "for a few seconds");
+            yield return Until(() => needs.Chalk == MarkNeeds.ChalkOfWave, "a wave setting out makes the chalk clearer");
+            Assert.AreEqual(0f, needs.Way, "but does not show the whole way");
             yield return Shot("wave-marching");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator HitsOnOneSpotLeaveOneScorchNotABlackHole()
+        {
+            yield return Open(MapLayout.Badlands);
+            var effects = runner.GetComponent<CombatEffects>();
+            var at = TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(0f, 0f, -4f);
+            int before = effects.Scorches;
+            for (int i = 0; i < 20; i++) effects.Scorch(at, 0.45f);
+            effects.Scorch(at + Vector3.right * 3f, 0.45f);
+            yield return null; yield return null;
+            Assert.LessOrEqual(effects.Scorches - before, 2);
+            Assert.Greater(effects.Scorches, 0);
         }
 
         [Test]

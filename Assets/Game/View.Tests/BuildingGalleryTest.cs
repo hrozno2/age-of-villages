@@ -33,6 +33,7 @@ namespace AgeOfVillages.View.Tests
         {
             PlaceholderModels.SetRaces(null);
             FactionLook.ClearForced();
+            TownLife.Forced = null;
         }
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TOWN_SHOTS"); } }
@@ -121,10 +122,18 @@ namespace AgeOfVillages.View.Tests
             // The counts: what is drawn of a finished building (no scaffold, frame, loose boards or rubble).
             var report = new System.Text.StringBuilder();
             var faults = new List<string>();
+            var watch = new System.Diagnostics.Stopwatch();
             var shapes = new Dictionary<string, string>();
+            // The plain models Low draws, then the close-up ones (Medium and High), which the pictures show.
+            foreach (var level in new[] { GraphicsQuality.Level.Low, GraphicsQuality.Level.High })
             foreach (var id in All)
             {
+                bool low = level == GraphicsQuality.Level.Low;
+                TownLife.Forced = level;
+                if (id == All[0]) { report.AppendLine("--- " + level); shapes.Clear(); }
+                watch.Start();
                 var go = PlaceholderModels.Building(id, 0, FactionLook.Compact);
+                watch.Stop();
                 var parts = go.GetComponent<ModelParts>();
                 int tris = 0;
                 foreach (var mf in go.GetComponentsInChildren<MeshFilter>(false)) tris += Triangles(mf.sharedMesh);
@@ -133,8 +142,9 @@ namespace AgeOfVillages.View.Tests
                 report.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "{0,-18} tris {1,5}  body {2,5}  top {3:0.00} height {4:0.00}  x {5:0.00}..{6:0.00} z {7:0.00}..{8:0.00} foot {9}x{10}",
                     id, tris, Triangles(body), box.max.y, parts.Height, box.min.x, box.max.x, box.min.z, box.max.z, parts.Footprint.x, parts.Footprint.y));
-                int limit = parts.Footprint.x >= 3f && parts.Footprint.y >= 3f ? 2500 : 1200;
-                if (tris > limit) faults.Add(id + " has " + tris + " triangles, over " + limit);
+                bool large = parts.Footprint.x >= 3f && parts.Footprint.y >= 3f;
+                int limit = low ? (large ? 2500 : 1200) : large ? 12000 : 6200;
+                if (tris > limit) faults.Add(level + " " + id + " has " + tris + " triangles, over " + limit);
                 if (Mathf.Abs(box.max.y - parts.Height) > 0.75f) faults.Add(id + " stands " + box.max.y.ToString("0.00") + " high and says " + parts.Height.ToString("0.00"));
                 if (box.max.x > parts.Footprint.x * 0.5f + 0.2f || -box.min.x > parts.Footprint.x * 0.5f + 0.2f
                     || box.max.z > parts.Footprint.y * 0.5f + 0.2f || -box.min.z > parts.Footprint.y * 0.5f + 0.4f) faults.Add(id + " reaches out of its footprint: " + box);
@@ -152,6 +162,7 @@ namespace AgeOfVillages.View.Tests
                     report.AppendLine(skin + " " + id + " tris " + tris);
                     Object.DestroyImmediate(go);
                 }
+            report.AppendLine("both makes of all of them built in " + watch.ElapsedMilliseconds + " ms");
             Debug.Log(report.ToString());
 
             if (shots)

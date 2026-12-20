@@ -18,8 +18,8 @@ namespace AgeOfVillages.View.Tests
         [UnitySetUp]
         public IEnumerator WaitForStartupSignIn()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            float giveUp = UnityEngine.Time.realtimeSinceStartup + 30f;
+            while (!PlayerAuthentication.SignedIn.IsCompleted && UnityEngine.Time.realtimeSinceStartup < giveUp) yield return null;
         }
 
         [TearDown]

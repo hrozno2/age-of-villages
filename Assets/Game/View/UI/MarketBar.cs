@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
                 VisualElement stat = value;
                 while (stat != null && !stat.ClassListContains("stat")) stat = stat.parent;
                 if (stat == null) continue;
-                var box = HudArt.Box("bar-trade", stat, "bar-trade-" + word);
+                var box = HudArt.Box("bar-trade hangs-below", stat, "bar-trade-" + word);
                 int k = g;
                 buy[g] = Make(box, "bar-buy-" + word, true, k, out buyText[g]);
                 sell[g] = Make(box, "bar-sell-" + word, false, k, out sellText[g]);

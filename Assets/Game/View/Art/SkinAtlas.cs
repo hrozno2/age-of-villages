@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Buildings lane: one model material per faction skin. Each is the shared swatch atlas with the building-material
-    /// cells repainted in that faction's materials: the Compact's whitewashed boards, the Saints' riveted hull plates and
+    /// cells repainted in that faction's materials: the Compact's old grey boards, the Saints' riveted hull plates and
     /// corrugated scrap, the Kin's stitched hides, poles and bright woven cloth, the Dominion's brick, ashlar and slate.
     /// Team, glass, crop and figure cells are untouched, so a side's colour reads the same in every skin. Four materials
     /// in all, shared by every building of that skin (no per-object material).
@@ -81,10 +81,10 @@ namespace AgeOfVillages.View
             switch (skin)
             {
                 case FactionLook.Compact:
-                    // Timber and whitewash: limewashed clapboard and plaster, the rest as today.
+                    // Grey old timber and limewashed plaster; the body colours and the rest as in the plain atlas.
                     return compact ?? (compact = new[]
                     {
-                        C(Swatch.Weathered, 0xD9D2C2, Paint.Boards),
+                        C(Swatch.Weathered, 0xA79E90, Paint.Boards),
                         C(Swatch.Adobe, 0xE2DACB, Paint.Concrete),
                     });
                 case FactionLook.Saints:
@@ -100,6 +100,11 @@ namespace AgeOfVillages.View
                         C(Swatch.TimberDark, 0x45403B, Paint.Girder),
                         C(Swatch.Stone, 0x8E8A82, Paint.Concrete),
                         C(Swatch.Brick, 0x7E4B33, Paint.Plates),
+                        C(Swatch.BarnRed, 0x8A4E36, Paint.Plates),
+                        C(Swatch.Ochre, 0xA07A48, Paint.Plates),
+                        C(Swatch.Whitewash, 0xA9A59A, Paint.Plates),
+                        C(Swatch.Sage, 0x76806E, Paint.Plates),
+                        C(Swatch.Tin, 0x8A7F74, Paint.Corrugated),
                     });
                 case FactionLook.Kin:
                     return kin ?? (kin = new[]
@@ -114,6 +119,11 @@ namespace AgeOfVillages.View
                         C(Swatch.TimberDark, 0x4E3824, Paint.Poles),
                         C(Swatch.Brick, 0xB23A2A, Paint.Rug),
                         C(Swatch.Stone, 0xB49A78, Paint.Concrete),
+                        C(Swatch.BarnRed, 0xA0603E, Paint.Hide),
+                        C(Swatch.Ochre, 0xC09A5C, Paint.Hide),
+                        C(Swatch.Whitewash, 0xCDB894, Paint.Hide),
+                        C(Swatch.Sage, 0x9A9468, Paint.Hide),
+                        C(Swatch.Tin, 0xA08058, Paint.Hide),
                     });
                 case FactionLook.Dominion:
                     return dominion ?? (dominion = new[]
@@ -127,6 +137,11 @@ namespace AgeOfVillages.View
                         C(Swatch.Timber, 0x3E4A40, Paint.Girder),
                         C(Swatch.TimberDark, 0x2E302C, Paint.Girder),
                         C(Swatch.Stone, 0x7A766E, Paint.Ashlar),
+                        C(Swatch.BarnRed, 0x8C4230, Paint.Bricks),
+                        C(Swatch.Ochre, 0xC7AE7E, Paint.Ashlar),
+                        C(Swatch.Whitewash, 0xD4C8AC, Paint.Ashlar),
+                        C(Swatch.Sage, 0x9AA08A, Paint.Ashlar),
+                        C(Swatch.Tin, 0x6A6F76, Paint.Slate),
                     });
                 default: return null;
             }

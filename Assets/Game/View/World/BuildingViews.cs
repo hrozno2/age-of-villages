@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             effects = GetComponent<CombatEffects>();
             if (GetComponent<TownLife>() == null) gameObject.AddComponent<TownLife>();
+            if (GetComponent<TownClutter>() == null) gameObject.AddComponent<TownClutter>();
         }
 
         void OnEnable()
@@ -102,8 +103,16 @@ namespace AgeOfVillages.View
             return ids;
         }
 
+        // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
+        bool closeUp;
+
         void Sync()
         {
+            if (closeUp != PlaceholderModels.DrawsCloseUp)
+            {
+                closeUp = PlaceholderModels.DrawsCloseUp;
+                if (views.Count > 0) { Rebuild(); return; }
+            }
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
@@ -156,7 +165,7 @@ namespace AgeOfVillages.View
                 seenAt[b.Id] = stamp;
                 // Levels show as a slightly bigger building; a hall's tier is its own model.
                 view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
-                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
+                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low && TownClutter.Hearth(b, def)) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
                 if (!piece) LayWalk(view, s, d, b, def);
                 if (def.towerDamage > 0 && b.Complete)

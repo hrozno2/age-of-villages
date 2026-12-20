@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     {
         public sealed class Info
         {
-            public string Heading = "RIDING OUT", Title, Objective, Tip, Line;
+            public string Heading = "Riding out", Title, Objective, Tip, Line;
             public bool HasMap;
             public MapLayout Layout;
             public int Seed;
@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
 
         public static Info ForSave(string line)
         {
-            return new Info { Heading = "BACK IN THE SADDLE", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
+            return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
         }
 
         const float MapWide = 380f;

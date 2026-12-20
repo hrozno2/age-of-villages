@@ -28,12 +28,9 @@ namespace AgeOfVillages.View
         const int Markers = 3;
         /// <summary>How long the line tells who won before it turns to the next fight, and how far the rows below step down.</summary>
         const int WonTicks = 150;
-        const float RowDown = 28f;
-        // The parts that place their own rows under the resource strip (their tops are inline).
-        static readonly string[] RowsBelow = { PeoplesHud.RowName, FrontierHud.RowName, HouseRulesHud.RowName, "weather-readout", "weather-wind" };
 
         MatchRunner runner;
-        VisualElement rootElement, hudElement, panel, barAlly, barEnemy, minimapMap;
+        VisualElement hudElement, panel, barAlly, barEnemy, minimapMap;
         Label title, timer, status;
         readonly VisualElement[] marks = new VisualElement[Markers];
         Match boundTo;
@@ -47,7 +44,6 @@ namespace AgeOfVillages.View
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
-            rootElement = root;
             hudElement = root.Q("hud") ?? root;
             var old = root.Q("objective-readout");
             if (old != null) old.RemoveFromHierarchy();
@@ -128,17 +124,12 @@ namespace AgeOfVillages.View
             return info;
         }
 
-        // The rows that stood where the line is step down by one row, once, when the line first shows.
+        // The class that says the line shows (the score's own timers then step aside).
         void MoveRows(bool down)
         {
             if (down == rowsDown) return;
             rowsDown = down;
             hudElement.EnableInClassList("hud--fights", down);
-            foreach (var name in RowsBelow)
-            {
-                var e = rootElement.Q(name);
-                if (e != null) e.style.top = e.style.top.value.value + (down ? RowDown : -RowDown);
-            }
         }
 
         public void Refresh()
@@ -319,7 +310,8 @@ namespace AgeOfVillages.View
             {
                 case ObjectiveEventKind.Announce:
                     if (o == null) return;
-                    text = o.name; sub = o.announce;
+                    kind = MapEventView.EventKind; // a line in the list; what comes up large is the start
+                    text = o.name + " soon"; sub = o.announce;
                     break;
                 case ObjectiveEventKind.Start:
                     if (o == null) return;
@@ -335,6 +327,7 @@ namespace AgeOfVillages.View
                 {
                     var k = e.Value >= 0 && e.Value < defs.events.kinds.Count ? defs.events.kinds[e.Value] : null;
                     if (k == null) return;
+                    kind = MapEventView.EventKind;
                     text = k.name; sub = k.line;
                     break;
                 }

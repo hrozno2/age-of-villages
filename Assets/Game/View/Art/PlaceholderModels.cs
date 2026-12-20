@@ -28,6 +28,10 @@ namespace AgeOfVillages.View
             public Vector2 Footprint = Vector2.one;
             /// <summary>Where the door stands along the front, for the path worn to it; <see cref="NoDoor"/> without one, NaN where the earth is not worn at all.</summary>
             public float Door = float.NaN;
+            /// <summary>The roof as a people's builders read it off the plain shape (see RaceLook).</summary>
+            public bool Roofed;
+            public RoofBox Roof;
+            public float PlainTop;
         }
 
         const float NoDoor = 50f;
@@ -55,7 +59,7 @@ namespace AgeOfVillages.View
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
         {
-            var spec = SpecFor("b:" + id + ":" + owner + RaceKey(owner), () => BuildBuilding(id, owner));
+            var spec = BuildingSpec("b:" + id + ":" + owner + RaceKey(owner), id, owner, () => BuildBuilding(id, owner));
             var go = Assemble(spec, "Building " + id, owner, true);
             return go;
         }
@@ -65,6 +69,37 @@ namespace AgeOfVillages.View
         {
             var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
             return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
+        }
+
+        // Buildings come in two makes: the close-up one for Medium and High (see MeshKit.Fine) and the plain one for Low.
+        // Both are kept once built, so changing the setting back and forth costs nothing the second time.
+        internal static bool DrawsCloseUp { get { return (TownLife.Forced ?? TownLife.Detail) != GraphicsQuality.Level.Low; } }
+
+        static string CloseKey(string key) { return DrawsCloseUp ? key + ":close" : key; }
+
+        static T CloseUp<T>(System.Func<T> build)
+        {
+            bool was = body.Fine;
+            body.Fine = part.Fine = DrawsCloseUp;
+            try { return build(); }
+            finally { body.Fine = part.Fine = was; }
+        }
+
+        // The plain model of the building whose close-up one is being built, for a people that shapes its own roofs: where
+        // the roof runs is read off broad plain slopes, not off single shakes.
+        static Spec plainTwin;
+
+        static Spec BuildingSpec(string key, string id, int owner, System.Func<Spec> build)
+        {
+            if (!DrawsCloseUp) return SpecFor(key, build);
+            return SpecFor(CloseKey(key), () =>
+            {
+                string race = RaceLooks(id) ? BuildingRace(owner) : "";
+                var twin = string.IsNullOrEmpty(race) || race == "orc" ? null : SpecFor(key, build);
+                plainTwin = twin;
+                try { return CloseUp(build); }
+                finally { plainTwin = null; }
+            });
         }
 
         static Spec SpecFor(string key, System.Func<Spec> build)
@@ -84,6 +119,7 @@ namespace AgeOfVillages.View
             var parts = root.AddComponent<ModelParts>();
             parts.Height = spec.Height;
             parts.Footprint = spec.Footprint;
+            parts.Door = spec.Door;
 
             var bodyGo = NewMeshObject("Body", root.transform, spec.Body, models, true);
             parts.Body = bodyGo.transform;
@@ -231,10 +267,10 @@ namespace AgeOfVillages.View
         // What sits a building on the ground, in one see-through mesh: trodden earth that is full under the walls and fades
         // out unevenly into the ground round them, pulled out towards the street in front of the door, and over it a soft
         // dark patch under the footprint (the cheap ambient occlusion).
-        static void ContactShadow(Transform parent, Vector2 footprint, float door, Material soft)
+        static GameObject ContactShadow(Transform parent, Vector2 footprint, float door, Material soft, bool burnt = false)
         {
             bool worn = !float.IsNaN(door);
-            var key = new Vector3(footprint.x, footprint.y, worn ? door : -99f);
+            var key = new Vector3(footprint.x, footprint.y, burnt ? 99f : worn ? door : -99f);
             if (!contactMeshes.TryGetValue(key, out var mesh) || mesh == null)
             {
                 var verts = new List<Vector3>();
@@ -244,9 +280,9 @@ namespace AgeOfVillages.View
                 var mid = new Vector2(0.5f, 0.5f); // the soft spot's full middle: here the mesh itself does the fading
                 if (worn)
                 {
-                    const int n = 28, rings = 3;
+                    const int n = 16, rings = 3;
                     int seed = Mathf.RoundToInt(door * 100f) + Mathf.RoundToInt(footprint.x * 7f);
-                    var earth = Palette.TroddenEarth;
+                    var earth = burnt ? Palette.BurntEarth : Palette.TroddenEarth;
                     verts.Add(new Vector3(0f, 0.011f, 0f)); uvs.Add(mid); colors.Add(earth);
                     for (int i = 0; i < n; i++)
                     {
@@ -287,7 +323,7 @@ namespace AgeOfVillages.View
                 mesh.RecalculateBounds();
                 contactMeshes[key] = mesh;
             }
-            NewMeshObject("Contact", parent, mesh, soft, false);
+            return NewMeshObject("Contact", parent, mesh, soft, false);
         }
 
         static ParticleSystem SmokeEmitter(Transform parent, Vector3 at, Material soft)
@@ -304,7 +340,7 @@ namespace AgeOfVillages.View
             main.playOnAwake = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3.2f, 4.2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.24f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             var smoke = Palette.Smoke;
             main.startColor = new ParticleSystem.MinMaxGradient(smoke, smoke * 0.85f);
@@ -331,7 +367,7 @@ namespace AgeOfVillages.View
             col.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.15f), new GradientAlphaKey(0.3f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.15f), new GradientAlphaKey(0.2f, 0.6f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = soft;

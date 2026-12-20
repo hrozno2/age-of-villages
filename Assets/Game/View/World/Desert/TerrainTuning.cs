@@ -46,11 +46,14 @@ namespace AgeOfVillages.View
         public float windHeading = 68f;
         /// <summary>Cloud shadows: how dark (0..1), how big (world units per noise tile), and how fast they drift (units/s).</summary>
         public float cloudShadow = 0.22f, cloudScale = 70f, cloudSpeed = 1.6f;
+        /// <summary>The dusty air over the far ground: how much of the haze lies over the picture's far edge (0..1).</summary>
+        public float veil = 0.34f;
         /// <summary>The sun: pitch above the horizon and heading, degrees; colour multiplier and intensity.</summary>
         public float sunPitch = 31f, sunYaw = 58f, sunIntensity = 1.62f, shadowStrength = 0.8f;
         public float[] sunColor = { 1f, 0.8f, 0.6f };
         /// <summary>The desert grade: highlights pushed warm, shadows a touch cool, very little saturation change so
         /// team colours keep their punch.</summary>
+        public float exposure = 0.26f;
         public float gradeWeight = 1f, gradeSaturation = 6f, gradeContrast = 12f;
         public float[] gradeHighlights = { 1.04f, 1.0f, 0.93f, 0.02f };
         public float[] gradeShadows = { 0.96f, 0.98f, 1.05f, -0.02f };

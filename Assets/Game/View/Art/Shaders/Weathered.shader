@@ -70,7 +70,7 @@ Shader "AgeOfVillages/Weathered"
 
         // One layout for every pass, so the SRP batcher takes them all.
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
+            float4 _BaseMap_ST, _BaseMap_TexelSize;
             float4 _Cells;
             half4 _BaseColor, _EmissionColor, _BounceColor, _BleachColor, _GrimeColor, _RustColor;
             half _Gloss, _Detail, _Relief, _Cracks, _Weathered, _Bounce, _Fade, _Whites, _Stain, _Grain, _Uneven, _Bleach, _Streaks, _Edges, _Rust, _Grime, _FootShade, _FootShadeHigh;
@@ -142,8 +142,10 @@ Shader "AgeOfVillages/Weathered"
                 float4 made = LOAD_TEXTURE2D_LOD(_SwatchTable, int2((int)(cell.y * _Cells.x + cell.x + 0.5), 0), 0);
                 o.wear.z = made.a;
                 o.layer = floor(made.r * 255.0 + 0.5);
+                if (input.laid.z > 1.5 && o.layer == 2.0) o.layer = 1.0; // a single shake is a little board
                 // Meshes without their own lie of the surface (terrain pieces) take the slant.
                 o.laid = (input.laid.z > 0.5 ? input.laid.xy : o.wear.xy) / (max(made.g * 7.96875, 0.05) * 1.6);
+                if (made.g == 0) o.layer = 64.0; // a lettered sign
                 // Across the face and down it, whichever way it looks.
                 float2 out2 = input.normalOS.xz;
                 float flat2 = dot(out2, out2);
@@ -241,7 +243,11 @@ Shader "AgeOfVillages/Weathered"
             {
                 half3 flatN = normalize(input.normalWS);
                 half3 n = flatN;
-                half3 albedo = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, input.uv, 4).rgb * _BaseColor.rgb;
+                // The swatch's colour alone, its painted pattern smoothed away; only a sign is read sharp.
+                bool sign = input.layer > 63.0;
+                float2 texels = fwidth(input.uv) * _BaseMap_TexelSize.zw;
+                half3 albedo = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, input.uv, sign ? 0.5 * log2(max(dot(texels, texels) * 0.5, 1.0)) : 4.0).rgb * _BaseColor.rgb;
+                input.layer = sign ? 0.0 : input.layer;
                 // The swatch's colour, smoothed out, and the surface it is made of.
                 half4 tone = SAMPLE_TEXTURE2D_ARRAY(_LayerTone, sampler_LayerTone, input.laid, input.layer);
                 albedo *= lerp(1.0h, tone.rgb * 2.0h, _Detail);

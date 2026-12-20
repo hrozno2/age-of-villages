@@ -107,7 +107,12 @@ namespace AgeOfVillages.View.Tests
             runner.DebugFastForward(r.askTicks + 4 * r.askStaggerTicks + 5);
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 3; f++) yield return null;
-            Assert.IsTrue(PathPicker.Current.IsOpen, "the pick opens when the heroes ask");
+            // Match screen redesign: the heroes ask in the message list and with a mark on their faces; nothing opens
+            // over the middle of the screen by itself.
+            Assert.IsFalse(PathPicker.Current.IsOpen, "the pick waits to be asked for");
+            PathPicker.Current.Open(0);
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.IsTrue(PathPicker.Current.IsOpen, "the pick opens");
             foreach (var size in Sizes)
                 yield return Shot(hud, size, "pick", (root, at) =>
                 {

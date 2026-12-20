@@ -186,7 +186,7 @@ namespace AgeOfVillages.View
                 {
                     view.Die();
                     dying.Add(view);
-                    if (effects != null && !hidden) effects.Dust(view.Current, 0.6f, 5);
+                    if (effects != null && !hidden) effects.Dust(view.Current, 0.7f, 6);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
@@ -345,7 +345,7 @@ namespace AgeOfVillages.View
                 case Weapon.Shotgun:
                 {
                     // A short spread of pellets and a big flash.
-                    effects.Muzzle(from, target, 0.32f, Pellet);
+                    effects.Muzzle(from, target, 0.4f, Pellet);
                     var side = Vector3.Cross(Vector3.up, target - from).normalized;
                     int n = low ? 2 : 3;
                     for (int k = 0; k < n; k++)
@@ -367,7 +367,7 @@ namespace AgeOfVillages.View
                 {
                     // Rifles and pistols: a muzzle flash and a tracer.
                     bool rifle = view.Weapon == Weapon.Rifle;
-                    effects.Muzzle(from, target, rifle ? 0.3f : 0.22f, Tracer);
+                    effects.Muzzle(from, target, rifle ? 0.36f : 0.28f, Tracer);
                     // Races round: an orc's pistol throws a fist, not a bullet.
                     bool fist = !rifle && !neutral && PlaceholderModels.RaceOf(view.Owner) == "orc";
                     effects.Shot(from, target, fist ? CombatEffects.Kind.Fist : CombatEffects.Kind.Bullet, fist ? Palette.SkinOrc : Palette.Flash);
@@ -386,6 +386,7 @@ namespace AgeOfVillages.View
             float alpha = runner.TickAlpha, dt = ViewClock.Delta;
             for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].Render(alpha, dt);
             for (int i = 0; i < live.Count; i++) if (live[i] != null) live[i].Render(alpha, dt);
+            Contacts();
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 if (dying[i] == null) { dying.RemoveAt(i); continue; }
@@ -395,5 +396,33 @@ namespace AgeOfVillages.View
             clock.Stop();
             LastRenderMs = clock.Elapsed.TotalMilliseconds;
         }
+
+        QuadBatch contact;
+
+        // A soft dark patch under every figure on screen, longer the way it faces for a horse or a beast: it stands on the
+        // ground also where the sun's shadow is thin or falls on something dark. One draw for all of them.
+        void Contacts()
+        {
+            if (contact == null) contact = new QuadBatch("Contact shade", transform, ViewArt.Require().Soft);
+            contact.Begin();
+            for (int i = 0; i < live.Count; i++) if (live[i] != null) Shade(live[i]);
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) Shade(builders[i]);
+            contact.End();
+        }
+
+        void Shade(UnitView v)
+        {
+            if (!v.IsVisible || v.Weapon == Weapon.Flyer) return;
+            var t = v.transform;
+            float h = v.Parts.Height;
+            bool legs4 = v.Gait != Gait.Biped;
+            var ahead = t.forward * (legs4 ? h * 0.42f : 0.27f);
+            var side = t.right * (legs4 ? h * 0.2f : 0.23f);
+            ahead.y = side.y = 0f;
+            var at = t.position + Vector3.up * 0.025f;
+            contact.Quad(at - side - ahead, at - side + ahead, at + side + ahead, at + side - ahead, ContactTone);
+        }
+
+        static readonly Color32 ContactTone = new Color32(42, 30, 20, 150);
     }
 }
