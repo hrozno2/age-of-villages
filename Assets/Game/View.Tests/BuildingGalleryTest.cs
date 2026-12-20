@@ -296,7 +296,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     int point = -1;
                     for (int i = 0; i < s.Map.ResourcePoints.Length && point < 0; i++)
-                        if (s.Map.ResourcePoints[i].Kind == (kind == 0 ? Resource.Gold : Resource.Food) && Gathering.ClaimedBy(s, defs, i) == null) point = i;
+                        if (s.Map.ResourcePoints[i].Kind == (kind == 0 ? Resource.Gold : Resource.Food) && Gathering.ClaimedBy(s, defs, i) == null && s.Map.ResourcePoints[i].Tier > 0) point = i;
                     if (point < 0) { faults.Add("no free point to use up"); continue; }
                     var pos = s.Map.ResourcePoints[point].Pos;
                     s.Land.PointLeft[point] = 0;
@@ -313,6 +313,7 @@ namespace AgeOfVillages.View.Tests
                         var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = def, Origin = pos, Hp = defs.buildings[def].hp, BuildProgress = defs.buildings[def].buildTicks, Complete = true };
                         s.Buildings.Add(b);
                         s.Occupancy.Set(b, defs.buildings[def]);
+                        s.Land.PointLeft[point] = 0; // wild food comes back while nobody claims it
                         if (!LandView.Worn(s, defs, b)) faults.Add(name + " does not read as used up");
                     }
                 }

@@ -147,8 +147,8 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0.28f, 0.84f, -0.3f), new Vector3(1.1f, 0.26f, 0.03f), Swatch.Plank);
             body.Block(new Vector3(0.4f, 1.13f, -0.12f), new Vector3(0.92f, 0.03f, 0.04f), Swatch.FeltBlack);
             // The saw, a blade as long as a man with a bar at each end.
-            body.Block(new Vector3(-0.06f, 0.16f, -0.12f), new Vector3(0.2f, 1.56f, 0.025f), Swatch.Stone);
-            for (int i = 0; i < 6; i++) body.Tri(new Vector3(0.035f, 0.2f + i * 0.25f, -0.135f), new Vector3(0.035f, 0.43f + i * 0.25f, -0.135f), new Vector3(0.11f, 0.31f + i * 0.25f, -0.135f), Swatch.Stone);
+            body.Block(new Vector3(-0.06f, 0.16f, -0.12f), new Vector3(0.2f, 1.56f, 0.025f), Swatch.IceStone);
+            for (int i = 0; i < 6; i++) body.Tri(new Vector3(0.035f, 0.2f + i * 0.25f, -0.135f), new Vector3(0.035f, 0.43f + i * 0.25f, -0.135f), new Vector3(0.11f, 0.31f + i * 0.25f, -0.135f), Swatch.IceStone);
             body.Beam(new Vector3(-0.28f, 1.72f, -0.12f), new Vector3(0.16f, 1.72f, -0.12f), 0.075f, Swatch.Hay);
             body.Beam(new Vector3(-0.06f, 0.2f, -0.34f), new Vector3(-0.06f, 0.2f, 0.1f), 0.05f, Swatch.Timber);
             // Planks drying in a stack, and a heap of sawdust.
@@ -185,7 +185,7 @@ namespace AgeOfVillages.View
             {
                 float x = -0.58f + i * 0.24f, lift = (i * 2 % 5) * 0.05f;
                 body.Block(new Vector3(x, b + 0.24f + lift, -0.54f), new Vector3(0.15f, 0.24f, 0.15f), Swatch.Iron);
-                body.Block(new Vector3(x, b + 0.48f + lift, -0.54f), new Vector3(0.06f, 0.84f, 0.06f), Swatch.Stone);
+                body.Block(new Vector3(x, b + 0.48f + lift, -0.54f), new Vector3(0.06f, 0.84f, 0.06f), Swatch.IceStone);
                 body.Block(new Vector3(x, b + 0.86f + lift, -0.54f), new Vector3(0.12f, 0.07f, 0.12f), Swatch.Brass);
             }
             Valance(new Vector3(-0.1f, b + 1.1f, -0.58f), 1.28f, 0.13f, 9, team);
@@ -254,12 +254,11 @@ namespace AgeOfVillages.View
                 body.Beam(wp + new Vector3(x, 0, z), wp + new Vector3(x * 0.28f, top, z * 0.28f), 0.045f, Swatch.Timber);
                 body.Push(wp, i * 90f);
                 body.Beam(new Vector3(-0.145f, 0.7f, -0.145f), new Vector3(0.145f, 0.7f, -0.145f), 0.03f, Swatch.Timber);
-                body.Beam(new Vector3(-0.145f, 0.7f, -0.145f), new Vector3(0.095f, 1.35f, -0.095f), 0.025f, Swatch.Timber);
                 body.Pop();
             }
             body.Block(wp + new Vector3(0, top, 0.02f), new Vector3(0.12f, 0.12f, 0.26f), Swatch.Iron);
-            body.Beam(wp + new Vector3(0, top + 0.06f, 0.1f), wp + new Vector3(0.12f, top + 0.06f, 0.42f), 0.03f, Swatch.Iron);
-            body.Push(wp + new Vector3(0.14f, top - 0.08f, 0.4f), 70f);
+            body.Beam(wp + new Vector3(0, top + 0.06f, 0.1f), wp + new Vector3(0.12f, top + 0.06f, 0.34f), 0.03f, Swatch.Iron);
+            body.Push(wp + new Vector3(0.14f, top - 0.08f, 0.32f), 70f);
             body.Panel(Vector3.zero, 0.3f, 0.28f, team);
             body.Pop();
             var k = part.Clear();

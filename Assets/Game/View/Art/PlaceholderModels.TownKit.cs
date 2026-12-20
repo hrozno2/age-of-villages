@@ -296,11 +296,11 @@ namespace AgeOfVillages.View
                 int k = (i / 2) * 2 + (i + seed) % 2;
                 var at = new Vector3((k % 2 == 0 ? -1f : 1f) * hx, 0f, k < 2 ? -hz : k < 4 ? -hz * 0.1f : hz);
                 float lift = body.HeightAt(at.x, at.z), inward = k % 2 == 0 ? 1f : -1f;
-                if (lift > 0.16f || Mathf.Abs(body.HeightAt(at.x, at.z + 0.24f) - lift) > 0.06f || Mathf.Abs(body.HeightAt(at.x + inward * 0.2f, at.z) - lift) > 0.06f) continue;
+                if (lift > 0.16f || Mathf.Abs(body.HeightAt(at.x, at.z + (k < 4 ? 0.24f : -0.24f)) - lift) > 0.06f || Mathf.Abs(body.HeightAt(at.x + inward * 0.2f, at.z) - lift) > 0.06f) continue;
                 at.y = lift;
                 body.Cylinder(at, 0.085f, 0.1f, 0.13f, 7, Swatch.Timber, Swatch.Plank, false);
                 body.Cylinder(at + Vector3.up * 0.13f, 0.1f, 0.085f, 0.13f, 7, Swatch.Timber, Swatch.Plank);
-                body.Push(at + new Vector3(inward * 0.02f, 0f, 0.23f), 17f + seed % 40);
+                body.Push(at + new Vector3(inward * 0.02f, 0f, k < 4 ? 0.23f : -0.23f), 17f + seed % 40); // at the back it lies inwards
                 body.Block(Vector3.zero, new Vector3(0.2f, 0.17f, 0.18f), Swatch.Plank, Swatch.Plank);
                 body.Pop();
                 if (seed % 3 == 0) body.Cylinder(at + new Vector3(inward * 0.2f, 0f, 0.04f), 0.1f, 0.05f, 0.15f, 6, Swatch.Canvas, Swatch.Canvas);
@@ -346,6 +346,7 @@ namespace AgeOfVillages.View
                 var at = i % 2 == 0 ? new Vector3((i == 0 ? -1f : 1f) * (hx - 0.13f), 0.02f, along * fp.y) : new Vector3((i == 1 ? -1f : 1f) * hx * 0.78f, 0.02f, hz * (i == 1 ? -0.93f : 0.9f));
                 var d = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)); var w = new Vector3(-d.z, 0, d.x) * 0.035f;
                 d *= len;
+                if (i == 3) at.z = Mathf.Min(at.z, fp.y * 0.5f + 0.14f - Mathf.Abs(d.z)); // never out of the plot at the back
                 body.Quad(at - d - w, at - d + w, at + d + w + Vector3.up * 0.02f, at + d - w + Vector3.up * 0.02f, i % 2 == 0 ? Swatch.Cedar : Swatch.Plank);
                 var pebble = at + new Vector3(0.1f * (q - 0.5f) + 0.07f, -0.02f, 0.12f * (0.5f - q));
                 for (int b = 0; b < 3; b++)

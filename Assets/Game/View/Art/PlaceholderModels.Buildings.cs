@@ -481,8 +481,8 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, top + 0.05f, 0.02f), new Vector3(0.14f, 0.16f, 0.34f), Swatch.Iron, Swatch.Iron);
             body.Beam(new Vector3(0, 0.06f, 0), new Vector3(0, top, 0), 0.025f, Swatch.Iron);
             // Tail vane in the team colour.
-            body.Beam(new Vector3(0, top + 0.13f, 0.1f), new Vector3(0, top + 0.13f, 0.72f), 0.03f, Swatch.Iron);
-            body.Push(new Vector3(0, top + 0.02f, 0.72f), 90f);
+            body.Beam(new Vector3(0, top + 0.13f, 0.1f), new Vector3(0, top + 0.13f, 0.48f), 0.03f, Swatch.Iron);
+            body.Push(new Vector3(0, top + 0.02f, 0.48f), 90f);
             body.Panel(Vector3.zero, 0.42f, 0.26f, team);
             body.Pop();
             body.Block(new Vector3(0, top + 0.1f, 0.56f), new Vector3(0.03f, 0.1f, 0.3f), Swatch.Canvas);
