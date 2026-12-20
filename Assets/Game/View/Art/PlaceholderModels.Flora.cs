@@ -19,6 +19,7 @@ namespace AgeOfVillages.View
         /// <summary>A grey boulder wearing a cap of snow.</summary>
         public static void SnowBoulder(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (k.Stoneless(at)) return;
             k.Push(at, yaw, scale);
             float w = 0.3f + Fh(seed, 1) * 0.2f;
             k.Blob(new Vector3(0, 0.02f, 0), new Vector3(w, 0.26f, w * 0.8f), 6, 3, Fh(seed, 2) > 0.5f ? Swatch.IceStone : Swatch.IceDark, 0.2f, seed);
@@ -55,6 +56,7 @@ namespace AgeOfVillages.View
         /// <summary>Jagged black lava rock.</summary>
         public static void BlackRock(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (k.Stoneless(at)) return;
             k.Push(at, yaw, scale);
             float w = 0.26f + Fh(seed, 1) * 0.2f;
             k.Blob(new Vector3(0, 0f, 0), new Vector3(w, 0.24f + Fh(seed, 2) * 0.14f, w * 0.8f), 5, 3, Fh(seed, 3) > 0.5f ? Swatch.Iron : Swatch.FeltBlack, 0.34f, seed);

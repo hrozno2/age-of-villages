@@ -404,7 +404,7 @@ namespace AgeOfVillages.View
             TreeCount = 0;
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
-            var props = new MeshKit();
+            var props = new MeshKit { StonesAt = RockScape.Stony }; // rock round: loose stones lie in drifts, never alone
             for (int cz = 0; cz < chunksX; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
                 {
