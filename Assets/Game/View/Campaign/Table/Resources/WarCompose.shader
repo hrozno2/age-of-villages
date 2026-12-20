@@ -27,7 +27,7 @@ Shader "AgeOfVillages/WarCompose"
             #endif
             o.uv = uv; return o;
         }
-        struct Spot { float3 tint; float blight, kind, edge, glow, inner, unknown, land; };
+        struct Spot { float3 tint; float blight, kind, edge, glow, inner, unknown, land, free; };
         int Id(int2 p) { return (int)round(_WtId.Load(int3(clamp(p, 0, (int2)_WtSize.zw - 1), 0)) * 255); }
         float Holder(int r) { return r > 250 ? -9 : _WtTurn[min(r, 39)].x; }
         Spot At(int2 p)
@@ -46,7 +46,7 @@ Shader "AgeOfVillages/WarCompose"
                 if (d > 0) { now = was; holder = turn.y; }
                 front = saturate(1 - abs(d) * 14);
             }
-            s.tint = now.rgb; s.kind = now.w; s.blight = turn.w; s.unknown = now.w > 2.5 ? 1 : 0;
+            s.tint = now.rgb; s.kind = now.w; s.blight = turn.w; s.unknown = now.w > 2.5 ? 1 : 0; s.free = now.w < 0.5 ? 1 : 0;
             float4 b = _WtBorder.Load(int3(p, 0));
             float d1 = b.x * 25, d2 = b.z * 25; int n1 = (int)round(b.y * 255), n2 = (int)round(b.w * 255);
             float outer = 99, shore = 99, inner = 99;
@@ -73,17 +73,17 @@ Shader "AgeOfVillages/WarCompose"
             {
                 int2 c = int2(k & 1, k >> 1); float w = (c.x ? f.x : 1 - f.x) * (c.y ? f.y : 1 - f.y);
                 Spot s = At(i + c); w = max(w, 0.0001) * s.land; sum += w;
-                o.tint += s.tint * w; o.blight += s.blight * w; o.edge += s.edge * w; o.glow += s.glow * w; o.inner += s.inner * w; o.unknown += s.unknown * w;
+                o.tint += s.tint * w; o.blight += s.blight * w; o.free += s.free * w; o.edge += s.edge * w; o.glow += s.glow * w; o.inner += s.inner * w; o.unknown += s.unknown * w;
             }
             sum = max(sum, 0.00001);
-            o.tint /= sum; o.blight /= sum; o.edge /= sum; o.glow /= sum; o.inner /= sum; o.unknown /= sum;
+            o.tint /= sum; o.blight /= sum; o.free /= sum; o.edge /= sum; o.glow /= sum; o.inner /= sum; o.unknown /= sum;
         }
         ENDHLSL
         Pass
         {
             HLSLPROGRAM
             #pragma fragment Frag
-            float4 Frag(V i) : SV_Target { Spot s; Around(i.uv, s); return float4(s.tint, s.blight); }
+            float4 Frag(V i) : SV_Target { Spot s; Around(i.uv, s); return float4(s.tint, s.blight * 0.49 + step(0.5, s.free) * 0.5); } // alpha: blight, and over a half for nobody's land
             ENDHLSL
         }
         Pass

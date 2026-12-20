@@ -88,19 +88,19 @@ namespace AgeOfVillages.View
         }
     }
 
-    /// <summary>The odds of an attack as a hand of five cards: as many turned up as the odds are worth, the rest face down.</summary>
-    public sealed class OddsHand : VisualElement
+    /// <summary>The odds of an attack as a revolver's cylinder: of six chambers, as many loaded as the odds are worth.</summary>
+    public sealed class OddsCylinder : VisualElement
     {
         readonly float value;
 
         /// <summary>The odds, 0 to 1.</summary>
         public float Value { get { return value; } }
 
-        public OddsHand(float value)
+        public OddsCylinder(float value)
         {
             this.value = Mathf.Clamp01(value);
             pickingMode = PickingMode.Ignore;
-            AddToClassList("campaign-odds__hand");
+            AddToClassList("campaign-odds__cylinder");
             generateVisualContent += Paint;
         }
 
@@ -109,33 +109,20 @@ namespace AgeOfVillages.View
             var r = contentRect;
             if (float.IsNaN(r.width) || r.width < 20f) return;
             var p = ctx.painter2D;
-            int up = Mathf.Clamp(Mathf.RoundToInt(value * 5f), 0, 5);
-            const float w = 15f, h = 21f, gap = 5f;
-            float x0 = (r.width - (5f * w + 4f * gap)) * 0.5f, y = (r.height - h) * 0.5f;
-            for (int k = 0; k < 5; k++)
+            var c = r.center; float R = Mathf.Min(r.width, r.height) * 0.5f - 1.5f;
+            int loaded = Mathf.Clamp(Mathf.RoundToInt(value * 6f), 0, 6);
+            void Disc(Vector2 at, float rad, Color fill) { p.fillColor = fill; p.BeginPath(); p.Arc(at, rad, 0f, 360f); p.Fill(); }
+            Disc(c, R, new Color(0.08f, 0.06f, 0.05f));
+            Disc(c, R - 1.4f, new Color(0.42f, 0.42f, 0.44f));
+            // Flutes between the chambers, the pin in the middle.
+            for (int k = 0; k < 6; k++) { float a = (k * 60f + 30f) * Mathf.Deg2Rad; Disc(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (R - 0.5f), R * 0.16f, new Color(0.08f, 0.06f, 0.05f)); }
+            for (int k = 0; k < 6; k++)
             {
-                var c = new Rect(x0 + k * (w + gap), y, w, h);
-                bool face = k < up;
-                Box(p, c, face ? new Color(0.95f, 0.90f, 0.78f) : new Color(0.30f, 0.17f, 0.10f), new Color(0.10f, 0.055f, 0.025f));
-                if (face)
-                {
-                    // A red pip in the middle.
-                    var m = c.center; p.fillColor = new Color(0.70f, 0.16f, 0.10f);
-                    p.BeginPath(); p.MoveTo(m + new Vector2(0f, -5f)); p.LineTo(m + new Vector2(4f, 0f)); p.LineTo(m + new Vector2(0f, 5f)); p.LineTo(m + new Vector2(-4f, 0f)); p.ClosePath(); p.Fill();
-                }
-                else
-                {
-                    p.strokeColor = new Color(0.64f, 0.48f, 0.23f, 0.8f); p.lineWidth = 1f;
-                    p.BeginPath(); p.MoveTo(c.position + new Vector2(3f, 3f)); p.LineTo(c.position + new Vector2(w - 3f, h - 3f)); p.Stroke();
-                    p.BeginPath(); p.MoveTo(c.position + new Vector2(w - 3f, 3f)); p.LineTo(c.position + new Vector2(3f, h - 3f)); p.Stroke();
-                }
+                float a = (k * 60f - 90f) * Mathf.Deg2Rad; var at = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * R * 0.56f;
+                Disc(at, R * 0.25f, new Color(0.06f, 0.045f, 0.04f));
+                if (k < loaded) { Disc(at, R * 0.20f, new Color(0.86f, 0.66f, 0.30f)); Disc(at, R * 0.08f, new Color(0.55f, 0.38f, 0.14f)); }
             }
-        }
-
-        static void Box(Painter2D p, Rect c, Color fill, Color edge)
-        {
-            p.fillColor = fill; p.strokeColor = edge; p.lineWidth = 1.2f; p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(c.position); p.LineTo(new Vector2(c.xMax, c.y)); p.LineTo(c.max); p.LineTo(new Vector2(c.x, c.yMax)); p.ClosePath(); p.Fill(); p.Stroke();
+            Disc(c, R * 0.13f, new Color(0.20f, 0.19f, 0.20f));
         }
     }
 
