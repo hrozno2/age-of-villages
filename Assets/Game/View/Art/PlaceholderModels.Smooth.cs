@@ -11,13 +11,42 @@ namespace AgeOfVillages.View
     {
         // Whether the figure being built is a rounded one, and how many of the drawn sides and rings it gets: a hero on
         // High all of them, the soldiers (hundreds at a time) about half.
-        static bool fine;
+        static bool fine, heroFine;
+        // The side's own colour while a figure is built (team may stand for a natural cloth on a rounded hero).
+        static Swatch sideNow = Swatch.TeamRed;
         static float detail = 1f;
 
         static void SetFine(bool hero = false)
         {
             fine = !FigureStyle.Light;
+            heroFine = fine && hero;
             detail = hero ? (FigureStyle.High ? 0.7f : 0.55f) : FigureStyle.High ? 0.56f : 0.48f;
+        }
+
+        static Swatch HeroCloth(string id)
+        {
+            switch (id)
+            {
+                case MarshalId: return Swatch.Leather;
+                case OutlawId: return Swatch.Brick;
+                case PreacherId: return Swatch.Weathered;
+                case TinkererId: return Swatch.Canvas;
+                case ProspectorId: return Swatch.Leather;
+                case WranglerId: return Swatch.Hay;
+                case SapperId: return Swatch.Duster;
+                default: return Swatch.Felt;
+            }
+        }
+
+        // A hero's cape or poncho hangs closer and lower than the Low figure's: narrower at the hem, longer.
+        static Cloth Tame(in Cloth c)
+        {
+            if (!heroFine || c.Height > 0.3f || c.Hem.x < c.Top.x * 1.45f) return c;
+            var t = c;
+            t.Hem = c.Top + (c.Hem - c.Top) * 0.6f;
+            t.At.y -= c.Height * 0.25f;
+            t.Height = c.Height * 1.25f;
+            return t;
         }
 
         static int Round(int n) { return Mathf.Max(6, Mathf.CeilToInt(n * detail)); }
@@ -148,8 +177,9 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A piece of cloth with an inside: down the lining, round the hem, up the face.</summary>
-        static void FineHang(in Cloth c, Swatch s)
+        static void FineHang(in Cloth cloth, Swatch s)
         {
+            var c = Tame(cloth);
             int cols = ClothCols(c, out bool round, out float from, out float to);
             int face = c.Height > 0.2f ? 5 : 3, rows = face + 2;
             var p = new Vector3[cols * rows]; var v = new float[cols * rows];
@@ -168,8 +198,9 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A trim on the cloth, rolled a little over its edges.</summary>
-        static void FineStripe(in Cloth c, float t0, float t1, Swatch s, float grow)
+        static void FineStripe(in Cloth cloth, float t0, float t1, Swatch s, float grow)
         {
+            var c = Tame(cloth);
             int cols = ClothCols(c, out bool round, out float from, out float to);
             int mid = Mathf.Clamp(Mathf.RoundToInt((t1 - t0) * 5f), 1, 4), rows = mid + 3;
             var p = new Vector3[cols * rows];
@@ -210,6 +241,7 @@ namespace AgeOfVillages.View
         /// <summary>A roll of cloth round the neck, a corner hanging in front and a longer one behind.</summary>
         static void FineKerchief(float y, float r, float drop, float front, float back, Swatch s)
         {
+            if (heroFine) s = sideNow;
             FineHoop(Matrix4x4.TRS(new Vector3(0f, y - 0.028f, 0f), Quaternion.Euler(8f, 0f, 0f), new Vector3(1f, 0.85f, 1f)), r * 0.98f, 0.03f, 14, s);
             Drape(y - 0.02f, r, drop, front, s);
             Drape(y - 0.02f, r * 1.2f, drop * 1.15f, -back * 0.92f, s);
@@ -262,6 +294,7 @@ namespace AgeOfVillages.View
                     p[row * cols + i] = new Vector3(sin * r.x * pinch, y + h * t[row] - sink - slant * z / top.y * t[row], z);
                 }
             f.Sheet(p, cols, rows, true, true, One(s), 0.2f, 1f);
+            if (heroFine) band = sideNow;
             float share = bandHeight / h;
             FineTrunk(y + 0.002f, bottom * 1.02f + Vector2.one * 0.006f, Vector2.Lerp(bottom, top, share) * 1.02f + Vector2.one * 0.006f, bandHeight, band, false);
         }
@@ -325,7 +358,7 @@ namespace AgeOfVillages.View
         {
             float boot = hip * tall;
             f.Bends(shin, new Vector3(x, hip * 0.52f, 0f), hip * 0.09f);
-            Tube(new[] { new Vector3(x, hip + 0.015f, 0f), new Vector3(x, hip * 0.74f, 0.006f), new Vector3(x, hip * 0.52f, 0.01f), new Vector3(x, hip * 0.34f, -0.006f), new Vector3(x, boot * 0.82f, 0f) },
+            Tube(new[] { new Vector3(x, hip + 0.015f, 0f), new Vector3(x, hip * 0.74f, 0.006f), new Vector3(x, hip * 0.52f, 0.022f), new Vector3(x, hip * 0.34f, -0.006f), new Vector3(x, boot * 0.82f, 0f) },
                 new[] { thick * 0.72f, thick * 0.66f, thick * 0.54f, thick * 0.55f, thick * (cuffed ? 0.5f : 0.6f) }, Round(10), One(trousers), 3, 0.035f);
             Tube(new[] { new Vector3(x, hip * 0.07f, -thick * 0.08f), new Vector3(x, boot * 0.6f, -thick * 0.04f), new Vector3(x, boot, 0f) }, new[] { thick * 0.5f, thick * 0.5f, thick * (cuffed ? 0.64f : 0.56f) }, Round(10), One(boots), 2);
             if (cuffed) Tube(new[] { new Vector3(x, boot * 0.84f, 0f), new Vector3(x, boot * 1.02f, 0f) }, new[] { thick * 0.68f, thick * 0.7f }, Round(10), One(cuff), 1);

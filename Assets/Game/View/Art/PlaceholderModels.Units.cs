@@ -362,6 +362,13 @@ namespace AgeOfVillages.View
             bool hero = IsHeroId(id);
             id = OnFoot(id);
             mounted = id != model;
+            sideNow = team;
+            if (fine && hero)
+            {
+                // A rounded hero dresses in worn, natural cloth; the side's colour is left to the hat band, the
+                // neckerchief and the ring.
+                team = HeroCloth(OnFoot(id)); dark = Swatch.TimberDark;
+            }
             teamNow = team; teamDarkNow = dark;
             if (Animal(id)) f.Begin(ScaleOf(id));
             else if (fine && hero && OnFoot(id) == id)
@@ -533,7 +540,7 @@ namespace AgeOfVillages.View
             {
                 float x = side * spread;
                 f.To(side < 0 ? Limb.LegL : Limb.LegR, new Vector3(x, hip, 0f));
-                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick, 0.3f, trousers, boots, boots, false); continue; }
+                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick * 1.15f, 0.3f, trousers, boots, boots, false); continue; }
                 float boot = hip * 0.24f;
                 f.Taper(new Vector3(x, 0f, 0.012f), new Vector2(thick * 1.15f, thick * 1.75f), new Vector2(thick * 1.08f, thick * 1.25f), boot, boots, boots, new Vector2(0f, -0.012f));
                 f.Taper(new Vector3(x, boot, 0f), new Vector2(thick, thick), new Vector2(thick * 1.22f, thick * 1.15f), hip - boot + 0.012f, trousers, trousers);

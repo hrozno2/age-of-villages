@@ -63,6 +63,9 @@ namespace AgeOfVillages.View
         // broad piece that the camera sees: cape, ribbon and pennon, shirt, blanket, cap and keg band, tippet.
 
         /// <summary>The most vertices a hero's whole figure (body and glow) may have; HeroLookTest holds every hero to it.</summary>
+        // Rounded, the props are cut to a person's size.
+        static float Prop { get { return fine ? 0.72f : 1f; } }
+
         public const int HeroVertexBudget = 6200;
 
         /// <summary>A neckerchief with its knot hanging in front.</summary>
@@ -169,7 +172,7 @@ namespace AgeOfVillages.View
             const float sx = -0.285f, sy = 1.06f, sz = 0.16f;
             f.Beam(new Vector3(sx, mounted ? 0f : -f.Lift, sz + 0.02f), new Vector3(sx, sy - 0.125f, sz), 0.034f, Swatch.Timber);
             if (!lite) f.Beam(new Vector3(sx, 0.4f, sz + 0.012f), new Vector3(sx, 0.52f, sz + 0.009f), 0.046f, Swatch.Leather);
-            Hoop(At(sx, sy, sz, 90f), 0.125f, 0.02f, 10, Swatch.Brass);
+            Hoop(At(sx, sy, sz, 90f), 0.125f * Prop, 0.02f, 10, Swatch.Brass);
             for (int i = -2; i <= 2; i++)
             {
                 float a = i * 45f * Mathf.Deg2Rad;
@@ -219,9 +222,9 @@ namespace AgeOfVillages.View
             f.Cylinder(new Vector3(0, 0.17f, z), 0.125f, 0.115f, 0.27f, lite ? 6 : 8, Swatch.Brass, Swatch.Copper);
             if (!lite) f.Block(new Vector3(0f, 0.27f, z - 0.118f), new Vector3(0.08f, 0.08f, 0.02f), Swatch.Paint);
             f.Beam(new Vector3(0, 0.44f, z), new Vector3(0, 0.97f, z), 0.036f, Swatch.Copper);
-            Hoop(At(0, 0.58f, z), 0.072f, 0.022f, 6, Swatch.Copper);
-            Hoop(At(0, 0.72f, z), 0.105f, 0.024f, 8, Swatch.Copper);
-            Hoop(At(0, 0.88f, z), 0.15f, 0.032f, 9, Swatch.Brass);
+            Hoop(At(0, 0.58f, z), 0.072f * Prop, 0.022f, 6, Swatch.Copper);
+            Hoop(At(0, 0.72f, z), 0.105f * Prop, 0.024f, 8, Swatch.Copper);
+            Hoop(At(0, 0.88f, z), 0.15f * Prop, 0.032f, 9, Swatch.Brass);
             f.GlowGem(new Vector3(0, 1.03f, z), 0.095f, Swatch.Electric);
             for (int side = -1; side <= 1; side += 2)
             {

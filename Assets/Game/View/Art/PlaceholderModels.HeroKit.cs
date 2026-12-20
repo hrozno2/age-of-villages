@@ -188,7 +188,7 @@ namespace AgeOfVillages.View
             {
                 float x = side * spread, boot = hip * 0.34f;
                 f.To(side < 0 ? Limb.LegL : Limb.LegR, new Vector3(x, hip, 0f));
-                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick * 1.14f, 0.42f, trousers, boots, cuff, true); continue; }
+                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick * 1.3f, 0.42f, trousers, boots, cuff, true); continue; }
                 f.Taper(new Vector3(x, 0.012f, 0.03f), new Vector2(thick * 1.2f, thick * 2.1f), new Vector2(thick * 0.95f, thick * 1.2f), boot * 0.42f, boots, boots, new Vector2(0f, -0.028f));
                 f.Taper(new Vector3(x, boot * 0.4f, 0f), new Vector2(thick * 1.02f, thick * 1.15f), new Vector2(thick * 1.18f, thick * 1.25f), boot * 0.62f, boots, boots);
                 f.Taper(new Vector3(x, boot, 0f), new Vector2(thick, thick), new Vector2(thick * 1.25f, thick * 1.2f), hip - boot + 0.012f, trousers, trousers);
