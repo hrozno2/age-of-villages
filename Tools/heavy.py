@@ -89,14 +89,14 @@ while True:
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
-        if take(locks[0]) or (os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and take(locks[4])):
+        if take(locks[0]) or (os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and take(locks[4])):
             if not playing():
                 break
             release()
         reason = "other tests are running"
     elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
-    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
+    elif os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
         break
     else:
         reason = "other tests are running"
