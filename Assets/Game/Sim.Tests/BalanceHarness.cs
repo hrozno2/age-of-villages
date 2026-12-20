@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim.Tests
             public bool Swap;
             /// <summary>defs overrides, "path=value;path=value" (see <see cref="Override"/>).</summary>
             public string Set;
+            /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. Not swapped with the seats.</summary>
+            public string[] Races;
             public int MaxTicks = 30000;
         }
 
@@ -53,6 +55,8 @@ namespace AgeOfVillages.Sim.Tests
             public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
             public List<int> Total = new List<int>();
             public int[] Feasts = new int[2];
+            // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
+            public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
             public Exception Error;
             public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
         }
@@ -75,6 +79,8 @@ namespace AgeOfVillages.Sim.Tests
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
+            var races = EnvS("BAL_RACES");
+            if (races != null) s.Races = races.Split(',');
             return s;
         }
 
@@ -125,7 +131,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
@@ -137,6 +143,7 @@ namespace AgeOfVillages.Sim.Tests
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
                     m.Tick();
+                    if (RuckusSystem.Active(s)) for (int p = 0; p < 2; p++) r.RuckusPeak[p] = Math.Max(r.RuckusPeak[p], RuckusSystem.Points(s, p));
                     if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
                     for (int i = 0; i < s.Heroes.Length; i++)
                     {
@@ -162,6 +169,11 @@ namespace AgeOfVillages.Sim.Tests
                     if (Minutes[k] > ended) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                 for (int p = 0; p < 2; p++) r.GoldEnd[p] = s.Players[p].Gold / 1000;
                 if (s.Econ != null && s.Econ.Sides != null) for (int p = 0; p < 2 && p < s.Econ.Sides.Length; p++) r.Feasts[p] = s.Econ.Sides[p].Feasts;
+                for (int p = 0; p < 2; p++)
+                {
+                    if (RuckusSystem.Has(s, p)) { r.Roars[p] = s.Peoples.Ruckus.Roars[p]; r.Slings[p] = s.Peoples.Ruckus.Slings[p]; }
+                    if (SupplyLine.Active(s)) { r.Depots[p] = SupplyLine.HasDepot(s, m.Defs, p) ? 1 : 0; r.Freights[p] = s.Peoples.Supply.FreightsCalled[p]; }
+                }
                 foreach (var h in s.Heroes)
                 {
                     r.PurseEnd[h.Owner] += h.Purse / 1000;
@@ -343,6 +355,12 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| town gold banked, mean per minute sample | ").Append(ok.Sum(r => (r.BankSum[0] + r.BankSum[1]) / Math.Max(1, r.BankSamples)) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| gold unspent at the end per side: town / hero purses | ").Append(ok.Sum(r => r.GoldEnd[0] + r.GoldEnd[1]) / (2 * ok.Count)).Append(" / ").Append(ok.Sum(r => r.PurseEnd[0] + r.PurseEnd[1]) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
+            if (spec.Races != null)
+                for (int p = 0; p < 2; p++)
+                    sb.Append("| peoples, seat ").Append(p).Append(" (").Append(p < spec.Races.Length ? spec.Races[p] : "-").Append("), a match | Ruckus peak ")
+                        .Append(ok.Sum(r => r.RuckusPeak[p]) / ok.Count).Append(", roars ").Append(ok.Sum(r => r.Roars[p]) * 10 / ok.Count / 10.0)
+                        .Append(", slings ").Append(ok.Sum(r => r.Slings[p]) * 10 / ok.Count / 10.0).Append("; Depot standing at the end ").Append(ok.Sum(r => r.Depots[p])).Append(" of ").Append(ok.Count)
+                        .Append(", freights ").Append(ok.Sum(r => r.Freights[p]) * 10 / ok.Count / 10.0).Append(" |\n");
             sb.Append("| items per side at minute ").Append(string.Join("/", Minutes)).Append(" | ");
             for (int k = 0; k < Minutes.Length; k++) sb.Append(k > 0 ? " / " : "").Append((ok.Sum(r => r.ItemsAt[0, k] + r.ItemsAt[1, k]) * 5 / ok.Count) / 10.0);
             sb.Append(" |\n");

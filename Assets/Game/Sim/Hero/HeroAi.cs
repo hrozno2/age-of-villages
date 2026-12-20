@@ -111,7 +111,7 @@ namespace AgeOfVillages.Sim
         static HeroMode ModeOf(MatchState s, GameDefs d, HeroState h, Unit hero)
         {
             long hp = (long)hero.Hp * 100;
-            if (hp < (long)RetreatPercent(d, h.Stance) * hero.MaxHp
+            if (hp < (long)RuckusSystem.RetreatPercent(s, d, h, RetreatPercent(d, h.Stance)) * hero.MaxHp // peoples round: a roaring town's hero fights on
                 || (h.Mode == HeroMode.Retreat && hp < (long)d.rules.heroReadyPercent * hero.MaxHp))
                 return HeroMode.Retreat;
             if (h.Focus == HeroFocus.Guard) return HeroMode.Defend;
@@ -358,7 +358,7 @@ namespace AgeOfVillages.Sim
         {
             long hp = (long)hero.Hp * 100;
             // Morale: the hero's personality and mood move its retreat threshold a little (0 off Badlands).
-            if (hp < (long)(RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true;
+            if (hp < (long)RuckusSystem.RetreatPercent(s, d, h, RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true; // peoples round: a roaring town's hero fights on
             bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
             if (back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp) return true;
             // Hero-first: outmatched by the enemy heroes around it, a hero pulls out sooner (no stance overrides this).

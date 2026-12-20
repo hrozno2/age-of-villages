@@ -129,6 +129,7 @@ namespace AgeOfVillages.Sim
             bool placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
+            if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
@@ -140,6 +141,7 @@ namespace AgeOfVillages.Sim
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
+            Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 
@@ -424,6 +426,7 @@ namespace AgeOfVillages.Sim
                     int score = 0;
                     for (int i = 0; i < preview.Count; i++) score += preview[i].Percent;
                     score += PairSiteScore(s, d, def, at); // loop-town: neighbour pairs
+                    score += SupplyLine.SiteScore(s, d, player, def, x, y); // peoples round: within road reach of the Depot
                     long dx = x * 2L + b.width - hx, dy = y * 2L + b.height - hy;
                     candidates.Add(new Candidate
                     {

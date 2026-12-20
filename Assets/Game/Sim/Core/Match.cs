@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
             ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
             FactionSystem.Step(s, Defs); // factions round
+            PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             s.Tick++;
         }
@@ -112,6 +113,7 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
+                    if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
@@ -177,8 +179,10 @@ namespace AgeOfVillages.Sim
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
             FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
+            bool finished = PeoplesSystem.Placed(s, Defs, b); // peoples round: a Depot is counted; a slung post lands ready-built
             s.Buildings.Add(b);
             s.Occupancy.Set(b, def);
+            if (finished) return;
             s.Builders[player].Queue.Add(new BuildOrder { Def = defIndex, Origin = origin, BuildingId = b.Id });
         }
 
@@ -319,6 +323,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
             WeatherSystem.Init(s, defs, setup); // weather round
+            PeoplesSystem.Init(s, defs, setup); // peoples round
             return s;
         }
 
@@ -457,6 +462,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
+            PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             return h.Value;
         }
 

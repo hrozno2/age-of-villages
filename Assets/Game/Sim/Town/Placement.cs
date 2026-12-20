@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -29,6 +29,8 @@ namespace AgeOfVillages.Sim
 
             // An unknown player has no zone.
             if (player < 0 || player >= s.Players.Length) return PlacementResult.OutOfZone;
+            var people = PeoplesSystem.CheckPlace(s, d, player, def, origin); // peoples round: the Depot is the Supply Line's, the slung post the Ruckus's
+            if (people != PlacementResult.Ok) return people;
             var gather = Gathering.CheckSite(s, d, player, def, origin);
             if (gather != PlacementResult.Ok) return gather;
             var mill = Mills.CheckSite(s, d, player, def, origin);
@@ -39,7 +41,7 @@ namespace AgeOfVillages.Sim
             if (fort != PlacementResult.Ok) return fort;
             var house = SupportSystem.CheckPlace(s, d, player, def); // Meeting House round
             if (house != PlacementResult.Ok) return house;
-            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def); y++)
+            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def) && !PeoplesSystem.SkipsZone(s, d, def); y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (!zone.Contains(x, y)) return PlacementResult.OutOfZone;
 
@@ -62,6 +64,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
             if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
+            if (PeoplesSystem.SkipsZone(s, d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown, so no builder has to reach it
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
