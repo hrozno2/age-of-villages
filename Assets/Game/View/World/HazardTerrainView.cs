@@ -122,10 +122,10 @@ namespace AgeOfVillages.View
                         float top = 1.5f + Noise.Value(x * 0.35f, y * 0.35f, 7111) * 1.1f;
                         float big = Noise.Hash(x, y, 7336);
                         bool tall = big > 0.88f;
-                        float r = tall ? 1.15f : 0.55f + Noise.Hash(x, y, 7331) * 0.4f;
-                        var leaf = tall ? Swatch.PineLight : Noise.Hash(x, y, 7335) < 0.7f ? Swatch.Pine : Swatch.Juniper;
+                        float r = tall ? 0.95f : 0.6f + Noise.Hash(x, y, 7331) * 0.35f;
+                        var leaf = Noise.Hash(x, y, 7335) < 0.7f ? Swatch.Pine : Swatch.Juniper;
                         solids.Blob(new Vector3(x + 0.2f + Noise.Hash(x, y, 7332) * 0.6f, h + top + (tall ? 0.8f : 0.05f), y + 0.2f + Noise.Hash(x, y, 7333) * 0.6f),
-                            new Vector3(r, tall ? 0.55f : 0.35f + Noise.Hash(x, y, 7334) * 0.45f, r * (0.8f + Noise.Hash(x, y, 7337) * 0.35f)), low ? 5 : 6, low ? 2 : 3, leaf, 0.28f, x * 131 + y);
+                            new Vector3(r, tall ? 0.55f : 0.35f + Noise.Hash(x, y, 7334) * 0.45f, r * (0.8f + Noise.Hash(x, y, 7337) * 0.35f)), low ? 6 : 8, low ? 3 : 4, leaf, 0.2f, x * 131 + y);
                     }
                 }
 

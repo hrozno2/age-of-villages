@@ -108,10 +108,10 @@ Shader "AgeOfVillages/DesertWater"
 
                 // Foam on the shore: by depth, and on a ribbon's edges.
                 half edge = min(input.uv.x, 1.0 - input.uv.x);
-                half foamLine = 1.0h - smoothstep(0.0h, 0.18h, depth + (a.g - 0.5h) * 0.06h);
+                half foamLine = 1.0h - smoothstep(0.0h, 0.12h, depth + (a.g - 0.5h) * 0.08h);
                 foamLine = max(foamLine, _EdgeFoam * (1.0h - smoothstep(0.03h, 0.16h, edge)) * 0.8h);
-                half foamMask = smoothstep(0.45h, 0.7h, b.g + foamLine * 0.6h) * foamLine;
-                col = lerp(col, _Foam.rgb * (light.color * 0.6h + SampleSH(float3(0, 1, 0))), foamMask * 0.75h);
+                half foamMask = smoothstep(0.62h, 0.86h, b.g + foamLine * 0.4h) * foamLine;
+                col = lerp(col, _Foam.rgb * (light.color * 0.6h + SampleSH(float3(0, 1, 0))), foamMask * 0.6h);
 
                 half alpha = _Alpha * saturate(depth * 18.0 + 0.35);
                 col = MixFog(col, input.fog);
