@@ -73,6 +73,19 @@ namespace AgeOfVillages.View
             return float.IsNegativeInfinity(best) ? 0f : best;
         }
 
+        /// <summary>How far the model built so far reaches: its highest point and its widest along x, either side.</summary>
+        public void Extent(out float top, out float maxAbsX)
+        {
+            top = 0f; maxAbsX = 0f;
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var v = verts[i];
+                if (v.y > top) top = v.y;
+                float ax = v.x < 0f ? -v.x : v.x;
+                if (ax > maxAbsX) maxAbsX = ax;
+            }
+        }
+
         public void Push(Matrix4x4 local) { stack.Push(m); m = m * local; }
 
         public void Push(Vector3 position, float yaw = 0f, float scale = 1f)
