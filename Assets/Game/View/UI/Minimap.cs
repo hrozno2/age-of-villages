@@ -376,6 +376,7 @@ namespace AgeOfVillages.View
                 case Sim.Terrain.Forest: return Palette.Pine;
                 case Sim.Terrain.GoldVein: return Palette.GoldFleck;
                 case Sim.Terrain.Fertile: return Palette.FertileSoil;
+                case Sim.Terrain.Ice: case Sim.Terrain.Lava: return HazardTerrainView.PreviewColor(t); // hazards round
                 default: return Palette.Terrain(t);
             }
         }

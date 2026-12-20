@@ -448,3 +448,25 @@ lane is merged); the golden checksum test covers layouts up to Crown Mesa only u
 9. **Endings.** Is "all sworn" the true ending, or should force and diplomacy be equal?
 10. **Order.** Wave 1 puts peoples' mechanics and two maps ahead of the two new races. If you would rather see the
     Ancient Elves or the Hags on screen first, swap lane 3 with lane 8 or 9.
+
+## Owner's answers, 2026-12-20 (these override anything above that disagrees)
+
+1. Any race can play any nation's charter: "for now yes".
+2. Risen dead exist in Vitroseau: "yes, add that as a race". The Dustbound lane is no longer parked.
+3. The hags: "a nation of hag covens in south of bomyardia".
+4. The ancient elves: "they are mostly died out, but are awakened by players from frozen state."
+5. Glacians: "glacians are deceived by teh hags. hags are main villain."
+6. Endings: force and diplomacy are equal. "depending on how many nations you convince or force you get bonuses
+   for the final battle, which should be the only 5 player map, with four players against one enemy, but the one
+   being the hags, so they have essentially a full built city, and the five players have to combine forces to
+   defeat the hags, since they start with a huge advantage."
+
+What this changes (my reading):
+- The Elder Pact is led by the hags; the Glacians fight for it because they were lied to, and learning the truth is a
+  story beat (and a natural way for a Glacian hold to change sides). The ancient elves are few: the player's own
+  expedition thaws them, so their unlock is something the player causes, not an enemy that marches.
+- The hag nation needs a home on the campaign board in the south of Bomyardia.
+- The final battle is a four-against-one match on its own map: four allied towns (the player plus up to three
+  nations, sworn or taken, each bringing a bonus) against one hag city that starts fully built. It needs the teams
+  work (stages 2 and up of `2026-12-20-n-player-teams-plan.md`) and five seats, so it is its own lane after that.
+- The Dustbound (risen dead) become a playable race lane.

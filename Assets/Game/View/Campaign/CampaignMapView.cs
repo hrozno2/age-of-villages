@@ -218,6 +218,8 @@ namespace AgeOfVillages.View
                 }
                 if (legendCounts[k].text != words) legendCounts[k].text = words;
                 legendCounts[k].parent.EnableInClassList("campaign-legend__chip--out", f >= 0 && game.Held(f) == 0);
+                // The Elder Pact is on the legend only once it is on the map.
+                legendCounts[k].parent.style.display = f >= 0 && game.IsElder(f) && !game.ElderEntered ? DisplayStyle.None : DisplayStyle.Flex;
             }
             string line;
             if (game.Over) line = "";

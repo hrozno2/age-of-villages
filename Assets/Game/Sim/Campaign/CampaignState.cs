@@ -47,6 +47,20 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The player's battle waiting for its result, or null.</summary>
         public BattleSetup Pending;
         public readonly List<CampaignEvent> Events = new List<CampaignEvent>();
+        /// <summary>Per territory: the faction that carries its relic, or -1 while it is in the ground (or there is none).</summary>
+        public int[] Treasure;
+        /// <summary>Whether the Elder Pact has entered the map (Act III).</summary>
+        public bool ElderEntered;
+        /// <summary>The Elder Pact's Dread, 0 to the rules' cap.</summary>
+        public int Dread;
+        /// <summary>Whether the Banner flew when last looked at (so its rising and falling are reported once).</summary>
+        public bool BannerUp;
+        /// <summary>How the campaign ended; None while it runs.</summary>
+        public Ending Ending;
+        /// <summary>The story beats reached (<see cref="StoryBeat"/> values), in order.</summary>
+        public readonly List<int> Beats = new List<int>();
+        /// <summary>Regions of the player's the Elder Pact still has to fight for as it enters, in order.</summary>
+        public readonly List<int> Contests = new List<int>();
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -66,6 +80,28 @@ namespace AgeOfVillages.Sim.Campaign
         public int Attacks;
         /// <summary>The turn the player last put a proposal to this leader (one a turn), or 0.</summary>
         public int DealtTurn;
+        /// <summary>Sworn to the player's Banner (a rival nation only).</summary>
+        public bool Sworn;
+        /// <summary>Its <see cref="UnityState"/> toward the player when last looked at, so a change is reported once.</summary>
+        public int Unity;
+        /// <summary>The turn the player last marched on its land, or 0 for never.</summary>
+        public int AttackedTurn;
+    }
+
+    /// <summary>How a rival nation stands toward the player's Banner.</summary>
+    public enum UnityState : byte { Apart, Sworn, Taken }
+
+    /// <summary>The story's beats, in the order the journal tells them.</summary>
+    public enum StoryBeat : byte { Race, Elves, Hags, Glacians, Pact, Truth, Banner }
+
+    /// <summary>How a campaign ended. The three wins differ by how the nations were united; Dread and Fallen are losses.</summary>
+    public enum Ending : byte { None, OpenHand, IronRoad, LongTable, Dread, Fallen }
+
+    /// <summary>Why a rival will not swear to the Banner now.</summary>
+    public enum SwearBlock : byte
+    {
+        None, NotYourTurn, NotANation, Gone, Taken, AlreadySworn, TooEarly, NoPact, Relation, BrokenFaith, PeaceTurns,
+        Fortified, Gold, Food, Treasure, Region,
     }
 
     /// <summary>
@@ -116,6 +152,11 @@ namespace AgeOfVillages.Sim.Campaign
         Greet, Income, Attack, Captured, Defended, Fortified, TradeAccepted, TradeRefused, PactMade, PactRefused,
         PactBroken, Betrayed, WarDeclared, PeaceMade, HelpGiven, HelpRefused, Offer, Eliminated, GangUp, Won, Lost, TurnStart,
         Discovered,
+        /// <summary>Story layer: a relic taken (Faction, Territory); a beat reached (Amount: StoryBeat); the Elder Pact
+        /// took a region as it entered (Other: who held it); a rival's Unity changed (Faction, Amount: UnityState); the
+        /// Banner rose or fell (Amount 1 or 0); unrest cost food (Amount); a region ceded (Faction to Other); a relic
+        /// handed over (Faction to Other, Territory); Dread rose (Amount: the new value).</summary>
+        Treasure, Story, ElderRose, Unity, Banner, Unrest, Ceded, TreasureGiven, Dread,
     }
 
     /// <summary>

@@ -58,6 +58,7 @@ namespace AgeOfVillages.View.Tests
             var root = doc.rootVisualElement;
             var problems = new List<string>();
             string faction = menu.PlayerFaction, rival = menu.RivalFaction;
+            bool hadWinter = CampaignUnlocks.LongWinter;
             var screens = new List<KeyValuePair<string, System.Action>>
             {
                 new KeyValuePair<string, System.Action>("1-title", menu.ShowTitle),
@@ -65,6 +66,8 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("3-settings", menu.ShowSettings),
                 new KeyValuePair<string, System.Action>("4-offer", () => { PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0); menu.NewGame(); }),
                 new KeyValuePair<string, System.Action>("5-maps", menu.ShowMaps),
+                new KeyValuePair<string, System.Action>("5a-hoarfrost", () => { menu.ShowMaps(); menu.PickMap(MapLayout.HoarfrostPass); }),
+                new KeyValuePair<string, System.Action>("5b-people", () => { menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); }),
                 new KeyValuePair<string, System.Action>("6-team", () => { menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); }),
                 new KeyValuePair<string, System.Action>("7-oneLane", () => { menu.ShowMaps(); menu.PickMap(MapLayout.OneLane); }),
                 new KeyValuePair<string, System.Action>("8-saints", () => { menu.PickMap(MapLayout.Badlands); menu.PickFaction(FactionArt.Saints); menu.PickRival(FactionArt.Kin); menu.PickComp("powdergang"); }),
@@ -77,9 +80,21 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("2f-campaign-journal", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-journal"); }),
                 new KeyValuePair<string, System.Action>("2g-campaign-later", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); for (int n = 0; n < 6 && !c.Game.Over; n++) { c.EndTurn(); CampaignFree(c); } c.SelectRegion(c.Game.Capital(c.Game.Player)); }),
                 new KeyValuePair<string, System.Action>("2h-campaign-zoomed", () => { var c = (CampaignScreen)menu.Campaign; c.Map.ZoomBy(2f); if (c.Game.Targets(c.Game.Player).Count > 0) c.Map.ShowTip(c.Game.Targets(c.Game.Player)[0]); }),
+                new KeyValuePair<string, System.Action>("2i-campaign-act3", () => { var c = (CampaignScreen)menu.Campaign; c.Map.ZoomBy(0.5f); CampaignActThree(c); c.SelectRegion(c.Game.Spire); }),
+                new KeyValuePair<string, System.Action>("2j-campaign-banner", () => { Press(root, "campaign-banner"); }),
+                new KeyValuePair<string, System.Action>("2k-campaign-relics", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); Press(root, "campaign-supplies"); }),
+                new KeyValuePair<string, System.Action>("2l-campaign-story", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); c.ShowStory(AgeOfVillages.Sim.Campaign.StoryBeat.Pact); }),
+                new KeyValuePair<string, System.Action>("2m-campaign-journal-story", () => { var c = (CampaignScreen)menu.Campaign; c.ReadStory(); Press(root, "campaign-journal"); }),
+                new KeyValuePair<string, System.Action>("2n-campaign-final", () => { var c = (CampaignScreen)menu.Campaign; c.CloseCard(); CampaignBanner(c); c.Attack(c.Game.Spire); }),
+                new KeyValuePair<string, System.Action>("2o-campaign-ending", () => { var c = (CampaignScreen)menu.Campaign; c.Game.Resolve(new AgeOfVillages.Sim.Campaign.BattleResult { PlayerWon = true }); c.Refresh(); if (c.CardShown == CampaignScreen.Card.Discovery) c.ReadDiscovery(); }),
                 new KeyValuePair<string, System.Action>("3a-lan-join", () => { LanGame.Clear(); menu.ShowLanJoin(); }),
                 new KeyValuePair<string, System.Action>("3b-lan-lobby", () => { LanGame.Port = 47796; menu.ShowMaps(); menu.HostLan(); }),
             };
+            // AOV_SHOTS_ONLY=5,6,7,8 keeps only the screens whose name starts with one of these (a quick look at a few
+            // screens; the campaign's build on each other, so name them all or none).
+            string only = System.Environment.GetEnvironmentVariable("AOV_SHOTS_ONLY");
+            if (!string.IsNullOrEmpty(only))
+                screens.RemoveAll(sc => !System.Array.Exists(only.Split(','), o => o.Length > 0 && sc.Key.StartsWith(o)));
             foreach (var size in Sizes)
             {
                 var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
@@ -105,9 +120,53 @@ namespace AgeOfVillages.View.Tests
             LanGame.Port = LanLink.Port;
             menu.ShowTitle();
             CampaignSaveSystem.Delete();
+            if (!hadWinter) CampaignUnlocks.ForgetLongWinter();
             menu.PickFaction(faction); menu.PickRival(rival); menu.PickComp(null);
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Act III set down by hand for the pictures: the Elder Pact on its four regions, the Dread half full, relics
+        // carried, one rival sworn, one taken, one apart with a pact in place.
+        static void CampaignActThree(CampaignScreen c)
+        {
+            var g = c.Game;
+            var d = g.Defs;
+            int p = g.Player, e = g.Elder;
+            CampaignFree(c);
+            for (int s = 1; s < g.MaxSpine; s++)
+            {
+                int t = g.SpineTerritory(s);
+                if (g.State.DiscoveredBy[t] < 0) { g.State.DiscoveredBy[t] = p; g.State.DiscoveredOrder.Add(t); }
+            }
+            foreach (var tr in d.Treasures) if (g.State.DiscoveredBy[tr.Index] == p && tr.Index != g.Spire) g.State.Treasure[tr.Index] = p;
+            g.State.Beats.Clear();
+            for (int b = 0; b <= 5; b++) g.State.Beats.Add(b);
+            g.State.ElderEntered = true;
+            g.State.Factions[e].Alive = true;
+            foreach (int h in g.Homes(e)) g.State.Owner[h] = e;
+            g.State.Owner[d.Territory("t28")] = p; g.State.Owner[d.Territory("t31")] = p;
+            g.State.Dread = 54;
+            g.State.Factions[p].Gold = 900; g.State.Factions[p].Food = 2400;
+            int kin = d.Faction("kin"), saints = d.Faction("saints"), dominion = d.Faction("dominion");
+            foreach (int f in new[] { kin, dominion })
+            {
+                g.State.Stances[g.State.Pair(p, f)] = g.State.Stances[g.State.Pair(f, p)] = AgeOfVillages.Sim.Campaign.Stance.Pact;
+                g.State.Relation[g.State.Pair(p, f)] = g.State.Relation[g.State.Pair(f, p)] = 55;
+            }
+            g.State.Factions[kin].Sworn = true;
+            g.State.Owner[g.Capital(saints)] = p;
+            c.Refresh();
+            CampaignFree(c);
+        }
+
+        // The last rival comes under the Banner, so the Spire can be attacked.
+        static void CampaignBanner(CampaignScreen c)
+        {
+            var g = c.Game;
+            g.State.Factions[g.Defs.Faction("dominion")].Sworn = true;
+            c.Refresh();
+            CampaignFree(c);
         }
 
         // Settles battles and reads discoveries until the campaign map is free.
@@ -116,6 +175,7 @@ namespace AgeOfVillages.View.Tests
             for (int guard = 0; guard < 40; guard++)
             {
                 if (c.CardShown == CampaignScreen.Card.Discovery) c.ReadDiscovery();
+                else if (c.CardShown == CampaignScreen.Card.Story) c.ReadStory();
                 else if (c.CardShown == CampaignScreen.Card.Battle) c.SettleBattle();
                 else return;
             }

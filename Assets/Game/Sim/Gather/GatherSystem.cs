@@ -201,6 +201,7 @@ namespace AgeOfVillages.Sim
                 if (tile.X != prev.X || tile.Y != prev.Y)
                 {
                     if (Blocks(s, h, tile, goal, camp) || TerrainRules.BlocksStep(s, prev, tile)) return false; // maps round: water and mesa
+                    if (TerrainRules.Lava(s, tile)) return false; // hazards round: round the lava where there is a way
                     if (tile.X != prev.X && tile.Y != prev.Y
                         && (Blocks(s, h, new TilePos(tile.X, prev.Y), goal, camp) || Blocks(s, h, new TilePos(prev.X, tile.Y), goal, camp)))
                         return false;

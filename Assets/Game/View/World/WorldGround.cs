@@ -28,7 +28,10 @@ namespace AgeOfVillages.View
             if (along <= 0f) return 0f;
             float off = Mathf.Abs(PlaceholderTextures.ArroyoAcross(x, z));
             if (off >= 4.2f) return 0f;
-            return -ArroyoDepth * along * (1f - Mathf.SmoothStep(1.9f, 4.2f, off));
+            // Not Mathf.SmoothStep(1.9f, 4.2f, off): Unity's takes (from, to, t) and returned 1.9 to 4.2, which
+            // raised the wash into a ridge with walls that buried the railway.
+            float t = Mathf.Clamp01((off - 1.9f) / (4.2f - 1.9f));
+            return -ArroyoDepth * along * (1f - t * t * (3f - 2f * t));
         }
 
         /// <summary>The point with its height set to the ground's.</summary>

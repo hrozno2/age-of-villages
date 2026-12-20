@@ -36,6 +36,8 @@ namespace AgeOfVillages.View
         /// <summary>Props and set pieces placed by the last build, for tests.</summary>
         public int PropCount { get; private set; }
         public int SetPieceCount { get; private set; }
+        /// <summary>Map looks round: the landmark pieces of the last build.</summary>
+        public int LandmarkCount { get; private set; }
 
         /// <summary>Where each scattered prop and set piece stands (map xz).</summary>
         public readonly List<Vector2> Placed = new List<Vector2>();
@@ -121,6 +123,22 @@ namespace AgeOfVillages.View
                     Swap(r, hillsMat);
                 }
             }
+            else
+            {
+                // Map looks round: on the plain lit ground the hills beyond the map still take the layout's colour
+                // (snow, ash, sea-grey, prairie gold) instead of the desert tile.
+                var hillLook = MapLook.Of(m.State.Map);
+                var hills = Child("Hills");
+                if (hills != null && hillLook.HillColor.a > 0f)
+                {
+                    var r = hills.GetComponent<MeshRenderer>();
+                    var hillsMat = new Material(art.Ground) { name = "Hills (runtime)" };
+                    owned.Add(hillsMat);
+                    hillsMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                    hillsMat.SetColor("_BaseColor", hillLook.HillColor);
+                    Swap(r, hillsMat);
+                }
+            }
             if (tune.water)
             {
                 var stream = Child("Stream");
@@ -134,6 +152,17 @@ namespace AgeOfVillages.View
                 owned.Add(kv.Key);
                 MeshObject(kv.Key.name, kv.Key, art.ModelMaterial, kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
             }
+            if (props.Sea != null)
+            {
+                // The sea beyond a shore map's edge, in the map's own water colour.
+                var seaMat = new Material(art.Ground) { name = "Sea (runtime)" };
+                seaMat.SetColor("_BaseColor", MapLook.Of(m.State.Map).Water);
+                seaMat.SetFloat("_Smoothness", 0.85f);
+                owned.Add(seaMat);
+                owned.Add(props.Sea);
+                MeshObject("Sea beyond", props.Sea, seaMat, ShadowCastingMode.Off);
+            }
+            LandmarkCount = props.LandmarkCount;
             Fires.Clear();
             Fires.AddRange(props.Fires);
             PropCount = props.PropCount;

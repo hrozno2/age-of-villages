@@ -16,6 +16,9 @@ namespace AgeOfVillages.View
     public sealed class TrainView : MonoBehaviour
     {
         const float RailGauge = 0.7f, SleeperStep = 0.75f, TrestleHeight = 1.4f, TrestleRamp = 3f;
+        // The whole line rides a raised gravel bed, so the track reads as one unbroken railway from end to end (laid
+        // flat at ground level it sank into the wash and the plain and showed only on the trestle).
+        const float BedTop = 0.22f, BedStep = 1f;
         const float ToastSeconds = 4f;
         const int Cars = 3;
 
@@ -107,7 +110,7 @@ namespace AgeOfVillages.View
         static float Height(MatchState s, GameDefs d, float along)
         {
             float half = d.train.trestleHalfLength / (float)Geo.Tile, best = 0f;
-            if (half <= 0f) return 0f;
+            if (half <= 0f) return BedTop;
             for (int c = 0; c < s.Lane.Camps.Length; c++)
             {
                 if (!Camps.IsBoss(s, d, c)) continue;
@@ -115,8 +118,11 @@ namespace AgeOfVillages.View
                 float dist = Mathf.Abs(along - at / (float)Geo.Tile);
                 best = Mathf.Max(best, Mathf.Clamp01((half - dist) / TrestleRamp));
             }
-            return best * TrestleHeight;
+            return BedTop + best * TrestleHeight;
         }
+
+        /// <summary>True where the rails ride the trestle rather than the gravel bed.</summary>
+        static bool OnTrestle(float railHeight) { return railHeight > BedTop + 0.2f; }
 
         static Vector3 At(MatchState s, float alongTiles, float acrossTiles, float y)
         {
@@ -140,14 +146,29 @@ namespace AgeOfVillages.View
                 kit.Block(Vector3.zero, new Vector3(RailGauge * 2.1f, 0.08f, 0.22f), Swatch.TimberDark);
                 kit.Pop();
                 // Trestle bents: timber legs down to the ground under the raised part.
-                if (h > 0.2f && Mathf.Repeat(a, SleeperStep * 3f) < SleeperStep)
+                if (OnTrestle(h) && Mathf.Repeat(a, SleeperStep * 3f) < SleeperStep)
                 {
                     kit.Beam(At(s, a, -1.0f, 0f), At(s, a, -RailGauge, h), 0.12f, Swatch.Timber);
                     kit.Beam(At(s, a, 1.0f, 0f), At(s, a, RailGauge, h), 0.12f, Swatch.Timber);
                     kit.Beam(At(s, a, -0.8f, h * 0.45f), At(s, a, 0.8f, h * 0.45f), 0.08f, Swatch.Timber);
                 }
             }
-            const float seg = 2f;
+            // The gravel bed: one sloped-sided slab a tile, from the ground (the wash's floor where the line runs
+            // in it) up to the sleepers. None under the trestle.
+            for (float a = 0f; a < len; a += BedStep)
+            {
+                float mid = Mathf.Min(len, a + BedStep * 0.5f);
+                if (OnTrestle(Height(s, d, mid))) continue;
+                var c = At(s, mid, 0f, 0f);
+                float ground = Mathf.Min(WorldGround.Height(c.x, c.z),
+                    Mathf.Min(WorldGround.Height(At(s, mid, -1.3f, 0f).x, At(s, mid, -1.3f, 0f).z),
+                              WorldGround.Height(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
+                c.y = ground;
+                kit.Push(c, yaw);
+                kit.Taper(Vector3.zero, new Vector2(2.7f, BedStep + 0.04f), new Vector2(1.75f, BedStep + 0.04f), BedTop - ground, Swatch.RockDark, Swatch.Rock);
+                kit.Pop();
+            }
+            const float seg = 0.75f;
             for (float a = 0f; a < len; a += seg)
             {
                 float b = Mathf.Min(len, a + seg);

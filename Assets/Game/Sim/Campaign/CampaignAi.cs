@@ -10,6 +10,7 @@ namespace AgeOfVillages.Sim.Campaign
         // True when the faction's attack is a battle with the player that now waits.
         bool AiTurn(int f)
         {
+            if (IsElder(f)) return ElderTurn(f);
             var t = Temper(f);
             var fs = State.Factions[f];
             int leader = FarAhead();
@@ -19,7 +20,7 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 Shift(f, leader, -Rules.GangUpPenalty);
                 var st = StanceOf(f, leader);
-                if (st == Stance.Pact && Roll(100) < t.Betray * 4 + 10)
+                if (st == Stance.Pact && !(leader == State.Player && fs.Sworn) && Roll(100) < t.Betray * 4 + 10)
                 {
                     DoBreakPact(f, leader);
                     Add(EventKind.GangUp, f, leader, -1, 0, CampaignEvents.Taunt, Speaker(f, leader));
@@ -55,7 +56,7 @@ namespace AgeOfVillages.Sim.Campaign
             // A pact partner gone weak beside a strong leader is tempting.
             if (!Weak(f))
                 for (int g = 0; g < FactionCount && turnOn < 0; g++)
-                    if (g != f && State.Factions[g].Alive && StanceOf(f, g) == Stance.Pact && Weak(g) && Neighbours(f, g)
+                    if (g != f && State.Factions[g].Alive && !(g == State.Player && fs.Sworn) && StanceOf(f, g) == Stance.Pact && Weak(g) && Neighbours(f, g)
                         && Roll(100) < t.Betray) turnOn = g;
 
             OfferTradeToPlayer(f);
@@ -116,7 +117,7 @@ namespace AgeOfVillages.Sim.Campaign
         int TargetScore(int f, int i, bool peaceful, int turnOn, int leader)
         {
             int o = State.Owner[i];
-            if (o == f || !Borders(f, i) || SpineLocked(i, out _)) return int.MinValue;
+            if (o == f || !Borders(f, i) || SpineLocked(i, out _) || SpireBarred(f, i)) return int.MinValue;
             if (o >= 0)
             {
                 var st = StanceOf(f, o);
@@ -129,6 +130,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (chance < Rules.AiMinChance) return int.MinValue;
             int score = 20 + t.Gold + t.Food / 2 + Defs.Special(t.Special).Value / 2 + chance / 10;
             if (t.Spine > 0 && !IsDiscovered(i)) score += Rules.SpineTargetBonus;
+            if (!IsDiscovered(i) && Defs.TreasureAt(i) != null) score += Rules.TreasureTargetBonus;
+            if (Story && i == Spire) score += Rules.SpineTargetBonus * 2; // only the player under the Banner gets this far
             if (o < 0) score += 10;
             if (o >= 0 && o == leader) score += 40;
             if (o >= 0 && i == Capital(o))
@@ -143,12 +146,14 @@ namespace AgeOfVillages.Sim.Campaign
 
         void SeekPact(int f, int g)
         {
+            if (IsElder(f) || IsElder(g)) return;
             if (g == State.Player) { MakeOffer(f, OfferKind.Pact, null); return; }
             if (AcceptsPact(g, f) && AcceptsPact(f, g)) MakePact(f, g, f);
         }
 
         void SeekPeace(int f, int g)
         {
+            if (IsElder(f) || IsElder(g)) return;
             if (g == State.Player) { MakeOffer(f, OfferKind.Peace, null); return; }
             if (AcceptsPeace(g, f)) MakePeace(f, g, f);
         }

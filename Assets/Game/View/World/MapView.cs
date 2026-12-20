@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
             BuildScenery(m, art);
             BuildLandmarks(m, art);
             MapTerrainView.Build(map, transform, built, owned, art); // maps round
+            HazardTerrainView.Build(map, transform, built, owned, art); // hazards round: ice, lava, thicket crowns
         }
 
         void Clear()
@@ -184,7 +185,7 @@ namespace AgeOfVillages.View
 
         static float CampRadius(string kind)
         {
-            return kind == "thunderbird" ? 3.6f : kind == "large" ? 2.7f : 2.1f;
+            return kind == "thunderbird" ? 3.6f : kind == "large" || kind == "lurker" || kind == "hollowback" ? 2.7f : 2.1f;
         }
 
         // The arroyo's trickle: a thin glinting ribbon wandering down the middle of the wash.
@@ -357,6 +358,7 @@ namespace AgeOfVillages.View
             MeshObject("Hills", mesh, art.Hills, ShadowCastingMode.Off);
 
             var k = new MeshKit();
+            k.Remap = MapLook.Of(map).Scenery; // map looks round: the ring of mesas in the layout's own rock
             for (int i = 0; i < 18; i++)
             {
                 float a = i * (360f / 18f) + Noise.Hash(i, 1, 77) * 14f;
@@ -378,12 +380,15 @@ namespace AgeOfVillages.View
         }
 
         readonly System.Collections.Generic.HashSet<long> wallLine = new System.Collections.Generic.HashSet<long>();
+        // Map looks round: the look of the map being built (its trees and scatter).
+        MapLook look = MapLook.Default;
 
         void BuildScenery(Match m, ViewArt art)
         {
             var s = m.State;
             var d = m.Defs;
             var map = s.Map;
+            look = MapLook.Of(map);
             int seed = runner.Seed;
             float zoneR = d.rules.buildZoneRadius + 1.5f;
             float pointR = d.rules.capturePointRadius + 1.5f;
@@ -445,8 +450,7 @@ namespace AgeOfVillages.View
                     TreeCount++;
                     float scale = (count == 1 ? 1.05f : 0.85f) * (0.82f + Noise.Hash(tx, tz + i, seed + 9) * 0.4f);
                     float yaw = Noise.Hash(tx + i, tz, seed + 10) * 360f;
-                    if (Noise.Hash(tx, tz + i, seed + 11) < 0.72f) PlaceholderModels.Pine(trees, at, yaw, scale, id + i);
-                    else PlaceholderModels.Juniper(trees, at, yaw, scale * 0.95f, id + i);
+                    MapFlora.Tree(look, trees, at, yaw, scale, id + i, Noise.Hash(tx, tz + i, seed + 11)); // map looks round: the map's own species
                 }
                 return;
             }
@@ -472,6 +476,7 @@ namespace AgeOfVillages.View
             float sc = 0.8f + Noise.Hash(tx, tz, seed + 20) * 0.5f;
             // Open desert beyond the edge is sparser in grass and richer in rock and cactus.
             float roll = r0;
+            if (MapFlora.Scatter(look, map, inside, t, roll, pos, yawP, sc, id, trees, props)) return; // map looks round: the map's own country
             if (!inside)
             {
                 if (roll < 0.05f) PlaceholderModels.Rock(props, pos, yawP, sc * 1.3f, id);

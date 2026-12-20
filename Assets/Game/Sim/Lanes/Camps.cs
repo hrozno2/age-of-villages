@@ -403,6 +403,10 @@ namespace AgeOfVillages.Sim
                 if (UnitIndex(d, k.unit) < 0) errors.Add("lane.campKinds '" + k.id + "' has unknown unit '" + k.unit + "'");
                 if (k.count < 1 || k.respawnTicks < 1) errors.Add("lane.campKinds '" + k.id + "' needs count and respawnTicks of at least 1");
             }
+            // Hazards round: a family layout's camp of a kind the defs lack would silently not stand.
+            if (r.campKinds.Count > 0)
+                foreach (var id in BadlandsFamily.CampKinds)
+                    if (KindIndex(d, id) < 0) errors.Add("lane.campKinds has no '" + id + "', which a map places");
         }
     }
 }

@@ -13,6 +13,8 @@ namespace AgeOfVillages.View
     public static class FactionArt
     {
         public const string Compact = "compact", Saints = "saints", Kin = "kin", Dominion = "dominion";
+        /// <summary>The campaign's fifth power, the Elder Pact: not a faction a town can be, only colours for the campaign map.</summary>
+        public const string Elder = "elder";
 
         /// <summary>The roadmap's four faction ids, in their fixed order.</summary>
         public static readonly string[] Ids = { Compact, Saints, Kin, Dominion };
@@ -29,6 +31,7 @@ namespace AgeOfVillages.View
         static readonly Colours SaintsColours = new Colours { Primary = Hex(0x93401E), Secondary = Hex(0x74B8A6), Ink = Hex(0x33140A) };
         static readonly Colours KinColours = new Colours { Primary = Hex(0xD49B3C), Secondary = Hex(0x3D2F6E), Ink = Hex(0x2B1D06) };
         static readonly Colours DominionColours = new Colours { Primary = Hex(0x611B24), Secondary = Hex(0xD7B155), Ink = Hex(0x26090D) };
+        static readonly Colours ElderColours = new Colours { Primary = Hex(0x3B2A5C), Secondary = Hex(0xBFE3EE), Ink = Hex(0x150D24) };
         static readonly Colours NeutralColours = new Colours { Primary = Hex(0x6B5A44), Secondary = Hex(0xD9C9A0), Ink = Hex(0x241A10) };
 
         public static Colours Of(string id)
@@ -39,6 +42,7 @@ namespace AgeOfVillages.View
                 case Saints: return SaintsColours;
                 case Kin: return KinColours;
                 case Dominion: return DominionColours;
+                case Elder: return ElderColours;
                 default: return NeutralColours;
             }
         }

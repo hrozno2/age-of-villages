@@ -31,7 +31,11 @@ namespace AgeOfVillages.Sim
                     if (k >= Terrain.Water && (MapGenerator.InZone(x, y) || MapGenerator.InZone(n - 1 - x, n - 1 - y)))
                     { why = "new terrain in a town at " + x + "," + y; return false; }
                     for (int l = 0; l < map.Lanes.Length; l++)
+                    {
                         if (TerrainRules.IsBlocking(k) && LaneCorridor.Contains(map, l, x, y, 1)) { why = "lane " + l + " is blocked at " + x + "," + y; return false; }
+                        // Hazards round: no lava on a road or within a tile of its edge (a road is two tiles either side of its line).
+                        if (k == Terrain.Lava && LaneCorridor.Contains(map, l, x, y, LavaOffLane)) { why = "lane " + l + " runs by lava at " + x + "," + y; return false; }
+                    }
                 }
 
             var towers = map.LaneTowers;
@@ -54,7 +58,7 @@ namespace AgeOfVillages.Sim
             foreach (var c in camps)
             {
                 if (!Open(map, c.Pos.X - 2, c.Pos.Y - 2, c.Pos.X + 2, c.Pos.Y + 2)) { why = c.Kind + " camp at " + c.Pos.X + "," + c.Pos.Y + " is not on open ground"; return false; }
-                if (c.Kind == "thunderbird")
+                if (c.Kind == BadlandsFamily.Boss)
                 {
                     bosses++;
                     if (c.Pos.X + c.Pos.Y != n - 1) { why = "the boss is nearer one hall"; return false; }
@@ -63,7 +67,7 @@ namespace AgeOfVillages.Sim
                 // The boss's twin (a large camp on the boss's mirror spot) pairs with the boss.
                 bool paired = false;
                 foreach (var o in camps)
-                    if ((o.Kind == c.Kind || (c.Kind == "large" && o.Kind == "thunderbird")) && o.Pos.X == n - 1 - c.Pos.X && o.Pos.Y == n - 1 - c.Pos.Y) paired = true;
+                    if ((o.Kind == c.Kind || (c.Kind != "small" && o.Kind == BadlandsFamily.Boss)) && o.Pos.X == n - 1 - c.Pos.X && o.Pos.Y == n - 1 - c.Pos.Y) paired = true;
                 if (!paired) { why = c.Kind + " camp at " + c.Pos.X + "," + c.Pos.Y + " has no mirror"; return false; }
             }
             if (bosses != 1) { why = bosses + " bosses"; return false; }
@@ -90,12 +94,15 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
-        // Every tile of the box is on the map and open (no water or mesa).
+        /// <summary>Hazards round: lava keeps at least this many tiles from every lane's centre line.</summary>
+        public const int LavaOffLane = 4;
+
+        // Every tile of the box is on the map and open (no water or mesa), and none is lava.
         static bool Open(MapDef map, int x0, int y0, int x1, int y1)
         {
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
-                    if (!map.InBounds(x, y) || TerrainRules.IsBlocking(map.At(x, y))) return false;
+                    if (!map.InBounds(x, y) || TerrainRules.IsBlocking(map.At(x, y)) || map.At(x, y) == Terrain.Lava) return false;
             return true;
         }
     }

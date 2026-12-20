@@ -28,6 +28,15 @@ namespace AgeOfVillages.Sim
     /// <item>Ashfall Caldera (ash): a crater rim round the middle; both roads pass through gates in it and cross the
     /// bowl, where the boss and the best gold are.</item>
     /// </list>
+    /// Hazards round (ice is fast but poor footing for a shot, lava burns; see <see cref="TerrainRules"/>): Hoarfrost's
+    /// tarn is ice, the Caldera's best gold lies behind horseshoes of lava, and two more:
+    /// <list type="bullet">
+    /// <item>Longwinter Hollow (snowfall): deep snow (slow ground) over everything but the three ploughed roads, the
+    /// towns and the yards round camps and gathering spots; a frozen creek between the outer roads is the fast way
+    /// from lane to lane. Wood is scarce and far out.</item>
+    /// <item>Hangmoss Bayou (fog, night): two twisting roads between thickets no one can pass, a black slough to ford
+    /// before each town, the boss on an islet in a lagoon in the middle, and the swamp's own monsters in the camps.</item>
+    /// </list>
     /// </summary>
     internal static class FamilyLayouts
     {
@@ -45,6 +54,8 @@ namespace AgeOfVillages.Sim
                 case MapLayout.ThunderheadStrand: return Strand();
                 case MapLayout.WindscourPrairie: return Prairie();
                 case MapLayout.AshfallCaldera: return Caldera();
+                case MapLayout.LongwinterHollow: return Longwinter();
+                case MapLayout.HangmossBayou: return Bayou();
             }
             throw new ArgumentException("not a Badlands-family layout: " + layout);
         }
@@ -431,7 +442,8 @@ namespace AgeOfVillages.Sim
                             int u = x - y, v = x + y - B;
                             if (Math.Abs(u) > Wall(c, x, y)) c.T[y * MapCanvas.N + x] = Terrain.Mesa;
                             // The frozen tarn on the saddle: an oval along the diagonal, between the roads.
-                            else if (u * u * 196 + v * v * 64 <= 64 * 196) c.T[y * MapCanvas.N + x] = Terrain.Water;
+                            // Hazards round: frozen hard, so a hero can cut across between the roads (fast, but poor footing).
+                            else if (u * u * 196 + v * v * 64 <= 64 * 196) c.T[y * MapCanvas.N + x] = Terrain.Ice;
                         }
                     c.Point("tarn", new TilePos(63, 63));
                     c.Point("westRoad", new TilePos(52, 74));
@@ -445,6 +457,201 @@ namespace AgeOfVillages.Sim
                     c.Point("waystation", new TilePos(57, 70));
                     // Snowdrifts (slow ground) off the roads.
                     Patches(c, c.Pick(3, 5), Terrain.Dune, 2, 3, 85, 2120, "drift", (x, y) => Math.Abs(x - y) < 44);
+                },
+            };
+        }
+
+        /// <summary>
+        /// Hazards round: lava in a band rIn..rOut tiles round a spot, on the side away from the map's middle and a
+        /// little past it (open toward the middle), over soft ground only, clear of the roads, camps, points and towers.
+        /// </summary>
+        static void LavaHorseshoe(MapCanvas c, TilePos at, int rIn, int rOut, int salt)
+        {
+            long ax = 2 * at.X - B, ay = 2 * at.Y - B, a2 = ax * ax + ay * ay;
+            for (int dy = -rOut - 1; dy <= rOut + 1; dy++)
+                for (int dx = -rOut - 1; dx <= rOut + 1; dx++)
+                {
+                    int x = at.X + dx, y = at.Y + dy, d2 = dx * dx + dy * dy;
+                    if (!MapCanvas.In(x, y) || d2 < rIn * rIn) continue;
+                    // A ragged outer edge: the last ring of tiles only now and then.
+                    if (d2 > rOut * rOut && !(d2 <= (rOut + 1) * (rOut + 1) && c.Chance(x, y, salt, 35))) continue;
+                    long dot = dx * ax + dy * ay;
+                    if (dot < 0 && dot * dot * 16 > (long)d2 * a2) continue; // more than a little toward the middle: left open
+                    var t = c.Get(x, y);
+                    if (t != Terrain.Grass && t != Terrain.Dune && t != Terrain.Ruins && t != Terrain.Forest) continue;
+                    if (c.OnLane(x, y, MapCheck.LavaOffLane + 1) || MapCanvas.InZone(x, y) || !c.Clear(x, y, 0)) continue;
+                    c.Set(x, y, Terrain.Lava);
+                }
+        }
+
+        /// <summary>Within a yard of a camp, a gathering spot or a tower (or a mirror of one): the ground there is kept clear.</summary>
+        static bool Yard(MapCanvas c, int x, int y, int r)
+        {
+            for (int i = 0; i < c.Taken.Count; i++)
+            {
+                var p = c.Taken[i].Key;
+                if (Math.Max(Math.Abs(p.X - x), Math.Abs(p.Y - y)) <= r) return true;
+                var m = MapCanvas.Mirror(p);
+                if (Math.Max(Math.Abs(m.X - x), Math.Abs(m.Y - y)) <= r) return true;
+            }
+            return false;
+        }
+
+        // ---------------- Longwinter Hollow (snowfall; hazards round) ----------------
+
+        static LayoutSpec Longwinter()
+        {
+            int a1 = 0, p1 = 1;
+            // The frozen creek: |v - bend(u)| <= W between the outer roads, bend an odd triangle wave (its own mirror).
+            int Bend(int u) { return a1 * Tri(u, p1) / 1000; }
+            const int W = 2, Reach = 72;
+            return new LayoutSpec
+            {
+                Layout = MapLayout.LongwinterHollow,
+                // The three Badlands roads, ploughed.
+                Lanes = new[]
+                {
+                    new[] { T(12, 16), T(12, 80), T(47, 115), T(111, 115) },
+                    new[] { T(16, 16), T(111, 111) },
+                    new[] { T(16, 12), T(80, 12), T(115, 47), T(115, 111) },
+                },
+                ForestPercent = 14,
+                Small = new[] { T(24, 44), T(40, 66), T(44, 24), T(66, 40) },
+                Large = new[] { T(30, 62), T(62, 30) },
+                // The Thunderbird roosts where the creek runs out, beyond the north trail.
+                BossULo = -89, BossUHi = -83, BossTwin = true,
+                // Fuel is the plan: no wood near town beyond the stand inside it, one contested stand by the creek and
+                // one far out past the north trail.
+                Resources = WithBase(
+                    P(24, 34, Resource.Food, 1), P(34, 24, Resource.Food, 1), P(5, 42, Resource.Gold, 1), P(42, 5, Resource.Gold, 1),
+                    P(20, 62, Resource.Gold, 2), P(62, 20, Resource.Food, 2), P(46, 56, Resource.Wood, 2),
+                    P(30, 80, Resource.Wood, 3), P(80, 30, Resource.Gold, 3)),
+                RocksLo = 1, RocksHi = 3,
+                RockArea = (c, x, y) => Math.Abs(x + y - B) > 14,
+                Ground = c =>
+                {
+                    a1 = c.Pick(3, 6); p1 = c.Pick(52, 84);
+                    for (int y = 0; y < MapCanvas.N; y++)
+                        for (int x = 0; x < MapCanvas.N; x++)
+                        {
+                            int u = x - y;
+                            if (Math.Abs(u) <= Reach && Math.Abs(x + y - B - Bend(u)) <= W) c.T[y * MapCanvas.N + x] = Terrain.Ice;
+                        }
+                    c.Point("creek", new TilePos(63, 63));
+                    c.Point("creekWest", new TilePos(38, 89));
+                    c.Point("creekEast", new TilePos(89, 38));
+                },
+                Extras = c =>
+                {
+                    // A line shack either side of main street on the near bank: the only cover by the creek.
+                    c.Blob(50, 66, 3, 2, Terrain.Ruins, 60, 2510, (tx, ty) => c.Get(tx, ty) == Terrain.Grass && !c.OnLane(tx, ty, 3));
+                    c.Blob(66, 50, 3, 2, Terrain.Ruins, 60, 2511, (tx, ty) => c.Get(tx, ty) == Terrain.Grass && !c.OnLane(tx, ty, 3));
+                    c.Point("lineShack", new TilePos(50, 66));
+                },
+                // The snow: every open tile left, but for the ploughed roads' shoulders, the towns and the yards.
+                Finish = (c, points) =>
+                {
+                    for (int i = 0; i < MapCanvas.N * MapCanvas.N / 2; i++)
+                    {
+                        int x = i % MapCanvas.N, y = i / MapCanvas.N;
+                        if (c.Get(x, y) != Terrain.Grass || MapCanvas.InZone(x, y) || c.OnLane(x, y, 3) || Yard(c, x, y, 3)) continue;
+                        if (c.Chance(x, y, 2520, 94)) c.Set(x, y, Terrain.Dune);
+                    }
+                },
+            };
+        }
+
+        // ---------------- Hangmoss Bayou (fog, night; hazards round) ----------------
+
+        static LayoutSpec Bayou()
+        {
+            int a1 = 0, p1 = 1, uf = 62;
+            // The slough before player 0's town: |v - (Slough + bend(u))| <= W; the canvas mirrors it for player 1.
+            int Bend(int u) { return a1 * Tri(u, p1) / 1000; }
+            const int Slough = -50, W = 2, Lagoon = 8, Islet = 4;
+            // Where the camps and gathering spots are meant to stand, so the thickets and pools keep off them.
+            var keep = new[]
+            {
+                T(30, 30), T(8, 58), T(58, 8), T(26, 70), T(70, 26), T(44, 44),
+                T(26, 38), T(38, 26), T(6, 40), T(40, 6), T(14, 82), T(82, 14), T(32, 86), T(86, 32), T(54, 54),
+            };
+            return new LayoutSpec
+            {
+                Layout = MapLayout.HangmossBayou,
+                // Two roads that climb the map in steps, turning six times each (160 tiles; a Badlands trail is 198).
+                // Each is its own mirror across the middle line, and the other's across the main diagonal.
+                Lanes = new[]
+                {
+                    new[] { T(14, 18), T(18, 46), T(38, 58), T(44, 83), T(69, 89), T(81, 109), T(109, 113) },
+                    new[] { T(18, 14), T(46, 18), T(58, 38), T(83, 44), T(89, 69), T(109, 81), T(113, 109) },
+                },
+                TowerSide = -1,
+                ForestPercent = 62,
+                // Night stalkers in packs near the towns, a bog lurker past each slough, and Old Hollowback on the way
+                // up the middle to the best gold.
+                SmallKind = "stalkers", LargeKind = "lurker",
+                Small = new[] { T(30, 30), T(8, 58), T(58, 8) },
+                Large = new[] { T(26, 70), T(70, 26) },
+                Guard = new[] { T(44, 44) }, GuardKind = "hollowback",
+                CampJitter = 1,
+                // The Thunderbird on the islet in the middle of the lagoon.
+                BossULo = -1, BossUHi = -1,
+                Resources = WithBase(
+                    P(26, 38, Resource.Food, 1), P(38, 26, Resource.Wood, 1), P(6, 40, Resource.Gold, 1), P(40, 6, Resource.Food, 1),
+                    P(14, 82, Resource.Wood, 2), P(82, 14, Resource.Gold, 2), P(32, 86, Resource.Food, 2), P(86, 32, Resource.Wood, 2),
+                    P(54, 54, Resource.Gold, 3)),
+                PointJitter = 1,
+                Ground = c =>
+                {
+                    a1 = c.Pick(2, 5); p1 = c.Pick(40, 72);
+                    for (int i = 0; i < MapCanvas.N * MapCanvas.N / 2; i++)
+                    {
+                        int x = i % MapCanvas.N, y = i / MapCanvas.N, u = x - y, v = x + y - B;
+                        if (Math.Abs(v - Slough - Bend(u)) <= W || CentreSq(x, y) <= 4 * Lagoon * Lagoon) c.Set(x, y, Terrain.Water);
+                    }
+                    c.Point("lagoon", new TilePos(63, 63));
+                    c.Point("nearSlough", new TilePos(38, 38));
+                    c.Point("farSlough", new TilePos(88, 88));
+                },
+                Extras = c =>
+                {
+                    // Side fords over the slough: one on the main diagonal (the way up the middle) and one out by each
+                    // edge; causeways along the diagonal out to the islet.
+                    uf = c.Pick(58, 68);
+                    for (int i = 0; i < MapCanvas.N * MapCanvas.N / 2; i++)
+                    {
+                        int x = i % MapCanvas.N, y = i / MapCanvas.N, u = x - y;
+                        if (c.Get(x, y) != Terrain.Water) continue;
+                        int d = CentreSq(x, y);
+                        if (d <= 4 * Islet * Islet) c.Set(x, y, Terrain.Grass);
+                        else if (d <= 4 * Lagoon * Lagoon) { if (Math.Abs(u) <= 1) c.Set(x, y, Terrain.Ford); }
+                        else if (Math.Abs(u) <= 2 || Math.Abs(Math.Abs(u) - uf) <= 2) c.Set(x, y, Terrain.Ford);
+                    }
+                    // Stilt shacks gone to ruin by each road's ford.
+                    c.Blob(21, 55, 3, 2, Terrain.Ruins, 55, 2620, (tx, ty) => c.Get(tx, ty) == Terrain.Grass && !c.OnLane(tx, ty, 3));
+                    c.Blob(55, 21, 3, 2, Terrain.Ruins, 55, 2621, (tx, ty) => c.Get(tx, ty) == Terrain.Grass && !c.OnLane(tx, ty, 3));
+                    c.Point("stiltShacks", new TilePos(21, 55));
+                    // Thickets: cypress and cane too dense to walk, in a band beside the roads. Open lanes through them
+                    // every third 8x8 block along the map (so no stretch of road is walled for more than 24 tiles), and
+                    // the seed opens more.
+                    for (int i = 0; i < MapCanvas.N * MapCanvas.N / 2; i++)
+                    {
+                        int x = i % MapCanvas.N, y = i / MapCanvas.N;
+                        if (c.Get(x, y) != Terrain.Grass || c.OnLane(x, y, 4) || !c.OnLane(x, y, 8)) continue;
+                        if ((x / 8 + y / 8) % 3 == 0 || c.CellRoll(x, y, 8, 2601, 100) >= 78) continue;
+                        if (MapCanvas.InZone(x, y) || MapCanvas.HallDistSq(x, y) < 22 * 22 || !c.Clear(x, y, 2) || !Far(keep, x, y, 7)) continue;
+                        if (Math.Abs(x + y - B - Slough) <= W + 8 || Math.Abs(x + y - B) < 4) continue; // the sloughs' banks and the middle line stay open
+                        c.Set(x, y, Terrain.Mesa);
+                    }
+                    // Still pools back in the trees.
+                    Patches(c, c.Pick(3, 5), Terrain.Water, 2, 3, 100, 2610, "pool", (x, y) => Far(keep, x, y, 10) && CentreSq(x, y) > 4 * 16 * 16);
+                },
+                NameCrossing = (c, lane, bridge, at) =>
+                {
+                    bool far = at.X + at.Y > B;
+                    if (CentreSq(at.X, at.Y) <= 4 * (Lagoon + 2) * (Lagoon + 2)) return "causeway";
+                    if (lane >= 0) return (far ? "far" : "near") + (lane == 0 ? "WestFord" : "EastFord");
+                    return (far ? "far" : "near") + (Math.Abs(at.X - at.Y) <= 6 ? "MidFord" : "SideFord");
                 },
             };
         }
@@ -601,10 +808,17 @@ namespace AgeOfVillages.Sim
                 Resources = WithBase(
                     P(28, 28, Resource.Food, 1), P(8, 36, Resource.Gold, 1), P(36, 8, Resource.Wood, 1),
                     P(12, 58, Resource.Wood, 2), P(58, 12, Resource.Gold, 2), P(34, 34, Resource.Food, 2),
-                    P(52, 66, Resource.Gold, 3), P(66, 52, Resource.Gold, 3)),
+                    P(54, 60, Resource.Gold, 3), P(60, 54, Resource.Gold, 3)),
                 PointJitter = 2,
                 RocksLo = 2, RocksHi = 4,
                 RockArea = (c, x, y) => CentreSq(x, y) >= 82 * 82,
+                // Hazards round: a horseshoe of lava round each of the bowl's gold veins, open only toward the vent in
+                // the middle where the Thunderbird sits: walk in past the boss, or burn across.
+                Finish = (c, points) =>
+                {
+                    foreach (var p in points)
+                        if (p.Tier == 3 && p.Kind == Resource.Gold) LavaHorseshoe(c, p.Pos, 5, 7, 2430);
+                },
                 Ground = c =>
                 {
                     for (int y = 0; y < MapCanvas.N; y++)

@@ -147,7 +147,7 @@ namespace AgeOfVillages.View
             rigSpecs.Clear();
         }
 
-        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird"; }
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
 
         static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" ? 1.03f : 1f; }
 
@@ -204,7 +204,7 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
-                default: Deputy(team, dark); height = 0.86f; break;
+                default: if (!Swamp(id, out height)) { Deputy(team, dark); height = 0.86f; } break; // hazards round: the bayou's creatures
             }
             s.Body = f.Whole.ToMesh(id);
             s.Glow = f.WholeGlow.VertexCount > 0 ? f.WholeGlow.ToMesh(id + " glow") : null;

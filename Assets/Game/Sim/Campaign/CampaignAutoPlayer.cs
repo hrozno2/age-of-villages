@@ -13,7 +13,8 @@ namespace AgeOfVillages.Sim.Campaign
             ResolvePending(g);
             if (g.Over || g.State.Phase != CampaignPhase.PlayerTurn) return;
             int p = g.Player;
-            int target = g.BestTarget(p, false, -1);
+            int target = StoryTarget(g);
+            if (target < 0) target = g.BestTarget(p, false, -1);
             if (target < 0) target = g.BestTarget(p, true, -1);
             int enemy = target >= 0 ? g.Owner(target) : -1;
 
@@ -29,8 +30,9 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 if (f == p || f == enemy || !g.Alive(f)) continue;
                 if (g.StanceOf(p, f) == Stance.War) g.ProposePeace(f);
-                else if (g.StanceOf(p, f) == Stance.Peace && !g.Neighbours(p, f)) g.ProposePact(f);
+                else if (g.StanceOf(p, f) == Stance.Peace && (!g.Neighbours(p, f) || (g.ElderEntered && g.IsRival(f)))) g.ProposePact(f);
             }
+            SeekOaths(g, enemy);
 
             // Boxed in by pacts: break the one with the weakest neighbour, to march on it next turn.
             if (target < 0)
@@ -66,6 +68,58 @@ namespace AgeOfVillages.Sim.Campaign
             if (g.Over) return;
             g.EndTurn();
             ResolvePending(g);
+        }
+
+        // Act III: take the oath of every rival that will give it, and clear what stands in the way where that is cheap
+        // (a fort a nation wants pulled down).
+        static void SeekOaths(CampaignGame g, int enemy)
+        {
+            if (!g.Story || !g.ElderEntered) return;
+            for (int f = 0; f < g.FactionCount; f++)
+            {
+                if (!g.IsRival(f) || f == enemy || g.UnityOf(f) != UnityState.Apart || !g.Alive(f)) continue;
+                var blocks = g.SwearBlocks(f);
+                if (blocks.Contains(SwearBlock.Fortified) && blocks.Count == 1)
+                {
+                    string special = g.Defs.Factions[f].Demand.Unfortified;
+                    for (int i = 0; i < g.TerritoryCount; i++)
+                        if (g.Owner(i) == g.Player && g.FortLevel(i) > 0 && g.Defs.Territories[i].Special == special) g.Unfortify(i);
+                }
+                if (g.CanSwear(f) == SwearBlock.None) g.Swear(f);
+            }
+        }
+
+        // Whether this rival is better won by oath than by force: nothing stands in the way that waiting, saving or
+        // asking again cannot clear.
+        static bool Courting(CampaignGame g, int f)
+        {
+            if (!g.Alive(f) || g.StanceOf(g.Player, f) == Stance.War) return false;
+            foreach (var b in g.SwearBlocks(f))
+                if (b == SwearBlock.BrokenFaith || b == SwearBlock.Region || b == SwearBlock.Treasure) return false;
+            return true;
+        }
+
+        // Act III's own aims, ahead of the general best target: under the Banner, The Black Spire, or the Elder Pact's
+        // land on the way to it; before that, the capital of a rival that will not be won by oath. -1 for none in reach.
+        static int StoryTarget(CampaignGame g)
+        {
+            if (!g.Story || !g.ElderEntered) return -1;
+            int p = g.Player, best = -1, bestScore = 0;
+            foreach (int i in g.Targets(p))
+            {
+                int o = g.Owner(i), score = 0;
+                int chance = g.AttackChance(g.MakeBattle(p, i, 0, g.State.Factions[p].Helper, -1));
+                if (chance < 300) continue;
+                if (g.BannerFlying)
+                {
+                    if (i == g.Spire) score = 5000 + chance;
+                    else if (g.IsElder(o)) score = (g.Defs.Adjacent(i, g.Spire) ? 3000 : 1000) + chance;
+                }
+                else if (g.IsRival(o) && i == g.Capital(o) && g.UnityOf(o) == UnityState.Apart && !Courting(g, o)) score = 2000 + chance;
+                else if (g.IsElder(o) && g.Homes(g.Elder).Contains(i)) score = 500 + chance;
+                if (score > bestScore) { bestScore = score; best = i; }
+            }
+            return best;
         }
 
         /// <summary>Plays until the campaign ends or maxTurns pass; returns the turn reached.</summary>
