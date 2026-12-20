@@ -11,6 +11,10 @@ namespace AgeOfVillages.View
     public sealed class QuadBatch
     {
         readonly Mesh mesh;
+        readonly MeshRenderer shown;
+        MaterialPropertyBlock tint;
+        float strength = 1f;
+        static readonly int ColorId = Shader.PropertyToID("_Color");
         readonly List<Vector3> verts = new List<Vector3>(1024);
         readonly List<Color32> colors = new List<Color32>(1024);
         readonly List<Vector2> uvs = new List<Vector2>(1024);
@@ -30,6 +34,23 @@ namespace AgeOfVillages.View
             r.receiveShadows = false;
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            shown = r;
+        }
+
+        /// <summary>
+        /// How strongly the whole batch shows, 0 (not drawn at all) to 1, without building its mesh again: for marks that
+        /// stand still but come and go. Only for the plain alpha-blended overlay material.
+        /// </summary>
+        public void Fade(float alpha)
+        {
+            alpha = Mathf.Clamp01(alpha);
+            if (alpha == strength) return;
+            strength = alpha;
+            shown.enabled = alpha > 0.004f;
+            if (!shown.enabled) return;
+            if (tint == null) tint = new MaterialPropertyBlock();
+            tint.SetColor(ColorId, new Color(1f, 1f, 1f, alpha));
+            shown.SetPropertyBlock(alpha < 1f ? tint : null);
         }
 
         public void Begin()
