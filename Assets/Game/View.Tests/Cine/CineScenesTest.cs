@@ -98,7 +98,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Plays the scene started by start to its end: quickly, or as a frame sequence when shots are asked for.
-        static IEnumerator PlayThrough(CineDirector d, string name, System.Func<bool> start)
+        static IEnumerator PlayThrough(CineDirector d, string name, System.Func<bool> start, string orName = null)
         {
             string folder = string.IsNullOrEmpty(Folder) ? null : Path.Combine(Folder, "cine", name);
             Capture cap = folder != null ? new Capture(folder) : null;
@@ -116,7 +116,7 @@ namespace AgeOfVillages.View.Tests
             Time.captureDeltaTime = 0f;
             d.StepOverride = 0f;
             Assert.IsFalse(d.Playing, name + " played to its end in time");
-            Assert.AreEqual(name, d.LastFinished);
+            if (orName == null || d.LastFinished != orName) Assert.AreEqual(name, d.LastFinished);
             Assert.IsFalse(d.LastSkipped, name + " was not skipped");
         }
 
@@ -446,6 +446,80 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(240000)]
+        public IEnumerator AReplayShowsAKillAgainWithStandInsAndLeavesTheMatchAsItWas()
+        {
+            yield return Match();
+            Parts(out var runner, out var d, out var rts, out var cam);
+            var chips = CineAlertChips.Current;
+            var units = runner.GetComponent<UnitViews>();
+            var replay = d.Replay;
+            Assert.IsNotNull(replay, "the director records replays");
+            // A few seconds of the match go into the ring.
+            yield return SimWait.Ticks(runner, 40);
+            Assert.GreaterOrEqual(replay.Recorded, 40, "every tick is recorded");
+            Assert.LessOrEqual(replay.Recorded, CineReplay.RingTicks, "into a ring of the last 8 seconds");
+            Assert.AreEqual(8f, CineReplay.RingTicks * MatchRunner.TickSeconds, 1e-4f);
+            // An enemy hero falls (a direct write): a card comes, the match goes on.
+            var s = runner.Match.State;
+            Unit victim = null;
+            foreach (var h in s.Heroes) if (h.Owner != runner.HumanPlayer && (victim = HeroSystem.HeroUnit(s, h)) != null) break;
+            Assert.IsNotNull(victim, "an enemy hero is alive");
+            victim.Hp = 0;
+            yield return SimWait.Ticks(runner, 6);
+            Assert.GreaterOrEqual(chips.Showing, 1, "a card for the kill");
+            Assert.IsFalse(d.Playing);
+            yield return ParkCamera(rts);
+            var before = PoseOf(cam);
+            int tick = runner.Match.State.Tick;
+            ulong sum = runner.Match.Checksum();
+            // Clicked: the replay plays, the match held, the live figures out of sight, stand-ins in their place.
+            d.StepOverride = 0.05f;
+            Assert.IsTrue(chips.ClickNewest());
+            Assert.AreEqual("replay", d.PlayingId, "the kill is played again from its clip");
+            Assert.IsTrue(replay.Playing);
+            Assert.Greater(replay.FramesPlaying, 40, "the clip holds the seconds before the kill");
+            bool sawSlow = false, sawStandIns = false, sawFall = false;
+            int steady = 0, clean = 0, frames = 0, shot = d.ShotNow, held = 0;
+            long worst = 0;
+            int pool = replay.PoolSize;
+            float giveUp = Time.realtimeSinceStartup + GiveUp;
+            while (d.Playing && Time.realtimeSinceStartup < giveUp)
+            {
+                yield return null;
+                if (!d.Playing) break;
+                Assert.IsTrue(units.Hidden, "the live figures are out of sight while the replay plays");
+                if (!d.Returning)
+                {
+                    // Until the glide back the match is held, and nothing of it has changed: the same tick, the same checksum.
+                    Assert.IsTrue(runner.Paused, "a single player match is held meanwhile");
+                    Assert.AreEqual(tick, runner.Match.State.Tick, "the match waits on its tick");
+                    if (held++ % 10 == 0) Assert.AreEqual(sum, runner.Match.Checksum(), "the replay changes nothing in the match");
+                }
+                Assert.AreEqual(pool, replay.PoolSize, "no figure is made while the replay plays");
+                if (Time.timeScale < 0.5f) sawSlow = true;
+                if (replay.GhostsShown > 0) sawStandIns = true;
+                if (replay.FrameNow >= replay.MomentFrame) sawFall = true;
+                if (d.ShotNow == shot && ++frames > 3) { steady++; worst = System.Math.Max(worst, d.AllocatedLastFrame); if (d.AllocatedLastFrame == 0) clean++; }
+                else if (d.ShotNow != shot) { shot = d.ShotNow; frames = 0; }
+            }
+            d.StepOverride = 0f;
+            Assert.IsFalse(d.Playing, "the replay ended in time");
+            Assert.AreEqual("replay", d.LastFinished);
+            Assert.IsTrue(sawStandIns, "stand-in figures played the clip");
+            Assert.IsTrue(sawSlow, "the blow came in slow motion");
+            Assert.IsTrue(sawFall, "the clip reached the moment itself");
+            Assert.Greater(steady, 0, "steady frames were measured");
+            Debug.Log("[cine-test] replay: " + steady + " steady frames, " + clean + " without allocation, worst " + worst + " bytes");
+            Assert.GreaterOrEqual(clean * 10, steady * 9, "the replay allocates nothing in a steady frame (worst " + worst + " bytes)");
+            // Afterwards everything is as it was: the camera, the live figures, and the match itself.
+            AssertGivenBack(d, rts, cam, before, runner, false, "replay");
+            Assert.IsFalse(units.Hidden, "the live figures show again");
+            Assert.IsFalse(replay.Playing);
+            Assert.AreEqual(0, replay.GhostsShown, "the stand-ins are back in their pool");
+            Assert.Greater(held, 0, "the held frames were checked");
+        }
+
+        [UnityTest, Timeout(240000)]
         public IEnumerator AnAlertChipPlaysItsSceneWhenClickedAndExpiresWhenNot()
         {
             yield return Match();
@@ -467,8 +541,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(runner.Paused, "and the match goes on");
             yield return ParkCamera(rts);
             var before = PoseOf(cam);
-            yield return PlayThrough(d, "alert", chips.ClickNewest);
+            // The replay of the last seconds at the tower when anybody was there to see again; else the staged scene.
+            yield return PlayThrough(d, "replay", chips.ClickNewest, "alert");
             AssertGivenBack(d, rts, cam, before, runner, false, "alert");
+            Assert.IsFalse(runner.GetComponent<UnitViews>().Hidden, "the live figures show again");
             Assert.AreEqual(0, chips.Showing, "the clicked chip is gone");
 
             // Unclicked, a chip goes by itself.

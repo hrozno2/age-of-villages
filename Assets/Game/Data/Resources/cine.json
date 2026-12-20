@@ -160,6 +160,20 @@
         "card": { "kicker": "What it means", "title": "{meaning}", "style": "line", "at": 0.2 } }
     ] },
 
+    { "id": "replay", "pause": true, "shots": [
+      { "dur": 3.4, "cut": true, "ease": "inout",
+        "from": { "at": "pair", "dist": 12, "sep": 0.9, "maxDist": 28, "pitch": 32, "yawMode": "side", "yaw": -30, "fov": 38, "oy": 0.8 },
+        "to":   { "at": "pair", "dist": 8.5, "sep": 0.8, "maxDist": 22, "pitch": 22, "yawMode": "side", "yaw": -8, "fov": 36, "oy": 0.8 },
+        "card": { "kicker": "Replay  ·  {ago}", "title": "{title}", "sub": "{meaning}", "style": "lower", "at": 0.3 } },
+      { "dur": 3.0, "cut": false, "ease": "out", "slow": 0.35,
+        "from": { "at": "pair", "dist": 8.5, "sep": 0.8, "maxDist": 22, "pitch": 22, "yawMode": "side", "yaw": -8, "fov": 36, "oy": 0.8 },
+        "to":   { "at": "heroB", "dist": 6, "sep": 0.35, "maxDist": 12, "pitch": 13, "yawMode": "side", "yaw": 16, "fov": 32, "oy": 0.9 },
+        "card": { "kicker": "{hero}", "title": "{title}", "style": "name", "at": 0.2 } },
+      { "dur": 1.3, "cut": false, "ease": "inout",
+        "from": { "at": "heroB", "dist": 6, "pitch": 13, "yawMode": "side", "yaw": 16, "fov": 32, "oy": 0.9 },
+        "to":   { "at": "heroB", "dist": 9.5, "sep": 0.2, "pitch": 24, "yawMode": "side", "yaw": 28, "fov": 34, "oy": 0.8 } }
+    ] },
+
     { "id": "outro", "pause": false, "shots": [
       { "dur": 3.2, "cut": true, "ease": "linear", "slow": 0.28, "fx": "shake",
         "from": { "at": "loserHall", "dist": 13, "pitch": 12, "yawMode": "view", "yaw": 205, "fov": 34, "oy": 1.4 },

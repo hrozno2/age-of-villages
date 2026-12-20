@@ -27,6 +27,8 @@ namespace AgeOfVillages.View.Cine
         public int SubjectUnit;
         /// <summary>The unit that did it, when the rules say which hero (a hero's killer), else 0.</summary>
         public int ActorUnit;
+        /// <summary>The replay clip kept for this moment (<see cref="CineReplay.Keep"/>): its index and serial; 0 none.</summary>
+        public int Clip = -1, ClipSerial;
         public Vector3 At;
         public int Tick;
         public float Born;
@@ -341,6 +343,7 @@ namespace AgeOfVillages.View.Cine
             a.Side = side;
             a.HeroDef = -1; a.Hero = hero; a.HeroSide = side;
             a.SubjectUnit = a.ActorUnit = 0;
+            a.Clip = -1; a.ClipSerial = 0;
             a.At = at;
             a.Tick = runner.Match.State.Tick;
             a.Born = Time.unscaledTime;

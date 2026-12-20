@@ -61,6 +61,24 @@ namespace AgeOfVillages.View
 
         public bool TryGet(int id, out UnitView view) { return views.TryGetValue(id, out view); }
 
+        bool hidden;
+
+        /// <summary>cine: while a replay plays, the live figures are out of sight (the replay's stand-ins show the
+        /// past in their place). They go on taking their ticks, so they are right the moment they show again; they
+        /// are not animated and fire no effects meanwhile.</summary>
+        public bool Hidden
+        {
+            get { return hidden; }
+            set
+            {
+                if (hidden == value) return;
+                hidden = value;
+                foreach (var v in views.Values) if (v != null) v.gameObject.SetActive(!value);
+                for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].gameObject.SetActive(!value);
+                for (int i = 0; i < dying.Count; i++) if (dying[i] != null) dying[i].gameObject.SetActive(!value);
+            }
+        }
+
         public UnitView Builder(int player) { return player >= 0 && player < builders.Length ? builders[player] : null; }
 
         /// <summary>How many unit views are drawn (living units, not counting builders and the dying).</summary>
@@ -145,7 +163,7 @@ namespace AgeOfVillages.View
                 view.LastCooldown = u.Cooldown;
                 view.WindUp(u.TargetEntityId != 0 ? u.Cooldown * MatchRunner.TickSeconds : -1f);
                 view.Stunned = u.StunTicks > 0;
-                if (view.Stunned && effects != null && view.IsVisible) Dazed(effects, view, s.Tick);
+                if (view.Stunned && effects != null && !hidden && view.IsVisible) Dazed(effects, view, s.Tick);
                 if (view.LastHp >= 0 && u.Hp < view.LastHp) Hurt(view, u);
                 view.LastHp = u.Hp;
             }
@@ -159,7 +177,7 @@ namespace AgeOfVillages.View
                 {
                     view.Die();
                     dying.Add(view);
-                    if (effects != null) effects.Dust(view.Current, 0.6f, 5);
+                    if (effects != null && !hidden) effects.Dust(view.Current, 0.6f, 5);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
@@ -202,6 +220,7 @@ namespace AgeOfVillages.View
             view.LastHp = u.Hp;
             if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
+            if (hidden) go.SetActive(false);
             return view;
         }
 
@@ -210,7 +229,7 @@ namespace AgeOfVillages.View
         {
             if (view.SinceHit < 0.12f) return;
             view.Hit();
-            if (effects == null) return;
+            if (effects == null || hidden) return;
             float h = view.Parts.Height;
             effects.Flash(view.Chest, h * (u.IsHero ? 0.42f : 0.36f), Color.white);
         }
@@ -222,7 +241,7 @@ namespace AgeOfVillages.View
             else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv)) target = bv.SurfaceToward(view.Current);
             else return;
             view.Attacked(target, !FigureStyle.IsRanged(view.Weapon));
-            if (effects == null) return;
+            if (effects == null || hidden) return;
             Fire(effects, view, target, def.splashRadius / (float)Geo.Tile, u.Owner == Camps.Neutral);
         }
 
@@ -303,6 +322,7 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
+            if (hidden) { LastRenderMs = 0; LastRenderBytes = 0; return; }
             clock.Restart();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread();
             float alpha = runner.TickAlpha, dt = Time.deltaTime;
