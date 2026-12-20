@@ -4,7 +4,7 @@
    Wood is the frame, leather is the page: dark planks with a brass nail in each corner (the nails are FrameTrim's,
    HudSkin.Apply), and what is read or looked at on plain dark leather set into them. No paper, no dashed frames, no
    text straight on strong grain. Brass: you can click this. Red: danger. Green: good. Orange: us. Blue: them.
-   Two weights; three sizes, 14, 16 and 24, and 13 as the floor for keys and prices. */
+   The same rules as the menus (Wood.uss). Two weights; three sizes, 14, 16 and 24, and 13 as the floor for keys and prices. */
 
 /* ---------- The page is dark: the old ink names mean light text inside the match screen ---------- */
 
@@ -32,13 +32,13 @@
 #selection-slot > .hero-panel, #town-drawer, #stats-board, #town-plan, #scoreboard, #path-picker, .hover-card {
     background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png");
     background-repeat: repeat repeat;
-    background-size: 256px 128px;
-    -unity-background-image-tint-color: #8C7460;
+    background-size: 420px 210px;
+    -unity-background-image-tint-color: #A8968A;
     background-color: #22160D;
     border-width: 1px;
-    border-color: #120B06;
-    border-top-color: #6E5020;
-    border-radius: 3px;
+    border-color: #150B05;
+    border-top-color: #6B4726;
+    border-radius: 4px;
 }
 
 /* A leather page set into the wood. */
@@ -47,7 +47,7 @@
     background-color: rgba(30, 19, 11, 0.9);
     border-width: 1px;
     border-color: rgba(0, 0, 0, 0.55);
-    border-bottom-color: rgba(138, 106, 46, 0.28);
+    border-bottom-color: #6B4726;
     border-radius: 3px;
 }
 
@@ -63,17 +63,17 @@
     padding: 0 14px;
     border-width: 1px;
     border-color: #F0D48A;
-    border-bottom-color: #6E5020;
+    border-bottom-color: #5C3D12;
     border-radius: 3px;
-    background-color: #CFA54C;
-    color: #22160D;
+    background-color: #CFA24C;
+    color: #231405;
     font-size: 14px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     flex-shrink: 0;
 }
 .gold-button:hover { background-color: #F0D48A; }
-.gold-button:active { background-color: #A8822F; }
+.gold-button:active { background-color: #B98736; }
 
 .panel-close {
     width: 22px;
@@ -223,10 +223,10 @@
     padding: 0 10px;
     border-width: 1px;
     border-color: #F0D48A;
-    border-bottom-color: #6E5020;
+    border-bottom-color: #5C3D12;
     border-radius: 3px;
-    background-color: #CFA54C;
-    color: #22160D;
+    background-color: #CFA24C;
+    color: #231405;
     font-size: 14px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -561,7 +561,7 @@
 .hero-wants .roster-card { margin: 0; }
 .hero-wants .roster-path, .hero-wants .roster-need { height: 26px; margin: 0 0 3px 0; padding: 0 8px; border-width: 1px; border-radius: 3px; border-color: #120B06; background-color: #3A2315; }
 .hero-wants .roster-path:hover { background-color: #5E3A20; border-color: var(--brass-light); }
-.hero-wants .roster-path--ask { background-color: #CFA54C; border-color: #F0D48A; }
+.hero-wants .roster-path--ask { background-color: #CFA24C; border-color: #F0D48A; }
 .hero-wants .roster-path--ask .roster-path__text { color: #22160D; }
 .hero-wants .roster-path__text, .hero-wants .roster-need__text { font-size: 14px; }
 .hero-wants .roster-need__icon, .hero-wants .roster-need__image { width: 17px; height: 17px; margin-right: 6px; }
