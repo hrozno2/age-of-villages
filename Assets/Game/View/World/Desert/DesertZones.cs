@@ -25,11 +25,13 @@ namespace AgeOfVillages.View
         readonly List<Vector3> keepClear = new List<Vector3>();
         readonly bool arroyo;
         readonly HashSet<long> wallLine;
+        readonly MapLook look;
 
         public DesertZones(Match m, int border, int seed, Vector2[] roads, HashSet<long> wallLine)
         {
             var s = m.State;
             Map = s.Map;
+            look = MapLook.Of(Map); // weather maps round: the layout's lean toward its own zones
             Border = border;
             Seed = seed;
             this.roads = roads ?? new Vector2[0];
@@ -51,6 +53,8 @@ namespace AgeOfVillages.View
 
         public float MinX { get { return -Border; } }
         public float Span { get { return Map.Width + 2f * Border; } }
+        /// <summary>The layout's prop density, on top of the graphics level's.</summary>
+        public float PropDensity { get { return look.PropDensity; } }
 
         /// <summary>Distance to the nearest lane trail centre line.</summary>
         public float RoadDistance(Vector2 p)
@@ -183,6 +187,12 @@ namespace AgeOfVillages.View
                 // Under the trees: needles and scrub only.
                 dune = salt = rock = 0f;
                 scrub = 0.8f;
+            }
+            // The layout's lean (a snow map is mostly salt-white and rock, a prairie mostly scrub); none on Badlands.
+            if (!ReferenceEquals(look, MapLook.Default))
+            {
+                var lean = look.Lean(new Vector4(dune, salt, rock, scrub));
+                dune = lean.x; salt = lean.y; rock = lean.z; scrub = lean.w;
             }
             // The arroyo's banks are red rock.
             float a = ArroyoDistance(p);

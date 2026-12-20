@@ -10,7 +10,13 @@ namespace AgeOfVillages.Sim
     /// </summary>
     /// Maps round: Splitwater, SawtoothGorge, BitterFlats and CrownMesa are Badlands-family layouts (see <see cref="BadlandsFamily"/>);
     /// their MapDef.Layout reads Badlands (so every Badlands rule applies) and MapDef.Features.Shape names the layout.
-    public enum MapLayout : byte { OneLane, ThreeLanes, Badlands, Splitwater, SawtoothGorge, BitterFlats, CrownMesa }
+    /// Weather maps round: HoarfrostPass, ThunderheadStrand, WindscourPrairie and AshfallCaldera are family layouts too,
+    /// each drawn for one kind of weather. New layouts go at the END only: saves and LAN send the number.
+    public enum MapLayout : byte
+    {
+        OneLane, ThreeLanes, Badlands, Splitwater, SawtoothGorge, BitterFlats, CrownMesa,
+        HoarfrostPass, ThunderheadStrand, WindscourPrairie, AshfallCaldera,
+    }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
     public struct LaneTowerSite

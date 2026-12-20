@@ -54,10 +54,14 @@ namespace AgeOfVillages.Sim
         static readonly TilePos Hall0 = new TilePos(12, 12), Hall1 = new TilePos(B - 14, B - 14);
 
         /// <summary>The family's layouts, in menu order.</summary>
-        public static readonly MapLayout[] Layouts = { MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa };
+        public static readonly MapLayout[] Layouts =
+        {
+            MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa,
+            MapLayout.HoarfrostPass, MapLayout.ThunderheadStrand, MapLayout.WindscourPrairie, MapLayout.AshfallCaldera,
+        };
 
         /// <summary>True for a layout this generator makes (not Badlands itself, which stays MapGenerator's).</summary>
-        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.CrownMesa; }
+        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.AshfallCaldera; }
 
         /// <summary>True for Badlands and every layout of its family.</summary>
         public static bool IsFamily(MapLayout layout) { return layout == MapLayout.Badlands || Owns(layout); }

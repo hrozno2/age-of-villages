@@ -10,7 +10,8 @@ namespace AgeOfVillages.View.Tests
     // With AOV_TEXT_SHOTS=<folder> a top-down picture of the whole map is saved per layout.
     public class MapTerrainViewTest
     {
-        static readonly MapLayout[] Layouts = { MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa };
+        // Every family layout, the four weather maps included.
+        static readonly MapLayout[] Layouts = BadlandsFamily.Layouts;
 
         [UnityTest]
         public IEnumerator EachFamilyMapStartsAndDrawsItsTerrain()
