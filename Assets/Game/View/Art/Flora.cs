@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     {
         Broad, BroadThin, Fine, Bough, Needles, Pads, Grass, Fern,
         Moss, Bark, Petals, TallGrass, Litter, Ivy, Twigs, Blade,
-        Oak, Sage, SnowPad, Whip,
+        Oak, Sage, SnowPad, Whip, PineTwig, LeafTwig, OakTwig, FineTwig,
     }
 
     /// <summary>
@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         const int Over = 2; // drawn at twice the size and halved, for soft edges
 
         static Texture2D sheet;
-        static Material material;
+        static Material material, grand;
 
         /// <summary>0 low (under 120 triangles a tree), 1 medium, 2 high. Read when a map is built.</summary>
         public static int Detail
@@ -33,8 +33,7 @@ namespace AgeOfVillages.View
             get
             {
                 if (forced >= 0) return forced;
-                if (GameSettings.Quality <= 0) return 0;
-                return (int)GraphicsQuality.Current;
+                return (int)GraphicsQuality.Applied;
             }
         }
         static int forced = -1;
@@ -66,6 +65,28 @@ namespace AgeOfVillages.View
             // The swatch atlas goes with its scene, this material stays: it takes the scene's own each time.
             material.SetTexture("_BaseMap", plain.GetTexture("_BaseMap"));
             return material;
+        }
+
+        /// <summary>
+        /// The material the detailed trees are drawn with, many at a time (<see cref="Forest"/>): the same shader, with a
+        /// slightly different green for each tree and bark that stands out. Null when it cannot be had. It starts from an
+        /// asset because only an asset keeps the shader's instanced variants in a built game.
+        /// </summary>
+        public static Material Grand(Material plain)
+        {
+            if (grand == null)
+            {
+                var asset = Resources.Load<Material>("FloraGrand");
+                if (asset == null || asset.shader == null || !asset.shader.isSupported) return null;
+                grand = new Material(asset) { name = "Detailed trees (runtime)", enableInstancing = true };
+            }
+            if (sheet == null) sheet = Draw();
+            grand.SetTexture("_LeafMap", sheet);
+            grand.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
+            grand.SetTexture("_BaseMap", plain.GetTexture("_BaseMap"));
+            grand.SetFloat("_Vary", 1f);
+            grand.SetFloat("_Bump", Detail >= 2 ? 0.014f : 0f);
+            return grand;
         }
 
         // ---------------------------------------------------------------- The sheet
@@ -255,7 +276,7 @@ namespace AgeOfVillages.View
                             float u = x / (float)Page.Size, v = y / (float)Page.Size;
                             float ridge = Noise.Value(u * 14f + Noise.Value(u * 4f, v * 5f, 31, 4) * 1.2f, v * 3.2f, 32, 14);
                             float crack = Mathf.Clamp01((ridge - 0.28f) * 4f);
-                            p.L[y * Page.Size + x] = (0.66f + 0.26f * crack) * (0.88f + 0.24f * Noise.Value(u * 28f, v * 12f, 33, 28));
+                            p.L[y * Page.Size + x] = (0.46f + 0.46f * crack) * (0.84f + 0.32f * Noise.Value(u * 28f, v * 12f, 33, 28));
                             p.A[y * Page.Size + x] = 1f;
                         }
                     break;
@@ -316,6 +337,68 @@ namespace AgeOfVillages.View
                             p.L[y * Page.Size + x] = (0.62f + 0.34f * v) * (s > 0f ? 1.05f : 0.82f) * (1f + 0.28f * rim) * (0.95f + 0.1f * Noise.Value(x / 5f, y / 40f, 35));
                             p.A[y * Page.Size + x] = 1f;
                         }
+                    break;
+                case Leaf.PineTwig:
+                    // A pine's branch end: a few forks, each ending in a brush of long needles, sky between them.
+                    p.Line(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.82f), 0.026f, 0.012f, 0.42f);
+                    for (int i = 0; i < 11; i++)
+                    {
+                        float t = 0.16f + 0.72f * i / 10f, s = i % 2 == 0 ? 1f : -1f, a = Mathf.PI * 0.5f - s * p.R(0.6f, 0.95f);
+                        float l = 0.36f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.8f)) * p.R(0.8f, 1.15f) + 0.05f;
+                        var root = new Vector2(0.5f, t * 0.9f); var tip = root + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * l;
+                        if (i == 10) { root = new Vector2(0.5f, 0.72f); tip = new Vector2(0.5f, 0.84f); a = Mathf.PI * 0.5f; }
+                        tip.x = Mathf.Clamp(tip.x, 0.14f, 0.86f); tip.y = Mathf.Min(tip.y, 0.86f);
+                        p.Line(root, tip, 0.015f, 0.009f, 0.42f);
+                        for (int b = 0; b < 2; b++)
+                        {
+                            var c = Vector2.Lerp(root, tip, b == 0 ? 0.6f : 1f);
+                            float tone = p.R(0.72f, 1f) * (b == 0 ? 0.8f : 1f);
+                            for (int j = 0; j < 30; j++)
+                            {
+                                float spread = p.R(-1.5f, 1.5f);
+                                p.Blade(c, a + spread, p.R(0.09f, 0.14f) * (1f - 0.2f * Mathf.Abs(spread)), 0.0125f, 0.4f, tone * p.R(0.75f, 1.2f), 0f);
+                            }
+                        }
+                    }
+                    break;
+                case Leaf.LeafTwig:
+                case Leaf.OakTwig:
+                {
+                    // A leafy branch from its root at the foot of the cell.
+                    bool oak = leaf == Leaf.OakTwig;
+                    p.Line(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.8f), 0.024f, 0.01f, 0.4f);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float t = 0.12f + 0.74f * i / 11f, s = i % 2 == 0 ? 1f : -1f, a = Mathf.PI * 0.5f - s * p.R(0.6f, 1.1f);
+                        float l = 0.4f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.75f)) * p.R(0.75f, 1.1f) + 0.03f;
+                        var root = new Vector2(0.5f, t * 0.9f); var tip = root + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * l;
+                        if (i == 11) { root = new Vector2(0.5f, 0.7f); tip = new Vector2(0.5f, 0.86f); a = Mathf.PI * 0.5f; }
+                        tip.x = Mathf.Clamp(tip.x, 0.12f, 0.88f); tip.y = Mathf.Min(tip.y, 0.87f);
+                        p.Line(root, tip, 0.012f, 0.006f, 0.4f);
+                        int n = oak ? 11 : 6;
+                        for (int j = 0; j < n; j++)
+                        {
+                            float u = (j + 1f) / n, len = oak ? p.R(0.085f, 0.12f) : p.R(0.15f, 0.2f);
+                            p.Blade(Vector2.Lerp(root, tip, u), a + (j == n - 1 ? 0f : (j % 2 == 0 ? 1f : -1f) * p.R(0.5f, 1.3f)), len, len * (oak ? 0.55f : 0.72f), 0.42f, Mathf.Lerp(0.74f, 0.98f, u) * p.R(0.7f, 1.2f), 0.22f);
+                        }
+                    }
+                    break;
+                }
+                case Leaf.FineTwig:
+                    p.Line(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.84f), 0.022f, 0.008f, 0.4f);
+                    for (int i = 0; i < 15; i++)
+                    {
+                        float t = 0.1f + 0.78f * i / 14f, s = i % 2 == 0 ? 1f : -1f, a = Mathf.PI * 0.5f - s * p.R(0.55f, 1f);
+                        float l = 0.38f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.75f)) * p.R(0.75f, 1.1f) + 0.04f;
+                        var root = new Vector2(0.5f, t * 0.92f); var tip = root + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * l;
+                        tip.x = Mathf.Clamp(tip.x, 0.1f, 0.9f); tip.y = Mathf.Min(tip.y, 0.92f);
+                        p.Line(root, tip, 0.01f, 0.005f, 0.4f);
+                        for (int j = 0; j < 17; j++)
+                        {
+                            float u = (j + 1f) / 17f;
+                            p.Blade(Vector2.Lerp(root, tip, u), a + (j % 2 == 0 ? 1f : -1f) * p.R(0.35f, 0.95f), p.R(0.045f, 0.07f), 0.022f, 0.5f, Mathf.Lerp(0.62f, 1.02f, u) * p.R(0.82f, 1.15f), 0f);
+                        }
+                    }
                     break;
                 case Leaf.SnowPad:
                     for (int i = 0; i < 26; i++)

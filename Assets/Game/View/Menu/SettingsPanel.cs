@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
             Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
+            ForemanRows(rows, refresh);
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
@@ -74,6 +75,7 @@ namespace AgeOfVillages.View
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
             Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
                 () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
+            ForemanRows(play, refresh);
             Cine.CineSettings.AddRow(play, refresh);
             Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
                 () => "The game looks for a newer version when the menu opens and installs it by itself.");
@@ -104,6 +106,15 @@ namespace AgeOfVillages.View
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
             foot.Add(MenuUi.Button("settings-back", "Back", back, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
+        }
+
+        // The town foreman's two jobs, in both panels.
+        static void ForemanRows(VisualElement parent, List<Action> refresh)
+        {
+            Switch(parent, refresh, "settings-foreman-merge", "Merge three alike soldiers for me", () => GameSettings.ForemanMerges, GameSettings.SetForemanMerges, "On", "Off",
+                () => "When your Smithy can do it. Merging is free.");
+            Switch(parent, refresh, "settings-foreman-helpers", "Keep tower helpers built for me", () => GameSettings.ForemanHelpers, GameSettings.SetForemanHelpers, "On", "Off",
+                () => "Place one Water Wagon, Ammunition Crate or Hitching Post by a lane tower. Your builder then adds the same kind by your other towers when wood and gold are spare.");
         }
 
         static VisualElement Group(VisualElement parent, string title)

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
@@ -126,19 +125,9 @@ namespace AgeOfVillages.Sim
         // The first tile that takes the building, ring by ring round a centre (mirrored for the far town, so both look the same way round).
         bool Ring(MatchState s, GameDefs d, int def, TilePos c, int from, int to, List<Command> output)
         {
-            int sign = s.Map.TownHalls[player].Y * 2 > s.Map.Height ? -1 : 1;
-            for (int ring = from; ring <= to; ring++)
-                for (int y = -ring; y <= ring; y++)
-                    for (int x = -ring; x <= ring; x++)
-                    {
-                        if (Math.Abs(x) != ring && Math.Abs(y) != ring) continue;
-                        var at = new TilePos(c.X + x * sign, c.Y + y * sign);
-                        if (!s.Map.InBounds(at.X, at.Y) || s.Map.At(at.X, at.Y) == Terrain.Dirt) continue; // never on the road
-                        if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
-                        output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at });
-                        return true;
-                    }
-            return false;
+            if (!TownForeman.FirstSite(s, d, player, def, c, from, to, out TilePos at)) return false;
+            output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at });
+            return true;
         }
 
         // The switch, the Wheel's struck events and the Bucket Brigade.

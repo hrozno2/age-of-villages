@@ -186,7 +186,7 @@ namespace AgeOfVillages.View.Tests
         static int Renderers(UnitView v, HashSet<Material> mats)
         {
             int n = 0;
-            foreach (var r in v.GetComponentsInChildren<MeshRenderer>(false))
+            foreach (var r in v.GetComponentsInChildren<Renderer>(false))
             {
                 if (!r.enabled || r.GetComponent<TextMesh>() != null) continue;
                 bool figure = true;

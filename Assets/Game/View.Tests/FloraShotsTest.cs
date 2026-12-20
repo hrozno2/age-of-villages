@@ -13,6 +13,10 @@ namespace AgeOfVillages.View.Tests
     // from the same cameras. AOV_FLORA_MAPS names the layouts (comma separated); without it Badlands, snow and swamp.
     public class FloraShotsTest
     {
+        // AOV_FLORA_DETAIL pins the trees' detail (0 low, 1 medium, 2 high); the rest of the picture stays High.
+        [SetUp] public void Pin() { if (int.TryParse(System.Environment.GetEnvironmentVariable("AOV_FLORA_DETAIL"), out int d)) Flora.ForceDetail(d); }
+        [TearDown] public void Unpin() { Flora.ForceDetail(-1); }
+
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_FLORA_SHOTS"); } }
 
         [UnitySetUp]
@@ -42,7 +46,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.Greater(view.TreeCount, 0, name + " has trees");
 
                 long trees = 0, all = 0;
-                foreach (var f in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+                foreach (var f in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
                 {
                     var r = f.GetComponent<MeshRenderer>();
                     if (f.sharedMesh == null || r == null) continue;
@@ -76,6 +80,8 @@ namespace AgeOfVillages.View.Tests
                 times.Sort();
                 report.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}: frame ms over the biggest wood, widest view: median {1:0.00}, p95 {2:0.00}",
                     name, times[times.Count / 2], times[(int)(times.Count * 0.95f)]));
+                var forest = view.GetComponentInChildren<Forest>();
+                report.AppendLine(name + ": graphics " + GraphicsQuality.Applied + ", detail " + Flora.Detail + (forest == null ? ", no detailed trees" : ", detailed trees " + forest.Count + ", in that view " + forest.DrawnNear + " full and " + forest.DrawnFar + " light"));
                 rt.Release(); Object.Destroy(rt);
             }
             Debug.Log(report.ToString());

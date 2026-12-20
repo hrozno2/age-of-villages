@@ -47,7 +47,11 @@ namespace AgeOfVillages.View.Tests
             "outpost", "guardpost", "lightningrod", "brazier", "switchhouse", "croupierspost", "freightdepot", "scrappost",
             "outertower", "innertower", "heroshop", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph",
             "bank", "courthouse", "reliquary", "waystation", "boilerhouse", "gallerymouth", "latticespire", "wall",
+            "storehouse", "bunkhouse", "sawpit", "stampmill", "ranch", "picket", "relaystation", "deepshaft",
+            "minespent", "lumberspent", "homesteadfield",
         };
+
+        static readonly string[] Outposts = { "storehouse", "bunkhouse", "sawpit", "stampmill", "ranch", "picket", "relaystation", "deepshaft" };
 
         static readonly string[] Few = { "townhall", "house", "saloon", "smithy", "stable", "sheriff", "meetinghouse", "outertower" };
 
@@ -228,12 +232,49 @@ namespace AgeOfVillages.View.Tests
                 PlayCamera(cam, new Vector3(10.5f, 0f, 0.8f), 24f);
                 TownLookViewTest.Save(cam, wide, "gate-play");
                 foreach (var go in line) Object.DestroyImmediate(go);
+                line.Clear();
+
+                // The Outposts' buildings with the Outpost itself in a small camp, both sides; then being built and damaged.
+                for (int side = 0; side < 2; side++)
+                {
+                    var c = new Vector3(side * 12f, 0f, 0f);
+                    line.Add(Put(PlaceholderModels.Building("outpost", side, FactionLook.Compact), c + new Vector3(4.5f, 0f, 3f)));
+                    for (int i = 0; i < Outposts.Length; i++)
+                        line.Add(Put(PlaceholderModels.Building(Outposts[i], side, FactionLook.Compact), c + new Vector3(i % 4 * 2.9f, 0f, i < 4 ? 5.6f : 0f)));
+                    line.Add(Put(PlaceholderModels.Unit("deputy", side), c + new Vector3(2.9f, 0f, 2.6f)));
+                }
+                yield return null;
+                PlayCamera(cam, new Vector3(10.5f, 0f, 2.6f), 14f);
+                TownLookViewTest.Save(cam, wide, "outposts");
+                PlayCamera(cam, new Vector3(10.5f, 0f, 2.6f), 24f);
+                TownLookViewTest.Save(cam, wide, "outposts-play");
+                foreach (var go in line) Object.DestroyImmediate(go);
+                line.Clear();
+                var defs = runner.Match.Defs;
+                for (int i = 0; i < Outposts.Length; i++)
+                    for (int row = 0; row < 3; row++)
+                    {
+                        int def = DefIndex.Building(defs, Outposts[i]);
+                        var bd = defs.buildings[def];
+                        var go = Put(PlaceholderModels.Building(Outposts[i], i % 2, FactionLook.Compact), new Vector3(i * 3.2f, 0f, 8f - row * 4f));
+                        var view = go.AddComponent<BuildingView>();
+                        view.Init(90000 + i, i % 2, def, go.GetComponent<ModelParts>());
+                        var b = new Building { Id = 90000 + i, Owner = i % 2, Def = def, Hp = bd.hp, BuildProgress = row == 0 ? bd.buildTicks * 3 / 10 : row == 1 ? bd.buildTicks * 7 / 10 : bd.buildTicks, Complete = row == 2 };
+                        view.Apply(b, bd, row == 2 ? bd.hp / 4 : bd.hp, bd.hp, false);
+                        line.Add(go);
+                    }
+                yield return null;
+                PlayCamera(cam, new Vector3(11.2f, 0f, 3.6f), 17f);
+                TownLookViewTest.Save(cam, wide, "outposts-states");
+                foreach (var go in line) if (go != null) Object.DestroyImmediate(go);
 
                 foreach (var skin in FactionLook.All) if (skin != FactionLook.Compact) Page(cam, cell, Few, 0, 0, skin, "skin-" + skin);
+                foreach (var skin in FactionLook.All) if (skin != FactionLook.Compact) Page(cam, cell, Outposts, 0, 0, skin, "outposts-skin-" + skin);
                 foreach (var race in new[] { "orc", "elf", "glacian", "ancient_elf" })
                 {
                     PlaceholderModels.SetRaces(new[] { race, race });
                     Page(cam, cell, Few, 0, 1, FactionLook.Compact, "race-" + race);
+                    Page(cam, cell, Outposts, 0, 1, FactionLook.Compact, "outposts-race-" + race);
                 }
                 PlaceholderModels.SetRaces(null);
                 Object.DestroyImmediate(root);
@@ -259,6 +300,34 @@ namespace AgeOfVillages.View.Tests
                 rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(0f, 0f, -1f), 13f);
                 for (int i = 0; i < 6; i++) { TownLookViewTest.Render(main, wide); yield return null; }
                 TownLookViewTest.Save(main, wide, "town-close");
+
+                // Sites used up, on the map: first bare, then with a camp on each, which must change to its worn look.
+                var s = runner.Match.State;
+                for (int kind = 0; kind < 2; kind++)
+                {
+                    int point = -1;
+                    for (int i = 0; i < s.Map.ResourcePoints.Length && point < 0; i++)
+                        if (s.Map.ResourcePoints[i].Kind == (kind == 0 ? Resource.Gold : Resource.Food) && Gathering.ClaimedBy(s, defs, i) == null && s.Map.ResourcePoints[i].Tier > 0) point = i;
+                    if (point < 0) { faults.Add("no free point to use up"); continue; }
+                    var pos = s.Map.ResourcePoints[point].Pos;
+                    s.Land.PointLeft[point] = 0;
+                    string name = kind == 0 ? "spent-gold" : "spent-food";
+                    for (int step = 0; step < 2; step++)
+                    {
+                        runner.DebugFastForward(20);
+                        float until = Time.realtimeSinceStartup + 2.5f;
+                        rts.LookAt(WorldSpace.TileCenter(pos), 13f);
+                        while (Time.realtimeSinceStartup < until) yield return null;
+                        TownLookViewTest.Save(main, wide, name + (step == 0 ? "-bare" : "-camp"));
+                        if (step == 1) break;
+                        int def = DefIndex.Building(defs, kind == 0 ? "mine" : "homestead");
+                        var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = def, Origin = pos, Hp = defs.buildings[def].hp, BuildProgress = defs.buildings[def].buildTicks, Complete = true };
+                        s.Buildings.Add(b);
+                        s.Occupancy.Set(b, defs.buildings[def]);
+                        s.Land.PointLeft[point] = 0; // wild food comes back while nobody claims it
+                        if (!LandView.Worn(s, defs, b)) faults.Add(name + " does not read as used up");
+                    }
+                }
                 cell.Release(); wide.Release();
                 Object.Destroy(cell); Object.Destroy(wide);
             }

@@ -40,14 +40,23 @@ namespace AgeOfVillages.View
         /// <summary>A side's crest facing -z: a disc for player 0, a square for player 1, a diamond for anyone else.</summary>
         static void Crest(Vector3 c, float r, Swatch s)
         {
-            if (side == 1) { body.Block(c + new Vector3(0, -r * 0.82f, 0), new Vector3(r * 1.64f, r * 1.64f, 0.02f), s, s); return; }
-            int n = side == 0 ? (body.Fine ? 24 : 10) : 4;
+            // The disc and the square are fans of as many triangles, so either side's building has as many vertices.
+            int n = side <= 1 ? (body.Fine ? 24 : 12) : 4;
+            var f = new Vector3(0, 0, -0.01f);
             for (int i = 0; i < n; i++)
             {
-                float a0 = Mathf.PI * 0.5f + i * Mathf.PI * 2f / n, a1 = a0 + Mathf.PI * 2f / n;
-                var f = new Vector3(0, 0, -0.01f);
-                body.Tri(c + f, c + f + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0) * r, c + f + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0) * r, s, 0.5f, 1f);
+                float a0 = (side == 1 ? Mathf.PI * 0.25f : Mathf.PI * 0.5f) + i * Mathf.PI * 2f / n, a1 = a0 + Mathf.PI * 2f / n;
+                body.Tri(c + f, c + f + CrestEdge(a1, n) * r, c + f + CrestEdge(a0, n) * r, s, 0.5f, 1f);
             }
+        }
+
+        // A point on the crest's rim: on the circle for player 0, on the upright square for player 1 (its fan starts at a
+        // corner, and every quarter of it ends at the next).
+        static Vector3 CrestEdge(float a, int n)
+        {
+            var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            if (side != 1) return d;
+            return d / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) * 0.82f;
         }
 
         /// <summary>A long banner hanging from its top centre, facing -z, with the crest on it.</summary>
@@ -56,9 +65,11 @@ namespace AgeOfVillages.View
             body.Block(top + new Vector3(0, -0.02f, 0), new Vector3(w + 0.08f, 0.04f, 0.04f), Swatch.TimberDark);
             float cut = side == 1 ? 0f : w * 0.45f;
             body.Quad(top + new Vector3(-w * 0.5f, -h + cut, -0.015f), top + new Vector3(-w * 0.5f, 0, -0.015f), top + new Vector3(w * 0.5f, 0, -0.015f), top + new Vector3(w * 0.5f, -h + cut, -0.015f), cloth, 0.2f, 1f, true);
-            if (cut > 0f)
             {
-                var a = top + new Vector3(-w * 0.5f, -h + cut, -0.015f); var b = top + new Vector3(w * 0.5f, -h + cut, -0.015f); var c = top + new Vector3(0, -h, -0.015f);
+                // Player 0's point under it; player 1's banner has the same two triangles just behind the cloth, unseen.
+                var back = new Vector3(0f, 0f, cut > 0f ? 0f : 0.0015f);
+                var a = top + new Vector3(-w * 0.5f, -h + cut, -0.015f) + back; var b = top + new Vector3(w * 0.5f, -h + cut, -0.015f) + back;
+                var c = top + new Vector3(0, cut > 0f ? -h : -h * 0.6f, -0.015f) + back;
                 body.Tri(a, b, c, cloth, 0.2f, 0f);
                 body.Tri(b, a, c, cloth, 0.2f, 0f);
             }
@@ -360,11 +371,11 @@ namespace AgeOfVillages.View
                 int k = (i / 2) * 2 + (i + seed) % 2;
                 var at = new Vector3((k % 2 == 0 ? -1f : 1f) * hx, 0f, k < 2 ? -hz : k < 4 ? -hz * 0.1f : hz - 0.25f);
                 float lift = body.HeightAt(at.x, at.z), inward = k % 2 == 0 ? 1f : -1f;
-                if (lift > 0.16f || Mathf.Abs(body.HeightAt(at.x, at.z + 0.24f) - lift) > 0.06f || Mathf.Abs(body.HeightAt(at.x + inward * 0.2f, at.z) - lift) > 0.06f) continue;
+                if (lift > 0.16f || Mathf.Abs(body.HeightAt(at.x, at.z + (k < 4 ? 0.24f : -0.24f)) - lift) > 0.06f || Mathf.Abs(body.HeightAt(at.x + inward * 0.2f, at.z) - lift) > 0.06f) continue;
                 at.y = lift;
                 body.Cylinder(at, 0.085f, 0.1f, 0.13f, 7, Swatch.Timber, Swatch.Plank, false);
                 body.Cylinder(at + Vector3.up * 0.13f, 0.1f, 0.085f, 0.13f, 7, Swatch.Timber, Swatch.Plank);
-                body.Push(at + new Vector3(inward * 0.02f, 0f, 0.23f), 17f + seed % 40);
+                body.Push(at + new Vector3(inward * 0.02f, 0f, k < 4 ? 0.23f : -0.23f), 17f + seed % 40); // at the back it lies inwards
                 body.Block(Vector3.zero, new Vector3(0.2f, 0.17f, 0.18f), Swatch.Plank, Swatch.Plank);
                 body.Pop();
                 if (seed % 3 == 0) body.Cylinder(at + new Vector3(inward * 0.2f, 0f, 0.04f), 0.1f, 0.05f, 0.15f, 6, Swatch.Canvas, Swatch.Canvas);
@@ -391,6 +402,7 @@ namespace AgeOfVillages.View
                 var at = i % 2 == 0 ? new Vector3((i == 0 ? -1f : 1f) * (hx - 0.13f), 0.02f, along * fp.y) : new Vector3((i == 1 ? -1f : 1f) * hx * 0.78f, 0.02f, hz * (i == 1 ? -0.93f : 0.9f));
                 var d = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)); var w = new Vector3(-d.z, 0, d.x) * 0.035f;
                 d *= len;
+                if (i == 3) at.z = Mathf.Min(at.z, fp.y * 0.5f + 0.14f - Mathf.Abs(d.z)); // never out of the plot at the back
                 body.Quad(at - d - w, at - d + w, at + d + w + Vector3.up * 0.02f, at + d - w + Vector3.up * 0.02f, i % 2 == 0 ? Swatch.Cedar : Swatch.Plank);
                 var pebble = at + new Vector3(0.1f * (q - 0.5f) + 0.07f, -0.02f, 0.12f * (0.5f - q));
                 for (int b = 0; b < 3; b++)

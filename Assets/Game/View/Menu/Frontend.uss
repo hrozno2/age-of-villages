@@ -128,7 +128,6 @@
 .fe .fe-skirmish__body { flex-direction: row; flex-grow: 1; flex-shrink: 1; align-items: stretch; min-height: 0; }
 .fe .sk-step { flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; }
 .fe .fe-col { flex-basis: 0; flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0 0 0 20px; }
-.fe .fe-col:first-child { margin-left: 0; }
 .fe .fe-col__name { font-size: 16px; -unity-font-style: bold; color: var(--w-text); flex-shrink: 0; padding: 0; margin: 0 0 8px 0; }
 
 .fe .fe-foot { flex-direction: row; align-items: center; flex-shrink: 0; margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-color: var(--w-line); }
@@ -176,7 +175,6 @@
 .fe .sk-step--race { flex-direction: column; }
 .fe .sk-posters { flex-direction: row; align-items: stretch; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .fe .fe-race.sk-people { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0 0 0 10px; padding: 14px; overflow: hidden; }
-.fe .fe-race.sk-people:first-child { margin-left: 0; }
 .fe .sk-bust { width: 208px; height: 208px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
 .fe .sk-people__name { font-size: 20px; -unity-font-style: bold; color: var(--w-text); -unity-text-align: middle-center; white-space: normal; padding: 0; margin: 0 0 8px 0; }
 .fe .sk-people--on .sk-people__name { color: var(--w-brass-light); }
@@ -310,57 +308,87 @@
 .fe .campaign-confirm { width: 560px; max-width: 92%; }
 .fe .campaign-error { width: 560px; max-width: 92%; }
 
-.fe .campaign-map-card { width: 1540px; max-width: 97%; height: 830px; max-height: 97%; padding: 28px 30px 26px 30px; }
-/* The strip of a recording fits in the head, so the map keeps its size when one comes or goes. */
-.fe .campaign-map-card > .fe-head { min-height: 76px; }
-.fe .campaign-map-col { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; margin-right: 16px; }
-.fe .campaign-map-view { flex-grow: 1; min-height: 0; background-color: #2A1A0E; border-width: 1px; border-color: var(--w-edge); border-radius: 3px; overflow: hidden; }
+/* The map screen: a bar at the top, the war table over the whole window, a bar at the bottom; the panel floats on the
+   table at the right. */
+.fe .campaign-map-card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; max-width: none; max-height: none; padding: 0; border-width: 0; border-radius: 0; }
+.fe .campaign-map-card > .wood-inset, .fe .campaign-map-card > .wood-trim { display: none; }
+.fe .campaign-head { flex-direction: row; align-items: center; height: 56px; flex-shrink: 0; padding: 0 18px; border-bottom-width: 2px; border-color: #A37C3A; }
+.fe .campaign-head__words { flex-basis: 0; flex-grow: 1; }
+.fe .campaign-head .fe-heading { font-size: 22px; color: var(--w-brass-light); }
+.fe .campaign-head__who { font-size: 14px; color: var(--w-text); margin: 0; padding: 0; }
+.fe .campaign-plaque { height: 44px; min-width: 330px; padding: 0 28px; align-items: center; justify-content: center; background-color: #1B110A; border-width: 1px 2px 2px 2px; border-color: #A37C3A; border-radius: 4px; flex-shrink: 0; }
+.fe .campaign-plaque__text { font-size: 18px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 0; white-space: nowrap; }
+.fe .campaign-stats { flex-basis: 0; flex-grow: 1; flex-direction: row; justify-content: flex-end; align-items: center; }
+.fe .campaign-stat { flex-direction: row; align-items: center; margin-left: 18px; flex-shrink: 0; }
+.fe .campaign-stat .campaign-icon { width: 28px; height: 28px; margin-right: 7px; }
+.fe .campaign-stat__label { font-size: 13px; color: var(--w-dim); margin: 0; padding: 0; }
+.fe .campaign-stat__value { font-size: 17px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 0; }
+.fe .campaign-map-body { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.fe .campaign-map-col { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.fe .campaign-map-view { flex-grow: 1; min-height: 0; background-color: #20130A; overflow: hidden; }
+.fe .campaign-inner-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .fe .campaign-map-viewport { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .fe .campaign-map-content { position: absolute; -unity-background-scale-mode: stretch-to-fill; }
 .fe .campaign-map-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.fe .campaign-moves { opacity: 1; transition-property: opacity; transition-duration: 0.7s; }
-.fe .campaign-moves--gone { opacity: 0; }
 .fe .campaign-plate { position: absolute; width: 44px; height: 44px; margin: 0; padding: 0; border-width: 0; border-radius: 22px; background-color: rgba(0, 0, 0, 0); transition-property: scale, opacity; transition-duration: 0.32s, 0.25s; transition-timing-function: ease-out-back, ease-out; }
 .fe .campaign-plate:hover, .fe .campaign-plate.fe-focus { scale: 1.16 1.16; opacity: 1; }
 .fe .campaign-plate--dim { opacity: 0.78; }
 .fe .campaign-plate--selected { scale: 1.2 1.2; opacity: 1; }
-.fe .campaign-plate--flip { transition-duration: 0s, 0s; scale: 0.06 1.35; }
-.fe .campaign-pulse { position: absolute; width: 46px; height: 46px; border-radius: 23px; border-width: 3px; border-color: #D8402A; opacity: 0.95; scale: 0.92 0.92; transition-property: scale, opacity; transition-duration: 0.8s, 0.8s; transition-timing-function: ease-in-out, ease-in-out; }
-.fe .campaign-pulses--out .campaign-pulse { scale: 1.34 1.34; opacity: 0.25; }
-.fe .campaign-plate-name { position: absolute; height: 20px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: var(--w-text); background-color: rgba(30, 19, 11, 0.86); border-width: 1px; border-color: rgba(15, 8, 4, 0.9); border-radius: 3px; margin: 0; padding: 0 6px; }
-.fe .campaign-plate-name--mine { color: var(--w-brass-light); border-color: var(--w-brass); }
+.fe .campaign-plate-name { position: absolute; height: 20px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: var(--w-text); margin: 0; padding: 0 3px; }
+.fe .campaign-plate-name--mine { color: var(--w-brass-light); }
+.fe .campaign-plate-name--quiet { color: #E2D3AE; }
+.fe .campaign-plate-name--picked { background-color: rgba(27, 17, 10, 0.94); border-width: 1px; border-color: var(--w-brass); border-radius: 3px; padding: 0 8px; }
 .fe .campaign-price { position: absolute; translate: -50% -50%; height: 20px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: #FFFFFF; background-color: #8A2E1E; border-width: 1px; border-color: var(--w-bad); border-radius: 10px; margin: 0; padding: 0 8px; }
-.fe .campaign-compass { left: auto; bottom: auto; right: 10px; top: 8px; width: 84px; height: 92px; }
 .fe .campaign-map-tools { position: absolute; left: 12px; top: 12px; flex-direction: row; align-items: center; }
 .fe .fe-button.campaign-zoom { width: 32px; height: 32px; font-size: 18px; padding: 0; margin: 0 4px 0 0; }
-.fe .campaign-legend { position: absolute; left: 12px; right: 12px; bottom: 12px; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 4px 8px; background-color: rgba(30, 19, 11, 0.92); border-width: 1px; border-color: var(--w-edge); border-radius: 3px; }
-.fe .campaign-legend__chip { flex-direction: row; align-items: center; margin: 2px 12px 2px 2px; }
+.fe .campaign-legend { position: absolute; left: 40%; translate: -50% 0; bottom: 8px; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; padding: 3px 12px; background-color: rgba(22, 13, 7, 0.72); border-width: 1px; border-color: rgba(163, 124, 58, 0.7); border-radius: 5px; }
+.fe .campaign-legend__chip { flex-direction: row; align-items: center; margin: 1px 7px; flex-shrink: 0; }
 .fe .campaign-legend__chip--out { opacity: 0.45; }
 .fe .campaign-legend__swatch { width: 22px; height: 22px; margin-right: 5px; }
-.fe .campaign-legend__text { font-size: 13px; color: var(--w-text); margin: 0; padding: 0; }
+.fe .campaign-legend__text { font-size: 13px; color: var(--w-text); white-space: nowrap; margin: 0; padding: 0; }
 .fe .campaign-legend__chip--mine .campaign-legend__text { -unity-font-style: bold; color: var(--w-brass-light); }
-.fe .campaign-legend__reach { font-size: 13px; color: var(--w-bad); white-space: normal; flex-shrink: 1; margin: 2px 2px 2px 0; padding: 0; }
+.fe .campaign-legend__reach { font-size: 13px; -unity-font-style: bold; color: #FFB79E; white-space: nowrap; margin: 1px 7px; padding: 0; }
 .fe .campaign-tip { position: absolute; width: 290px; padding: 10px 14px; background-color: #24160C; border-width: 1px; border-color: var(--w-brass); border-radius: 4px; }
 .fe .campaign-tip__title { font-size: 16px; -unity-font-style: bold; color: var(--w-brass-light); white-space: normal; margin: 0 0 4px 0; padding: 0; }
 .fe .campaign-tip__body { font-size: 14px; color: var(--w-text); white-space: normal; margin: 0; padding: 0; }
 
-.fe .campaign-side { width: 440px; flex-shrink: 0; min-height: 0; }
-.fe .campaign-ledger, .fe .campaign-region { padding: 10px 12px; margin-bottom: 8px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; flex-shrink: 0; }
-.fe .campaign-row { flex-direction: row; justify-content: space-between; }
-.fe .campaign-row__label { font-size: 14px; color: var(--w-dim); margin: 0; padding: 1px 0; }
-.fe .campaign-row__value { font-size: 14px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 1px 0; }
-.fe .campaign-region__name { font-size: 16px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 0; padding: 0; }
-.fe .campaign-region__facts { font-size: 14px; color: var(--w-text); white-space: normal; margin: 4px 0 2px 0; padding: 0; }
+.fe .campaign-side { position: absolute; right: 14px; top: 14px; bottom: 14px; width: 412px; padding: 16px 16px 14px 16px; }
+.fe .campaign-side > .wood-inset { left: 5px; top: 5px; right: 5px; bottom: 5px; background-color: #1B110A; background-image: url("project://database/Assets/Game/View/Art/Generated/HudPaper.png"); background-repeat: repeat repeat; background-size: 360px 360px; -unity-background-image-tint-color: rgb(50, 33, 21); }
+.fe .campaign-side__top { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.fe .campaign-icon { width: 20px; height: 20px; margin-right: 8px; flex-shrink: 0; }
+.fe .campaign-region__title { flex-direction: row; align-items: center; border-left-width: 5px; padding-left: 9px; margin-bottom: 4px; }
+.fe .campaign-region__crest { width: 38px; height: 38px; margin-right: 10px; padding: 5px; border-width: 1px; border-color: var(--w-edge); border-radius: 4px; flex-shrink: 0; }
+.fe .campaign-region__crest .faction-emblem { width: 26px; height: 26px; }
+.fe .campaign-region__names { flex-shrink: 1; }
+.fe .campaign-odds { align-items: center; margin-top: 6px; }
+.fe .campaign-odds__dial { width: 170px; height: 88px; }
+.fe .campaign-odds__value { font-size: 16px; -unity-font-style: bold; color: var(--w-text); margin: 2px 0 2px 0; padding: 0; }
+.fe .campaign-region__buttons .fe-button { flex-grow: 1; }
+.fe .campaign-map-card .fe-button.campaign-cta { font-size: 18px; padding: 10px 18px; border-width: 2px 1px 4px 1px; transition-property: background-color, border-color; transition-duration: 0.18s; }
+.fe .campaign-map-card .fe-button.campaign-cta--attack { color: #FFF4DC; background-color: #B8412A; border-color: #EE9A76; border-bottom-color: #571A0E; }
+.fe .campaign-map-card .fe-button.campaign-cta--attack:hover, .fe .campaign-map-card .fe-button.campaign-cta--attack.fe-focus { color: #FFFFFF; background-color: #D2523A; border-color: #FFE3C4; border-bottom-color: #7A2A18; }
+.fe .campaign-map-card .fe-button.campaign-cta--end:hover, .fe .campaign-map-card .fe-button.campaign-cta--end.fe-focus { background-color: #F0CC7C; border-color: #FFF6DC; border-bottom-color: var(--w-gold-foot); }
+.fe .campaign-region { padding: 4px 4px 10px 4px; flex-shrink: 0; }
+.fe .campaign-ledger { padding: 6px 4px; flex-shrink: 0; border-top-width: 1px; border-color: var(--w-line); }
+.fe .campaign-region__blurb { font-size: 14px; color: #E4D5B4; white-space: normal; margin: 4px 0; padding: 0; }
+.fe .campaign-row { flex-direction: row; align-items: center; margin-top: 2px; }
+.fe .campaign-row__label { font-size: 14px; color: var(--w-dim); margin: 0; padding: 1px 0; flex-shrink: 0; }
+.fe .campaign-row__value { font-size: 14px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 1px 0; margin-left: auto; }
+.fe .campaign-region__name { font-size: 21px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 0; padding: 0; }
+.fe .campaign-region__facts { font-size: 14px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 4px 0 2px 0; padding: 0; }
 .fe .campaign-region__buttons { margin-top: 4px; }
 .fe .campaign-region__buttons .fe-button { margin-left: 0; }
 .fe .campaign-reason { font-size: 13px; color: var(--w-bad); white-space: normal; margin: 2px 0 0 0; padding: 0; }
-.fe .campaign-news { flex-grow: 1; flex-basis: 0; min-height: 60px; padding: 6px 8px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; }
-.fe .campaign-news__line { font-size: 13px; color: var(--w-dim); white-space: normal; margin: 0 0 3px 0; padding: 0; }
-.fe .campaign-foot { margin-top: 10px; align-items: center; }
+.fe .campaign-news__title { margin: 0 0 2px 4px; padding-top: 6px; border-top-width: 1px; border-color: var(--w-line); }
+.fe .campaign-news { flex-grow: 1; flex-basis: 0; min-height: 60px; padding: 0 4px; }
+.fe .campaign-news__line { font-size: 14px; color: #EBDDBD; white-space: normal; margin: 0; padding: 4px 0; border-bottom-width: 1px; border-color: rgba(107, 71, 38, 0.45); }
+.fe .campaign-news__turn { font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-brass-light); background-color: rgba(217, 173, 82, 0.14); border-radius: 3px; margin: 5px 0 2px 0; padding: 2px 0; }
+.fe .campaign-foot { flex-direction: row; align-items: center; height: 58px; flex-shrink: 0; padding: 0 12px; border-top-width: 2px; border-color: #A37C3A; }
+.fe .campaign-foot .fe-button { min-width: 104px; margin: 0 4px; padding-left: 14px; padding-right: 14px; }
 
 /* Cards stand in the side column's place, never over the map: the middle of the screen belongs to the living map. */
-.fe .campaign-modal { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: flex-end; justify-content: flex-start; }
-.fe .campaign-card { width: 440px; height: 100%; padding: 28px 30px 26px 30px; }
+.fe .campaign-modal { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: stretch; justify-content: flex-start; }
+.fe .campaign-card { width: 100%; height: 100%; padding: 24px 22px 20px 22px; }
 .fe .campaign-card > .menu-row--end { margin-top: auto; padding-top: 12px; flex-shrink: 0; }
 .fe .campaign-discovery__text { font-size: 16px; margin-bottom: 10px; }
 .fe .campaign-leader { padding: 8px 12px; margin-bottom: 6px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; flex-shrink: 0; }

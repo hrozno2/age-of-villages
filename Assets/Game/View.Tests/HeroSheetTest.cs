@@ -243,7 +243,7 @@ namespace AgeOfVillages.View.Tests
                 if (panel == 1)
                 {
                     foreach (var v in line)
-                        foreach (var t in v.GetComponentsInChildren<MeshRenderer>(true))
+                        foreach (var t in v.GetComponentsInChildren<Renderer>(true))
                         {
                             if (t.name == "Marker") { t.enabled = false; continue; }
                             t.gameObject.layer = ShotLayer;

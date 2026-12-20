@@ -913,7 +913,7 @@ namespace AgeOfVillages.View
                     if (step < 0) continue;
                     text = "Next: " + d.shop.items[step].name + " for " + d.heroes[h.Def].name;
                 }
-                if (text.Length == 0) text = "Nothing to make: every hero has what the town can craft";
+                if (text.Length == 0) text = "Every hero has what we can make";
             }
             if (autoNext.text != text) autoNext.text = text;
         }
@@ -950,7 +950,7 @@ namespace AgeOfVillages.View
                     return "Waiting on hero gold: crafts start at " + d.shopLoop.craftAheadPercent + "% of the price";
                 }
             }
-            return locked ? "Nothing to make yet: the next items need a workshop or hall" : "Nothing to make: every hero has what the town can craft";
+            return locked ? "The next items need a workshop or hall" : "Every hero has what we can make";
         }
 
         static string Cost(ShopItemDef it)

@@ -8,6 +8,11 @@ Shader "AgeOfVillages/DesertRock"
     {
         _Strata ("Beds (light, hue, slope, seam)", 2D) = "gray" {}
         _NoiseMap ("Noise", 2D) = "gray" {}
+        _SideDiff ("Photo rock face", 2D) = "gray" {}
+        _SideNor ("Photo rock face normals (GL)", 2D) = "gray" {}
+        _TopDiff ("Photo top", 2D) = "gray" {}
+        _TopNor ("Photo top normals (GL)", 2D) = "gray" {}
+        _Grain ("Grain (slope across, slope up, crack, height)", 2D) = "gray" {}
         _Deep ("In the creases", Color) = (0.3, 0.12, 0.08, 1)
         _Dark ("Dark bed", Color) = (0.5, 0.23, 0.15, 1)
         _Mid ("Stone", Color) = (0.68, 0.34, 0.22, 1)
@@ -26,6 +31,10 @@ Shader "AgeOfVillages/DesertRock"
 
         TEXTURE2D(_Strata); SAMPLER(sampler_Strata);
         TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
+
+        TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
+        TEXTURE2D(_SideDiff); SAMPLER(sampler_SideDiff); TEXTURE2D(_SideNor);
+        TEXTURE2D(_TopDiff); TEXTURE2D(_TopNor);
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Deep, _Dark, _Mid, _Light, _Cap, _Foot;
@@ -49,6 +58,7 @@ Shader "AgeOfVillages/DesertRock"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
+            #pragma multi_compile_local _ _ROCK_PHOTO
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
@@ -86,13 +96,27 @@ Shader "AgeOfVillages/DesertRock"
                 float side = facing.x / max(1e-4, facing.x + facing.y);
                 half4 bed = lerp(SAMPLE_TEXTURE2D(_Strata, sampler_Strata, float2(w.x * _Beds.y, up)),
                                  SAMPLE_TEXTURE2D(_Strata, sampler_Strata, float2(w.z * _Beds.y, up)), side);
-                // Upright cracks between the blocks, straight down the face and here and there across the top.
-                float along = lerp(w.x, w.z, side);
-                half crack = 1.0h - smoothstep(0.02h, 0.22h, SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, lerp(float2(along * 0.16, w.y * 0.045 + 0.3), w.xz * 0.11, smoothstep(0.6, 0.85, n.y))).b);
-                // Broken stone: the faces show through the rounding.
-                float3 plane_ = normalize(cross(ddy(w), ddx(w)));
-                plane_ *= dot(plane_, n) < 0.0 ? -1.0 : 1.0;
-                n = normalize(lerp(n, plane_, 0.5));
+                // The broken surface, from three sides: lumps and plates tilt the light, cracks go dark.
+                float3 tri = n * n; tri *= tri; tri /= tri.x + tri.y + tri.z + 1e-4;
+                half4 gx = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, w.zy * 0.19);
+                half4 gy = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, w.xz * 0.19 + 0.37);
+                half4 gz = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, w.xy * 0.19 + 0.71);
+                #if defined(_ROCK_PHOTO)
+                    // Photographed stone: its light and dark and its relief, from the sides and from above; the colour stays the map's.
+                    float2 ux = w.zy * 0.23, uy = w.xz * 0.21 + 0.5, uz = w.xy * 0.23 + 0.31;
+                    half3 dx = SAMPLE_TEXTURE2D(_SideDiff, sampler_SideDiff, ux).rgb, dz = SAMPLE_TEXTURE2D(_SideDiff, sampler_SideDiff, uz).rgb;
+                    half3 dy = SAMPLE_TEXTURE2D(_TopDiff, sampler_SideDiff, uy).rgb;
+                    half2 nx = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, ux).rg - 0.5h, nz = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, uz).rg - 0.5h;
+                    half2 ny = SAMPLE_TEXTURE2D(_TopNor, sampler_SideDiff, uy).rg - 0.5h;
+                    half photo = dot(dx, 0.333h) * tri.x + dot(dy, 0.333h) * tri.y + dot(dz, 0.333h) * tri.z;
+                    float3 relief = float3(0, -nx.y, -nx.x) * tri.x + float3(-ny.x, 0, -ny.y) * tri.y + float3(-nz.x, -nz.y, 0) * tri.z;
+                #else
+                    half photo = 0.42h;
+                    float3 relief = 0;
+                #endif
+                half crack = gx.b * tri.x + gy.b * tri.y * 0.3h + gz.b * tri.z;
+                half lump = gx.a * tri.x + gy.a * tri.y + gz.a * tri.z;
+                float3 bump = float3(0, gx.g - 0.5, gx.r - 0.5) * tri.x + float3(gy.r - 0.5, 0, gy.g - 0.5) * tri.y * 0.6 + float3(gz.r - 0.5, gz.g - 0.5, 0) * tri.z;
                 half flatness = n.y * n.y;
                 half steep = 1.0h - flatness * 0.8h;
 
@@ -103,7 +127,7 @@ Shader "AgeOfVillages/DesertRock"
                 col *= 1.0h - bed.a * 0.45h * steep;
                 col *= (0.82h + 0.36h * broad.a) * (0.9h + 0.2h * fine.g) * (0.86h + 0.28h * input.color.g);
 
-                col *= 1.0h - crack * 0.5h;
+                col *= (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * saturate(0.35h + photo * 1.55h);
 
                 // Worn tops and lips: bleached stone, snow, moss or ash.
                 half lip = (bed.b - 0.5h) * 0.7h * steep;
@@ -120,7 +144,7 @@ Shader "AgeOfVillages/DesertRock"
 
                 // The lips tilt the light; lumps and pits besides.
                 float3 uphill = normalize(float3(0, 1, 0) - n * n.y + 1e-4);
-                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep + float3(fine.r - 0.5, (fine.a - 0.5) * 0.5, broad.a - 0.5) * 0.45);
+                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep - bump * 1.7 + relief * 1.6 + float3(fine.r - 0.5, 0, broad.a - 0.5) * 0.3);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(w), w, half4(1, 1, 1, 1));
                 half ndl = saturate(dot(n, light.direction));

@@ -31,6 +31,8 @@ namespace AgeOfVillages.View
 
         static UniversalRenderPipelineAsset authored, copy;
         static Level applied = Level.High;
+        /// <summary>The level in effect now (test runs: High, whatever this machine's own setting is).</summary>
+        public static Level Applied { get { return applied; } }
         static int appliedLines = -1;
         static bool hooked;
         static GameObject watcher;
@@ -120,8 +122,13 @@ namespace AgeOfVillages.View
             ApplyLights();
         }
 
-        // Weathered.shader's variant for Low: one noise sample a pixel, no uneven normals.
-        static void SetCheapWear(bool on) { if (on) Shader.EnableKeyword("_WEATHER_CHEAP"); else Shader.DisableKeyword("_WEATHER_CHEAP"); }
+        // Weathered.shader's variant for Low: one noise sample a pixel, no worn edges, no uneven normals.
+        static void SetCheapWear(bool on)
+        {
+            if (on == Shader.IsKeywordEnabled("_WEATHER_CHEAP")) return;
+            if (on) Shader.EnableKeyword("_WEATHER_CHEAP"); else Shader.DisableKeyword("_WEATHER_CHEAP");
+            if (ViewArt.Current != null) SurfaceLayers.Bind(); // the surface layers in this level's size
+        }
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { hardened.Clear(); ApplyLights(); }
 

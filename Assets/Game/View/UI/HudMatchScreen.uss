@@ -178,7 +178,7 @@
 .face-mark {
     position: absolute;
     left: 32px;
-    top: -2px;
+    top: 0;
     width: 20px;
     height: 20px;
     margin: 0;
@@ -194,8 +194,8 @@
 }
 #roster-mount .roster-tile__order {
     position: absolute;
-    left: -2px;
-    top: -2px;
+    left: 0;
+    top: 0;
     width: 20px;
     height: 20px;
     margin: 0;
@@ -204,7 +204,7 @@
     color: var(--brass-light);
     font-size: 14px;
 }
-.roster-header__discount { font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
+.roster-header__discount { position: absolute; left: 54px; top: 4px; font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
 
 /* ================= The messages ================= */
 
@@ -405,8 +405,8 @@
 }
 #build-bar .build-buttons--packed .build-button { margin-right: 3px; }
 /* The building itself, photographed when the match loads (BuildingPictures): as wide as the card, its name and price under it. */
-.build-picture { width: 100%; height: 68px; flex-shrink: 0; border-radius: 2px; }
-#build-bar .build-buttons--dense .build-picture { height: 84px; }
+.build-picture { width: 100%; height: 60px; flex-shrink: 0; border-radius: 2px; }
+#build-bar .build-buttons--dense .build-picture { height: 76px; }
 #build-bar .build-button--pictured > .drawn-icon { display: none; }
 #build-bar .build-button:hover { background-color: #4A2D1A; border-color: var(--brass-light); }
 #build-bar .build-button.selected { background-color: #6A4424; border-color: #F0D48A; }
@@ -527,7 +527,7 @@
 
 /* ---------- The team calls, beside the minimap ---------- */
 
-#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: space-between; }
+#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: flex-start; }
 #build-dock > #team-calls.hidden { display: none; }
 #team-calls > .call-button {
     flex-direction: row;
@@ -535,7 +535,7 @@
     justify-content: flex-start;
     width: auto;
     height: 33px;
-    margin: 0;
+    margin: 0 0 3px 0;
     padding: 0 6px;
     background-color: #3A2315;
     border-width: 1px;
@@ -567,7 +567,7 @@
 #wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
 #wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
 #wave-section .board-open__text { display: none; }
-#wave-section .board-open .key-badge { width: 20px; height: 18px; margin: 0; padding: 0; }
+#wave-section .board-open .key-badge { width: 20px; min-width: 0; max-width: 20px; height: 18px; margin: 0; padding: 0; }
 #wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
 .wave-lanes { flex-direction: column; }
 .wave-lane { flex-direction: row; align-items: center; justify-content: space-between; height: 18px; margin: 1px 0 0 0; padding: 0 2px 0 6px; border-left-width: 4px; }
@@ -599,6 +599,11 @@
 #building-slot .info-row__value { color: var(--text); font-size: 14px; }
 #building-slot .info-row__value.powered { color: var(--electric); }
 #building-slot .info-card__section { width: 300px; margin: 0 14px 4px 0; padding: 0; border-top-width: 0; }
+/* What the building can do: as wide as it needs (two rows of buttons fit the console), its numbers beside it. */
+#building-slot .buy-section.info-card__section { width: 500px; flex-shrink: 0; margin: 0 10px 0 0; }
+#building-slot .action-row { flex-wrap: wrap; }
+#building-slot .info-card__body { min-width: 0; }
+#building-slot { overflow: hidden; }
 #building-slot .info-card__detail, #building-slot .info-card__modifiers { width: 300px; margin: 0 14px 2px 0; font-size: 13px; color: var(--text); }
 
 /* The plates that were light on paper. */
@@ -630,8 +635,12 @@
 /* ================= Who marches where ================= */
 
 #army-column { padding: 8px 10px 8px 10px; flex-direction: column-reverse; }
+#army-column > .army-header, #army-header > *, #army-header .target-bar { flex-shrink: 0; }
+#army-column > #board-mount { flex-shrink: 1; min-height: 0; overflow: hidden; }
 #army-column > .army-header { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 4px 4px 0 4px; }
 #army-header .target-bar { flex-direction: row; align-items: center; }
+#army-header #top-row { justify-content: flex-start; }
+#army-header .target-bar__row { flex-wrap: nowrap; }
 #army-header .target-bar__caption { margin: 0 8px 0 0; font-size: 14px; }
 #board-mount > .board-panel { max-height: none; padding: 0; background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; overflow: visible; }
 #board-mount .board__header { margin: 0 2px 6px 4px; flex-direction: row; align-items: center; }

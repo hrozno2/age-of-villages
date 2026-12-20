@@ -218,6 +218,13 @@ namespace AgeOfVillages.Sim.Campaign
         public int LossGold = 40, LossDread = 2, LastStandToll = 50;
         /// <summary>The difficulty a save from before they existed plays on.</summary>
         public string SaveDifficulty = "normal";
+        /// <summary>A rival's announced march is shown only when it is at least this likely, in percent.</summary>
+        public int IntentMinChance = 15;
+        /// <summary>The hags' blight (CampaignBlight.cs), in points a round: in the Elder Pact's own land; into a region for
+        /// each such neighbour (BlightMaxSources at most), less BlightFortSlow a fort level; healed with none beside it.
+        /// The player is warned again at BlightDeepAt; a faction's last BlightSpare regions are never lost.</summary>
+        public int BlightHome = 20, BlightSpread = 5, BlightMaxSources = 2, BlightFortSlow = 2, BlightHeal = 10;
+        public int BlightDeepAt = 60, BlightSpare = 4, BlightAfterLoss = 50, BlightFreedPercent = 40, BlightStirCap = 50;
 
         public static CampaignRules From(JsonNode n)
         {

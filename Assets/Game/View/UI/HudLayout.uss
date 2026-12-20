@@ -81,8 +81,8 @@
 /* The four big moments, in the middle of the screen. */
 .region.announce {
     left: 50%;
-    margin-left: -300px;
-    width: 600px;
+    margin-left: -260px;
+    width: 520px;
     top: 92px;
     height: 72px;
     align-items: center;
@@ -189,7 +189,12 @@
 
 /* ---------- States (HudState and MatchScreen put these classes on #hud) ---------- */
 
-/* A building selected: its card takes the place of the build pictures. */
+/* A building selected: its card takes the place of the build pictures, and the console grows for its buttons (the
+   calm screen stays under 22 percent); the board moves up with it. */
+.hud--building .region.build-dock { height: 262px; }
+.hud--building .region.army-column { bottom: 266px; }
+/* Held Tab: the scoreboard needs the middle, the messages wait. */
+.hud--scoreboard #event-feed, .hud--stats #event-feed { display: none; }
 .hud--building #build-bar { display: none; }
 .hud--building #building-slot { display: flex; }
 
