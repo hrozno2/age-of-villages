@@ -31,8 +31,8 @@ namespace AgeOfVillages.View
         // "ACT III - ONE BANNER", as the story text has it, in the menus' normal letters: "Act III, One banner".
         static string ActLine(string act)
         {
-            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", StringComparison.Ordinal);
-            if (dash < 0 || !act.StartsWith("ACT ", StringComparison.Ordinal)) return act;
+            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
+            if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
             return "Act " + act.Substring(4, dash - 4) + ", " + Wood.Plain(act.Substring(dash + 3));
         }
 
