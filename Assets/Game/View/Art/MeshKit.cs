@@ -14,6 +14,12 @@ namespace AgeOfVillages.View
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();
         readonly List<Vector2> uvs = new List<Vector2>();
+        // Where a corner lies on its face, from the middle (x, y), and half the face's size (z, w), in units: the model shader
+        // wears a board's edges by it. Zero on triangles and on faces too small to show it.
+        readonly List<Vector4> edges = new List<Vector4>();
+        // Where the face lies on its surface layer (x along the grain, y across it, in units) and 1: see SurfaceLayers. Faces
+        // in one plane go on into each other; the grain follows a board's longest side.
+        readonly List<Vector3> laid = new List<Vector3>();
         readonly List<int> tris = new List<int>();
         readonly Stack<Matrix4x4> stack = new Stack<Matrix4x4>();
         readonly Vector3[] corners = new Vector3[8];
@@ -29,7 +35,7 @@ namespace AgeOfVillages.View
 
         public MeshKit Clear()
         {
-            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
+            verts.Clear(); normals.Clear(); uvs.Clear(); edges.Clear(); laid.Clear(); tris.Clear(); stack.Clear();
             m = Matrix4x4.identity;
             Remap = null;
             return this;
@@ -112,6 +118,10 @@ namespace AgeOfVillages.View
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c);
             normals.Add(n); normals.Add(n); normals.Add(n);
+            edges.Add(default); edges.Add(default); edges.Add(default);
+            var level = Vector3.Cross(Vector3.up, n);
+            level = level.sqrMagnitude < 1e-4f ? Vector3.right : level.normalized;
+            Lay(s, level, Vector3.Cross(n, level), 1f, 1f, a, a, b, c);
             if (s == Swatch.Dirt)
             {
                 bool path = v0 >= 0.5f;
@@ -138,8 +148,30 @@ namespace AgeOfVillages.View
                 verts.Add(m.MultiplyPoint3x4(other.verts[i]));
                 normals.Add(m.MultiplyVector(other.normals[i]).normalized);
                 uvs.Add(other.uvs[i]);
+                edges.Add(other.edges[i]);
+                laid.Add(other.laid[i]);
             }
             for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
+        }
+
+        // Lays corners on the swatch's layer: right and up are the face's own directions, w and h its size.
+        void Lay(Swatch s, Vector3 right, Vector3 up, float w, float h, Vector3 middle, params Vector3[] at)
+        {
+            var layer = SurfaceLayers.Of(s);
+            bool grain = layer == SurfaceLayer.Planks || layer == SurfaceLayer.Bark;
+            bool small = Mathf.Min(w, h) < 0.35f;
+            bool turn = grain && (SurfaceLayers.RunsDownSlope(s) && !small || (small || layer == SurfaceLayer.Bark) && h > w);
+            var along = turn ? up : right; var over = turn ? right : up;
+            float narrow = turn ? w : h, slipAlong = 0f, slip = 0f;
+            if (grain && small)
+            {
+                // One board or beam: its own piece of the timber, and no joint running down the middle of it.
+                int key = Mathf.RoundToInt((middle.x + middle.y * 3f) * 37f), row = Mathf.RoundToInt((middle.z + middle.y) * 53f);
+                slipAlong = Noise.Hash(key, row, 5) * SurfaceLayers.Repeat;
+                float centre = Vector3.Dot(middle, over), board = Mathf.Floor(Noise.Hash(key, row, 7) * SurfaceLayers.Boards);
+                slip = (board + (narrow < SurfaceLayers.BoardWide * 1.3f ? 0.5f : 0f)) * SurfaceLayers.BoardWide - centre;
+            }
+            for (int i = 0; i < at.Length; i++) laid.Add(new Vector3(Vector3.Dot(at[i], along) + slipAlong, Vector3.Dot(at[i], over) + slip, 1f));
         }
 
         void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
@@ -156,6 +188,11 @@ namespace AgeOfVillages.View
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
             normals.Add(n); normals.Add(n); normals.Add(n); normals.Add(n);
+            var across = c + d - a - b; var up = b + c - a - d; // the middle lines of the face, also where two corners meet
+            float hw = across.magnitude * 0.25f, hh = up.magnitude * 0.25f;
+            Lay(s, across.normalized, up.normalized, hw * 2f, hh * 2f, (a + b + c + d) * 0.25f, a, b, c, d);
+            if (Mathf.Min(hw, hh) < 0.14f) hw = hh = 0f;
+            edges.Add(new Vector4(-hw, -hh, hw, hh)); edges.Add(new Vector4(-hw, hh, hw, hh)); edges.Add(new Vector4(hw, hh, hw, hh)); edges.Add(new Vector4(hw, -hh, hw, hh));
             uvs.Add(new Vector2(r.xMin, y0)); uvs.Add(new Vector2(r.xMin, y1));
             uvs.Add(new Vector2(r.xMax, y1)); uvs.Add(new Vector2(r.xMax, y0));
             if (!Thin(a, b, c)) { tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
@@ -340,6 +377,8 @@ namespace AgeOfVillages.View
             mesh.SetNormals(normals);
             if (outlined) mesh.SetTangents(Outward());
             mesh.SetUVs(0, uvs);
+            mesh.SetUVs(1, edges);
+            mesh.SetUVs(2, laid);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);

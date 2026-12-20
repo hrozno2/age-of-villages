@@ -30,11 +30,6 @@ namespace AgeOfVillages.View.Tests
             GraphicsQuality.Apply(GraphicsQuality.Level.High);
         }
 
-        static bool Kept(Material m, Swatch s)
-        {
-            return (((int)m.GetVector("_Keep")[(int)s / 16] >> ((int)s % 16)) & 1) == 1;
-        }
-
         [UnityTest]
         public IEnumerator TownsWearPeopleStayClear()
         {
@@ -52,10 +47,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(models.IsKeywordEnabled("_WEATHERED"));
             Assert.IsFalse(art.FigureMaterial.IsKeywordEnabled("_WEATHERED"));
             Assert.IsTrue(SkinAtlas.For(FactionLook.Saints).IsKeywordEnabled("_WEATHERED"), "skins wear too");
-            foreach (var s in new[] { Swatch.TeamRed, Swatch.TeamBlue, Swatch.TeamRedDark, Swatch.TeamBlueDark, Swatch.Electric, Swatch.GoldFleck, Swatch.Lapis })
-                Assert.IsTrue(Kept(models, s), s + " stays clear");
-            foreach (var s in new[] { Swatch.Timber, Swatch.Plank, Swatch.Brick, Swatch.Shingle, Swatch.Stone, Swatch.Cedar, Swatch.Dirt })
-                Assert.IsFalse(Kept(models, s), s + " wears");
+            Assert.IsNotNull(Shader.GetGlobalTexture("_LayerTone"), "the surface layers are there");
+            Assert.AreEqual(SurfaceLayers.Count, ((Texture2DArray)Shader.GetGlobalTexture("_LayerBump")).depth);
+            Assert.AreNotSame(models.GetTexture("_SwatchTable"), SkinAtlas.For(FactionLook.Saints).GetTexture("_SwatchTable"), "a skin is made of its own surfaces");
             GraphicsQuality.Apply(GraphicsQuality.Level.Low);
             Assert.IsTrue(Shader.IsKeywordEnabled("_WEATHER_CHEAP"), "Low takes the cheap variant");
             GraphicsQuality.Apply(GraphicsQuality.Level.Medium);
@@ -90,7 +84,7 @@ namespace AgeOfVillages.View.Tests
                     {
                         bool worn = turn % 2 == 1;
                         Use(worn);
-                        yield return Time(cam, rt, ms[worn ? 1 : 0]);
+                        yield return Measure(cam, rt, ms[worn ? 1 : 0]);
                     }
                     report.AppendLine(level + ": URP Lit " + Middle(ms[0]) + ", Weathered " + Middle(ms[1]));
                 }
@@ -130,7 +124,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Drawn to the end: one pixel is read back, so the time holds the graphics processor's work too.
-        static IEnumerator Time(Camera cam, RenderTexture rt, List<double> ms)
+        static IEnumerator Measure(Camera cam, RenderTexture rt, List<double> ms)
         {
             var watch = new Stopwatch();
             var one = new Texture2D(1, 1, TextureFormat.RGB24, false);

@@ -51,6 +51,8 @@ namespace AgeOfVillages.View
         public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
         public static readonly Color Cedar = Hex(0xB3A793);
+        /// <summary>Corrugated sheet, dulled by weather; its rust comes with the surface layer.</summary>
+        public static readonly Color Tin = Hex(0xA9A59C);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
@@ -182,11 +184,12 @@ namespace AgeOfVillages.View
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
         Lapis, // Ancient Elves; in the same row
         Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
+        Tin, // cinematic round: corrugated sheets for roofs and lean-tos; first of an eighth row
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.Cedar + 1;
+        public const int Count = (int)Swatch.Tin + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -251,6 +254,7 @@ namespace AgeOfVillages.View
                 case Swatch.Lapis: return Palette.Lapis;
                 case Swatch.Dirt: return Palette.WornEarth;
                 case Swatch.Cedar: return Palette.Cedar;
+                case Swatch.Tin: return Palette.Tin;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }

@@ -33,20 +33,7 @@ namespace AgeOfVillages.View
         Material runtimeModels;
 
         Material runtimeFigures, runtimeTravel;
-
-        // The shader's number for "one of these swatches": they keep their full colour and stay nearly clean.
-        static readonly Swatch[] kept =
-        {
-            Swatch.TeamRed, Swatch.TeamRedDark, Swatch.TeamBlue, Swatch.TeamBlueDark, Swatch.Neutral, Swatch.Electric,
-            Swatch.GoldFleck, Swatch.Window, Swatch.Skin, Swatch.SkinOrc, Swatch.SkinElf, Swatch.SkinGlacian, Swatch.Snow, Swatch.Lapis,
-        };
-
-        static Vector4 KeptBits()
-        {
-            var bits = Vector4.zero;
-            foreach (var s in kept) bits[(int)s / 16] += 1 << ((int)s % 16);
-            return bits;
-        }
+        Texture2D table;
 
         /// <summary>The model material in use: the asset's settings with the generated atlas. It weathers: for what stands on
         /// the map. People use <see cref="FigureMaterial"/>, wagons and trains <see cref="TravelMaterial"/>.</summary>
@@ -61,7 +48,9 @@ namespace AgeOfVillages.View
                     runtimeModels.SetTexture("_BaseMap", atlas);
                     runtimeModels.SetTexture("_WearMap", DesertTextures.NoiseMap);
                     runtimeModels.SetVector("_Cells", new Vector4(PlaceholderTextures.AtlasColumns, PlaceholderTextures.AtlasRows, 0f, 0f));
-                    runtimeModels.SetVector("_Keep", KeptBits());
+                    table = SurfaceLayers.Table();
+                    runtimeModels.SetTexture("_SwatchTable", table);
+                    SurfaceLayers.Bind();
                 }
                 return runtimeModels;
             }
@@ -107,6 +96,7 @@ namespace AgeOfVillages.View
             if (runtimeFigures != null) Destroy(runtimeFigures);
             if (runtimeTravel != null) Destroy(runtimeTravel);
             if (atlas != null) Destroy(atlas);
+            if (table != null) Destroy(table);
         }
 
         /// <summary>The scene's art, or an error naming the fix when the scene has none.</summary>

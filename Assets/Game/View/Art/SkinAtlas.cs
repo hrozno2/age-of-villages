@@ -41,9 +41,33 @@ namespace AgeOfVillages.View
             var tex = Build(skin, cells);
             mat = new Material(plain) { name = "Models " + skin + " (runtime)" };
             mat.SetTexture("_BaseMap", tex);
+            var table = SurfaceLayers.Table(s =>
+            {
+                foreach (var c in cells) if (c.Swatch == s) return LayerOf(c.Paint);
+                return null;
+            });
+            mat.SetTexture("_SwatchTable", table);
+            textures[skin + " table"] = table;
             materials[skin] = mat;
             textures[skin] = tex;
             return mat;
+        }
+
+        static SurfaceLayer LayerOf(Paint p)
+        {
+            switch (p)
+            {
+                case Paint.Boards: return SurfaceLayer.Planks;
+                case Paint.Plates: case Paint.Girder: return SurfaceLayer.Iron;
+                case Paint.Corrugated: return SurfaceLayer.Tin;
+                case Paint.Hide: return SurfaceLayer.Leather;
+                case Paint.Cloth: case Paint.Rug: return SurfaceLayer.Cloth;
+                case Paint.Bricks: return SurfaceLayer.Brick;
+                case Paint.Ashlar: return SurfaceLayer.Stone;
+                case Paint.Slate: return SurfaceLayer.Shingles;
+                case Paint.Poles: return SurfaceLayer.Bark;
+                default: return SurfaceLayer.Plaster;
+            }
         }
 
         static Color Hex(int rgb) { return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f); }
