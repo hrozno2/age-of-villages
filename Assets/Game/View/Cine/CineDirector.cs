@@ -894,11 +894,22 @@ namespace AgeOfVillages.View.Cine
             if (framesPlaying > 2) AllocatedWhilePlaying += AllocatedLastFrame;
         }
 
+        // The replay's stand-ins go back to their pool and the live figures show again.
+        void EndReplay()
+        {
+            if (!replayOn) return;
+            replayOn = false;
+            if (replay != null) replay.End();
+            if (units != null) units.Hidden = false;
+        }
+
         void BeginReturn()
         {
             returning = true;
             returnT = 0f;
             overlay.SetCard(CineOverlay.Style.None);
+            // A replay is over when its last shot is: the glide back is over the live match again.
+            EndReplay();
             HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
             if (ducked) { AudioListener.volume = savedListener; ducked = false; }
@@ -1214,12 +1225,7 @@ namespace AgeOfVillages.View.Cine
             scene = null;
             onDone = null;
             returning = false;
-            if (replayOn)
-            {
-                replayOn = false;
-                if (replay != null) replay.End();
-                if (units != null) units.Hidden = false;
-            }
+            EndReplay();
             HomeNow();
             if (!overlayOnly && cam != null)
             {

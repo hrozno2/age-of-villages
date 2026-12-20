@@ -494,9 +494,9 @@ namespace AgeOfVillages.View.Tests
             {
                 yield return null;
                 if (!d.Playing) break;
-                Assert.IsTrue(units.Hidden, "the live figures are out of sight while the replay plays");
                 if (!d.Returning)
                 {
+                    Assert.IsTrue(units.Hidden, "the live figures are out of sight while the replay plays");
                     // Until the glide back the match is held, and nothing of it has changed: the same tick, the same checksum.
                     Assert.IsTrue(runner.Paused, "a single player match is held meanwhile");
                     Assert.AreEqual(tick, runner.Match.State.Tick, "the match waits on its tick");
@@ -660,7 +660,7 @@ namespace AgeOfVillages.View.Tests
             {
                 yield return null;
                 if (!d.Playing) break;
-                Assert.IsTrue(units.Hidden, "the live figures are out of sight");
+                if (!d.Returning) Assert.IsTrue(units.Hidden, "the live figures are out of sight");
                 if (d.Replay.GhostsShown > 0) sawStandIns = true;
                 // The beat of stillness: the clip stands on one frame for a while before the blow.
                 if (d.Replay.FrameNow == heldFrame && d.Replay.FrameNow < d.Replay.MomentFrame) { if (++heldFor > 8) sawBeat = true; }
