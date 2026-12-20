@@ -12,15 +12,17 @@ namespace AgeOfVillages.View.Cine
     /// Plays the scenes of cine.json. It takes the camera from the player (the RTS camera is switched off, so its keys
     /// do nothing meanwhile), runs the shots (eased camera moves and hard cuts, letterbox, cards, slow motion, the
     /// warm grade and vignette), and gives the camera back exactly where the player had it: after a short glide when
-    /// a scene ends, at once when it is skipped (Esc). View only: the match's outcome never changes. In this single
-    /// player game a scene may hold the match through <see cref="MatchRunner.Paused"/> (the intro, the duel's held
-    /// beat and alert replays do) and slows it with <c>Time.timeScale</c>, which the runner's tick clock follows, so
-    /// slow motion only spaces the same ticks out in time. Costs nothing while no scene plays.
+    /// a scene ends, at once when it is skipped (Esc, Space, Enter or a click). View only: the match's outcome never
+    /// changes. In a single player match a scene may hold the match through <see cref="MatchRunner.Paused"/> and
+    /// slow it with <c>Time.timeScale</c>, which the runner's tick clock follows, so slow motion only spaces the same
+    /// ticks out in time; in a match shared with another machine (<see cref="SharedMatch"/>) it does neither.
+    /// Costs nothing while no scene plays.
     ///
-    /// Scenes: the match intro (on a new match from the menu), the High noon duel (first High noon, then when
-    /// opposing heroes meet in it), the end scenes (the hall falls, the camera pulls back, then the end screen),
-    /// short replays of big moments (clicked from <see cref="CineAlertChips"/>), and the campaign's leader card and
-    /// territory scenes (<see cref="CineCampaign"/>). Attached by itself to the match scene's runner.
+    /// Only the opening scene starts by itself (on a new match from the menu, by the Cinematics setting). Every
+    /// other scene is optional: the match's moments (a hero kill, a tower, the Thunderbird, High noon's stand-off)
+    /// come up as Watch cards (<see cref="CineAlertChips"/>) the player may click or ignore, and the end of the
+    /// match is the end screen's Watch the showdown button. The campaign's leader card and territory scenes
+    /// (<see cref="CineCampaign"/>) are started by the campaign screen. Attached by itself to the match scene's runner.
     /// </summary>
     [DefaultExecutionOrder(125)]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -36,6 +38,7 @@ namespace AgeOfVillages.View.Cine
         static void ResetStatics()
         {
             Current = null;
+            SharedMatch = null;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -147,9 +150,29 @@ namespace AgeOfVillages.View.Cine
         // Triggers.
         bool introPending; int introWait;
         Match seenMatch;
-        bool noonSeen, wasOver;
-        int duels;
-        float nextDuelAt;
+
+        /// <summary>The LAN lane (and tests): true while the match is shared with another machine. A scene then never
+        /// holds the match and never slows time (the tick clock follows the time scale): it only moves the camera and
+        /// draws over the live match. Unset, the runner's own <c>Lan</c> flag is read if it has one.</summary>
+        public static Func<bool> SharedMatch;
+        static System.Reflection.MemberInfo lanMember;
+        static bool lanLooked;
+        bool shared;
+
+        bool IsShared()
+        {
+            if (SharedMatch != null) return SharedMatch();
+            if (runner == null) return false;
+            if (!lanLooked)
+            {
+                lanLooked = true;
+                const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
+                lanMember = (System.Reflection.MemberInfo)typeof(MatchRunner).GetField("Lan", f) ?? typeof(MatchRunner).GetProperty("Lan", f);
+            }
+            object v = lanMember is System.Reflection.FieldInfo fi ? fi.GetValue(runner)
+                : lanMember is System.Reflection.PropertyInfo pi ? pi.GetValue(runner) : null;
+            return v is bool on && on;
+        }
 
         void Awake()
         {
@@ -204,44 +227,16 @@ namespace AgeOfVillages.View.Cine
             }
             seenMatch = m;
             bool fresh = m != null && m.State.Tick == 0 && !runner.IsLoading && MatchLaunch.PendingLoad == null;
-            noonSeen = m != null && LaneSystem.HighNoonSteps(m.State, m.Defs) > 0;
-            wasOver = m != null && m.State.Winner != Winner.None;
-            duels = 0;
-            nextDuelAt = 0f;
             introPending = fresh && CineSettings.Auto && !MatchLaunch.Tutorial;
             introWait = 2;
         }
 
+        // Nothing but the opening scene starts by itself: the match's moments are only recorded here, and the Watch
+        // cards (CineAlertChips) and the end screen's button offer them.
         void OnTicked()
         {
-            var m = runner.Match;
-            if (m == null) return;
+            if (runner.Match == null) return;
             if (moments != null) moments.Tick();
-            var s = m.State;
-            if (s.Winner != Winner.None)
-            {
-                if (!wasOver)
-                {
-                    wasOver = true;
-                    if (CineSettings.Auto) PlayOutro();
-                }
-                return;
-            }
-            wasOver = false;
-            if (Playing || !CineSettings.Auto || s.Lane == null) return;
-            int steps = LaneSystem.HighNoonSteps(s, m.Defs);
-            if (steps <= 0) { noonSeen = false; return; }
-            var set = CineData.File.settings;
-            if (!noonSeen)
-            {
-                // The first High noon: a duel, with the nearest pair if no pair is close. Playtest 4: with one side's
-                // heroes all down at that moment it waits for the first pair instead of skipping the duel for good.
-                if (duels > 0) noonSeen = true;
-                else if (NearestPair(s, out int a, out int b, out _)) { noonSeen = true; PlayDuel(a, b); }
-                return;
-            }
-            if (s.Tick % 5 != 0 || duels >= set.duelMax || Time.unscaledTime < nextDuelAt) return;
-            if (NearestPair(s, out int a2, out int b2, out float dist) && dist <= set.duelRange) PlayDuel(a2, b2);
         }
 
         /// <summary>The closest living pair of a human hero and an enemy hero (indices into the match's heroes).</summary>
@@ -308,16 +303,15 @@ namespace AgeOfVillages.View.Cine
             Token("duelTitle", text.duelTitle);
             Token("duelDraw", text.duelDraw);
             lastA = SimPos(s, heroA); lastB = SimPos(s, heroB);
-            if (!Play("duel", null)) return false;
-            duels++;
-            nextDuelAt = Time.unscaledTime + CineData.File.settings.duelCooldownSeconds;
-            return true;
+            return Play("duel", null);
         }
 
         public bool PlayAlert(CineAlert a)
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || a == null || Playing) return false;
+            // High noon's card: the stand-off of the nearest opposing pair (the staged duel), when there is a pair.
+            if (a.Kind == "noon" && NearestPair(m.State, out int pa, out int pb, out _)) return PlayDuel(pa, pb);
             BeginTokens(a.Serial * 977 + runner.Seed);
             MatchTokens(m);
             ctxAlert = a;
@@ -353,6 +347,9 @@ namespace AgeOfVillages.View.Cine
                 : won ? text.victoryLine : text.defeatLine);
             return Play("outro", null);
         }
+
+        /// <summary>The end screen's Watch the showdown button: how the match ended, then the end screen again.</summary>
+        public bool PlayShowdown() { return PlayOutro(); }
 
         /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
         public bool PlayLeader(string factionId, string quoteKind, int seed, Action done)
@@ -553,6 +550,7 @@ namespace AgeOfVillages.View.Cine
                 savedRtsEnabled = rts.enabled; savedFocus = rts.Focus; savedHeight = rts.Height; savedWatching = rts.Watching;
                 rts.enabled = false;
             }
+            shared = IsShared();
             savedTimeScale = Time.timeScale;
             timeTaken = true;
             savedPaused = runner != null && runner.Paused;
@@ -612,7 +610,7 @@ namespace AgeOfVillages.View.Cine
 
         void ApplyHold(CineShot sh)
         {
-            if (runner == null || runner.Match == null || overlayOnly) return;
+            if (runner == null || runner.Match == null || overlayOnly || shared) return;
             if (runner.Match.State.Winner != Winner.None) return;
             bool hold = sh.hold || (scene.pause && !sh.run);
             if (hold)
@@ -633,15 +631,26 @@ namespace AgeOfVillages.View.Cine
 
         void SetScale(float slow, bool now)
         {
-            if (runner == null || overlayOnly) return;
+            if (runner == null || overlayOnly || shared) return;
             float target = Mathf.Clamp(slow, 0.05f, 1f) * savedTimeScale;
             Time.timeScale = now ? target : Mathf.Lerp(Time.timeScale, target, 1f - Mathf.Exp(-Dt * 5f));
         }
 
         float Dt { get { return StepOverride > 0f ? StepOverride : Time.unscaledDeltaTime; } }
 
-        /// <summary>Ends the scene now and gives everything back (the Esc key does this).</summary>
+        /// <summary>Ends the scene now and gives everything back (Esc does this at once; Space, Enter or a click
+        /// after the scene's first half second, so the click that started it is not also the click that ends it).</summary>
         public void Skip() { if (Playing) Finish(true); }
+
+        bool SkipPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+            if (SceneTime < 0.5f) return false;
+            if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) return true;
+            var mouse = Mouse.current;
+            return mouse != null && mouse.leftButton.wasPressedThisFrame;
+        }
 
         void LateUpdate()
         {
@@ -656,8 +665,7 @@ namespace AgeOfVillages.View.Cine
             }
             long a0 = GC.GetAllocatedBytesForCurrentThread();
             framesPlaying++;
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame && framesPlaying > 1) { Finish(true); return; }
+            if (framesPlaying > 1 && SkipPressed()) { Finish(true); return; }
             float dt = Mathf.Min(Dt, 0.25f);
             if (StepOverride > 0f) dt = StepOverride;
             SceneTime += dt;
