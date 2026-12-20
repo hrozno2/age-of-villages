@@ -389,7 +389,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                float up = 0f, glow = i == Selected ? 0.34f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
+                float up = 0f, glow = i == Selected ? 0.62f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
                 float a = Towards(lift[i], up, dt, 12f), b = Towards(lit[i], glow, dt, 12f), c = Mathf.MoveTowards(veil[i], cloud, dt * 0.6f);
                 if (a != lift[i] || b != lit[i] || c != veil[i]) any = true;
                 lift[i] = a; lit[i] = b; veil[i] = c;

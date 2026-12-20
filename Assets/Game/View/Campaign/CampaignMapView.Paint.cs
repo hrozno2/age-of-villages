@@ -77,7 +77,8 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), me = game.Player;
             var c = box.center;
 
-            if (hiddenOf(i)) return; // unknown land carries no symbol
+            // Unknown land carries no town; if it can be attacked it still gets its gold ring, so the rings and the count agree.
+            if (hiddenOf(i)) { if (canAttack[i]) { Ring(p, c, 11.5f, InkColour, 4.2f); Ring(p, c, 11.5f, new Color(1f, 0.80f, 0.30f), 2.4f); } return; }
             Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : Color.clear;
             Symbol(p, c, col, owner >= 0, t.Capital, canAttack[i], owner != me && game.SpineLocked(i, out _));
         }
