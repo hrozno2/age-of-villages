@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
                 var go = new GameObject("Gold sack");
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = SackMesh();
-                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
                 go.SetActive(false);
                 sacks.Add(go.transform);
             }

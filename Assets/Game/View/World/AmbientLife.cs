@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
 
             for (int i = 0; i < Tumbleweeds; i++)
             {
-                var go = MeshObject("Tumbleweed", weedMesh, art.ModelMaterial, true);
+                var go = MeshObject("Tumbleweed", weedMesh, art.TravelMaterial, true);
                 weeds[i].T = go.transform;
                 weeds[i].Life = -1f;
                 weeds[i].Born = ViewClock.Time + i * 3.5f;
@@ -90,9 +90,9 @@ namespace AgeOfVillages.View
             }
             for (int i = 0; i < Birds; i++)
             {
-                var go = MeshObject("Buzzard", birdBody, art.ModelMaterial, true);
-                var lw = MeshObject("Wing", birdWing, art.ModelMaterial, true).transform;
-                var rw = MeshObject("Wing", birdWing, art.ModelMaterial, true).transform;
+                var go = MeshObject("Buzzard", birdBody, art.TravelMaterial, true);
+                var lw = MeshObject("Wing", birdWing, art.TravelMaterial, true).transform;
+                var rw = MeshObject("Wing", birdWing, art.TravelMaterial, true).transform;
                 lw.SetParent(go.transform, false); rw.SetParent(go.transform, false);
                 lw.localPosition = new Vector3(-0.08f, 0.02f, 0f); lw.localScale = new Vector3(-1f, 1f, 1f);
                 rw.localPosition = new Vector3(0.08f, 0.02f, 0f);

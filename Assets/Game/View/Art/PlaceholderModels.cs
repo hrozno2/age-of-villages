@@ -78,12 +78,14 @@ namespace AgeOfVillages.View
         static GameObject Assemble(Spec spec, string name, int owner, bool building, bool hero = false)
         {
             var art = ViewArt.Require();
+            // People and beasts stay clear; buildings wear.
+            var models = building ? art.ModelMaterial : art.FigureMaterial;
             var root = new GameObject(name);
             var parts = root.AddComponent<ModelParts>();
             parts.Height = spec.Height;
             parts.Footprint = spec.Footprint;
 
-            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, art.ModelMaterial, true);
+            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, models, true);
             parts.Body = bodyGo.transform;
 
             if (spec.Lit != null)
@@ -106,7 +108,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < n; i++)
             {
                 var sp = spec.Spinners[i];
-                var pivot = NewMeshObject("Spinner", bodyGo.transform, sp.Mesh, sp.Glow ? art.Glow : art.ModelMaterial, !sp.Glow);
+                var pivot = NewMeshObject("Spinner", bodyGo.transform, sp.Mesh, sp.Glow ? art.Glow : models, !sp.Glow);
                 pivot.transform.localPosition = sp.Position;
                 pivot.transform.localRotation = Quaternion.Euler(sp.Euler);
                 parts.Spinners[i] = pivot.transform;
@@ -122,7 +124,7 @@ namespace AgeOfVillages.View
                 var pivot = new GameObject("Flap");
                 pivot.transform.SetParent(bodyGo.transform, false);
                 pivot.transform.localPosition = fp.Pivot;
-                NewMeshObject("Wing", pivot.transform, fp.Mesh, art.ModelMaterial, true);
+                NewMeshObject("Wing", pivot.transform, fp.Mesh, models, true);
                 if (fp.Glow != null) NewMeshObject("Wing glow", pivot.transform, fp.Glow, art.Glow, false);
                 parts.Flaps[i] = pivot.transform;
                 parts.FlapSides[i] = fp.Side;
@@ -131,7 +133,7 @@ namespace AgeOfVillages.View
             parts.Flags = new Transform[spec.Flags.Count];
             for (int i = 0; i < spec.Flags.Count; i++)
             {
-                var flag = NewMeshObject("Flag", bodyGo.transform, FlagMesh(owner), art.ModelMaterial, true);
+                var flag = NewMeshObject("Flag", bodyGo.transform, FlagMesh(owner), models, true);
                 flag.transform.localPosition = spec.Flags[i];
                 parts.Flags[i] = flag.transform;
             }

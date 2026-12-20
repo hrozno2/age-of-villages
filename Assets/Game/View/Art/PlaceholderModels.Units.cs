@@ -336,7 +336,7 @@ namespace AgeOfVillages.View
                 {
                     go2.AddComponent<MeshFilter>().sharedMesh = rig.Body[i];
                     var r = go2.AddComponent<MeshRenderer>();
-                    r.sharedMaterial = art.ModelMaterial;
+                    r.sharedMaterial = art.FigureMaterial;
                     r.shadowCastingMode = ShadowCastingMode.On;
                     r.receiveShadows = true;
                     r.lightProbeUsage = LightProbeUsage.Off;

@@ -315,7 +315,7 @@ namespace AgeOfVillages.View
             wheels.Clear(); wheelRadius.Clear(); rods.Clear();
             for (int i = 0; i <= Cars; i++)
             {
-                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : carMeshes[(i - 1) % 3], art.ModelMaterial, ShadowCastingMode.On, root.transform);
+                var go = MeshObject(i == 0 ? "Locomotive" : "Car " + i, i == 0 ? loco : carMeshes[(i - 1) % 3], art.TravelMaterial, ShadowCastingMode.On, root.transform);
                 cars[i] = go.transform;
                 carOffsets[i] = step * (i + 0.5f);
                 go.SetActive(false);
@@ -326,7 +326,7 @@ namespace AgeOfVillages.View
                             AddWheel(go.transform, driver, art, new Vector3(side * 0.5f, 0.32f, -0.9f + w * 0.9f), 0.3f);
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        var r = MeshObject("Side rod", rod, art.ModelMaterial, ShadowCastingMode.On, go.transform);
+                        var r = MeshObject("Side rod", rod, art.TravelMaterial, ShadowCastingMode.On, go.transform);
                         r.transform.localPosition = new Vector3(side * 0.6f, 0.32f, -0.9f + 0.9f);
                         rods.Add(r.transform);
                     }
@@ -342,7 +342,7 @@ namespace AgeOfVillages.View
 
         void AddWheel(Transform car, Mesh mesh, ViewArt art, Vector3 at, float radius)
         {
-            var w = MeshObject("Wheel", mesh, art.ModelMaterial, ShadowCastingMode.On, car);
+            var w = MeshObject("Wheel", mesh, art.TravelMaterial, ShadowCastingMode.On, car);
             w.transform.localPosition = at;
             wheels.Add(w.transform);
             wheelRadius.Add(radius);

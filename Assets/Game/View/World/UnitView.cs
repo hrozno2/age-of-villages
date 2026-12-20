@@ -172,7 +172,7 @@ namespace AgeOfVillages.View
             if (ride != Riding) Ride(ride);
             if (carried != Bottle)
             {
-                if (bottle == null) bottle = Sign("Bottle", PlaceholderModels.BeltBottle(), ViewArt.Require().ModelMaterial);
+                if (bottle == null) bottle = Sign("Bottle", PlaceholderModels.BeltBottle(), ViewArt.Require().FigureMaterial);
                 bottle.gameObject.SetActive(carried);
             }
             if (freshPowder != Powder)

@@ -136,7 +136,7 @@ namespace AgeOfVillages.View
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+            go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
             go.SetActive(false);
             return go;
         }
@@ -315,7 +315,7 @@ namespace AgeOfVillages.View
 
         Transform MakeHauler(int owner)
         {
-            var mat = ViewArt.Require().ModelMaterial;
+            var mat = ViewArt.Require().FigureMaterial;
             var root = new GameObject("Hauler").transform;
             root.SetParent(transform, false);
             var body = new GameObject("Body");

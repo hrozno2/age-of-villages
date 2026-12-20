@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
                     k.Beam(new Vector3(sx * 0.03f, 0.03f, sz), new Vector3(sx * 0.08f, 0.005f, sz + 0.02f), 0.015f, Swatch.Leather);
                 }
                 lizardMesh = k.ToMesh("Lizard");
-                lizardMaterial = new Material(art.ModelMaterial) { name = "Lizards (runtime)", enableInstancing = true };
+                lizardMaterial = new Material(art.TravelMaterial) { name = "Lizards (runtime)", enableInstancing = true };
                 lizardParams = new RenderParams(lizardMaterial)
                 {
                     shadowCastingMode = ShadowCastingMode.Off,
