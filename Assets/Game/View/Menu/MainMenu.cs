@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -79,6 +79,7 @@ namespace AgeOfVillages.View
             nav = new MenuNav(root);
             FrontendUi.Nav = nav;
             ShowTitle();
+            if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
@@ -123,7 +124,7 @@ namespace AgeOfVillages.View
             {
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons:
                     MenuSounds.Back(); ShowTitle(); break;
             }
         }
@@ -156,7 +157,7 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
             var links = MenuUi.Box("fe-links", side);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", ShowLessons, false, "fe-link"));
             MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             MenuUi.Text("|", "fe-links__dot", links);
@@ -262,14 +263,6 @@ namespace AgeOfVillages.View
 
         // ---------------- Tutorial offer ----------------
 
-        public void StartTutorial()
-        {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            SkirmishSetup.Last = null;
-            Leave(() => MatchLaunch.StartNew(MapLayout.Badlands, MatchLaunch.TutorialSeed, true),
-                LoadingScreen.ForMatch(this, MapLayout.Badlands, MatchLaunch.TutorialSeed, "", "", "The tutorial: one guided match on the Badlands."));
-        }
-
         /// <summary>The title's Skirmish: the tutorial offer the first time, then the skirmish screen.</summary>
         public void NewGame()
         {
@@ -284,7 +277,7 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-paper menu-offer", "menu-offer");
             FrontendArt.Trim(card, false);
             MenuUi.Text("First time in town?", "menu-heading menu-heading--ink fe-offer__title", card);
-            MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
+            MenuUi.Text("A few short lessons show the job, one thing at a time. You can leave them at any point.", "menu-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
             row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));

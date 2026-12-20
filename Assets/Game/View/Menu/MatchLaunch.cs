@@ -25,9 +25,6 @@ namespace AgeOfVillages.View
     {
         public const string MenuScene = "MainMenu", MatchSceneName = "Match";
 
-        /// <summary>The tutorial's fixed match.</summary>
-        public const int TutorialSeed = 1;
-
         /// <summary>Set by the menu, read once by the match scene's runner.</summary>
         public static string PendingLoad;
 
@@ -37,8 +34,11 @@ namespace AgeOfVillages.View
         /// <summary>True once after the menu asked the match scene to load a save (the loading card watches that load).</summary>
         public static bool TakeLoadRequest() { bool b = loadAsked; loadAsked = false; return b; }
 
-        /// <summary>True from the moment the menu starts the tutorial until the next match starts from the menu.</summary>
+        /// <summary>True from the moment the menu starts a tutorial mission until the next match or the menu.</summary>
         public static bool Tutorial { get; private set; }
+
+        /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
+        public static bool OpenLessons;
 
         // Domain reload is off on entering play mode in the editor: what the last play left here (a tutorial that was
         // running when play stopped, a load the menu asked for) must not reach the next one.
@@ -50,6 +50,8 @@ namespace AgeOfVillages.View
             Tutorial = false;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
+            MatchRunner.StartMission = null;
+            OpenLessons = false;
             MatchRunner.PinComps = null;
             MenuShot.ForcedSeed = null;
         }
@@ -68,7 +70,7 @@ namespace AgeOfVillages.View
             SceneManager.LoadScene(MatchSceneName);
         }
 
-        public static void StartNew(MapLayout layout, int seed, bool tutorial = false)
+        public static void StartNew(MapLayout layout, int seed)
         {
             CampaignBattle.Clear(); // CampaignBattle.Start sets it again after this call
             LanGame.Clear(); // an ordinary match: any LAN game is over
@@ -76,8 +78,32 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = seed;
             PendingLoad = null;
             loadAsked = false;
-            Tutorial = tutorial;
+            Tutorial = false;
+            MatchRunner.StartMission = null;
             SceneManager.LoadScene(MatchSceneName);
+        }
+
+        /// <summary>Plays one tutorial mission (an id in training.json).</summary>
+        public static void StartMission(string id)
+        {
+            CampaignBattle.Clear();
+            LanGame.Clear();
+            SkirmishSetup.Last = null;
+            MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = null;
+            MatchRunner.StartSeed = null;
+            MatchRunner.StartMission = id;
+            PendingLoad = null;
+            loadAsked = false;
+            Tutorial = true;
+            SceneManager.LoadScene(MatchSceneName);
+        }
+
+        /// <summary>Leaves a lesson for the list of missions.</summary>
+        public static void ToLessons()
+        {
+            OpenLessons = true;
+            ToMenu();
         }
 
         /// <summary>
@@ -114,9 +140,6 @@ namespace AgeOfVillages.View
             Tutorial = false;
             SceneManager.LoadScene(MenuScene);
         }
-
-        /// <summary>Ends the tutorial overlay (skipped or finished); the match goes on.</summary>
-        public static void EndTutorial() { Tutorial = false; }
 
         public static void Quit()
         {

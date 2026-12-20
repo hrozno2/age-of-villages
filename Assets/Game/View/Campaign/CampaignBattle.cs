@@ -33,10 +33,22 @@ namespace AgeOfVillages.View
         public static System.Action<BattleSetup> FinalBattleLauncher;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; }
+        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; drill = false; }
 
         /// <summary>Any match that is not a campaign battle clears the hand-off.</summary>
-        public static void Clear() { Fighting = null; }
+        public static void Clear() { Fighting = null; drill = false; }
+
+        static bool drill; // a training chapter's battle: the mission has a seed of its own
+
+        /// <summary>A training chapter's battle, fought as one small mission of training.json.</summary>
+        public static void StartLesson(BattleSetup b, string mission)
+        {
+            if (b == null) return;
+            Result = null;
+            MatchLaunch.StartMission(mission); // clears the hand-off
+            Fighting = b;
+            drill = true;
+        }
 
         /// <summary>Loads the match scene for this battle.</summary>
         public static void Start(BattleSetup b)
@@ -61,7 +73,7 @@ namespace AgeOfVillages.View
         public static void Finish(Winner winner, int humanPlayer, int matchSeed)
         {
             // A save loaded over the battle is another match: its winner is not the battle's.
-            if (Fighting != null && Fighting.Seed == matchSeed && winner != Winner.None)
+            if (Fighting != null && (drill || Fighting.Seed == matchSeed) && winner != Winner.None)
             {
                 Result = BattleResult.From(winner, humanPlayer);
                 ResultSeed = Fighting.Seed;

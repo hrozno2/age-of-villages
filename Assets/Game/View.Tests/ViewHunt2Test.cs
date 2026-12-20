@@ -521,110 +521,6 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // ---------------- The tutorial ----------------
-
-        // Play again (and a load) mid-tutorial made a new match whose wave clock starts high again; the wave step read
-        // that as "the wave went" and ended by itself. The hero step likewise ended when the hero panel went back to
-        // the first hero.
-        [UnityTest]
-        public IEnumerator PlayAgainMidTutorialDoesNotEndTheWaveOrHeroStep()
-        {
-            ClearSaves();
-            yield return OpenMenu();
-            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
-            yield return WaitForMatch();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-            var panel = Object.FindAnyObjectByType<HeroPanel>();
-            foreach (var step in new[] { "wave", "hero" })
-            {
-                tut.Begin();
-                for (int guard = 0; guard < 20 && tut.Active && tut.StepId != step; guard++) tut.Advance();
-                Assert.AreEqual(step, tut.StepId);
-                yield return Frames(3);
-                if (step == "hero") { panel.Select(2); yield return Frames(3); tut.Begin(); for (int g = 0; g < 20 && tut.StepId != step; g++) tut.Advance(); yield return Frames(3); }
-                runner.DebugFastForward(10); // the clock runs down a little
-                yield return Frames(3);
-                Assert.AreEqual(step, tut.StepId, "the " + step + " step waits for the player");
-                runner.Restart(); // Play again
-                yield return Frames(6);
-                Assert.AreEqual(step, tut.StepId, "Play again does not end the " + step + " step");
-                Assert.IsTrue(tut.Active);
-            }
-            ClearSaves();
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        // The whole tutorial twice in one run (finish, Play again, the Tutorial again from the menu): every step
-        // starts clean, waits for the player, and ends on its own action.
-        [UnityTest]
-        public IEnumerator TheWholeTutorialTwiceEveryStepWaitsForItsOwnAction()
-        {
-            ClearSaves();
-            for (int pass = 0; pass < 2; pass++)
-            {
-                yield return OpenMenu();
-                Object.FindAnyObjectByType<MainMenu>().StartTutorial();
-                yield return WaitForMatch();
-                var runner = Object.FindAnyObjectByType<MatchRunner>();
-                yield return SimWait.Ticks(runner, 2);
-                var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-                var hud = Object.FindAnyObjectByType<HudController>();
-                var panel = Object.FindAnyObjectByType<HeroPanel>();
-                Assert.IsTrue(tut.Active, "pass " + pass + ": the tutorial runs");
-                yield return Frames(2);
-                StringAssert.StartsWith("STEP 1 OF", Text(hud.Root, "tutorial-counter"), "pass " + pass + " starts at step 1");
-                var seen = new List<string>();
-                for (int guard = 0; guard < 30 && tut.Active; guard++)
-                {
-                    string id = tut.StepId;
-                    seen.Add(id);
-                    runner.Paused = true;
-                    yield return Frames(6);
-                    Assert.AreEqual(id, tut.StepId, "pass " + pass + ": the " + id + " step waits for the player");
-                    StringAssert.StartsWith("STEP " + seen.Count + " OF", Text(hud.Root, "tutorial-counter"));
-                    var next = hud.Root.Q<Button>("tutorial-next");
-                    var s = runner.Match.State;
-                    switch (id)
-                    {
-                        case "build": runner.Enqueue(new PlaceBuilding { Def = 0, Origin = new TilePos(-50, -50) }); break;
-                        case "staff": runner.Enqueue(new SetWorkers { BuildingId = -1, Count = 1 }); break;
-                        case "wave":
-                            runner.Paused = false;
-                            runner.DebugFastForward(s.Players[runner.HumanPlayer].WaveCountdown + 1);
-                            break;
-                        case "hero": panel.Select(panel.Slot == 1 ? 2 : 1); break;
-                        case "shop": runner.Enqueue(new QueueCraft { Item = 0 }); break;
-                        case "keys": AdvancedStats.Current.SetOpen(true); break;
-                        default:
-                            Assert.IsTrue(next != null && !next.ClassListContains("hidden"), "pass " + pass + ": the " + id + " step has Next");
-                            Click(next);
-                            break;
-                    }
-                    for (int f = 0; f < 30 && tut.Active && tut.StepId == id; f++) yield return null;
-                    Assert.AreNotEqual(id, tut.StepId, "pass " + pass + ": the " + id + " step ends on its action");
-                }
-                Assert.IsFalse(tut.Active, "pass " + pass + ": the tutorial ends");
-                Assert.IsTrue(tut.Finished);
-                CollectionAssert.Contains(seen, "wave");
-                if (AdvancedStats.Current != null) AdvancedStats.Current.SetOpen(false);
-                runner.Paused = false;
-                // Finish, then the match ends and Play again: no tutorial in the new match.
-                runner.Enqueue(new Resign { Player = runner.HumanPlayer });
-                yield return SimWait.Ticks(runner, 2);
-                yield return Frames(3);
-                Click(hud.Root.Q<Button>("end-play-again"));
-                yield return SimWait.Ticks(runner, 3);
-                Assert.IsFalse(tut.Active, "Play again after the tutorial plays no tutorial");
-                Assert.IsNull(hud.Root.Q("tutorial-layer"));
-                MatchLaunch.ToMenu();
-                yield return WaitForMenu();
-            }
-            ClearSaves();
-            LogAssert.NoUnexpectedReceived();
-        }
-
         // ---------------- What a new match or play leaves ----------------
 
         [UnityTest]
@@ -984,29 +880,28 @@ namespace AgeOfVillages.View.Tests
     
         // ---------------- Hints ----------------
 
-        // The hint line under the score keeps quiet while the tutorial runs (its cards are the help then), comes up
-        // once the tutorial is skipped, and stays on screen and off the other regions at every size.
+        // The hint line under the score keeps quiet in a lesson (the deputy's line is the help there); in a match it comes
+        // up, and stays on screen and off the other regions at every size.
         [UnityTest]
-        public IEnumerator TheHintLineIsQuietInTheTutorialAndStaysClearAtEverySize()
+        public IEnumerator TheHintLineIsQuietInALessonAndStaysClearAtEverySize()
         {
             yield return OpenMenu();
-            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
+            MatchLaunch.StartMission("hero");
             yield return WaitForMatch();
+            var lesson = Object.FindAnyObjectByType<TrainingOverlay>();
+            yield return Frames(6);
+            Assert.IsTrue(lesson.Active);
+            Assert.AreEqual("", CompareStrip.Hint, "no hint line in a lesson");
+            Assert.IsFalse(Shown(Object.FindAnyObjectByType<HudController>().Root.Q("compare-hint")));
+
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            runner.Paused = false;
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
             var hud = Object.FindAnyObjectByType<HudController>();
-            Assert.IsTrue(tut.Active);
             var s = runner.Match.State;
-            // The enemy heroes far ahead: the line would say what would help.
-            for (int i = 0; i < s.TeamSize; i++) Teams.At(s, 1, i).Level = 12; // direct test write
-            yield return SimWait.Ticks(runner, 12);
-            Assert.AreEqual("", CompareStrip.Hint, "no hint line while the tutorial shows its steps");
-            Assert.IsFalse(Shown(hud.Root.Q("compare-hint")));
-            Click(hud.Root.Q<Button>("tutorial-skip-all"));
+            // The enemy heroes far ahead: the line says what would help.
             for (int i = 0; i < 6 && CompareStrip.Hint.Length == 0; i++) { for (int k = 0; k < 3; k++) Teams.At(s, 1, k).Level = 12; yield return SimWait.Ticks(runner, 6); }
-            Assert.IsNotEmpty(CompareStrip.Hint, "the hint line comes once the tutorial is gone");
+            Assert.IsNotEmpty(CompareStrip.Hint, "the hint line comes in a match");
             var settings = hud.GetComponent<UIDocument>().panelSettings;
             var problems = new List<string>();
             foreach (var size in HudOverlapTest.Sizes)

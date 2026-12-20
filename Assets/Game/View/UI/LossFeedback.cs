@@ -26,7 +26,6 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         PlacementController placement;
-        TutorialOverlay tutorial;
         VisualElement line;
         Label text;
         Button fix, close;
@@ -55,7 +54,6 @@ namespace AgeOfVillages.View
             current = this;
             runner = matchRunner;
             placement = Object.FindAnyObjectByType<PlacementController>();
-            tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
             var old = root.Q(RegionName);
             if (old != null) old.RemoveFromHierarchy();
             line = HudArt.Box("region hero-prompt hidden", null, RegionName);
@@ -108,12 +106,11 @@ namespace AgeOfVillages.View
             if (m == null || line == null) return;
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
-            if (tutorial == null) tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
             Track(s, d, me);
             string msg = "", label = "";
             int build = -1, shop = 0;
             var k = PromptKind.None;
-            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || (tutorial != null && tutorial.Active) || ResourceWarning.Urgent;
+            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || runner.Mission != null || ResourceWarning.Urgent;
             if (!quiet) k = Pick(s, d, me, out msg, out label, out build, out shop);
             if (k != PromptKind.None && k == dismissed && s.Tick < dismissedUntil) { k = PromptKind.None; msg = label = ""; build = -1; shop = 0; }
             kind = k; fixBuilding = build; fixShop = shop;

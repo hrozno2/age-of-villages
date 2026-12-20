@@ -72,11 +72,20 @@ namespace AgeOfVillages.View
         {
             column.Clear();
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
-            column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
-            column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
+            if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
+            if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
             column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
+            if (lesson)
+            {
+                // A chapter of the campaign's training fights on this ground too, and goes back to its map.
+                if (CampaignBattle.Fighting != null) { column.Add(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)); return; }
+                column.Add(MenuButton("pause-lesson-again", "Start the lesson again", () => MatchLaunch.StartMission(runner.Mission), false));
+                column.Add(MenuButton("pause-quit", "Leave the lesson", MatchLaunch.ToLessons, false));
+                return;
+            }
             // The two that give the match up are the danger variant (a red edge and their word), below the rest.
             column.Add(Danger(MenuButton("pause-resign", "Resign", ResignMatch, false)));
             if (CampaignBattle.Fighting != null) column.Add(Danger(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)));

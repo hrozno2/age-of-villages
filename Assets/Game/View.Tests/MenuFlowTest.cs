@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     // The front end: main menu -> map picker -> team screen -> match; Continue with and without a save; settings that
-    // persist; the tutorial walked step by step; and no overlaps at 1920 x 1080 and 1366 x 768. Screenshots come from a
+    // persist; and no overlaps at 1920 x 1080 and 1366 x 768. Screenshots come from a
     // built player run with -menuShots <folder> (MenuShots.cs): batch-mode panel captures garble their text.
     public class MenuFlowTest
     {
@@ -110,7 +110,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MapLayout.OneLane, runner.Layout);
             Assert.AreEqual(seed, runner.Seed);
             yield return SimWait.Ticks(runner, 3);
-            Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial in a plain match");
+            Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "no tutorial in a plain match");
             yield return TextPixels.AssertDrawsOnScreen("at the end of NewGamePicksAMapShowsThePosseAndStartsTheMatch");
             LogAssert.NoUnexpectedReceived();
         }
@@ -200,76 +200,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(hudRoot.Q<Button>("pause-quit"));
             screen.Resume();
             yield return TextPixels.AssertDrawsOnScreen("at the end of SettingsPersistIntoTheMatch");
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
-        public IEnumerator TheTutorialWalksEveryStepAndTheMatchGoesOn()
-        {
-            yield return OpenMenu();
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            menu.StartTutorial();
-            yield return WaitForMatch();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            Assert.AreEqual(MapLayout.Badlands, runner.Layout);
-            Assert.AreEqual(MatchLaunch.TutorialSeed, runner.Seed);
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-            Assert.IsTrue(tut.Active, "the tutorial is running");
-            var hud = Object.FindAnyObjectByType<HudController>();
-            Assert.IsNotNull(hud.Root.Q("tutorial-skip-all"), "Skip tutorial is on the card");
-            var m = runner.Match;
-            int guard = 0;
-            while (tut.Active && guard++ < 20)
-            {
-                yield return null; yield return null;
-                string id = tut.StepId;
-                switch (id)
-                {
-                    case "intro":
-                    case "market":
-                    case "boons":
-                    case "calls": // glue round
-                    case "yours":
-                        tut.Advance();
-                        break;
-                    case "build":
-                        int house = DefIndex.Building(m.Defs, "house");
-                        runner.Enqueue(new PlaceBuilding { Player = 0, Def = house, Origin = MatchSceneSmokeTest.FindValidSpot(m, 0, house) });
-                        break;
-                    case "staff":
-                        runner.Enqueue(new AutoWorkers { Player = 0, BuildingId = m.State.Buildings[0].Id });
-                        break;
-                    case "wave":
-                        runner.DebugFastForward(m.State.Players[0].WaveCountdown + 2);
-                        break;
-                    case "hero":
-                        var panel = Object.FindAnyObjectByType<HeroPanel>();
-                        panel.Select(panel.Slot == 1 ? 2 : 1);
-                        break;
-                    case "shop":
-                        runner.Enqueue(new QueueCraft { Player = 0, Item = 0 });
-                        break;
-                    case "keys":
-                        hud.State.ForceScoreboard = true;
-                        break;
-                    default:
-                        Assert.Fail("unexpected step " + id);
-                        break;
-                }
-                string before = id;
-                float giveUp = Time.realtimeSinceStartup + 10f;
-                while (tut.Active && tut.StepId == before && Time.realtimeSinceStartup < giveUp) yield return null;
-                Assert.AreNotEqual(before, tut.StepId, "doing the thing ends step " + before);
-                hud.State.ForceScoreboard = false;
-            }
-            Assert.IsTrue(tut.Finished);
-            CollectionAssert.AreEqual(new[] { "intro", "build", "staff", "market", "wave", "hero", "shop", "boons", "calls", "keys", "yours" }, tut.ShownSteps);
-            Assert.IsNull(hud.Root.Q("tutorial-layer"), "the overlay is gone");
-            int t0 = runner.Match.State.Tick;
-            yield return SimWait.Ticks(runner, 3);
-            Assert.Greater(runner.Match.State.Tick, t0, "the match simply goes on");
-            yield return TextPixels.AssertDrawsOnScreen("at the end of TheTutorialWalksEveryStepAndTheMatchGoesOn");
             LogAssert.NoUnexpectedReceived();
         }
 

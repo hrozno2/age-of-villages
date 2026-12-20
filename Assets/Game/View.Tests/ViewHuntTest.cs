@@ -141,70 +141,6 @@ namespace AgeOfVillages.View.Tests
             return Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
         }
 
-        // ---------------- The tutorial and the overlays ----------------
-
-        [UnityTest]
-        public IEnumerator TheTutorialCardNeverCoversThePauseMenuOrTheEndScreen()
-        {
-            yield return OpenMenu();
-            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
-            yield return WaitForMatch();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-            Assert.IsTrue(tut.Active);
-            var hud = Object.FindAnyObjectByType<HudController>();
-            for (int i = 0; i < 4; i++) yield return null;
-            var card = hud.Root.Q("tutorial-card");
-            Assert.IsTrue(Shown(card), "the tutorial card is up");
-
-            var screen = Object.FindAnyObjectByType<EndScreen>();
-            screen.OpenMenu();
-            for (int i = 0; i < 3; i++) yield return null;
-            foreach (var name in new[] { "pause-resume", "pause-save", "pause-load", "pause-settings", "pause-resign", "pause-quit" })
-            {
-                var b = hud.Root.Q<Button>(name);
-                Assert.IsTrue(Within(TopAt(b), b), name + " is not covered by the tutorial card (top there: " + TopAt(b)?.name + ")");
-            }
-            Assert.IsFalse(Shown(card), "the tutorial card waits while the pause menu is up");
-            screen.Resume();
-            for (int i = 0; i < 3; i++) yield return null;
-            Assert.IsTrue(Shown(card), "the tutorial card comes back on resume");
-
-            runner.Enqueue(new Resign { Player = runner.HumanPlayer });
-            yield return SimWait.Ticks(runner, 2);
-            for (int i = 0; i < 3; i++) yield return null;
-            foreach (var name in new[] { "end-play-again", "end-menu", "end-quit" })
-            {
-                var b = hud.Root.Q<Button>(name);
-                Assert.IsTrue(Within(TopAt(b), b), name + " is not covered by the tutorial card (top there: " + TopAt(b)?.name + ")");
-            }
-            Assert.IsFalse(Shown(card), "the tutorial card is not over the end screen");
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
-        public IEnumerator TheTutorialOfferCountsTheStepsTheTutorialHas()
-        {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);
-            yield return OpenMenu();
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            menu.NewGame();
-            Assert.AreEqual(MainMenu.Screen.Offer, menu.Showing);
-            var root = menu.GetComponent<UIDocument>().rootVisualElement;
-            string all = "";
-            root.Q("menu-offer").Query<Label>().ForEach(l => all += l.text + " ");
-            int steps = MenuText.TutorialSteps().Count;
-            var words = new[] { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen" };
-            for (int n = 0; n < words.Length; n++)
-            {
-                if (n == steps) continue;
-                StringAssert.DoesNotContain(" " + words[n] + " steps", all, "the offer promises " + words[n] + " steps; the tutorial has " + steps);
-                StringAssert.DoesNotContain(" " + n + " steps", all, "the offer promises " + n + " steps; the tutorial has " + steps);
-            }
-            LogAssert.NoUnexpectedReceived();
-        }
-
         // ---------------- Keys ----------------
 
         [UnityTest]
@@ -254,8 +190,8 @@ namespace AgeOfVillages.View.Tests
                 yield return SimWait.Ticks(runner, 3);
                 Assert.AreEqual(1, Object.FindObjectsByType<MatchRunner>().Length, "one runner");
                 Assert.AreEqual(1, Object.FindObjectsByType<LoadingCard>().Length, "one loading card");
-                Assert.AreEqual(1, Object.FindObjectsByType<TutorialOverlay>(FindObjectsInactive.Include).Length, "one tutorial overlay");
-                Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial in a plain match");
+                Assert.AreEqual(1, Object.FindObjectsByType<TrainingOverlay>(FindObjectsInactive.Include).Length, "one tutorial overlay");
+                Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "no tutorial in a plain match");
                 var screen = Object.FindAnyObjectByType<EndScreen>();
                 screen.OpenMenu();
                 yield return null;
@@ -443,58 +379,6 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.IsFalse(HoverCard.Open, "the hover card is not left over the end screen");
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
-        public IEnumerator SkipTutorialWorksAtEveryStepAndTheMatchGoesOn()
-        {
-            yield return OpenMenu();
-            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
-            yield return WaitForMatch();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-            var hud = Object.FindAnyObjectByType<HudController>();
-            int count = tut.StepCount;
-            Assert.Greater(count, 3);
-            for (int k = 0; k < count; k++)
-            {
-                if (k > 0) { tut.Begin(); yield return null; }
-                for (int a = 0; a < k && tut.Active; a++) tut.Advance();
-                if (!tut.Active) break;
-                yield return null; yield return null;
-                var skip = hud.Root.Q<Button>("tutorial-skip-all");
-                Click(skip); Click(skip); // a double click
-                yield return null;
-                Assert.IsFalse(tut.Active, "Skip tutorial at step " + k);
-                Assert.IsNull(hud.Root.Q("tutorial-layer"), "the overlay is gone after skipping at step " + k);
-                Assert.IsFalse(MatchLaunch.Tutorial);
-            }
-            // Skip step on every step ends it too.
-            tut.Begin();
-            for (int guard = 0; guard < 40 && tut.Active; guard++)
-            {
-                yield return null;
-                var step = hud.Root.Q<Button>("tutorial-skip-step");
-                var next = hud.Root.Q<Button>("tutorial-next");
-                Click(step != null && !step.ClassListContains("hidden") ? step : next);
-            }
-            Assert.IsFalse(tut.Active, "Skip step through every step ends the tutorial");
-            int t0 = runner.Match.State.Tick;
-            yield return SimWait.Ticks(runner, 3);
-            Assert.Greater(runner.Match.State.Tick, t0);
-            // Quit to the menu and a new game: no tutorial.
-            MatchLaunch.ToMenu();
-            yield return WaitForMenu();
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            menu.NewGame(); menu.PickMap(MapLayout.OneLane); menu.ShowTeam(); menu.StartMatch();
-            yield return WaitForMatch();
-            runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "no tutorial after one was skipped");
-            ClearSaves();
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -711,7 +595,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(MatchRunner.StartLayout, "and a stale map");
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MatchSceneName);
             yield return SimWait.SceneStarted();
-            Assert.IsFalse(Object.FindAnyObjectByType<TutorialOverlay>().Active, "a plain Match scene plays no tutorial");
+            Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "a plain Match scene plays no tutorial");
             Assert.AreEqual(MapLayout.Badlands, Object.FindAnyObjectByType<MatchRunner>().Layout);
             LogAssert.NoUnexpectedReceived();
         }
@@ -802,54 +686,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(at.z, cam.Focus.z, 0.6f, "camera z after the load");
             Assert.AreEqual(h, cam.Height, 1f, "camera height after the load");
             ClearSaves();
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
-        public IEnumerator TheTutorialCardNeverCoversTheControlItPointsAtAtAnySize()
-        {
-            yield return OpenMenu();
-            Object.FindAnyObjectByType<MainMenu>().StartTutorial();
-            yield return WaitForMatch();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            yield return SimWait.Ticks(runner, 2);
-            runner.Paused = false;
-            var tut = Object.FindAnyObjectByType<TutorialOverlay>();
-            var hud = Object.FindAnyObjectByType<HudController>();
-            shotSettings = hud.GetComponent<UIDocument>().panelSettings;
-            var problems = new List<string>();
-            var sizes = new List<Vector2Int>(HudOverlapTest.Sizes);
-            sizes.AddRange(HudOverlapTest.OddSizes);
-            foreach (var size in sizes)
-            {
-                shotInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
-                shotSettings.targetTexture = shotInto;
-                tut.Begin();
-                for (int guard = 0; guard < 20 && tut.Active; guard++)
-                {
-                    for (int f = 0; f < 4; f++) yield return null;
-                    if (!tut.Active) break;
-                    var card = hud.Root.Q("tutorial-card");
-                    var glow = hud.Root.Q("tutorial-glow");
-                    var screen = hud.Root.panel.visualTree.layout;
-                    var c = card.worldBound;
-                    if (c.xMin < -0.5f || c.yMin < -0.5f || c.xMax > screen.width + 0.5f || c.yMax > screen.height + 0.5f)
-                        problems.Add(tut.StepId + " at " + size.x + "x" + size.y + ": the card " + c + " leaves the screen " + screen.size);
-                    if (glow != null && Shown(glow))
-                    {
-                        var g = glow.worldBound;
-                        var inner = new Rect(g.x + 6f, g.y + 6f, g.width - 12f, g.height - 12f);
-                        var overlap = Rect.MinMaxRect(Mathf.Max(c.xMin, inner.xMin), Mathf.Max(c.yMin, inner.yMin), Mathf.Min(c.xMax, inner.xMax), Mathf.Min(c.yMax, inner.yMax));
-                        if (overlap.width > 0 && overlap.height > 0 && overlap.width * overlap.height > 0.25f * inner.width * inner.height)
-                            problems.Add(tut.StepId + " at " + size.x + "x" + size.y + ": the card " + c + " covers " + (int)(100 * overlap.width * overlap.height / (inner.width * inner.height)) + "% of what it points at " + g);
-                    }
-                    tut.Advance();
-                }
-                shotSettings.targetTexture = null;
-                yield return null;
-                shotInto.Release(); Object.Destroy(shotInto); shotInto = null;
-            }
-            Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
         }
 

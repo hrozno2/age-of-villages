@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             var hud = FindAnyObjectByType<HudController>();
             if (hud == null) return;
             if (hud.GetComponent<LoadingCard>() == null) hud.gameObject.AddComponent<LoadingCard>();
-            if (hud.GetComponent<TutorialOverlay>() == null) hud.gameObject.AddComponent<TutorialOverlay>();
+            if (hud.GetComponent<TrainingOverlay>() == null) hud.gameObject.AddComponent<TrainingOverlay>();
         }
 
         void Awake() { runner = FindAnyObjectByType<MatchRunner>(); }

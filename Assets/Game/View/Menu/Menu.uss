@@ -1,4 +1,4 @@
-/* Main menu, map picker, team screen, settings, loading card and the tutorial overlay. Same plank-and-parchment
+/* Main menu, map picker, team screen, settings, loading card and the lessons. Same plank-and-parchment
    look as the HUD (Hud.uss); sizes at the 1600 x 900 reference. */
 
 .menu {
@@ -539,9 +539,12 @@
     background-color: var(--ally);
 }
 
-/* ---------- Tutorial ---------- */
+/* ---------- Lessons (the tutorial missions) ---------- */
 
-.tutorial-layer {
+/* What a lesson has not shown yet. */
+#hud .training-off { display: none; }
+
+.training-layer {
     position: absolute;
     left: 0;
     top: 0;
@@ -549,30 +552,43 @@
     bottom: 0;
 }
 
-.tutorial-glow {
+.training-glow {
     position: absolute;
     border-width: 4px;
     border-color: #FFD978;
     border-radius: 8px;
-    background-color: rgba(255, 217, 120, 0.16);
+    background-color: rgba(255, 217, 120, 0.14);
 }
 
-.tutorial-card {
+/* The deputy's line: the top left corner, where no lesson has a panel and no scene plays. */
+.training-card {
     position: absolute;
-    width: 360px;
+    left: 16px;
+    top: 16px;
+    width: 380px;
     padding: 12px 16px 12px 16px;
     border-width: 3px;
     border-color: var(--brass);
 }
 
-.tutorial-card__top {
+/* Over the campaign's map it lies along the top, on the sheet's own header. */
+.training-card--campaign {
+    left: auto;
+    right: 6%;
+    top: 3%;
+    width: 600px;
+}
+
+.training-card--result { border-color: #6FA35A; }
+
+.training-card__top {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
 }
 
-.tutorial-card__counter {
-    font-size: var(--size-caption);
+.training-card__speaker, .training-card__count {
+    font-size: 14px;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
     color: var(--paper-ink-dim);
@@ -580,22 +596,33 @@
     margin: 0;
 }
 
-.tutorial-card__title {
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 6px 0 4px 0;
-}
-
-.tutorial-card__body {
-    font-size: var(--size-body);
+.training-card__line {
+    font-size: 21px;
     color: var(--paper-ink);
     white-space: normal;
     padding: 0;
-    margin: 0;
+    margin: 6px 0 0 0;
 }
 
-.tutorial-card .menu-row {
-    margin-top: 8px;
+.training-card .menu-row { margin-top: 8px; }
+
+.training-done {
+    position: absolute;
+    left: 50%;
+    top: 24%;
+    width: 620px;
+    margin-left: -310px;
+    padding: 22px 28px 20px 28px;
+    border-width: 3px;
+    border-color: var(--brass);
 }
+
+.training-done__title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: var(--paper-ink);
+    padding: 0;
+    margin: 4px 0 2px 0;
+}
+
+.training-done .menu-row { margin-top: 18px; }
