@@ -16,8 +16,8 @@ namespace AgeOfVillages.View
         static bool mounted;
         static Swatch teamNow = Swatch.TeamRed, teamDarkNow = Swatch.TeamRedDark;
 
-        /// <summary>Marks the cache keys of the light figures.</summary>
-        static string LevelKey(string id) { return FigureStyle.Light && IsHeroId(id) ? ":light" : ""; }
+        /// <summary>Marks the cache keys of each graphics level's figures.</summary>
+        static string LevelKey(string id) { return FigureStyle.Light ? ":light" : FigureStyle.High ? ":high" : ""; }
 
         static int Sides(int n) { return lite ? Mathf.Max(5, n * 2 / 3) : n; }
 
@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
         /// <summary>The whole cloth, both faces.</summary>
         static void Hang(in Cloth c, Swatch s)
         {
+            if (fine) { FineHang(c, s); return; }
             int n = Sides(c.Sides);
             if (c.Blanket) n = lite ? 8 : 12; // the corners fall on quarter turns
             for (int i = 0; i < n; i++)
@@ -66,6 +67,11 @@ namespace AgeOfVillages.View
         /// <summary>A stripe or hem on the cloth, from t0 to t1 of its height (0 the hem, 1 the top).</summary>
         static void Stripe(in Cloth c, float t0, float t1, Swatch s, float grow = 0.006f)
         {
+            if (fine)
+            {
+                if (t0 <= 0f && t1 >= 1f) FineHang(c, s); else FineStripe(c, t0, t1, s, grow);
+                return;
+            }
             int n = Sides(c.Sides);
             if (c.Blanket) n = lite ? 8 : 12;
             for (int i = 0; i < n; i++)
@@ -75,6 +81,7 @@ namespace AgeOfVillages.View
         /// <summary>A round-cut body (or belt) from y up, closed on top.</summary>
         static void Trunk(float y, Vector2 bottom, Vector2 top, float h, Swatch s, int sides = 8, bool cap = true)
         {
+            if (fine) { FineTrunk(y, bottom, top, h, s, cap); return; }
             var c = new Cloth { At = new Vector3(0f, y, 0f), Hem = bottom, Top = top, Height = h, Sides = sides };
             Stripe(c, 0f, 1f, s, 0f);
             if (!cap) return;
@@ -97,6 +104,7 @@ namespace AgeOfVillages.View
         /// </summary>
         static void Brim(float y, float rx, float rz, int sides, Swatch s, float curl = 0f, float front = 0f, float back = 0f, float trim = 0f, Swatch trimmed = Swatch.Canvas)
         {
+            if (fine) { FineBrim(y, rx, rz, s, curl, front, back, trim, trimmed); return; }
             int n = Sides(sides);
             const float inner = 0.06f, thick = 0.02f;
             for (int i = 0; i < n; i++)
@@ -120,6 +128,7 @@ namespace AgeOfVillages.View
         /// <summary>A hat's crown standing on the brim, dented along the top, with a band round its foot.</summary>
         static void Crown(float y, Vector2 bottom, Vector2 top, float h, float dent, Swatch s, Swatch band, float bandHeight, int sides = 10, float slant = 0f)
         {
+            if (fine) { FineCrown(y, bottom, top, h, dent, s, band, bandHeight, slant); return; }
             int n = Sides(sides);
             var c = new Cloth { At = new Vector3(0f, y, 0f), Hem = bottom, Top = top, Height = h, Sides = sides };
             var mid = new Vector3(0f, y + h - dent, 0f);
@@ -139,6 +148,7 @@ namespace AgeOfVillages.View
         /// <summary>A hoop lying flat about the origin of the matrix (rope, rim, coil), four-sided in section.</summary>
         static void Hoop(Matrix4x4 at, float radius, float thick, int sides, Swatch s)
         {
+            if (fine) { FineHoop(at, radius, thick, sides, s); return; }
             int n = Sides(sides);
             f.Push(at);
             const int m = 3;
@@ -178,6 +188,7 @@ namespace AgeOfVillages.View
             {
                 float x = side * spread, boot = hip * 0.34f;
                 f.To(side < 0 ? Limb.LegL : Limb.LegR, new Vector3(x, hip, 0f));
+                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick * 1.3f, 0.42f, trousers, boots, cuff, true); continue; }
                 f.Taper(new Vector3(x, 0.012f, 0.03f), new Vector2(thick * 1.2f, thick * 2.1f), new Vector2(thick * 0.95f, thick * 1.2f), boot * 0.42f, boots, boots, new Vector2(0f, -0.028f));
                 f.Taper(new Vector3(x, boot * 0.4f, 0f), new Vector2(thick * 1.02f, thick * 1.15f), new Vector2(thick * 1.18f, thick * 1.25f), boot * 0.62f, boots, boots);
                 f.Taper(new Vector3(x, boot, 0f), new Vector2(thick, thick), new Vector2(thick * 1.25f, thick * 1.2f), hip - boot + 0.012f, trousers, trousers);
@@ -192,6 +203,12 @@ namespace AgeOfVillages.View
         {
             if (glove == Swatch.Skin) glove = skinNow;
             f.To(side < 0 ? Limb.ArmL : Limb.ArmR, shoulder);
+            if (fine)
+            {
+                FineArm(shoulder, elbow, hand, thick, sleeve, sleeve, glove);
+                Tube(new[] { Vector3.Lerp(elbow, hand, 0.55f), Vector3.Lerp(elbow, hand, 0.88f) }, new[] { thick * 0.56f, thick * 0.66f }, Detail(10), One(cuff), 1);
+                return;
+            }
             Rod(shoulder + (shoulder - elbow).normalized * thick * 0.45f, elbow, thick * 1.35f, thick * 1.02f, sleeve);
             Rod(elbow, hand, thick * 1.02f, thick * 0.9f, sleeve);
             if (!lite) Rod(Vector3.Lerp(elbow, hand, 0.5f), Vector3.Lerp(elbow, hand, 0.95f), thick * 1.2f, thick * 1.5f, cuff);

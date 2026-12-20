@@ -8,7 +8,7 @@ The idea, the rules of the game, the world of Vitroseau and its maps. Every deci
 Nearly all program code was written by Claude, an AI model by Anthropic, under the creator's direction. So were the automatic tests.
 
 # Pictures and models
-Claude wrote code that draws the figures, trees, rocks, icons, ground and many buildings. No picture in the game comes from an image generator. Pictures made with Google Gemini served as a goal for the look while we worked; they are not in the game. The wooden house parts are by a human artist (see Credits).
+Claude wrote code that draws the figures, trees, rocks, icons, ground and many buildings. No picture in the game comes from an image generator. Surfaces such as planks, tin and stone use free photo textures (see Credits). Pictures made with Google Gemini served as a goal for the look while we worked; they are not in the game.
 
 # Story and text
 The world comes from the creator's own notes. Claude drafted the campaign story, the dialogue, the audiologs and most of the text on screen from them.

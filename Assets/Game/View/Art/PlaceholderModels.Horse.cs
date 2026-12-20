@@ -31,12 +31,14 @@ namespace AgeOfVillages.View
         static void HorseLeg(Limb limb, float x, float z, float bend)
         {
             f.To(limb, new Vector3(x, 0.44f, z));
+            if (fine) { bool hind = limb == Limb.LegBL || limb == Limb.LegBR; FineHorseLeg(limb, limb - Limb.LegFL + Limb.ShinFL, x, z, hind); return; }
             Loft(new[] { new Vector3(x, 0.5f, z), new Vector3(x, 0.22f, z + bend), new Vector3(x, 0f, z + 0.01f) },
                 new[] { new Vector2(0.06f, 0.1f), new Vector2(0.032f, 0.042f), new Vector2(0.042f, 0.056f) }, 4, new[] { Swatch.Horse, Swatch.HorseDark }, false, Mathf.PI * 0.25f);
         }
 
         static void HorseTrunk(Swatch blanket, Swatch dark, bool saddled)
         {
+            if (fine) { FineHorseTrunk(blanket, dark, saddled); return; }
             Loft(horseBody, horseGirth, 6, new[] { Swatch.Horse, Swatch.Horse, Swatch.Horse });
             Loft(new[] { new Vector3(0f, 0.57f, -0.35f), new Vector3(0f, 0.47f, -0.46f), new Vector3(0f, 0.2f, -0.47f) },
                 new[] { new Vector2(0.025f, 0.03f), new Vector2(0.04f, 0.045f), new Vector2(0.012f, 0.015f) }, 3, new[] { Swatch.HorseDark, Swatch.HorseDark }, false);
@@ -62,6 +64,7 @@ namespace AgeOfVillages.View
 
         static void HorseNeck()
         {
+            if (fine) { FineHorseNeck(); return; }
             Loft(new[] { new Vector3(0f, 0.53f, 0.25f), new Vector3(0f, 0.74f, 0.4f), new Vector3(0f, 0.86f, 0.44f) },
                 new[] { new Vector2(0.075f, 0.135f), new Vector2(0.05f, 0.08f), new Vector2(0.04f, 0.045f) }, 4, new[] { Swatch.Horse, Swatch.Horse }, false);
             Loft(new[] { new Vector3(0f, 0.85f, 0.4f), new Vector3(0f, 0.79f, 0.52f), new Vector3(0f, 0.66f, 0.65f) },
@@ -81,6 +84,7 @@ namespace AgeOfVillages.View
         static void Astride(float thick, Swatch trousers, Swatch boots)
         {
             f.To(Limb.Base);
+            if (fine) { FineAstride(thick, trousers, boots); return; }
             for (int side = -1; side <= 1; side += 2)
             {
                 var knee = new Vector3(side * 0.185f, HorseSeat - 0.12f, 0.12f);

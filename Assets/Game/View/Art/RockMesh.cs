@@ -5,6 +5,18 @@ using UnityEngine.Rendering;
 
 namespace AgeOfVillages.View
 {
+    /// <summary>A rock somebody asked for on the open map: a stone, a boulder, a big one, a pile, a hoodoo.</summary>
+    public enum RockKind { Stone, Boulder, Big, Pile, Hoodoo }
+
+    /// <summary>Where one such rock stands; what it looks like is the <see cref="RockScape"/>'s business.</summary>
+    public struct LooseRock
+    {
+        public RockKind Kind;
+        public Vector3 At;
+        public float Scale;
+        public int Seed;
+    }
+
     /// <summary>One big rock: its size and how it is cut. See <see cref="RockMesh.Body"/>.</summary>
     public struct RockShape
     {
@@ -39,7 +51,10 @@ namespace AgeOfVillages.View
         /// mesa).</summary>
         public Func<Vector3, bool> Buried;
 
-        float[] crease = new float[32], lobe = new float[32];
+        /// <summary>The same rock in a quarter of the triangles, for the far view (null: none made).</summary>
+        public RockMesh Far;
+
+        readonly float[] crease = new float[48], lobe = new float[48];
         bool[] hidden = new bool[256];
 
         /// <summary>Over this height above its foot a rock has its own colour only.</summary>
@@ -64,7 +79,15 @@ namespace AgeOfVillages.View
         /// </summary>
         public void Body(Vector3 foot, float yaw, RockShape s, int seed)
         {
-            int n = Mathf.Clamp(s.Sides, 5, 30), layers = Mathf.Max(1, s.Layers);
+            if (Far != null)
+            {
+                var coarse = s;
+                coarse.Sides = Mathf.Max(7, s.Sides / 2);
+                coarse.Layers = Mathf.Max(1, s.Layers / 2);
+                Far.Buried = Buried;
+                Far.Body(foot, yaw, coarse, seed);
+            }
+            int n = Mathf.Clamp(s.Sides, 5, 44), layers = Mathf.Max(1, s.Layers);
             // Where the creases run: a few of the corners, unevenly spaced, the rock bulging between them.
             int cuts = Mathf.Clamp(2 + (int)(Noise.Hash(seed, 1, 8801) * 3f), 2, n / 3);
             for (int i = 0; i < n; i++) { crease[i] = 0f; lobe[i] = 0f; }
@@ -109,7 +132,7 @@ namespace AgeOfVillages.View
         {
             float v = Mathf.Clamp01(u);
             // The creases run out over the shoulder: the worn head is one uneven surface, not a star of them.
-            float cutting = u < 0.9f ? 1f : u < 0.97f ? 0.45f : 0.08f;
+            float cutting = 1f - 0.92f * DesertZones.Step(0.74f, 0.98f, u), square = 2f + 3f * s.Block;
             float r = Mathf.Pow(Mathf.Max(0f, 1f - Mathf.Pow(v, s.Square)), 1f / Mathf.Min(s.Square, 2.6f));
             r *= 1f + 0.16f * Mathf.Pow(1f - v, 5f); // it spreads a little where it goes into the ground
             for (int i = 0; i < n; i++)
@@ -120,12 +143,13 @@ namespace AgeOfVillages.View
                 // A bed stands out on one side and dies away on another.
                 float run = Noise.Value(ca * 1.3f + seed * 0.37f + 7f, sa * 1.3f + v * 2.2f + 5f, 8811);
                 float lump = Noise.Value(ca * 1.1f + 3.7f, sa * 1.1f + v * 1.4f + 9.1f, seed + 8812) - 0.5f;
-                float k = r * (0.86f + 0.16f * Mathf.Lerp(0.6f, lobe[i], cutting) - s.Crease * soft * (1f - 0.35f * v)) * (1f + lump * 0.42f) + stand * Mathf.Min(1f, r * 1.4f) * (0.25f + 1.3f * run);
+                float plan = s.Block <= 0f ? 1f : 0.94f * Mathf.Pow(Mathf.Pow(Mathf.Abs(ca), square) + Mathf.Pow(Mathf.Abs(sa), square), -1f / square);
+                float k = r * plan * (0.86f + 0.16f * Mathf.Lerp(0.6f, lobe[i], cutting) - s.Crease * soft * (1f - 0.35f * v)) * (1f + lump * 0.42f) + stand * Mathf.Min(1f, r * 1.4f) * (0.25f + 1.3f * run);
                 float x = ca * s.Radius * k, z = sa * s.Radius * s.Depth * k;
                 float y = u * s.Height;
                 // The head is uneven: higher to one side, a saddle in each crease.
                 float up = v * v;
-                y += s.Height * up * (tilt * Mathf.Cos(a - tiltDir) * k - 0.1f * soft + lump * 0.16f);
+                y += s.Height * up * (tilt * (1f - 0.5f * s.Block) * Mathf.Cos(a - tiltDir) * k - 0.1f * soft + lump * 0.16f);
                 y += (run - 0.5f) * 0.1f * s.Height * v * (1f - v);
                 var p = foot + new Vector3(x * cy + z * sy + s.Lean.x * v * v, y, -x * sy + z * cy + s.Lean.y * v * v);
                 float light = open * (1f - 0.62f * cut - 0.2f * (soft - cut)) * Mathf.Lerp(0.74f, 1f, Mathf.Clamp01(y / Mathf.Min(1.2f, s.Height * 0.7f)));
@@ -164,6 +188,7 @@ namespace AgeOfVillages.View
         /// <summary>A loose stone, half sunk: about 40 triangles. flat: a fallen slab rather than a cobble.</summary>
         public void Stone(Vector3 foot, float radius, int seed, bool flat = false, int sides = 7)
         {
+            if (Far != null && radius > 0.13f) Far.Stone(foot, radius, seed, flat, 5);
             int start = Verts.Count;
             float tall = radius * (flat ? 0.55f : 0.95f) * (0.8f + 0.5f * Noise.Hash(seed, 1, 8821));
             float depth = 0.65f + 0.35f * Noise.Hash(seed, 2, 8821), yaw = Noise.Hash(seed, 3, 8821) * 6.28f, tone = 0.2f + 0.6f * Noise.Hash(seed, 4, 8821);

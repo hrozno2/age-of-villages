@@ -93,10 +93,14 @@ namespace AgeOfVillages.View
                 rim.SetColor("_Color", Color.Lerp(Palette.Team(owner), Color.white, 0.12f));
                 rims[owner] = rim;
             }
-            var models = ViewArt.Require().FigureMaterial;
+            var art = ViewArt.Require();
+            var models = art.FigureMaterial;
+            var worn = art.TravelMaterial; // the rounded figures' one skinned mesh
             var both = new[] { models, rim };
-            foreach (var r in figure.GetComponentsInChildren<MeshRenderer>(true))
+            var wornBoth = new[] { worn, rim };
+            foreach (var r in figure.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterial == models) r.sharedMaterials = both;
+                else if (r.sharedMaterial == worn) r.sharedMaterials = wornBoth;
         }
 
         static Mesh bottleMesh, sparkMesh;

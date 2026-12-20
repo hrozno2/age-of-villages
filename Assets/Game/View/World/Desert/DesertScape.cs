@@ -165,7 +165,10 @@ namespace AgeOfVillages.View
             }
 
             var props = new DesertProps(zones, tune, runner.Seed);
+            var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed desert trees");
+            if (forest != null) props.Grove = new Grove();
             props.Build();
+            if (forest != null) foreach (var part in props.Grove.Split(16)) forest.Set(part.Key, part.Value);
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
@@ -181,7 +184,19 @@ namespace AgeOfVillages.View
                     if (chunk.Value.Tris.Count == 0) continue;
                     var mesh = chunk.Value.ToMesh("Rock " + chunk.Key);
                     owned.Add(mesh);
-                    MeshObject(mesh.name, mesh, rockMat, ShadowCastingMode.On);
+                    var near = MeshObject(mesh.name, mesh, rockMat, ShadowCastingMode.On);
+                    if (chunk.Value.Far == null || chunk.Value.Far.Tris.Count == 0) continue;
+                    // Zoomed out, the same rock in a quarter of the triangles.
+                    var coarse = chunk.Value.Far.ToMesh(mesh.name + " far");
+                    owned.Add(coarse);
+                    var far = MeshObject(coarse.name, coarse, rockMat, ShadowCastingMode.On);
+                    var lod = near.AddComponent<LODGroup>();
+                    lod.SetLODs(new[] { new LOD(0.5f, new Renderer[] { near.GetComponent<MeshRenderer>() }), new LOD(0f, new Renderer[] { far.GetComponent<MeshRenderer>() }) });
+                    lod.RecalculateBounds();
+                    // The change comes at about 44 units from the camera, whatever the piece's size.
+                    float half = Mathf.Tan((Camera.main != null ? Camera.main.fieldOfView : 45f) * 0.5f * Mathf.Deg2Rad);
+                    float at = Mathf.Clamp(lod.size * Mathf.Max(0.01f, QualitySettings.lodBias) / (2f * 44f * half), 0.05f, 0.98f);
+                    lod.SetLODs(new[] { new LOD(at, new Renderer[] { near.GetComponent<MeshRenderer>() }), new LOD(0f, new Renderer[] { far.GetComponent<MeshRenderer>() }) });
                 }
             }
             Rock = props.Rock;

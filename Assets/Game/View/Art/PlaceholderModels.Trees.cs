@@ -199,24 +199,28 @@ namespace AgeOfVillages.View
         /// <summary>A cottonwood: a pale forked trunk under big loose crowns. lean pushes it downwind.</summary>
         public static void Cottonwood(MeshKit k, Vector3 at, float yaw, float scale, int seed, in Leafage leaves, float lean = 0f)
         {
+            if (Planted(k, leaves.Mid.r > leaves.Mid.g * 1.2f ? (lean > 0f ? TreeKind.WindGold : TreeKind.GoldCottonwood) : lean > 0f ? TreeKind.WindCottonwood : TreeKind.Cottonwood, at, yaw, scale, seed)) return;
             Broadleaf(k, at, yaw, scale, seed, leaves, BarkPale, 1.62f, 0.66f, 0.35f, Leaf.Broad, Leaf.BroadThin, lean);
         }
 
         /// <summary>A great maple in autumn: a straight strong trunk, wide tiers of burning leaves.</summary>
         public static void Maple(MeshKit k, Vector3 at, float yaw, float scale, int seed, in Leafage leaves)
         {
+            if (Planted(k, TreeKind.Maple, at, yaw, scale, seed)) return;
             Broadleaf(k, at, yaw, scale, seed, leaves, BarkBrown, 1.78f, 0.76f, 0.2f, Leaf.Broad, Leaf.BroadThin, 0f, 1.15f);
         }
 
         /// <summary>A live oak: a thick low trunk, long limbs, a wide dark spread.</summary>
         public static void LiveOak(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.LiveOak, at, yaw, scale, seed)) return;
             Broadleaf(k, at, yaw, scale, seed, OakLeaf.Toward(Hue(0x7F8A4A), Th(seed, 90) * 0.5f), BarkDark, 1.22f, 0.84f, 0.1f, Leaf.Oak, Leaf.Oak, 0f, 1.5f);
         }
 
         /// <summary>A mesquite: several thin crooked stems and a feathery crown you can see through; dead: the bare grey bush.</summary>
         public static void Mesquite(MeshKit k, Vector3 at, float yaw, float scale, int seed, bool dead)
         {
+            if (!dead && Planted(k, TreeKind.Mesquite, at, yaw, scale, seed)) return;
             if (dead) { Bare(k, at, yaw, scale * 0.8f, seed, BarkGrey, 1f, 0.5f, 0f); return; }
             k.Push(at, yaw, scale);
             var leaves = MesquiteLeaf.Toward(Hue(0xA9A060), Th(seed, 90) * 0.5f);
@@ -243,6 +247,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Spruce(MeshKit k, Vector3 at, float yaw, float scale, int seed, in Leafage leaves, float snow = 0f)
         {
+            if (snow <= 0f && Planted(k, TreeKind.Spruce, at, yaw, scale, seed)) return;
             k.Push(at, yaw, scale);
             int detail = Flora.Detail;
             float tall = 1.75f + 0.5f * Th(seed, 1), wide = 0.5f + 0.13f * Th(seed, 2), lean = Ts(seed, 3) * 0.05f;
@@ -298,6 +303,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void TallPine(MeshKit k, Vector3 at, float yaw, float scale, int seed, in Leafage leaves)
         {
+            if (Planted(k, TreeKind.TallPine, at, yaw, scale, seed)) return;
             k.Push(at, yaw, scale);
             int detail = Flora.Detail;
             float tall = 2.05f + 0.55f * Th(seed, 1), wide = 0.44f + 0.14f * Th(seed, 2), lean = Ts(seed, 3) * 0.1f, bow = Ts(seed, 5) * 0.06f;
@@ -340,6 +346,7 @@ namespace AgeOfVillages.View
         /// <summary>A spruce under snow.</summary>
         public static void SnowPine(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.SnowPine, at, yaw, scale, seed)) return;
             Spruce(k, at, yaw, scale, seed, Th(seed, 91) > 0.5f ? SpruceGreen : SpruceBlue, 0.45f + 0.55f * Th(seed, 92));
         }
 
@@ -349,18 +356,21 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Pine(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.Pinyon, at, yaw, scale, seed)) return;
             Padded(k, at, yaw, scale, seed, PinyonGreen.Toward(Hue(0x8B8A50), Th(seed, 90) * 0.45f), BarkRed, 1.32f + 0.4f * Th(seed, 1), 0.52f, 0.28f, 0f);
         }
 
         /// <summary>A juniper: a thick, split, silver trunk twisting up into tight grey-green clumps, with a dead limb.</summary>
         public static void Juniper(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.Juniper, at, yaw, scale, seed)) return;
             Padded(k, at, yaw, scale, seed, JuniperGrey.Toward(Hue(0x8FA06A), Th(seed, 90) * 0.5f), BarkGrey, 1.02f + 0.3f * Th(seed, 1), 0.46f, 0.2f, 0f, true);
         }
 
         /// <summary>A shore pine: bent over by the sea wind, its flat crown streaming away from it (local +x).</summary>
         public static void ShorePine(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.ShorePine, at, yaw, scale, seed)) return;
             Padded(k, at, yaw, scale, seed, SeaPine.Toward(Hue(0x7E8A5A), Th(seed, 90) * 0.4f), BarkGrey, 1.25f + 0.35f * Th(seed, 1), 0.56f, 0.2f, 0.75f);
         }
 
@@ -398,6 +408,7 @@ namespace AgeOfVillages.View
         /// <summary>A Mediterranean cypress: a tall dark flame of a tree.</summary>
         public static void Cypress(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.Cypress, at, yaw, scale, seed)) return;
             k.Push(at, yaw, scale);
             float tall = 1.75f + 0.45f * Th(seed, 1), lean = Ts(seed, 2) * 0.05f;
             Bole(k, BarkDark, Ring(4), P(0f, -0.02f, 0f, 0.07f), P(lean, tall * 0.5f, 0f, 0.04f));
@@ -416,6 +427,7 @@ namespace AgeOfVillages.View
         /// grey moss hanging from them.</summary>
         public static void SwampCypress(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (Planted(k, TreeKind.SwampCypress, at, yaw, scale, seed)) return;
             k.Push(at, yaw, scale);
             float tall = 1.55f + 0.5f * Th(seed, 1), lean = Ts(seed, 2) * 0.1f;
             var leaves = SwampLeaf.Toward(Th(seed, 89) > 0.75f ? Hue(0x9A7A3E) : Th(seed, 89) < 0.3f ? Hue(0x4C6A50) : Hue(0x8C9A4E), 0.15f + Th(seed, 90) * 0.5f);

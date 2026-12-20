@@ -65,6 +65,10 @@ namespace AgeOfVillages.Sim.Campaign
         public int Difficulty = -1;
         /// <summary>Per territory: the player's lost attacks there since it was last won.</summary>
         public int[] Tries;
+        /// <summary>Per faction: the region it has announced it will march on next, or -1 (CampaignIntent.cs).</summary>
+        public int[] Intent;
+        /// <summary>Per territory: the hags' blight, 0 to 100 (CampaignBlight.cs).</summary>
+        public int[] Blight;
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -165,6 +169,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>A lost battle's price in gold (Faction, Territory, Amount); an attacker (Faction) took a toll at the
         /// player's last region (Territory) and went home.</summary>
         LossPaid, Spared,
+        /// <summary>The hags' blight in a region (Territory, Other: its holder; Amount: CampaignGame.BlightSeen and on).</summary>
+        Blight = 40,
     }
 
     /// <summary>

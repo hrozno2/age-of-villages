@@ -280,13 +280,13 @@
 #building-slot > #info-card.pn { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; }
 #selection-slot > #info-card.pn { max-height: 440px; padding: 18px; }
 
-#info-card.pn .info-head { margin: 0 0 6px 0; }
-#info-card.pn .info-head__icon { width: 46px; height: 46px; margin-right: 10px; border-width: 2px; border-color: var(--w-brass); border-radius: 3px; background-color: #150D07; }
-#info-card.pn .info-card__name { font-size: 20px; -unity-font-style: bold; color: var(--w-brass-light); }
-#info-card.pn .info-head__level { margin-left: 8px; font-size: 16px; color: var(--w-text); }
-#info-card.pn .info-head__bar { height: 18px; margin-top: 4px; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
-#info-card.pn .info-head__fill { background-color: #4E8A34; }
-#info-card.pn .info-head__hp { top: 0; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
+#selection-slot #info-card.pn .info-head { margin: 0 0 6px 0; }
+#selection-slot #info-card.pn .info-head__icon { width: 46px; height: 46px; margin-right: 10px; border-width: 2px; border-color: var(--w-brass); border-radius: 3px; background-color: #150D07; }
+#selection-slot #info-card.pn .info-card__name { font-size: 20px; -unity-font-style: bold; color: var(--w-brass-light); }
+#selection-slot #info-card.pn .info-head__level { margin-left: 8px; font-size: 16px; color: var(--w-text); }
+#selection-slot #info-card.pn .info-head__bar { height: 18px; margin-top: 4px; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
+#selection-slot #info-card.pn .info-head__fill { background-color: #4E8A34; }
+#selection-slot #info-card.pn .info-head__hp { top: 0; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
 #info-card.pn .info-card__status { margin: 0; font-size: 13px; -unity-font-style: normal; color: var(--w-dim); white-space: normal; }
 #info-card.pn .info-card__focus { font-size: 13px; color: var(--w-dim); }
 #selection-slot #info-card.pn .info-card__rule { height: 1px; margin: 7px 0 8px 0; background-color: var(--w-line); }
@@ -434,3 +434,11 @@
 #scoreboard.pn .sb-num { font-size: 15px; }
 #scoreboard.pn .sb-gold { font-size: 15px; color: #F4D787; }
 #scoreboard.pn .sb-respawn.dead { color: var(--w-bad); }
+
+/* ---------- Last touches ---------- */
+/* The market says where it trades in two lines when one is short. */
+#selection-slot #info-card.pn #info-output { flex-shrink: 1; white-space: normal; -unity-text-align: middle-right; }
+#scoreboard.pn .sb-gold { width: 92px; margin-right: 6px; }
+/* Praise and Flame under the team's morale. */
+#stats-board.pn .chat-strip__button { height: 20px; padding: 0 8px; border-width: 1px; border-radius: 2px; border-color: var(--w-edge); background-color: var(--w-leather-3); color: var(--w-text); }
+#stats-board.pn .chat-strip__button:hover { border-color: var(--w-brass); }

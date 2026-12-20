@@ -64,6 +64,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (f != s.Player && !d.Factions[f].Elder) g.Add(EventKind.Greet, f, s.Player, -1, 0, CampaignEvents.Greet, f);
             if (g.Story) g.Beat(StoryBeat.Race);
             g.Add(EventKind.TurnStart, s.Player, -1, -1, s.Turn, "", -1);
+            g.PlanMarches();
             return g;
         }
 
@@ -653,6 +654,7 @@ namespace AgeOfVillages.Sim.Campaign
             int speaker = o >= 0 ? Speaker(f, o) : f;
             if (o < 0 && f == State.Player) { quote = ""; speaker = -1; }
             Add(EventKind.Captured, f, o, territory, 0, quote, speaker);
+            BreakBlight(territory, o, f);
             var t = Defs.Territories[territory];
             if (t.Unknown && State.DiscoveredBy != null && State.DiscoveredBy[territory] < 0)
             {
@@ -888,9 +890,11 @@ namespace AgeOfVillages.Sim.Campaign
                 if (State.Leases[i].Until <= State.Turn) State.Leases.RemoveAt(i);
             for (int f = 0; f < FactionCount; f++) { State.Factions[f].LostLately = 0; State.Factions[f].Attacks = 0; }
             StoryRound();
+            BlightRound();
             State.Turn++;
             if (CheckEnd()) return;
             Add(EventKind.TurnStart, State.Player, -1, -1, State.Turn, "", -1);
+            PlanMarches();
             StartContest();
         }
 

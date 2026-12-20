@@ -252,7 +252,7 @@ namespace AgeOfVillages.View
         {
             float big = Fbm(u, v, 4, 4, 411), mid = Fbm(u, v, 14, 3, 431), fine = Fbm(u, v, 80, 3, 470);
             float plates = Step(0.4f, 0.62f, Fbm(u, v, 5, 3, 490)), c = Crack(u, v, 13, 450, 0.35f);
-            float e = 1f - (1f - Step(0f, 0.13f, c)) * plates * 0.8f, curl = Step(0.04f, 0.2f, c) * (1f - Step(0.2f, 0.5f, c)) * plates;
+            float e = 1f - (1f - Step(0f, 0.13f, c)) * plates * 0.4f, curl = Step(0.04f, 0.2f, c) * (1f - Step(0.2f, 0.5f, c)) * plates;
             return Grey(0.2f + 0.3f * e + 0.05f * curl + 0.4f * (big - 0.5f) + 0.34f * (mid - 0.5f) + 0.07f * (fine - 0.5f),
                 0.62f + 0.34f * e + 0.06f * curl + 0.3f * (big - 0.5f) + 0.2f * (mid - 0.5f) + 0.12f * (fine - 0.5f), 0.5f + 0.25f * e);
         }
@@ -268,16 +268,16 @@ namespace AgeOfVillages.View
         static void Blades(Grain[] px, int n)
         {
             float s = n / 512f;
-            for (int q = 0; q < 10800; q++)
+            for (int q = 0; q < 25200; q++)
             {
                 int tuft = q / 9;
                 float tx = Noise.Hash(tuft, 0, 640), ty = Noise.Hash(tuft, 0, 641);
                 float dense = Noise.Value(tx * 6f, ty * 6f, 620, 6) * 0.6f + Noise.Value(tx * 17f, ty * 17f, 621, 17) * 0.4f;
                 float tone = Noise.Hash(q, 0, 606);
                 if (dense < 0.34f + 0.16f * Noise.Hash(q, 0, 608)) continue;
-                float x = tx * n + (Noise.Hash(q, 0, 600) - 0.5f) * 9f * s, y = ty * n + (Noise.Hash(q, 0, 601) - 0.5f) * 9f * s;
-                float angle = Noise.Hash(q, 0, 602) * 2f * Mathf.PI, length = (7f + 15f * Noise.Hash(q, 0, 603) * (0.5f + dense)) * s;
-                float bend = (Noise.Hash(q, 0, 604) - 0.5f) * 1.8f, wide = (1.1f + 0.9f * Noise.Hash(q, 0, 605)) * s, green = Noise.Hash(tuft, 0, 642) * 0.55f;
+                float x = tx * n + (Noise.Hash(q, 0, 600) - 0.5f) * 8f * s, y = ty * n + (Noise.Hash(q, 0, 601) - 0.5f) * 9f * s;
+                float angle = Noise.Hash(q, 0, 602) * 2f * Mathf.PI, length = (5f + 9f * Noise.Hash(q, 0, 603) * (0.5f + dense)) * s;
+                float bend = (Noise.Hash(q, 0, 604) - 0.5f) * 1.8f, wide = (0.7f + 0.6f * Noise.Hash(q, 0, 605)) * s, green = Noise.Hash(tuft, 0, 642) * 0.55f;
                 float r = 1.12f + (0.62f - 1.12f) * green, g = 1.02f + (0.82f - 1.02f) * green, b = 0.72f + (0.42f - 0.72f) * green;
                 int steps = Mathf.Max(3, Mathf.CeilToInt(length * 1.6f));
                 for (int i = 0; i < steps; i++)
@@ -285,8 +285,8 @@ namespace AgeOfVillages.View
                     float t = i / (float)steps;
                     x += Mathf.Cos(angle + bend * t) * length / steps;
                     y += Mathf.Sin(angle + bend * t) * length / steps;
-                    float high = 0.2f + 0.34f * Mathf.Sin(Mathf.Min(1f, t * 1.25f + 0.12f) * 2.2f) * (0.6f + 0.4f * tone), w = wide * (1f - t * t) + 0.35f;
-                    float shade = (0.6f + 0.6f * tone) * (0.6f + 0.55f * t);
+                    float high = 0.18f + 0.24f * Mathf.Sin(Mathf.Min(1f, t * 1.25f + 0.12f) * 2.2f) * (0.6f + 0.4f * tone), w = wide * (1f - t * t) + 0.35f;
+                    float shade = (0.72f + 0.42f * tone) * (0.7f + 0.4f * t);
                     int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
                     for (int dy = -1; dy <= 2; dy++)
                         for (int dx = -1; dx <= 2; dx++)

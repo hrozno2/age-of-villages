@@ -135,8 +135,19 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hud, "01-pick", r => r.Q(PathPicker.RegionName));
             PathPicker.Current.Close();
 
-            yield return Shot(hud, "02-hero", r => r.Q("hero-panel"), r => r.Q("hero-ability"));
+            hud.State.SetHero(true); // the match screen opens the sheet from a face
+            for (int f = 0; f < 3; f++) yield return null;
+            // The match screen may fold parts of the sheet away: hover the first part with a card that shows.
+            yield return Shot(hud, "02-hero", r => r.Q("hero-panel"), r =>
+            {
+                var sheet = r.Q("hero-panel");
+                if (sheet == null) return null;
+                foreach (var e in new[] { sheet.Q("hero-ability"), sheet.Q("hero-next"), sheet.Q("hero-item-0"), sheet.Q("hero-stance-steady") })
+                    if (Shown(e)) return e;
+                return sheet.Q("hero-ability");
+            });
 
+            hud.State.SetHero(false);
             var shop = ShopSystem.BuildingOf(s, 0);
             placement.Select(shop.Id);
             for (int f = 0; f < 3; f++) yield return null;

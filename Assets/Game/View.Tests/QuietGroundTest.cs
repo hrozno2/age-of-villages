@@ -239,7 +239,15 @@ namespace AgeOfVillages.View.Tests
                     int n = put[u.Owner]++;
                     u.Pos = new Vec2i(at.X + (n % 4 * 2 + (n / 4 + u.Owner) % 2 - 4) * 900, at.Y + (n / 4 * 2 + u.Owner - 2) * 900);
                 }
-            Assert.Greater(Mathf.Min(put[0], put[1]), 0, "both sides have soldiers");
+            // Each side made up to six by Deputies of the test's own, sturdy enough to stand there for the pictures.
+            int deputy = DefIndex.Unit(runner.Match.Defs, "deputy");
+            for (int side = 0; side < 2; side++)
+                while (put[side] < 6)
+                {
+                    int n = put[side]++;
+                    s.Units.Add(new Unit { Id = s.NextEntityId++, Owner = side, Def = deputy, Slot = 0, Hp = 100000, MaxHp = 100000, Damage = 1, CooldownTicks = 10, PlainMaxHp = 100000, PlainDamage = 1, Star = 1,
+                        Pos = new Vec2i(at.X + (n % 4 * 2 + (n / 4 + side) % 2 - 4) * 900, at.Y + (n / 4 * 2 + side - 2) * 900) });
+                }
             yield return SimWait.Ticks(runner, 3);
             rts.LookAt(spot, 22f);
             float t = Time.realtimeSinceStartup + 1.2f;

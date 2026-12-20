@@ -46,7 +46,7 @@ namespace AgeOfVillages.View.Tests
         {
             var parts = go.GetComponent<ModelParts>();
             long n = 0;
-            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true)) // the whole body is there once; the skin is the same triangles
                 if (mf.name != "Marker" && mf.sharedMesh != null) n += mf.sharedMesh.GetIndexCount(0) / 3;
             return n;
         }
@@ -62,17 +62,17 @@ namespace AgeOfVillages.View.Tests
             FigureStyle.LevelOverride = GraphicsQuality.Level.High;
             var text = new StringBuilder();
             var over = new StringBuilder();
-            foreach (var id in Soldiers) Count(id, 0, 450, text, over);
+            foreach (var id in Soldiers) Count(id, 0, id == "rider" ? 5000 : 3200, text, over); // a rider is a person and a horse
             foreach (var id in Wild) Count(id, Camps.Neutral, id == "thunderbird" || id == "hollowback" ? 900 : 450, text, over);
-            foreach (var id in Heroes) Count(id, 0, 900, text, over);
+            foreach (var id in Heroes) Count(id, 0, 5600, text, over);
             // A hero in the saddle is a hero and a horse; and every people's heads fit the same limits.
-            foreach (var id in Heroes) Count(PlaceholderModels.Mounted(id), 0, 1050, text, over);
+            foreach (var id in Heroes) Count(PlaceholderModels.Mounted(id), 0, 8200, text, over);
             foreach (var race in new[] { "elf", "orc", "glacian", "ancient_elf" })
             {
                 PlaceholderModels.SetRaces(new[] { race, race });
                 text.Append("-- ").Append(race).Append('\n');
-                foreach (var id in Soldiers) Count(id, 0, 450, text, over);
-                foreach (var id in Heroes) Count(id, 0, 900, text, over);
+                foreach (var id in Soldiers) Count(id, 0, id == "rider" ? 5000 : 3200, text, over); // a rider is a person and a horse
+                foreach (var id in Heroes) Count(id, 0, 5600, text, over);
             }
             PlaceholderModels.SetRaces(null);
             if (!string.IsNullOrEmpty(Folder))

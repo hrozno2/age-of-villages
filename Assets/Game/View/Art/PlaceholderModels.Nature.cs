@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
         /// <summary>A lumpy, half-buried boulder.</summary>
         public static void Rock(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
-            if (k.Stoneless(at)) return;
+            if (k.TakeRock(RockKind.Stone, at, scale, seed)) return;
             k.Push(at, yaw, scale);
             float w = 0.22f + Noise.Hash(seed, 2, 7) * 0.14f;
             k.Blob(new Vector3(0, -0.04f, 0), new Vector3(w, 0.17f, w * 0.8f), 6, 3, Noise.Hash(seed, 3, 7) > 0.5f ? Swatch.Rock : Swatch.RockDark, 0.2f, seed);
@@ -129,7 +129,7 @@ namespace AgeOfVillages.View
         /// <summary>A red-rock boulder from the arroyo's banks.</summary>
         public static void RedBoulder(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
-            if (k.Stoneless(at)) return;
+            if (k.TakeRock(RockKind.Boulder, at, scale, seed)) return;
             k.Push(at, yaw, scale);
             float w = 0.3f + Noise.Hash(seed, 2, 17) * 0.2f;
             k.Blob(new Vector3(0, -0.05f, 0), new Vector3(w, 0.24f, w * 0.75f), 6, 3, Noise.Hash(seed, 3, 17) > 0.5f ? Swatch.Mesa : Swatch.MesaLight, 0.22f, seed);
