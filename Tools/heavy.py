@@ -3,8 +3,12 @@
 
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
+                                         a compile (dotnet build, view-compile.sh) takes seconds, so compiles have a
+                                         lane of their own, one at a time, and never wait for a long test
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          one rules run may go on beside it
+
+While ~/.cache/age-of-villages/go-easy exists (the owner uses the Mac), one job of any kind runs at a time.
 
 First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
 
@@ -16,9 +20,11 @@ import fcntl, glob, os, subprocess, sys, time
 kind, command = sys.argv[1], sys.argv[2:]
 if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
+if kind == "sim" and (" ".join(command).startswith("dotnet build ") or any(p.endswith("view-compile.sh") for p in command)):
+    kind = "build"
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock", "build.lock", "easy.lock")]
 
 
 def take(which):
@@ -83,14 +89,33 @@ def unity_runs():
     return any("/Unity.app/Contents/MacOS/Unity -" in c and "-batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
 
+def heavy_jobs():
+    """Work that holds a slot now, also from older copies of this script that do not know go-easy."""
+    for one in locks[:6]:
+        if not take(one):
+            return True
+        fcntl.flock(one, fcntl.LOCK_UN)
+    return False
+
+
+def go_easy():
+    return os.path.exists(os.path.join(folder, "go-easy"))
+
+
 said = ""
 while True:
     reason = ""
-    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and not (kind == "unity" and os.environ.get("AOV_FIRST")):
+    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and kind != "build" and not (kind == "unity" and os.environ.get("AOV_FIRST")):
         reason = "the Mac is busy"
     elif kind == "unity" and playing():
         reason = "the game is being played"
     elif not my_turn():
+        reason = "other tests are running"
+    elif go_easy() and (heavy_jobs() or not take(locks[6])):
+        reason = "the owner is using the Mac"
+    elif kind == "build":
+        if take(locks[5]):
+            break
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
@@ -108,12 +133,13 @@ while True:
     if reason != said:
         print("waiting: " + reason, file=sys.stderr, flush=True)
         said = reason
+    release()
     time.sleep(3 if reason == "other tests are running" else 20)
 
 os.unlink(ticket_path)
 ticket.close()
 env = dict(os.environ, AOV_HEAVY="1")
-if kind == "sim":
+if kind in ("sim", "build"):
     env.update(DOTNET_PROCESSOR_COUNT="2", MSBUILDDISABLENODEREUSE="1")
 # One picture run took 8 of 10 cores (20 December 2026): four worker threads each, so two fit side by side.
 for i, part in enumerate(command):

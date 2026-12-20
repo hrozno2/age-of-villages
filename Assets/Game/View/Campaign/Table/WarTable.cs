@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
     public sealed partial class WarTable : IDisposable
     {
         public const float MaxZoom = 4f;
-        const float Fov = 30f, FarPitch = 58f, NearPitch = 43f;
+        const float Fov = 30f, FarPitch = 53f, NearPitch = 41f;
 
         static WarLand land;
         static readonly object landLock = new object();
