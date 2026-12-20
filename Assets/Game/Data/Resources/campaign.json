@@ -11,7 +11,7 @@
     "betrayPenalty": 70, "betrayWitnessPenalty": 15, "breakPactPenalty": 30, "tradeGain": 6, "pactGain": 15, "helpGain": 8,
     "takenPenalty": 15, "leaderMinTerritories": 10, "leaderPercent": 150, "gangUpPenalty": 6, "weakTerritories": 3, "offerTurns": 1,
     "leaseTurns": 5, "peaceTurns": 3, "foodValuePercent": 100,
-    "warMinTurns": 2, "peaceNeed": -25, "peaceNeedWeak": -60, "aiMinChance": 300,
+    "warMinTurns": 2, "peaceNeed": -25, "peaceNeedWeak": -60, "aiMinChance": 375,
     "winNeedsFinalSpine": 1, "spineTargetBonus": 120
   },
   "factions": [
@@ -21,10 +21,10 @@
     {"id": "kin", "capital": "t05", "start": ["t04"], "temperament": "fickle"}
   ],
   "temperaments": [
-    {"id": "steady", "greed": 110, "pactNeed": 10, "weakPactDiscount": 25, "aggression": 55, "peacefulAttack": 10, "betray": 3, "grudge": 100, "grudgePerBetrayal": 20, "helpful": 60, "reserve": 100, "fortifyChance": 35},
-    {"id": "zealous", "greed": 130, "pactNeed": 30, "weakPactDiscount": 20, "aggression": 65, "peacefulAttack": 15, "betray": 6, "grudge": 150, "grudgePerBetrayal": 35, "helpful": 45, "reserve": 80, "fortifyChance": 25},
-    {"id": "fickle", "greed": 90, "pactNeed": 0, "weakPactDiscount": 30, "aggression": 70, "peacefulAttack": 25, "betray": 15, "grudge": 70, "grudgePerBetrayal": 10, "helpful": 35, "reserve": 60, "fortifyChance": 15},
-    {"id": "calculating", "greed": 140, "pactNeed": 15, "weakPactDiscount": 35, "aggression": 55, "peacefulAttack": 12, "betray": 10, "grudge": 110, "grudgePerBetrayal": 25, "helpful": 50, "reserve": 150, "fortifyChance": 45}
+    {"id": "steady", "greed": 110, "pactNeed": 10, "weakPactDiscount": 25, "aggression": 75, "peacefulAttack": 10, "betray": 3, "grudge": 100, "grudgePerBetrayal": 20, "helpful": 60, "reserve": 100, "fortifyChance": 35},
+    {"id": "zealous", "greed": 130, "pactNeed": 30, "weakPactDiscount": 20, "aggression": 85, "peacefulAttack": 15, "betray": 6, "grudge": 150, "grudgePerBetrayal": 35, "helpful": 45, "reserve": 80, "fortifyChance": 25},
+    {"id": "fickle", "greed": 90, "pactNeed": 0, "weakPactDiscount": 30, "aggression": 90, "peacefulAttack": 25, "betray": 15, "grudge": 70, "grudgePerBetrayal": 10, "helpful": 35, "reserve": 60, "fortifyChance": 15},
+    {"id": "calculating", "greed": 140, "pactNeed": 15, "weakPactDiscount": 35, "aggression": 80, "peacefulAttack": 12, "betray": 10, "grudge": 110, "grudgePerBetrayal": 25, "helpful": 50, "reserve": 150, "fortifyChance": 45}
   ],
   "terrains": [
     {"id": "badlands", "defence": 4, "layout": "Badlands", "weather": "dust", "modifiers": ["highGround"]},

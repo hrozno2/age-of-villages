@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (best >= 0) DoFortify(f, best);
             }
 
-            if (fs.Food < Rules.AttackFood || fs.Gold < Rules.AttackGold || Roll(100) >= t.Aggression) return false;
+            if (fs.Food < AttackFoodCost(f) || fs.Gold < Rules.AttackGold || Roll(100) >= t.Aggression) return false;
             bool peaceful = Roll(100) < t.PeacefulAttack;
             int target = BestTarget(f, peaceful, turnOn);
             if (target < 0) return false;
