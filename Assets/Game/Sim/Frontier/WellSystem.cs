@@ -20,6 +20,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A hero turns to a healing well below this percent of health or grit, and drinks its bottle below drinkHpPercent.</summary>
         public int seekHpPercent, seekGritPercent, drinkHpPercent;
         public int botFromTicks, botTowerFromTicks;
+        /// <summary>The town foreman (<see cref="TownForeman"/>) leaves this much wood and gold in stock, and waits while enemies stand within this many tiles of the tower.</summary>
+        public int foremanWood, foremanGold, foremanClear;
         public List<WellDef> kinds;
     }
 
@@ -356,6 +358,7 @@ namespace AgeOfVillages.Sim
             const string who = "frontier.wells";
             if (r.placesByTier == null || r.placesByTier.Count == 0 || r.perKind < 1 || r.outerPlaces < 0 || r.innerPlaces < 0 || r.towerReach < 1 || r.seekTicks < 1)
                 errors.Add(who + ": placesByTier must have entries, perKind, towerReach and seekTicks be at least 1, the tower places 0 or more");
+            if (r.foremanWood < 0 || r.foremanGold < 0 || r.foremanClear < 0) errors.Add(who + ": the foreman's numbers must be 0 or more");
             if (r.kinds == null || r.kinds.Count == 0) { errors.Add(who + " has no kinds"); return; }
             foreach (var w in r.kinds)
             {
