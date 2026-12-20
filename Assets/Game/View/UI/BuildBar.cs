@@ -396,7 +396,7 @@ namespace AgeOfVillages.View
                 case "outpost": return "Watch post by resource points; warns of raiders";
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
-                case "gate": return "Your side passes; needs a keeper";
+                case "gate": return "Stands open to your side, shut to theirs";
                 case "meetinghouse": return "One hall: pick a boon per level, up to 3";
                 // peoples round
                 case "freightdepot": return "Roads supply training and hero buildings";
@@ -406,6 +406,15 @@ namespace AgeOfVillages.View
                 case "croupierspost": return "Strike one event from the Wheel";
                 case "lightningrod": return "By a lane tower: takes the lightning, charges a wave";
                 case "brazier": return "By a lane tower: no cold near it";
+                // wells
+                case "bathhouse": return "Heroes wash up: health and grit at once";
+                case "apothecary": return "Hands each hero a bottle for when they are nearly down";
+                case "clocktower": return "Heroes passing have their ability ready again";
+                case "livery": return "A fresh horse: faster until the hero is hit";
+                case "powderhouse": return "Fresh powder: heroes hit harder for a while";
+                case "waterwagon": return "By a lane tower: a drink for a hurt hero";
+                case "ammocrate": return "By a lane tower: heroes hit harder for a while";
+                case "hitchingpost": return "By a lane tower: a spare horse to ride on";
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

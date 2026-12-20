@@ -479,7 +479,7 @@ namespace AgeOfVillages.Sim
                 if (speed <= 0) g.Gallop = 0;
                 else if (Defence.InZone(s, d, h.Owner, hero.Pos)) g.Gallop = r.stagecoachGallopTicks;
                 else if (g.Gallop > 0) g.Gallop--;
-                g.GallopPercent = g.Gallop > 0 ? speed : 0;
+                g.GallopPercent = Math.Max(g.Gallop > 0 ? speed : 0, WellSystem.MountPercent(s, h)); // the Livery's fresh horse
             }
             for (int p = 0; p < s.Players.Length; p++) BankStep(s, d, p);
             TeamCalls.Step(s, d);

@@ -28,6 +28,44 @@ namespace AgeOfVillages.Sim
                     noSiteVersion[def] = s.Occupancy.Version;
                 }
             }
+            return Wells(s, d, r.wells, output);
+        }
+
+        // Main street's places first, a different kind each, starting with a different one per build order; then levels when rich;
+        // then one post by an outer tower at a time. True when it placed or bought something.
+        bool Wells(MatchState s, GameDefs d, WellRules r, List<Command> output)
+        {
+            if (r == null || !WellSystem.On(s, d) || s.Tick < r.botFromTicks) return false;
+            if (WellSystem.Taken(s, d, player) < WellSystem.Places(s, d, player))
+                for (int k = 0; k < r.kinds.Count; k++)
+                {
+                    var w = r.kinds[(k + OrderIndex) % r.kinds.Count];
+                    int def = DefIndex.Building(d, w.building.id);
+                    if (w.byTower || !Wants(s, d, def, 1)) continue;
+                    if (FindSite(s, d, def, out TilePos at)) { output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at }); return true; }
+                    noSiteVersion[def] = s.Occupancy.Version;
+                }
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || WellSystem.Of(s, d, b.Def) == null || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                var price = TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1);
+                if (s.Players[player].Gold < price.Gold * 2000L || s.Players[player].Wood < price.Wood * 1500L) continue;
+                output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                return true;
+            }
+            if (s.Tick < r.botTowerFromTicks) return false;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var tower = s.Buildings[i];
+                if (tower.Owner != player || tower.Hp <= 0 || d.buildings[tower.Def].laneTier != 1 || WellSystem.FreeBy(s, d, tower) < 1) continue;
+                for (int k = 0; k < r.kinds.Count; k++)
+                {
+                    var w = r.kinds[(k + tower.Lane) % r.kinds.Count];
+                    int def = DefIndex.Building(d, w.building.id);
+                    if (w.byTower && Wants(s, d, def, s.Map.Lanes.Length) && Ring(s, d, def, tower.Origin, 2, r.towerReach, output)) return true;
+                }
+            }
             return false;
         }
 

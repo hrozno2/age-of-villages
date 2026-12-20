@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
             "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
             "workers", "building", "up", "down", "even", "check",
+            "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "waterwagon", "ammocrate", "hitchingpost", // wells
             "plan", "like", "quest", "set", "pair", // loop-town
             "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
         };
@@ -126,6 +127,29 @@ namespace AgeOfVillages.View
                     Star(p, P(0.5f, 0.3f), 0.2f * s);
                     Star(p, P(0.24f, 0.72f), 0.15f * s);
                     Star(p, P(0.76f, 0.72f), 0.15f * s);
+                    break;
+                case "bathhouse": case "waterwagon": // a drop
+                    Poly(p, true, P(0.5f, 0.08f), P(0.7f, 0.42f), P(0.78f, 0.62f), P(0.68f, 0.84f), P(0.5f, 0.92f), P(0.32f, 0.84f), P(0.22f, 0.62f), P(0.3f, 0.42f));
+                    break;
+                case "apothecary": // a bottle
+                    Poly(p, false, P(0.42f, 0.1f), P(0.58f, 0.1f), P(0.58f, 0.34f), P(0.74f, 0.5f), P(0.74f, 0.9f), P(0.26f, 0.9f), P(0.26f, 0.5f), P(0.42f, 0.34f), P(0.42f, 0.1f));
+                    Rect(p, 0.32f, 0.6f, 0.36f, 0.24f, P, true);
+                    break;
+                case "clocktower": // a clock face
+                    Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
+                    Line(p, P(0.5f, 0.5f), P(0.5f, 0.24f));
+                    Line(p, P(0.5f, 0.5f), P(0.68f, 0.6f));
+                    break;
+                case "livery": case "hitchingpost": // a horseshoe
+                    Line(p, P(0.3f, 0.88f), P(0.2f, 0.6f), P(0.22f, 0.32f), P(0.36f, 0.14f), P(0.64f, 0.14f), P(0.78f, 0.32f), P(0.8f, 0.6f), P(0.7f, 0.88f));
+                    break;
+                case "powderhouse": case "ammocrate": // three cartridges
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = 0.16f + i * 0.25f;
+                        Rect(p, x, 0.4f, 0.17f, 0.48f, P, true);
+                        Poly(p, true, P(x, 0.36f), P(x + 0.085f, 0.12f), P(x + 0.17f, 0.36f));
+                    }
                     break;
                 case "docsoffice": // a doctor's cross in a ring
                     Circle(p, P(0.5f, 0.5f), 0.38f * s, false);

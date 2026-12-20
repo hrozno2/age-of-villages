@@ -376,7 +376,7 @@ namespace AgeOfVillages.Sim
         {
             if (!u.IsHero) return 0;
             var h = Teams.Of(s, u);
-            return HeroPercent(s, h, HeroDamage) + (building ? HeroPercent(s, h, HeroStructure) : 0);
+            return HeroPercent(s, h, HeroDamage) + WellSystem.DamagePercent(s, h) + (building ? HeroPercent(s, h, HeroStructure) : 0);
         }
 
         /// <summary>Damage queued for each unit this tick, lowered for heroes by their HeroTough percent (at most 60).</summary>

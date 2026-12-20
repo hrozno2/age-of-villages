@@ -732,9 +732,60 @@ namespace AgeOfVillages.View
             if (line != null && cars != null) DrawFreight(s, d);
             if (wheels.Count > 0) DrawWheel(s, d);
             DrawStorm(s, d);
+            DrawWells(s, d);
             DrawEvents(s);
             if (glowDrawn || glowWas) glow.End();
             if (groundDrawn || groundWas) ground.End();
+        }
+
+        // A ready well shines softly in its colour with sparks rising off it; one that is recharging is dark. A hero that
+        // just used one, or drank a bottle, gets a burst in the same colour.
+        void DrawWells(MatchState s, GameDefs d)
+        {
+            if (!s.Frontier.Wells.Live) return;
+            float now = ViewClock.Time;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var w = WellSystem.Of(s, d, b.Def);
+                if (w == null || !WellSystem.Ready(d, b)) continue;
+                var def = d.buildings[b.Def];
+                var col = WellColor(w);
+                var at = new Vector3(b.Origin.X + def.width * 0.5f, 0.06f, b.Origin.Y + def.height * 0.5f);
+                Pool(at, def.width * 0.8f, new Color32(col.r, col.g, col.b, 46));
+                for (int k = 0; k < 3; k++)
+                {
+                    float up = Mathf.Repeat(now * 0.45f + k / 3f + b.Id * 0.29f, 1f), a = k * 2.1f + b.Id;
+                    Light(at + new Vector3(Mathf.Cos(a) * def.width * 0.45f, 0.2f + up * 1.5f, Mathf.Sin(a) * def.width * 0.45f), 0.16f * (1f - up * 0.6f), new Color32(col.r, col.g, col.b, (byte)(220f * (1f - up))));
+                }
+            }
+            var f = s.Frontier;
+            for (int n = Mathf.Max(f.Dropped, f.Total - 24); n < f.Total; n++)
+            {
+                var e = f.Events[n - f.Dropped];
+                if ((e.Kind != FrontierEventKind.WellUsed && e.Kind != FrontierEventKind.BottleDrunk) || e.Lane >= s.Heroes.Length) continue;
+                float t = (s.Tick - e.Tick) / 12f;
+                var hero = HeroSystem.HeroUnit(s, s.Heroes[e.Lane]);
+                if (t > 1f || hero == null) continue;
+                var w = e.Kind == FrontierEventKind.WellUsed ? WellSystem.Of(s, d, e.B) : null;
+                var col = w != null ? WellColor(w) : new Color32(255, 90, 80, 255);
+                var at = new Vector3(hero.Pos.X / 1000f, 0.3f, hero.Pos.Y / 1000f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float a = k * Mathf.PI / 3f + t * 2.5f;
+                    Light(at + new Vector3(Mathf.Cos(a) * 0.45f, t * 1.5f, Mathf.Sin(a) * 0.45f), 0.26f * (1f - t * 0.7f), new Color32(col.r, col.g, col.b, (byte)(255f * (1f - t))));
+                }
+            }
+        }
+
+        // Healing blue-green, bottles red, time gold, horses warm white, powder orange.
+        static Color32 WellColor(WellDef w)
+        {
+            if (w.hpPercent != null && w.hpPercent.Count > 0) return new Color32(90, 225, 190, 255);
+            if (w.bottleHpPercent != null && w.bottleHpPercent.Count > 0) return new Color32(255, 90, 80, 255);
+            if (w.readyPercent != null && w.readyPercent.Count > 0) return new Color32(255, 214, 90, 255);
+            if (w.speedPercent != null && w.speedPercent.Count > 0) return new Color32(235, 225, 205, 255);
+            return new Color32(255, 150, 60, 255);
         }
 
         // Kegs going off in a Powder Night, and the lightning a Rod took.

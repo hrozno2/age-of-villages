@@ -21,6 +21,10 @@ namespace AgeOfVillages.Sim
         BrigadeHired,
         /// <summary>A fighter went off in a Powder Night: Player its owner, A and B the place in milli-tiles.</summary>
         PowderBlast,
+        /// <summary>A hero used a well: Player its owner, Lane the hero's index, A the building's id, B its def.</summary>
+        WellUsed,
+        /// <summary>A hero drank its bottle: Player its owner, Lane the hero's index, A and B the place in milli-tiles.</summary>
+        BottleDrunk,
     }
 
     /// <summary>Something one of the frontier mechanics did, for the log and the view. In the checksum by count only.</summary>
@@ -37,6 +41,7 @@ namespace AgeOfVillages.Sim
         public NightFreightState Freight = new NightFreightState();
         public WheelState Wheel = new WheelState();
         public StormAnswerState Storm = new StormAnswerState();
+        public WellState Wells = new WellState();
 
         /// <summary>Recent events, bounded like TrainState.Events: event number n (from the match start) is Events[n - Dropped] while n >= Dropped.</summary>
         public List<FrontierEvent> Events = new List<FrontierEvent>();
@@ -77,11 +82,13 @@ namespace AgeOfVillages.Sim
                 if (r.storm.rod != null) AddDef(d, r.storm.rod.building);
                 if (r.storm.brazier != null) AddDef(d, r.storm.brazier.building);
             }
+            if (r.wells != null && SupportSystem.HouseOn(s, d)) foreach (var w in r.wells.kinds) AddDef(d, w.building);
             // As PeoplesSystem.Init: the town plan's tally must have the full length from the start.
             if (s.Plan != null && s.Plan.Owned != null && s.Plan.Owned.Length > 0 && s.Plan.Owned.Length != d.buildings.Count) s.Plan.Owned = new int[d.buildings.Count];
             NightFreight.Init(s, d);
             WheelSystem.Init(s, d);
             StormAnswers.Init(s, d);
+            WellSystem.Init(s, d);
         }
 
         static void AddDef(GameDefs d, BuildingDef b)
@@ -127,6 +134,7 @@ namespace AgeOfVillages.Sim
             if (def == CroupierDef(s, d)) return s.Frontier.Wheel.On;
             if (def == RodDef(s, d)) return StormAnswers.RodUseful(s);
             if (def == BrazierDef(s, d)) return StormAnswers.BrazierUseful(s);
+            if (WellSystem.Of(s, d, def) != null) return WellSystem.On(s, d);
             return true;
         }
 
@@ -151,11 +159,11 @@ namespace AgeOfVillages.Sim
             if (def == CroupierDef(s, d)) return Count(s, player, def, false) >= d.frontier.wheel.croupier.cap ? PlacementResult.PostCap : PlacementResult.Ok;
             if (def == RodDef(s, d)) return StormAnswers.CheckPlace(s, d, player, def, origin, d.frontier.storm.rod);
             if (def == BrazierDef(s, d)) return StormAnswers.CheckPlace(s, d, player, def, origin, d.frontier.storm.brazier);
-            return PlacementResult.Ok;
+            return WellSystem.CheckPlace(s, d, player, def, origin);
         }
 
         /// <summary>The rod and the brazier may stand outside the town, by a lane tower (see <see cref="StormAnswers.CheckPlace"/>).</summary>
-        internal static bool SkipsZone(MatchState s, GameDefs d, int def) { return def >= 0 && d.frontier != null && (def == RodDef(s, d) || def == BrazierDef(s, d)); }
+        internal static bool SkipsZone(MatchState s, GameDefs d, int def) { return def >= 0 && d.frontier != null && (def == RodDef(s, d) || def == BrazierDef(s, d) || WellSystem.SkipsZone(s, d, def)); }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
@@ -174,6 +182,7 @@ namespace AgeOfVillages.Sim
             NightFreight.Step(s, d);
             WheelSystem.Step(s, d);
             StormAnswers.Step(s, d);
+            WellSystem.Step(s, d);
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)
@@ -183,6 +192,7 @@ namespace AgeOfVillages.Sim
             NightFreight.Checksum(s, ref h);
             WheelSystem.Checksum(s, ref h);
             StormAnswers.Checksum(s, ref h);
+            WellSystem.Checksum(s, ref h);
         }
     }
 }

@@ -52,7 +52,8 @@ namespace AgeOfVillages.View
             Building b = null;
             if (id != 0) foreach (var x in s.Buildings) if (x.Id == id) { b = x; break; }
             bool house = b != null && b.Def == SupportSystem.HouseDef(d);
-            bool show = b != null && (SupportSystem.IsSupport(d, b.Def) || house);
+            var well = b != null ? WellSystem.Of(s, d, b.Def) : null;
+            bool show = b != null && (SupportSystem.IsSupport(d, b.Def) || house || well != null);
             section.EnableInClassList("hidden", !show);
             if (!show || s.Tick < shownTick + 5 && s.Tick >= shownTick) return;
             shownTick = s.Tick;
@@ -64,6 +65,15 @@ namespace AgeOfVillages.View
                 var picks = SupportSystem.Picks(s, b.Owner);
                 focus.text = "BOONS " + picks.Count + " OF " + max;
                 perk.text = HouseText(s, d, b);
+                return;
+            }
+            if (well != null)
+            {
+                int level = TownTech.Level(s, b);
+                bool idle = def.workers > 0 && b.Workers < 1;
+                focus.text = !b.Complete ? "NOT BUILT YET" : idle ? "IDLE: NEEDS A WORKER" : b.Cooldown > 0 ? "READY IN " + (b.Cooldown + 9) / 10 + " S" : "READY";
+                perk.text = "A hero who needs it walks up and gets " + WellSystem.Describe(well, level)
+                    + (d.tech != null && level < d.tech.maxLevel ? "\nLevel " + (level + 1) + ": " + WellSystem.Describe(well, level + 1) : "");
                 return;
             }
             focus.text = def.focus.ToUpperInvariant() + " FOCUS";

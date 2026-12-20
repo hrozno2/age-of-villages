@@ -623,6 +623,8 @@ namespace AgeOfVillages.View
                 case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
                 case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
                 case PlacementResult.PostCap: return "No more of these: the town has its fill";
+                case PlacementResult.StreetFull: return "Main street is full: raise the town hall for another place";
+                case PlacementResult.TowerPostsFull: return "This tower has no room for another post";
                 default: return "Can't build that";
             }
         }

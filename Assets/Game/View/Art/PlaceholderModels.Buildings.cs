@@ -69,6 +69,15 @@ namespace AgeOfVillages.View
                 case "croupierspost": CroupiersPost(s, team); fp = new Vector2(2, 2); h = 1.8f; break;
                 case "lightningrod": LightningRod(team); fp = new Vector2(1, 1); h = 3.1f; break;
                 case "brazier": Brazier(team); fp = new Vector2(1, 1); h = 1.0f; break;
+                // wells (PlaceholderModels.Wells.cs)
+                case "bathhouse": Bathhouse(team); fp = new Vector2(2, 2); h = 1.8f; break;
+                case "apothecary": Apothecary(team); fp = new Vector2(2, 2); h = 2.6f; break;
+                case "clocktower": ClockTowerModel(team); fp = new Vector2(2, 2); h = 3.6f; break;
+                case "livery": Livery(team); fp = new Vector2(2, 2); h = 1.7f; break;
+                case "powderhouse": PowderHouse(team); fp = new Vector2(2, 2); h = 1.4f; break;
+                case "waterwagon": WaterWagon(team); fp = new Vector2(1, 1); h = 1.2f; break;
+                case "ammocrate": AmmoCrate(team); fp = new Vector2(1, 1); h = 0.8f; break;
+                case "hitchingpost": HitchingPost(team); fp = new Vector2(1, 1); h = 1.2f; break;
                 default:
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.

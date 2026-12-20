@@ -14,6 +14,8 @@ namespace AgeOfVillages.Sim
         public NightFreightRules freight;
         public WheelRules wheel;
         public StormAnswerRules storm;
+        /// <summary>Buildings a hero walks up to for an effect, which then recharge (see <see cref="WellSystem"/>).</summary>
+        public WellRules wells;
     }
 
     /// <summary>The Night Freight: a train down one of the Cut's lanes on a schedule, hitting like the Badlands train.</summary>
@@ -125,6 +127,7 @@ namespace AgeOfVillages.Sim
             if (r.freight != null) Freight(d, r.freight, errors);
             if (r.wheel != null) Wheel(d, r.wheel, errors);
             if (r.storm != null) Storm(r.storm, errors);
+            if (r.wells != null) WellSystem.Validate(r.wells, errors);
         }
 
         static void Freight(GameDefs d, NightFreightRules f, List<string> errors)
@@ -184,7 +187,7 @@ namespace AgeOfVillages.Sim
                 errors.Add(who + ": radius, towerReach and cap must be at least 1, botFromTicks and botCount 0 or more");
         }
 
-        static void Building(BuildingDef b, string who, List<string> errors)
+        internal static void Building(BuildingDef b, string who, List<string> errors)
         {
             if (b == null || string.IsNullOrEmpty(b.id) || string.IsNullOrEmpty(b.name)) { errors.Add(who + " has no building"); return; }
             if (b.width < 1 || b.height < 1 || b.hp < 1 || b.buildTicks < 1) errors.Add(who + ".building needs a size, hp and buildTicks of at least 1");
