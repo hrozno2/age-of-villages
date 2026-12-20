@@ -129,6 +129,7 @@ namespace AgeOfVillages.Sim
             EconSystem.Validate(defs, errors); // economy catch-up round
             WeatherSystem.Validate(defs, errors); // weather mechanics round
             TerrainRules.Validate(defs, errors); // hazards round
+            MapEventSystem.Validate(defs, errors); // map events round
             return errors;
         }
 

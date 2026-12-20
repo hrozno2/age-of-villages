@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
         public static bool Blocks(MatchState s, TilePos t)
         {
             var f = s.Map.Features;
-            return f != null && f.AnyBlocked && s.Map.InBounds(t.X, t.Y) && f.BlockedAt(t.X, t.Y);
+            return f != null && f.AnyBlockedNow && s.Map.InBounds(t.X, t.Y) && f.BlockedAt(t.X, t.Y);
         }
 
         /// <summary>
@@ -78,7 +78,7 @@ namespace AgeOfVillages.Sim
         public static bool BlocksStep(MatchState s, TilePos from, TilePos to)
         {
             var f = s.Map.Features;
-            if (f == null || !f.AnyBlocked || Blocks(s, from)) return false;
+            if (f == null || !f.AnyBlockedNow || Blocks(s, from)) return false;
             if (Blocks(s, to)) return true;
             return to.X != from.X && to.Y != from.Y && (Blocks(s, new TilePos(to.X, from.Y)) || Blocks(s, new TilePos(from.X, to.Y)));
         }
@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim
         /// <summary>A living unit on water or mesa (put there by a pull or a push).</summary>
         public static bool Stranded(MatchState s, Unit u)
         {
-            return s.Map.Features != null && s.Map.Features.AnyBlocked && Blocks(s, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile));
+            return s.Map.Features != null && s.Map.Features.AnyBlockedNow && Blocks(s, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile));
         }
 
         /// <summary>Walks a stranded unit straight toward the nearest open tile (4-connected search, ties up, right, down, left).</summary>
@@ -122,7 +122,7 @@ namespace AgeOfVillages.Sim
         public static bool Engage(MatchState s, Vec2i from, Vec2i aim, int range)
         {
             var f = s.Map.Features;
-            if (f == null || !f.AnyBlocked) return true;
+            if (f == null || !f.AnyBlockedNow) return true;
             if (Geo.DistSq(from, aim) <= (long)range * range) return true;
             return LineClear(s, from, aim);
         }
@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim
         public static bool LineClear(MatchState s, Vec2i from, Vec2i to)
         {
             var f = s.Map.Features;
-            if (f == null || !f.AnyBlocked) return true;
+            if (f == null || !f.AnyBlockedNow) return true;
             const int Sample = 100;
             long dx = to.X - from.X, dy = to.Y - from.Y;
             long dist = HeroRoute.Isqrt(dx * dx + dy * dy);

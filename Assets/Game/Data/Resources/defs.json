@@ -2483,6 +2483,36 @@
     "dodgeMargin": 1000,
     "trestleHalfLength": 9000
   },
+  "mapEvents": {
+    "enabled": true,
+    "events": [
+      { "id": "flashFlood", "name": "Flash flood", "kind": "sweep", "firstTicks": 2700, "intervalTicks": 2100, "warningTicks": 120,
+        "speed": 900, "length": 60000, "halfWidth": 12000, "onTerrain": ["Ford", "Water"],
+        "damageFlat": 60, "damagePercent": 25, "killsHeroes": false, "carry": 9000, "dodgeLeadTicks": 25, "dodgeMargin": 500 },
+      { "id": "rockslide", "name": "Rockslide", "kind": "closure", "firstTicks": 3000, "intervalTicks": 2400, "warningTicks": 100,
+        "activeTicks": 200, "damageFlat": 150, "damagePercent": 40, "stunTicks": 10, "killsHeroes": true, "dodgeLeadTicks": 25, "dodgeMargin": 500 },
+      { "id": "payrollCoach", "name": "Payroll stage", "kind": "prize", "firstTicks": 2400, "intervalTicks": 2400, "warningTicks": 150,
+        "speed": 150, "gold": 120, "escortRadius": 5000, "lureRange": 12000 },
+      { "id": "avalanche", "name": "Avalanche", "kind": "sweep", "firstTicks": 2600, "intervalTicks": 1900, "warningTicks": 100,
+        "speed": 700, "length": 9000, "halfWidth": 6000, "damageFlat": 120, "damagePercent": 45, "stunTicks": 15, "killsHeroes": true,
+        "carry": 5000, "dodgeLeadTicks": 34, "dodgeMargin": 800 },
+      { "id": "stormTide", "name": "Storm tide", "kind": "sweep", "together": true, "firstTicks": 2500, "intervalTicks": 2000, "warningTicks": 150,
+        "speed": 400, "length": 5000, "halfWidth": 20000, "damageFlat": 50, "damagePercent": 20, "killsHeroes": false,
+        "carry": 6000, "dodgeLeadTicks": 45, "dodgeMargin": 800 },
+      { "id": "stampede", "name": "Buffalo stampede", "kind": "sweep", "firstTicks": 2300, "intervalTicks": 1800, "warningTicks": 100,
+        "speed": 500, "length": 14000, "halfWidth": 3000, "damageFlat": 80, "damagePercent": 30, "stunTicks": 12, "killsHeroes": false,
+        "pushMargin": 1000, "dodgeLeadTicks": 20, "dodgeMargin": 800 },
+      { "id": "lavaBombs", "name": "Lava bombs", "kind": "strikes", "firstTicks": 2500, "intervalTicks": 1700, "warningTicks": 60,
+        "spots": 2, "radius": 2500, "scatter": 3000, "volleys": 3, "volleyGapTicks": 30,
+        "damageFlat": 140, "damagePercent": 35, "killsHeroes": true, "dodgeLeadTicks": 16, "dodgeMargin": 500 },
+      { "id": "iceBreak", "name": "Ice break-up", "kind": "closure", "firstTicks": 2800, "intervalTicks": 2200, "warningTicks": 120,
+        "activeTicks": 250, "onTerrain": ["Ice"], "damageFlat": 80, "damagePercent": 25, "stunTicks": 20, "killsHeroes": false,
+        "dodgeLeadTicks": 25, "dodgeMargin": 500 },
+      { "id": "marshLights", "name": "Marsh lights", "kind": "strikes", "firstTicks": 2400, "intervalTicks": 1600, "warningTicks": 80,
+        "spots": 3, "radius": 3000, "scatter": 2500, "volleys": 2, "volleyGapTicks": 40,
+        "damageFlat": 30, "damagePercent": 10, "stunTicks": 30, "killsHeroes": false, "dodgeLeadTicks": 18, "dodgeMargin": 500 }
+    ]
+  },
   "morale": {
     "min": -100, "max": 100, "decayPerMinute": 8, "damagePercentAtMax": 8, "retreatShiftAtMin": 10, "retreatShiftAtMax": 0, "kill": 6, "ownDeath": -10,
     "mateDeath": -3, "towerTaken": 8, "towerLost": -10, "bossTaken": 15, "bossLost": -12, "itemDelivered": 10, "itemDeliveredTeam": 2, "wentWithout": -8,

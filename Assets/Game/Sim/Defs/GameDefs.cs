@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
         public ShopRules shop;
         /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
         public TrainRules train;
+        /// <summary>Map events round: each family layout's event (see <see cref="MapEventSystem"/>); a missing block (or enabled false) means none.</summary>
+        public MapEventRules mapEvents;
         /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
         public WallRules walls;
         /// <summary>Town-wall round: the Town Wall, the tower cap, fortify, outposts and escorts (see <see cref="FortSystem"/>).</summary>

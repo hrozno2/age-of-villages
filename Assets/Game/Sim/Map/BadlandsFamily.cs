@@ -149,6 +149,7 @@ namespace AgeOfVillages.Sim
             foreach (var cr in f.Crossings) named.Add(new MapPoint { Id = cr.Id, Pos = cr.Centre });
             named.AddRange(c.Points);
             f.Points = named.ToArray();
+            f.Events = MapEventSites.For(spec.Layout); // map events round
             map.Features = f;
             f.Index(map);
             return map;
