@@ -212,7 +212,7 @@ namespace AgeOfVillages.View
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else if (!rightPressed || PointerOverUi || !GatherAt(m)) Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
             }
 
             if (Active) UpdatePlacing(m, keyboard);

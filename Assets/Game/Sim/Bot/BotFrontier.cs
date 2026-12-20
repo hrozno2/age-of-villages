@@ -36,12 +36,17 @@ namespace AgeOfVillages.Sim
         bool Wells(MatchState s, GameDefs d, WellRules r, List<Command> output)
         {
             if (r == null || !WellSystem.On(s, d) || s.Tick < r.botFromTicks) return false;
+            // The next hall and the town's first wall come before any of this: their price stays in stock.
+            var save = BotGathering.Saving(s, d, player);
+            var wall = Walls.Saving(s, d, player);
+            long wood = s.Players[player].Wood - (save.Wood + wall.Wood) * 1000L, gold = s.Players[player].Gold - (save.Gold + wall.Gold) * 1000L;
+            bool Spare(int def) { return wood >= d.buildings[def].costWood * 1000L && gold >= d.buildings[def].costGold * 1000L; }
             if (WellSystem.Taken(s, d, player) < WellSystem.Places(s, d, player))
                 for (int k = 0; k < r.kinds.Count; k++)
                 {
                     var w = r.kinds[(k + OrderIndex) % r.kinds.Count];
                     int def = DefIndex.Building(d, w.building.id);
-                    if (w.byTower || !Wants(s, d, def, 1)) continue;
+                    if (w.byTower || !Spare(def) || !Wants(s, d, def, 1)) continue;
                     if (FindSite(s, d, def, out TilePos at)) { output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at }); return true; }
                     noSiteVersion[def] = s.Occupancy.Version;
                 }
@@ -50,7 +55,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 if (b.Owner != player || WellSystem.Of(s, d, b.Def) == null || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
                 var price = TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1);
-                if (s.Players[player].Gold < price.Gold * 2000L || s.Players[player].Wood < price.Wood * 1500L) continue;
+                if (gold < price.Gold * 2000L || wood < price.Wood * 1500L) continue;
                 output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                 return true;
             }
@@ -63,7 +68,7 @@ namespace AgeOfVillages.Sim
                 {
                     var w = r.kinds[(k + tower.Lane) % r.kinds.Count];
                     int def = DefIndex.Building(d, w.building.id);
-                    if (w.byTower && Wants(s, d, def, s.Map.Lanes.Length) && Ring(s, d, def, tower.Origin, 2, r.towerReach, output)) return true;
+                    if (w.byTower && Spare(def) && Wants(s, d, def, s.Map.Lanes.Length) && Ring(s, d, def, tower.Origin, 2, r.towerReach, output)) return true;
                 }
             }
             return false;

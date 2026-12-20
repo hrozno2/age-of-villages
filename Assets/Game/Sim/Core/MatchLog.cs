@@ -430,6 +430,8 @@ namespace AgeOfVillages.Sim
                     case FrontierEventKind.RodStruck: Emit(new Line(e.Tick, "rod_struck").N("p", e.Player).N("lane", e.Lane).N("x", e.A).N("y", e.B)); break;
                     case FrontierEventKind.ChargedWave: Emit(new Line(e.Tick, "charged_wave").N("p", e.Player).N("lane", e.Lane)); break;
                     case FrontierEventKind.PowderBlast: break; // one per fallen fighter: the deaths are in the log already
+                    case FrontierEventKind.WellUsed: Emit(new Line(e.Tick, "well_used").N("p", e.Player).N("hero", e.Lane).S("well", d.buildings[e.B].id)); break;
+                    case FrontierEventKind.BottleDrunk: Emit(new Line(e.Tick, "bottle_drunk").N("p", e.Player).N("hero", e.Lane)); break;
                     case FrontierEventKind.BrigadeHired: Emit(new Line(e.Tick, "brigade_hired").N("p", e.Player)); break;
                     default:
                         var w = WheelSystem.Words(d, e.A);
