@@ -5,9 +5,9 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What marks a hero out in a crowd without making the figure bigger: a fine ring on the ground and a thin line of
-    /// light round the outline, both in the side's colour. The ring is a spur's rowel (a circle with points) for the first
-    /// side and a square with corner brackets for the second, so the sides differ by shape too, and it carries an
-    /// arrowhead the way the hero faces. One mesh and one draw for the ring.
+    /// light round the outline, both in the side's colour. The ring is a circle for the first side
+    /// and a square with round corners for the second, so the sides differ by shape too, and it carries a small tick the
+    /// way the hero faces. One mesh and one draw for the ring.
     /// </summary>
     public static partial class PlaceholderModels
     {
@@ -45,56 +45,29 @@ namespace AgeOfVillages.View
         {
             if (heroMarkers.TryGetValue(owner, out var mesh) && mesh != null) return mesh;
             var team = Palette.Team(owner);
-            var line = new Color(team.r, team.g, team.b, 1f);
-            var pale = Color.Lerp(line, Color.white, 0.55f);
-            var ink = new Color(0.07f, 0.05f, 0.04f, 0.38f);
+            var soft = Color.Lerp(team, Color.white, 0.25f); soft.a = 0.72f;
             var none = new Color(team.r, team.g, team.b, 0f);
             var k = new Flat();
             bool round = owner == 0;
-            int sides = round ? 24 : 4;
+            // A circle for the first side, a square with soft corners for the second, a diamond of the same for the wild.
+            const int sides = 48;
             var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)
             {
-                float a = ((owner == 1 ? 45f : 0f) + i * 360f / sides) * Mathf.Deg2Rad;
-                at[i] = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                float a = i * 360f / sides * Mathf.Deg2Rad, x = Mathf.Sin(a), y = Mathf.Cos(a);
+                float reach = round ? 1f : 0.94f / Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 7f) + Mathf.Pow(Mathf.Abs(y), 7f), 1f / 7f);
+                at[i] = new Vector2(x, y) * reach;
+                if (!round && owner != 1) at[i] = new Vector2(at[i].x + at[i].y, at[i].y - at[i].x) * 0.7071f;
             }
-            // Distances are to a corner: the square's corners reach further for the same width of ring.
-            float r = round ? 0.6f : 0.8f, w = round ? 1f : 1.414f;
-            // A pool of the side's light inside, brightest at the ring; the dark edge that lifts it off any ground; the band.
-            k.Band(at, 0.12f, r - 0.05f * w, none, new Color(team.r, team.g, team.b, 0.2f));
-            k.Band(at, r - 0.05f * w, r + 0.05f * w, ink, ink);
-            k.Band(at, r - 0.028f * w, r + 0.028f * w, line, line);
-            if (round)
-            {
-                // The rowel's points, all but the front one.
-                for (int i = 1; i < 8; i++)
-                {
-                    float a = i * Mathf.PI * 0.25f;
-                    var d = new Vector2(Mathf.Sin(a), Mathf.Cos(a)); var across = new Vector2(d.y, -d.x);
-                    k.Tri(d * (r + 0.03f) - across * 0.07f, d * (r + 0.2f), d * (r + 0.03f) + across * 0.07f, ink, ink, ink);
-                    k.Tri(d * (r + 0.02f) - across * 0.045f, d * (r + 0.16f), d * (r + 0.02f) + across * 0.045f, line, line, line);
-                }
-            }
-            else
-            {
-                // Corner brackets standing off the square (or the neutral diamond).
-                foreach (var d in at)
-                {
-                    var across = new Vector2(d.y, -d.x);
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        // Each arm runs back along the side of the square it belongs to.
-                        var along = (-d + across * s) * 0.7071f; var tip = d * (r + 0.2f); var inner = d * (r + 0.145f);
-                        Vector2 a = tip, b = tip + along * 0.26f, c = inner + along * 0.26f - along * 0.04f;
-                        if (s > 0) { k.Tri(a, b, c, line, line, line); k.Tri(a, c, inner, line, line, line); }
-                        else { k.Tri(a, c, b, line, line, line); k.Tri(a, inner, c, line, line, line); }
-                    }
-                }
-            }
-            // The arrowhead: which way the hero faces.
-            float front = round ? r + 0.1f : 0.8f * 0.7071f + 0.12f;
-            k.Tri(new Vector2(-0.14f, front - 0.03f), new Vector2(0f, front + 0.23f), new Vector2(0.14f, front - 0.03f), ink, ink, ink);
-            k.Tri(new Vector2(-0.1f, front), new Vector2(0f, front + 0.18f), new Vector2(0.1f, front), pale, line, pale);
+            const float r = 0.58f;
+            // A breath of the side's light on the ground inside, then a hair line that melts away on both sides.
+            var faint = new Color(team.r, team.g, team.b, 0.13f);
+            k.Band(at, 0.2f, r, none, faint);
+            k.Band(at, r - 0.045f, r - 0.008f, none, soft);
+            k.Band(at, r - 0.008f, r + 0.012f, soft, soft);
+            k.Band(at, r + 0.012f, r + 0.055f, soft, none);
+            // A small tick on the line: which way the hero faces.
+            k.Tri(new Vector2(-0.065f, r + 0.05f), new Vector2(0f, r + 0.15f), new Vector2(0.065f, r + 0.05f), soft, soft, soft);
             mesh = new Mesh { name = "Hero marker " + owner };
             mesh.SetVertices(k.Verts);
             mesh.SetColors(k.Colors);
@@ -117,7 +90,7 @@ namespace AgeOfVillages.View
                 var shader = Resources.Load<Shader>("HeroRim");
                 if (shader == null) return;
                 rim = new Material(shader) { name = "Hero rim " + owner };
-                rim.SetColor("_Color", Color.Lerp(Palette.Team(owner), Color.white, 0.22f));
+                rim.SetColor("_Color", Color.Lerp(Palette.Team(owner), Color.white, 0.12f));
                 rims[owner] = rim;
             }
             var models = ViewArt.Require().ModelMaterial;

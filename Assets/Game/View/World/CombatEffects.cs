@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
             public float Time, Size;
             public int Count;
             public Color Color;
-            public bool Debris;
+            public bool Debris, Fog;
         }
 
         struct Mark
@@ -84,7 +84,8 @@ namespace AgeOfVillages.View
         public int ParticlesAlive { get { return dust.particleCount + debris.particleCount + smoke.particleCount; } }
 
         static readonly Color Smoke = new Color(0.78f, 0.74f, 0.68f, 1f);
-        static readonly Color GunSmoke = new Color(0.93f, 0.9f, 0.84f, 0.75f);
+        static readonly Color GunSmoke = new Color(0.97f, 0.94f, 0.88f, 1f);
+        static readonly Color Soot = new Color(0.36f, 0.31f, 0.28f, 0.8f);
         static readonly Color Earth = new Color(0.9f, 0.76f, 0.55f, 0.85f);
         static readonly Color Fire = new Color(1f, 0.62f, 0.22f);
         static readonly Color Tonic = new Color(0.45f, 1f, 0.5f);
@@ -134,6 +135,12 @@ namespace AgeOfVillages.View
                     Puff(past, 0.42f, 2, Earth, delay + 0.09f);
                 }
             }
+            if (kind == Kind.Arc && !FigureStyle.Low)
+            {
+                // The bolt lights the ground it runs to and leaves a wisp.
+                GroundLight(to, 1.1f, color, 0.28f, delay);
+                Fog(to, 0.3f, 1, GunSmoke, delay + 0.12f);
+            }
             if (kind == Kind.Fist) Puff(to, 0.42f, 3, Palette.Dust, delay + 0.16f);
         }
 
@@ -169,7 +176,7 @@ namespace AgeOfVillages.View
             if (FigureStyle.Low) return;
             var ground = at + along * size;
             ground.y = WorldGround.Height(ground.x, ground.z);
-            Add(Kind.Light, ground, ground, Fire, 0.16f, size * 4.2f, delay);
+            Add(Kind.Light, ground, ground, new Color(1f, 0.5f, 0.16f), 0.16f, size * 3.4f, delay);
             GunFog(at + along * size * 1.2f, along, size);
         }
 
@@ -177,12 +184,41 @@ namespace AgeOfVillages.View
         void GunFog(Vector3 at, Vector3 along, float size)
         {
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = GunSmoke };
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
             {
                 p.position = at + along * (size * 0.5f * i);
                 p.velocity = along * Random.Range(0.25f, 0.6f) + new Vector3(Random.Range(0.12f, 0.3f), Random.Range(0.06f, 0.16f), Random.Range(-0.08f, 0.12f));
-                p.startSize = size * Random.Range(0.9f, 1.35f);
+                p.startSize = size * Random.Range(1.1f, 1.7f);
                 p.startLifetime = Random.Range(1.6f, 2.8f);
+                smoke.Emit(p, 1);
+            }
+        }
+
+        /// <summary>Light thrown on the ground for a moment: by a shot, a blast, a bolt.</summary>
+        public void GroundLight(Vector3 at, float radius, Color color, float life, float delay = 0f)
+        {
+            at.y = WorldGround.Height(at.x, at.z);
+            Add(Kind.Light, at, at, color, life, radius, delay);
+        }
+
+        /// <summary>Smoke that stays: count clouds that swell, drift with the wind and thin out over two to three seconds.</summary>
+        public void Fog(Vector3 at, float size, int count, Color color, float delay = 0f)
+        {
+            if (delay <= 0.005f) { EmitFog(at, size, count, color); return; }
+            ref var p = ref pending[nextPending];
+            p.At = at; p.Size = size; p.Count = count; p.Color = color; p.Time = ViewClock.Time + delay; p.Debris = false; p.Fog = true;
+            nextPending = (nextPending + 1) % PendingCapacity;
+        }
+
+        void EmitFog(Vector3 at, float size, int count, Color color)
+        {
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = color };
+            for (int i = 0; i < count; i++)
+            {
+                p.position = at + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0f, 0.25f), Random.Range(-0.35f, 0.35f)) * size;
+                p.velocity = new Vector3(Random.Range(0.12f, 0.32f), Random.Range(0.2f, 0.42f), Random.Range(-0.08f, 0.14f));
+                p.startSize = size * Random.Range(0.75f, 1.1f);
+                p.startLifetime = Random.Range(1.8f, 3f);
                 smoke.Emit(p, 1);
             }
         }
@@ -269,9 +305,15 @@ namespace AgeOfVillages.View
             Spark(ground + Vector3.up * 0.35f, 0.9f + radius * 0.5f, Fire, land);
             Flash(ground + Vector3.up * 0.3f, 1.2f + radius * 0.4f, new Color(1f, 0.9f, 0.6f), land);
             Ring(ground, Mathf.Max(0.6f, radius), Fire, 0.5f, land);
-            if (!FigureStyle.Low) Ring(ground, Mathf.Max(0.4f, radius * 0.6f), Color.white, 0.3f, land + 0.03f);
-            Puff(ground, 0.7f + radius * 0.3f, 8, Smoke, land);
-            if (!FigureStyle.Low) Puff(ground, 0.35f, 6, Palette.TimberDark, land, true);
+            Puff(ground, 0.7f + radius * 0.3f, 8, Earth, land);
+            if (!FigureStyle.Low)
+            {
+                GroundLight(ground, 1.4f + radius, Fire, 0.35f, land);
+                Puff(ground, 0.35f, 6, Palette.TimberDark, land, true);
+                // Two heads of dark smoke that stand over the spot for a while after the fire is gone.
+                Fog(ground + Vector3.up * 0.35f, 0.75f + radius * 0.22f, 3, Soot, land + 0.06f);
+                Fog(ground + Vector3.up * 0.8f, 0.6f + radius * 0.18f, 2, Soot, land + 0.2f);
+            }
             Scorch(ground, Mathf.Max(0.5f, radius * 0.8f), land);
         }
 
@@ -286,6 +328,15 @@ namespace AgeOfVillages.View
         /// <summary>A dark burnt patch on the ground that fades after a few seconds.</summary>
         public void Scorch(Vector3 at, float radius, float delay = 0f)
         {
+            // Burnt ground burns no darker: marks on one spot would pile up to a black hole.
+            for (int i = 0; i < usedScorch; i++)
+            {
+                ref var old = ref scorch[i];
+                if (ViewClock.Time - old.Born > ScorchLife || (old.At - at).sqrMagnitude > radius * radius * 0.6f) continue;
+                old.Born = Mathf.Max(old.Born, ViewClock.Time + delay - 0.2f);
+                old.Radius = Mathf.Max(old.Radius, radius);
+                return;
+            }
             ref var m = ref scorch[nextScorch];
             m.At = at; m.Radius = radius; m.Born = ViewClock.Time + delay; m.Seed = nextScorch * 7 + Time.frameCount;
             nextScorch = (nextScorch + 1) % ScorchCapacity;
@@ -314,7 +365,7 @@ namespace AgeOfVillages.View
                 return;
             }
             ref var p = ref pending[nextPending];
-            p.At = at; p.Size = size; p.Count = count; p.Color = color; p.Time = ViewClock.Time + delay; p.Debris = chunks;
+            p.At = at; p.Size = size; p.Count = count; p.Color = color; p.Time = ViewClock.Time + delay; p.Debris = chunks; p.Fog = false;
             nextPending = (nextPending + 1) % PendingCapacity;
         }
 
@@ -347,7 +398,8 @@ namespace AgeOfVillages.View
             {
                 ref var p = ref pending[i];
                 if (p.Count <= 0 || now < p.Time) continue;
-                if (p.Debris) Emit(debris, p.At, p.Size * 0.25f, Scaled(p.Count), p.Color, 0.6f, 1f, 2.2f);
+                if (p.Fog) EmitFog(p.At, p.Size, p.Count, p.Color);
+                else if (p.Debris) Emit(debris, p.At, p.Size * 0.25f, Scaled(p.Count), p.Color, 0.6f, 1f, 2.2f);
                 else Emit(dust, p.At, p.Size, Scaled(p.Count), p.Color, 0.6f, 1.1f, 0.45f);
                 p.Count = 0;
             }
