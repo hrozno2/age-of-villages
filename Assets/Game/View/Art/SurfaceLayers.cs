@@ -334,9 +334,9 @@ namespace AgeOfVillages.View
                 case SurfaceLayer.Plaster:
                 {
                     float big = Cloud(u, v, 3, 71), trowel = N(u + 0.06f * big, v, 9, 34, 72), grit = N(u, v, 200, 200, 73);
-                    float crack = 1f - Step(0.0f, 0.035f, Mathf.Abs(N(u, v, 7, 7, 74) * 0.65f + N(u, v, 19, 19, 75) * 0.35f - 0.5f));
-                    crack *= Step(0.5f, 0.62f, N(u, v, 4, 4, 76));
-                    float fallen = Step(0.66f, 0.69f, Cloud(u, v, 5, 77));
+                    float crack = 1f - Step(0.0f, 0.03f, Mathf.Abs(N(u, v, 5, 5, 74) * 0.5f + N(u, v, 13, 13, 75) * 0.3f + N(u, v, 41, 41, 78) * 0.2f - 0.5f));
+                    crack *= 0.7f * Step(0.6f, 0.75f, N(u, v, 4, 4, 76));
+                    float fallen = Step(0.7f, 0.73f, Cloud(u, v, 5, 77) + 0.08f * (N(u, v, 60, 60, 79) - 0.5f));
                     float t = (0.86f + 0.26f * big) * (0.94f + 0.12f * trowel) * (0.96f + 0.08f * grit) * (1f - 0.35f * crack);
                     p.Tone = Vector3.Lerp(Grey(t), Warm(0.7f + 0.2f * grit, 0.1f), fallen * 0.8f);
                     p.H = 0.006f * trowel + 0.0012f * grit - 0.006f * crack - 0.012f * fallen + 0.006f * big;
@@ -354,9 +354,9 @@ namespace AgeOfVillages.View
                 }
                 case SurfaceLayer.Leather:
                 {
-                    float crease = Mathf.Abs(N(u, v, 16, 16, 91) - 0.5f) * 2f, pore = N(u, v, 130, 130, 92), worn = Cloud(u, v, 4, 93);
+                    float crease = Cloud(u, v, 22, 91), pore = N(u, v, 130, 130, 92), worn = Cloud(u, v, 4, 93);
                     p.Tone = Warm((0.7f + 0.5f * worn) * (0.86f + 0.18f * crease) * (0.95f + 0.1f * pore), 0.03f * worn);
-                    p.H = 0.006f * Step(0f, 0.25f, crease) + 0.0012f * pore + 0.006f * worn;
+                    p.H = 0.005f * crease + 0.0012f * pore + 0.006f * worn;
                     p.Gloss = 0.22f + 0.26f * worn;
                     return p;
                 }
@@ -371,9 +371,10 @@ namespace AgeOfVillages.View
                 }
                 case SurfaceLayer.Bark:
                 {
-                    float bend = 0.05f * (N(u, v, 6, 6, 111) - 0.5f);
-                    float plate = Mathf.Abs(N(u, v + bend, 7, 26, 112) - 0.5f) * 2f, cross = Mathf.Abs(N(u, v + bend, 20, 14, 113) - 0.5f) * 2f, fib = N(u, v + bend, 24, 220, 114);
-                    float ridge = Step(0.05f, 0.5f, plate) * Step(0f, 0.18f, cross);
+                    // Long plates along the trunk with deep furrows between them, cracked across here and there.
+                    float bend = 0.03f * N(u, v, 5, 7, 111) + 0.012f * N(u, v, 17, 23, 115);
+                    float fib = N(u, v + bend, 24, 220, 114), coarse = N(u, v + bend, 5, 34, 112) * 0.65f + N(u, v + bend, 13, 80, 113) * 0.35f;
+                    float ridge = Step(0.3f, 0.62f, coarse) * (1f - 0.35f * Step(0.7f, 0.85f, N(u, v + bend, 60, 30, 116)));
                     p.Tone = Warm((0.45f + 0.7f * ridge) * (0.8f + 0.36f * fib), 0.05f * (1f - ridge));
                     p.H = 0.026f * ridge + 0.004f * fib;
                     p.Gloss = 0.12f;
