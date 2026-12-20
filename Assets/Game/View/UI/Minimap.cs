@@ -425,10 +425,10 @@ namespace AgeOfVillages.View
                         float dens = Sample(trees, mw, mh, fx, fy);
                         if (dens > 0.02f)
                         {
-                            c = Color.Lerp(c, woods, Mathf.SmoothStep(0.1f, 0.6f, dens) * 0.55f);
+                            c = Color.Lerp(c, woods, Mathf.SmoothStep(0.1f, 0.6f, dens) * 0.3f); // Badlands is mostly scattered woods: red earth must still read
                             float crowns = Mathf.PerlinNoise(fx * 1.7f + seed, fy * 1.7f - seed);
-                            float k = Mathf.SmoothStep(0.6f, 0.75f, crowns * 0.75f + dens * 0.55f);
-                            c = Color.Lerp(c, woodsDeep, k * 0.75f);
+                            float k = Mathf.SmoothStep(0.62f, 0.78f, crowns * 0.8f + dens * 0.4f);
+                            c = Color.Lerp(c, woodsDeep, k * 0.6f);
                             if (k > 0.5f && grain > 0.9f) c = Color.Lerp(c, Palette.PineLight, 0.3f);
                         }
                     }
