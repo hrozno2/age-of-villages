@@ -155,7 +155,7 @@ namespace AgeOfVillages.View
             if (total != signedSeen)
             {
                 signedSeen = total;
-                title.text = d.bargains.name.ToUpperInvariant();
+                title.text = d.bargains.name;
                 line2.text = Signed(s, d, me, mine);
                 line2.style.display = line2.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 row.style.display = mine ? DisplayStyle.Flex : DisplayStyle.None;

@@ -99,6 +99,7 @@ namespace AgeOfVillages.Sim
                 var u = s.Units[i];
                 if (u.Hp <= 0 || u.Owner == Camps.Neutral) continue;
                 bool mine = u.Owner == player;
+                if (!mine && !Sides.Hostile(s, u.Owner, player)) continue; // an ally's people are neither
                 // Own fighters under an enemy tower's eye: hide them. Enemies: bog them down, by its own house.
                 if (mine ? !UnderTower(s, d, player, u.Pos) : !Placement.InZone(s, d, player, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile))) continue;
                 var at = new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile);
