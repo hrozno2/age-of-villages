@@ -207,6 +207,7 @@ namespace AgeOfVillages.Sim
         {
             int speed = WeatherSystem.WorkSpeed(s, d, h.Pos, d.gather.haulerSpeed); // weather mechanics round: heat and snow
             speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
+            speed = Bargains.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Hag Covens
             int goal = b != null ? b.Id : 0;
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             if (dist <= reach) return true;

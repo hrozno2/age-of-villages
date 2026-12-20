@@ -68,6 +68,7 @@ namespace AgeOfVillages.Sim
             PaceSystem.Step(s, Defs); // pace: acts, openings, masterworks, siege trains, landmarks
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
             SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
+            Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
@@ -135,6 +136,7 @@ namespace AgeOfVillages.Sim
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
+                    if (Bargains.Apply(s, Defs, c)) break; // peoples round, Hag Covens
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
@@ -353,6 +355,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
+            Bargains.Init(s, defs); // peoples round, Hag Covens
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             PaceSystem.Init(s, defs); // pace: last, once every building is known
@@ -509,6 +512,7 @@ namespace AgeOfVillages.Sim
             PaceSystem.Checksum(s, ref h); // pace: nothing while off
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
+            Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays
             return h.Value;
         }
 

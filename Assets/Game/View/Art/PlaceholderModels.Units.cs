@@ -207,7 +207,7 @@ namespace AgeOfVillages.View
 
         static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
 
-        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" || race == LatticeRace ? 1.03f : 1f; }
+        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" || race == LatticeRace ? 1.03f : race == "hag" ? 0.97f : 1f; }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -227,6 +227,7 @@ namespace AgeOfVillages.View
                     f.Taper(new Vector3(0, y - r * 2.6f, -r * 0.8f), new Vector2(r * 1.0f, r * 0.3f), new Vector2(r * 1.7f, r * 0.7f), r * 3.0f, Swatch.Canvas, Swatch.Canvas);
                     break;
                 case LatticeRace: LatticeHead(y, r); break;
+                case "hag": HagHead(y, r); break; // Hag Covens
                 case "glacian":
                     // A frost-white beard to the chest.
                     f.Taper(new Vector3(0, y - r * 1.75f, r * 0.62f), new Vector2(r * 0.5f, r * 0.3f), new Vector2(r * 1.25f, r * 0.55f), r * 1.5f, Swatch.Paint, Swatch.Paint);
@@ -234,7 +235,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        static Swatch SkinOf(string race) { return race == "orc" ? Swatch.SkinOrc : race == "elf" || race == LatticeRace ? Swatch.SkinElf : race == "glacian" ? Swatch.SkinGlacian : Swatch.Skin; }
+        static Swatch SkinOf(string race) { return race == "orc" ? Swatch.SkinOrc : race == "elf" || race == LatticeRace ? Swatch.SkinElf : race == "glacian" ? Swatch.SkinGlacian : race == "hag" ? Swatch.SkinHag : Swatch.Skin; }
 
         static Spec BuildUnit(string id, int owner)
         {

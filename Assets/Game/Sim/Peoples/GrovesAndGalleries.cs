@@ -49,13 +49,14 @@ namespace AgeOfVillages.Sim
         {
             var groves = s.Groves;
             var galleries = s.Galleries;
-            if (def == null || (groves.Regrown.Count == 0 && galleries.Plays.Length == 0)) return def;
+            if (def == null || (groves.Regrown.Count == 0 && galleries.Plays.Length == 0 && s.Bargains.Pools.Count == 0)) return def;
             int tx = u.Pos.X / Geo.Tile, ty = u.Pos.Y / Geo.Tile;
             if (!s.Map.InBounds(tx, ty)) return def;
             int tile = ty * s.Map.Width + tx;
             int pct = 100;
             if (groves.Regrown.Count > 0) pct = Groves.SpeedPercent(s, d, u, tile);
             if (galleries.Plays.Length > 0) pct = pct * Galleries.SpeedPercent(s, d, u, tile) / 100;
+            pct = pct * Bargains.SpeedPercent(s, d, u, tile) / 100; // peoples round, Hag Covens: black water
             if (pct >= 100) return def;
             int speed = (int)((long)def.speed * pct / 100);
             if (speed < 1) speed = 1;

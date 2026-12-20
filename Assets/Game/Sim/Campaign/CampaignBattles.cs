@@ -138,9 +138,9 @@ namespace AgeOfVillages.Sim.Campaign
             if (def == null) return;
             b.Objective = def.Objective;
             b.HouseRules = def.HouseRules;
-            // Who the other town's people are: the place's keepers while no nation holds it; the Pact's own are Glacians but at the Spire.
+            // Who the other town's people are: the place's keepers while no nation holds it; the Pact's own are the Glacians it deceived, and the covens themselves once their lie is out (and always at the Spire).
             if (b.PlayerAttacks && b.Defender < 0) b.EnemyRace = def.Keepers;
-            else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : Defs.Factions[Elder].Race;
+            else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;
 
             int time = dif != null ? dif.TimePercent : 100;
             var m = new BattleMission { TowerPercent = new[] { def.AttackerTowers, def.DefenderTowers } };

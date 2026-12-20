@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
             if (race == "elf") { coatNow = Swatch.Pine; vestNow = Swatch.Juniper; shirtNow = Swatch.Birch; trousersNow = Swatch.Bark; hatNow = Swatch.Pine; bootsNow = Swatch.Leather; }
             if (race == "orc") { coatNow = Swatch.HorseDark; vestNow = Swatch.Horse; shirtNow = Swatch.Duster; trousersNow = Swatch.TimberDark; hatNow = Swatch.Bark; bootsNow = Swatch.FeltBlack; }
             if (race == "glacian") { coatNow = Swatch.IceDark; vestNow = Swatch.IceStone; shirtNow = Swatch.Snow; trousersNow = Swatch.IceDark; hatNow = Swatch.IceStone; bootsNow = Swatch.Weathered; }
+            if (race == "hag") { coatNow = Swatch.HagShawl; vestNow = Swatch.Bark; shirtNow = Swatch.Weathered; trousersNow = Swatch.TimberDark; hatNow = Swatch.HagShawl; bootsNow = Swatch.FeltBlack; }
             if (race == LatticeRace) { coatNow = Swatch.Snow; vestNow = Swatch.Brass; shirtNow = Swatch.Snow; trousersNow = Swatch.IceStone; hatNow = Swatch.Snow; bootsNow = Swatch.Brass; }
         }
 

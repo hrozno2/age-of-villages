@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
                 player.WaveCountdown--;
                 if (player.WaveCountdown > 0) continue;
                 player.WaveCountdown = d.rules.waveIntervalTicks;
-                SpawnWave(s, d, p);
+                if (!Bargains.BeastInstead(s, d, p)) SpawnWave(s, d, p);
             }
         }
 
@@ -101,6 +101,7 @@ namespace AgeOfVillages.Sim
                 int star = Board.Star(s, p, slot);
                 int costFood = FactionSystem.UnitCost(s, d, p, defIndex, def.costFood * 1000 * Board.Weight(d, star)); // factions round
                 int costGold = FactionSystem.UnitCost(s, d, p, defIndex, def.costGold * 1000 * Board.Weight(d, star));
+                costFood = Bargains.FighterCost(s, d, p, costFood); costGold = Bargains.FighterCost(s, d, p, costGold); // peoples round, Hag Covens
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
                 if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
@@ -141,6 +142,7 @@ namespace AgeOfVillages.Sim
                 RaceSystem.Spawned(s, d, u); // races round
                 SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
                 Lattice.Spawned(s, d, u); // Ancient Elves
+                Bargains.Spawned(s, d, u); // peoples round, Hag Covens
                 WeatherSystem.Spawned(s, u); // weather round
                 StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
                 s.Units.Add(u);
@@ -188,7 +190,7 @@ namespace AgeOfVillages.Sim
         // lanes that field is the slot lane's (see LaneRoutes). Ties go to the first in row-major order within the
         // smallest square ring. Rings widen until no farther ring can be
         // nearer. False when no tile qualifies.
-        static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
+        internal static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
             var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);

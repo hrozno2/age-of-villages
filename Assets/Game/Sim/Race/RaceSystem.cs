@@ -18,6 +18,8 @@ namespace AgeOfVillages.Sim
         public int fighterHpPercent;
         /// <summary>Percent added to the experience the town's heroes earn.</summary>
         public int heroXpPercent;
+        /// <summary>Gold the town gets when one of its wave fighters falls (see <see cref="Bargains"/>).</summary>
+        public int fallenGold;
         /// <summary>Names the view may give this race's heroes.</summary>
         public List<string> heroNames;
     }
@@ -60,7 +62,7 @@ namespace AgeOfVillages.Sim
             return -1;
         }
 
-        static bool HasTrait(RaceDef r) { return r != null && (r.buildingHpPercent != 0 || r.fighterHpPercent != 0 || r.heroXpPercent != 0); }
+        static bool HasTrait(RaceDef r) { return r != null && (r.buildingHpPercent != 0 || r.fighterHpPercent != 0 || r.heroXpPercent != 0 || r.fallenGold != 0); }
 
         /// <summary>The player's race when it changes anything, or null.</summary>
         public static RaceDef Def(MatchState s, GameDefs d, int player)

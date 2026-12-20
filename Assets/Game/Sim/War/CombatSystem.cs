@@ -30,6 +30,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
             Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
+            Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             WheelSystem.Burst(s, d); // content wave: Powder Night
             Masterworks.SecondWinds(s, d); // pace
@@ -114,6 +115,7 @@ namespace AgeOfVillages.Sim
             int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
+            damage = Bargains.Damage(s, d, u, damage); // peoples round, Hag Covens
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
             damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
@@ -295,6 +297,7 @@ namespace AgeOfVillages.Sim
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
+            damage = Bargains.TowerShot(s, d, b, damage); // peoples round, Hag Covens
             damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
@@ -317,7 +320,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, b.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0 || Bargains.Hidden(s, d, e)) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
