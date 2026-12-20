@@ -8,6 +8,8 @@
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          one rules run may go on beside it
 
+While ~/.cache/age-of-villages/go-easy exists (the owner uses the Mac), one job of any kind runs at a time.
+
 First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
@@ -22,7 +24,7 @@ if kind == "sim" and (" ".join(command).startswith("dotnet build ") or any(p.end
     kind = "build"
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock", "build.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock", "build.lock", "easy.lock")]
 
 
 def take(which):
@@ -87,6 +89,19 @@ def unity_runs():
     return any("/Unity.app/Contents/MacOS/Unity -" in c and "-batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
 
+def heavy_jobs():
+    """Work that holds a slot now, also from older copies of this script that do not know go-easy."""
+    for one in locks[:6]:
+        if not take(one):
+            return True
+        fcntl.flock(one, fcntl.LOCK_UN)
+    return False
+
+
+def go_easy():
+    return os.path.exists(os.path.join(folder, "go-easy"))
+
+
 said = ""
 while True:
     reason = ""
@@ -96,6 +111,8 @@ while True:
         reason = "the game is being played"
     elif not my_turn():
         reason = "other tests are running"
+    elif go_easy() and (heavy_jobs() or not take(locks[6])):
+        reason = "the owner is using the Mac"
     elif kind == "build":
         if take(locks[5]):
             break
@@ -116,6 +133,7 @@ while True:
     if reason != said:
         print("waiting: " + reason, file=sys.stderr, flush=True)
         said = reason
+    release()
     time.sleep(3 if reason == "other tests are running" else 20)
 
 os.unlink(ticket_path)
