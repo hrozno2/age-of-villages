@@ -170,25 +170,14 @@ namespace AgeOfVillages.View.Cine
 
         /// <summary>The LAN lane (and tests): true while the match is shared with another machine. A scene then never
         /// holds the match and never slows time (the tick clock follows the time scale): it only moves the camera and
-        /// draws over the live match. Unset, the runner's own <c>Lan</c> flag is read if it has one.</summary>
+        /// draws over the live match. Unset, the runner's own <c>Lan</c> flag is read.</summary>
         public static Func<bool> SharedMatch;
-        static System.Reflection.MemberInfo lanMember;
-        static bool lanLooked;
         bool shared;
 
         bool IsShared()
         {
             if (SharedMatch != null) return SharedMatch();
-            if (runner == null) return false;
-            if (!lanLooked)
-            {
-                lanLooked = true;
-                const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
-                lanMember = (System.Reflection.MemberInfo)typeof(MatchRunner).GetField("Lan", f) ?? typeof(MatchRunner).GetProperty("Lan", f);
-            }
-            object v = lanMember is System.Reflection.FieldInfo fi ? fi.GetValue(runner)
-                : lanMember is System.Reflection.PropertyInfo pi ? pi.GetValue(runner) : null;
-            return v is bool on && on;
+            return runner != null && runner.Lan;
         }
 
         void Awake()
