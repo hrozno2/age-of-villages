@@ -30,6 +30,92 @@ namespace AgeOfVillages.View.Tests
             GraphicsQuality.Apply(GraphicsQuality.Level.High);
         }
 
+        // Round 5 once came out with every worn top black. A slab of the worn and of the clear material, bare and with a lamp
+        // beside it, from the very first picture on: its top must be about as bright as stock URP Lit shows it.
+        [UnityTest]
+        public IEnumerator ASlabBesideALampIsNeverBlack()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            GraphicsQuality.Apply(GraphicsQuality.Level.High);
+            var art = ViewArt.Require();
+            var main = Camera.main;
+            var eye = new GameObject("Slab camera").AddComponent<Camera>();
+            eye.CopyFrom(main);
+            eye.enabled = false;
+            var kit = new MeshKit().Clear();
+            kit.Block(Vector3.zero, new Vector3(3f, 0.2f, 3f), Swatch.Plank);
+            var slab = new GameObject("Slab", typeof(MeshFilter), typeof(MeshRenderer));
+            var mesh = kit.ToMesh("Slab");
+            slab.GetComponent<MeshFilter>().sharedMesh = mesh;
+            slab.transform.position = main.transform.position + Vector3.up * 30f;
+            eye.transform.position = slab.transform.position + new Vector3(0f, 4f, -3f);
+            eye.transform.LookAt(slab.transform.position);
+            var lamp = new GameObject("Lamp").AddComponent<Light>();
+            lamp.type = LightType.Point; lamp.range = 6f; lamp.intensity = 8f;
+            lamp.transform.position = slab.transform.position + new Vector3(1f, 0.8f, 0f);
+            var rt = new RenderTexture(256, 256, 24);
+            var plain = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            plain.SetTexture("_BaseMap", art.ModelMaterial.GetTexture("_BaseMap"));
+            plain.SetFloat("_Smoothness", 0.12f);
+            var report = new System.Text.StringBuilder();
+            var dark = new List<string>();
+            foreach (var level in new[] { GraphicsQuality.Level.High, GraphicsQuality.Level.Medium, GraphicsQuality.Level.Low })
+            {
+                GraphicsQuality.Apply(level);
+                foreach (bool lit in new[] { false, true })
+                {
+                    lamp.enabled = lit;
+                    var mats = new[] { art.ModelMaterial, art.FigureMaterial, plain };
+                    var seen = new float[3, 4];
+                    for (int look = 0; look < 4; look++)
+                        for (int i = 0; i < 3; i++)
+                        {
+                            slab.GetComponent<MeshRenderer>().sharedMaterial = mats[i];
+                            seen[i, look] = Brightness(eye, rt);
+                            report.Append(level + (lit ? " lamp " : " bare ") + i + " look " + look + ": " + seen[i, look].ToString("F3") + (Compiling ? " (compiling)" : "") + "\n");
+                            if (look > 0) yield return null;
+                        }
+                    for (int i = 0; i < 2; i++)
+                        for (int look = 0; look < 4; look++)
+                            if (!(seen[i, look] > 0.4f * seen[2, 3])) dark.Add(level + (lit ? " lamp" : " bare") + (i == 0 ? " worn" : " clear") + " look " + look);
+                }
+            }
+            UnityEngine.Debug.Log("[slab]\n" + report);
+            GraphicsQuality.Apply(GraphicsQuality.Level.High);
+            Object.Destroy(slab); Object.Destroy(eye.gameObject); Object.Destroy(lamp.gameObject); Object.Destroy(plain); Object.Destroy(mesh);
+            rt.Release(); Object.Destroy(rt);
+            Assert.IsEmpty(string.Join(", ", dark), report.ToString());
+        }
+
+        static bool Compiling
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return UnityEditor.ShaderUtil.anythingCompiling;
+#else
+                return false;
+#endif
+            }
+        }
+
+        static float Brightness(Camera eye, RenderTexture rt)
+        {
+            TownLookViewTest.Render(eye, rt);
+            var before = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(32, 32, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(112, 112, 32, 32), 0, 0);
+            tex.Apply();
+            RenderTexture.active = before;
+            float sum = 0f;
+            foreach (var p in tex.GetPixels()) sum += p.grayscale;
+            Object.Destroy(tex);
+            return sum / (32 * 32);
+        }
+
         [UnityTest]
         public IEnumerator TownsWearPeopleStayClear()
         {
