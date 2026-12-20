@@ -152,6 +152,7 @@ namespace AgeOfVillages.Sim
             BotLattice.Think(s, d, player, output); // Ancient Elves
             BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
+            DropHeld(s, d, output, firstOut); // pace
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>

@@ -6,6 +6,7 @@ namespace AgeOfVillages.Sim
     // Pace: how the bot opens, and how it uses food for gold, masterworks, the siege train and the landmark.
     public sealed partial class BotController
     {
+        const string MarketId = "market";
         const int OpeningEndsTick = 2400, FoodLow = 40, SpareGold = 100;
 
         /// <summary>For the harness: the opening this bot plays (index into pace.openings.list) instead of drawing one; -1 draws.</summary>
@@ -27,10 +28,11 @@ namespace AgeOfVillages.Sim
             if (!PaceSystem.On(s)) return;
             var sorted = new List<string>();
             for (int tier = 1; tier <= TownTech.MaxTier(d); tier++)
+                if (tier == 2 && DefIndex.Building(d, MarketId) >= 0) sorted.Add(MarketId); // gold buys the wood the second act needs
                 foreach (var id in order)
                 {
                     int def = DefIndex.Building(d, id);
-                    if (def >= 0 && Math.Max(1, d.buildings[def].hallTier) == tier) sorted.Add(id);
+                    if (def >= 0 && Math.Max(1, d.buildings[def].hallTier) == tier && !(tier == 2 && id == MarketId)) sorted.Add(id);
                 }
             order = sorted.ToArray();
             if (Opening >= 0) return;
@@ -53,7 +55,9 @@ namespace AgeOfVillages.Sim
             if (openingDone)
             {
                 int tier = TownTech.HallTier(s, player);
-                if (tier > 1 || s.Tick < d.pace.botSaveTierTicks[1]) return LandmarkBuild(s, d, output);
+                if (tier > 1) return LandmarkBuild(s, d, output);
+                if (s.Tick < d.pace.botSaveTierTicks[1]) return s.Builders[player].Queue.Count == 0 && CrowdedHouse(s, d, output);
+                if (s.Builders[player].Queue.Count == 0 && CrowdedHouse(s, d, output)) return true;
                 // Late in the first act the hall comes first: food, houses and camps go on, what heroes ask for waits.
                 if (!Gather(s, d, output)) Build(s, d, output);
                 return true;
@@ -71,6 +75,25 @@ namespace AgeOfVillages.Sim
             else if (FindSite(s, d, def, out TilePos at)) output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at });
             openingStep++;
             return true;
+        }
+
+        // A house when nobody more fits: a camp without people brings nothing.
+        bool CrowdedHouse(MatchState s, GameDefs d, List<Command> output)
+        {
+            var p = s.Players[player];
+            int house = DefIndex.Building(d, BotBuildOrders.House);
+            if (p.Population < p.PopulationCap || house < 0 || !MaySite(s, house)) return false;
+            FactionSystem.BuildingCost(s, d, player, house, out int wood, out int gold);
+            if (p.Wood < wood * 1000L || p.Gold < gold * 1000L || !FindSite(s, d, house, out TilePos at)) return false;
+            output.Add(new PlaceBuilding { Player = player, Def = house, Origin = at });
+            return true;
+        }
+
+        // Orders the town's act has not opened yet are not sent.
+        void DropHeld(MatchState s, GameDefs d, List<Command> output, int from)
+        {
+            if (!PaceSystem.On(s)) return;
+            for (int i = output.Count - 1; i >= from; i--) if (PaceSystem.Held(s, d, output[i])) output.RemoveAt(i);
         }
 
         bool LandmarkBuild(MatchState s, GameDefs d, List<Command> output)
