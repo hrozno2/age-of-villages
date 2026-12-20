@@ -51,7 +51,7 @@ namespace AgeOfVillages.View
             return wagonMesh[k];
         }
 
-        static readonly Mesh[] wagonBed = new Mesh[2];
+        static readonly Mesh[] wagonBed = new Mesh[4]; // by owner, plain (Low) then rounded
         static Mesh wagonWheelBig, wagonWheelSmall, wagonCrate, wagonCover, wagonMuleLeg;
 
         /// <summary>
@@ -61,8 +61,8 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonBed(int owner)
         {
-            int k = owner == 1 ? 1 : 0;
-            if (wagonBed[k] != null) return wagonBed[k];
+            int k = owner == 1 ? 1 : 0, slot = k + (FigureStyle.Light ? 0 : 2);
+            if (wagonBed[slot] != null) return wagonBed[slot];
             var kit = new MeshKit();
             var team = Swatches.Team(k);
             kit.Block(new Vector3(0f, 0.38f, -0.1f), new Vector3(0.78f, 0.12f, 1.3f), Swatch.TimberDark, Swatch.Plank);
@@ -80,17 +80,18 @@ namespace AgeOfVillages.View
             kit.Tri(new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
             kit.Tri(new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
             // The driver on the seat, and the mule (its legs walk on their own).
-            SetFine(false);
+            // Rounded on Medium and High like the other figures; the driver and the mule's blanket wear the side's faded cloth.
+            SetFine();
             f.Begin(1f);
             lite = false;
             raceNow = RaceOf(owner); skinNow = SkinOf(raceNow); Clothe(raceNow);
-            WagonDriver(team);
-            WagonMule(team, Swatches.TeamDark(k));
+            WagonDriver(Swatches.Cloth(k));
+            WagonMule(Swatches.Cloth(k), Swatches.ClothDark(k));
             kit.Add(f.Whole);
             kit.Beam(new Vector3(0.05f, 0.72f, 0.55f), new Vector3(0f, 0.6f, 1.25f), 0.012f, Swatch.Leather);
             kit.Beam(new Vector3(0f, 0.36f, 0.55f), new Vector3(0f, 0.4f, 1.0f), 0.04f, Swatch.Timber);
-            wagonBed[k] = kit.ToMesh("Supply wagon bed " + k);
-            return wagonBed[k];
+            wagonBed[slot] = kit.ToMesh("Supply wagon bed " + k);
+            return wagonBed[slot];
         }
 
         /// <summary>A spoked wagon wheel standing in the yz plane around its hub (it rolls about x).</summary>

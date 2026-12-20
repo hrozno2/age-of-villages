@@ -309,7 +309,7 @@ namespace AgeOfVillages.View
             foreach (var k in drop) specs.Remove(k);
             rigSpecs.Clear();
             fallenHats[0] = fallenHats[1] = null;
-            wagonBed[0] = wagonBed[1] = null; // its driver is one of them
+            for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 
         static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
@@ -349,12 +349,15 @@ namespace AgeOfVillages.View
         {
             glow.Clear();
             var s = new Spec();
-            var team = Swatches.Team(owner);
-            var dark = Swatches.TeamDark(owner);
+            // People wear the side's colour as faded cloth; the rings, bars and buildings keep the strong paint.
+            var team = Animal(id) ? Swatches.Team(owner) : Swatches.Cloth(owner);
+            var dark = Animal(id) ? Swatches.TeamDark(owner) : Swatches.ClothDark(owner);
             var level = LevelKey(id);
             lite = level == ":light" && IsHeroId(id);
             SetFine(IsHeroId(id));
-            if (Animal(id)) fine = false; // the camps' creatures keep their simple shapes
+            // The camps' creatures are rounded too on Medium and High (Low keeps their simple shapes), a little coarser
+            // than the soldiers: a camp has a handful of them, never hundreds.
+            if (Animal(id) && fine) detail *= 0.85f;
             raceNow = Animal(id) ? "" : RaceOf(owner);
             skinNow = SkinOf(raceNow);
             Clothe(raceNow);
@@ -555,12 +558,45 @@ namespace AgeOfVillages.View
         static void HorseShape(MeshKit k, Swatch blanket, bool saddled)
         {
             SetFine(true);
+            fine = k.Fine; // a horse at a rail is drawn as close as the building it stands at
             f.Begin(1f);
             RiggedHorse(blanket, blanket, saddled);
             k.Add(f.Whole);
         }
 
         // ---------------------------------------------------------------- neutral monsters
+
+        static readonly Vector3[] wingSheet = new Vector3[11 * 5];
+        static readonly Swatch[] wingBands = { Swatch.FeltBlack, Swatch.FeltBlack, Swatch.Felt, Swatch.Felt };
+
+        // On Medium and High a wing is one curved sheet, cupped under, from the leading edge back to the flight
+        // feathers; between each feather's tip and the next the trailing edge is cut in, so the fingers still show.
+        static void SmoothWing(Vector3[] edge, Vector3[] tips, Vector3 back, int side)
+        {
+            const int cols = 11, rows = 5;
+            for (int c = 0; c < cols; c++)
+            {
+                float u = c / (cols - 1f) * (edge.Length - 1);
+                int i = Mathf.Min((int)u, edge.Length - 2); float t = u - i;
+                var lead = Vector3.Lerp(edge[i], edge[i + 1], t);
+                // The trailing edge: the root at the back, then each feather tip, with a notch half way between.
+                float w = u - 0.5f; int j = Mathf.Clamp(Mathf.FloorToInt(w), -1, tips.Length - 1);
+                Vector3 from = j < 0 ? back : tips[j], to = tips[Mathf.Min(j + 1, tips.Length - 1)];
+                float k = Mathf.Clamp01(w - j);
+                var trail = Vector3.Lerp(from, to, k);
+                float notch = j >= 0 && j < tips.Length - 1 ? Mathf.Sin(k * Mathf.PI) * 0.35f : 0f;
+                trail = Vector3.Lerp(trail, lead, notch);
+                for (int r = 0; r < rows; r++)
+                {
+                    float d = r / (rows - 1f);
+                    var p = Vector3.Lerp(lead, trail, d);
+                    p.y -= Mathf.Sin(d * Mathf.PI) * 0.045f * (1f - c / (cols - 1f) * 0.5f); // cupped under
+                    wingSheet[r * cols + c] = p;
+                }
+            }
+            part.Smooth(wingSheet, cols, rows, false, side < 0, wingBands, 0.2f, 0.9f);
+            part.Smooth(wingSheet, cols, rows, false, side > 0, wingBands, 0.2f, 0.9f);
+        }
 
         static void Thunderbird(Spec s)
         {
@@ -572,8 +608,8 @@ namespace AgeOfVillages.View
             {
                 // Feathered thighs, scaled shanks, three claws forward.
                 Rod(new Vector3(side * 0.08f, 0.4f, -0.02f), new Vector3(side * 0.09f, 0.2f, 0.02f), 0.13f, 0.05f, Swatch.FeltBlack);
-                Rod(new Vector3(side * 0.09f, 0.22f, 0.02f), new Vector3(side * 0.09f, 0.02f, -0.02f), 0.035f, 0.03f, Swatch.Brass);
-                for (int c = -1; c <= 1; c++) Rod(new Vector3(side * 0.09f, 0.03f, -0.02f), new Vector3(side * 0.09f + c * 0.06f, 0.01f, 0.13f), 0.03f, 0.008f, Swatch.Brass);
+                Rod(new Vector3(side * 0.09f, 0.22f, 0.02f), new Vector3(side * 0.09f, 0.02f, -0.02f), 0.035f, 0.03f, Swatch.MesaLight);
+                for (int c = -1; c <= 1; c++) Rod(new Vector3(side * 0.09f, 0.03f, -0.02f), new Vector3(side * 0.09f + c * 0.06f, 0.01f, 0.13f), 0.03f, 0.008f, Swatch.FeltBlack);
             }
             // The body leans forward from a broad tail to the shoulders; a pale ruff at the throat.
             Loft(new[] { new Vector3(0f, 0.34f, -0.2f), new Vector3(0f, 0.42f, -0.06f), new Vector3(0f, 0.58f, 0.03f), new Vector3(0f, 0.74f, 0.07f) },
@@ -581,14 +617,15 @@ namespace AgeOfVillages.View
             f.Blob(new Vector3(0, 0.68f, 0.1f), new Vector3(0.115f, 0.09f, 0.1f), 7, 3, Swatch.Canvas);
             f.Blob(new Vector3(0, 0.83f, 0.1f), new Vector3(0.09f, 0.085f, 0.11f), 7, 4, Swatch.FeltBlack);
             // A heavy hooked beak.
-            Rod(new Vector3(0f, 0.83f, 0.17f), new Vector3(0f, 0.815f, 0.29f), 0.085f, 0.055f, Swatch.Brass);
-            Rod(new Vector3(0f, 0.835f, 0.28f), new Vector3(0f, 0.74f, 0.31f), 0.055f, 0.008f, Swatch.Brass);
+            Rod(new Vector3(0f, 0.83f, 0.17f), new Vector3(0f, 0.815f, 0.29f), 0.085f, 0.055f, Swatch.MesaLight);
+            Rod(new Vector3(0f, 0.835f, 0.28f), new Vector3(0f, 0.74f, 0.31f), 0.055f, 0.008f, Swatch.Canvas);
             // A crest of three swept-back plumes and a fanned tail, seen from above and below.
             for (int i = -1; i <= 1; i++)
             {
                 var root = new Vector3(i * 0.03f, 0.89f, 0.07f); var plume = new Vector3(i * 0.1f, 1.06f - Mathf.Abs(i) * 0.03f, -0.16f);
                 var wide = Vector3.Lerp(root, plume, 0.6f) + new Vector3(0f, 0.045f, 0.02f);
-                f.Tri(root, wide, plume, Swatch.Brass); f.Tri(root, plume, wide, Swatch.Brass);
+                if (fine) { Tube(new[] { root, wide, plume }, new[] { 0.03f, 0.026f, 0.004f }, 6, One(Swatch.Leather), 2); continue; }
+                f.Tri(root, wide, plume, Swatch.Leather); f.Tri(root, plume, wide, Swatch.Leather);
             }
             for (int i = -2; i <= 2; i++)
             {
@@ -613,10 +650,13 @@ namespace AgeOfVillages.View
                 Vector3[] tips = { new Vector3(side * 0.12f, -0.2f, -0.2f), new Vector3(side * 0.36f, -0.27f, -0.32f), new Vector3(side * 0.62f, -0.28f, -0.38f), new Vector3(side * 0.88f, -0.22f, -0.38f), new Vector3(side * 1.1f, -0.16f, -0.34f) };
                 // The wing's root runs along the back, so it does not hang from a point.
                 var back = new Vector3(side * -0.02f, -0.12f, -0.2f);
-                part.Tri(edge[0], tips[0], back, Swatch.FeltBlack); part.Tri(tips[0], edge[0], back, Swatch.FeltBlack);
+                if (fine) SmoothWing(edge, tips, back, side);
+                else part.Tri(edge[0], tips[0], back, Swatch.FeltBlack);
+                if (!fine) part.Tri(tips[0], edge[0], back, Swatch.FeltBlack);
                 for (int i = 0; i < tips.Length; i++)
                 {
                     var shade = i % 2 == 0 ? Swatch.Felt : Swatch.FeltBlack;
+                    if (fine) { if (i > 0) wingGlow.Beam(edge[i], edge[i + 1], 0.028f, Swatch.Electric); continue; }
                     part.Tri(edge[i], edge[i + 1], tips[i], shade);
                     part.Tri(edge[i + 1], edge[i], tips[i], shade);
                     if (i > 0)

@@ -4,7 +4,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The desert's camp animals. Bodies are drawn through rings along the spine (see <see cref="Loft"/>), so each has the
-    /// back line of its kind: the coyote's deep chest and tucked belly, the bear's hump over a low head.
+    /// back line of its kind: the coyote's deep chest and tucked belly, the bear's hump over a low head. On Medium and High
+    /// the same rings are drawn smooth (see <see cref="FineLoft"/>), in the animals' own colours of hide and fur.
     /// </summary>
     public static partial class PlaceholderModels
     {
@@ -24,6 +25,7 @@ namespace AgeOfVillages.View
 
         static void Ear(Vector3 root, Vector3 tip, float half, Swatch back, Swatch inside)
         {
+            if (fine) { Tube(new[] { root, Vector3.Lerp(root, tip, 0.45f), tip }, new[] { half * 0.95f, half * 0.75f, 0.003f }, 6, One(back), 2); return; }
             var w = new Vector3(half, 0f, 0f);
             f.Tri(root - w, tip, root + w, back);
             f.Tri(root + w, tip, root - w, inside);
@@ -32,6 +34,7 @@ namespace AgeOfVillages.View
         /// <summary>A small painted eye on the side of the head, looking out and forward.</summary>
         static void BeastEye(int side, Vector3 at, float r)
         {
+            if (fine) { f.Blob(at, new Vector3(r * 0.55f, r, r), 6, 4, Swatch.FeltBlack); return; }
             var u = new Vector3(0f, r, 0f); var v = new Vector3(-side * r * 0.8f, 0f, r);
             if (side > 0) f.Quad(at - u - v, at + u - v, at + u + v, at - u + v, Swatch.FeltBlack);
             else f.Quad(at - u + v, at + u + v, at + u - v, at - u - v, Swatch.FeltBlack);
@@ -71,18 +74,21 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 4; i++)
             {
                 f.To(legs[i]);
-                f.Block(new Vector3((i % 2 == 0 ? -1 : 1) * 0.115f, 0f, (i < 2 ? -0.2f : 0.2f) + 0.074f), new Vector3(0.085f, 0.025f, 0.03f), Swatch.Canvas);
+                float cx = (i % 2 == 0 ? -1 : 1) * 0.115f, cz = (i < 2 ? -0.2f : 0.2f) + 0.074f;
+                if (fine) for (int c = -1; c <= 1; c++) FineRod(new Vector3(cx + c * 0.026f, 0.018f, cz - 0.01f), new Vector3(cx + c * 0.03f, 0.004f, cz + 0.028f), 0.022f, 0.006f, Swatch.Canvas);
+                else f.Block(new Vector3(cx, 0f, cz), new Vector3(0.085f, 0.025f, 0.03f), Swatch.Canvas);
             }
             f.To(Limb.Base);
             Loft(new[] { new Vector3(0f, 0.3f, -0.36f), new Vector3(0f, 0.33f, -0.22f), new Vector3(0f, 0.34f, 0f), new Vector3(0f, 0.4f, 0.14f), new Vector3(0f, 0.38f, 0.27f) },
                 new[] { new Vector2(0.09f, 0.1f), new Vector2(0.18f, 0.175f), new Vector2(0.175f, 0.16f), new Vector2(0.185f, 0.21f), new Vector2(0.1f, 0.13f) }, 7,
-                new[] { Swatch.Bark, Swatch.Bark, Swatch.Bark, Swatch.Bark });
+                new[] { Swatch.Felt, Swatch.Felt, Swatch.Felt, Swatch.Felt });
             Loft(new[] { new Vector3(0f, 0.45f, -0.16f), new Vector3(0f, 0.57f, 0.13f), new Vector3(0f, 0.49f, 0.26f) },
                 new[] { new Vector2(0.07f, 0.05f), new Vector2(0.1f, 0.075f), new Vector2(0.05f, 0.04f) }, 5, new[] { Swatch.Leather, Swatch.Leather });
             f.To(Limb.Neck, new Vector3(0f, 0.4f, 0.24f));
             Loft(new[] { new Vector3(0f, 0.41f, 0.22f), new Vector3(0f, 0.385f, 0.36f), new Vector3(0f, 0.35f, 0.44f), new Vector3(0f, 0.325f, 0.53f) },
-                new[] { new Vector2(0.12f, 0.12f), new Vector2(0.115f, 0.1f), new Vector2(0.055f, 0.055f), new Vector2(0.042f, 0.04f) }, 6, new[] { Swatch.Bark, Swatch.Bark, Swatch.MesaLight });
-            f.Block(new Vector3(0f, 0.34f, 0.525f), new Vector3(0.04f, 0.028f, 0.025f), Swatch.FeltBlack);
+                new[] { new Vector2(0.12f, 0.12f), new Vector2(0.115f, 0.1f), new Vector2(0.055f, 0.055f), new Vector2(0.042f, 0.04f) }, 6, new[] { Swatch.Felt, Swatch.Felt, Swatch.MesaLight });
+            if (fine) f.Blob(new Vector3(0f, 0.355f, 0.53f), new Vector3(0.026f, 0.018f, 0.016f), 6, 3, Swatch.FeltBlack); // the nose
+            else f.Block(new Vector3(0f, 0.34f, 0.525f), new Vector3(0.04f, 0.028f, 0.025f), Swatch.FeltBlack);
             for (int side = -1; side <= 1; side += 2)
             {
                 f.Blob(new Vector3(side * 0.085f, 0.49f, 0.32f), new Vector3(0.036f, 0.04f, 0.022f), 5, 2, Swatch.HorseDark);

@@ -378,7 +378,13 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator ThreeHundredUnitsHoldTheFrameTimeOnLow() { return Measure(GraphicsQuality.Level.Low); }
 
-        IEnumerator Measure(GraphicsQuality.Level level)
+        // The camps' creatures are rounded on Medium and High: 300 of them (a match has a few dozen) against the soldiers' time.
+        [UnityTest]
+        public IEnumerator ThreeHundredCampCreaturesHoldTheFrameTimeOnHigh() { return Measure(GraphicsQuality.Level.High, Wild); }
+
+        static readonly string[] Wild = { "coyote", "grizzly", "lanterneye", "mudjaw", "hollowback", "thunderbird" };
+
+        IEnumerator Measure(GraphicsQuality.Level level, string[] kinds = null)
         {
             FigureStyle.LevelOverride = level;
             yield return Scene();
@@ -391,6 +397,7 @@ namespace AgeOfVillages.View.Tests
             {
                 int owner = i % 2, k = i / 2;
                 int def = k % 4;
+                if (kinds != null) def = d.units.FindIndex(x => x.id == kinds[k % kinds.Length]);
                 int col = k % 15, row = k / 15;
                 var pos = new Vec2i(centre.X + (owner == 0 ? -1 : 1) * (1500 + row * 550), centre.Y + (col - 7) * 550);
                 var ud = d.units[def];
@@ -439,7 +446,7 @@ namespace AgeOfVillages.View.Tests
             double mainMean = 0; foreach (var t in mains) mainMean += t; mainMean /= System.Math.Max(1, mains.Count);
             int alive = 0;
             foreach (var u in s.Units) if (views.TryGet(u.Id, out _)) alive++;
-            string line = Tag + ": " + alive + " unit views, " + times.Count + " frames, frame mean " + mean.ToString("0.00") + " ms, median "
+            string line = Tag + (kinds != null ? " creatures" : "") + ": " + alive + " unit views, " + times.Count + " frames, frame mean " + mean.ToString("0.00") + " ms, median "
                 + times[times.Count / 2].ToString("0.00") + " ms, p95 " + times[(int)(times.Count * 0.95f)].ToString("0.00") + " ms; main thread mean "
                 + mainMean.ToString("0.00") + " ms (" + mains.Count + " samples); figures " + (figures / System.Math.Max(1, figureFrames)).ToString("0.000")
                 + " ms a frame, sync " + (syncs / System.Math.Max(1, figureFrames)).ToString("0.000") + " ms, level " + FigureStyle.Level
@@ -452,7 +459,7 @@ namespace AgeOfVillages.View.Tests
                 var rt = new RenderTexture(1366, 768, 24);
                 var shot = new Texture2D(1366, 768, TextureFormat.RGB24, false);
                 Grab(Camera.main, rt, shot, 0, 0);
-                Save(shot, "300-" + level);
+                Save(shot, "300-" + level + (kinds != null ? "-creatures" : ""));
                 rt.Release();
             }
             Assert.GreaterOrEqual(alive, 250, "the 300 stay on the field");
