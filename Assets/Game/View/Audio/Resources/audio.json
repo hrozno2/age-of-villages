@@ -35,7 +35,8 @@
   "birdMin": 9,
   "birdMax": 24,
   "creakMin": 35,
-  "creakMax": 80
+  "creakMax": 80,
+  "weatherGain": 0.1
  },
  "movement": {
   "stepsEvery": 3,
@@ -63,7 +64,7 @@
   },
   {
    "layout": "Splitwater",
-   "wind": "amb.wind.plains"
+   "wind": "amb.wind.prairie"
   },
   {
    "layout": "SawtoothGorge",
@@ -79,26 +80,39 @@
   },
   {
    "layout": "HoarfrostPass",
-   "wind": "amb.wind.canyon"
+   "wind": "amb.wind.snow",
+   "noBirds": true
   },
   {
    "layout": "ThunderheadStrand",
-   "wind": "amb.wind.plains"
+   "wind": "amb.wind.plains",
+   "water": "amb.shore"
   },
   {
    "layout": "WindscourPrairie",
-   "wind": "amb.wind.plains"
+   "wind": "amb.wind.prairie"
   },
   {
    "layout": "AshfallCaldera",
-   "wind": "amb.wind.canyon"
+   "wind": "amb.wind.canyon",
+   "noBirds": true
   },
   {
    "layout": "LongwinterHollow",
-   "wind": "amb.wind.plains"
+   "wind": "amb.wind.snow",
+   "noBirds": true
   },
   {
    "layout": "HangmossBayou",
+   "wind": "amb.swamp",
+   "noBirds": true
+  },
+  {
+   "layout": "IronhorseCut",
+   "wind": "amb.wind.canyon"
+  },
+  {
+   "layout": "Wheelhouse",
    "wind": "amb.wind.plains"
   }
  ],
@@ -111,7 +125,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "gunfire"
   },
   {
    "id": "weapon.rifle",
@@ -121,7 +136,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "gunfire"
   },
   {
    "id": "weapon.shotgun",
@@ -131,7 +147,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "gunfire"
   },
   {
    "id": "weapon.zap",
@@ -141,7 +158,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "gunfire"
   },
   {
    "id": "weapon.tower",
@@ -161,7 +179,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "gunfire"
   },
   {
    "id": "weapon.towerZap",
@@ -181,7 +200,8 @@
    "priority": 6,
    "spatial": true,
    "pitchSpread": 0.05,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "blast"
   },
   {
    "id": "weapon.lightning",
@@ -191,7 +211,8 @@
    "priority": 6,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "blast"
   },
   {
    "id": "hit.melee",
@@ -201,7 +222,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.06,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "melee"
   },
   {
    "id": "hit.claw",
@@ -211,7 +233,8 @@
    "priority": 2,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.09
+   "jitter": 0.09,
+   "group": "monster"
   },
   {
    "id": "hit.wood",
@@ -221,7 +244,8 @@
    "priority": 1,
    "spatial": true,
    "pitchSpread": 0.05,
-   "jitter": 0.1
+   "jitter": 0.1,
+   "group": "impact"
   },
   {
    "id": "hit.ricochet",
@@ -231,7 +255,8 @@
    "priority": 1,
    "spatial": true,
    "pitchSpread": 0.06,
-   "jitter": 0.12
+   "jitter": 0.12,
+   "group": "impact"
   },
   {
    "id": "unit.down",
@@ -241,7 +266,8 @@
    "priority": 1,
    "spatial": true,
    "pitchSpread": 0.05,
-   "jitter": 0.05
+   "jitter": 0.05,
+   "group": "impact"
   },
   {
    "id": "unit.steps",
@@ -311,7 +337,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "build"
   },
   {
    "id": "build.hammer",
@@ -321,7 +348,8 @@
    "priority": 1,
    "spatial": true,
    "pitchSpread": 0.05,
-   "jitter": 0.05
+   "jitter": 0.05,
+   "group": "build"
   },
   {
    "id": "build.finished",
@@ -331,7 +359,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.0,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "build"
   },
   {
    "id": "build.burning",
@@ -341,7 +370,8 @@
    "priority": 1,
    "spatial": true,
    "pitchSpread": 0.04,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "work"
   },
   {
    "id": "build.collapse",
@@ -365,7 +395,7 @@
   },
   {
    "id": "econ.coins",
-   "gain": 0.14,
+   "gain": 0.12,
    "maxVoices": 1,
    "minInterval": 0.5,
    "priority": 3,
@@ -411,7 +441,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "ability.hymn",
@@ -421,7 +452,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.0,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "ability.chain",
@@ -431,7 +463,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "ability.stun",
@@ -441,7 +474,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "ability.ambush",
@@ -451,7 +485,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "ability.cast",
@@ -461,7 +496,8 @@
    "priority": 4,
    "spatial": true,
    "pitchSpread": 0.03,
-   "jitter": 0.0
+   "jitter": 0.0,
+   "group": "ability"
   },
   {
    "id": "alert.wave",
@@ -478,7 +514,7 @@
    "gain": 0.3,
    "maxVoices": 1,
    "minInterval": 2.0,
-   "priority": 7,
+   "priority": 8,
    "spatial": false,
    "pitchSpread": 0.0,
    "jitter": 0.0
@@ -487,8 +523,8 @@
    "id": "alert.attack",
    "gain": 0.2,
    "maxVoices": 1,
-   "minInterval": 5.0,
-   "priority": 7,
+   "minInterval": 4,
+   "priority": 8,
    "spatial": false,
    "pitchSpread": 0.0,
    "jitter": 0.0
@@ -555,7 +591,7 @@
   },
   {
    "id": "ui.hover",
-   "gain": 0.06,
+   "gain": 0.05,
    "maxVoices": 2,
    "minInterval": 0.06,
    "priority": 9,
@@ -565,7 +601,7 @@
   },
   {
    "id": "ui.click",
-   "gain": 0.18,
+   "gain": 0.2,
    "maxVoices": 2,
    "minInterval": 0.04,
    "priority": 9,
@@ -585,7 +621,7 @@
   },
   {
    "id": "ui.close",
-   "gain": 0.14,
+   "gain": 0.15,
    "maxVoices": 1,
    "minInterval": 0.08,
    "priority": 9,
@@ -595,7 +631,7 @@
   },
   {
    "id": "ui.error",
-   "gain": 0.16,
+   "gain": 0.2,
    "maxVoices": 1,
    "minInterval": 0.25,
    "priority": 9,
@@ -612,6 +648,499 @@
    "spatial": false,
    "pitchSpread": 0.02,
    "jitter": 0.0
+  },
+  {
+   "id": "well.wash",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "well.bottle",
+   "gain": 0.2,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "well.drink",
+   "gain": 0.24,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0
+  },
+  {
+   "id": "well.bell",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "well.horse",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "well.powder",
+   "gain": 0.2,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "well.water",
+   "gain": 0.22,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "build.gate",
+   "gain": 0.34,
+   "maxVoices": 1,
+   "minInterval": 0.4,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "build"
+  },
+  {
+   "id": "build.wall",
+   "gain": 0.18,
+   "maxVoices": 2,
+   "minInterval": 0.12,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.06,
+   "group": "build"
+  },
+  {
+   "id": "build.breach",
+   "gain": 0.42,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 7,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "build.raised",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 0.4,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0,
+   "group": "build"
+  },
+  {
+   "id": "build.hallTier",
+   "gain": 0.28,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "build.research",
+   "gain": 0.2,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "work.chop",
+   "gain": 0.13,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 0,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.1,
+   "group": "work"
+  },
+  {
+   "id": "work.treeFall",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 2,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0,
+   "group": "work"
+  },
+  {
+   "id": "work.pick",
+   "gain": 0.1,
+   "maxVoices": 2,
+   "minInterval": 0.3,
+   "priority": 0,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.1,
+   "group": "work"
+  },
+  {
+   "id": "work.harvest",
+   "gain": 0.08,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 0,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.1,
+   "group": "work"
+  },
+  {
+   "id": "alert.shortage",
+   "gain": 0.26,
+   "maxVoices": 1,
+   "minInterval": 10,
+   "priority": 8,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "alert.tower",
+   "gain": 0.2,
+   "maxVoices": 1,
+   "minInterval": 3,
+   "priority": 8,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "hero.spike",
+   "gain": 0.28,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 7,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "econ.buy",
+   "gain": 0.15,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 4,
+   "spatial": false,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "econ.crafted",
+   "gain": 0.14,
+   "maxVoices": 1,
+   "minInterval": 0.6,
+   "priority": 3,
+   "spatial": false,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "hero.path",
+   "gain": 0.2,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 5,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "ability.lasso",
+   "gain": 0.28,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "ability"
+  },
+  {
+   "id": "hit.whip",
+   "gain": 0.16,
+   "maxVoices": 2,
+   "minInterval": 0.08,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0.09,
+   "group": "melee"
+  },
+  {
+   "id": "hit.sabre",
+   "gain": 0.18,
+   "maxVoices": 3,
+   "minInterval": 0.05,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.09,
+   "group": "melee"
+  },
+  {
+   "id": "ability.keg",
+   "gain": 0.46,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "blast"
+  },
+  {
+   "id": "ability.surgery",
+   "gain": 0.24,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0,
+   "group": "ability"
+  },
+  {
+   "id": "monster.coyote",
+   "gain": 0.17,
+   "maxVoices": 2,
+   "minInterval": 0.15,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.09,
+   "group": "monster"
+  },
+  {
+   "id": "monster.grizzly",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.4,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0.05,
+   "group": "monster"
+  },
+  {
+   "id": "monster.lanterneye",
+   "gain": 0.17,
+   "maxVoices": 2,
+   "minInterval": 0.15,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0.09,
+   "group": "monster"
+  },
+  {
+   "id": "monster.mudjaw",
+   "gain": 0.28,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "monster"
+  },
+  {
+   "id": "monster.hollowback",
+   "gain": 0.34,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "monster"
+  },
+  {
+   "id": "alert.objectiveWon",
+   "gain": 0.26,
+   "maxVoices": 1,
+   "minInterval": 2,
+   "priority": 7,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "alert.objectiveLost",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 2,
+   "priority": 7,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "alert.call",
+   "gain": 0.2,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 6,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "world.point",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "alert.world",
+   "gain": 0.32,
+   "maxVoices": 1,
+   "minInterval": 2,
+   "priority": 8,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "world.flood",
+   "gain": 0.34,
+   "maxVoices": 2,
+   "minInterval": 1.5,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "world"
+  },
+  {
+   "id": "world.rockslide",
+   "gain": 0.4,
+   "maxVoices": 2,
+   "minInterval": 1.5,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "world"
+  },
+  {
+   "id": "world.stampede",
+   "gain": 0.36,
+   "maxVoices": 2,
+   "minInterval": 1.5,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "world"
+  },
+  {
+   "id": "world.iceCrack",
+   "gain": 0.36,
+   "maxVoices": 2,
+   "minInterval": 0.5,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "world"
+  },
+  {
+   "id": "world.lava",
+   "gain": 0.34,
+   "maxVoices": 2,
+   "minInterval": 0.15,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0.1,
+   "group": "world"
+  },
+  {
+   "id": "world.marsh",
+   "gain": 0.16,
+   "maxVoices": 2,
+   "minInterval": 0.4,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0.1,
+   "group": "world"
+  },
+  {
+   "id": "world.switch",
+   "gain": 0.26,
+   "maxVoices": 1,
+   "minInterval": 0.5,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "world.drums",
+   "gain": 0.3,
+   "maxVoices": 1,
+   "minInterval": 3,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "world.thunderFar",
+   "gain": 0.12,
+   "maxVoices": 1,
+   "minInterval": 7,
+   "priority": 1,
+   "spatial": false,
+   "pitchSpread": 0.06,
+   "jitter": 0
   }
  ],
  "weapons": [
@@ -621,7 +1150,7 @@
   },
   {
    "id": "rider",
-   "sound": "hit.melee"
+   "sound": "hit.sabre"
   },
   {
    "id": "gunslinger",
@@ -653,7 +1182,7 @@
   },
   {
    "id": "wrangler",
-   "sound": "hit.melee"
+   "sound": "hit.whip"
   },
   {
    "id": "sapper",
@@ -665,23 +1194,23 @@
   },
   {
    "id": "coyote",
-   "sound": "hit.claw"
+   "sound": "monster.coyote"
   },
   {
    "id": "grizzly",
-   "sound": "hit.claw"
+   "sound": "monster.grizzly"
   },
   {
    "id": "lanterneye",
-   "sound": "hit.claw"
+   "sound": "monster.lanterneye"
   },
   {
    "id": "mudjaw",
-   "sound": "hit.claw"
+   "sound": "monster.mudjaw"
   },
   {
    "id": "hollowback",
-   "sound": "hit.melee"
+   "sound": "monster.hollowback"
   },
   {
    "id": "thunderbird",
@@ -712,6 +1241,18 @@
  ],
  "abilities": [
   {
+   "id": "dynamite",
+   "sound": "weapon.dynamite"
+  },
+  {
+   "id": "field_surgery",
+   "sound": "ability.surgery"
+  },
+  {
+   "id": "chain_lightning",
+   "sound": "weapon.lightning"
+  },
+  {
    "id": "Burst",
    "sound": "ability.burst"
   },
@@ -721,7 +1262,7 @@
   },
   {
    "id": "Chain",
-   "sound": "weapon.lightning"
+   "sound": "ability.chain"
   },
   {
    "id": "Stun",
@@ -733,11 +1274,11 @@
   },
   {
    "id": "Lasso",
-   "sound": "ability.stun"
+   "sound": "ability.lasso"
   },
   {
    "id": "Demolish",
-   "sound": "weapon.dynamite"
+   "sound": "ability.keg"
   },
   {
    "id": "Heal",
@@ -751,5 +1292,152 @@
  "mounted": [
   "rider",
   "wrangler"
+ ],
+ "groups": [
+  {
+   "id": "gunfire",
+   "maxVoices": 7
+  },
+  {
+   "id": "melee",
+   "maxVoices": 4
+  },
+  {
+   "id": "monster",
+   "maxVoices": 3
+  },
+  {
+   "id": "impact",
+   "maxVoices": 4
+  },
+  {
+   "id": "blast",
+   "maxVoices": 3
+  },
+  {
+   "id": "ability",
+   "maxVoices": 4
+  },
+  {
+   "id": "build",
+   "maxVoices": 3
+  },
+  {
+   "id": "work",
+   "maxVoices": 3
+  },
+  {
+   "id": "world",
+   "maxVoices": 3
+  }
+ ],
+ "wells": [
+  {
+   "id": "bathhouse",
+   "sound": "well.wash"
+  },
+  {
+   "id": "apothecary",
+   "sound": "well.bottle"
+  },
+  {
+   "id": "clocktower",
+   "sound": "well.bell"
+  },
+  {
+   "id": "livery",
+   "sound": "well.horse"
+  },
+  {
+   "id": "powderhouse",
+   "sound": "well.powder"
+  },
+  {
+   "id": "waterwagon",
+   "sound": "well.water"
+  },
+  {
+   "id": "ammocrate",
+   "sound": "well.powder"
+  },
+  {
+   "id": "hitchingpost",
+   "sound": "well.horse"
+  }
+ ],
+ "mapEvents": [
+  {
+   "id": "flashFlood",
+   "sound": "world.flood"
+  },
+  {
+   "id": "stormTide",
+   "sound": "world.flood"
+  },
+  {
+   "id": "rockslide",
+   "sound": "world.rockslide"
+  },
+  {
+   "id": "avalanche",
+   "sound": "world.rockslide"
+  },
+  {
+   "id": "payrollCoach",
+   "sound": "unit.hooves"
+  },
+  {
+   "id": "stampede",
+   "sound": "world.stampede"
+  },
+  {
+   "id": "lavaBombs",
+   "sound": "world.lava"
+  },
+  {
+   "id": "iceBreak",
+   "sound": "world.iceCrack"
+  },
+  {
+   "id": "marshLights",
+   "sound": "world.marsh"
+  }
+ ],
+ "weather": [
+  {
+   "id": "rain",
+   "bed": "amb.rain",
+   "gain": 1
+  },
+  {
+   "id": "thunder",
+   "bed": "amb.rain",
+   "gain": 1
+  },
+  {
+   "id": "snow",
+   "bed": "amb.blizzard",
+   "gain": 1
+  },
+  {
+   "id": "snowfall",
+   "bed": "amb.wind.snow",
+   "gain": 0.8
+  },
+  {
+   "id": "dust",
+   "bed": "amb.dust",
+   "gain": 1
+  },
+  {
+   "id": "ash",
+   "bed": "amb.dust",
+   "gain": 0.7
+  },
+  {
+   "id": "twister",
+   "bed": "amb.blizzard",
+   "gain": 1
+  }
  ]
 }
