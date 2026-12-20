@@ -2368,6 +2368,18 @@
     margin-top: 6px;
 }
 
+/* Five peoples or more in the row: narrower posters, smaller words and bust; the badge alone says which is picked. */
+.fe .sk-posters--many .fe-race.sk-poster { margin: 4px 4px 0 4px; padding: 18px 10px 8px 10px; }
+.fe .sk-posters--many .fe-race.sk-poster--on { padding: 16px 8px 6px 8px; }
+.fe .sk-posters--many .sk-bust { width: 76px; height: 76px; }
+.fe .sk-posters--many .sk-poster__names { margin-left: 8px; flex-grow: 1; }
+.fe .sk-posters--many .sk-poster__name { font-size: 20px; letter-spacing: 1px; white-space: normal; }
+.fe .sk-posters--many .sk-poster__state { letter-spacing: 0; padding: 1px 4px; }
+.fe .sk-posters--many .sk-poster__blurb { font-size: 13px; }
+.fe .sk-posters--many .sk-poster__key { letter-spacing: 1px; margin-top: 6px; }
+.fe .sk-posters--many .sk-poster__line { font-size: 14px; }
+.fe .sk-posters--many .sk-rubber { display: none; }
+
 .fe .sk-poster .sk-chip {
     color: var(--fe-ink);
     background-color: rgba(43, 29, 18, 0.1);

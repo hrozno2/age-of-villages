@@ -83,7 +83,7 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.AreEqual(1, menu.Step);
             Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 2 shows only the people");
-            Assert.AreEqual(4, root.Q("race-grid").childCount, "four races");
+            Assert.AreEqual(DefsLoader.Load().races.races.Count, root.Q("race-grid").childCount, "a poster a people");
             Assert.IsTrue(Shown(root, "skirmish-summary"), "and on step 2");
             // The Glacians sleep until the campaign wakes them: the card is there, locked, and cannot be picked.
             Assert.IsNotNull(root.Q("race-locked-glacian"), "the locked race says so on its card");

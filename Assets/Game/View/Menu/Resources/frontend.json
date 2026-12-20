@@ -38,7 +38,8 @@
     { "id": "human", "plays": "The organiser. Build a Freight Depot early, keep its roads clear, and your fighters march out stronger." },
     { "id": "elf", "plays": "The patient settler. Leave the forest standing and it pays you; regrow it in the enemy's path and move your camp out of trouble." },
     { "id": "orc", "plays": "The brawler. Pick fights and keep them going: a loud town builds faster and hits harder." },
-    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." }
+    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." },
+    { "id": "hag", "plays": "The dealmaker. Raise the Ledger House, read all three cards, and take the price your best hero will never feel." }
   ],
   "tips": [
     "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",

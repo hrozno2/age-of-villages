@@ -607,6 +607,7 @@ namespace AgeOfVillages.View
             if (raceBox == null) return;
             nav.Keep();
             raceBox.Clear();
+            raceBox.EnableInClassList("sk-posters--many", defs != null && defs.races != null && defs.races.races != null && defs.races.races.Count > 4);
             rivalRaceBox.Clear();
             var any = FrontendUi.Card("rival-race-any", "fe-rival", () => PickRivalRace(""));
             any.EnableInClassList("fe-rival--on", rivalRace == "");

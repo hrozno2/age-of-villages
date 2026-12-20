@@ -230,6 +230,7 @@ namespace AgeOfVillages.View
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
+                new BargainsHud(), new BargainsPicker(), // peoples round, Hag Covens: the book, its abilities, and the three cards
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
@@ -605,6 +606,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.SlingCooldown: return "The sling is not ready: " + HudArt.Clock(HudArt.Seconds(RuckusSystem.SlingWait(m.State, runner.HumanPlayer)));
                 case PlacementResult.NeedsCamp: return "Throw it within " + m.Defs.peoples.ruckus.sling.campReach + " tiles of a camp";
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
+                case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
                 case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";

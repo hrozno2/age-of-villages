@@ -400,6 +400,7 @@ namespace AgeOfVillages.View
                 // peoples round
                 case "freightdepot": return "Roads supply training and hero buildings";
                 case "scrappost": return "Scrap-Sling: thrown ready-built by a camp";
+                case "ledgerhouse": return "Opens the book of Bargains"; // Hag Covens
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

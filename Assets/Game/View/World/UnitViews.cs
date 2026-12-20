@@ -147,7 +147,7 @@ namespace AgeOfVillages.View
                 var at = WorldSpace.FromMilli(u.Pos);
                 if (!views.TryGetValue(u.Id, out var view))
                 {
-                    view = Create(u, UnitStats.Of(s, d, u).id, at);
+                    view = Create(u, BargainsText.Figure(s, u, UnitStats.Of(s, d, u).id), at);
                     views.Add(u.Id, view);
                     changed = true;
                 }
@@ -221,6 +221,7 @@ namespace AgeOfVillages.View
             view.Fx = effects;
             view.LastHp = u.Hp;
             if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
+            if (defId == "grizzly" && u.Owner != Camps.Neutral) go.transform.localScale = Vector3.one * 1.6f; // Hag Covens: the beast on a string is a great one
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
             if (hidden) go.SetActive(false);
             return view;

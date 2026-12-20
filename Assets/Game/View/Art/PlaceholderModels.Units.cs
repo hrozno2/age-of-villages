@@ -149,7 +149,7 @@ namespace AgeOfVillages.View
 
         static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
 
-        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" ? 1.03f : 1f; }
+        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" ? 1.03f : race == "hag" ? 0.97f : 1f; }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -168,6 +168,7 @@ namespace AgeOfVillages.View
                     f.Beam(new Vector3(r * 0.9f, y - r * 0.1f, 0f), new Vector3(r * 2.1f, y + r * 0.35f, -r * 0.7f), r * 0.26f, skinNow);
                     f.Taper(new Vector3(0, y - r * 2.6f, -r * 0.8f), new Vector2(r * 1.0f, r * 0.3f), new Vector2(r * 1.7f, r * 0.7f), r * 3.0f, Swatch.Canvas, Swatch.Canvas);
                     break;
+                case "hag": HagHead(y, r); break; // Hag Covens
                 case "glacian":
                     // A frost-white beard to the chest.
                     f.Taper(new Vector3(0, y - r * 1.75f, r * 0.62f), new Vector2(r * 0.5f, r * 0.3f), new Vector2(r * 1.25f, r * 0.55f), r * 1.5f, Swatch.Paint, Swatch.Paint);
@@ -184,7 +185,7 @@ namespace AgeOfVillages.View
             var level = LevelKey(id);
             lite = level != "";
             raceNow = Animal(id) ? "" : RaceOf(owner);
-            skinNow = raceNow == "orc" ? Swatch.SkinOrc : raceNow == "elf" ? Swatch.SkinElf : raceNow == "glacian" ? Swatch.SkinGlacian : Swatch.Skin;
+            skinNow = raceNow == "orc" ? Swatch.SkinOrc : raceNow == "elf" ? Swatch.SkinElf : raceNow == "glacian" ? Swatch.SkinGlacian : raceNow == "hag" ? Swatch.SkinHag : Swatch.Skin;
             f.Begin(ScaleOf(id) * RaceScale(raceNow));
             float height;
             switch (id)

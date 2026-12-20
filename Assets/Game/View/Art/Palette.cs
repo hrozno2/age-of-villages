@@ -75,6 +75,8 @@ namespace AgeOfVillages.View
         public static readonly Color Skin = Hex(0xD6A07A);
         // Races round: orc olive, elf pale, glacian ice blue.
         public static readonly Color SkinOrc = Hex(0x7F9A4E), SkinElf = Hex(0xEBD6BC), SkinGlacian = Hex(0xA8C8DA);
+        // Hag Covens: their skin, the lantern flame, the bog under their houses and their shawls.
+        public static readonly Color SkinHag = Hex(0x9DAA86), HagGlow = Hex(0x8FF0A8), BogWater = Hex(0x18231F), HagShawl = Hex(0x5C3A5E);
         public static readonly Color Shirt = Hex(0xD9CCB0);
         public static readonly Color Denim = Hex(0x4D5B6E);
         public static readonly Color Leather = Hex(0x7A4E2E);
@@ -172,11 +174,12 @@ namespace AgeOfVillages.View
         Soil, Furrow, GoldFleck, Neutral, Electric,
         SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
+        SkinHag, HagGlow, BogWater, HagShawl, // Hag Covens
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.IceDark + 1;
+        public const int Count = (int)Swatch.HagShawl + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -238,6 +241,10 @@ namespace AgeOfVillages.View
                 case Swatch.Snow: return Palette.Snow;
                 case Swatch.IceStone: return Palette.IceStone;
                 case Swatch.IceDark: return Palette.IceDark;
+                case Swatch.SkinHag: return Palette.SkinHag;
+                case Swatch.HagGlow: return Palette.HagGlow;
+                case Swatch.BogWater: return Palette.BogWater;
+                case Swatch.HagShawl: return Palette.HagShawl;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }

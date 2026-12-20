@@ -48,6 +48,7 @@ namespace AgeOfVillages.View
                 int wait = RuckusSystem.SlingWait(s, player);
                 if (wait > 0) c.Blocked = "The sling is ready in " + HudArt.Clock(HudArt.Seconds(wait));
             }
+            BargainsText.AddTo(c, d, bd); // Hag Covens
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));

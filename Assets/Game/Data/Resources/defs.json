@@ -2640,7 +2640,8 @@
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
       { "id": "elf", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
       { "id": "orc", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 4% more health.", "buildingHpPercent": 0, "fighterHpPercent": 4, "heroXpPercent": 0, "heroNames": [] },
-      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] }
+      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "hag", "locked": true, "lockedText": "Their cupboards are shut. Win The Race for Kade, by any ending, to open one.", "name": "Hag Covens", "blurb": "Three old covens from the bogs in Bomyardia's south. They sang the sleepers to sleep, they never shout, and they keep their word exactly.", "traitName": "Bound Debtors", "traitText": "Every wave fighter that falls pays the town 2 gold.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "fallenGold": 2, "heroNames": [] }
     ]
   },
   "weather": {
@@ -2716,5 +2717,49 @@
     "botBehindTiles": 4,
     "botSinkholeEnemies": 4,
     "botReserveGold": 150
+  },
+  "bargains": {
+    "race": "hag",
+    "name": "The Bargain",
+    "cardText": "A Ledger House opens the book: three Bargains at a time, each a strong gift with a price, both for the whole match. Sign up to four. Black water hides your fighters from towers; Called In drags a hurt, rich enemy hero to your door.",
+    "ledger": {"id": "ledgerhouse", "name": "Ledger House", "category": "Town", "width": 2, "height": 2, "costWood": 90, "costGold": 60, "buildTicks": 150, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+    "maxBargains": 4,
+    "offers": 3,
+    "signWaitTicks": 1200,
+    "pageTicks": 1800,
+    "list": [
+      {"id": "blood", "name": "A Little Blood", "boon": "One hero hits 30% harder.", "price": "That hero loses 1% of its health each second in a fight.", "needsHero": true, "heroDamagePercent": 30, "heroBleedPercent": 1, "botRank": 55, "botFocuses": ["jungle"]},
+      {"id": "procession", "name": "The Long Procession", "boon": "Your waves are 25% larger, at no cost.", "price": "Your towers hit 25% weaker.", "wavePercent": 25, "towerDamagePercent": -25, "botRank": 65, "botFocuses": ["siege"]},
+      {"id": "beast", "name": "A Beast on a String", "boon": "A great beast walks your lane. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60, "botFocuses": ["siege", "jungle"]},
+      {"id": "years", "name": "Borrowed Years", "boon": "Your heroes come back 25% sooner.", "price": "Your heroes earn 12% less experience.", "heroRespawnPercent": -25, "heroXpPercent": -12, "botRank": 0},
+      {"id": "purse", "name": "The Heavy Purse", "boon": "400 gold, in your hand, now.", "price": "Your fighters cost 20% more.", "goldNow": 400, "fighterCostPercent": 20, "botRank": 30},
+      {"id": "thorns", "name": "The Thorn Fence", "boon": "Your towers hit 30% harder.", "price": "Your fighters have 12% less health.", "towerDamagePercent": 30, "fighterHpPercent": -12, "botRank": 35, "botFocuses": ["defensive"]},
+      {"id": "teeth", "name": "Sharper Teeth", "boon": "Your fighters hit 20% harder.", "price": "Your haulers walk 25% slower.", "fighterDamagePercent": 20, "haulerSpeedPercent": -25, "botRank": 50, "botFocuses": ["siege"]},
+      {"id": "roll", "name": "The Debtors' Roll", "boon": "Each fallen fighter pays 4 more gold.", "price": "Your fighters hit 10% weaker.", "fallenGold": 4, "fighterDamagePercent": -10, "botRank": 40, "botFocuses": ["defensive", "sustain"]},
+      {"id": "study", "name": "Quick Study", "boon": "One hero earns 25% more experience.", "price": "That hero stays down 30% longer when it falls.", "needsHero": true, "heroXpPercent": 25, "heroRespawnPercent": 30, "botRank": 45, "botFocuses": ["sustain"]}
+    ],
+    "beastUnit": "deputy",
+    "beastHp": 1100,
+    "beastDamage": 34,
+    "beastReturnTicks": 1200,
+    "blackWaterName": "Black water",
+    "blackWaterRadius": 3,
+    "blackWaterTicks": 600,
+    "blackWaterCooldownTicks": 1800,
+    "blackWaterCostGold": 60,
+    "blackWaterSpeedPercent": 55,
+    "blackWaterShoreTiles": 2,
+    "blackWaterLedgerTiles": 6,
+    "blackWaterReachTiles": 12,
+    "calledInName": "Called In",
+    "calledInHpPercent": 25,
+    "calledInCostGold": 150,
+    "calledInCooldownTicks": 3000,
+    "calledInStunTicks": 15,
+    "botLedgerFromTicks": 1200,
+    "botReserveGold": 100,
+    "botFocusBonus": 30,
+    "botPoolUnits": 4,
+    "botSigners": ["roamer", "diver", "siege", "mage", "healer", "support", "tank"]
   }
 }

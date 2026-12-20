@@ -16,6 +16,7 @@ namespace AgeOfVillages.Sim
         public static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
             FactionSystem.UnitDied(s, d, dead); // factions round: scrap, bounties, Salvage Blessing
+            Bargains.UnitDied(s, d, dead); // peoples round, Hag Covens: bound debtors
             if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
@@ -38,6 +39,7 @@ namespace AgeOfVillages.Sim
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
+            Bargains.HeroDown(s, d, own); // peoples round, Hag Covens
             MatchStats.HeroDied(s, own); // loss-feedback round
             KillCredit.Credit(s, d, own); // wiring
             TeamSystem.HeroDied(s, own);
@@ -85,6 +87,7 @@ namespace AgeOfVillages.Sim
             if (xp <= 0) return;
             xp = FactionSystem.Xp(s, d, h, xp); // factions round: favoured heroes
             xp = RaceSystem.Xp(s, d, h, xp); // races round
+            xp = Bargains.Xp(s, d, h, xp); // peoples round, Hag Covens
             xp = WeatherSystem.Xp(s, xp); // weather round
             h.Xp += xp;
             var table = d.rules.heroLevelXp;

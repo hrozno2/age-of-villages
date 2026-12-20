@@ -62,6 +62,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
+            Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             s.Tick++;
         }
@@ -117,6 +118,7 @@ namespace AgeOfVillages.Sim
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
+                    if (Bargains.Apply(s, Defs, c)) break; // peoples round, Hag Covens
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
@@ -327,6 +329,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
+            Bargains.Init(s, defs); // peoples round, Hag Covens
             return s;
         }
 
@@ -467,6 +470,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
+            Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays
             return h.Value;
         }
 
