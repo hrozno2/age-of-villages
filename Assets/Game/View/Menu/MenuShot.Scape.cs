@@ -14,12 +14,12 @@ namespace AgeOfVillages.View
 
         // The ground: one flat sheet in the desert ground shader; its paint (earth, grass, the trodden street) is drawn
         // here in code, the shader lays the photographed earth, sand, grass and gravel over it by colour.
-        const float GroundX0 = -180f, GroundZ0 = -130f, GroundW = 320f, GroundD = 300f;
+        const float GroundX0 = -200f, GroundZ0 = -130f, GroundW = 440f, GroundD = 440f;
 
         void DesertSheet(ViewArt art, System.Func<float, float, float> trodden)
         {
             var look = Look;
-            int n = Low ? 256 : 512;
+            int n = Low ? 512 : 1024;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Menu ground paint", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[n * n];
             var trail = look.Trail; var rut = look.TrailRut;
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
                     if (r > 0.55f) c = Color.Lerp(c, rut, (r - 0.55f) * 1.6f);
                     float stone = Mathf.SmoothStep(0.62f, 0.8f, Mathf.PerlinNoise(x * 0.07f + 40f, z * 0.07f + 9f)) * (1f - t);
                     c = Color.Lerp(c, look.VergeStone, stone * 0.7f);
-                    px[j * n + i] = c;
+                    px[j * n + i] = Color.Lerp(c, Red(c), 0.85f); // the red desert floor of the badlands
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);
@@ -77,6 +77,12 @@ namespace AgeOfVillages.View
             go.GetComponent<MeshRenderer>().receiveShadows = true;
         }
 
+        static Color Red(Color c)
+        {
+            float v = (c.r + c.g + c.b) / 3f;
+            return new Color(Mathf.Min(1f, v * 1.28f), v * 0.7f, v * 0.5f);
+        }
+
         /// <summary>How much grass grows here (0 bare earth, 1 a thick patch), the same for the paint and the tufts.</summary>
         static float Grassy(float x, float z)
         {
@@ -99,7 +105,12 @@ namespace AgeOfVillages.View
                 if (g > 0.3f || roll < 0.25f)
                 {
                     if (roll < 0.12f) M.Bush(k, at, yaw, 0.9f + 0.7f * (float)rng.NextDouble(), i, roll < 0.06f ? M.JuniperGrey : M.SageGrey);
-                    else M.GrassTuft(k, at, yaw, 1.4f + 1.2f * (float)rng.NextDouble(), i, roll < 0.55f ? M.Straw : M.GreenGrass, roll > 0.75f);
+                    else M.GrassTuft(k, at, yaw, 0.7f + 0.6f * (float)rng.NextDouble(), i, roll < 0.6f ? M.SageGrey : M.Straw, roll > 0.85f);
+                    placed++;
+                }
+                else if (roll > 0.9f && roll < 0.93f)
+                {
+                    M.Cactus(k, at, yaw, 1.2f + 0.8f * (float)rng.NextDouble(), i);
                     placed++;
                 }
                 else if (roll > 0.93f)
@@ -231,7 +242,7 @@ namespace AgeOfVillages.View
         // A film grade over the shot: a little more contrast, warm white balance, a soft brown vignette and, but on Low,
         // a bloom for the low sun, the lamps and the windows. Low keeps the camera's post as it was (the menu's own
         // vignette texture still frames it).
-        void Grade()
+        void Grade(float focus = 8f)
         {
             if (cam == null || Low) return;
             var data = cam.GetUniversalAdditionalCameraData();
@@ -241,21 +252,36 @@ namespace AgeOfVillages.View
             owned.Add(profile);
             bool dusk = Time == TimeOfDay.Dusk;
             var grade = profile.Add<ColorAdjustments>(false);
-            grade.contrast.Override(14f);
-            grade.saturation.Override(-4f);
-            grade.postExposure.Override(dusk ? 0.3f : 0.2f);
-            grade.colorFilter.Override(new Color(1f, 0.95f, 0.88f));
+            grade.contrast.Override(20f);
+            grade.saturation.Override(6f);
+            grade.postExposure.Override(dusk ? 0.25f : 0.15f);
+            grade.colorFilter.Override(Color.white);
+            // Teal in the shade, warm in the light.
+            var split = profile.Add<SplitToning>(false);
+            split.shadows.Override(new Color(0.32f, 0.55f, 0.62f));
+            split.highlights.Override(new Color(0.85f, 0.6f, 0.38f));
+            split.balance.Override(10f);
+            var smh = profile.Add<ShadowsMidtonesHighlights>(false);
+            smh.shadows.Override(new Vector4(0.96f, 1f, 1.04f, 0.04f));
+            if (focus > 0f && GraphicsQuality.Current == GraphicsQuality.Level.High) // not in the high view (focus < 0)
+            {
+                var dof = profile.Add<DepthOfField>(false);
+                dof.mode.Override(DepthOfFieldMode.Bokeh);
+                dof.focusDistance.Override(focus);
+                dof.focalLength.Override(70f);
+                dof.aperture.Override(4f);
+            }
             var balance = profile.Add<WhiteBalance>(false);
-            balance.temperature.Override(dusk ? 4f : 10f);
+            balance.temperature.Override(dusk ? 2f : 6f);
             balance.tint.Override(2f);
             var vignette = profile.Add<Vignette>(false);
             vignette.color.Override(new Color(0.09f, 0.04f, 0.02f));
-            vignette.intensity.Override(0.3f);
+            vignette.intensity.Override(0.34f);
             vignette.smoothness.Override(0.5f);
             var bloom = profile.Add<Bloom>(false);
-            bloom.intensity.Override(dusk ? 0.8f : 0.55f);
-            bloom.threshold.Override(0.95f);
-            bloom.scatter.Override(0.6f);
+            bloom.intensity.Override(dusk ? 0.35f : 0.25f);
+            bloom.threshold.Override(1.15f);
+            bloom.scatter.Override(0.5f);
             bloom.tint.Override(new Color(1f, 0.8f, 0.6f));
             var go = new GameObject("Menu grade");
             go.transform.SetParent(stage.transform, false);

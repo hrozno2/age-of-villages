@@ -84,6 +84,15 @@ namespace AgeOfVillages.View
             Heroes.Add(ids[a]);
             if (Stance != Pose.Lone) Heroes.Add(ids[b]);
 
+            // The fine (close-up) models on Medium and High, the plain ones on Low, as the graphics level says now.
+            var keepDetail = TownLife.Forced;
+            TownLife.Forced = GraphicsQuality.Current;
+            try { Stage(art, rng); }
+            finally { TownLife.Forced = keepDetail; }
+        }
+
+        void Stage(ViewArt art, System.Random rng)
+        {
             Lighting(rng);
             if (Scene == Backdrop.Town)
             {
@@ -243,7 +252,7 @@ namespace AgeOfVillages.View
                 glow.transform.SetParent(stage.transform, false);
                 glow.transform.position = dir * 250f;
                 glow.transform.rotation = Quaternion.LookRotation(-dir);
-                var q = Quad(Time == TimeOfDay.Noon ? 30f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
+                var q = Quad(Time == TimeOfDay.Noon ? 30f : Scene == Backdrop.Town ? 90f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
                 owned.Add(q);
                 glow.AddComponent<MeshFilter>().sharedMesh = q;
                 var r = glow.AddComponent<MeshRenderer>();
@@ -381,12 +390,12 @@ namespace AgeOfVillages.View
             k.Beam(at + new Vector3(0.6f, leg - 0.2f, -1.1f), at + new Vector3(0.6f, 0.2f, -1.6f), 0.08f, Swatch.Iron);
         }
 
-        static void Railway(MeshKit k, float z)
+        static void Railway(MeshKit k, float z, float reach = 30f, float y = 0f)
         {
-            for (float x = -30f; x < 30f; x += 0.75f)
-                k.Block(new Vector3(x, 0f, z), new Vector3(0.22f, 0.08f, 1.5f), Swatch.TimberDark);
+            for (float x = -reach; x < reach; x += 0.75f)
+                k.Block(new Vector3(x, y, z), new Vector3(0.22f, 0.08f, 1.5f), Swatch.TimberDark);
             for (int side = -1; side <= 1; side += 2)
-                k.Beam(new Vector3(-30f, 0.12f, z + side * 0.35f), new Vector3(30f, 0.12f, z + side * 0.35f), 0.07f, Swatch.Iron);
+                k.Beam(new Vector3(-reach, y + 0.12f, z + side * 0.35f), new Vector3(reach, y + 0.12f, z + side * 0.35f), 0.07f, Swatch.Iron);
         }
 
         static void Locomotive(MeshKit k, Vector3 at)
@@ -450,6 +459,9 @@ namespace AgeOfVillages.View
             // No team marker under a hero in a picture: it reads as a selection.
             var marker = go.transform.Find("Marker");
             if (marker != null) marker.gameObject.SetActive(false);
+            // Nor any glowing badge floating over one (the tinkerer's gem): a still has no markers.
+            var fparts = go.GetComponent<ModelParts>();
+            if (fparts != null && fparts.Glow != null) fparts.Glow.SetActive(false);
             figures.Add(go.transform);
         }
 
