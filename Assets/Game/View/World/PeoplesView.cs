@@ -7,7 +7,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Peoples round, on the map. The Supply Line: each town's roads as pale tracks on the ground (the player's own
     /// in cream, the rival's in its colour, so the player sees where to stand to cut one), and a frame round each of
-    /// the player's training and hero buildings, green while it is supplied and red while it is not. The Armoured
+    /// the player's training and hero buildings, green while it is supplied and red while it is not. The roads lie faint
+    /// and the green frames unseen until the player builds or points at or picks a Depot or such a building
+    /// (<see cref="MarkNeeds"/>); a red frame always shows. The Armoured
     /// Freight: a stripe down its lane from the call, and an engine with cars that follows the rules' run. The roads
     /// and frames are one mesh, made again only when the rules work the roads out again or a road is cut or mended;
     /// nothing is drawn, and nothing made, in a match without a Depot. Added to the match runner by
@@ -18,7 +20,9 @@ namespace AgeOfVillages.View
         const float CarStep = 1.5f, RoadY = 0.035f;
 
         MatchRunner runner;
-        QuadBatch roads, stripe;
+        QuadBatch roads, frames, cut, stripe;
+        MarkNeeds needs;
+        float seen;
         Mesh carMesh, engineMesh;
         readonly List<Transform> cars = new List<Transform>();
         int shownVersion = -1, shownCuts = -1, shownBuildings = -1, carsShown;
@@ -34,8 +38,11 @@ namespace AgeOfVillages.View
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
+            needs = MarkNeeds.On(gameObject);
             var art = ViewArt.Require();
             roads = new QuadBatch("Supply roads", transform, art.Overlay);
+            frames = new QuadBatch("Supplied frames", transform, art.Overlay);
+            cut = new QuadBatch("Unsupplied frames", transform, art.Overlay);
             stripe = new QuadBatch("Freight stripe", transform, art.Overlay);
         }
 
@@ -53,7 +60,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             if (!SupplyLine.Active(s))
             {
-                if (roadsDrawn) { roads.Begin(); roads.End(); roadsDrawn = false; RoadTiles = Frames = 0; shownVersion = -1; }
+                if (roadsDrawn) { roads.Begin(); roads.End(); frames.Begin(); frames.End(); cut.Begin(); cut.End(); roadsDrawn = false; RoadTiles = Frames = 0; shownVersion = -1; }
                 HideFreight();
                 return;
             }
@@ -63,13 +70,27 @@ namespace AgeOfVillages.View
                 shownVersion = version; shownCuts = cuts; shownBuildings = s.Buildings.Count; shownMap = s.Map;
                 DrawRoads(s, d);
             }
+            seen = MarkNeeds.Fade(seen, GroundMarks.Always || needs.Placing >= 0 || OnTheLine(s, d, needs.Selected) || OnTheLine(s, d, needs.HoveredBuilding));
+            float near = Mathf.Max(seen, needs.Zone);
+            roads.Fade(Mathf.Lerp(0.3f, 1f, near));
+            frames.Fade(near);
             DrawFreights(s, d);
+        }
+
+        // A Depot or a building it supplies, of either town.
+        static bool OnTheLine(MatchState s, GameDefs d, int id)
+        {
+            if (id == 0) return false;
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == id)
+                    return s.Buildings[i].Def == PeoplesSystem.DepotDef(s, d) || SupplyLine.IsTraining(d, s.Buildings[i].Def) || SupplyLine.IsHeroBuilding(d, s.Buildings[i].Def);
+            return false;
         }
 
         void DrawRoads(MatchState s, GameDefs d)
         {
             int me = runner.HumanPlayer;
-            roads.Begin();
+            roads.Begin(); frames.Begin(); cut.Begin();
             RoadTiles = Frames = 0;
             Color32 own = Tint(HudArt.Cream, 120), their = Tint(HudArt.Enemy, 110);
             for (int y = 0; y < s.Map.Height; y++)
@@ -93,14 +114,16 @@ namespace AgeOfVillages.View
                 var bd = d.buildings[b.Def];
                 float x0 = b.Origin.X + 0.04f, z0 = b.Origin.Y + 0.04f, x1 = b.Origin.X + bd.width - 0.04f, z1 = b.Origin.Y + bd.height - 0.04f;
                 float h = WorldGround.Height((x0 + x1) * 0.5f, (z0 + z1) * 0.5f) + RoadY + 0.01f;
-                var col = SupplyLine.Supplied(s, d, b) ? good : bad;
-                roads.GroundLine(new Vector3(x0, h, z0), new Vector3(x1, h, z0), 0.09f, col);
-                roads.GroundLine(new Vector3(x1, h, z0), new Vector3(x1, h, z1), 0.09f, col);
-                roads.GroundLine(new Vector3(x1, h, z1), new Vector3(x0, h, z1), 0.09f, col);
-                roads.GroundLine(new Vector3(x0, h, z1), new Vector3(x0, h, z0), 0.09f, col);
+                bool fed = SupplyLine.Supplied(s, d, b);
+                var col = fed ? good : bad;
+                var into = fed ? frames : cut;
+                into.GroundLine(new Vector3(x0, h, z0), new Vector3(x1, h, z0), 0.09f, col);
+                into.GroundLine(new Vector3(x1, h, z0), new Vector3(x1, h, z1), 0.09f, col);
+                into.GroundLine(new Vector3(x1, h, z1), new Vector3(x0, h, z1), 0.09f, col);
+                into.GroundLine(new Vector3(x0, h, z1), new Vector3(x0, h, z0), 0.09f, col);
                 Frames++;
             }
-            roads.End();
+            roads.End(); frames.End(); cut.End();
             roadsDrawn = true;
         }
 

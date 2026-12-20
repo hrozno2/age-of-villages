@@ -175,52 +175,49 @@ namespace AgeOfVillages.View
 
         static readonly Dictionary<int, Mesh> markerMeshes = new Dictionary<int, Mesh>();
 
+        /// <summary>How many strengths a unit's mark comes in, from 0 (quiet) to this less one (a mixed fight, a hover).</summary>
+        public const int MarkSteps = 4;
+
         /// <summary>
         /// A flat outline on the ground in the owner's colour: a circle for player 0, a square for player 1, a
         /// diamond for neutral monsters, with a faint fill. Big figures (the Thunderbird, heroes) get a wider one.
+        /// At step 0 it is a thin line with soft edges that the ground shows through; each step up is firmer.
         /// </summary>
-        static Mesh TeamMarker(int owner, float height, bool hero)
+        public static Mesh TeamMarker(int owner, float height, bool hero, int step = 0)
         {
             int sizeKey = hero ? 1 : height > 2.2f ? 2 : height > 1.25f ? 1 : 0;
-            int key = owner * 4 + sizeKey;
+            step = Mathf.Clamp(step, 0, MarkSteps - 1);
+            int key = (owner * 4 + sizeKey) * MarkSteps + step;
             if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
-            float r = sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f;
-            float w = sizeKey == 1 ? 0.12f : 0.09f;
-            const float y = 0.035f;
+            float k = step / (MarkSteps - 1f);
+            // Distances are to a corner: the square's and the diamond's reach further for the same width of line.
+            bool round = owner == 0;
+            float reach = round ? 1f : owner == 1 ? 1.32f : 1.38f, corner = round ? 1f : 1.414f;
+            float r = (sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f) * reach;
+            float w = Mathf.Lerp(0.035f, sizeKey == 1 ? 0.1f : 0.075f, k) * corner, soft = Mathf.Lerp(0.03f, 0.015f, k) * corner;
             var col = Palette.Team(owner);
-            var line = new Color(col.r, col.g, col.b, 0.95f);
-            var fill = new Color(col.r, col.g, col.b, 0.22f);
-            // The outline as a closed polygon: many points for the circle, four for the square and diamond.
-            int sides = owner == 0 ? 20 : 4;
-            float turn = owner == 1 ? 45f : 0f;
-            float outer = owner == 0 ? r : owner == 1 ? r * 1.32f : r * 1.38f;
-            var verts = new List<Vector3>();
-            var colors = new List<Color>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
-            verts.Add(new Vector3(0, y, 0)); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+            var line = new Color(col.r, col.g, col.b, Mathf.Lerp(0.5f, 0.95f, k));
+            var none = new Color(col.r, col.g, col.b, 0f);
+            var fill = new Color(col.r, col.g, col.b, Mathf.Lerp(0.05f, 0.22f, k));
+            int sides = round ? 20 : 4;
+            var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)
             {
-                float a = (turn + i * 360f / sides) * Mathf.Deg2Rad;
-                var d = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
-                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
-                verts.Add(d * outer + Vector3.up * y); colors.Add(line); uvs.Add(new Vector2(0.5f, 0.5f));
-                verts.Add(d * (outer - w) + Vector3.up * y); colors.Add(fill); uvs.Add(new Vector2(0.5f, 0.5f));
+                float a = ((owner == 1 ? 45f : 0f) + i * 360f / sides) * Mathf.Deg2Rad;
+                at[i] = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
             }
-            for (int i = 0; i < sides; i++)
-            {
-                int a = 1 + i * 3, b = 1 + ((i + 1) % sides) * 3;
-                // The band: inner and outer edge of this side.
-                tris.Add(a); tris.Add(a + 1); tris.Add(b + 1);
-                tris.Add(a); tris.Add(b + 1); tris.Add(b);
-                // The fill: a fan from the centre.
-                tris.Add(0); tris.Add(a + 2); tris.Add(b + 2);
-            }
+            var f = new Flat();
+            f.Band(at, 0f, r - w - soft, fill, fill);
+            f.Band(at, r - w - soft, r - w, fill, line);
+            f.Band(at, r - w, r, line, line);
+            f.Band(at, r, r + soft, line, none);
             mesh = new Mesh { name = "Marker " + key };
-            mesh.SetVertices(verts);
-            mesh.SetColors(colors);
+            mesh.SetVertices(f.Verts);
+            mesh.SetColors(f.Colors);
+            var uvs = new List<Vector2>(f.Verts.Count);
+            for (int i = 0; i < f.Verts.Count; i++) uvs.Add(new Vector2(0.5f, 0.5f));
             mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
+            mesh.SetTriangles(f.Tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             markerMeshes[key] = mesh;
