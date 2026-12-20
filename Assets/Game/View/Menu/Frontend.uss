@@ -95,9 +95,8 @@
 .fe .menu-offer { width: 520px; }
 
 .fe .fe-settings { width: 980px; max-width: 94%; }
-.fe .fe-settings__cols { flex-direction: row; align-items: flex-start; }
+.fe .fe-settings__cols { flex-direction: row; align-items: flex-start; margin-right: -16px; }
 .fe .fe-settings__col { flex-basis: 0; flex-grow: 1; margin: 0 16px 0 0; }
-.fe .fe-settings__col:last-child { margin-right: 0; }
 .fe .fe-group { padding-bottom: 8px; margin-bottom: 8px; }
 .fe .fe-group__title { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0 0 4px 0; margin: 0 0 6px 0; border-bottom-width: 1px; border-color: var(--w-line); }
 .fe .fe-key { flex-direction: row; align-items: center; margin: 3px 0; }
@@ -209,7 +208,6 @@
 .fe .fe-faction__name { font-size: 14px; -unity-font-style: bold; color: var(--w-text); white-space: normal; flex-shrink: 1; padding: 0; margin: 0 0 0 8px; }
 .fe .fe-faction__bonus { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 .fe .fe-faction.sk-flag { flex-basis: 0; flex-grow: 1; min-width: 0; flex-direction: row; align-items: center; margin: 0 6px 0 0; padding: 8px 6px 8px 14px; }
-.fe .fe-faction.sk-flag:last-child { margin-right: 0; }
 .fe .sk-flag .fe-faction__emblem { width: 38px; height: 38px; }
 
 .fe .sk-deed { flex-grow: 1; flex-shrink: 1; min-height: 0; padding: 12px 14px; background-color: rgba(0, 0, 0, 0.28); border-radius: 3px; overflow: hidden; }

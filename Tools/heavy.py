@@ -80,7 +80,7 @@ def playing():
 def unity_runs():
     """A Unity run is going: it leaves room for one rules run beside it."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, errors="replace").stdout
-    return any("/Unity.app/Contents/MacOS/Unity -batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
+    return any("/Unity.app/Contents/MacOS/Unity -" in c and "-batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
 
 said = ""
