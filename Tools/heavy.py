@@ -4,7 +4,7 @@
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
     Tools/heavy.py unity <command...>    Unity runs: one at a time, lowered priority, only while nobody plays the game;
-                                         one rules run may go on beside it
+                                         two rules runs may go on beside it
 
 First come, first served within each kind.
 
@@ -42,6 +42,10 @@ ticket = open(ticket_path, "a")
 fcntl.flock(ticket, fcntl.LOCK_EX)
 
 
+def unity_waits():
+    return bool(os.listdir(os.path.join(folder, "queue-unity"))) if os.path.isdir(os.path.join(folder, "queue-unity")) else False
+
+
 def my_turn():
     for path in sorted(glob.glob(os.path.join(glob.escape(tickets), "*"))):
         if path >= ticket_path:
@@ -69,7 +73,7 @@ def playing():
 
 
 def unity_runs():
-    """A Unity run is going: it leaves room for one rules run beside it."""
+    """A Unity run is going: it leaves room for two rules runs beside it."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, errors="replace").stdout
     return any("/Unity.app/Contents/MacOS/Unity -batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
@@ -84,14 +88,13 @@ while True:
     elif not my_turn():
         reason = "other tests are running"
     elif kind == "unity":
-        # Unity takes the two main lanes: it holds the first while the second empties, so small jobs cannot starve it.
+        # The first lane is Unity's; rules runs borrow it only while no Unity run waits.
         if take(locks[0]):
-            fcntl.flock(locks[1], fcntl.LOCK_EX)
             if not playing():
                 break
             release()
         reason = "other tests are running"
-    elif take(locks[0]) or take(locks[1]):
+    elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
     elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
         break
