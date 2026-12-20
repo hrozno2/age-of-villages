@@ -100,6 +100,7 @@ namespace AgeOfVillages.View
                 if (s != null && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, i)) continue;
                 // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
                 if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
+                if (s != null && Outworks.Of(d, i) != null && !Outworks.On(s, d)) continue; // land round
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
@@ -217,6 +218,7 @@ namespace AgeOfVillages.View
             fortLevel = f.Level + 1;
             if (f.Level == 0) SetFort(0, "Town Wall: " + d.fort.wallLevels[0].name, d.fort.wallLevels[0].text, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
             else if (f.Pending != 0) SetFort(0, "Building " + d.fort.wallLevels[f.Pending - 1].name, (f.JobTicks / 10) + " s left", new TechPrice(), FortResult.Busy);
+            else if (f.NextTier != 0) SetFort(0, "Wall moving out", f.NextRaise + " of " + f.NextRing.Count + " sections up at the new edge", new TechPrice(), FortResult.Busy); // land round
             else if (f.Level >= max) SetFort(0, d.fort.wallLevels[f.Level - 1].name, "The Town Wall is at its best", new TechPrice(), FortResult.MaxLevel);
             else SetFort(0, "Upgrade: " + d.fort.wallLevels[f.Level].name, d.fort.wallLevels[f.Level].text, FortSystem.LevelPrice(d, f.Level + 1), FortSystem.CheckUpgrade(s, d, p));
             string up = f.Level > 0 && f.Raise < f.Ring.Count ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section";
@@ -393,7 +395,7 @@ namespace AgeOfVillages.View
                 case "stable": return "Trains Riders";
                 case "teslaworkshop": return "Trains Sparkers; needs power";
                 case "watchtower": return "Shoots enemy units; few per town";
-                case "outpost": return "Watch post by resource points; warns of raiders";
+                case "outpost": return "Holds a site outside the town: warns, shoots and has places round it";
                 case "market": return "Trades wood or food for gold";
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Stands open to your side, shut to theirs";
@@ -406,6 +408,15 @@ namespace AgeOfVillages.View
                 case "croupierspost": return "Strike one event from the Wheel";
                 case "lightningrod": return "By a lane tower: takes the lightning, charges a wave";
                 case "brazier": return "By a lane tower: no cold near it";
+                // land round: round an Outpost
+                case "storehouse": return "By an Outpost: loads are handed in here, no long walk home";
+                case "bunkhouse": return "By an Outpost: four more people work at the nearest camp there";
+                case "sawpit": return "By an Outpost: 25% more out of this site's wood";
+                case "stampmill": return "By an Outpost: 25% more out of this site's gold";
+                case "ranch": return "By an Outpost: food that never runs out";
+                case "picket": return "By an Outpost: shoots raiders";
+                case "relaystation": return "By an Outpost: heroes riding between town and here keep their horse";
+                case "deepshaft": return "By an Outpost: a spent vein gives half again";
                 // wells
                 case "bathhouse": return "Heroes wash up: health and grit at once";
                 case "apothecary": return "Hands each hero a bottle for when they are nearly down";

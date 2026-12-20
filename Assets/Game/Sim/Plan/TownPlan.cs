@@ -275,8 +275,7 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings)
                     {
                         if (b.Owner != p || !b.Complete || b.Hp <= 0 || !Gathering.IsCamp(d, b.Def)) continue;
-                        int point = Gathering.PointOf(s, d, b);
-                        if (point >= 0 && !Placement.InZone(s, d, p, s.Map.ResourcePoints[point].Pos)) have++;
+                        if (Gathering.SiteOf(s, d, b, out var site) && !Placement.InZone(s, d, p, site)) have++;
                     }
                     break;
             }

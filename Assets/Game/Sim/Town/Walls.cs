@@ -324,7 +324,7 @@ namespace AgeOfVillages.Sim
             if (Placement.InZone(s, d, player, new TilePos(x, y))) return false;
             if (s.WallGrid == null || d.walls == null) return true;
             var c = Defence.HallCentre(s, d, player);
-            long r = (long)(d.rules.buildZoneRadius + d.walls.openMarginTiles) * Geo.Tile;
+            long r = (long)(TownGrowth.Radius(s, d, player) + d.walls.openMarginTiles) * Geo.Tile;
             return Geo.DistSq(Geo.TileCenter(new TilePos(x, y)), c) > r * r;
         }
 

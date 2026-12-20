@@ -60,6 +60,19 @@ namespace AgeOfVillages.View
                 box.tooltip = "Click: go to what the hero asks for";
                 box.RegisterCallback<ClickEvent>(_ => AskJump.Go(runner, ask));
             }
+            if (e.Jump)
+            {
+                // Land round: a site running out; the click goes to a free one.
+                var to = e.At;
+                box.AddToClassList("tape--link");
+                box.pickingMode = PickingMode.Position;
+                box.tooltip = "Click: go there";
+                box.RegisterCallback<ClickEvent>(_ =>
+                {
+                    var rts = Object.FindAnyObjectByType<RtsCamera>();
+                    if (rts != null) rts.LookAt(to, rts.Height);
+                });
+            }
             string icon = null;
             switch (e.Kind)
             {

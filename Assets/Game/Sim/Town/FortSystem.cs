@@ -74,6 +74,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Wall-edge round: breaches, ring tiles already passed by the raising that stand empty (a fallen section,
         /// or the spot of a fallen building the line ran through). A tile another building holds is part of the line.</summary>
         public int Gaps;
+        /// <summary>Land round: the hall tier whose edge the ring follows; 0 before the wall is bought.</summary>
+        public int RingTier;
+        /// <summary>Land round: the ring going up further out while the old one stands (NextTier above 0), in Ring's order.
+        /// When its last section is up it becomes the ring and the old one comes down.</summary>
+        public int NextTier, NextRaise;
+        public List<TilePos> NextRing = new List<TilePos>();
+        public List<bool> NextGate = new List<bool>();
         /// <summary>Hauler escorts on, and their wage carried between ticks (milli-gold x 600).</summary>
         public bool Escorts;
         public int EscortRemainder;
@@ -91,6 +98,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Recent events, bounded like ShopState.Events: event n is Events[n - Dropped] while n >= Dropped.</summary>
         public List<FortEvent> Events = new List<FortEvent>();
         public int Dropped;
+        /// <summary>The wall lines no building may cover, per side and town size (FortSystem.WallLine); worked out again after a load.</summary>
+        [NotSaved] internal HashSet<int>[] Lines;
         public const int Keep = 128;
         public int Total => Dropped + Events.Count;
 
@@ -239,7 +248,7 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d) || f == null) return FortResult.Unavailable;
             if (f.Level == 0) return FortResult.NoWall;
             if (f.Level >= MaxLevel(d)) return FortResult.MaxLevel;
-            if (f.Pending != 0) return FortResult.Busy;
+            if (f.Pending != 0 || f.NextTier != 0) return FortResult.Busy;
             if (TownTech.HallTier(s, player) < d.fort.wallLevels[f.Level].hallTier) return FortResult.NeedsTier;
             return Affords(s.Players[player], LevelPrice(d, f.Level + 1)) ? FortResult.Ok : FortResult.CannotAfford;
         }
@@ -312,12 +321,15 @@ namespace AgeOfVillages.Sim
             if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
             if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
-            if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
+            if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
             if (Placement.InZone(s, d, Sides.Rival(s, player), origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
+            if (Land.On(s)) // land round: or by a Lumber camp of one's own, wherever that stands
+                foreach (var c in s.Buildings)
+                    if (c.Owner == player && c.Hp > 0 && Gathering.CampResource(d, c.Def) == Resource.Wood && Math.Abs(Gathering.Centre(d, c).X - Geo.TileCenter(origin).X) <= r * Geo.Tile && Math.Abs(Gathering.Centre(d, c).Y - Geo.TileCenter(origin).Y) <= r * Geo.Tile) return PlacementResult.Ok;
             return PlacementResult.NeedsPoint;
         }
 
@@ -328,33 +340,26 @@ namespace AgeOfVillages.Sim
         public static bool OnWallLine(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player > 1) return false;
-            var line = WallLine(s, d, player);
+            // Land round: the line of the wall as it stands (or would be bought now), and those it moves out to later.
+            var f = Side(s, player);
+            int first = f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.Step(s, d, player), last = TownGrowth.Tiers(s, d);
             var b = d.buildings[def];
             for (int y = origin.Y; y < origin.Y + b.height; y++)
                 for (int x = origin.X; x < origin.X + b.width; x++)
-                    if (line.Contains(y * s.Map.Width + x)) return true;
+                    for (int t = first; t <= last; t++) if (WallLine(s, d, player, t).Contains(y * s.Map.Width + x)) return true;
             return false;
         }
 
-        // The outline depends only on the map and the defs, so it is worked out once per map, side and defs.
-        static readonly object lineLock = new object();
-        static MapDef lineMap;
-        static GameDefs lineDefs;
-        static readonly HashSet<int>[] lineTiles = new HashSet<int>[2];
-
-        static HashSet<int> WallLine(MatchState s, GameDefs d, int player)
+        // The outline depends only on the map and the defs, so each side's line is worked out once per match and size.
+        static HashSet<int> WallLine(MatchState s, GameDefs d, int player, int tier)
         {
-            lock (lineLock)
-            {
-                if (lineMap != s.Map || lineDefs != d) { lineMap = s.Map; lineDefs = d; lineTiles[0] = lineTiles[1] = null; }
-                if (lineTiles[player] == null)
-                {
-                    var set = new HashSet<int>();
-                    foreach (var kv in BotWalls.TownWallOutline(s, d, player)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
-                    lineTiles[player] = set;
-                }
-                return lineTiles[player];
-            }
+            int tiers = TownGrowth.Tiers(s, d), k = player * tiers + tier - 1;
+            var lines = s.Fort.Lines;
+            if (lines == null || lines.Length != 2 * tiers) lines = s.Fort.Lines = new HashSet<int>[2 * tiers];
+            if (lines[k] != null) return lines[k];
+            var set = new HashSet<int>();
+            foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
+            return lines[k] = set;
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
@@ -383,28 +388,75 @@ namespace AgeOfVillages.Sim
             var f = Side(s, player);
             Pay(s.Players[player], LevelPrice(d, 1));
             f.Level = 1;
-            f.Ring.Clear(); f.Gate.Clear();
-            foreach (var kv in BotWalls.TownWallOutline(s, d, player))
+            f.RingTier = TownGrowth.Step(s, d, player);
+            Plan(s, d, player, f.RingTier, f.Ring, f.Gate);
+            f.Raise = 0; f.RaiseTimer = 0;
+            // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
+            ClampPieces(s, d, player, SectionHp(d, 1));
+            Event(s, FortEventKind.WallBought, player, 0, new TilePos(0, 0), 1);
+        }
+
+        // The wall's line for a town of this tier, with its gates widened.
+        static void Plan(MatchState s, GameDefs d, int player, int tier, List<TilePos> ring, List<bool> gate)
+        {
+            ring.Clear(); gate.Clear();
+            foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier))
             {
-                f.Ring.Add(kv.Key);
-                f.Gate.Add(kv.Value);
+                ring.Add(kv.Key);
+                gate.Add(kv.Value);
             }
             // Each lane gate is widened by fort.gateWidenTiles ring tiles that touch it (edge or corner), so waves file out.
             for (int pass = 0; pass < d.fort.gateWidenTiles; pass++)
             {
                 var widen = new List<int>();
-                for (int i = 0; i < f.Ring.Count; i++)
+                for (int i = 0; i < ring.Count; i++)
                 {
-                    if (f.Gate[i]) continue;
-                    for (int j = 0; j < f.Ring.Count; j++)
-                        if (f.Gate[j] && Math.Abs(f.Ring[i].X - f.Ring[j].X) <= 1 && Math.Abs(f.Ring[i].Y - f.Ring[j].Y) <= 1) { widen.Add(i); break; }
+                    if (gate[i]) continue;
+                    for (int j = 0; j < ring.Count; j++)
+                        if (gate[j] && Math.Abs(ring[i].X - ring[j].X) <= 1 && Math.Abs(ring[i].Y - ring[j].Y) <= 1) { widen.Add(i); break; }
                 }
-                foreach (int i in widen) f.Gate[i] = true;
+                foreach (int i in widen) gate[i] = true;
             }
-            f.Raise = 0; f.RaiseTimer = 0;
-            // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
-            ClampPieces(s, d, player, SectionHp(d, 1));
-            Event(s, FortEventKind.WallBought, player, 0, new TilePos(0, 0), 1);
+        }
+
+        // Land round: the town has grown since this wall was planned, so a wall goes up at the new edge, section by section.
+        static void StartMove(MatchState s, GameDefs d, int player, FortSide f)
+        {
+            int tier = TownGrowth.Step(s, d, player);
+            if (f.NextTier != 0 || tier <= f.RingTier || TownGrowth.Reach(s, d, tier) <= TownGrowth.Reach(s, d, f.RingTier)) return;
+            f.NextTier = tier; f.NextRaise = 0; f.RaiseTimer = 0;
+            Plan(s, d, player, tier, f.NextRing, f.NextGate);
+        }
+
+        // The last section at the new edge is up: it is the wall now, and the old ring comes down, its ground free again.
+        static void FinishMove(MatchState s, GameDefs d, int player, FortSide f)
+        {
+            var old = new HashSet<int>();
+            foreach (var t in f.Ring) old.Add(t.Y * s.Map.Width + t.X);
+            foreach (var t in f.NextRing) old.Remove(t.Y * s.Map.Width + t.X);
+            int kept = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || !Walls.IsPieceDef(s, b.Def) || !old.Contains(b.Origin.Y * s.Map.Width + b.Origin.X)) { s.Buildings[kept++] = b; continue; }
+                s.Occupancy.Clear(b, d.buildings[b.Def]);
+            }
+            s.Buildings.RemoveRange(kept, s.Buildings.Count - kept);
+            f.Ring.Clear(); f.Ring.AddRange(f.NextRing);
+            f.Gate.Clear(); f.Gate.AddRange(f.NextGate);
+            f.NextRing.Clear(); f.NextGate.Clear();
+            f.RingTier = f.NextTier; f.Raise = f.Ring.Count;
+            f.NextTier = 0; f.NextRaise = 0; f.RaiseTimer = 0;
+            f.Sections = Standing(s, player, f);
+            Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level);
+        }
+
+        // The ring's own pieces standing (soak round two: a piece off the ring is not part of the wall).
+        static int Standing(MatchState s, int player, FortSide f)
+        {
+            int sections = 0;
+            for (int i = 0; i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on != null && on.Owner == player && on.Hp > 0 && Walls.IsPieceDef(s, on.Def)) sections++; }
+            return sections;
         }
 
         static void Upgrade(MatchState s, GameDefs d, int player)
@@ -465,13 +517,16 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && Walls.IsPieceDef(s, b.Def)) b.Hp += gain;
                     ClampPieces(s, d, p, SectionHp(d, f.Level));
                     Event(s, FortEventKind.WallUpgraded, p, 0, new TilePos(0, 0), f.Level);
+                    StartMove(s, d, p, f);
                 }
-                if (f.Level > 0 && f.Raise < f.Ring.Count && --f.RaiseTimer <= 0) RaiseNext(s, d, p, f);
+                if (f.Level > 0 && f.Raise < f.Ring.Count) { if (--f.RaiseTimer <= 0) RaiseNext(s, d, p, f, f.Ring, f.Gate, ref f.Raise); }
+                else if (f.NextTier != 0 && --f.RaiseTimer <= 0)
+                {
+                    if (f.NextRaise < f.NextRing.Count) RaiseNext(s, d, p, f, f.NextRing, f.NextGate, ref f.NextRaise);
+                    if (f.NextRaise >= f.NextRing.Count) FinishMove(s, d, p, f);
+                }
 
-                // Soak round two: only the ring's own pieces are sections (a piece off the ring is not part of the wall).
-                int sections = 0;
-                if (f.Level > 0)
-                    for (int i = 0; i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on != null && on.Owner == p && on.Hp > 0 && Walls.IsPieceDef(s, on.Def)) sections++; }
+                int sections = f.Level > 0 ? Standing(s, p, f) : 0;
                 int gaps = 0;
                 if (f.Level > 0)
                     for (int i = 0; i < f.Raise && i < f.Ring.Count; i++) { var on = BuildingOn(s, f.Ring[i]); if (on == null || on.Hp <= 0) gaps++; }
@@ -503,32 +558,33 @@ namespace AgeOfVillages.Sim
         // The next section that can rise now: gates before any wall (a ring must never close without its gates), a tile
         // something else stands on is left to it, a tile a unit or builder stands on waits while a later tile of the same
         // kind can rise instead.
-        static void RaiseNext(MatchState s, GameDefs d, int player, FortSide f)
+        static void RaiseNext(MatchState s, GameDefs d, int player, FortSide f, List<TilePos> ring, List<bool> gates, ref int raise)
         {
-            while (f.Raise < f.Ring.Count && BuildingOn(s, f.Ring[f.Raise]) != null) f.Raise++;
+            while (raise < ring.Count && BuildingOn(s, ring[raise]) != null) raise++;
             // Soak fix: the timer stays at 0, not below, until a repair restarts the raise.
-            if (f.Raise >= f.Ring.Count) { if (f.RaiseTimer < 0) f.RaiseTimer = 0; Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level); return; }
-            bool gate = f.Gate[f.Raise];
-            for (int j = f.Raise; j < f.Ring.Count && f.Gate[j] == gate; j++)
+            if (raise >= ring.Count) { if (f.RaiseTimer < 0) f.RaiseTimer = 0; if (ring == f.Ring) Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level); return; }
+            bool gate = gates[raise];
+            for (int j = raise; j < ring.Count && gates[j] == gate; j++)
             {
-                var t = f.Ring[j];
+                var t = ring[j];
                 if (BuildingOn(s, t) != null || Match.UnitOn(s, t) || BuilderOn(s, t)) continue;
-                if (j != f.Raise)
+                if (j != raise)
                 {
-                    var tt = f.Ring[j]; f.Ring[j] = f.Ring[f.Raise]; f.Ring[f.Raise] = tt;
+                    var tt = ring[j]; ring[j] = ring[raise]; ring[raise] = tt;
                 }
                 // A wall section that would shut the builder in (no way out of town, or no way back to the hall) goes
                 // up as a gate instead, so the ring never blocks the town's own paths.
-                if (!gate && ShutsIn(s, d, player, t)) f.Gate[f.Raise] = true;
-                int def = f.Gate[f.Raise] ? Walls.GateDef(s) : Walls.WallDef(s);
+                if (!gate && ShutsIn(s, d, player, t)) gates[raise] = true;
+                int def = gates[raise] ? Walls.GateDef(s) : Walls.WallDef(s);
                 var bd = d.buildings[def];
+                Land.ClearNow(s, t); // land round: the tree in the way comes down
                 var b = new Building { Id = s.NextEntityId++, Owner = player, Def = def, Origin = t, Hp = SectionHp(d, f.Level), BuildProgress = bd.buildTicks, Complete = true };
                 s.Buildings.Add(b);
                 s.Occupancy.Set(b, bd);
-                f.Sections++;
-                f.Raise++;
+                if (ring == f.Ring) f.Sections++;
+                raise++;
                 f.RaiseTimer = Math.Max(1, d.fort.raiseTicksPerSection);
-                if (f.Raise >= f.Ring.Count) Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level);
+                if (raise >= ring.Count && ring == f.Ring) Event(s, FortEventKind.WallUp, player, 0, new TilePos(0, 0), f.Level);
                 return;
             }
             f.RaiseTimer = 1;
@@ -737,6 +793,11 @@ namespace AgeOfVillages.Sim
                 h.Add(f.Ring.Count);
                 if (f.Level > 0) h.Add(f.Gaps); // wall-edge round; never set without a Town Wall (old maps hash as before)
                 for (int i = 0; i < f.Ring.Count; i++) { h.Add(f.Ring[i].X); h.Add(f.Ring[i].Y); h.Add(f.Gate[i]); }
+                if (f.RingTier > 1 || f.NextTier != 0) // land round: only once a wall stands, or rises, further out
+                {
+                    h.Add(f.RingTier); h.Add(f.NextTier); h.Add(f.NextRaise); h.Add(f.NextRing.Count);
+                    for (int i = 0; i < f.NextRing.Count; i++) { h.Add(f.NextRing[i].X); h.Add(f.NextRing[i].Y); h.Add(f.NextGate[i]); }
+                }
             }
             h.Add(st.Fortified.Count); foreach (int id in st.Fortified) h.Add(id);
             h.Add(st.AlertIds.Count); for (int i = 0; i < st.AlertIds.Count; i++) { h.Add(st.AlertIds[i]); h.Add(st.AlertNext[i]); }

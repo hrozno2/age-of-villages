@@ -79,16 +79,12 @@ namespace AgeOfVillages.Sim
             return origin.X >= p.Pos.X - r && origin.Y >= p.Pos.Y - r && origin.X + w - 1 <= p.Pos.X + r && origin.Y + h - 1 <= p.Pos.Y + r;
         }
 
-        /// <summary>The point a camp stands on (index into the map's ResourcePoints), or -1.</summary>
+        /// <summary>The point a camp stands on (index into the map's ResourcePoints), or -1. Land round: a Lumber camp's is the wood site it stands in, -1 in free forest.</summary>
         public static int PointOf(MatchState s, GameDefs d, Building b)
         {
             var kind = CampResource(d, b.Def);
             if (kind == Resource.None || !Active(s, d)) return -1;
-            var def = d.buildings[b.Def];
-            var points = s.Map.ResourcePoints;
-            for (int i = 0; i < points.Length; i++)
-                if (points[i].Kind == kind && InClaim(d, points[i], b.Origin, def.width, def.height)) return i;
-            return -1;
+            return PointAt(s, d, b.Def, b.Origin);
         }
 
         /// <summary>The standing camp that holds the point, or null when it is free.</summary>
@@ -99,8 +95,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Hp <= 0 || CampResource(d, b.Def) != p.Kind) continue;
-                var def = d.buildings[b.Def];
-                if (InClaim(d, p, b.Origin, def.width, def.height)) return b;
+                if (On(s, d, p, point, b)) return b;
             }
             return null;
         }
@@ -113,10 +108,17 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings)
             {
                 if (b.Hp <= 0 || CampResource(d, b.Def) != p.Kind) continue;
-                var def = d.buildings[b.Def];
-                if (InClaim(d, p, b.Origin, def.width, def.height)) n++;
+                if (On(s, d, p, point, b)) n++;
             }
             return n;
+        }
+
+        // Whether a camp of the point's resource belongs to it: in its claim area or, with woods that run out, a Lumber camp in its site.
+        static bool On(MatchState s, GameDefs d, ResourcePoint p, int point, Building b)
+        {
+            var def = d.buildings[b.Def];
+            if (p.Kind == Resource.Wood && Land.On(s)) return Land.WoodPointOf(s, d, b.Origin, def.width, def.height) == point;
+            return InClaim(d, p, b.Origin, def.width, def.height);
         }
 
         /// <summary>
@@ -137,7 +139,7 @@ namespace AgeOfVillages.Sim
         {
             int point = PointOf(s, d, camp);
             var list = d.gather.homeYieldPercent;
-            if (point < 0 || list == null || list.Count == 0 || Capacity(s, d, camp.Owner, point) <= 1) return 100;
+            if (point < 0 || list == null || list.Count == 0 || (Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood) || Capacity(s, d, camp.Owner, point) <= 1) return 100;
             var p = s.Map.ResourcePoints[point];
             int rank = 0;
             foreach (var b in s.Buildings)
@@ -155,6 +157,7 @@ namespace AgeOfVillages.Sim
             var kind = CampResource(d, def);
             if (kind == Resource.None || !Active(s, d)) return -1;
             var b = d.buildings[def];
+            if (kind == Resource.Wood && Land.On(s)) return Land.WoodPointOf(s, d, origin, b.width, b.height);
             var points = s.Map.ResourcePoints;
             for (int i = 0; i < points.Length; i++)
                 if (points[i].Kind == kind && InClaim(d, points[i], origin, b.width, b.height)) return i;
@@ -185,6 +188,7 @@ namespace AgeOfVillages.Sim
             if (!camp && !depot) return PlacementResult.Ok;
             var b = d.buildings[def];
             var kind = CampResource(d, def);
+            if (kind == Resource.Wood && Land.On(s)) return Land.CheckLumber(s, d, player, def, origin); // land round: wherever there are trees
             var points = s.Map.ResourcePoints;
             bool enemyOnly = false;
             for (int i = 0; i < points.Length; i++)
@@ -203,15 +207,31 @@ namespace AgeOfVillages.Sim
             return enemyOnly ? PlacementResult.EnemyBase : PlacementResult.NeedsPoint;
         }
 
+        /// <summary>Where a camp's site is: its point's centre; land round: a Lumber camp's own ground. False when it has none.</summary>
+        public static bool SiteOf(MatchState s, GameDefs d, Building camp, out TilePos at)
+        {
+            at = camp.Origin;
+            if (Land.On(s) && CampResource(d, camp.Def) == Resource.Wood) return true;
+            int point = PointOf(s, d, camp);
+            if (point < 0) return false;
+            at = s.Map.ResourcePoints[point].Pos;
+            return true;
+        }
+
+        /// <summary>The point's richness; 100 for -1, a Lumber camp in free forest.</summary>
+        public static int RichnessAt(MatchState s, GameDefs d, int point) { return point < 0 ? 100 : Richness(d, s.Map.ResourcePoints[point]); }
+
         /// <summary>Milli-units one hauler of this camp carries: haulerLoad x richness, raised by its output bonuses and levels.</summary>
         public static int Load(MatchState s, GameDefs d, Building b)
         {
             int point = PointOf(s, d, b);
-            if (point < 0) return 0;
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b);
+            bool free = point < 0 && Land.On(s) && CampResource(d, b.Def) == Resource.Wood; // land round: trees far from any wood point
+            if (point < 0 && !free) return 0;
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b) + Outworks.BoostPercent(s, d, b);
             if (percent < 0) percent = 0;
-            long load = (long)d.gather.haulerLoad * 1000 * Richness(d, s.Map.ResourcePoints[point]) / 100 * percent / 100;
+            long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
+            if (Land.On(s)) load = load * Land.YieldPercent(s, d, b) / 100;
             if (CampResource(d, b.Def) == Resource.Gold) load = GoldRush.TownGold(s, d, (int)load); // house rules
             return FactionSystem.Load(s, d, b.Owner, (int)load); // factions round: Dominion wagons carry more
         }
@@ -225,7 +245,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def))) continue;
+                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def) && !Outworks.TakesLoads(s, d, b))) continue;
                 long dist = Geo.DistSq(from, MovementSystem.NearestPoint(d, b, from));
                 if (best != null && (dist > bestDist || (dist == bestDist && b.Id > best.Id))) continue;
                 best = b; bestDist = dist;
@@ -247,10 +267,13 @@ namespace AgeOfVillages.Sim
         public static int TripTicks(MatchState s, GameDefs d, Building camp)
         {
             var r = d.gather;
-            var drop = Dropoff(s, d, camp.Owner, Centre(d, camp));
+            // Land round: a Lumber camp's people go to and fro between the nearest tree and the drop-off.
+            int tree = Land.On(s) && CampResource(d, camp.Def) == Resource.Wood ? Land.NearestTree(s, d, camp.Owner, Centre(d, camp), d.land.chopReach, 0, null) : -1;
+            var start = tree >= 0 ? Geo.TileCenter(new TilePos(tree % s.Map.Width, tree / s.Map.Width)) : Centre(d, camp);
+            var drop = Dropoff(s, d, camp.Owner, start);
             if (drop == null || r.haulerSpeed <= 0) return 0;
-            var at = MovementSystem.NearestPoint(d, drop, Centre(d, camp));
-            var from = MovementSystem.NearestPoint(d, camp, at);
+            var at = MovementSystem.NearestPoint(d, drop, start);
+            var from = tree >= 0 ? start : MovementSystem.NearestPoint(d, camp, at);
             long dist = Sqrt(Geo.DistSq(at, from)) - r.deliverReach - FactionSystem.GatherReach(s, d, camp.Owner); // factions round
             if (dist < 0) dist = 0;
             long walk = (dist + r.haulerSpeed - 1) / r.haulerSpeed;
@@ -260,10 +283,12 @@ namespace AgeOfVillages.Sim
         /// <summary>What a camp hands in a minute as staffed now: workers x load / trip time, in milli-units.</summary>
         public static long PerMinute(MatchState s, GameDefs d, Building camp)
         {
-            if (!camp.Complete || camp.Workers <= 0 || !IsCamp(d, camp.Def)) return 0;
+            if (!camp.Complete || !IsCamp(d, camp.Def)) return 0;
+            int crew = camp.Workers + Outworks.ExtraCrew(s, d, camp);
+            if (crew <= 0) return 0;
             int trip = TripTicks(s, d, camp);
             if (trip <= 0) return 0;
-            long raw = (long)camp.Workers * Load(s, d, camp) * TicksPerMinute / trip;
+            long raw = (long)crew * Load(s, d, camp) * TicksPerMinute / trip;
             // Economy catch-up round: the point gives at most so much a minute (before bonuses), shared by its camps as they draw.
             int point = PointOf(s, d, camp);
             long cap = point >= 0 ? EconSystem.PointPerMinute(s, d, point) : long.MaxValue;
@@ -272,10 +297,12 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (!b.Complete || b.Workers <= 0 || b.Hp <= 0 || PointOf(s, d, b) != point) continue;
+                if (!b.Complete || b.Hp <= 0 || PointOf(s, d, b) != point) continue;
+                int hands = b.Workers + Outworks.ExtraCrew(s, d, b);
+                if (hands <= 0) continue;
                 int t = TripTicks(s, d, b);
                 if (t <= 0) continue;
-                long baseDraw = (long)b.Workers * EconSystem.BaseLoad(s, d, b, point) * TicksPerMinute / t;
+                long baseDraw = (long)hands * EconSystem.BaseLoad(s, d, b, point) * TicksPerMinute / t;
                 demand += baseDraw;
             }
             if (demand <= cap || demand <= 0) return raw;

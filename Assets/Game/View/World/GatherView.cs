@@ -23,7 +23,9 @@ namespace AgeOfVillages.View
         readonly HashSet<int> seen = new HashSet<int>();
         object shownMap;
 
-        void Awake() { runner = GetComponent<MatchRunner>(); }
+        PlacementController placement;
+
+        void Awake() { runner = GetComponent<MatchRunner>(); placement = FindAnyObjectByType<PlacementController>(); }
 
         void LateUpdate()
         {
@@ -31,6 +33,9 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (!ReferenceEquals(shownMap, m.State.Map)) Rebuild(m);
             if (m.State.Map.ResourcePoints == null) return;
+            // Land round: no rings on the ground but while a camp is being placed; what is left shows itself (LandView).
+            bool rings = !Land.On(m.State) || (placement != null && placement.Active && Gathering.IsCamp(m.Defs, placement.Def));
+            if (points != null && points.activeSelf != rings) points.SetActive(rings);
             SyncHaulers(m);
             SyncHand(m);
         }
@@ -56,7 +61,7 @@ namespace AgeOfVillages.View
             }
             bool to = b.HandPoint > 0;
             if (handRing.activeSelf != to) handRing.SetActive(to);
-            if (to) handRing.transform.position = WorldSpace.TileCenter(m.State.Map.ResourcePoints[b.HandPoint - 1].Pos) + Vector3.up * 0.06f;
+            if (to) handRing.transform.position = WorldSpace.TileCenter(HandGather.PosOf(m.State, b.HandPoint - 1)) + Vector3.up * 0.06f;
             bool full = b.HandCarry > 0;
             if (handLoad.activeSelf != full) { handLoad.SetActive(full); if (full) handLoad.transform.position = WorldSpace.FromMilli(b.Pos); }
             if (!full) return;
@@ -114,6 +119,7 @@ namespace AgeOfVillages.View
             float r = m.Defs.gather.claimRadius + 0.5f;
             foreach (var p in list)
             {
+                if (p.Kind == Resource.Wood && Land.On(m.State)) continue; // a Lumber camp goes wherever there are trees
                 var c = WorldSpace.TileCenter(p.Pos) + Vector3.up * 0.04f;
                 var sw = ResourceSwatch(p.Kind);
                 kit.Ring(c, r - 0.12f, r, 28, sw);

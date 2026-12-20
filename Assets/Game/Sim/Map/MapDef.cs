@@ -68,6 +68,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Maps round: the terrain features and named points of a Badlands-family layout; null on every other map.</summary>
         public MapFeatures Features;
 
+        /// <summary>The same map with a copy of its tiles, for a match that changes them.</summary>
+        internal MapDef WithOwnTiles() { var m = (MapDef)MemberwiseClone(); m.Tiles = (Terrain[])Tiles.Clone(); return m; }
+
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 
         public Terrain At(int x, int y) { return Tiles[y * Width + x]; }
