@@ -19,6 +19,16 @@ namespace AgeOfVillages.Sim.Tests
             return false;
         }
 
+        // The first origin, row by row, where player 0 may place the building.
+        static TilePos Valid(Match m, string id)
+        {
+            int def = TestWorld.Def(m, id);
+            for (int y = 0; y < m.State.Map.Height; y++)
+                for (int x = 0; x < m.State.Map.Width; x++)
+                    if (Placement.Validate(m.State, m.Defs, 0, def, new TilePos(x, y)) == PlacementResult.Ok) return new TilePos(x, y);
+            throw new System.InvalidOperationException("nowhere to place " + id);
+        }
+
         // The player 0 building added last (a bot may place in the same tick).
         static Building Mine(MatchState s)
         {
@@ -115,14 +125,17 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(DemolishResult.NotYours, Demolition.CheckDemolish(a.State, a.Defs, 0, theirs.Id));
             Assert.AreEqual(DemolishResult.NotFound, Demolition.CheckDemolish(a.State, a.Defs, 0, 99999));
 
+            var origin = Valid(a, "house");
             foreach (var m in new[] { a, b })
             {
                 TestWorld.Give(m, 0, 500, 500, 500);
-                m.Enqueue(new PlaceBuilding { Player = 0, Def = TestWorld.Def(m, "house"), Origin = TestWorld.Spot(m, 0, Terrain.Grass) });
+                m.Enqueue(new PlaceBuilding { Player = 0, Def = TestWorld.Def(m, "house"), Origin = origin });
                 m.Tick();
             }
-            var site = a.State.Buildings[a.State.Buildings.Count - 1];
-            Assert.IsFalse(site.Complete);
+            Building site = null;
+            foreach (var x in a.State.Buildings) if (x.Owner == 0 && x.Origin.X == origin.X && x.Origin.Y == origin.Y) site = x;
+            Assert.IsNotNull(site, "the house was placed at " + origin.X + "," + origin.Y);
+            Assert.IsFalse(site.Complete, a.Defs.buildings[site.Def].id + " progress " + site.BuildProgress);
             Assert.AreEqual(DemolishResult.NotFinished, Demolition.CheckDemolish(a.State, a.Defs, 0, site.Id));
             Assert.AreEqual(DemolishResult.NotYours, Demolition.CheckCancel(a.State, a.Defs, 1, site.Id));
             foreach (var id in new[] { hall.Id, tower.Id, theirs.Id, site.Id, 0, -3, 99999 })
