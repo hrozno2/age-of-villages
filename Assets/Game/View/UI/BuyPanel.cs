@@ -20,14 +20,16 @@ namespace AgeOfVillages.View
         {
             public BuildingAction Action;
             public Button Button;
-            public Label Text, Effect, Reason, Cost;
+            public Label Text, Effect, Reason;
+            public PriceTag Cost;
             public ProgressRing Ring;
             public string Why = "";
         }
 
         MatchRunner runner;
         PlacementController placement;
-        VisualElement section, rows, job, jobFill, head, hpFill;
+        VisualElement section, rows, job, jobFill, head, hpFill, powerRow, workersRow;
+        Label outputDetail, modifiers;
         DrawnIcon headIcon;
         Label jobText, pips, headLevel, headHp;
         readonly List<Item> items = new List<Item>();
@@ -41,6 +43,7 @@ namespace AgeOfVillages.View
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
+            PanelKit.Runner = runner; // what every price in the panels is judged against
             placement = Object.FindAnyObjectByType<PlacementController>();
             var card = root.Q("info-card");
             var old = card.Q("buy-section");
@@ -89,6 +92,22 @@ namespace AgeOfVillages.View
             var rule = card.Q(className: "info-card__rule");
             int at = rule != null ? card.IndexOf(rule) + 1 : 1;
             card.Insert(at, section);
+            // The health is on the bar above, so its row goes; how the output comes about reads on hover.
+            var hpRow = card.Q("info-hp");
+            if (hpRow != null) hpRow.parent.AddToClassList("action-button__hidden");
+            var power = card.Q("info-power");
+            powerRow = power != null ? power.parent : null;
+            workersRow = card.Q("info-workers-row");
+            outputDetail = card.Q<Label>("info-output-detail");
+            modifiers = card.Q<Label>("info-modifiers");
+            var output = card.Q("info-output");
+            if (output != null && !output.parent.ClassListContains("info-row--output"))
+            {
+                output.parent.AddToClassList("info-row--output");
+                output.parent.pickingMode = PickingMode.Position;
+                HoverCard.Attach(output.parent, OutputCard);
+            }
+            PanelKit.Frame(card);
             items.Clear();
             shownId = shownDef = -1;
             shownTick = int.MinValue;
@@ -128,8 +147,26 @@ namespace AgeOfVillages.View
             Fill(s, d, player, b);
         }
 
+        // What a building makes, part by part: the lines that used to stand on the card.
+        CardInfo OutputCard()
+        {
+            var c = new CardInfo { Title = "What it does now", Icon = "stat-output" };
+            if (outputDetail != null && !outputDetail.ClassListContains("hidden")) Split(outputDetail.text, c.Effects);
+            if (modifiers != null) Split(modifiers.text, c.Needs);
+            return c.Effects.Count + c.Needs.Count > 0 ? c : null;
+        }
+
+        static void Split(string text, List<string> into)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            foreach (var l in text.Split('\n')) if (l.Trim().Length > 0) into.Add(l.Trim());
+        }
+
         void ShowHead(MatchState s, GameDefs d, Building b)
         {
+            // Power is worth a row only when the building has it or lacks it.
+            if (workersRow != null) workersRow.EnableInClassList("action-button__hidden", d.buildings[b.Def].workers == 0);
+            if (powerRow != null) powerRow.EnableInClassList("action-button__hidden", !b.Powered && !d.buildings[b.Def].requiresPower);
             headIcon.Set(BuildingIcons.Key(d, b.Def), b.Owner == runner.HumanPlayer ? HudArt.Brass : HudArt.EnemyLight);
             int max = b.Complete ? TownTech.MaxHp(s, d, b) : d.buildings[b.Def].hp;
             max = Mathf.Max(1, max);
@@ -157,7 +194,7 @@ namespace AgeOfVillages.View
                     {
                         // A pick-one set: its own boxed group with the caption over it.
                         var box = HudArt.Box("action-group", rows);
-                        HudArt.Text(group, "caption action-group__caption", box);
+                        HudArt.Text(group, "action-group__caption", box);
                         into = HudArt.Box("action-group__row", box);
                     }
                 }
@@ -188,7 +225,8 @@ namespace AgeOfVillages.View
             it.Ring = new ProgressRing();
             it.Ring.AddToClassList("action-button__ring");
             face.Add(it.Ring);
-            it.Cost = HudArt.Text("", "action-button__cost", it.Button);
+            it.Cost = new PriceTag("action-button__cost");
+            it.Button.Add(it.Cost);
             // The full lines stay on the button, hidden: the hover card and the tests read them.
             it.Text = HudArt.Text("", "trade-button__text action-button__hidden", it.Button);
             it.Effect = HudArt.Text("", "buy-effect action-button__hidden", it.Button);
@@ -221,7 +259,7 @@ namespace AgeOfVillages.View
             {
                 var a = it.Action;
                 Set(it.Text, a.Title != null ? a.Title() : a.Name);
-                Set(it.Cost, a.Cost != null ? a.Cost() : "");
+                it.Cost.SetShort(a.Cost != null ? a.Cost() : "");
                 string why = a.Blocked != null ? a.Blocked() : "";
                 it.Why = why;
                 Set(it.Reason, why);

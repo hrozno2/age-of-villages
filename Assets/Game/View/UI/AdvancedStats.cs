@@ -98,9 +98,7 @@ namespace AgeOfVillages.View
             var head = HudArt.Box("stats-board__head", board, "stats-head");
             HudArt.Text("Statistics", "caption stats-board__title", head);
             HudArt.Text("I or Esc closes", "stats-board__hint", head);
-            var close = new Button(() => SetOpen(false)) { name = CloseButton, text = "x", focusable = false };
-            close.AddToClassList("stats-board__close");
-            head.Add(close);
+            head.Add(PanelKit.Close(CloseButton, () => SetOpen(false)));
 
             var body = new ScrollView(ScrollViewMode.Vertical) { name = "stats-body" };
             body.AddToClassList("stats-board__body");
@@ -163,6 +161,7 @@ namespace AgeOfVillages.View
             fortified = Row(df, "Fortified camps", "stats-fortified");
             Move(keep["chat-strip"], moraleMount);
 
+            PanelKit.Frame(board);
             if (board.parent != hud) hud.Add(board);
             // The button sits under the score, where the you-against-them strip was.
             toggleRegion = HudArt.Box("region stats-toggle", null, ToggleName);

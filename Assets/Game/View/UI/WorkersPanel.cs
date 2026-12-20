@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
         readonly Label count, hint;
         int buildingId, assigned, max, free;
         bool handSet;
+        string ruleText = "";
 
         /// <summary>True while the panel shows a building (the card's plain Workers row is hidden then).</summary>
         public bool Visible { get; private set; }
@@ -39,6 +40,8 @@ namespace AgeOfVillages.View
             var row = new VisualElement();
             row.AddToClassList("workers-row");
             root.Add(row);
+            HoverCard.Attach(row, () => buildingId == 0 ? null : PanelKit.Words("Workers", "workers", ruleText));
+            row.pickingMode = PickingMode.Position;
             minus = NewButton(row, "workers-minus", "−", () => Send(assigned - 1), "workers-button--step");
             pips = new VisualElement { pickingMode = PickingMode.Ignore };
             pips.AddToClassList("workers-pips");
@@ -53,10 +56,10 @@ namespace AgeOfVillages.View
             fill = NewButton(row, "workers-fill", "Fill", () => Send(System.Math.Min(max, assigned + free)), "workers-button--word");
             empty = NewButton(row, "workers-empty", "Empty", () => Send(0), "workers-button--word");
             auto = NewButton(row, "workers-auto", "Auto", SendAuto, "workers-button--word");
-            auto.tooltip = "Let this building fill itself from free workers again";
 
             hint = new Label();
             hint.AddToClassList("workers-hint");
+            hint.AddToClassList("hidden");
             root.Add(hint);
             root.AddToClassList("hidden");
         }
@@ -96,7 +99,8 @@ namespace AgeOfVillages.View
             Enable(auto, usable && handSet);
 
             string h = HintText(def, b);
-            if (hint.text != h) hint.text = h;
+            if (hint.text != h) { hint.text = h; hint.EnableInClassList("hidden", h.Length == 0); }
+            ruleText = handSet ? "Set by hand: it keeps this many. Auto lets it fill itself again." : "It fills itself from your free workers until you set it by hand.";
         }
 
         static void Enable(Button b, bool on)
@@ -110,8 +114,7 @@ namespace AgeOfVillages.View
             if (def.requiresPower && !b.Powered && b.Assigned > 0) return "Its workers wait for power.";
             if (assigned < max && free == 0) return "No free workers: press − on another building.";
             if (b.Workers == 0 && NeedsWorkersToWork(def)) return "No workers: it has stopped.";
-            return b.HandSet ? "Set by hand: it keeps this many. Auto lets it fill itself again."
-                : "Fills itself from free workers until you set it.";
+            return ""; // how it works reads on hover
         }
 
         void Send(int target)

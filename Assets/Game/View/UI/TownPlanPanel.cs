@@ -20,6 +20,9 @@ namespace AgeOfVillages.View
     {
         public const string ToggleName = "town-plan-toggle", PanelName = "town-plan";
 
+        static readonly string[] GroupIcons = { "plan", "like", "set", "pair" };
+        static readonly Color Ticked = new Color(0.56f, 0.88f, 0.42f);
+
         MatchRunner runner;
         PlacementController placement;
         Button toggle;
@@ -86,13 +89,11 @@ namespace AgeOfVillages.View
             panel.pickingMode = PickingMode.Position;
             var head = HudArt.Box("town-plan__head", panel);
             HudArt.Text("Town plan", "caption town-plan__caption", head);
-            var close = new Button(() => SetOpen(false)) { name = "town-plan-close", focusable = false, text = "x" };
-            close.ClearClassList();
-            close.AddToClassList("town-plan__close");
-            head.Add(close);
+            head.Add(PanelKit.Close("town-plan-close", () => SetOpen(false)));
             body = new ScrollView(ScrollViewMode.Vertical) { name = "town-plan-body", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             body.AddToClassList("town-plan__body");
             panel.Add(body);
+            PanelKit.Frame(panel);
             open = false;
             for (int g = 0; g < expanded.Length; g++) expanded[g] = false;
             shown = null;
@@ -177,7 +178,7 @@ namespace AgeOfVillages.View
                     head.AddToClassList("town-plan__line");
                     head.AddToClassList("town-plan__group-line");
                     head.EnableInClassList("town-plan__line--done", done == total);
-                    var mark = new DrawnIcon(done == total ? "check" : "plan", done == total ? new Color(0.56f, 0.88f, 0.42f) : HudArt.NeutralDark);
+                    var mark = new DrawnIcon(done == total ? "check" : GroupIcons[g], done == total ? Ticked : HudArt.Brass);
                     mark.AddToClassList("town-plan__tick");
                     head.Add(mark);
                     HudArt.Text(summary, "town-plan__text town-plan__group-text", head);
@@ -191,8 +192,9 @@ namespace AgeOfVillages.View
                 row.ClearClassList();
                 row.AddToClassList("town-plan__line");
                 row.EnableInClassList("town-plan__line--done", l.Done);
-                var tick = new DrawnIcon(l.Done ? "check" : "plan", l.Done ? new Color(0.56f, 0.88f, 0.42f) : HudArt.NeutralDark);
+                var tick = new DrawnIcon("check", l.Done ? Ticked : Color.clear);
                 tick.AddToClassList("town-plan__tick");
+                tick.AddToClassList("town-plan__box");
                 row.Add(tick);
                 HudArt.Text(l.Text, "town-plan__text", row);
                 HoverCard.Attach(row, () => line.Card);

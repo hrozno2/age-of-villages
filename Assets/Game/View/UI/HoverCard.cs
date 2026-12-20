@@ -61,12 +61,15 @@ namespace AgeOfVillages.View
 
         static VisualElement card, root;
         static Label title, cost, blocked, hint;
-        static VisualElement effects, needs, wanted;
+        static VisualElement effects, needs, wanted, price;
+        static PriceTag priceTag;
+        static Label priceTime;
         static DrawnIcon icon;
         static VisualElement iconImage;
         static VisualElement anchor;
         static Func<CardInfo> provider;
         static CardInfo lastInfo;
+        static float nextFill;
 
         /// <summary>The card element (for tests), or null before the first Bind.</summary>
         public static VisualElement Card { get { return card; } }
@@ -106,10 +109,17 @@ namespace AgeOfVillages.View
             title = HudArt.Text("", "hover-card__title tip__title", head, "hover-card-title");
             effects = HudArt.Box("hover-card__effects", card, "hover-card-effects");
             cost = HudArt.Text("", "hover-card__cost tip__cost", card, "hover-card-cost");
+            // The price as it looks everywhere: pictures and numbers, red when short (the words stay for the tests).
+            cost.AddToClassList("action-button__hidden");
+            price = HudArt.Box("hover-card__price", card, "hover-card-price");
+            priceTag = new PriceTag();
+            price.Add(priceTag);
+            priceTime = HudArt.Text("", "hover-card__time", price);
             needs = HudArt.Box("hover-card__needs", card, "hover-card-needs");
             wanted = HudArt.Box("hover-card__wanted", card, "hover-card-wanted");
             blocked = HudArt.Text("", "hover-card__blocked tip__note", card, "hover-card-blocked");
             hint = HudArt.Text("", "hover-card__hint tip__note", card, "hover-card-hint");
+            PanelKit.Frame(card);
             (hudRoot.Q("hud") ?? hudRoot).Add(card);
             card.RegisterCallback<GeometryChangedEvent>(_ => Place());
             anchor = null; provider = null;
@@ -173,7 +183,11 @@ namespace AgeOfVillages.View
             }
             if (!Open || provider == null) return;
             if (anchor == null || anchor.panel == null || !Visible(anchor)) { Hide(); return; }
+            // Five times a second is enough for the numbers, and leaves the frames between without garbage.
+            if (Time.unscaledTime < nextFill && Time.unscaledTime > nextFill - 1f) return;
+            nextFill = Time.unscaledTime + 0.2f;
             var i = provider();
+            if (i != null) ShowPrice(i);
             if (i != null && i.AllText() != (lastInfo != null ? lastInfo.AllText() : null)) Fill(i);
         }
 
@@ -199,6 +213,7 @@ namespace AgeOfVillages.View
             string c = i.CostLine();
             cost.text = c;
             cost.EnableInClassList("hidden", c.Length == 0);
+            ShowPrice(i);
             Lines(needs, i.Needs, "hover-card__need tip__body");
             Lines(wanted, i.WantedBy, "hover-card__want tip__body");
             blocked.text = i.Blocked ?? "";
@@ -207,10 +222,29 @@ namespace AgeOfVillages.View
             hint.EnableInClassList("hidden", string.IsNullOrEmpty(i.Hint));
         }
 
+        static void ShowPrice(CardInfo i)
+        {
+            bool any = i.Wood + i.Gold + i.Food > 0;
+            if (any) priceTag.Set(i.Wood, i.Gold, i.Food); else priceTag.SetShort(i.CostNote ?? "");
+            string time = i.Ticks > 0 ? CardInfo.Time(i.Ticks) : "";
+            if (priceTime.text != time) priceTime.text = time;
+            price.EnableInClassList("hidden", !any && string.IsNullOrEmpty(i.CostNote) && time.Length == 0);
+        }
+
         static void Lines(VisualElement box, List<string> lines, string cls)
         {
             box.Clear();
-            foreach (var l in lines) HudArt.Text(l, cls, box);
+            foreach (var l in lines)
+            {
+                // A line that starts with a box is drawn with a real tick.
+                bool met = l.StartsWith("[x] ", StringComparison.Ordinal), open = l.StartsWith("[ ] ", StringComparison.Ordinal);
+                if (!met && !open) { HudArt.Text(l, cls, box); continue; }
+                var row = HudArt.Box("hover-card__check", box);
+                var tick = new DrawnIcon("check", met ? new Color(0.56f, 0.83f, 0.42f) : Color.clear);
+                tick.AddToClassList("hover-card__tick");
+                row.Add(tick);
+                HudArt.Text(l.Substring(4), cls + (met ? " hover-card__need--met" : ""), row);
+            }
             box.EnableInClassList("hidden", lines.Count == 0);
         }
 
@@ -233,8 +267,11 @@ namespace AgeOfVillages.View
             var a = card.parent.WorldToLocal(Covered(anchor));
             float w = card.layout.width, h = card.layout.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w < 1f) return;
-            float x = a.center.x - w * 0.5f;
-            float y = a.yMin - Gap - h;
+            float x, y;
+            var panel = Holder(anchor);
+            if (panel != null && BesidePanel(card.parent.WorldToLocal(panel.worldBound), a, w, h, screen, out x, out y)) { Put(x, y); return; }
+            x = a.center.x - w * 0.5f;
+            y = a.yMin - Gap - h;
             if (y < Margin) y = a.yMax + Gap;
             if (y + h > screen.height - Margin)
             {
@@ -245,6 +282,29 @@ namespace AgeOfVillages.View
             }
             x = Mathf.Clamp(x, Margin, Mathf.Max(Margin, screen.width - Margin - w));
             y = Mathf.Clamp(y, Margin, Mathf.Max(Margin, screen.height - Margin - h));
+            Put(x, y);
+        }
+
+        // The match panel the anchor stands in, or null.
+        static VisualElement Holder(VisualElement e)
+        {
+            for (var p = e.parent; p != null; p = p.parent) if (p != card && p.ClassListContains(PanelKit.Panel)) return p;
+            return null;
+        }
+
+        // A column of a panel keeps its card beside it, level with the thing, so the card never hides the panel it is about.
+        static bool BesidePanel(Rect panel, Rect a, float w, float h, Rect screen, out float x, out float y)
+        {
+            y = Mathf.Clamp(a.center.y - h * 0.5f, Margin, Mathf.Max(Margin, screen.height - Margin - h));
+            x = panel.xMin - Gap - w;
+            if (panel.width > 520f) return false;
+            if (x >= Margin) return true;
+            x = panel.xMax + Gap;
+            return x + w <= screen.width - Margin;
+        }
+
+        static void Put(float x, float y)
+        {
             if (Mathf.Abs(card.resolvedStyle.left - x) > 0.5f) card.style.left = x;
             if (Mathf.Abs(card.resolvedStyle.top - y) > 0.5f) card.style.top = y;
         }

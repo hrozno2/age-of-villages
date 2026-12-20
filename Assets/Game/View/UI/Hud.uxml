@@ -19,6 +19,7 @@
     <ui:Style src="Theme.uss" />
     <!-- The match screen (2026-12-20 redesign): the console, the messages, the board by trail, the panels. Last of all. -->
     <ui:Style src="HudMatchScreen.uss" />
+    <ui:Style src="Panels.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <!-- Labels anchored to the world (synergy preview, placement reason, queue numbers), filled from code. -->
         <ui:VisualElement name="world-labels" class="world-labels" picking-mode="Ignore" />
