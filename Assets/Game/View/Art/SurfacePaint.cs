@@ -18,7 +18,8 @@ namespace AgeOfVillages.View
         {
             return p == SwatchPattern.Boards || p == SwatchPattern.RoofBoards || p == SwatchPattern.Shingles
                 || p == SwatchPattern.Bricks || p == SwatchPattern.Masonry || p == SwatchPattern.Plaster
-                || p == SwatchPattern.Sheet || p == SwatchPattern.Cloth || p == SwatchPattern.Thatch;
+                || p == SwatchPattern.Sheet || p == SwatchPattern.Cloth || p == SwatchPattern.Thatch
+                || p == SwatchPattern.WaveIron;
         }
 
         /// <summary>True for a long upright piece of board: its corners are to be given a quarter turn on, so the grain runs its length.</summary>
@@ -78,14 +79,14 @@ namespace AgeOfVillages.View
             {
                 case SwatchPattern.Boards:
                 {
-                    const float high = 0.15f;
+                    const float high = 0.085f;
                     int row = Mathf.FloorToInt(v / high);
                     float y = v - row * high, shift = Noise.Hash(row, 1, seed) * 0.9f;
                     int n = Mathf.FloorToInt((u + shift) / 0.9f);
                     float x = u + shift - n * 0.9f;
-                    var c = Board(row * 13 + n, u * 2.2f, v * 55f, seed, 0.2f, 0.1f);
+                    var c = Board(row * 13 + n, u * 2.2f, v * 55f, seed, 0.09f, 0.04f);
                     // The lap of the board above throws a line of shade; its own lower edge catches the sun.
-                    c *= 1f - 0.5f * Line(y, 0.024f) - 0.16f * Mathf.Clamp01((y - high * 0.6f) / (high * 0.4f));
+                    c *= 1f - 0.46f * Line(y, 0.018f) - 0.12f * Mathf.Clamp01((y - high * 0.6f) / (high * 0.4f));
                     c *= 1f - 0.45f * Line(x, 0.014f);
                     if (Line(x - 0.05f, 0.012f) > 0f && Line(y - high * 0.45f, 0.013f) > 0f) c *= 0.55f;
                     float grime = (1f - foot) * (0.6f + 0.4f * Noise.Value(u * 5f, v * 9f, seed + 2));
@@ -94,25 +95,25 @@ namespace AgeOfVillages.View
                 case SwatchPattern.RoofBoards:
                 {
                     // Boards laid down the slope in two courses, no two the same width, length or grey.
-                    const float wide = 0.125f;
+                    const float wide = 0.08f;
                     int col = Mathf.FloorToInt(u / wide);
-                    float x = u - col * wide - (Noise.Hash(col, 9, seed) - 0.5f) * 0.03f;
+                    float x = u - col * wide - (Noise.Hash(col, 9, seed) - 0.5f) * 0.016f;
                     float cut = 0.55f + Noise.Hash(col, 2, seed) * 0.5f;
                     int course = v > cut ? 1 : 0;
-                    var c = Board(col * 7 + course, v * 2.2f, u * 60f, seed, 0.36f, 0.1f);
-                    c *= 1f - 0.62f * Line(x, 0.018f);
+                    var c = Board(col * 7 + course, v * 2.2f, u * 60f, seed, 0.3f, 0.1f);
+                    c *= 1f - 0.5f * Line(x, 0.015f);
                     c *= 1f - 0.5f * Line(v - cut + 0.012f, 0.026f);
-                    if (Noise.Hash(col * 3 + course, 4, seed) > 0.86f) c *= 0.66f; // a board gone, the dark under it
+                    if (Noise.Hash(col * 3 + course, 4, seed) > 0.95f) c *= 0.62f; // a board gone, the dark under it
                     return c * (0.8f + 0.2f * Mathf.Clamp01(v / 0.2f) + 0.06f * v);
                 }
                 case SwatchPattern.Shingles:
                 {
-                    const float high = 0.13f, wide = 0.115f;
+                    const float high = 0.11f, wide = 0.1f;
                     int row = Mathf.FloorToInt(v / high);
                     float shift = (row & 1) * 0.06f + Noise.Hash(row, 3, seed) * 0.05f;
                     int n = Mathf.FloorToInt((u + shift) / wide);
                     float x = u + shift - n * wide, y = v - row * high - Noise.Hash(n, row, seed + 1) * 0.028f;
-                    float tone = 0.72f + 0.5f * Noise.Hash(n, row, seed), warm = (Noise.Hash(n, row, seed + 5) - 0.5f) * 0.14f;
+                    float tone = 0.86f + 0.24f * Noise.Hash(n, row, seed), warm = (Noise.Hash(n, row, seed + 5) - 0.5f) * 0.07f;
                     tone *= 0.93f + 0.14f * Noise.Value(u * 60f, v * 8f, seed);
                     tone *= 1f - 0.6f * Line(y, 0.022f) - 0.4f * Line(x, 0.012f);
                     if (y < 0f) tone *= 0.55f;
@@ -125,7 +126,7 @@ namespace AgeOfVillages.View
                     float shift = (row & 1) * wide * 0.5f;
                     int n = Mathf.FloorToInt((u + shift) / wide);
                     float x = u + shift - n * wide, y = v - row * high;
-                    float tone = 0.74f + 0.46f * Noise.Hash(n, row, seed), warm = (Noise.Hash(n, row, seed + 5) - 0.5f) * 0.16f;
+                    float tone = 0.84f + 0.28f * Noise.Hash(n, row, seed), warm = (Noise.Hash(n, row, seed + 5) - 0.5f) * 0.16f;
                     tone *= 0.8f + 0.22f * foot;
                     float mortar = Mathf.Max(Line(x - 0.008f, 0.015f), Line(y - 0.008f, 0.015f));
                     if (mortar > 0.25f) return new Vector3(1.12f, 1.35f, 1.4f) * (0.72f + 0.2f * foot);
@@ -152,6 +153,21 @@ namespace AgeOfVillages.View
                     float rust = Mathf.Clamp01((Noise.Value(u * 9f, v * 2.2f, seed + 1) * 0.65f + Noise.Value(u * 26f, v * 9f, seed + 2) * 0.35f - 0.56f) * 3.2f);
                     return new Vector3(tone * (1f + 0.95f * rust), tone * (1f + 0.28f * rust), tone * (1f - 0.1f * rust));
                 }
+                case SwatchPattern.WaveIron:
+                {
+                    // Wave iron, patched: sheets of their own tone lapped over each other, rust run down from the laps and nails.
+                    const float sheet = 0.36f;
+                    int col = Mathf.FloorToInt(u / sheet);
+                    float x = u - col * sheet, cut = 0.5f + 0.45f * Noise.Hash(col, 2, seed);
+                    int course = v > cut ? 1 : 0;
+                    float own = Noise.Hash(col, course, seed + 3), top = course == 1 ? Tall : cut;
+                    float tone = (0.74f + 0.44f * Noise.Hash(col, course + 5, seed)) * (0.84f + 0.2f * Mathf.Sin(u * Mathf.PI * 2f / 0.072f));
+                    tone *= (1f - 0.45f * Line(x, 0.014f)) * (1f - 0.55f * Line(v - cut + 0.012f, 0.03f));
+                    float run = Noise.Value(u * 19f, v * 1.5f, seed + 1) * 0.6f + Noise.Value(u * 5f, v * 3f, seed + 2) * 0.4f;
+                    float rust = Mathf.Clamp01((run - 0.5f + 0.3f * Mathf.Clamp01(1f - (top - v) / 0.5f)) * 2.6f);
+                    if (own > 0.72f) rust = 0.55f + 0.45f * run; // a sheet rusted through and through
+                    return new Vector3(tone * (1f + 0.1f * rust), tone * (1f - 0.36f * rust), tone * (1f - 0.58f * rust));
+                }
                 case SwatchPattern.Cloth:
                 {
                     // Cloth sewn from widths, sun-bleached above, dust-stained below, with soft folds down it.
@@ -176,13 +192,22 @@ namespace AgeOfVillages.View
             }
         }
 
-        // One board: its own tone, some silvered and some browner, with grain along it and here and there a split.
+        /// <summary>How far the paint on a painted wall has worn off, 0 to 1: along the boards, and most at the foot.</summary>
+        public static float Bare(float u, float v, int seed)
+        {
+            int row = Mathf.FloorToInt(v / 0.085f);
+            float worn = Noise.Value(u * 2.4f + row * 7f, row * 0.7f, seed + 11) * 0.55f + Noise.Value(u * 9f, v * 24f, seed + 12) * 0.45f;
+            return Mathf.Clamp01((worn - 0.56f + 0.16f * (1f - Mathf.Clamp01(v / 0.4f))) * 5f) * 0.8f;
+        }
+
+        // One board: close to its neighbours in tone, now and then an odd one, with grain along it and here and there a split.
         static Vector3 Board(int id, float along, float across, int seed, float spread, float hue)
         {
             float tone = 1f + (Noise.Hash(id, 5, seed) - 0.5f) * spread * 1.5f, age = (Noise.Hash(id, 6, seed) - 0.5f) * hue;
             float grain = Noise.Value(along, across * 0.5f, seed + id) * 0.6f + Noise.Value(along * 3f, across, seed + id + 3) * 0.4f;
-            tone *= 0.84f + 0.3f * grain;
-            if (grain < 0.2f) tone *= 0.72f;
+            if (Noise.Hash(id, 8, seed) > 0.93f) tone *= 0.84f;
+            tone *= 0.88f + 0.22f * grain;
+            if (grain < 0.2f) tone *= 0.82f;
             return new Vector3(tone * (1f + age), tone, tone * (1f - age));
         }
 
@@ -195,7 +220,7 @@ namespace AgeOfVillages.View
             float wide = 0.2f + 0.08f * Noise.Hash(row, 8, seed), shift = Noise.Hash(row, 7, seed) * 0.2f;
             int n = Mathf.FloorToInt((u + shift) / wide);
             float x = u + shift - n * wide, y = v - row * high;
-            float tone = 0.78f + 0.36f * Noise.Hash(n, row, seed + 4), warm = (Noise.Hash(n, row, seed + 6) - 0.5f) * 0.14f;
+            float tone = 0.87f + 0.2f * Noise.Hash(n, row, seed + 4), warm = (Noise.Hash(n, row, seed + 6) - 0.5f) * 0.08f;
             tone *= 0.9f + 0.2f * Noise.Value(u * 22f, v * 22f, seed + 5);
             float edge = Mathf.Min(Mathf.Min(x, wide - x), Mathf.Min(y, high - y));
             tone *= edge < 0.013f ? 0.56f : y > high * 0.72f ? 1.1f : 1f;

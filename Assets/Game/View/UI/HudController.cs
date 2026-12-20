@@ -241,6 +241,9 @@ namespace AgeOfVillages.View
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
                 new Cine.CineNoonBanner(), // cine: High noon declared
+                // Match screen redesign: the wells beside the build tabs, hero chat over their heads, every message in the
+                // one list, and last the part that arranges what all the others built.
+                new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(),
             };
         }
 
@@ -260,7 +263,7 @@ namespace AgeOfVillages.View
                 if (s.Buildings[i].Owner == runner.HumanPlayer) workers += s.Buildings[i].Workers;
             if (workers != shownWorkers || p.Population != shownPopulation || p.PopulationCap != shownCap)
             {
-                populationValue.text = workers + " / " + p.Population + " / " + p.PopulationCap;
+                populationValue.text = p.Population + " / " + p.PopulationCap; // who works, is enlisted or is free: the stock's hover
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
             }
             if (p.Enlisted != shownEnlisted)

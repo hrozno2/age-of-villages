@@ -28,6 +28,7 @@ namespace AgeOfVillages.View.Tests
         {
             PlaceholderModels.SetRaces(null);
             FactionLook.ClearForced();
+            TownLife.Forced = null;
         }
 
         static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf", "hag" };
@@ -83,6 +84,10 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Paused = true;
+            yield return null;
+
+            // The plain models: a people's dressing is counted on them (the close-up ones turn every box into boards).
+            TownLife.Forced = GraphicsQuality.Level.Low;
             yield return null;
 
             // No races: the human town, and it is the very mesh an all-human match draws.

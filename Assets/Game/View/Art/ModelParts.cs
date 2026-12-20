@@ -24,6 +24,8 @@ namespace AgeOfVillages.View
         public float Height = 1f;
         /// <summary>Footprint in tiles (x, z).</summary>
         public Vector2 Footprint = Vector2.one;
+        /// <summary>A building's door along its front, from the middle; NaN, or far outside the footprint, without one.</summary>
+        public float Door = float.NaN;
 
         /// <summary>Spinners turn only while this is set (a finished, working building).</summary>
         public bool Spinning = true;

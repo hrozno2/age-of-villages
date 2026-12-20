@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
         BuildingViews buildingViews;
         Camera cam;
         QuadBatch batch;
+        MarkNeeds needs;
         MeshFilter trees;
         readonly MeshKit kit = new MeshKit();
         Match treesFor;
@@ -197,9 +198,12 @@ namespace AgeOfVillages.View
             {
                 // The viewer's mouths, joined one to the next; while a mouth is picked, the surveyed ground too.
                 var mouths = Galleries.Mouths(s, d, me);
+                if (needs == null) needs = MarkNeeds.On(runner.gameObject);
+                var link = Link; // faint until the player builds or picks a tile
+                link.a = (byte)(Link.a * Mathf.Lerp(0.4f, 1f, Mode != Pick.None ? 1f : needs.Zone));
                 for (int i = 1; i < mouths.Count; i++)
                 {
-                    batch.GroundLine(Top(mouths[i - 1].Origin, 0.09f), Top(mouths[i].Origin, 0.09f), 0.12f, Link);
+                    batch.GroundLine(Top(mouths[i - 1].Origin, 0.09f), Top(mouths[i].Origin, 0.09f), 0.12f, link);
                     links++;
                 }
                 if (Mode == Pick.Mouth)
@@ -298,6 +302,7 @@ namespace AgeOfVillages.View
                 }
             }
             trees.sharedMesh = kit.ToMesh("Regrown forest");
+            trees.GetComponent<MeshRenderer>().sharedMaterial = Flora.For(trees.sharedMesh, ViewArt.Require().ModelMaterial);
         }
 
         // A building that struck camp: its model rolls from the old site to the new one, then stands where the rules have it.

@@ -158,10 +158,10 @@ namespace AgeOfVillages.View
             f.Push(new Vector3(0.05f, 0.36f, 0.45f));
             f.Taper(new Vector3(-0.06f, 0.2f, 0.1f), new Vector2(0.07f, 0.1f), new Vector2(0.07f, 0.26f), 0.12f, trousersNow, trousersNow);
             f.Taper(new Vector3(0.06f, 0.2f, 0.1f), new Vector2(0.07f, 0.1f), new Vector2(0.07f, 0.26f), 0.12f, trousersNow, trousersNow);
-            Trunk(0.28f, new Vector2(0.11f, 0.08f), new Vector2(0.13f, 0.085f), 0.23f, shirtNow, 6);
-            Kerchief(0.53f, 0.065f, 0.1f, 0.1f, 0.11f, team);
-            Rod(new Vector3(-0.135f, 0.48f, 0f), new Vector3(-0.05f, 0.36f, 0.14f), 0.065f, 0.05f, shirtNow);
-            Rod(new Vector3(0.135f, 0.48f, 0f), new Vector3(0.05f, 0.36f, 0.14f), 0.065f, 0.05f, shirtNow);
+            Trunk(0.28f, new Vector2(0.11f, 0.08f), new Vector2(0.13f, 0.085f), 0.23f, team, 6);
+            Kerchief(0.53f, 0.065f, 0.1f, 0.1f, 0.11f, scarfNow);
+            Rod(new Vector3(-0.135f, 0.48f, 0f), new Vector3(-0.05f, 0.36f, 0.14f), 0.065f, 0.05f, team);
+            Rod(new Vector3(0.135f, 0.48f, 0f), new Vector3(0.05f, 0.36f, 0.14f), 0.065f, 0.05f, team);
             f.Blob(new Vector3(0f, 0.59f, 0f), new Vector3(0.07f, 0.077f, 0.07f), 6, 3, skinNow);
             SoldierHat(0.625f, 0.17f, 0.17f, 0.03f, -0.03f, new Vector2(0.075f, 0.08f), new Vector2(0.05f, 0.06f), 0.09f, 0.02f, hatNow, team, 0.03f);
             f.Pop();

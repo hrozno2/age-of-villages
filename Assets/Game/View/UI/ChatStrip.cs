@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             if (team != shownMorale)
             {
                 shownMorale = team;
-                morale.text = "TEAM MORALE " + (team > 0 ? "+" : "") + team;
+                morale.text = "Team morale " + (team > 0 ? "+" : "") + team;
                 morale.EnableInClassList("chat-strip__morale--low", team < -20);
                 morale.EnableInClassList("chat-strip__morale--high", team > 20);
             }

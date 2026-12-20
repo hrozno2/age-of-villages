@@ -381,9 +381,10 @@ namespace AgeOfVillages.View
             var ink = new Color(0.17f, 0.11f, 0.07f);
             bool orc = race == "orc";
 
-            // The plate: an old photograph's card.
-            Poly(p, new Color(0.76f, 0.65f, 0.46f), 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f);
-            Poly(p, new Color(0.86f, 0.77f, 0.58f), 0.05f, 0.05f, 0.95f, 0.05f, 0.95f, 0.95f, 0.05f, 0.95f);
+            // The plate: a dark wooden frame round an evening sky with the sun behind the head.
+            Poly(p, new Color(0.20f, 0.12f, 0.07f), 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f);
+            Poly(p, new Color(0.60f, 0.38f, 0.21f), 0.05f, 0.05f, 0.95f, 0.05f, 0.95f, 0.95f, 0.05f, 0.95f);
+            Disc(p, new Color(0.77f, 0.54f, 0.29f), 0.5f, 0.47f, 0.36f);
 
             if (race == "elf") Poly(p, new Color(0.88f, 0.80f, 0.55f), 0.31f, 0.36f, 0.69f, 0.36f, 0.73f, 0.80f, 0.27f, 0.80f); // long hair
             bool ancient = race == "ancient_elf";

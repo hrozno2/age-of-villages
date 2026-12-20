@@ -29,6 +29,14 @@ namespace AgeOfVillages.View
             }
         }
 
+        // "ACT III - ONE BANNER", as the story text has it, in the menus' normal letters: "Act III, One banner".
+        static string ActLine(string act)
+        {
+            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
+            if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
+            return "Act " + act.Substring(4, dash - 4) + ", " + Wood.Plain(act.Substring(dash + 3));
+        }
+
         string ActName()
         {
             int act = game.Act;
@@ -115,7 +123,7 @@ namespace AgeOfVillages.View
         {
             int beat = storyQueue.Peek();
             var words = text.StoryBeat(BeatKey(beat));
-            Head(card, Wood.Plain(words.Title), words.Act);
+            Head(card, Wood.Plain(words.Title), ActLine(words.Act));
             if (!string.IsNullOrEmpty(words.Text)) MenuUi.Text(words.Text, "fe-body campaign-discovery__text", card, "campaign-story-text");
             if (!string.IsNullOrEmpty(words.UnlocksRace)) MenuUi.Text(UnlockLine(words.UnlocksRace, words.UnlocksRaceName), "fe-faction__bonus", card, "campaign-story-unlock");
             if (beat == (int)StoryBeat.Pact)
@@ -321,7 +329,7 @@ namespace AgeOfVillages.View
                 case EventKind.Story:
                 {
                     var words = text.StoryBeat(BeatKey(e.Amount));
-                    return (words.Act.Length > 0 ? words.Act + ".  " : "") + words.Title + ". The Journal has it.";
+                    return (words.Act.Length > 0 ? ActLine(words.Act) + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
                 }
                 case EventKind.ElderRose:
                     return F(e.Faction) + " rose over " + T(e.Territory) + (e.Other >= 0 ? ", driving out " + F(e.Other) : "") + ".";

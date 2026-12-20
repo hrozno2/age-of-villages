@@ -76,6 +76,9 @@ namespace AgeOfVillages.View
             var map = new Swatch[Swatches.Count];
             for (int i = 0; i < map.Length; i++) map[i] = (Swatch)i;
             for (int i = 0; i + 1 < pairs.Length; i += 2) map[(int)pairs[i]] = pairs[i + 1];
+            // A people builds in its own stuff: no tin, and none of the human town's body colours.
+            map[(int)Swatch.Tin] = map[(int)Swatch.Shingle];
+            for (var c = Swatch.BarnRed; c <= Swatch.Sage; c++) map[(int)c] = map[(int)Swatch.Weathered];
             return map;
         }
 
@@ -94,7 +97,7 @@ namespace AgeOfVillages.View
                 {
                     // Squat and wide, the walls leaning in a little towards the top.
                     float k = 1.02f + 0.05f * (1f - t);
-                    return new Vector3(p.x * k, p.y * 0.86f, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.81f, p.z * k);
                 }
                 case "elf":
                 {
@@ -104,9 +107,9 @@ namespace AgeOfVillages.View
                 }
                 case "glacian":
                 {
-                    // Thick walls: the lower part slopes out to the ground, the roofs keep their height.
+                    // Thick walls: the lower part slopes out to the ground, everything sits a little lower.
                     float k = 1f + 0.09f * Mathf.Clamp01(1f - t / 0.4f);
-                    return new Vector3(p.x * k, p.y, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.95f, p.z * k);
                 }
                 case LatticeRace: return LatticeWarp(p, t);
                 case "hag": return HagWarp(p, warpHeight); // Hag Covens
@@ -158,10 +161,12 @@ namespace AgeOfVillages.View
             bool roofed = false;
             var roof = new RoofBox();
             float plainTop = 0f, plainWide;
-            if (race != "orc")
+            if (plainTwin != null) { roofed = plainTwin.Roofed; roof = plainTwin.Roof; plainTop = plainTwin.PlainTop; }
+            else if (race != "orc")
             {
                 body.Extent(out plainTop, out plainWide);
                 roofed = FindRoof(s, fp, out roof);
+                s.Roofed = roofed; s.Roof = roof; s.PlainTop = plainTop;
             }
             warpRace = race;
             warpHeight = h;

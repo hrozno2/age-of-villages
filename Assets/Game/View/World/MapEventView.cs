@@ -243,7 +243,7 @@ namespace AgeOfVillages.View
             float length = def.length / (float)Geo.Tile, hw = def.halfWidth / (float)Geo.Tile;
             for (int i = 0; i < n; i++)
             {
-                herd[i] = MeshObject("Buffalo " + i, mesh, art.ModelMaterial, parent).transform;
+                herd[i] = MeshObject("Buffalo " + i, mesh, art.TravelMaterial, parent).transform;
                 herd[i].localScale = Vector3.one * (1.25f + Noise.Hash(i, 1, 77) * 0.35f);
                 herdBack[i] = 0.8f + (length - 1.6f) * (i + Noise.Hash(i, 2, 77) * 0.8f) / n;
                 herdSide[i] = (Noise.Hash(i, 3, 77) * 2f - 1f) * (hw - 0.7f);
@@ -261,7 +261,7 @@ namespace AgeOfVillages.View
             var mesh = kit.ToMesh("Avalanche block");
             owned.Add(mesh);
             blocks = new Transform[Low ? 9 : 24];
-            for (int i = 0; i < blocks.Length; i++) blocks[i] = MeshObject("Avalanche block " + i, mesh, art.ModelMaterial, parent).transform;
+            for (int i = 0; i < blocks.Length; i++) blocks[i] = MeshObject("Avalanche block " + i, mesh, art.TravelMaterial, parent).transform;
         }
 
         // The payroll stage: a coach on four wheels behind two horses, a strongbox on the roof.
@@ -294,7 +294,7 @@ namespace AgeOfVillages.View
             }
             var mesh = kit.ToMesh("Payroll stage");
             owned.Add(mesh);
-            var t = MeshObject("Payroll stage", mesh, art.ModelMaterial, parent).transform;
+            var t = MeshObject("Payroll stage", mesh, art.TravelMaterial, parent).transform;
             t.localScale = Vector3.one * 1.3f;
             return t;
         }

@@ -120,7 +120,14 @@ namespace AgeOfVillages.View.Tests
             var s = m.State;
             var picker = PathPicker.Current;
             Assert.IsNotNull(picker);
-            Assert.IsTrue(picker.IsOpen, "a hero asked: the pick opens");
+            // Match screen redesign: the ask is a message and a mark on the face; the pick opens when asked for.
+            Assert.IsFalse(picker.IsOpen, "the pick waits to be asked for");
+            Assert.IsFalse(hud.Root.Q("face-mark-0").ClassListContains("hidden"), "the asking hero's face is marked");
+            int first = 0;
+            for (int k = 1; k < sp.Path.Length; k++) if (sp.AskedAt[k] < sp.AskedAt[first]) first = k;
+            picker.Open(first);
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.IsTrue(picker.IsOpen);
             int slot = picker.Slot;
             for (int k = 0; k < sp.Path.Length; k++) Assert.GreaterOrEqual(sp.AskedAt[k], 0, "hero " + k + " asked");
             int earliest = 0;
@@ -153,7 +160,6 @@ namespace AgeOfVillages.View.Tests
                     for (int k = 0; k < sp.Path.Length; k++) Clear(root, scr, at, root.Q("path-tab-" + k), "tab " + k, problems);
                     var poster = root.Q("poster");
                     if (Shown(poster) && Shrink(poster.worldBound).Overlaps(root.Q(PathPicker.RegionName).worldBound)) problems.Add("the pick covers the banner" + at);
-                    Clear(root, scr, at, root.Q("roster-path-" + slot), "the posse path row", problems);
                     var column = root.Q("team-column");
                     if (column != null && Shown(column)) Clear(root, scr, at, column, "the posse column", problems);
                 });
@@ -199,6 +205,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             var panel = Object.FindAnyObjectByType<HeroPanel>();
             if (panel != null) panel.Select(slot);
+            hud.State.SetHero(true); // the full card has the path row and the signature line
             for (int f = 0; f < 4; f++) yield return null;
             Assert.AreEqual(1, sp.Stage[slot], "first mark");
             Assert.AreEqual(MatchEvents.HeroName(d, h.Def) + ": " + path.signature.name, SupplyMoment.LastSignature);

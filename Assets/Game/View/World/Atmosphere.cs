@@ -16,8 +16,10 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class Atmosphere : MonoBehaviour
     {
-        static readonly Color NoonSun = new Color(1f, 0.84f, 0.62f);
+        static readonly Color NoonSun = new Color(1f, 0.87f, 0.69f);
         static readonly Color DuskSun = new Color(1f, 0.6f, 0.4f);
+        // The sun never climbs high: shadows stay long enough to tell the time and the roof they fall from.
+        const float NoonPitch = 45f;
         static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
         static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
@@ -27,9 +29,12 @@ namespace AgeOfVillages.View
 
         // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
         // the shadow side of everything is cool against the warm sun and the bleached ground.
-        static readonly Color ShadeSky = new Color(0.56f, 0.66f, 0.84f), ShadeEquator = new Color(0.6f, 0.61f, 0.69f);
+        static readonly Color ShadeSky = new Color(0.56f, 0.66f, 0.88f), ShadeEquator = new Color(0.61f, 0.62f, 0.71f);
+        // And the sunlit ground throws its light back up under eaves, hats and crowns.
+        static readonly Color Bounce = new Color(0.62f, 0.49f, 0.4f), DuskBounce = new Color(0.46f, 0.32f, 0.3f);
 
         MatchRunner runner;
+        DustVeil veil;
         Light sun;
         Color baseSun, baseHaze, baseSky, baseEquator, baseBackground;
         float baseIntensity;
@@ -139,6 +144,8 @@ namespace AgeOfVillages.View
             weatherVolume.enabled = false;
             // The weather is drawn by its own view, which lives wherever the light does.
             if (GetComponent<WeatherView>() == null) gameObject.AddComponent<WeatherView>();
+            veil = GetComponent<DustVeil>();
+            if (veil == null) veil = gameObject.AddComponent<DustVeil>();
         }
 
         /// <summary>
@@ -182,6 +189,8 @@ namespace AgeOfVillages.View
             adjust.contrast.value = t.gradeContrast;
             adjust.saturation.overrideState = true;
             adjust.saturation.value = t.gradeSaturation;
+            adjust.postExposure.overrideState = true;
+            adjust.postExposure.value = t.exposure;
             var go = new GameObject("Desert grade volume");
             go.transform.SetParent(transform, false);
             var v = go.AddComponent<Volume>();
@@ -238,7 +247,8 @@ namespace AgeOfVillages.View
             RenderSettings.fogEndDistance = baseFogEnd;
             underSaturation = rawSaturation + sky.Saturation;
             underContrast = rawContrast + sky.Contrast;
-            if (sun != null) sun.shadowStrength = rawShadow * sky.Shadow;
+            if (sun != null) sun.shadowStrength = Mathf.Min(1f, rawShadow * sky.Shadow);
+            if (veil != null) veil.Share = sky.Veil;
             bool on = !ReferenceEquals(sky, MapSky.None);
             skyVolume.enabled = on;
             var f = SceneFilter * sky.Filter;
@@ -261,6 +271,8 @@ namespace AgeOfVillages.View
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, sky.Haze, sky.HazeAmount);
             RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, sky.Ambient, sky.AmbientAmount);
             RenderSettings.ambientEquatorColor = Color.Lerp(RenderSettings.ambientEquatorColor, sky.Equator, sky.AmbientAmount);
+            // The bounce takes the colour of the map's own low sky, a good deal darker.
+            RenderSettings.ambientGroundColor = Color.Lerp(RenderSettings.ambientGroundColor, sky.Equator * 0.72f, sky.AmbientAmount * 0.7f);
             if (cam != null) cam.backgroundColor = Color.Lerp(cam.backgroundColor, sky.Background, sky.HazeAmount);
         }
 
@@ -275,12 +287,13 @@ namespace AgeOfVillages.View
                 sun.intensity = Mathf.Lerp(Mathf.Lerp(baseIntensity, baseIntensity * 1.12f, noon), baseIntensity * 0.85f, dusk);
                 // Higher at noon, low in the west at Sundown, so shadows shorten then stretch.
                 var e = baseRotation.eulerAngles;
-                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, 52f, noon), 22f, dusk);
+                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, NoonPitch, noon), 20f, dusk);
                 sun.transform.rotation = Quaternion.Euler(pitch, Mathf.Lerp(e.y, e.y + 18f, dusk), e.z);
             }
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(baseHaze, NoonHaze, noon * 0.6f), DuskHaze, dusk);
             RenderSettings.ambientSkyColor = Color.Lerp(baseSky, DuskSky, dusk);
             RenderSettings.ambientEquatorColor = Color.Lerp(baseEquator, DuskEquator, dusk);
+            RenderSettings.ambientGroundColor = Color.Lerp(Bounce, DuskBounce, dusk);
             if (cam != null) cam.backgroundColor = Color.Lerp(baseBackground, DuskHaze, dusk);
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
@@ -288,7 +301,7 @@ namespace AgeOfVillages.View
             var day = Color.Lerp(Color.white, Color.Lerp(NoonFilter, DuskFilter, dusk), Mathf.Max(noon, dusk) / w) * sky.Filter;
             day.a = 1f;
             grade.colorFilter.value = day;
-            grade.postExposure.value = Mathf.Lerp(0.42f, 0.2f, dusk);
+            grade.postExposure.value = Mathf.Lerp(0.28f, 0.16f, dusk);
             balance.temperature.value = Mathf.Lerp(7f, 13f, dusk);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
@@ -370,6 +383,8 @@ namespace AgeOfVillages.View
         public string Name = "";
         public Color Sun = Color.white, Haze = Color.white, Background = Color.white, Ambient = Color.white, Equator = Color.white, Filter = Color.white;
         public float SunStrength = 1f, Shadow = 1f, HazeAmount, AmbientAmount, FogScale = 1f, Saturation, Contrast, Lamps, WeatherShare = 1f;
+        /// <summary>How much of the dusty air over the far ground this sky has (1: as tuned, 0: none).</summary>
+        public float Veil = 1f;
 
         static Color C(float r, float g, float b) { return new Color(r, g, b, 1f); }
 
@@ -467,13 +482,13 @@ namespace AgeOfVillages.View
             Sun = C(1f, 1f, 0.97f), SunStrength = 1f, Shadow = 0.92f,
             Haze = C(0.86f, 0.83f, 0.76f), Background = C(0.82f, 0.82f, 0.79f), HazeAmount = 0.8f, FogScale = 0.85f,
             Ambient = C(0.68f, 0.75f, 0.86f), Equator = C(0.7f, 0.69f, 0.7f), AmbientAmount = 0.6f,
-            Filter = C(1f, 1f, 0.98f), Saturation = -10f, Contrast = -2f,
+            Filter = C(1f, 1f, 0.98f), Saturation = -5f, Contrast = -2f,
         };
 
         // The mission valley: clear golden air after rain.
         static readonly MapSky MissionGold = new MapSky
         {
-            Name = "mission gold",
+            Name = "mission gold", Veil = 0.85f,
             Sun = C(1f, 1f, 0.98f), SunStrength = 1.04f, Shadow = 1f,
             Haze = C(0.8f, 0.8f, 0.7f), Background = C(0.68f, 0.76f, 0.8f), HazeAmount = 0.7f, FogScale = 1.1f,
             Ambient = C(0.58f, 0.7f, 0.82f), Equator = C(0.62f, 0.66f, 0.64f), AmbientAmount = 0.6f,
@@ -483,7 +498,7 @@ namespace AgeOfVillages.View
         // River country: fresh and a little cool, the light off the water.
         static readonly MapSky RiverLight = new MapSky
         {
-            Name = "river light",
+            Name = "river light", Veil = 0.8f,
             Sun = C(0.97f, 0.99f, 1f), SunStrength = 1f, Shadow = 0.95f,
             Haze = C(0.72f, 0.8f, 0.82f), Background = C(0.62f, 0.74f, 0.8f), HazeAmount = 0.8f,
             Ambient = C(0.6f, 0.74f, 0.88f), Equator = C(0.6f, 0.68f, 0.72f), AmbientAmount = 0.7f,
@@ -497,7 +512,7 @@ namespace AgeOfVillages.View
             Sun = C(1f, 0.99f, 0.98f), SunStrength = 1.03f, Shadow = 1.08f,
             Haze = C(0.8f, 0.64f, 0.6f), Background = C(0.7f, 0.6f, 0.64f), HazeAmount = 0.75f, FogScale = 0.95f,
             Ambient = C(0.66f, 0.64f, 0.86f), Equator = C(0.68f, 0.58f, 0.66f), AmbientAmount = 0.7f,
-            Filter = C(1.01f, 0.98f, 0.98f), Saturation = -9f, Contrast = 4f,
+            Filter = C(1.01f, 0.98f, 0.98f), Saturation = -3f, Contrast = 4f,
         };
 
         // Crown Mesa: late afternoon on the high table, long amber light and blue shade.
@@ -507,13 +522,13 @@ namespace AgeOfVillages.View
             Sun = C(1f, 1f, 0.94f), SunStrength = 1.05f, Shadow = 1.06f,
             Haze = C(0.86f, 0.74f, 0.62f), Background = C(0.62f, 0.64f, 0.76f), HazeAmount = 0.75f, FogScale = 1.1f,
             Ambient = C(0.56f, 0.64f, 0.88f), Equator = C(0.6f, 0.58f, 0.7f), AmbientAmount = 0.75f,
-            Filter = C(1.01f, 0.99f, 0.97f), Saturation = -8f, Contrast = 4f,
+            Filter = C(1.01f, 0.99f, 0.97f), Saturation = -3f, Contrast = 4f,
         };
 
         // Longwinter Hollow: the snow has stopped; a clear, bitter day, low bright sun and deep blue shade.
         static readonly MapSky ColdClear = new MapSky
         {
-            Name = "cold clear",
+            Name = "cold clear", Veil = 0.7f,
             Sun = C(1f, 0.99f, 0.98f), SunStrength = 0.86f, Shadow = 0.95f,
             Haze = C(0.72f, 0.8f, 0.92f), Background = C(0.54f, 0.68f, 0.88f), HazeAmount = 0.85f, FogScale = 1.05f,
             Ambient = C(0.52f, 0.67f, 0.98f), Equator = C(0.54f, 0.64f, 0.84f), AmbientAmount = 0.9f,
@@ -523,7 +538,7 @@ namespace AgeOfVillages.View
         // The bayou's own night: a green moon through wet air, lighter than the Eclipse's, so the mud roads show.
         static readonly MapSky BogMoon = new MapSky
         {
-            Name = "bog moon",
+            Name = "bog moon", Veil = 0.8f,
             Sun = C(0.86f, 1.02f, 1.4f), SunStrength = 0.98f, Shadow = 0.8f,
             Haze = C(0.17f, 0.23f, 0.25f), Background = C(0.04f, 0.07f, 0.08f), HazeAmount = 0.95f, FogScale = 0.8f,
             Ambient = C(0.66f, 0.76f, 0.9f), Equator = C(0.56f, 0.62f, 0.66f), AmbientAmount = 0.95f,
@@ -573,7 +588,7 @@ namespace AgeOfVillages.View
     {
         static Material material;
         static float level;
-        static readonly Color Lamp = new Color(2.6f, 1.45f, 0.55f);
+        static readonly Color Lamp = new Color(2.5f, 1.22f, 0.34f);
         static readonly Color Dark = new Color(0.035f, 0.03f, 0.027f);
 
         public static Material Material

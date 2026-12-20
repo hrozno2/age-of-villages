@@ -6,17 +6,18 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The Sheriff's Hand on the build bar: one slim row of four buttons along the bar's foot, each with its key, name
-    /// and price or the time until it is ready. The row stands where the build cards' descriptions were (their hover
-    /// cards still say it all), so the bar is no taller than before. While Last Round is open the row offers the fallen
-    /// heroes instead, each with its price. A line by the pointer says what the click will do, or why it cannot. Not
-    /// there at all in a match without the powers. The buttons hold only their text, rebuilt only when it changes.
+    /// The Sheriff's Hand in the console: four square pictures, each with its key in its corner and its price or the time
+    /// until it is ready along its foot (the name and the rest are in its hover card). While Last Round is open the section
+    /// offers the fallen heroes instead, each with its price. A line by the pointer says what the click will do, or why it cannot. Not
+    /// there at all in a match without the powers. Texts are rebuilt only when they change.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HandHud : IHudPart
     {
         public const string RowName = "hand-row", ReasonName = "hand-reason", BarClass = "build-bar--hand";
+        public const string SectionName = "hand-section", StatusName = "hand-status-"; // + the power's number
         public static readonly string[] ButtonNames = { "hand-patch", "hand-dynamite", "hand-bugle", "hand-lastround" };
+        static readonly string[] Pictures = { "patch", "dynamite", "bugle", "lastround" };
         public const string FallenName = "hand-fallen-"; // + the hero's slot
 
         /// <summary>The line by the pointer now, "" when none (tests).</summary>
@@ -29,6 +30,10 @@ namespace AgeOfVillages.View
         VisualElement root, bar, row;
         Label reason;
         readonly Button[] powers = new Button[HandState.Powers];
+        readonly VisualElement[] stands = new VisualElement[HandState.Powers];
+        readonly Label[] statuses = new Label[HandState.Powers];
+        readonly RadialCooldown[] sweeps = new RadialCooldown[HandState.Powers];
+        VisualElement list;
         readonly List<Button> fallen = new List<Button>();
         readonly int[] powerKey = new int[HandState.Powers];
         readonly List<int> fallenKey = new List<int>();
@@ -43,7 +48,7 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             root = hudRoot;
             Drop(RowName); Drop(ReasonName);
-            bar = root.Q("build-bar");
+            bar = root.Q(SectionName) ?? root.Q("build-bar");
             row = null; reason = null; LastReason = "";
             if (bar == null) return;
             bar.RemoveFromClassList(BarClass);
@@ -51,10 +56,17 @@ namespace AgeOfVillages.View
 
             row = new VisualElement { name = RowName, pickingMode = PickingMode.Ignore };
             row.AddToClassList("hand-row");
+            list = HudArt.Box("hand-list", row);
             for (int i = 0; i < powers.Length; i++)
             {
                 var p = (HandPower)i;
-                powers[i] = NewButton(ButtonNames[i], () => view.Press(p));
+                var stand = stands[i] = HudArt.Box("hand-power", list);
+                powers[i] = NewButton(ButtonNames[i], "hand-button", () => view.Press(p), stand);
+                powers[i].Add(new DrawnIcon(Pictures[i]));
+                sweeps[i] = new RadialCooldown();
+                powers[i].Add(sweeps[i]);
+                HudArt.Text(HandText.Keys[i], "key-badge hand-power__key", stand);
+                statuses[i] = HudArt.Text("", "hand-power__status", stand, StatusName + i);
                 HoverCard.Attach(powers[i], () => Playing() ? HandText.Card(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, p) : new CardInfo());
                 powerKey[i] = int.MinValue;
             }
@@ -63,7 +75,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < team; i++)
             {
                 int slot = i;
-                var b = NewButton(FallenName + i, () => view.GetUp(slot));
+                var b = NewButton(FallenName + i, "hand-fallen", () => view.GetUp(slot), list);
                 b.style.display = DisplayStyle.None;
                 fallen.Add(b); fallenKey.Add(int.MinValue); shownFallen.Add(false);
             }
@@ -86,15 +98,15 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
         }
 
-        Button NewButton(string name, System.Action click)
+        Button NewButton(string name, string cls, System.Action click, VisualElement parent)
         {
             var b = new Button(click) { name = name, focusable = false };
             b.ClearClassList();
-            b.AddToClassList("hand-button");
+            b.AddToClassList(cls);
             b.style.backgroundColor = Plain;
             b.RegisterCallback<PointerEnterEvent>(e => b.style.backgroundColor = Over);
             b.RegisterCallback<PointerLeaveEvent>(e => { b.style.backgroundColor = Plain; for (int k = 0; k < powerKey.Length; k++) powerKey[k] = int.MinValue; }); // the aimed one gets its colour back
-            row.Add(b);
+            parent.Add(b);
             return b;
         }
 
@@ -117,7 +129,7 @@ namespace AgeOfVillages.View
             if (pick != shownPick)
             {
                 shownPick = pick;
-                for (int i = 0; i < powers.Length; i++) powers[i].style.display = pick ? DisplayStyle.None : DisplayStyle.Flex;
+                for (int i = 0; i < powers.Length; i++) stands[i].style.display = pick ? DisplayStyle.None : DisplayStyle.Flex;
                 for (int i = 0; i < fallen.Count; i++) { fallen[i].style.display = DisplayStyle.None; shownFallen[i] = false; fallenKey[i] = int.MinValue; }
             }
             if (pick) { RefreshFallen(s, d, me); return; }
@@ -132,9 +144,11 @@ namespace AgeOfVillages.View
                 int key = ((left * 4096 + cost + 1) * 4 + (aiming ? 2 : 0) + (poor ? 1 : 0));
                 if (key == powerKey[i]) continue;
                 powerKey[i] = key;
-                powers[i].text = HandText.Button(s, d, me, p, aiming);
-                powers[i].style.color = left > 0 || idle ? HudArt.Neutral : poor ? Refused : HudArt.Cream;
-                powers[i].style.opacity = left > 0 || idle ? 0.7f : 1f;
+                statuses[i].text = HandText.Status(s, d, me, p, aiming);
+                statuses[i].style.color = left > 0 || idle ? HudArt.Neutral : poor ? Refused : HudArt.Cream;
+                powers[i].style.opacity = idle ? 0.55f : 1f;
+                powers[i].EnableInClassList("hand-button--ready", left <= 0 && !idle && !poor);
+                sweeps[i].SetRemaining(left <= 0 ? 0f : SheriffsHand.CooldownLeft(s, me, p) / (float)Mathf.Max(1, SheriffsHand.CooldownOf(d, p)));
                 powers[i].style.backgroundColor = aiming ? Live : Plain;
             }
         }

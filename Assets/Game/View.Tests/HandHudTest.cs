@@ -150,8 +150,10 @@ namespace AgeOfVillages.View.Tests
                 var into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = into;
                 for (int f = 0; f < 4; f++) yield return null;
-                var bar = root.Q("build-bar").worldBound;
-                Assert.AreEqual(128f, bar.height, 1f, "the bar is no taller" + at);
+                // Match screen redesign: the powers are a section of their own beside the build pictures.
+                var bar = root.Q(HandHud.SectionName).worldBound;
+                Assert.LessOrEqual(root.Q("build-dock").worldBound.height, 141f, "the console is no taller" + at);
+                Assert.IsFalse(root.Q("build-bar").worldBound.Overlaps(bar), "the powers are beside the build pictures" + at);
                 var rects = new Rect[HandHud.ButtonNames.Length];
                 for (int i = 0; i < rects.Length; i++)
                 {
@@ -159,15 +161,17 @@ namespace AgeOfVillages.View.Tests
                     Assert.IsNotNull(b, HandHud.ButtonNames[i]);
                     var r = rects[i] = b.worldBound;
                     Assert.IsTrue(HudOverlapTest.Shown(b), b.name + " shows" + at);
-                    Assert.GreaterOrEqual(b.resolvedStyle.fontSize, 13f, b.name + " keeps the text floor");
-                    StringAssert.StartsWith(HandText.Keys[i] + " ", b.text);
-                    Assert.AreEqual(0, b.childCount, b.name + " holds only its text");
+                    Assert.AreEqual("", b.text, b.name + " is a picture");
+                    var status = root.Q<Label>(HandHud.StatusName + i);
+                    Assert.GreaterOrEqual(status.resolvedStyle.fontSize, 13f, b.name + " keeps the text floor");
+                    Assert.IsNotEmpty(status.text, b.name + " says its price or wait");
+                    Assert.IsTrue(b.parent.Query<Label>().ToList().Exists(l => l.text == HandText.Keys[i]), b.name + " shows its key");
                     Assert.IsTrue(r.xMin >= bar.xMin - 1f && r.xMax <= bar.xMax + 1f && r.yMin >= bar.yMin - 1f && r.yMax <= bar.yMax + 1f, b.name + " " + r + " is inside the bar " + bar + at);
-                    var needed = b.MeasureTextSize(b.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
-                    Assert.LessOrEqual(needed.x, b.contentRect.width + 0.5f, b.name + " \"" + b.text + "\" fits" + at);
+                    Assert.LessOrEqual(status.worldBound.yMax, bar.yMax + 1f, b.name + "'s words are inside" + at);
+                    Assert.LessOrEqual(status.worldBound.width, 72f, b.name + " \"" + status.text + "\" fits" + at);
                     for (int k = 0; k < i; k++) Assert.IsFalse(rects[k].Overlaps(r), "two powers overlap" + at);
                     foreach (var card in root.Query<Button>(className: "build-button").ToList())
-                        if (HudOverlapTest.Shown(card)) Assert.Less(card.worldBound.yMax, r.yMin + 0.5f, b.name + " is below " + card.name + at);
+                        if (HudOverlapTest.Shown(card)) Assert.IsFalse(card.worldBound.Overlaps(r), b.name + " is clear of " + card.name + at);
                 }
                 settings.targetTexture = null;
                 yield return null;
@@ -237,7 +241,7 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 3; f++) yield return null;
             yield return Shot("3-patch", Sizes[1]);
             yield return null; yield return null;
-            StringAssert.Contains(":", root.Q<Button>(HandHud.ButtonNames[0]).text, "the button counts down");
+            StringAssert.IsMatch("[0-9]", root.Q<Label>(HandHud.StatusName + 0).text, "the button counts down");
             view.Press(HandPower.PatchUp);
             yield return null; yield return null;
             Assert.IsFalse(view.Aiming);
@@ -289,7 +293,7 @@ namespace AgeOfVillages.View.Tests
             var b = root.Q<Button>(HandHud.FallenName + slot);
             Assert.AreEqual(DisplayStyle.Flex, b.resolvedStyle.display);
             StringAssert.Contains(SheriffsHand.LastRoundPrice(m.Defs, h) + " gold", b.text);
-            Assert.AreEqual(DisplayStyle.None, root.Q<Button>(HandHud.ButtonNames[0]).resolvedStyle.display, "in the powers' place");
+            Assert.AreEqual(DisplayStyle.None, root.Q<Button>(HandHud.ButtonNames[0]).parent.resolvedStyle.display, "in the powers' place");
             foreach (var size in Sizes) yield return Shot("9-last-round", size);
             InfoCardControlsTest.Submit(b);
             yield return Until(() => h.UnitId != 0, 5f);

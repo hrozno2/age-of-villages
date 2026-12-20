@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     public sealed class AudiologStrip
     {
         // The wood look's colours (Wood.uss), set here because the machine also stands in the match.
-        static readonly Color Brass = new Color(0.85f, 0.68f, 0.32f), Cream = new Color(0.97f, 0.93f, 0.82f), Dim = new Color(0.79f, 0.7f, 0.55f), Dark = new Color(0.118f, 0.075f, 0.043f, 0.96f), Edge = new Color(0.06f, 0.03f, 0.016f), Ink = new Color(0.137f, 0.078f, 0.02f);
+        static readonly Color Brass = new Color(0.85f, 0.68f, 0.32f), Cream = new Color(0.97f, 0.93f, 0.82f), Dim = new Color(0.79f, 0.7f, 0.55f), Dark = new Color(0.118f, 0.075f, 0.043f, 0.96f), Edge = new Color(0.06f, 0.03f, 0.016f);
 
         readonly UIDocument host;
         readonly bool match, docked;
@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
             var foot = docked ? Row(head) : Row(Box);
             foot.style.flexShrink = 0;
             if (docked) foot.style.marginLeft = 8;
-            play = Button(foot, "audiolog-play", "Play", onPlay, true);
+            play = Button(foot, "audiolog-play", "Play", onPlay, true); // a brass edge, not gold: gold is the panel's next step
             next = Button(foot, "audiolog-next", "Next", onNext, false);
             close = Button(foot, "audiolog-close", "Close", onClose, false);
             home.Add(Box);
@@ -185,13 +185,13 @@ namespace AgeOfVillages.View
             var b = new Button(onClick) { name = name, text = text, focusable = false };
             b.ClearClassList();
             var s = b.style;
-            s.fontSize = 13; s.color = main ? Ink : Cream; s.unityFontStyleAndWeight = FontStyle.Bold; s.unityTextAlign = TextAnchor.MiddleCenter;
+            s.fontSize = 13; s.color = Cream; s.unityFontStyleAndWeight = FontStyle.Bold; s.unityTextAlign = TextAnchor.MiddleCenter;
             s.paddingLeft = s.paddingRight = 10; s.paddingTop = s.paddingBottom = 3; s.marginRight = 6;
             s.marginLeft = s.marginTop = s.marginBottom = 0;
             s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
-            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = main ? new Color(0.36f, 0.24f, 0.07f) : new Color(0.42f, 0.28f, 0.15f);
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = main ? Brass : new Color(0.42f, 0.28f, 0.15f);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 3;
-            Color rest = main ? new Color(0.81f, 0.635f, 0.3f) : new Color(0.23f, 0.137f, 0.082f), over = main ? new Color(0.91f, 0.745f, 0.41f) : new Color(0.35f, 0.21f, 0.12f);
+            Color rest = new Color(0.23f, 0.137f, 0.082f), over = new Color(0.35f, 0.21f, 0.12f);
             s.backgroundColor = rest;
             b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = over);
             b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = rest);

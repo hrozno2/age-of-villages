@@ -53,6 +53,8 @@ namespace AgeOfVillages.View
         static readonly Color32 Path = new Color32(255, 225, 130, 70), Beam = new Color32(255, 246, 205, 235), BeamWall = new Color32(150, 200, 255, 95);
         static readonly Color32 Fallen = new Color32(150, 205, 255, 150), EchoRing = new Color32(150, 205, 255, 120);
 
+        MarkNeeds needs;
+
         public static LatticeView Ensure(MatchRunner runner)
         {
             if (Instance != null) { Instance.runner = runner; return Instance; }
@@ -186,6 +188,9 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             int version = Lattice.DrawVersion(s, d);
             if (!ReferenceEquals(groundFor, m) || version != groundVersion || FogOfWar.Slow != groundFog) { groundFog = FogOfWar.Slow; groundFor = m; groundVersion = version; Ground(s, d); }
+            // Half as strong until the player builds or picks a tile.
+            if (needs == null) needs = MarkNeeds.On(runner.gameObject);
+            ground.Fade(Mathf.Lerp(0.5f, 1f, Mode != Pick.None ? 1f : needs.Zone));
 
             if (units == null) units = runner.GetComponent<UnitViews>();
             if (cam == null) cam = Camera.main;

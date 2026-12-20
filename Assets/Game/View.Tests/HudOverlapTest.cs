@@ -96,8 +96,9 @@ namespace AgeOfVillages.View.Tests
             var root = hud.Root;
             var sizes = new List<Vector2Int>(Sizes);
             sizes.AddRange(OddSizes);
-            string[] centre = { "resource-dock", "build-dock", "announce" };
-            string[] sides = { "team-column", "event-feed", "minimap", "team-calls", "army-column", "selection-slot" };
+            string[] centre = { "score-header", "announce", "stats-board" };
+            string[] sides = { "team-column", "event-feed", "minimap", "build-dock", "resource-dock", "tools-row" };
+            hud.State.SetHero(false);
             foreach (var size in sizes)
             {
                 into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
@@ -112,13 +113,14 @@ namespace AgeOfVillages.View.Tests
                 bool wide = screen.width >= HudController.WideFrom;
                 Check(root.Q("hud").ClassListContains(HudController.WideClass) == wide, "hud--wide is " + !wide + " on a panel " + screen.width + " wide" + at);
 
-                // Corners: the left column 8 from the left edge, the right column 8 from the right, the minimap and the
-                // selection 8 from the bottom.
-                Check(Mathf.Abs(root.Q("team-column").worldBound.xMin - 8f) < 1f, "the posse column left its corner" + at);
-                Check(Mathf.Abs(root.Q("minimap").worldBound.xMin - 8f) < 1f && Mathf.Abs(root.Q("minimap").worldBound.yMax - (screen.height - 8f)) < 1f, "the minimap left its corner" + at);
-                Check(Mathf.Abs(root.Q("army-column").worldBound.xMax - (screen.width - 8f)) < 1f, "the army column left its corner" + at);
-                var sel = root.Q("selection-slot");
-                if (Shown(sel)) Check(Mathf.Abs(sel.worldBound.xMax - (screen.width - 8f)) < 1f && Mathf.Abs(sel.worldBound.yMax - (screen.height - 8f)) < 1f, "the selection left its corner" + at);
+                // Corners (match screen redesign): the faces top left, the minimap flush in the bottom left, the console
+                // beside it along the bottom, the stocks top right.
+                Check(Mathf.Abs(root.Q("team-column").worldBound.xMin - 8f) < 1f, "the faces left their corner" + at);
+                Check(Mathf.Abs(root.Q("minimap").worldBound.xMin) < 1f && Mathf.Abs(root.Q("minimap").worldBound.yMax - screen.height) < 1f, "the minimap left its corner" + at);
+                Check(Mathf.Abs(root.Q("resource-dock").worldBound.xMax - (screen.width - 4f)) < 1f, "the stocks left their corner" + at);
+                var dock = root.Q("build-dock").worldBound;
+                Check(Mathf.Abs(dock.xMin - root.Q("minimap").worldBound.xMax) < 1f && Mathf.Abs(dock.yMax - screen.height) < 1f, "the console " + dock + " left the minimap's side" + at);
+                Check(Mathf.Abs(dock.width - 1336f) < 2f, "the console is " + dock.width + " wide, not its 16:9 width" + at);
                 Check(Mathf.Abs(root.Q("score-header").worldBound.center.x - screen.width * 0.5f) < 1f, "the score header is not in the middle" + at);
 
                 foreach (var name in centre)
@@ -127,7 +129,7 @@ namespace AgeOfVillages.View.Tests
                     if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
                     var r = e.worldBound;
                     Check(r.width <= 938f, name + " is " + r.width + " wide, over its 16:9 width (936)" + at);
-                    if (wide) Check(Mathf.Abs(r.center.x - screen.width * 0.5f) < 1f && Mathf.Abs(r.width - 936f) < 1f, name + " " + r + " is not 936 wide in the middle" + at);
+                    Check(Mathf.Abs(r.center.x - screen.width * 0.5f) < 1f, name + " " + r + " is not in the middle" + at);
                     foreach (var o in sides)
                     {
                         var side = root.Q(o);
@@ -177,19 +179,17 @@ namespace AgeOfVillages.View.Tests
                 {
                     InfoCardControlsTest.Submit(tab);
                     for (int f = 0; f < 3; f++) yield return null;
-                    CheckControls(root, "build-dock", new[] { "selection-slot", "minimap", "team-column", "team-calls", "event-feed" }, tab.name + at);
+                    CheckControls(root, "build-dock", new[] { "minimap", "team-column", "event-feed" }, tab.name + at);
                     // The build buttons stay off the resource strip above them.
                     CheckApart(root, root.Q("build-bar"), root.Q("resource-strip"), tab.name + at);
                 }
-                // Loss-feedback round: the hero prompt's buttons, when it shows, stay inside it and off the regions around.
-                CheckControls(root, HeroPrompt.RegionName, new[] { "build-dock", "resource-strip", "selection-slot", "minimap", "team-column", "event-feed", "compare-strip" }, "hero prompt" + at);
                 foreach (var b in buildings)
                 {
                     placement.Select(b.Id);
                     for (int f = 0; f < 4; f++) yield return null;
                     string what = d.buildings[b.Def].id + at;
                     Check(root.Q("action-row") != null && Shown(root.Q("action-row")), what + ": the action row shows");
-                    CheckControls(root, "selection-slot", new[] { "build-dock", "minimap", "army-column", "team-column" }, what);
+                    CheckControls(root, "build-dock", new[] { "minimap", "team-column", "event-feed" }, what);
                 }
                 placement.Select(0);
                 settings.targetTexture = null;

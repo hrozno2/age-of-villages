@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
                 which = discoveryQueue.Count > 0 ? Card.Discovery : storyQueue.Count > 0 ? Card.Story : game.Over ? Card.End : Card.Battle;
             CardShown = which;
             modal.Clear();
+            if (mapView != null) mapView.HideTip(); // the card has the word now
             modal.RemoveFromClassList("hidden");
             var card = MenuUi.Box("menu-card fe-sheet campaign-card", modal, "campaign-card");
             FrontendArt.Trim(card);
@@ -388,7 +389,7 @@ namespace AgeOfVillages.View
                 var words = text.StoryBeat(BeatKey(beat));
                 var entry = MenuUi.Box("campaign-leader campaign-beat", scroll.contentContainer, "campaign-beat-" + BeatKey(beat));
                 MenuUi.Text(words.Title, "campaign-leader__name", entry);
-                if (words.Act.Length > 0) MenuUi.Text(words.Act, "fe-sub", entry);
+                if (words.Act.Length > 0) MenuUi.Text(ActLine(words.Act), "fe-sub", entry);
                 if (words.Text.Length > 0) MenuUi.Text(words.Text, "fe-body fe-body--small", entry);
                 ListenButton(entry, beat == (int)StoryBeat.Race ? defs.Factions[game.Player].Id : "story." + BeatKey(beat));
             }

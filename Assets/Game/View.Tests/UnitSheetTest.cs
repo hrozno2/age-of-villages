@@ -17,7 +17,7 @@ namespace AgeOfVillages.View.Tests
     //   wild.png      camp creatures and the boss; the supply wagon, a hauler with each load
     //   heroes.png    the eight: red, blue, red from behind; riding.png the eight in the saddle, with a bottle or fresh powder
     //   play.png      both sides in a crowd with two heroes each, from the match camera's home height; near.png closer
-    //   motion.png    strides and blows, 0.1 s apart
+    //   motion.png    strides and blows, 0.1 s apart; fight-a to d.png three moments of a fight, and from close by
     //   triangles.txt triangles per figure
     public class UnitSheetTest
     {
@@ -208,7 +208,11 @@ namespace AgeOfVillages.View.Tests
             yield return Grid(cam, spot, "heroes", 250, Heroes, new[] { "", "", "" }, new[] { 0, 1, 0 }, new[] { 32f, 32f, 205f });
             yield return Grid(cam, spot, "riding", 300, Heroes, new[] { "", "" }, new[] { 0, 1 }, new[] { 40f, 100f }, true);
             yield return WildSheet(cam, spot, runner);
+            // The match stays held; only the clock its figures move by runs.
+            ViewClock.Follow(null);
             yield return Motion(cam, spot);
+            yield return Fight(spot);
+            ViewClock.Follow(runner);
             yield return Crowd(spot);
             Object.Destroy(camGo);
         }
@@ -321,6 +325,64 @@ namespace AgeOfVillages.View.Tests
             }
             cam.targetTexture = null;
             Save(sheet, "motion");
+            rt.Release();
+        }
+
+        // A fight as it looks in a match: shots, smoke, steps and falls through the game's own effects, three moments of it
+        // from a little under the home height, and the last one again from close by.
+        static IEnumerator Fight(Vector3 spot)
+        {
+            var fx = Object.FindAnyObjectByType<CombatEffects>();
+            string[] mix = { "deputy", "gunslinger", "marshal", "sparker", "rider", "deputy", "outlaw", "gunslinger" };
+            var all = new List<UnitView>();
+            for (int side = 0; side < 2; side++)
+                for (int i = 0; i < mix.Length; i++)
+                {
+                    float s = side == 0 ? -1f : 1f;
+                    var v = Spawn(mix[(i + side * 3) % mix.Length], side, spot + new Vector3(s * (2f + (i % 3) * 0.8f), 0f, -3f + i * 0.85f), 98200 + side * 20 + i);
+                    v.Fx = fx;
+                    all.Add(v);
+                }
+            var rts = Object.FindAnyObjectByType<RtsCamera>();
+            var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };
+            rts.LookAt(spot, 18f);
+            float begin = ViewClock.Time, last = begin;
+            float[] at = { 1.3f, 2.2f, 3.1f, 3.5f };
+            int shot = 0;
+            float giveUp = Time.realtimeSinceStartup + 25f;
+            while (shot < at.Length && Time.realtimeSinceStartup < giveUp)
+            {
+                float now = ViewClock.Time, t = now - begin, dt = now - last;
+                last = now;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var v = all[i];
+                    if (v == null) continue;
+                    if (v.Dying) { v.Render(1f, dt); continue; }
+                    // The third and the sixth of each side fall.
+                    if ((i == 2 && t > 2f) || (i == 13 && t > 1.5f)) { v.Die(); fx.Dust(v.Current, 0.7f, 6); continue; }
+                    var foe = all[(i + mix.Length) % all.Count];
+                    var mark = foe != null ? foe.Current + Vector3.up * 0.45f : v.Current + v.transform.forward * 3f;
+                    v.Step(i % 8 == 4 ? v.Current + new Vector3(v.Owner == 0 ? 0.6f : -0.6f, 0f, 0f) * dt : v.Current);
+                    v.Aim(mark);
+                    float turn = 0.9f, beat = Mathf.Repeat(t + i * 0.23f, turn);
+                    v.WindUp(turn - beat);
+                    if (beat < dt)
+                    {
+                        v.Attacked(mark, !FigureStyle.IsRanged(v.Weapon));
+                        UnitViews.Fire(fx, v, mark, 0f, false);
+                        if (foe != null && !foe.Dying) foe.Hit();
+                    }
+                    v.Render(1f, dt);
+                }
+                yield return null;
+                if (t < at[shot]) continue;
+                var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+                Grab(Camera.main, rt, tex, 0, 0);
+                Save(tex, "fight-" + (char)('a' + shot));
+                if (++shot == 3) rts.LookAt(spot, 10f);
+            }
+            foreach (var v in all) if (v != null) Object.Destroy(v.gameObject);
             rt.Release();
         }
 

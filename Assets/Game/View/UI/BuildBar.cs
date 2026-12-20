@@ -9,7 +9,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The build bar along the bottom of the HUD (Hud.uxml "build-bar"): a row of category tabs (Town, Economy,
     /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
-    /// button with its name, cost, a one-line description and its hotkey, 1-9 in order within the tab. A click or the
+    /// card with its picture, its price and its hotkey, 1-9 in order within the tab; the name too while the tab has few
+    /// cards, and everything else in its hover card. What needs a higher hall tier is not shown until then. A click or the
     /// hotkey starts placing that building, or cancels when it is already being placed; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
     /// </summary>
@@ -23,6 +24,9 @@ namespace AgeOfVillages.View
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
+        // Hidden until the town hall reaches the building's tier.
+        readonly List<bool> buttonLocked = new List<bool>();
+        int shownTier = -1;
         bool updated; // HUD theme round: true after the first Update, so the start of a match pulses nothing
 
         public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, MatchState s = null)
@@ -86,6 +90,8 @@ namespace AgeOfVillages.View
                 tabs.Add(b);
             }
 
+            int me = placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0;
+            BuildingPictures.Begin(me, FactionLook.Of(s, me));
             var perTab = new int[categories.Count];
             for (int i = 0; i < d.buildings.Count; i++)
             {
@@ -130,12 +136,29 @@ namespace AgeOfVillages.View
             if (index < 0 || index >= tabs.Count || index == tab) return;
             tab = index;
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
-            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("hidden", buttonTab[i] != tab);
-            for (int i = 0; i < fortButtons.Count; i++) fortButtons[i].EnableInClassList("hidden", fortTab != tab);
-            // UI declutter round: a tab of more than five buttons sets them a size smaller, so they share the dock.
-            int count = fortTab == tab ? fortButtons.Count : 0;
-            for (int i = 0; i < buttons.Count; i++) if (buttonTab[i] == tab) count++;
-            buttonRow.EnableInClassList("build-buttons--dense", count > 5);
+            ShowTab();
+        }
+
+        // Which cards the open tab shows: its own, without those the hall's tier still keeps back. Past ten the names go
+        // (the hover says them) and past twelve the cards get narrower, so one row always holds them.
+        void ShowTab()
+        {
+            int count = 0;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                bool on = buttonTab[i] == tab && !buttonLocked[i];
+                buttons[i].EnableInClassList("hidden", !on);
+                if (on) count++;
+            }
+            // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
+            for (int i = 0; i < fortButtons.Count; i++)
+            {
+                bool on = fortTab == tab && i < fortButtons.Count - 1;
+                fortButtons[i].EnableInClassList("hidden", !on);
+                if (on) count++;
+            }
+            buttonRow.EnableInClassList("build-buttons--dense", count > 10);
+            buttonRow.EnableInClassList("build-buttons--packed", count > 12);
         }
 
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
@@ -169,12 +192,14 @@ namespace AgeOfVillages.View
             AddFortButton(FortifyButton, () => Send(m => new FortifyBuilding { BuildingId = placement.SelectedBuildingId }));
         }
 
+        static string FortIcon(string name) { return name == WallButton ? "wall" : name == RepairButton ? "repair" : name == EscortButton ? "escort" : "fortify"; }
+
         void AddFortButton(string name, System.Action click)
         {
             var button = new Button(() => { if (placement != null && !placement.InputBlocked) click(); }) { name = name, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
-            button.style.borderLeftColor = Palette.Stone;
+            button.Add(new DrawnIcon(FortIcon(name)) { name = name + "-icon" });
             var title = new Label("");
             title.AddToClassList("build-button__name");
             var cost = new VisualElement();
@@ -187,7 +212,6 @@ namespace AgeOfVillages.View
             buttonRow.Add(button);
             fortButtons.Add(button); fortTitles.Add(title); fortDescs.Add(desc); fortWood.Add(wood); fortGold.Add(gold);
             fortReasons.Add(""); fortPrices.Add(new TechPrice());
-            button.EnableInClassList("hidden", fortTab != tab);
         }
 
         int Human(Match m) { return placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0; }
@@ -254,6 +278,7 @@ namespace AgeOfVillages.View
             int i = buttonDefs.IndexOf(defIndex);
             if (i < 0) return false;
             SelectTab(buttonTab[i]);
+            if (buttonLocked[i]) buttons[i].RemoveFromClassList("hidden"); // asked for by name: shown, with what it needs in its hover
             buttons[i].AddToClassList("build-button--asked");
             var b = buttons[i];
             b.schedule.Execute(() => b.RemoveFromClassList("build-button--asked")).StartingIn(3000);
@@ -275,8 +300,8 @@ namespace AgeOfVillages.View
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
-            // The building's colour runs down the button's left edge.
-            button.style.borderLeftColor = IconColor(bd.id);
+            button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
+            BuildingPictures.Ask(bd.id, button);
 
             var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
             key.AddToClassList("build-button__key");
@@ -293,6 +318,7 @@ namespace AgeOfVillages.View
 
             button.Add(title); button.Add(cost); button.Add(desc); button.Add(key);
             buttonRow.Add(button);
+            buttonLocked.Add(false);
             buttons.Add(button); buttonDefs.Add(defIndex); buttonTab.Add(tabIndex); buttonSlot.Add(slot);
             woodCosts.Add(wood); goldCosts.Add(gold);
         }
@@ -331,7 +357,7 @@ namespace AgeOfVillages.View
                 if (keyboard[Key.F1 + t].wasPressedThisFrame) SelectTab(t);
             for (int i = 0; i < buttons.Count; i++)
             {
-                if (buttonTab[i] != tab || buttonSlot[i] >= 9) continue;
+                if (buttonTab[i] != tab || buttonSlot[i] >= 9 || buttonLocked[i]) continue;
                 if (!keyboard[Key.Digit1 + buttonSlot[i]].wasPressedThisFrame) continue;
                 bool placingThis = placement.Active && placement.Def == buttonDefs[i];
                 if (!buttons[i].enabledSelf && !placingThis) { Refuse(i); Flash(buttons[i]); continue; }
@@ -356,6 +382,15 @@ namespace AgeOfVillages.View
         /// <summary>Greys out what the town cannot afford, marks the short cost, and highlights the one being placed.</summary>
         public void Update(PlayerState p, GameDefs d)
         {
+            // The hall's tier decides which cards there are.
+            var match = placement != null && placement.Runner != null ? placement.Runner.Match : null;
+            int tier = match != null ? TownTech.HallTier(match.State, placement.Runner.HumanPlayer) : 0;
+            if (match != null && tier != shownTier)
+            {
+                shownTier = tier;
+                for (int i = 0; i < buttons.Count; i++) buttonLocked[i] = d.buildings[buttonDefs[i]].hallTier > tier;
+                ShowTab();
+            }
             for (int i = 0; i < buttons.Count; i++)
             {
                 var bd = d.buildings[buttonDefs[i]];
@@ -371,6 +406,7 @@ namespace AgeOfVillages.View
                 goldCosts[i].EnableInClassList("short", goldShort);
             }
             updated = true;
+            BuildingPictures.Step();
             UpdateFort();
             int placing = placement != null && placement.Active ? placement.Def : -1;
             if (placing == shownPlacingDef) return;
@@ -440,34 +476,6 @@ namespace AgeOfVillages.View
                 case "telegraph": return "Jungle: team calls, boss timer";
                 case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";
-            }
-        }
-
-        static Color IconColor(string id)
-        {
-            switch (id)
-            {
-                case "house": return Palette.TeamRed;
-                case "farm": return Palette.Crop;
-                case "windmill": return Palette.Canvas;
-                case "sawmill": return Palette.Plank;
-                case "goldmine": return Palette.GoldFleck;
-                case "saloon": return Palette.Brick;
-                case "generator": return Palette.Electric;
-                case "smithy": return Palette.Iron;
-                case "sheriff": return Palette.Brass;
-                case "range": return Palette.Copper;
-                case "stable": return Palette.Horse;
-                case "teslaworkshop": return Palette.TeamBlueDark;
-                case "watchtower": return Palette.Stone;
-                case "market": return Palette.Hay;
-                case "wall": case "gate": return Palette.Stone;
-                case "meetinghouse": return Palette.Canvas;
-                // support round: healer green, aggressive red, jungle gold
-                case "docsoffice": case "chapel": return Palette.Cactus;
-                case "trainingyard": case "stagecoach": return Palette.TeamRedDark;
-                case "telegraph": case "bank": return Palette.GoldFleck;
-                default: return Palette.Weathered;
             }
         }
 

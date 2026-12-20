@@ -71,7 +71,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 4; i++)
             {
                 f.To(legs[i]);
-                f.Block(new Vector3((i % 2 == 0 ? -1 : 1) * 0.115f, 0f, (i < 2 ? -0.2f : 0.2f) + 0.095f), new Vector3(0.085f, 0.025f, 0.03f), Swatch.Canvas);
+                f.Block(new Vector3((i % 2 == 0 ? -1 : 1) * 0.115f, 0f, (i < 2 ? -0.2f : 0.2f) + 0.074f), new Vector3(0.085f, 0.025f, 0.03f), Swatch.Canvas);
             }
             f.To(Limb.Base);
             Loft(new[] { new Vector3(0f, 0.3f, -0.36f), new Vector3(0f, 0.33f, -0.22f), new Vector3(0f, 0.34f, 0f), new Vector3(0f, 0.4f, 0.14f), new Vector3(0f, 0.38f, 0.27f) },

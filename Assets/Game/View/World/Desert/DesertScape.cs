@@ -39,6 +39,9 @@ namespace AgeOfVillages.View
         /// <summary>Map looks round: the landmark pieces of the last build.</summary>
         public int LandmarkCount { get; private set; }
 
+        /// <summary>Rock round: the standing rock of the last build (tests read its counts and places).</summary>
+        public RockScape Rock { get; private set; }
+
         /// <summary>Where each scattered prop and set piece stands (map xz).</summary>
         public readonly List<Vector2> Placed = new List<Vector2>();
 
@@ -105,6 +108,7 @@ namespace AgeOfVillages.View
                     groundMat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
                     groundMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     MapLook.Of(m.State.Map).Apply(groundMat); // weather maps round: the layout's zone colours
+                    GroundMaterials.Dress(groundMat, MapLook.Of(m.State.Map));
                     Bake(new Vector2(wind.x, wind.z));
                     Swap(r, groundMat);
                     GroundDressed = true;
@@ -120,6 +124,7 @@ namespace AgeOfVillages.View
                     hillsMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     hillsMat.SetFloat("_MaskMode", 1f);
                     MapLook.Of(m.State.Map).Apply(hillsMat);
+                    GroundMaterials.Dress(hillsMat, MapLook.Of(m.State.Map));
                     Swap(r, hillsMat);
                 }
             }
@@ -128,6 +133,19 @@ namespace AgeOfVillages.View
                 // Map looks round: on the plain lit ground the hills beyond the map still take the layout's colour
                 // (snow, ash, sea-grey, prairie gold) instead of the desert tile.
                 var hillLook = MapLook.Of(m.State.Map);
+                // Low graphics: the paint with the materials' colours only, for less than the plain lit shader costs.
+                var lite = Resources.Load<Shader>("DesertGround");
+                var plain = Child("Ground");
+                if (lite != null && lite.isSupported && plain != null)
+                {
+                    var r = plain.GetComponent<MeshRenderer>();
+                    var liteMat = new Material(lite) { name = "Ground, Low (runtime)" };
+                    owned.Add(liteMat);
+                    if (r.sharedMaterial != null) liteMat.SetTexture("_BaseMap", r.sharedMaterial.GetTexture("_BaseMap"));
+                    GroundMaterials.Dress(liteMat, hillLook);
+                    liteMat.EnableKeyword("_GROUND_LITE");
+                    Swap(r, liteMat);
+                }
                 var hills = Child("Hills");
                 if (hills != null)
                 {
@@ -151,8 +169,22 @@ namespace AgeOfVillages.View
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
-                MeshObject(kv.Key.name, kv.Key, art.ModelMaterial, kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                MeshObject(kv.Key.name, kv.Key, Flora.For(kv.Key, art.ModelMaterial), kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
             }
+            if (props.Rock.Chunks.Count > 0)
+            {
+                // Rock round: cliffs, buttresses and rock groups, in the map's own stone.
+                var rockMat = RockLook.Material(MapLook.Of(m.State.Map), art);
+                owned.Add(rockMat);
+                foreach (var chunk in props.Rock.Chunks)
+                {
+                    if (chunk.Value.Tris.Count == 0) continue;
+                    var mesh = chunk.Value.ToMesh("Rock " + chunk.Key);
+                    owned.Add(mesh);
+                    MeshObject(mesh.name, mesh, rockMat, ShadowCastingMode.On);
+                }
+            }
+            Rock = props.Rock;
             if (props.Sea != null)
             {
                 // The sea beyond a shore map's edge, in the map's own water colour.
@@ -261,7 +293,7 @@ namespace AgeOfVillages.View
         }
 
         // The Town Walls' preset lines, kept clear like the map view keeps them clear of trees.
-        static HashSet<long> WallLine(Match m)
+        internal static HashSet<long> WallLine(Match m)
         {
             var set = new HashSet<long>();
             var s = m.State;

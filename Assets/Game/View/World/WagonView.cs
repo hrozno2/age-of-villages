@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
 
         Transform Make(int owner, out Rig rig)
         {
-            var mat = ViewArt.Require().ModelMaterial;
+            var mat = ViewArt.Require().TravelMaterial;
             var root = new GameObject("Supply wagon").transform;
             root.SetParent(transform, false);
             rig = new Rig();
