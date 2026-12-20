@@ -84,7 +84,7 @@ namespace AgeOfVillages.Sim
             if (lane < 0 || lane >= s.Map.Lanes.Length) return SwitchResult.NoLane;
             if (FrontierSystem.Count(s, player, FrontierSystem.SwitchDef(s, d), true) == 0) return SwitchResult.NoSwitchHouse;
             if (st.Cooldown[player] > 0) return SwitchResult.Cooldown;
-            if (st.NextLane == lane && (st.NextThrower == player || st.NextThrower < 0)) return SwitchResult.AlreadySet;
+            if (st.NextLane == lane && (st.NextThrower < 0 || !Sides.Hostile(s, st.NextThrower, player))) return SwitchResult.AlreadySet;
             return s.Players[player].Gold < r.switchHouse.costGold * 1000L ? SwitchResult.CannotAfford : SwitchResult.Ok;
         }
 
@@ -160,7 +160,7 @@ namespace AgeOfVillages.Sim
                 if (st.Hit.Contains(u.Id) || InTown(s, d, u.Pos)) continue;
                 st.Hit.Add(u.Id);
                 long damage = (train.damageFlat + (long)u.MaxHp * train.damagePercent / 100) * r.damagePercent / 100;
-                if (u.Owner == st.Thrower) damage = damage * r.throwerPercent / 100;
+                if (st.Thrower >= 0 && !Sides.Hostile(s, u.Owner, st.Thrower)) damage = damage * r.throwerPercent / 100;
                 if (u.IsHero && !train.killsHeroes && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
                 u.Hp -= (int)Math.Min(int.MaxValue, damage);
                 if (u.Hp <= 0) { u.TargetEntityId = 0; anyDead = true; }

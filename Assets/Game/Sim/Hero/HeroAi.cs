@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Points.Length; i++)
             {
                 var p = s.Points[i];
-                if (p.Owner == player) continue;
+                if (!Sides.Hostile(s, p.Owner, player)) continue;
                 long dist = Geo.DistSq(hall, Geo.TileCenter(p.Pos));
                 if (best >= 0 && (dist > bestDist || (dist == bestDist && p.Id > s.Points[best].Id))) continue;
                 best = i; bestDist = dist;

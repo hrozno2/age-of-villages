@@ -139,7 +139,7 @@ namespace AgeOfVillages.Sim
         {
             var f = s.Map.Features;
             var st = s.Lane.Events;
-            int n = f != null && f.Events != null && d.mapEvents != null && d.mapEvents.enabled ? f.Events.Length : 0;
+            int n = f != null && f.Events != null && d.mapEvents != null && d.mapEvents.enabled && !SeatSystem.Active(s) ? f.Events.Length : 0;
             st.Sites = new MapEventSiteState[n];
             for (int i = 0; i < n; i++)
             {

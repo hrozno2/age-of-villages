@@ -768,7 +768,7 @@ namespace AgeOfVillages.Sim
         int ChooseTarget(MatchState s, GameDefs d)
         {
             int town = s.Points.Length, owned = 0;
-            for (int i = 0; i < s.Points.Length; i++) if (s.Points[i].Owner == player) owned++;
+            for (int i = 0; i < s.Points.Length; i++) if (!Sides.Hostile(s, s.Points[i].Owner, player)) owned++;
             if (owned >= 2 || s.Tick >= AttackTownTick) return town;
 
             var origin = s.Map.TownHalls[player];
@@ -778,7 +778,7 @@ namespace AgeOfVillages.Sim
             long bestDist = long.MaxValue;
             for (int i = 0; i < s.Points.Length; i++)
             {
-                if (s.Points[i].Owner == player) continue;
+                if (!Sides.Hostile(s, s.Points[i].Owner, player)) continue;
                 long dist = Geo.DistSq(hall, Geo.TileCenter(s.Points[i].Pos));
                 if (dist < bestDist) { bestDist = dist; best = i; }
             }

@@ -155,7 +155,7 @@ namespace AgeOfVillages.Sim
             {
                 var u = s.Units[i];
                 if (u.Hp <= 0 || u.IsHero || u.Lane < 0 || u.Lane >= lanes || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
-                laneLead[u.Lane] += u.Owner == player ? -1 : 1;
+                laneLead[u.Lane] += Sides.Hostile(s, u.Owner, player) ? 1 : -1;
             }
             int best = 0;
             for (int l = 1; l < lanes; l++) if (laneLead[l] > laneLead[best]) best = l;
@@ -173,7 +173,7 @@ namespace AgeOfVillages.Sim
                 if (WheelSystem.Ban(s, player, k) != 0) continue;
                 int lead = 0;
                 for (int i = 0; i < s.Buildings.Count; i++)
-                    if (s.Buildings[i].Hp > 0 && d.buildings[s.Buildings[i].Def].laneTier > 0) lead += s.Buildings[i].Owner == player ? 1 : -1;
+                    if (s.Buildings[i].Hp > 0 && d.buildings[s.Buildings[i].Def].laneTier > 0) lead += Sides.Hostile(s, s.Buildings[i].Owner, player) ? -1 : 1;
                 var e = k == 1 ? WheelEvent.PowderNight : lead >= 0 ? WheelEvent.SnakeEyes : WheelEvent.Gravecall;
                 if (WheelSystem.CheckStrike(s, d, player, k, (int)e) == CroupierResult.Ok) output.Add(new StrikeWheelEvent { Player = player, Slot = k, Event = (int)e });
             }

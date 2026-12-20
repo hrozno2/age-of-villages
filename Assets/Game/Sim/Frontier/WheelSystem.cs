@@ -56,7 +56,7 @@ namespace AgeOfVillages.Sim
             if (Rules(d) == null || s.Map.Features == null || s.Map.Features.Shape != MapLayout.Wheelhouse) return;
             var st = s.Frontier.Wheel;
             st.On = true;
-            st.Seen = new int[2];
+            st.Seen = new int[s.Players.Length];
             st.Bans = new int[s.Players.Length * MaxBans];
         }
 
@@ -223,12 +223,16 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The lane whose line passes nearest the point (the lower index on a tie).</summary>
-        internal static int NearestLane(MatchState s, Vec2i p)
+        internal static int NearestLane(MatchState s, Vec2i p) { return NearestLane(s, p, -1); }
+
+        /// <summary>As the last, among the lanes that end at the owner's town (-1: any lane).</summary>
+        internal static int NearestLane(MatchState s, Vec2i p, int owner)
         {
-            int best = 0;
+            int best = owner < 0 ? 0 : Lanes.Nth(s, owner, 0);
             long bestSq = long.MaxValue;
             for (int l = 0; l < s.Map.Lanes.Length; l++)
             {
+                if (owner >= 0 && !Lanes.Ends(s, l, owner)) continue;
                 SupplyLine.OnLane(s, 0, l, p, 1, out long along);
                 long sq = Geo.DistSq(SupplyLine.PointAlong(s, 0, l, along, out _), p);
                 if (sq < bestSq) { bestSq = sq; best = l; }

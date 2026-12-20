@@ -2,7 +2,7 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// House rule, the Bounty Board. On a timer a Wanted mark lands on each side's richest living hero (its purse plus
-    /// what its items cost). While the mark is up, the town whose hero is credited with the kill gets a free upgrade
+    /// what its items cost); allied towns are one side and share one mark. While the mark is up, the town whose hero is credited with the kill gets a free upgrade
     /// step: its next hall tier, building level, research or tower upgrade costs nothing. A kill no hero had a hand in
     /// pays nobody and leaves the mark up. Heroes that are not careful go for the marked enemy when it is near.
     /// </summary>
@@ -57,23 +57,27 @@ namespace AgeOfVillages.Sim
             var st = s.HouseRules;
             var r = d.houseRules.bounty;
             for (int p = 0; p < st.Marked.Length; p++)
-                if (st.Marked[p] >= 0 && --st.MarkTicks[p] <= 0) TearDown(s, p);
+                if (st.Marked[p] >= 0 && (--st.MarkTicks[p] <= 0 || SeatSystem.IsOut(s, p))) TearDown(s, p);
             if (s.Tick < st.NextPosting) return;
             st.NextPosting = s.Tick + r.everyTicks;
             for (int p = 0; p < st.Marked.Length; p++)
             {
+                bool posted = false; // an allied seat before this one: the side has its mark
+                for (int q = 0; q < p; q++) posted |= !Sides.Hostile(s, p, q);
+                if (posted) continue;
                 int best = -1, worth = 0;
                 for (int i = 0; i < s.Heroes.Length; i++)
                 {
                     var h = s.Heroes[i];
-                    if (h.Owner != p || HeroSystem.HeroUnit(s, h) == null) continue;
+                    if (Sides.Hostile(s, h.Owner, p) || HeroSystem.HeroUnit(s, h) == null) continue;
                     int w = Worth(d, h);
                     if (best < 0 || w > worth) { best = i; worth = w; }
                 }
                 if (best < 0) continue;
-                st.Marked[p] = best;
-                st.MarkTicks[p] = r.markTicks;
-                st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Posted, Player = p, Hero = best, Gold = worth, At = HeroSystem.HeroUnit(s, s.Heroes[best]).Pos });
+                int owner = s.Heroes[best].Owner;
+                st.Marked[owner] = best;
+                st.MarkTicks[owner] = r.markTicks;
+                st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Posted, Player = owner, Hero = best, Gold = worth, At = HeroSystem.HeroUnit(s, s.Heroes[best]).Pos });
             }
         }
 
@@ -90,7 +94,7 @@ namespace AgeOfVillages.Sim
             if (!IsMarked(s, h)) return;
             var t = TeamSystem.Of(s, h);
             int killer = t != null ? t.LastKiller : -1;
-            if (killer < 0 || killer >= s.Heroes.Length || s.Heroes[killer].Owner == h.Owner) return;
+            if (killer < 0 || killer >= s.Heroes.Length || !Sides.Hostile(s, s.Heroes[killer].Owner, h.Owner)) return;
             var st = s.HouseRules;
             int winner = s.Heroes[killer].Owner;
             st.Marked[h.Owner] = -1;
@@ -100,10 +104,22 @@ namespace AgeOfVillages.Sim
             st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Claimed, Player = winner, Hero = h.Index, At = at });
         }
 
-        /// <summary>The marked hero of the other town, for this player's heroes to hunt, or -1.</summary>
-        internal static int Quarry(MatchState s, int player)
+        /// <summary>The marked hero of the other side, for this player's heroes to hunt, or -1.</summary>
+        public static int Quarry(MatchState s, int player)
         {
-            return On(s) ? Marked(s, Sides.Rival(s, player)) : -1;
+            if (!On(s)) return -1;
+            for (int p = 0; p < s.Players.Length; p++)
+                if (Sides.Hostile(s, player, p) && Marked(s, p) >= 0) return Marked(s, p);
+            return -1;
+        }
+
+        /// <summary>The marked hero on the player's own side (its own or an ally's), or -1.</summary>
+        public static int Guarded(MatchState s, int player)
+        {
+            if (!On(s)) return -1;
+            for (int p = 0; p < s.Players.Length; p++)
+                if (!Sides.Hostile(s, player, p) && Marked(s, p) >= 0) return Marked(s, p);
+            return -1;
         }
     }
 }

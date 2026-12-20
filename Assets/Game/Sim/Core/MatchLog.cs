@@ -322,7 +322,7 @@ namespace AgeOfVillages.Sim
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
-                string reason = s.Lane.Sundown ? "sundown"
+                string reason = s.Lane.Sundown ? "sundown" : SeatSystem.Active(s) ? "one team left"
                     : s.Players[0].Resigned ? "p0 resigned" : s.Players[1].Resigned ? "p1 resigned" : "town hall fell";
                 Snapshot(s, d, t);
                 Emit(new Line(t, "end").S("winner", s.Winner.ToString()).S("reason", reason));

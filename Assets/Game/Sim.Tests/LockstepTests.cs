@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim.Tests
 
         struct Line { public int From, To, Due; public string Text; }
 
-        static Machine[] Start(int[] sides, int seed)
+        static Machine[] Start(int[] sides, int seed, MapLayout layout = MapLayout.ThreeLanes)
         {
             var defs = TestWorld.LoadDefs();
             bool anyOn0 = false, anyOn1 = false;
@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < sides.Length; i++)
             {
                 var m = new Machine();
-                m.Session = new MatchSession(MapLayout.ThreeLanes, seed, 1, 0, defs) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
+                m.Session = new MatchSession(layout, seed, MatchSession.DefaultTeamSize(layout), 0, defs) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
                 m.Net = new Lockstep(sides, i);
                 m.Hands = new BotController(sides[i], seed + 100 + i);
                 all[i] = m;
@@ -114,6 +114,28 @@ namespace AgeOfVillages.Sim.Tests
             // Every machine ends on the same tick once the lines have drained.
             int t0 = all[0].Session.Match.State.Tick;
             foreach (var m in all) Assert.LessOrEqual(System.Math.Abs(m.Session.Match.State.Tick - t0), Lockstep.DefaultDelay + 5);
+        }
+
+        // The map and the teams of five a LAN match is played with: the same match everywhere, and it ends the same way
+        // for everybody on a side.
+        [TestCase(new[] { 0, 1 }, TestName = "BadlandsForTwo")]
+        [TestCase(new[] { 0, 1, 1 }, TestName = "BadlandsForThree")]
+        [TestCase(new[] { 0, 1, 0, 1 }, TestName = "BadlandsForFour")]
+        public void AMatchOfFivesIsWonAndLostBySide(int[] sides)
+        {
+            var all = Start(sides, 16, MapLayout.Badlands);
+            Run(all, 900);
+            AssertTogether(all, 600);
+            all[1].Net.Add(new Resign { Player = 1 });
+            Run(all, 60);
+            for (int i = 0; i < all.Length; i++)
+            {
+                var s = all[i].Session.Match.State;
+                Assert.AreEqual(Winner.Player0, s.Winner, "machine " + i);
+                Assert.AreEqual(sides[i] == 0, Sides.Won(s, sides[i]), "machine " + i);
+                Assert.AreEqual(all[0].Session.Match.State.Tick, s.Tick);
+                Assert.AreEqual(all[0].Session.Match.Checksum(), all[i].Session.Match.Checksum());
+            }
         }
 
         [Test]

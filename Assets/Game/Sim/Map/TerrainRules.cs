@@ -195,7 +195,7 @@ namespace AgeOfVillages.Sim
             else if (t == Terrain.Bridge)
             {
                 int c = f.BridgeAt[ty * s.Map.Width + tx];
-                if (c >= 0 && BridgeHolder(s, c) == victim.Owner) pct = r.bridgeCoverPercent;
+                if (c >= 0 && BridgeHolder(s, c) == Sides.TeamOf(s, victim.Owner)) pct = r.bridgeCoverPercent;
             }
             if (pct <= 0 || pct >= 100) return damage;
             return (int)((long)damage * pct / 100);
@@ -298,7 +298,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Who holds the crossing (an index into MapFeatures.Crossings): the one side with living units on its tiles while
+        /// Which team holds the crossing (an index into MapFeatures.Crossings; a player with two seats): the one side with living units on its tiles while
         /// the other has none; -1 for nobody, a contested one, a ford or a map without features. Worked out once a tick.
         /// </summary>
         public static int BridgeHolder(MatchState s, int crossing)
@@ -310,17 +310,18 @@ namespace AgeOfVillages.Sim
                 f.HolderState = s;
                 f.HolderTick = s.Tick;
                 int n = f.Crossings.Length;
-                // Bit 1: player 0 is on it; bit 2: player 1.
+                // Bit 1: team 0 is on it (player 0 with two seats); bit 2: team 1.
                 for (int c = 0; c < n; c++) f.Holders[c] = 0;
                 int w = s.Map.Width;
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var u = s.Units[i];
-                    if (u.Hp <= 0 || u.Owner < 0 || u.Owner > 1) continue;
+                    int team = Sides.TeamOf(s, u.Owner);
+                    if (u.Hp <= 0 || team < 0 || team > 1) continue;
                     int tx = u.Pos.X / Geo.Tile, ty = u.Pos.Y / Geo.Tile;
                     if (!s.Map.InBounds(tx, ty)) continue;
                     int c = f.BridgeAt[ty * w + tx];
-                    if (c >= 0) f.Holders[c] |= 1 << u.Owner;
+                    if (c >= 0) f.Holders[c] |= 1 << team;
                 }
             }
             int bits = f.Holders[crossing];
