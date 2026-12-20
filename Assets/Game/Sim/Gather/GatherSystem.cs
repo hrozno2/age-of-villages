@@ -134,7 +134,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Land round: a Lumber camp's hauler walks to the tree nearest its camp with wood for it, and cuts there. False when
-        // no tree is in reach: then it gathers what brush there is at the camp, as before.
+        // no tree is in reach, or no way leads to it: then it gathers what brush there is at the camp, as before.
         static bool ToTree(MatchState s, GameDefs d, Hauler h, Building camp, GatherRules r)
         {
             int w = s.Map.Width;
@@ -152,9 +152,13 @@ namespace AgeOfVillages.Sim
             bool there = Geo.DistSq(h.Pos, aim) <= (long)TreeReach * TreeReach;
             if (!there)
             {
-                bool clear = Clear(s, h, h.Pos, aim, 0, camp.Id);
-                if (!clear && !Near(d, h, camp, r)) { Walk(s, d, h, camp, camp, r); return true; }
+                // The way round buildings comes from the flow field to the tree (a detour by the camp first sent the
+                // hauler back and forth between the camp and the first step of that way for good).
+                var before = h.Pos;
                 there = WalkTo(s, d, h, null, aim, TreeReach, camp.Id);
+                // No way to the tree from here (buildings or forest all round it): this trip cuts at the camp instead of
+                // standing still for good.
+                if (!there && h.Pos.X == before.X && h.Pos.Y == before.Y) return false;
             }
             if (!there) return true;
             h.State = HaulerState.Loading;
@@ -163,12 +167,6 @@ namespace AgeOfVillages.Sim
         }
 
         const int TreeReach = 700;
-
-        static bool Near(GameDefs d, Hauler h, Building camp, GatherRules r)
-        {
-            long reach = r.deliverReach + 1;
-            return Geo.DistSq(h.Pos, MovementSystem.NearestPoint(d, camp, h.Pos)) <= reach * reach;
-        }
 
         // The load goes into the owner's stock now.
         static void Hand(MatchState s, GatherState g, Hauler h)
