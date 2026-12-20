@@ -189,7 +189,7 @@ namespace AgeOfVillages.Sim
         /// The tree nearest to the spot (milli-tiles) within reach tiles that still has wood for one more: a tile's index,
         /// or -1. Wood other haulers are on their way to is counted as gone (need milli-units each), self excepted.
         /// </summary>
-        internal static int NearestTree(MatchState s, GameDefs d, int player, Vec2i from, int reach, int need, Hauler self)
+        public static int NearestTree(MatchState s, GameDefs d, int player, Vec2i from, int reach, int need, Hauler self)
         {
             if (!On(s)) return -1;
             int w = s.Map.Width, cx = from.X / Geo.Tile, cy = from.Y / Geo.Tile, side = SideOf(s, d, player);
