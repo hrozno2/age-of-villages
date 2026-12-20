@@ -155,6 +155,10 @@ namespace AgeOfVillages.View.Tests
             screen.SelectRegion(pick); map.ShowTip(pick);
             yield return Shot("2-picked-1920");
             map.HideTip();
+            Size(1366, 768);
+            yield return Shot("2-picked-1366");
+            Size(1920, 1080);
+            yield return Settle();
             Measure(screen, "High, whole table");
 
             map.ZoomBy(3.2f); map.Table.LookAt(game.Capital(p));
