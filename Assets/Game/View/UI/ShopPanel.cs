@@ -901,6 +901,7 @@ namespace AgeOfVillages.View
             if (it.regenPercent != 0) parts.Add("+" + it.regenPercent + "% health a minute");
             if (it.cooldownPercent != 0) parts.Add("ability " + it.cooldownPercent + "% sooner");
             if (it.towerDamagePercent != 0) parts.Add("+" + it.towerDamagePercent + "% damage to buildings");
+            if (it.hazardWardPercent != 0) parts.Add("-" + it.hazardWardPercent + "% lava burn and ice slip"); // hazards round
             return parts.Count == 0 ? "no effect" : string.Join(", ", parts);
         }
 
@@ -911,6 +912,7 @@ namespace AgeOfVillages.View
                 damage = ShopSystem.DamageBonus(d, h), hp = ShopSystem.HpBonus(d, h), speed = ShopSystem.SpeedBonus(d, h),
                 attackSpeedPercent = ShopSystem.AttackSpeedPercent(d, h), regenPercent = ShopSystem.RegenPercent(d, h),
                 cooldownPercent = ShopSystem.CooldownPercent(d, h), towerDamagePercent = ShopSystem.TowerDamagePercent(d, h),
+                hazardWardPercent = ShopSystem.HazardWardPercent(d, h), // hazards round
             };
             return Effect(sum);
         }

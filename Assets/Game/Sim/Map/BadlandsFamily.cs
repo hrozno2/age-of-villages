@@ -37,6 +37,14 @@ namespace AgeOfVillages.Sim
         public Action<MapCanvas> Extras;
         /// <summary>Names a crossing (its lane or -1, bridge or ford, its centre); null leaves it to the generic "crossingN".</summary>
         public Func<MapCanvas, int, bool, TilePos, string> NameCrossing;
+        /// <summary>Hazards round: the camp kinds (lane.campKinds ids) that stand on the Small and Large sites.</summary>
+        public string SmallKind = "small", LargeKind = "large";
+        /// <summary>Hazards round: player 0's guard camps (one big monster by something worth having) and their kind; none by default.</summary>
+        public TilePos[] Guard = new TilePos[0];
+        public string GuardKind = "hollowback";
+        /// <summary>Hazards round: the last brush, after the camps, resource points (player 0's, as placed), rocks and forest:
+        /// lava round the gold, snow over what is left. Null on the older layouts.</summary>
+        public Action<MapCanvas, ResourcePoint[]> Finish;
     }
 
     /// <summary>
@@ -58,10 +66,17 @@ namespace AgeOfVillages.Sim
         {
             MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa,
             MapLayout.HoarfrostPass, MapLayout.ThunderheadStrand, MapLayout.WindscourPrairie, MapLayout.AshfallCaldera,
+            MapLayout.LongwinterHollow, MapLayout.HangmossBayou,
         };
 
+        /// <summary>Hazards round: every camp kind a family layout places; each must be in lane.campKinds.</summary>
+        public static readonly string[] CampKinds = { "small", "large", Boss, "stalkers", "lurker", "hollowback" };
+
+        /// <summary>The boss camp's kind on every layout.</summary>
+        public const string Boss = "thunderbird";
+
         /// <summary>True for a layout this generator makes (not Badlands itself, which stays MapGenerator's).</summary>
-        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.AshfallCaldera; }
+        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.HangmossBayou; }
 
         /// <summary>True for Badlands and every layout of its family.</summary>
         public static bool IsFamily(MapLayout layout) { return layout == MapLayout.Badlands || Owns(layout); }
@@ -106,6 +121,12 @@ namespace AgeOfVillages.Sim
             var points = ResourcePoints(c, spec);
             Rocks(c, spec);
             Forest(c, spec, towers);
+            if (spec.Finish != null)
+            {
+                var own = new ResourcePoint[points.Length / 2];
+                Array.Copy(points, own, own.Length);
+                spec.Finish(c, own);
+            }
             FillPockets(c);
 
             var map = new MapDef
@@ -235,7 +256,7 @@ namespace AgeOfVillages.Sim
                 {
                     if (!MapCanvas.In(x, y)) return false;
                     var t = c.Get(x, y);
-                    if (t == Terrain.Water || t == Terrain.Mesa || t == Terrain.Ford || t == Terrain.Bridge) return false;
+                    if (t == Terrain.Water || t == Terrain.Mesa || t == Terrain.Ford || t == Terrain.Bridge || t >= Terrain.Ice) return false;
                     if (x >= o.X && x <= o.X + 1 && y >= o.Y && y <= o.Y + 1 && t == Terrain.Dirt) return false;
                 }
             return true;
@@ -293,8 +314,10 @@ namespace AgeOfVillages.Sim
         {
             var small = new List<TilePos>();
             var large = new List<TilePos>();
+            var guard = new List<TilePos>();
             foreach (var p in spec.Small) small.Add(CampAt(c, spec, p));
             foreach (var p in spec.Large) large.Add(CampAt(c, spec, p));
+            foreach (var p in spec.Guard) guard.Add(CampAt(c, spec, p));
             int u = c.BossU != int.MinValue ? c.BossU : c.PickOdd(spec.BossULo, spec.BossUHi);
             var boss = new TilePos((B + u) / 2, B - (B + u) / 2);
             Clearing(c, boss);
@@ -304,11 +327,12 @@ namespace AgeOfVillages.Sim
             var list = new List<CampSite>();
             for (int m = 0; m < 2; m++)
             {
-                foreach (var p in small) list.Add(new CampSite { Pos = m == 0 ? p : MapCanvas.Mirror(p), Kind = "small" });
-                foreach (var p in large) list.Add(new CampSite { Pos = m == 0 ? p : MapCanvas.Mirror(p), Kind = "large" });
+                foreach (var p in small) list.Add(new CampSite { Pos = m == 0 ? p : MapCanvas.Mirror(p), Kind = spec.SmallKind });
+                foreach (var p in large) list.Add(new CampSite { Pos = m == 0 ? p : MapCanvas.Mirror(p), Kind = spec.LargeKind });
+                foreach (var p in guard) list.Add(new CampSite { Pos = m == 0 ? p : MapCanvas.Mirror(p), Kind = spec.GuardKind });
             }
-            list.Add(new CampSite { Pos = boss, Kind = "thunderbird" });
-            if (spec.BossTwin) list.Add(new CampSite { Pos = MapCanvas.Mirror(boss), Kind = "large" });
+            list.Add(new CampSite { Pos = boss, Kind = Boss });
+            if (spec.BossTwin) list.Add(new CampSite { Pos = MapCanvas.Mirror(boss), Kind = spec.LargeKind });
             return list.ToArray();
         }
 
@@ -493,7 +517,7 @@ namespace AgeOfVillages.Sim
                     int tx = x + dx, ty = y + dy;
                     if (!MapCanvas.In(tx, ty)) continue;
                     var t = c.Get(tx, ty);
-                    if (t == Terrain.Water || t == Terrain.Ford || t == Terrain.Bridge) return true;
+                    if (t == Terrain.Water || t == Terrain.Ford || t == Terrain.Bridge || t == Terrain.Ice) return true;
                 }
             return false;
         }

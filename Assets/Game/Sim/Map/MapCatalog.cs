@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
         {
             MapLayout.Badlands, MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa,
             MapLayout.HoarfrostPass, MapLayout.ThunderheadStrand, MapLayout.WindscourPrairie, MapLayout.AshfallCaldera,
+            MapLayout.LongwinterHollow, MapLayout.HangmossBayou,
             MapLayout.OneLane, MapLayout.ThreeLanes,
         };
 
@@ -57,8 +58,8 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.HoarfrostPass, Name = "Hoarfrost Pass",
-                Line = "A high pass between two mountain walls. Two short roads run either side of a frozen tarn, and every camp is a short walk from one of them.",
-                Chips = new[] { "2 short lanes", "Mountain walls", "Frozen tarn", "Snowdrifts", "Close camps" },
+                Line = "A high pass between two mountain walls. Two short roads run either side of a frozen tarn you can cross on the ice, and every camp is a short walk from one of them.",
+                Chips = new[] { "2 short lanes", "Mountain walls", "Ice to cross", "Snowdrifts", "Close camps" },
                 Weather = "snow", // a pass that blizzards close
             },
             new MapInfo
@@ -78,9 +79,24 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
-                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the Thunderbird and the gold are. Hold a gate and you hold the road.",
-                Chips = new[] { "2 short lanes", "Crater rim", "4 gates", "Boss in the bowl", "Ash drifts" },
+                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the Thunderbird sits and lava rings the gold. Hold a gate and you hold the road.",
+                Chips = new[] { "2 short lanes", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
                 Weather = "ash", // the mountain is still smoking
+            },
+            // Hazards round: a snowed-in map and a night swamp.
+            new MapInfo
+            {
+                Layout = MapLayout.LongwinterHollow, Name = "Longwinter Hollow",
+                Line = "Snowed in to the eaves. Only the three ploughed roads and a few cleared yards are quick going; the frozen creek is the fast way between them, and firewood is a long haul.",
+                Chips = new[] { "3 ploughed lanes", "Deep snow", "Frozen creek", "Scarce wood", "Boss up the creek" },
+                Weather = "snowfall", // quiet, heavy snow: everything takes longer
+            },
+            new MapInfo
+            {
+                Layout = MapLayout.HangmossBayou, Name = "Hangmoss Bayou",
+                Line = "Night in the swamp. Two crooked roads between thickets nobody walks through, a black slough to ford before each town, and things in the trees that are worse than coyotes.",
+                Chips = new[] { "2 twisting lanes", "Night", "Thickets", "Fords", "Swamp monsters" },
+                Weather = "fog", // it never quite lifts down here
             },
         };
 

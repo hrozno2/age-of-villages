@@ -68,6 +68,10 @@ namespace AgeOfVillages.View
                 case "coyote": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 0.8f };
                 case "grizzly": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.0f };
                 case "thunderbird": return new Style { Weapon = Weapon.Flyer, Gait = Gait.Flyer, Stride = 2f };
+                // Hazards round: the bayou's creatures.
+                case "lanterneye": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 0.75f };
+                case "mudjaw": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.1f };
+                case "hollowback": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.3f };
                 default: return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1f };
             }
         }

@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim
             if (defs.shop != null) ShopSystem.Validate(defs, errors);
             EconSystem.Validate(defs, errors); // economy catch-up round
             WeatherSystem.Validate(defs, errors); // weather mechanics round
+            TerrainRules.Validate(defs, errors); // hazards round
             return errors;
         }
 

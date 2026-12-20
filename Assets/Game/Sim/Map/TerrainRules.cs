@@ -15,6 +15,14 @@ namespace AgeOfVillages.Sim
         public int ruinsCoverPercent, bridgeCoverPercent;
         /// <summary>An attacker with at least this range (milli-tiles) counts as ranged for cover.</summary>
         public int coverMinRange;
+        /// <summary>Hazards round. Percent of its speed a ground unit has on ice (130: a third faster; 0 or 100: no change), and
+        /// percent of its damage a ranged attacker (range of coverMinRange or more) deals while it stands on ice (0 or 100: all).</summary>
+        public int iceSpeedPercent, iceRangedDamagePercent;
+        /// <summary>Flow-field cost of entering an ice or a lava tile (0 reads as 1). Lava's is high, so fields go round it
+        /// unless crossing saves that many tiles of walking.</summary>
+        public int icePathCost, lavaPathCost;
+        /// <summary>Damage lava does to a unit standing in it, per second, dealt every lavaBurnEveryTicks ticks (0: no burn).</summary>
+        public int lavaDamagePerSecond, lavaBurnEveryTicks;
     }
 
     /// <summary>
@@ -50,6 +58,8 @@ namespace AgeOfVillages.Sim
                 case Terrain.Dune: return r != null && r.dunePathCost > 0 ? r.dunePathCost : 1;
                 case Terrain.Ford: return r != null && r.fordPathCost > 0 ? r.fordPathCost : 1;
                 case Terrain.Ruins: return r != null && r.ruinsPathCost > 0 ? r.ruinsPathCost : 1;
+                case Terrain.Ice: return r != null && r.icePathCost > 0 ? r.icePathCost : 1;
+                case Terrain.Lava: return r != null && r.lavaPathCost > 0 ? r.lavaPathCost : 1;
                 default: return 1;
             }
         }
@@ -150,7 +160,9 @@ namespace AgeOfVillages.Sim
             if (!s.Map.InBounds(tx, ty)) return def;
             var t = s.Map.At(tx, ty);
             int pct = t == Terrain.Dune ? d.maps.duneSpeedPercent : t == Terrain.Ford ? d.maps.fordSpeedPercent : 0;
-            if (pct <= 0 || pct >= 100) return def;
+            if (t == Terrain.Ice) { pct = d.maps.iceSpeedPercent; if (pct == 100) return def; } // hazards round: ice is faster
+            else if (pct >= 100) return def;
+            if (pct <= 0) return def;
             int speed = (int)((long)def.speed * pct / 100);
             if (speed < 1) speed = 1;
             var cache = f.Slow;
@@ -187,6 +199,102 @@ namespace AgeOfVillages.Sim
             }
             if (pct <= 0 || pct >= 100) return damage;
             return (int)((long)damage * pct / 100);
+        }
+
+        // ---------------- Hazards round: ice and lava ----------------
+
+        /// <summary>Lava on the tile (false off the map and on a map without any).</summary>
+        public static bool Lava(MatchState s, TilePos t)
+        {
+            var f = s.Map.Features;
+            return f != null && f.AnyLava && s.Map.InBounds(t.X, t.Y) && s.Map.At(t.X, t.Y) == Terrain.Lava;
+        }
+
+        /// <summary>
+        /// Whether the straight walk from one point to the other touches lava (sampled every 100 milli-tiles, both ends
+        /// included). A hero whose way ahead does takes a flow field instead, which counts lava at its path cost: round
+        /// it when that is cheaper, across it when the crossing is a real shortcut. Always false on a map without lava.
+        /// </summary>
+        public static bool Scorches(MatchState s, Vec2i from, Vec2i to)
+        {
+            var f = s.Map.Features;
+            if (f == null || !f.AnyLava) return false;
+            const int Sample = 100;
+            long dx = to.X - from.X, dy = to.Y - from.Y;
+            long dist = HeroRoute.Isqrt(dx * dx + dy * dy);
+            for (long t = 0; ; t += Sample)
+            {
+                if (t > dist) t = dist;
+                var p = dist == 0 ? from : new Vec2i(from.X + (int)(dx * t / dist), from.Y + (int)(dy * t / dist));
+                if (Lava(s, new TilePos(p.X / Geo.Tile, p.Y / Geo.Tile))) return true;
+                if (t >= dist) return false;
+            }
+        }
+
+        /// <summary>The share (percent, 0 to 100) of a hazard's harm a unit's gear turns away: a hero's items' hazardWardPercent, summed.</summary>
+        public static int Ward(MatchState s, GameDefs d, Unit u)
+        {
+            if (!u.IsHero) return 0;
+            int w = ShopSystem.HazardWardPercent(d, Teams.Of(s, u));
+            return w < 0 ? 0 : w > 100 ? 100 : w;
+        }
+
+        /// <summary>
+        /// Lava burns: every lavaBurnEveryTicks ticks each living unit standing on a lava tile (creeps, heroes, builders
+        /// and camp monsters alike) is queued its share of lavaDamagePerSecond, less its gear's ward. One tile lookup a
+        /// unit; nothing at all on a map without lava. Called by CombatSystem before the tick's damage is applied.
+        /// </summary>
+        public static void Burn(MatchState s, GameDefs d, int[] unitDamage)
+        {
+            var f = s.Map.Features;
+            var r = d.maps;
+            if (f == null || !f.AnyLava || r == null || r.lavaDamagePerSecond <= 0) return;
+            int every = r.lavaBurnEveryTicks > 0 ? r.lavaBurnEveryTicks : 1;
+            if (s.Tick % every != 0) return;
+            int burn = r.lavaDamagePerSecond * every / WeatherSystem.TicksPerSecond;
+            if (burn < 1) burn = 1;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp <= 0) continue;
+                int tx = u.Pos.X / Geo.Tile, ty = u.Pos.Y / Geo.Tile;
+                if (!s.Map.InBounds(tx, ty) || s.Map.At(tx, ty) != Terrain.Lava) continue;
+                int ward = Ward(s, d, u);
+                unitDamage[i] += ward <= 0 ? burn : burn * (100 - ward) / 100;
+            }
+        }
+
+        /// <summary>
+        /// Poor footing: a ranged attacker (range of coverMinRange or more) standing on ice deals only
+        /// iceRangedDamagePercent of its damage; a hero's ward gives that share of the loss back. Unchanged off ice.
+        /// </summary>
+        public static int Footing(MatchState s, GameDefs d, Unit attacker, UnitDef def, int damage)
+        {
+            var f = s.Map.Features;
+            var r = d.maps;
+            if (f == null || !f.AnyIce || r == null || def == null || def.range < r.coverMinRange) return damage;
+            int pct = r.iceRangedDamagePercent;
+            if (pct <= 0 || pct >= 100) return damage;
+            int tx = attacker.Pos.X / Geo.Tile, ty = attacker.Pos.Y / Geo.Tile;
+            if (!s.Map.InBounds(tx, ty) || s.Map.At(tx, ty) != Terrain.Ice) return damage;
+            pct += (100 - pct) * Ward(s, d, attacker) / 100;
+            return (int)((long)damage * pct / 100);
+        }
+
+        /// <summary>The hazard numbers a match divides by or counts with must make sense.</summary>
+        internal static void Validate(GameDefs d, System.Collections.Generic.List<string> errors)
+        {
+            var r = d.maps;
+            if (r == null) return;
+            if (r.iceSpeedPercent < 0 || r.iceSpeedPercent > 300) errors.Add("maps.iceSpeedPercent is " + r.iceSpeedPercent + "; it must be 0 to 300");
+            if (r.iceRangedDamagePercent < 0 || r.iceRangedDamagePercent > 100) errors.Add("maps.iceRangedDamagePercent is " + r.iceRangedDamagePercent + "; it must be 0 to 100");
+            if (r.icePathCost < 0 || r.lavaPathCost < 0) errors.Add("maps.icePathCost and maps.lavaPathCost must be at least 0");
+            if (r.lavaPathCost > 100) errors.Add("maps.lavaPathCost is " + r.lavaPathCost + "; it must be at most 100");
+            if (r.lavaDamagePerSecond < 0 || r.lavaBurnEveryTicks < 0) errors.Add("maps.lavaDamagePerSecond and maps.lavaBurnEveryTicks must be at least 0");
+            if (r.lavaDamagePerSecond > 0 && r.lavaBurnEveryTicks < 1) errors.Add("maps.lavaBurnEveryTicks must be at least 1 while lava burns");
+            if (d.shop != null && d.shop.items != null)
+                foreach (var it in d.shop.items)
+                    if (it != null && (it.hazardWardPercent < 0 || it.hazardWardPercent > 100)) errors.Add("shop item '" + it.id + "' has hazardWardPercent " + it.hazardWardPercent + "; it must be 0 to 100");
         }
 
         /// <summary>

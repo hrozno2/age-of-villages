@@ -40,10 +40,13 @@ namespace AgeOfVillages.Sim
         public bool AnyBlocked;
         /// <summary>Per tile: the index into Crossings of the bridge on it, or -1.</summary>
         public short[] BridgeAt;
+        /// <summary>Hazards round: true when the map has any lava (any ice), so the rules skip their lookups on maps without.</summary>
+        public bool AnyLava, AnyIce;
         int width;
 
-        // Speed copies by (def, percent), as Signatures.Faster keeps them; derived, so outside the checksum.
-        internal readonly List<KeyValuePair<UnitDef, UnitDef>> Slow = new List<KeyValuePair<UnitDef, UnitDef>>();
+        // Speed copies by (def, percent), as Signatures.Faster keeps them; derived, so outside the checksum and the
+        // save (hazards round: a def with two copies, snow and ice, was the same def twice in a save, which it refuses).
+        [NotSaved] internal readonly List<KeyValuePair<UnitDef, UnitDef>> Slow = new List<KeyValuePair<UnitDef, UnitDef>>();
         // Bridge holders, worked out once a tick for the state that asked last.
         internal object HolderState;
         internal int HolderTick = -1;
@@ -56,11 +59,13 @@ namespace AgeOfVillages.Sim
             int n = map.Width * map.Height;
             Blocked = new bool[n];
             BridgeAt = new short[n];
-            AnyBlocked = false;
+            AnyBlocked = false; AnyLava = false; AnyIce = false;
             for (int i = 0; i < n; i++)
             {
                 Blocked[i] = TerrainRules.IsBlocking(map.Tiles[i]);
                 if (Blocked[i]) AnyBlocked = true;
+                if (map.Tiles[i] == Terrain.Lava) AnyLava = true;
+                else if (map.Tiles[i] == Terrain.Ice) AnyIce = true;
                 BridgeAt[i] = -1;
             }
             for (int c = 0; c < Crossings.Length; c++)

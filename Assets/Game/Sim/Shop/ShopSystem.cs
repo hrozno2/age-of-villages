@@ -143,6 +143,8 @@ namespace AgeOfVillages.Sim
         public int tier, costWood, costGold, ticks, price;
         public List<string> parts;
         public int damage, hp, speed, attackSpeedPercent, regenPercent, cooldownPercent, towerDamagePercent;
+        /// <summary>Hazards round: the share of lava's burn and of ice's aim penalty this item turns away (a hero's items add up, to 100).</summary>
+        public int hazardWardPercent;
     }
 
     [Serializable]
@@ -1097,6 +1099,9 @@ namespace AgeOfVillages.Sim
         public static int AttackSpeedPercent(GameDefs d, HeroState h) { return Sum(d, h, AttackSpeed); }
         public static int RegenPercent(GameDefs d, HeroState h) { return Sum(d, h, Regen); }
         public static int TowerDamagePercent(GameDefs d, HeroState h) { return Sum(d, h, TowerDamage); }
+        static readonly Func<ShopItemDef, int> HazardWard = x => x.hazardWardPercent;
+        /// <summary>Hazards round: the hero's items' ward against lava and ice, in percent, at most 100.</summary>
+        public static int HazardWardPercent(GameDefs d, HeroState h) { int w = Sum(d, h, HazardWard); return w > 100 ? 100 : w; }
 
         /// <summary>The ability cooldown cut, in percent, capped at maxCooldownPercent.</summary>
         public static int CooldownPercent(GameDefs d, HeroState h)
