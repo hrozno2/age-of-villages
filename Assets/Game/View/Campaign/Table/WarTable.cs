@@ -229,7 +229,7 @@ namespace AgeOfVillages.View
         Vector4 Wear(WarRegion r)
         {
             if (r.Holder >= 0) { Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear; return new Vector4(c.r, c.g, c.b, r.Holder == player ? 2f : 1f); }
-            return r.Unknown ? new Vector4(0.42f, 0.36f, 0.26f, 3f) : new Vector4(0.62f, 0.48f, 0.30f, 0f);
+            return r.Unknown ? new Vector4(0.42f, 0.36f, 0.26f, 3f) : new Vector4(0.80f, 0.68f, 0.47f, 0f);
         }
 
         /// <summary>Where a region's town stands on the table.</summary>
@@ -389,7 +389,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                float up = i == Selected ? 0.75f : i == Hover ? 0.45f : 0f, glow = i == Selected ? 0.24f : i == Hover ? 0.14f : 0f, cloud = regions[i].Unknown ? 1f : 0f;
+                float up = 0f, glow = i == Selected ? 0.34f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
                 float a = Towards(lift[i], up, dt, 12f), b = Towards(lit[i], glow, dt, 12f), c = Mathf.MoveTowards(veil[i], cloud, dt * 0.6f);
                 if (a != lift[i] || b != lit[i] || c != veil[i]) any = true;
                 lift[i] = a; lit[i] = b; veil[i] = c;

@@ -47,7 +47,10 @@ Shader "AgeOfVillages/WarLand"
                 base = lerp(base, fill, 0.78 * (1 - edge.a));
                 // Unknown land lies under a faint parchment fog: the shape of the coast shows, nothing on it.
                 float fog = max(edge.a, region.z) * (0.80 + 0.12 * Noise2(i.w.xz * 0.9 + _WtTime * 0.02));
-                base = lerp(base, float3(0.50, 0.41, 0.29) * (0.92 + 0.16 * Noise2(i.w.xz * 3.1)), fog);
+                base = lerp(base, float3(0.30, 0.27, 0.23) * (0.92 + 0.16 * Noise2(i.w.xz * 3.1)), fog);
+                // and hatched, as charts mark land nobody has walked
+                float hl = frac((i.w.x + i.w.z) * 1.3), hw = fwidth((i.w.x + i.w.z) * 1.3) + 0.02;
+                base = lerp(base, float3(0.62, 0.55, 0.43), (smoothstep(0.0, hw, hl) - smoothstep(0.16, 0.16 + hw, hl)) * fog * 0.55);
                 n0 = normalize(lerp(n0, float3(0, 1, 0), fog * 0.7));
                 base = lerp(base, float3(0.92, 0.88, 0.78), edge.b * 0.75 * (1 - edge.a)); // a thin pale line round every region
                 // The hags' rot: dark veins first, then the whole skin of the land.

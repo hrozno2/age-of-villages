@@ -82,6 +82,18 @@ namespace AgeOfVillages.View
             Symbol(p, c, col, owner >= 0, t.Capital, canAttack[i], owner != me && game.SpineLocked(i, out _));
         }
 
+        static void Hatched(Painter2D p, Rect r)
+        {
+            p.fillColor = new Color(0.30f, 0.27f, 0.23f); p.strokeColor = InkColour; p.lineWidth = 1.2f;
+            p.BeginPath(); p.MoveTo(r.position); p.LineTo(new Vector2(r.xMax, r.y)); p.LineTo(r.max); p.LineTo(new Vector2(r.x, r.yMax)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.strokeColor = new Color(0.66f, 0.58f, 0.45f); p.lineWidth = 1.4f;
+            for (float k = -r.height; k < r.width; k += 5f)
+            {
+                float x0 = Mathf.Max(r.x, r.x + k), x1 = Mathf.Min(r.xMax, r.x + k + r.height);
+                p.BeginPath(); p.MoveTo(new Vector2(x0, r.yMax - (x0 - r.x - k))); p.LineTo(new Vector2(x1, r.yMax - (x1 - r.x - k))); p.Stroke();
+            }
+        }
+
         /// <summary>The map's one symbol: a town (filled in its holder's colour, hollow when nobody holds it), a star over
         /// it for a capital, a gold ring round it where you can attack, a padlock beside it where the way is shut.</summary>
         internal static void Symbol(Painter2D p, Vector2 c, Color fill, bool held, bool capital, bool attack, bool shut)

@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
             // The key to the symbols, just above the owners.
             key = MenuUi.Box("campaign-key", this, "campaign-key");
             key.pickingMode = PickingMode.Ignore;
-            KeyChip("Town", false, false, false); KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true);
+            KeyChip("Town", false, false, false); KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true); KeyChip("Unknown", false, false, false, true);
             tip = MenuUi.Box("campaign-tip hidden", this, "campaign-map-tip");
             tip.pickingMode = PickingMode.Ignore;
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
@@ -209,10 +209,10 @@ namespace AgeOfVillages.View
 
         VisualElement key;
 
-        void KeyChip(string words, bool capital, bool attack, bool shut)
+        void KeyChip(string words, bool capital, bool attack, bool shut, bool unknown = false)
         {
             var chip = MenuUi.Box("campaign-legend__chip", key);
-            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; Symbol(ctx.painter2D, r.center + new Vector2(0f, capital ? 4f : 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
+            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; if (unknown) { Hatched(ctx.painter2D, new Rect(r.center.x - 10f, r.center.y - 8f, 20f, 16f)); return; } Symbol(ctx.painter2D, r.center + new Vector2(0f, capital ? 4f : 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
             sign.RemoveFromClassList("campaign-map-layer");
             sign.AddToClassList("campaign-key__sign");
             chip.Add(sign);
