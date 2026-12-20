@@ -422,6 +422,26 @@ namespace AgeOfVillages.View
             Filter = C(1.06f, 1.06f, 1.03f), Saturation = -14f, Contrast = -2f, WeatherShare = 0.6f,
         };
 
+        // Content wave. A canyon late in the day, the engines' smoke hanging in it: a low copper sun, blue shade.
+        static readonly MapSky CoalDusk = new MapSky
+        {
+            Name = "coal dusk",
+            Sun = C(1f, 0.86f, 0.7f), SunStrength = 1.06f, Shadow = 1.05f,
+            Haze = C(0.62f, 0.52f, 0.48f), Background = C(0.45f, 0.38f, 0.38f), HazeAmount = 0.8f, FogScale = 0.85f,
+            Ambient = C(0.76f, 0.78f, 0.88f), Equator = C(0.7f, 0.64f, 0.62f), AmbientAmount = 0.7f,
+            Filter = C(1.03f, 0.98f, 0.95f), Saturation = -4f, Contrast = 6f, Lamps = 0.35f, WeatherShare = 0.6f,
+        };
+
+        // The pleasure ground by the mill at the edge of evening: rose light, lamps lit in every window.
+        static readonly MapSky Gaslight = new MapSky
+        {
+            Name = "gaslight",
+            Sun = C(1f, 0.9f, 0.82f), SunStrength = 1.02f, Shadow = 0.9f,
+            Haze = C(0.72f, 0.62f, 0.68f), Background = C(0.5f, 0.42f, 0.54f), HazeAmount = 0.8f, FogScale = 0.9f,
+            Ambient = C(0.84f, 0.82f, 0.94f), Equator = C(0.78f, 0.72f, 0.74f), AmbientAmount = 0.75f,
+            Filter = C(1.02f, 0.98f, 1.01f), Saturation = 8f, Contrast = 4f, Lamps = 0.55f, WeatherShare = 0.7f,
+        };
+
         public static MapSky For(MapLayout layout)
         {
             switch (layout)
@@ -431,6 +451,8 @@ namespace AgeOfVillages.View
                 case MapLayout.WindscourPrairie: return YellowHaze;
                 case MapLayout.AshfallCaldera: return RedSmoke;
                 case MapLayout.BitterFlats: return Glare;
+                case MapLayout.IronhorseCut: return CoalDusk; // content wave
+                case MapLayout.Wheelhouse: return Gaslight;
                 default: return None;
             }
         }

@@ -333,6 +333,8 @@ namespace AgeOfVillages.View
             var roads = MapView.RoadLines(mapDef);
             var road = (Color32)Palette.Road;
             for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.6f, road);
+            if (FrontierView.Railed(mapDef)) // content wave: the rail beds
+                for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.8f, (Color32)Palette.Iron);
 
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             for (int player = 0; player < m.State.Players.Length; player++)
@@ -644,6 +646,8 @@ namespace AgeOfVillages.View
                 p.lineWidth = 3f;
                 p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
             }
+
+            FrontierView.DrawOnMinimap(p, s, d, this); // content wave: the Night Freight, or the bed it is whistled for
 
             // Loop-shop round: supply wagons on the road, a brass diamond round the team colour.
             if (s.Shop != null)

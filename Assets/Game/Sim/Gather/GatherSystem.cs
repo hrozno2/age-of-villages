@@ -89,7 +89,7 @@ namespace AgeOfVillages.Sim
                     return;
                 case HaulerState.Loading:
                 {
-                    if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s)); // weather mechanics round: heat and snow
+                    if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s, d, h.Pos)); // weather mechanics round: heat and snow
                     if (h.Timer > 0) return;
                     var drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
                     if (drop == null) return;
@@ -143,7 +143,7 @@ namespace AgeOfVillages.Sim
         // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
-            int speed = WeatherSystem.WorkSpeed(s, r.haulerSpeed); // weather mechanics round: heat and snow
+            int speed = WeatherSystem.WorkSpeed(s, d, h.Pos, r.haulerSpeed); // weather mechanics round: heat and snow
             speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
             var aim = MovementSystem.NearestPoint(d, b, h.Pos);
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));

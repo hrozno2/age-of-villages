@@ -62,6 +62,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
+            FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             s.Tick++;
         }
@@ -115,6 +116,7 @@ namespace AgeOfVillages.Sim
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
+                    if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
@@ -327,6 +329,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
+            FrontierSystem.Init(s, defs); // content wave (after the weather is known)
             return s;
         }
 
@@ -467,6 +470,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
+            FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             return h.Value;
         }
 

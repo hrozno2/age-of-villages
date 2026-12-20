@@ -8,7 +8,8 @@ using UnityEngine.TestTools;
 namespace AgeOfVillages.View.Tests
 {
     // Every skirmish layout starts and draws. With AOV_MAP_GALLERY=<folder> four pictures are saved per layout (the
-    // whole map from above, the town, the middle, a lane) so the maps can be judged side by side.
+    // whole map from above, the town, the middle, a lane) so the maps can be judged side by side. AOV_MAP_ONLY names the
+    // layouts to run (comma separated); without it every one is.
     public class MapGalleryTest
     {
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_MAP_GALLERY"); } }
@@ -23,8 +24,10 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(900000)]
         public IEnumerator EveryLayoutStartsAndIsPictured()
         {
+            string only = System.Environment.GetEnvironmentVariable("AOV_MAP_ONLY");
             foreach (MapLayout layout in System.Enum.GetValues(typeof(MapLayout)))
             {
+                if (!string.IsNullOrEmpty(only) && System.Array.IndexOf(only.Split(','), layout.ToString()) < 0) continue;
                 yield return MatchScene.Load(layout);
                 yield return SimWait.SceneStarted();
                 var runner = Object.FindAnyObjectByType<MatchRunner>();

@@ -66,7 +66,7 @@ namespace AgeOfVillages.Sim
         {
             MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa,
             MapLayout.HoarfrostPass, MapLayout.ThunderheadStrand, MapLayout.WindscourPrairie, MapLayout.AshfallCaldera,
-            MapLayout.LongwinterHollow, MapLayout.HangmossBayou,
+            MapLayout.LongwinterHollow, MapLayout.HangmossBayou, MapLayout.IronhorseCut, MapLayout.Wheelhouse,
         };
 
         /// <summary>Hazards round: every camp kind a family layout places; each must be in lane.campKinds.</summary>
@@ -76,7 +76,7 @@ namespace AgeOfVillages.Sim
         public const string Boss = "thunderbird";
 
         /// <summary>True for a layout this generator makes (not Badlands itself, which stays MapGenerator's).</summary>
-        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.HangmossBayou; }
+        public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.Wheelhouse; }
 
         /// <summary>True for Badlands and every layout of its family.</summary>
         public static bool IsFamily(MapLayout layout) { return layout == MapLayout.Badlands || Owns(layout); }

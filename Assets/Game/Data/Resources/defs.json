@@ -2635,6 +2635,50 @@
       "bot": { "depotFromTicks": 1500, "depotMinTraining": 1, "siteScore": 25, "freightLead": 3 }
     }
   },
+  "frontier": {
+    "freight": {
+      "name": "Night Freight",
+      "firstRunTicks": 2400, "intervalTicks": 2400, "warningTicks": 100, "lane": 1,
+      "speed": 600, "length": 22000, "halfWidth": 1800, "damagePercent": 100, "throwerPercent": 50,
+      "dodgeLeadTicks": 13, "dodgeMargin": 800,
+      "switchHouse": {
+        "building": {"id": "switchhouse", "name": "Switch House", "category": "Support", "width": 2, "height": 1, "costWood": 70, "costGold": 50, "buildTicks": 110, "hp": 450, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "railReach": 5, "cap": 1, "costGold": 80, "cooldownTicks": 1200, "botFromTicks": 1600, "botLead": 2
+      }
+    },
+    "wheel": {
+      "name": "The Wheel", "eventTicks": 600, "snakeEyesTicks": 150,
+      "events": [
+        {"id": "powdernight", "name": "Powder Night", "text": "Every fighter that falls goes off like a keg and hurts whoever stands near it, friend or enemy."},
+        {"id": "gravecall", "name": "Gravecall", "text": "The dead rise at the ruins and walk the nearest road against the town they rose by."},
+        {"id": "goldrain", "name": "Gold Rain", "text": "Every building costs 40% less."},
+        {"id": "deadcalm", "name": "Dead Calm", "text": "The weather stops, and fighters and heroes of both towns mend."},
+        {"id": "doublestakes", "name": "Double Stakes", "text": "Heroes earn twice the purse for every kill."},
+        {"id": "snakeeyes", "name": "Snake Eyes", "text": "No tower fires. It only lasts 15 seconds, so go now."}
+      ],
+      "powderDamage": 35, "powderRadius": 2000,
+      "graveUnit": "deputy", "graveCount": 3, "graveHpPercent": 70, "graveDamagePercent": 80,
+      "goldRainPercent": 40, "stakesPercent": 200, "calmHealPercent": 2, "calmEveryTicks": 20,
+      "croupier": {
+        "building": {"id": "croupierspost", "name": "Croupier's Post", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 130, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "cap": 2, "botFromTicks": 2600
+      }
+    },
+    "storm": {
+      "rod": {
+        "building": {"id": "lightningrod", "name": "Lightning Rod", "category": "Defence", "width": 1, "height": 1, "costWood": 30, "costGold": 40, "buildTicks": 60, "hp": 300, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "radius": 6000, "towerReach": 6, "cap": 3, "botFromTicks": 1300, "botCount": 2
+      },
+      "brazier": {
+        "building": {"id": "brazier", "name": "Brazier", "category": "Defence", "width": 1, "height": 1, "costWood": 40, "costGold": 0, "buildTicks": 40, "hp": 200, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "radius": 5000, "towerReach": 6, "cap": 4, "botFromTicks": 1700, "botCount": 2
+      },
+      "rodWavePercent": 15,
+      "brigade": { "name": "Bucket Brigade", "text": "Buckets by every door: embers no longer harm your buildings.", "costWood": 80, "costGold": 60, "botFromTicks": 3000 },
+      "emberEveryTicks": 50, "emberDamage": 12, "emberFloorPercent": 60, "lavaReach": 2,
+      "fireproof": [ "bank", "smithy", "generator", "lightningrod", "brazier", "goldmine", "mine" ]
+    }
+  },
   "races": {
     "races": [
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
@@ -2647,13 +2691,13 @@
     "weather": [
       { "id": "clear", "name": "Clear", "blurb": "Fine weather. No effects.", "startTick": 0, "onTicks": 0, "offTicks": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": 0 },
       { "id": "dust", "name": "Dust Storm", "blurb": "Wind and stinging sand. Fighters sent out in it are weaker.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0, "rangedRangePercent": -15 },
-      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6, "moveSpeedPercent": -15 },
+      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6, "moveSpeedPercent": -15, "cold": true },
       { "id": "heat", "name": "Heat Wave", "blurb": "Hard sun. Heroes learn faster, and fighters sent out in it are weaker.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0, "workSpeedPercent": -15 },
       { "id": "rain", "name": "Heavy Rain", "blurb": "Rain soaks the footings. Buildings are weaker while it falls.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5, "moveSpeedPercent": -10 },
-      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5, "rangedRangePercent": -10 },
-      { "id": "thunder", "name": "Thunderhead", "blurb": "A black anvil of cloud over the range. Rain blurs every sight, and lightning hunts whoever is out in it.", "startTick": 1500, "onTicks": 450, "offTicks": 600, "rangedRangePercent": -10, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800 },
+      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5, "rangedRangePercent": -10, "embers": true },
+      { "id": "thunder", "name": "Thunderhead", "blurb": "A black anvil of cloud over the range. Rain blurs every sight, and lightning hunts whoever is out in it.", "startTick": 1500, "onTicks": 450, "offTicks": 600, "rangedRangePercent": -10, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800, "fordDamagePerSecond": 6 },
       { "id": "twister", "name": "Twister Season", "blurb": "The sky goes green and the wind takes the plain. Every gust blows its own way, shoving anyone caught in the open and throwing shots wide.", "startTick": 1800, "onTicks": 350, "offTicks": 550, "rangedDamagePercent": -20, "windPush": 20 },
-      { "id": "snowfall", "name": "High Country Snow", "blurb": "Quiet, heavy snow off the peaks. Nothing breaks, but every step and every load takes longer.", "startTick": 2000, "onTicks": 500, "offTicks": 500, "moveSpeedPercent": -20, "workSpeedPercent": -20 },
+      { "id": "snowfall", "name": "High Country Snow", "blurb": "Quiet, heavy snow off the peaks. Nothing breaks, but every step and every load takes longer.", "startTick": 2000, "onTicks": 500, "offTicks": 500, "moveSpeedPercent": -20, "workSpeedPercent": -20, "cold": true },
       { "id": "fog", "name": "Gulch Fog", "blurb": "Cold fog pools in the low ground. Nobody can shoot what they cannot see.", "startTick": 900, "onTicks": 400, "offTicks": 500, "rangedRangePercent": -30 }
     ],
     "rangedMinRange": 2000,
