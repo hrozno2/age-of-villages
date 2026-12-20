@@ -57,6 +57,7 @@ namespace AgeOfVillages.Sim
             if (openingDone)
             {
                 int tier = TownTech.HallTier(s, player);
+                LeanMine(s, d, tier, output);
                 if (tier > 1) return LandmarkBuild(s, d, output);
                 if (s.Tick < d.pace.botSaveTierTicks[1]) return s.Builders[player].Queue.Count == 0 && CrowdedHouse(s, d, output);
                 if (s.Builders[player].Queue.Count == 0 && CrowdedHouse(s, d, output)) return true;
@@ -77,6 +78,42 @@ namespace AgeOfVillages.Sim
             else if (FindSite(s, d, def, out TilePos at)) output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at });
             openingStep++;
             return true;
+        }
+
+        // In the first act's last stretch a town that has far more gold or food than the hall needs, but not the hall's
+        // wood or gold, takes all but one of its people off the buildings making the surplus, so they work where the hall
+        // is short; once the hall is bought (or the surplus is spent) they staff themselves again. Each starts at twice
+        // what it stops at, so it does not switch back and forth each think.
+        const int LeanFoodFrom = 400, LeanFoodTo = 200;
+        bool leanGold, leanFood;
+        void LeanMine(MatchState s, GameDefs d, int tier, List<Command> output)
+        {
+            var p = s.Players[player];
+            bool gold = false, food = false;
+            if (tier == 1 && s.Tick >= d.pace.botSaveTierTicks[1] && TownTech.MaxTier(d) >= 2)
+            {
+                var price = TownTech.TierPrice(d, 2);
+                bool woodShort = p.Wood < price.Wood * 1000L, goldShort = p.Gold < price.Gold * 1000L;
+                long g = leanGold ? price.Gold + SpareGold : 2L * price.Gold + SpareGold;
+                gold = woodShort && p.Gold >= g * 1000L;
+                food = (woodShort || goldShort) && p.Food >= (leanFood ? LeanFoodTo : LeanFoodFrom) * 1000L;
+            }
+            if (gold || leanGold) Lean(s, d, "Gold", Resource.Gold, gold, output);
+            if (food || leanFood) Lean(s, d, "Food", Resource.Food, food, output);
+            leanGold = gold; leanFood = food;
+        }
+
+        void Lean(MatchState s, GameDefs d, string produces, Resource kind, bool want, List<Command> output)
+        {
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (b.Owner != player || !b.Complete) continue;
+                var def = d.buildings[b.Def];
+                if (def.workers <= 1 || (def.produces != produces && Gathering.CampResource(d, b.Def) != kind)) continue;
+                if (want && b.Assigned > 1) output.Add(new SetWorkers { Player = player, BuildingId = b.Id, Count = 1 });
+                else if (!want && b.HandSet) output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
+            }
         }
 
         // A house when nobody more fits: a camp without people brings nothing.

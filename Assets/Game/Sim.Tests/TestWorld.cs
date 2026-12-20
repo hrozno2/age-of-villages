@@ -19,7 +19,13 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         /// <summary>The defs exactly as shipped: on the Badlands maps the acts, the openings and the late things are on.</summary>
-        public static GameDefs PacedDefs() { return JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath)); }
+        /// <summary>The shipped defs with the pace rules switched on (the shipped file may have them off while their tests are red).</summary>
+        public static GameDefs PacedDefs()
+        {
+            var d = JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
+            if (d.pace != null) d.pace.on = true;
+            return d;
+        }
 
         /// <summary>
         /// A new match with the shipped defs, on the three-lane map unless another layout is named, with teams of one
