@@ -129,6 +129,33 @@ namespace AgeOfVillages.View
         // A triangle too thin to see (a cone's tip, a blob's pole) costs an index and draws nothing: left out.
         static bool Thin(Vector3 a, Vector3 b, Vector3 c) { return Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f; }
 
+        /// <summary>
+        /// Rounds off the light: faces that meet at less than crease degrees share their normals, so turned and grown
+        /// things show no facets while a carpenter's edges stay sharp. lift turns every normal that far toward the sky
+        /// (grass, which would glitter otherwise). Works on all that is in the kit: do it per model, before adding it.
+        /// </summary>
+        public void Smooth(float crease, float lift = 0f)
+        {
+            float near = Mathf.Cos(crease * Mathf.Deg2Rad);
+            var last = new Dictionary<Vector3Int, int>(verts.Count);
+            var before = new int[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 2000f);
+                before[i] = last.TryGetValue(key, out int j) ? j : -1;
+                last[key] = i;
+            }
+            var made = new Vector3[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var sum = Vector3.zero;
+                for (int j = last[Vector3Int.RoundToInt(verts[i] * 2000f)]; j >= 0; j = before[j])
+                    if (Vector3.Dot(normals[i], normals[j]) >= near) sum += normals[j];
+                made[i] = Vector3.Lerp(sum.normalized, Vector3.up, lift).normalized;
+            }
+            for (int i = 0; i < made.Length; i++) normals[i] = made[i];
+        }
+
         /// <summary>Adds a finished model (its colours as they are) at the current place.</summary>
         public void Add(MeshKit other)
         {

@@ -11,6 +11,8 @@ Shader "AgeOfVillages/DesertGround"
         _ZoneMap ("Zones (dune, salt, rock, scrub)", 2D) = "black" {}
         _UseMap ("Use (wild, wet, wear, relief)", 2D) = "black" {}
         _NoiseMap ("Noise", 2D) = "gray" {}
+        _PathMap ("Town paths (trodden, by a wall)", 2D) = "black" {}
+        _PathColor ("Trodden earth", Color) = (0.86, 0.78, 0.65, 1)
         _SandColor ("Packed sand", Color) = (0.79, 0.65, 0.48, 1)
         _DuneColor ("Dune sand", Color) = (0.85, 0.71, 0.53, 1)
         _SaltColor ("Salt flat", Color) = (0.86, 0.82, 0.74, 1)
@@ -36,10 +38,11 @@ Shader "AgeOfVillages/DesertGround"
         TEXTURE2D(_ZoneMap); SAMPLER(sampler_ZoneMap);
         TEXTURE2D(_UseMap); SAMPLER(sampler_UseMap);
         TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
+        TEXTURE2D(_PathMap); SAMPLER(sampler_PathMap);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor;
+            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor, _PathColor;
             float4 _WindDir;
             float _Relief, _Detail, _MaskMode, _HillWild, _MaskTexel;
         CBUFFER_END
@@ -106,6 +109,7 @@ Shader "AgeOfVillages/DesertGround"
                 half3 base;
                 half4 zone;
                 half wild, wet, wear, relief;
+                half2 town = 0;
                 float2 slope = 0;
                 half4 nMacro = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.021);
                 half4 nMid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.097 + 0.37);
@@ -116,6 +120,7 @@ Shader "AgeOfVillages/DesertGround"
                     zone = SAMPLE_TEXTURE2D(_ZoneMap, sampler_ZoneMap, input.uv);
                     half4 use = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv);
                     wild = use.r; wet = use.g; wear = use.b; relief = use.a;
+                    town = SAMPLE_TEXTURE2D(_PathMap, sampler_PathMap, input.uv).rg;
                     half hx = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv + float2(_MaskTexel, 0)).a;
                     half hz = SAMPLE_TEXTURE2D(_UseMap, sampler_UseMap, input.uv + float2(0, _MaskTexel)).a;
                     slope = float2(hx - relief, hz - relief);
@@ -156,6 +161,22 @@ Shader "AgeOfVillages/DesertGround"
                 half warm = (nMacro.a - 0.5h) * 0.16h;
                 desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
+
+                // The town's trodden ground: worn bright paths with frayed edges from every door to the street, grime,
+                // damp and a few tufts where the walls stand.
+                half fray = (nMid.r - 0.5h) * 0.5h + (nFine.r - 0.5h) * 0.45h;
+                half path = smoothstep(0.24h, 0.5h, town.r + fray) * step(0.01h, town.r);
+                half grime = town.g * smoothstep(0.36h, 0.6h, town.g * 0.45h + nMid.a * 0.5h + (nFine.a - 0.5h) * 0.4h);
+                col *= 1.0h - half3(0.3h, 0.33h, 0.36h) * grime;
+                half sprout = smoothstep(0.68h, 0.78h, nFine.g) * smoothstep(0.35h, 0.75h, town.g) * smoothstep(0.5h, 0.6h, nMid.r);
+                col = lerp(col, _ScrubDark.rgb * 1.15h, sprout * 0.7h * (1.0h - path));
+                half3 trodden = lerp(col * 1.12h, _PathColor.rgb * 0.94h, 0.55h) * (0.93h + 0.12h * nFine.r);
+                col = lerp(col, trodden, path * 0.72h);
+                // Two wheel tracks along it.
+                half wheel = 1.0h - smoothstep(0.05h, 0.13h, abs(town.r + (nMid.r - 0.5h) * 0.12h - 0.5h));
+                col *= 1.0h - half3(0.2h, 0.24h, 0.27h) * wheel;
+                // A darker, kicked-up rim along the path.
+                col *= 1.0h - 0.13h * smoothstep(0.1h, 0.3h, town.r + fray) * (1.0h - path) * step(0.01h, town.r);
 
                 // Wind ripples on loose sand (not on salt or rock), faded out where they would shimmer.
                 float phase = dot(w, across) * 6.9 + (nMid.a - 0.5) * 9.0 + nMacro.r * 4.0;
