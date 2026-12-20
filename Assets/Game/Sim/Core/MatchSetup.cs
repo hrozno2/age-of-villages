@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim
         public string Weather;
         /// <summary>House rules: the ids joined by "+" (see <see cref="AgeOfVillages.Sim.HouseRules"/>); null for none.</summary>
         public string HouseRules;
+        /// <summary>Campaign: the battle's goal and twist as text (see <see cref="BattleMission"/>); null for an ordinary match.</summary>
+        public string Mission;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
         /// <summary>The Sheriff's Hand: both sides have the four powers (see <see cref="SheriffsHand"/>). False plays as before.</summary>

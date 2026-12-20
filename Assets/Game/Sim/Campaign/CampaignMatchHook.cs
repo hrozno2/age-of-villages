@@ -9,6 +9,26 @@ namespace AgeOfVillages.Sim
         public int StartGold;
         public int FirstWavePercent;
         public string[] FreeBuildings;
+
+        /// <summary>One word for a save's header: "gold/percent/building+building".</summary>
+        public string Write()
+        {
+            return StartGold.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + FirstWavePercent.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + "/" + (FreeBuildings != null ? string.Join("+", FreeBuildings) : "");
+        }
+
+        /// <summary>Reads <see cref="Write"/>'s word; null for "*" (no bonus). Throws FormatException on anything else.</summary>
+        public static MatchBonus Read(string word)
+        {
+            if (word == "*") return null;
+            var f = word.Split('/');
+            if (f.Length != 3) throw new System.FormatException("match bonus: " + word);
+            return new MatchBonus
+            {
+                StartGold = int.Parse(f[0], System.Globalization.CultureInfo.InvariantCulture), FirstWavePercent = int.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture),
+                FreeBuildings = f[2].Length > 0 ? f[2].Split('+') : new string[0],
+            };
+        }
     }
 
     /// <summary>campaign-sim: the first-wave boost still to come, per player. Empty (no array) in a match without bonuses.</summary>

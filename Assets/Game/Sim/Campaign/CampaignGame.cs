@@ -34,8 +34,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>True once the player has won; false while running or after a loss.</summary>
         public bool PlayerWon { get { return Over && State.Winner == State.Player; } }
 
-        /// <summary>A new campaign with the player as this faction id.</summary>
-        public static CampaignGame New(CampaignDefs d, int seed, string playerFaction)
+        /// <summary>A new campaign with the player as this faction id, on this difficulty (null: the rules before there were any).</summary>
+        public static CampaignGame New(CampaignDefs d, int seed, string playerFaction, string difficulty = null)
         {
             int n = d.Factions.Count, t = d.Territories.Count;
             var s = new CampaignState
@@ -47,6 +47,8 @@ namespace AgeOfVillages.Sim.Campaign
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
             s.Treasure = new int[t];
+            s.Tries = new int[t];
+            s.Difficulty = d.DifficultyIndex(difficulty);
             for (int i = 0; i < t; i++) { s.Owner[i] = -1; s.DiscoveredBy[i] = -1; s.Treasure[i] = -1; }
             for (int i = 0; i < n * n; i++) s.Memories[i] = new Memory();
             for (int f = 0; f < n; f++)
@@ -275,7 +277,7 @@ namespace AgeOfVillages.Sim.Campaign
             int defender = State.Owner[territory];
             var b = new BattleSetup
             {
-                Territory = territory, TerritoryId = t.Id, Layout = t.Layout, Weather = Defs.Terrain(t.Terrain).Weather, Seed = seed,
+                Territory = territory, TerritoryId = t.Id, Layout = t.Layout, Weather = t.Weather, Seed = seed,
                 Attacker = attacker, Defender = defender,
                 AttackerId = Defs.Factions[attacker].Id, DefenderId = defender >= 0 ? Defs.Factions[defender].Id : "",
                 PlayerAttacks = attacker == State.Player, AttackerAlly = attackerAlly, DefenderAlly = defenderAlly,
@@ -285,6 +287,7 @@ namespace AgeOfVillages.Sim.Campaign
             foreach (var id in Defs.Terrain(t.Terrain).Modifiers) b.Modifiers.Add(id);
             foreach (var id in t.Modifiers) b.Modifiers.Add(id);
             AddBanner(b);
+            AddMission(b);
             return b;
         }
 
@@ -307,6 +310,9 @@ namespace AgeOfVillages.Sim.Campaign
             if (t.Capital && b.Defender >= 0) defend += r.CapitalDefence;
             if (b.DefenderAlly >= 0) defend += r.AllyStrength;
             if (b.Defender >= 0 && b.Defender == State.Player) defend += r.HumanEdge;
+            var dif = Difficulty;
+            if (dif != null && b.PlayerAttacks) defend += dif.Strength;
+            else if (dif != null && b.Defender >= 0 && b.Defender == State.Player) attack += dif.Strength;
             if (IsElder(b.Attacker)) attack += State.Dread * r.DreadStrengthPercent / 100;
             if (IsElder(b.Defender)) defend += State.Dread * r.DreadStrengthPercent / 100;
         }
@@ -607,6 +613,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (d >= 0) ClearBattleBonus(d);
             // The first field won from the Elder Pact: its Glacian prisoners learn who lied to them.
             if (Story && (IsElder(f) || IsElder(d)) && (f == State.Player ? attackerWon : d == State.Player && !attackerWon)) Beat(StoryBeat.Truth);
+            if (f == State.Player || (d >= 0 && d == State.Player)) AfterPlayerBattle(b, attackerWon == (f == State.Player));
+            if (attackerWon && LastStand(b)) return;
             if (attackerWon) Capture(b.Territory, f);
             else if (d < 0) Add(EventKind.Defended, d, f, b.Territory, 0, "", -1);
             else Add(EventKind.Defended, d, f, b.Territory, 0, Voice(d, f, CampaignEvents.Win, CampaignEvents.Lose), Speaker(d, f));
@@ -741,6 +749,12 @@ namespace AgeOfVillages.Sim.Campaign
         {
             State.Stances[State.Pair(a, b)] = State.Stances[State.Pair(b, a)] = st;
             State.StanceTurn[State.Pair(a, b)] = State.StanceTurn[State.Pair(b, a)] = State.Turn;
+            if (st != Stance.Pact)
+            {
+                // Help promised under a pact goes with it: nobody marches against its own side.
+                if (State.Factions[a].Helper == b) State.Factions[a].Helper = -1;
+                if (State.Factions[b].Helper == a) State.Factions[b].Helper = -1;
+            }
             if (st != Stance.Pact && (a == State.Player || b == State.Player))
             {
                 // An oath to the Banner stands on the pact under it.
@@ -892,7 +906,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (Story)
             {
                 if (IsElder(f)) return false;
-                if (f == State.Player) return BannerFlying && State.Owner[Spire] == f;
+                if (f == State.Player) return State.Owner[Spire] == f && (BannerFlying || (!Strict && State.ElderEntered));
+                if (!Strict && State.Factions[State.Player].Alive) return false; // a player still on the map is still in it
                 for (int g = 0; g < FactionCount; g++)
                     if (g != f && !IsElder(g) && State.Owner[Capital(g)] != f) return false;
                 return true;
@@ -909,14 +924,14 @@ namespace AgeOfVillages.Sim.Campaign
             int p = State.Player;
             int winner = -1;
             for (int f = 0; f < FactionCount && winner < 0; f++) if (Wins(f)) winner = f;
-            if (winner < 0 && Story && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying)
+            if (winner < 0 && Story && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying && Strict)
             {
                 // The nations were still apart when the Dread was full: the hags' winter takes the map.
                 State.Ending = Ending.Dread;
                 Finish(Elder);
                 return true;
             }
-            if (winner < 0 && State.Turn > Rules.MaxTurns)
+            if (winner < 0 && State.Turn > Rules.MaxTurns && Strict)
             {
                 int best = -1;
                 for (int f = 0; f < FactionCount; f++) if (!IsElder(f) && (best < 0 || Held(f) > Held(best))) best = f;

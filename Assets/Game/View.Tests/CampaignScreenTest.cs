@@ -491,6 +491,88 @@ namespace AgeOfVillages.View.Tests
             menu.ShowTitle();
         }
 
+        // Esc on the story card, or closing the game behind it, must not cost the player the people they woke.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnUnlockIsGivenBeforeItsCardIsRead()
+        {
+            bool had = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace);
+            RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.StartNew("compact", 5);
+            yield return null;
+            Clear(screen);
+            int glade = screen.Game.Defs.Territory("t29"), p = screen.Game.Player;
+            screen.Game.State.DiscoveredBy[glade] = p;
+            screen.Game.State.DiscoveredOrder.Add(glade);
+            screen.Game.State.Beats.Add((int)StoryBeat.Elves);
+            CampaignSaveSystem.Save(screen.Game);
+            menu.ShowTitle();
+            screen = Open();
+            screen.ContinueGame();
+            screen.Refresh();
+            Assert.IsTrue(RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace), "unlocked though no card was read");
+            if (!had) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
+        // The whole way round that used to lose a battle: saved, loaded again, finished, and the game closed on the end
+        // screen without pressing anything.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AResumedBattleCountsEvenWhenTheGameIsClosedOnItsEndScreen()
+        {
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.PickDifficulty("easy");
+            screen.StartNew("compact", 9);
+            yield return null;
+            var game = screen.Game;
+            Assert.AreEqual("easy", game.Difficulty.Id);
+            int target = game.Targets(game.Player)[0];
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(target));
+            Assert.IsNotNull(root.Q<Label>("campaign-battle-goal"), "the card names the goal");
+            Assert.IsNotNull(root.Q<Label>("campaign-battle-reason"));
+            int seed = game.State.Pending.Seed;
+            screen.FightBattle();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.IsNotNull(runner);
+            Assert.IsNotNull(runner.Match.State.Mission.Spec, "the match has the battle's goal");
+            runner.DebugFastForward(20);
+            Assert.IsTrue(runner.Save(SaveSlots.Auto, false));
+
+            MatchLaunch.StartLoad(SaveSlots.Auto);
+            Assert.IsNull(CampaignBattle.Fighting);
+            yield return null;
+            yield return null;
+            runner = null;
+            giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && CampaignBattle.Fighting == null) yield return null;
+            Assert.IsNotNull(CampaignBattle.Fighting, "the loaded match is the campaign's battle again");
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            Assert.AreEqual(seed, runner.Session.Seed);
+            Assert.IsNotNull(runner.Match.State.Mission.Spec);
+
+            runner.Enqueue(new Resign { Player = 1 - runner.HumanPlayer });
+            giveUp = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < giveUp && runner.Match.State.Winner == Winner.None) { runner.DebugFastForward(2); yield return null; }
+            Assert.IsTrue(Sides.Won(runner.Match.State, runner.HumanPlayer));
+
+            // The game is closed here: what was only in memory is gone.
+            typeof(CampaignBattle).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+            yield return OpenMenu();
+            screen = Open();
+            screen.ContinueGame();
+            yield return null;
+            Assert.AreEqual(screen.Game.Player, screen.Game.Owner(target), "the win took the region");
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator ABattleFoughtAsAMatchComesBackToTheMap()
         {

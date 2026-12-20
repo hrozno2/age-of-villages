@@ -103,7 +103,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static MatchSession Restore(SaveFile save, GameDefs defs, List<string> notes)
         {
-            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand);
+            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission);
             var d = session.Match.Defs;
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));

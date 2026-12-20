@@ -113,6 +113,7 @@ namespace AgeOfVillages.View
             }
             for (; storySeen < game.Beats.Count; storySeen++)
                 if (game.Beats[storySeen] != (int)StoryBeat.Race) storyQueue.Enqueue(game.Beats[storySeen]); // the opening is in the journal from the start
+            GrantUnlocks();
             if (game.Over) CampaignSaveSystem.Delete();
             else CampaignSaveSystem.Save(game);
             RefreshMap();
@@ -191,9 +192,11 @@ namespace AgeOfVillages.View
             MenuUi.Text(text.TerrainName(t.Terrain) + ", " + holder + (t.Capital ? ", capital" : ""), "fe-sub", regionBox, "campaign-region-owner");
             string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
             if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
-            string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
+            string weather = WeatherName(t.Weather);
             if (weather.Length > 0) facts += "   Weather: " + weather.ToLowerInvariant();
             MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
+            var fight = defs.Battle(i);
+            if (fight != null && owner != p) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
             if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
             if (defs.TreasureAt(i) != null)
             {

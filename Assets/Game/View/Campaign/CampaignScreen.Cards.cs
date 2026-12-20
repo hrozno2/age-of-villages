@@ -75,6 +75,7 @@ namespace AgeOfVillages.View
             string weather = WeatherName(b.Weather);
             MenuUi.Text(text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + text.Terrain(t.Terrain).Blurb,
                 "fe-body", card, "campaign-battle-ground");
+            Briefing(card, b);
             MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
             if (b.Joined.Count > 0)
             {
@@ -89,6 +90,28 @@ namespace AgeOfVillages.View
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, false));
             foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
+        }
+
+        // Why this battle is fought, what wins it, what is different here, and a line from whoever leads the fight.
+        void Briefing(VisualElement card, BattleSetup b)
+        {
+            if (b.Mission == null) return;
+            var words = text.Battle(b.TerritoryId);
+            if (words.Reason.Length > 0 && b.PlayerAttacks) MenuUi.Text(words.Reason, "fe-body", card, "campaign-battle-reason");
+            MenuUi.Text("Goal: " + CampaignGoal.Goal(b), "fe-faction__bonus", card, "campaign-battle-goal");
+            string twist = !b.PlayerAttacks && words.DefendTwist.Length > 0 ? words.DefendTwist : words.Twist;
+            if (twist.Length > 0) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
+            string goal = b.Mission.Goal.ToString().ToLowerInvariant();
+            // The one across the field speaks; with nobody there to speak, the player's own leader does.
+            int foe = b.PlayerAttacks ? b.Defender : b.Attacker;
+            string who = foe < 0 ? (b.EnemyRace == "glacian" ? "glacians" : defs.Factions[game.Player].Id)
+                : game.IsElder(foe) ? (b.EnemyRace == "glacian" && !game.HasBeat(StoryBeat.Truth) ? "glacians" : "hags") : defs.Factions[foe].Id;
+            var leader = text.Leader(who);
+            bool own = who == defs.Factions[game.Player].Id;
+            if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
+                MenuUi.Text(leader.Name + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
+            if (game.Tries(b.Territory) > 0 && b.PlayerAttacks && game.Difficulty != null && game.Difficulty.HelpTries > 0)
+                MenuUi.Text("You know this ground now. Your last try here helps you this time.", "fe-sub", card, "campaign-battle-help");
         }
 
         static string Bonus(BattleBonus b)
@@ -142,7 +165,8 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(d.UnlocksRace))
             {
                 // Races round: the story wakes a people; from now on they can be played in a skirmish.
-                bool first = RaceUnlocks.Unlock(d.UnlocksRace);
+                Grant(d.UnlocksRace);
+                bool first = newlyUnlocked.Contains(d.UnlocksRace);
                 MenuUi.Text(RaceUnlocks.Name(d.UnlocksRace) + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish."),
                     "fe-faction__bonus", card, "campaign-discovery-unlock");
             }
@@ -166,7 +190,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>
         public void ReadDiscovery()
         {
-            if (discoveryQueue.Count > 0) discoveryQueue.Dequeue();
+            if (discoveryQueue.Count > 0) newlyUnlocked.Remove(text.Discovery(defs.Territories[discoveryQueue.Dequeue()].Id).UnlocksRace ?? "");
             CardShown = Card.None;
             NextCard();
         }
@@ -205,7 +229,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
                 if (won)
                 {
-                    bool first = CampaignUnlocks.UnlockLongWinter();
+                    bool first = winterNew;
                     MenuUi.Text((first ? "Unlocked: The Long Winter" : "The Long Winter is unlocked") + ", the same war from the Elder Pact's side. It opens in a coming update.",
                         "fe-faction__bonus", card, "campaign-end-unlock");
                 }

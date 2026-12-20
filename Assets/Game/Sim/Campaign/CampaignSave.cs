@@ -53,6 +53,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (s.Treasure != null) Line(sb, "treasure", s.Treasure);
             Line(sb, "story", s.ElderEntered ? 1 : 0, s.Dread, s.BannerUp ? 1 : 0, (int)s.Ending);
             Line(sb, "beats", s.Beats.ToArray());
+            Line(sb, "difficulty", s.Difficulty);
+            if (s.Tries != null) Line(sb, "tries", s.Tries);
             if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
             if (s.Pending != null)
             {
@@ -62,6 +64,9 @@ namespace AgeOfVillages.Sim.Campaign
                 BonusLine(sb, "battleDefender", b.DefenderBonus);
                 sb.Append("battleModifiers=").Append(string.Join(",", b.Modifiers)).Append('\n');
                 sb.Append("battleLayout=").Append(b.Layout).Append('\n');
+                sb.Append("battleTwist=").Append(b.Tier).Append('|').Append(b.Weather).Append('|').Append(b.Objective).Append('|').Append(b.HouseRules)
+                    .Append('|').Append(b.EnemyRace).Append('|').Append(b.BotLevel).Append('\n');
+                if (b.Mission != null) sb.Append("battleMission=").Append(b.Mission.ToString()).Append('\n');
                 if (b.Final) Line(sb, "battleFinal", 1);
                 if (b.Joined.Count > 0)
                 {
@@ -107,12 +112,13 @@ namespace AgeOfVillages.Sim.Campaign
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
             for (int i = 0; i < t; i++) s.DiscoveredBy[i] = -1;
+            s.Tries = new int[t];
             // A save from before the Elder Pact has fewer factions: its pair tables are read at their own size (sn)
             // and spread into this build's; the factions it lacks start as the data says they do.
             int sn = n;
             int[] relation = null, stances = null, stanceTurn = null;
             var memoryList = new List<Memory>();
-            bool hasTreasure = false, hasStory = false;
+            bool hasDifficulty = false, hasTreasure = false, hasStory = false;
             int memories = 0;
             BattleSetup battle = null;
             foreach (var raw in text.Split('\n'))
@@ -160,6 +166,17 @@ namespace AgeOfVillages.Sim.Campaign
                     }
                     case "beats": s.Beats.Clear(); foreach (int b in Ints(val)) s.Beats.Add(b); break;
                     case "contests": s.Contests.Clear(); foreach (int c in Ints(val)) s.Contests.Add(c); break;
+                    case "difficulty": { int x = Ints(val)[0]; s.Difficulty = x < defs.Difficulties.Count ? x : -1; hasDifficulty = true; break; }
+                    case "tries": Fill(s.Tries, Ints(val)); break;
+                    case "battleTwist":
+                        if (battle != null)
+                        {
+                            var v = val.Split('|');
+                            if (v.Length < 6) throw new FormatException("campaign save: bad battle twist " + val);
+                            battle.Tier = Int(v[0]); battle.Weather = v[1].Length > 0 ? v[1] : null; battle.Objective = v[2]; battle.HouseRules = v[3]; battle.EnemyRace = v[4]; battle.BotLevel = v[5];
+                        }
+                        break;
+                    case "battleMission": if (battle != null) battle.Mission = BattleMission.Parse(val); break;
                     case "battleFinal": if (battle != null) battle.Final = Ints(val)[0] != 0; break;
                     case "battleJoined":
                         if (battle != null && val.Length > 0)
@@ -240,6 +257,7 @@ namespace AgeOfVillages.Sim.Campaign
                 s.Treasure = new int[t];
                 for (int i = 0; i < t; i++) s.Treasure[i] = defs.TreasureAt(i) != null ? s.DiscoveredBy[i] : -1;
             }
+            if (!hasDifficulty) s.Difficulty = defs.DifficultyIndex(defs.Rules.SaveDifficulty); // a save from before they could be chosen
             var g = new CampaignGame(defs, s);
             if (!hasStory && g.Story)
             {

@@ -70,6 +70,7 @@ namespace AgeOfVillages.Sim
             SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
+            BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             s.Tick++;
         }
 
@@ -350,6 +351,7 @@ namespace AgeOfVillages.Sim
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             PaceSystem.Init(s, defs); // pace: last, once every building is known
+            BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
             return s;
         }
 
@@ -498,6 +500,7 @@ namespace AgeOfVillages.Sim
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             PaceSystem.Checksum(s, ref h); // pace: nothing while off
+            BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             return h.Value;
         }
 

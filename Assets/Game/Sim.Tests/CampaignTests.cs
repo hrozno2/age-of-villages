@@ -535,8 +535,9 @@ namespace AgeOfVillages.Sim.Tests
                 int tIdx = d.Territories.FindIndex(t => t.Terrain == te.Id);
                 Assert.GreaterOrEqual(tIdx, 0, "a territory uses terrain " + te.Id);
                 var b = g.MakeBattle(0, tIdx, 123, -1, -1);
-                Assert.AreEqual(te.Weather, b.Weather, te.Id + " battle weather");
-                Assert.AreEqual(te.Weather, b.ToMatchSetup().Weather, te.Id + " match setup weather");
+                string own = d.Territories[tIdx].Weather; // a territory may name its own
+                Assert.AreEqual(own, b.Weather, te.Id + " battle weather");
+                Assert.AreEqual(own, b.ToMatchSetup().Weather, te.Id + " match setup weather");
                 checkedTerrains++;
             }
             Assert.Greater(checkedTerrains, 0);

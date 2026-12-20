@@ -54,6 +54,15 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>For each of <see cref="Joined"/>: true when it came by oath (sworn), false when by force (taken).</summary>
         public readonly List<bool> JoinedSworn = new List<bool>();
 
+        /// <summary>The battle's goal and twist with the attacker as player 0 and the defender as player 1; null for an ordinary match.</summary>
+        public BattleMission Mission;
+        /// <summary>The map objective and the house rules the match plays with, and the enemy town's race; empty for none.</summary>
+        public string Objective = "", HouseRules = "", EnemyRace = "";
+        /// <summary>The enemy bot's level id, or empty (the plain bot).</summary>
+        public string BotLevel = "";
+        /// <summary>1 to 5: how far along the road the battle is (see <see cref="BattleDef.Tier"/>).</summary>
+        public int Tier = 1;
+
         public BattleBonus PlayerBonus { get { return PlayerAttacks ? AttackerBonus : DefenderBonus; } }
         public BattleBonus EnemyBonus { get { return PlayerAttacks ? DefenderBonus : AttackerBonus; } }
         public string PlayerFaction { get { return PlayerAttacks ? AttackerId : DefenderId; } }
@@ -77,8 +86,47 @@ namespace AgeOfVillages.Sim.Campaign
             return new MatchSetup
             {
                 Map = MapGenerator.Create(layout, Seed), Seed = Seed, TeamSize = MatchSession.DefaultTeamSize(layout), Bonuses = MatchBonuses(humanPlayer),
-                Weather = Weather,
+                Weather = Weather, Objective = MatchObjective, HouseRules = MatchHouseRules, Races = MatchRaces(humanPlayer), BotLevel = MatchBotLevel,
+                Mission = MatchMission(humanPlayer),
             };
+        }
+
+        // What a MatchSession takes: null where the battle has nothing to say.
+        public string MatchObjective { get { return None(Objective); } }
+        public string MatchHouseRules { get { return None(HouseRules); } }
+        public string MatchBotLevel { get { return None(BotLevel); } }
+        static string None(string s) { return string.IsNullOrEmpty(s) ? null : s; }
+
+        /// <summary>Per match player, its race; null when both are human.</summary>
+        public string[] MatchRaces(int humanPlayer = 0)
+        {
+            if (string.IsNullOrEmpty(EnemyRace)) return null;
+            var r = new string[2];
+            r[1 - (humanPlayer & 1)] = EnemyRace;
+            return r;
+        }
+
+        /// <summary>The mission as the match's setup takes it, with attacker and defender turned into its two players.</summary>
+        public string MatchMission(int humanPlayer = 0)
+        {
+            if (Mission == null) return null;
+            var m = BattleMission.Parse(Mission.ToString());
+            int attacker = PlayerAttacks ? humanPlayer & 1 : 1 - (humanPlayer & 1);
+            if (attacker == 1)
+            {
+                m.Side = 1 - m.Side;
+                int t = m.TowerPercent[0]; m.TowerPercent[0] = m.TowerPercent[1]; m.TowerPercent[1] = t;
+                foreach (var x in m.Troops) x.Player = 1 - x.Player;
+            }
+            return m.ToString();
+        }
+
+        /// <summary>The match to fight with its bots, as the game starts it.</summary>
+        public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] factions = null, string[] comps = null)
+        {
+            TryLayout(out var layout);
+            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), MatchObjective,
+                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, MatchHouseRules, mission: MatchMission(humanPlayer));
         }
 
         /// <summary>Per match player, the bonus to hand a <see cref="MatchSession"/>.</summary>
@@ -96,9 +144,13 @@ namespace AgeOfVillages.Sim.Campaign
     {
         public bool PlayerWon;
 
-        /// <summary>The result from a finished match's winner, the human playing as humanPlayer.</summary>
-        public static BattleResult From(Winner w, int humanPlayer = 0)
+        /// <summary>
+        /// The result from a finished match's winner, the human playing as humanPlayer. A draw leaves the land with
+        /// whoever held it: the defender's win, so playerAttacks must say which side the player was on.
+        /// </summary>
+        public static BattleResult From(Winner w, int humanPlayer, bool playerAttacks)
         {
+            if (w == AgeOfVillages.Sim.Winner.Draw) return new BattleResult { PlayerWon = !playerAttacks };
             return new BattleResult { PlayerWon = w == (humanPlayer == 0 ? AgeOfVillages.Sim.Winner.Player0 : AgeOfVillages.Sim.Winner.Player1) };
         }
     }

@@ -353,6 +353,7 @@ namespace AgeOfVillages.Sim
                         var credit = TeamSystem.Of(s, own); if (credit != null) credit.LastKiller = -1; // wiring: the train credits nobody
                         TeamSystem.HeroDied(s, own);
                         MatchStats.HeroDied(s, own); // loss-feedback round
+                        BattleMissions.HeroDied(s, own); // campaign
                     }
                     continue;
                 }

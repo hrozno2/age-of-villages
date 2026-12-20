@@ -132,14 +132,15 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 if (!Story) return Ending.None;
                 int sworn = UnityCount(UnityState.Sworn), taken = UnityCount(UnityState.Taken);
+                if (!Strict && sworn + taken < RivalCount) return Ending.LastMarch;
                 return taken == 0 ? Ending.OpenHand : sworn == 0 ? Ending.IronRoad : Ending.LongTable;
             }
         }
 
-        /// <summary>The Black Spire falls to no single nation: only the player may attack it, and only under the Banner.</summary>
+        /// <summary>The Black Spire falls to no single nation: only the player may attack it, and only under the Banner (or on a last march, see <see cref="LastMarch"/>).</summary>
         public bool SpireBarred(int f, int territory)
         {
-            return Story && territory == Spire && !IsElder(f) && !(f == State.Player && BannerFlying);
+            return Story && territory == Spire && !IsElder(f) && !(f == State.Player && (BannerFlying || LastMarch));
         }
 
         /// <summary>Everything that keeps this rival from swearing now, in the order a screen would list it; empty when it will.</summary>
@@ -331,7 +332,10 @@ namespace AgeOfVillages.Sim.Campaign
                 return;
             }
             int p = State.Player, taken = UnityCount(UnityState.Taken);
-            int dread = State.Dread + Rules.DreadPerTurn + Rules.DreadPerTaken * taken;
+            int rise = Rules.DreadPerTurn + Rules.DreadPerTaken * taken;
+            var dif = Difficulty;
+            if (dif != null) rise = System.Math.Max(1, Percent(rise, dif.DreadPercent));
+            int dread = State.Dread + rise;
             if (dread > Rules.DreadCap) dread = Rules.DreadCap;
             if (dread != State.Dread) { State.Dread = dread; Add(EventKind.Dread, Elder, -1, -1, dread, "", -1); }
             int unrest = 0;
