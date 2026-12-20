@@ -248,3 +248,10 @@ Still to design and build:
 - The hags' homeland as a region of its own in southern Bomyardia on the campaign map: after the living map is merged.
 - The Long Winter: four or five battles.
 - Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
+
+## Fog of war, open questions for the owner (20 Dec, night)
+- Should bots play blind too? (rules change; tonight they still see everything)
+- Keep the enemy town's zone outline on the minimap? (kept for now)
+- Scoreboard gold of the enemy shown as "?" (kept for now)
+- Where the fog switch goes in match setup (on by default; no button yet; proposal: Rules step of Skirmish)
+- Seen-before buildings are not kept in a save
