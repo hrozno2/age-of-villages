@@ -97,6 +97,7 @@
     { "id": "mute", "name": "M,  -  =", "line": "Mute, volume down and up" },
     { "id": "save", "name": "F5  F9", "line": "Quick save and quick load" },
     { "id": "stats", "name": "I", "line": "Advanced stats board" },
+    { "id": "hand", "name": "Q  W  E  R", "line": "The Sheriff's Hand in a match (the arrows move the view)" },
     { "id": "nav", "name": "Arrows  Enter", "line": "Move between buttons and press one (a gamepad works too)" }
   ]
 }

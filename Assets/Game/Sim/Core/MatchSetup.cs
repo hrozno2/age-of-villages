@@ -28,5 +28,7 @@ namespace AgeOfVillages.Sim
         public string HouseRules;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
+        /// <summary>The Sheriff's Hand: both sides have the four powers (see <see cref="SheriffsHand"/>). False plays as before.</summary>
+        public bool Hand;
     }
 }

@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
 
             TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
             StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
+            SheriffsHand.Blast(s, d, scratch.UnitDamage); // the Sheriff's Hand: dynamite whose fuse has burnt down
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving

@@ -44,6 +44,8 @@ namespace AgeOfVillages.Sim
         public string Objective { get; }
         /// <summary>Whether team calls work without a Telegraph Office (see <see cref="MatchSetup.OpenCalls"/>); kept for the save.</summary>
         public bool OpenCalls { get; }
+        /// <summary>The Sheriff's Hand plays in this match (see <see cref="MatchSetup.Hand"/>).</summary>
+        public bool Hand { get; }
         public Match Match { get; }
 
         /// <summary>Every human-side command so far, in the order queued.</summary>
@@ -68,10 +70,10 @@ namespace AgeOfVillages.Sim
         internal BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null, bool openCalls = false)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null, bool openCalls = false, bool hand = false)
         {
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective; OpenCalls = openCalls;
-            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel, OpenCalls = openCalls }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective; OpenCalls = openCalls; Hand = hand;
+            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel, OpenCalls = openCalls, Hand = hand }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
             bot = new BotController(1 - humanPlayer, seed) { Level = botLevel };
             humanBot = new BotController(humanPlayer, seed + 7919);
         }
@@ -199,6 +201,8 @@ namespace AgeOfVillages.Sim
         public string Objective;
         /// <summary>Team calls without a Telegraph Office.</summary>
         public bool OpenCalls;
+        /// <summary>The Sheriff's Hand plays; a save from before it has no such line and loads without.</summary>
+        public bool Hand;
         public ulong Checksum;
         public Winner Winner;
         public List<RecordedCommand> Commands = new List<RecordedCommand>();
@@ -214,7 +218,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, Objective = s.Objective, OpenCalls = s.OpenCalls,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, Objective = s.Objective, OpenCalls = s.OpenCalls, Hand = s.Hand,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -242,6 +246,7 @@ namespace AgeOfVillages.Sim
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
             if (Objective != null) Line(sb, "objective", Objective);
             if (OpenCalls) Line(sb, "openCalls", "1");
+            if (Hand) Line(sb, "hand", "1");
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
             Line(sb, "winner", Winner.ToString());
@@ -340,6 +345,7 @@ namespace AgeOfVillages.Sim
                     case "botLevel": f.BotLevel = value; break;
                     case "objective": f.Objective = value; break;
                     case "openCalls": f.OpenCalls = value == "1"; break;
+                    case "hand": f.Hand = value == "1"; break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
                     case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
@@ -507,7 +513,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand);
         }
 
         public bool Done { get; private set; }

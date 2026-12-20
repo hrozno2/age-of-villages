@@ -27,8 +27,8 @@ namespace AgeOfVillages.View.Cine
             public int Serial;
         }
 
-        /// <summary>The key that plays the newest card.</summary>
-        public const string KeyName = "R";
+        /// <summary>The key that plays the newest card (R is the Sheriff's Hand's Last Round).</summary>
+        public const string KeyName = "V";
 
         const int Slots = 6;
         MatchRunner runner;
@@ -289,7 +289,7 @@ namespace AgeOfVillages.View.Cine
             float now = Time.unscaledTime;
             // The key plays the newest card (not while a scene plays, the pause menu is up or the match is over).
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.rKey.wasPressedThisFrame && !kb.ctrlKey.isPressed && !kb.leftCommandKey.isPressed
+            if (kb != null && kb.vKey.wasPressedThisFrame && !kb.ctrlKey.isPressed && !kb.leftCommandKey.isPressed
                 && runner != null && runner.Match != null && runner.Match.State.Winner == AgeOfVillages.Sim.Winner.None && !runner.Paused)
                 ClickNewest();
             for (int i = 0; i < chips.Length; i++)

@@ -349,6 +349,7 @@ namespace AgeOfVillages.Sim
                         own.Mode = HeroMode.Dead;
                         own.UnitId = 0;
                         own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+                        SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
                         var credit = TeamSystem.Of(s, own); if (credit != null) credit.LastKiller = -1; // wiring: the train credits nobody
                         TeamSystem.HeroDied(s, own);
                         MatchStats.HeroDied(s, own); // loss-feedback round

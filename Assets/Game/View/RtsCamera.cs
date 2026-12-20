@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HeroPanel heroPanel;
-        InputAction pan, zoom, point, watch;
+        InputAction pan, letters, zoom, point, watch;
         Vector2 panVelocity;
         float targetHeight;
         Vector2 firstPointer;
@@ -44,7 +44,9 @@ namespace AgeOfVillages.View
             targetHeight = Height;
             EdgePan = GameSettings.EdgePan;
             pan =new InputAction("Pan", InputActionType.Value);
-            pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+            // WASD only in a match without the Sheriff's Hand, whose powers are Q, W, E and R; the arrows always.
+            letters = new InputAction("Pan by letters", InputActionType.Value);
+            letters.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");
             point = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
@@ -53,20 +55,20 @@ namespace AgeOfVillages.View
 
         void OnEnable()
         {
-            pan.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
+            pan.Enable(); letters.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
             if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
             if (runner != null) runner.MatchStarted += FocusOnHome;
         }
 
         void OnDisable()
         {
-            pan.Disable(); zoom.Disable(); point.Disable(); watch.Disable();
+            pan.Disable(); letters.Disable(); zoom.Disable(); point.Disable(); watch.Disable();
             if (runner != null) runner.MatchStarted -= FocusOnHome;
         }
 
         void OnDestroy()
         {
-            pan.Dispose(); zoom.Dispose(); point.Dispose(); watch.Dispose();
+            pan.Dispose(); letters.Dispose(); zoom.Dispose(); point.Dispose(); watch.Dispose();
         }
 
         void Start()
@@ -130,6 +132,7 @@ namespace AgeOfVillages.View
             // held from the menu, the pointer resting on a screen edge) threw the view tens of tiles from the town.
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
+            if (!HandView.TakesLetters(runner)) move += letters.ReadValue<Vector2>();
             if (EdgePan && Application.isFocused)
             {
                 // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.

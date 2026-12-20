@@ -111,7 +111,7 @@ namespace AgeOfVillages.View
         static void GateRun(float len, Swatch team, Swatch roof)
         {
             float l = len + 0.02f;
-            body.Block(new Vector3(0, 0, l * 0.5f), new Vector3(0.9f, 0.03f, l), Swatch.Dirt, Swatch.Dirt);
+            body.Block(new Vector3(0, 0, l * 0.5f), new Vector3(0.9f, 0.03f, l), Swatch.Soil, Swatch.Soil);
             body.Block(new Vector3(0, 1.78f, l * 0.5f), new Vector3(0.14f, 0.14f, l), Swatch.Timber, Swatch.Plank);
         }
 
