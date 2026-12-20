@@ -136,7 +136,7 @@ namespace AgeOfVillages.View
             // The way to the nearest street from every tile near a building, round whatever is built there.
             queue.Clear();
             for (int i = 0; i < near.Length; i++)
-                if (near[i] <= Reach && street[i] && Free(i % w, i / w)) { cost[i] = 0; queue.Add(i); }
+                if (near[i] <= Reach && street[i] && Free(i % w, i / w)) { cost[i] = Turning(i % w, i / w) ? 0 : 45; queue.Add(i); }
             for (int q = 0; q < queue.Count; q++)
             {
                 int i = queue[q], x = i % w, y = i / w;
@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
                     {
                         if ((dx == 0 && dy == 0) || !Free(x + dx, y + dy)) continue;
                         int to = (y + dy) * w + x + dx;
-                        if (near[to] > Reach) continue;
+                        if (near[to] > Reach || street[to]) continue;
                         if (dx != 0 && dy != 0 && (!Free(x + dx, y) || !Free(x, y + dy))) continue;
                         int c = cost[i] + (dx != 0 && dy != 0 ? 14 : 10) + (near[to] <= 1 ? 3 : 0) + (int)(Roll(x + dx, y + dy, 8803) * 4f);
                         if (c >= cost[to]) continue;
@@ -184,6 +184,13 @@ namespace AgeOfVillages.View
                 Trails.Add(new Vector4(a.x, a.y, b.x, b.y));
                 TrailUse.Add(use[i]);
             }
+        }
+
+        // People leave a street at the same few places, so the paths of neighbours run together before they reach it.
+        bool Turning(int x, int y)
+        {
+            int cx = x / 6, cy = y / 6;
+            return x - cx * 6 - 1 == (int)(Roll(cx, cy, 8804) * 4f) || y - cy * 6 - 1 == (int)(Roll(cx, cy, 8805) * 4f);
         }
 
         void Walk(int i)

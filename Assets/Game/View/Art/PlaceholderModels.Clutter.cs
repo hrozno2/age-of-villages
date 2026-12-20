@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
                     {
                         var b = new[] { new Vector3(-0.15f, 0.08f, 0.05f), new Vector3(0.15f, 0.08f, 0.02f), new Vector3(0.01f, 0.21f, 0.05f), new Vector3(0.02f, 0.07f, -0.19f) }[i];
                         k.Push(b - Vector3.up * 0.08f, Cr(s, i) * 70f - 35f);
-                        if (i == 3) CSack(k, i == 1 ? Swatch.Duster : Swatch.Canvas, s + i); else CSackDown(k, i == 1 ? Swatch.Duster : Swatch.Canvas, s + i);
+                        if (i == 3) CSack(k, i == 1 ? Swatch.Canvas : Swatch.Duster, s + i); else CSackDown(k, i == 1 ? Swatch.Canvas : Swatch.Duster, s + i);
                         k.Pop();
                     }
                     break;
@@ -227,9 +227,11 @@ namespace AgeOfVillages.View
                         for (int i = 0; i < 9; i++)
                         {
                             if (r == 3 && Cr(s, i) < 0.4f) continue;
-                            // Cut ends to the street.
-                            float x = -0.48f + i * 0.12f + (r & 1) * 0.05f - 0.02f, y = 0.005f + r * 0.093f;
-                            CBox(k, new Vector3(x, y, -0.015f - Cr(s, r * 9 + i + 30) * 0.03f), new Vector3(0.1f, 0.085f, 0.25f), Cr(s, r * 9 + i) < 0.3f ? Swatch.Hay : Swatch.Plank, Swatch.Bark);
+                            // Split rounds, their cut ends to the street.
+                            float x = -0.5f + i * 0.12f + (r & 1) * 0.06f, y = 0.05f + r * 0.093f, front = -0.14f - Cr(s, r * 9 + i + 30) * 0.04f;
+                            k.Push(Matrix4x4.TRS(new Vector3(x, y, front + 0.25f), Quaternion.Euler(-90f, 0, 0), Vector3.one));
+                            k.Cylinder(Vector3.zero, 0.052f, 0.048f + 0.008f * Cr(s, r * 9 + i), 0.25f, Round(5), Swatch.Bark, Cr(s, r * 9 + i) < 0.3f ? Swatch.Cedar : Swatch.Plank, true, i * 40f);
+                            k.Pop();
                         }
                     break;
                 case Clutter.Cart: CCart(k, s); break;
@@ -272,8 +274,8 @@ namespace AgeOfVillages.View
                     for (int i = 0; i < 4; i++)
                     {
                         float a = Cr(s, i) * 6.28f, d = 0.04f + Cr(s, i + 4) * 0.2f, r = 0.025f + Cr(s, i + 8) * 0.035f;
-                        k.Push(new Vector3(Mathf.Cos(a) * d, -0.01f, Mathf.Sin(a) * d), a * 80f);
-                        k.Taper(Vector3.zero, new Vector2(r * 2.2f, r * 1.7f), new Vector2(r * 1.1f, r * 0.8f), r * 1.1f, Stone(look, Cr(s, i + 12)), Stone(look, Cr(s, i + 12)));
+                        k.Push(new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d), a * 80f);
+                        k.Blob(Vector3.zero, new Vector3(r * 1.2f, r * 0.8f, r * 0.9f), clutterRound > 1f ? 7 : 5, 3, Stone(look, Cr(s, i + 12)), 0.12f, s + i);
                         k.Pop();
                     }
                     break;
@@ -364,7 +366,7 @@ namespace AgeOfVillages.View
         }
 
         // Radius and height from the foot up.
-        static readonly Vector2[] barrelShape = { new Vector2(0.118f, 0f), new Vector2(0.137f, 0.07f), new Vector2(0.148f, 0.14f), new Vector2(0.15f, 0.19f), new Vector2(0.148f, 0.24f), new Vector2(0.137f, 0.31f), new Vector2(0.12f, 0.38f), new Vector2(0.106f, 0.38f), new Vector2(0.106f, 0.34f) };
+        static readonly Vector2[] barrelShape = { new Vector2(0f, 0.015f), new Vector2(0.104f, 0.015f), new Vector2(0.106f, 0f), new Vector2(0.118f, 0f), new Vector2(0.137f, 0.07f), new Vector2(0.148f, 0.14f), new Vector2(0.15f, 0.19f), new Vector2(0.148f, 0.24f), new Vector2(0.137f, 0.31f), new Vector2(0.12f, 0.38f), new Vector2(0.106f, 0.38f), new Vector2(0.106f, 0.34f) };
         static readonly Vector2[] sackShape = { new Vector2(0.08f, 0f), new Vector2(0.125f, 0.025f), new Vector2(0.14f, 0.1f), new Vector2(0.13f, 0.18f), new Vector2(0.09f, 0.235f), new Vector2(0.035f, 0.262f), new Vector2(0.03f, 0.28f), new Vector2(0.06f, 0.32f), new Vector2(0.03f, 0.31f), new Vector2(0f, 0.29f) };
 
         // A shape turned on a wheel.
@@ -575,7 +577,13 @@ namespace AgeOfVillages.View
             }
             CBox(k, new Vector3(-0.46f, 0.05f, 0), new Vector3(0.03f, 0.15f, 0.5f), Swatch.Timber);
             float load = Cr(s, 1);
-            if (load < 0.35f) for (int i = 0; i < 4; i++) CBlob(k, new Vector3(-0.3f + (i % 2) * 0.3f + (i / 2) * 0.12f, 0.12f + (i / 3) * 0.12f, i < 2 ? -0.1f : 0.1f), new Vector3(0.17f, 0.09f, 0.12f), 6, 3, i == 2 ? Swatch.Duster : Swatch.Canvas, 0.1f, s + i);
+            if (load < 0.35f)
+                for (int i = 0; i < 4; i++)
+                {
+                    k.Push(new Vector3(-0.32f + i * 0.17f, i == 3 ? 0.16f : 0.05f, (i % 2 - 0.5f) * 0.16f), i * 50f);
+                    if (i == 3) CSackDown(k, Swatch.Canvas, s); else CSack(k, Swatch.Duster, s + i);
+                    k.Pop();
+                }
             else if (load < 0.65f) CBlob(k, new Vector3(-0.05f, 0.08f, 0), new Vector3(0.42f, 0.24f, 0.25f), 8, 3, Swatch.Hay, 0.2f, s);
             else if (load < 0.9f) { CCrate(k, new Vector3(-0.22f, 0.05f, 0), 0.3f, 8f, s); CBarrel(k, new Vector3(0.14f, 0.05f, 0.04f), s); }
             k.Pop();
