@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// Ground and light round: the lanes as worn roads, painted into the ground texture (so they look the same at every
     /// graphics level and cost nothing per frame). A lane's straight pieces are chained into one line, its corners
     /// rounded, and each pixel near it is placed by its distance along the road and its offset to one side: a pale
-    /// packed bed a little sunk in the ground, two or three pairs of wagon ruts that wander apart and fade in and out,
+    /// packed bed a little sunk in the ground, one or two pairs of wagon ruts that wander apart and fade in and out,
     /// hoof marks between them, and down both sides a verge (dark worn growth, or ploughed snow) with kicked-out stones.
     /// The verge is what makes every lane stand apart from the country round it, on pale maps and dark ones.
     /// </summary>
@@ -156,7 +156,7 @@ namespace AgeOfVillages.View
             if (road.OpenA) end = Mathf.Min(end, Step(0.2f, 4.5f, along));
             if (road.OpenB) end = Mathf.Min(end, Step(0.2f, 4.5f, road.Total - along));
 
-            float rough = (Noise.Value(fx * 1.7f, fy * 1.7f, 506) - 0.5f) * 0.36f + (Noise.Value(fx * 4.3f, fy * 4.3f, 507) - 0.5f) * 0.16f;
+            float rough = (Noise.Value(fx * 1.7f, fy * 1.7f, 506) - 0.5f) * 0.5f + (Noise.Value(fx * 4.3f, fy * 4.3f, 507) - 0.5f) * 0.26f;
             float half = 1.72f + (Noise.Value(along * 0.21f, side * 3.1f, id) - 0.5f) * 0.6f + rough;
             float dither = (Noise.Hash(px, py, 517) - 0.5f) * 0.1f;
             float bed = (1f - Step(half - 0.22f, half + 0.2f, d + dither)) * end;
@@ -168,7 +168,8 @@ namespace AgeOfVillages.View
             if (verge > 0.01f)
             {
                 var vc = look.Verge.a > 0f ? Color.Lerp(c, look.Verge, 0.8f) : new Color(c.r * 0.6f, c.g * 0.62f, c.b * 0.64f, 1f);
-                c = Color.Lerp(c, vc, verge * (0.6f + 0.4f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
+                float clump = 0.25f + 0.75f * Step(0.22f, 0.6f, Noise.Value(along * 0.45f, side * 5.5f, id + 8)); // thick here, worn through there
+                c = Color.Lerp(c, vc, verge * clump * (0.45f + 0.55f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
                 // Stones kicked out of the road.
                 const float cellSize = 0.62f;
                 int sx = Mathf.FloorToInt(fx / cellSize), sy = Mathf.FloorToInt(fy / cellSize);
@@ -187,26 +188,29 @@ namespace AgeOfVillages.View
             float mottle = Noise.Value(along * 0.55f, d * side * 1.6f, id + 2);
             var tc = Color.Lerp(look.Trail, look.TrailHoof, mottle * 0.5f) * grain;
             tc *= 1f - 0.2f * Step(half - 0.6f, half - 0.05f, d);
-            float x = d * side;
+            float soil = Step(0.5f, 0.75f, Noise.Value(fx * 0.9f, fy * 0.9f, 511) * 0.6f + Noise.Value(fx * 3.1f, fy * 3.1f, 512) * 0.4f);
+            tc = Color.Lerp(tc, look.TrailHoof * 0.86f, soil * 0.6f);
+            float x = d * side, crown = 1f;
             float dark = 0f, light = 0f;
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < 2; k++)
             {
-                // Each pair of wheels keeps its gauge and wanders over the road; the later two come and go.
+                // Each pair of wheels keeps its gauge and wanders over the road; the second comes and goes.
                 float way = (Noise.Value(along * 0.075f, k * 5.3f, id + 3) - 0.5f) * 1.5f;
                 float deep = k == 0 ? 0.7f + 0.3f * Noise.Value(along * 0.3f, 2.2f, id + 4) : Step(0.42f, 0.7f, Noise.Value(along * 0.11f, k * 9.1f, id + 5)) * 0.75f;
                 if (deep < 0.02f) continue;
+                if (k == 0) crown = Mathf.Abs(x - way);
                 for (int w = -1; w <= 1; w += 2)
                 {
                     float o = x - way - w * 0.56f - (Noise.Value(along * 0.8f, w + k * 3f, id + 6) - 0.5f) * 0.12f;
-                    float wide = k == 0 ? 0.17f : 0.11f;
+                    float wide = (k == 0 ? 0.2f : 0.13f) * (0.7f + 0.7f * Noise.Value(along * 0.6f, w * 2f + k * 7f, id + 9));
                     float cut = Noise.Value(along * 1.1f, w * 4f + k, id + 7); // breaks where the ground is hard
-                    float line = (1f - Step(wide * 0.35f, wide, Mathf.Abs(o))) * deep * (0.45f + 0.55f * Step(0.2f, 0.5f, cut));
+                    float line = (1f - Step(wide * 0.35f, wide, Mathf.Abs(o))) * deep * (0.2f + 0.8f * Step(0.25f, 0.6f, cut));
                     dark = Mathf.Max(dark, line);
                     light = Mathf.Max(light, (1f - Step(0.02f, 0.1f, Mathf.Abs(o - wide - 0.05f))) * deep * 0.5f);
                 }
             }
             tc = Color.Lerp(tc, lip, light * (1f - dark));
-            tc = Color.Lerp(tc, rut, dark * 0.86f);
+            tc = Color.Lerp(tc, rut, dark * 0.72f);
             // Hooves and boots: small dark prints over the middle of the road.
             const float print = 0.3f;
             int hx = Mathf.FloorToInt(fx / print), hy = Mathf.FloorToInt(fy / print);
@@ -216,7 +220,9 @@ namespace AgeOfVillages.View
                 if (ox * ox + oy * oy < 0.07f) tc = Color.Lerp(tc, rut, 0.42f);
             }
             tc.a = 1f;
-            return Color.Lerp(c, tc, bed * middle * 0.95f);
+            // Between the wheels the country grows back through in patches.
+            float grow = Step(0.52f, 0.74f, Noise.Value(fx * 1.3f, fy * 1.3f, 513) * 0.55f + Noise.Value(fx * 5f, fy * 5f, 514) * 0.45f) * (1f - Step(0.25f, 0.6f, crown));
+            return Color.Lerp(c, tc, bed * middle * 0.95f * (1f - 0.55f * grow));
         }
     }
 }

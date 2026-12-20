@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         /// <summary>Benches: the top is cut into steps this high (0: none), by this share.</summary>
         public float Terrace = 0.7f, TerraceMix = 0.7f;
         /// <summary>How far the scree foot reaches out from the rim, in tiles (kept well under a third of a tile).</summary>
-        public float Foot = 0.13f;
+        public float Foot = 0.2f;
         /// <summary>A top face tilted more than this (its normal's y below it) is drawn as a rock face, not as cap.</summary>
         public float SteepNy = 0.74f;
         /// <summary>The strata: the bands' height in world units and how dark the darkest band is.</summary>
@@ -108,7 +108,7 @@ namespace AgeOfVillages.View
         static Color Bleached(Color c)
         {
             float grey = c.grayscale;
-            return Color.Lerp(c, new Color(grey, grey, grey, 1f), 0.2f);
+            return Color.Lerp(c, new Color(grey, grey, grey, 1f), 0.08f);
         }
 
         /// <summary>The relief texture for a layout's look (64 by 512, no mips; the caller owns it).</summary>
@@ -137,7 +137,10 @@ namespace AgeOfVillages.View
                         float shade = BandDark + (1.12f - BandDark) * Noise.Hash(band, 3, 9203);
                         c = side * shade;
                         if (Noise.Hash(band, 5, 9204) > 0.7f) c = Color.Lerp(c, top, 0.38f);
-                        if (fr < 0.16f) c *= 0.76f;                    // the shadowed seam under each bed
+                        // Thin leaves inside each bed, so the rock reads as layer on layer.
+                        float leaf = yy / (Band * 0.31f) + Noise.Value(x / 4f, row / 20f, 9207, 16) * 0.9f;
+                        c *= 0.86f + 0.24f * Noise.Hash(Mathf.FloorToInt(leaf), 7, 9208);
+                        if (fr < 0.16f) c *= 0.66f;                    // the shadowed seam under each bed
                         else if (fr > 0.86f) c *= 1.07f;               // its lit lip
                         c *= 0.95f + grain * 0.1f;
                         // Scree at the foot: rock dust over the ground's colour.
@@ -352,8 +355,8 @@ namespace AgeOfVillages.View
             top = f; topHeights = h;
 
             // The rim's fine cells: the top out to the rim, and from each piece of the rim the cliff down to its foot.
-            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.6f, 0.24f, 0f };
-            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.16f, 0.45f, 1f };
+            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.88f, 0.62f, 0.52f, 0.2f, 0f };
+            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.4f, 0.52f, 0.26f, 0.6f, 1f };
             f.March(RimLevel, h, coarse,
                 (p, n) => { for (int k = 1; k + 1 < n; k++) Top(mesh, f, h, p[0], p[k], p[k + 1]); },
                 (a, b) =>

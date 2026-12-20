@@ -406,8 +406,9 @@ namespace AgeOfVillages.View
                 default:
                 {
                     var c = Color.Lerp(look.GrassDark, look.Grass, 0.35f + large * 0.4f + mid * 0.25f);
-                    float patch = Noise.Value(fx * 0.8f, fy * 0.8f, 16);
-                    if (patch > 0.72f) c = Color.Lerp(c, look.GrassPatch, (patch - 0.72f) * 2.4f);
+                    // Growth lies in ragged islands with the bare earth showing between them, never as one lawn.
+                    float bare = Noise.Value(fx * 0.23f, fy * 0.23f, 16) * 0.5f + Noise.Value(fx * 0.9f, fy * 0.9f, 18) * 0.3f + Noise.Value(fx * 3.1f, fy * 3.1f, 19) * 0.2f;
+                    c = Color.Lerp(c, Color.Lerp(look.GrassPatch, look.Earth, large), DesertZones.Step(0.5f, 0.6f, bare) * 0.75f);
                     if (look.DetailShare > 0f)
                     {
                         // Combed by the wind: long streaks of the layout's second tone (blown snow, bent grass, cinders).
