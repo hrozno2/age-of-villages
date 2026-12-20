@@ -32,16 +32,22 @@ namespace AgeOfVillages.View
                     else M.BareTree(k, at, yaw, scale * 1.1f, id, Swatch.Weathered, Swatch.Iron, Swatch.Weathered);
                     break;
                 case MapBiome.Prairie:
-                    if (pick < 0.7f) M.Cottonwood(k, at, WindYaw + (pick - 0.35f) * 60f, scale, id, Swatch.Crop, Swatch.Hay, 0.45f);
+                    if (pick < 0.7f) M.Cottonwood(k, at, WindYaw + (pick - 0.35f) * 60f, scale, id, pick < 0.2f ? Swatch.Crop : Swatch.Juniper, pick < 0.45f ? Swatch.Hay : Swatch.PineLight, 0.45f);
                     else M.Cottonwood(k, at, WindYaw + (pick - 0.85f) * 80f, scale * 0.85f, id, Swatch.Juniper, Swatch.Crop, 0.35f);
                     break;
                 case MapBiome.Shore:
                     if (pick < 0.78f) M.ShorePine(k, at, WindYaw + (pick - 0.4f) * 70f, scale * 1.1f, id);
                     else M.Juniper(k, at, yaw, scale * 0.85f, id);
                     break;
+                case MapBiome.River when look.Thicket: // the bayou
+                    if (pick < 0.7f) M.SwampCypress(k, at, yaw, scale * 1.1f, id);
+                    else if (pick < 0.88f) M.SwampCypress(k, at, yaw, scale * 0.75f, id);
+                    else M.BareTree(k, at, yaw, scale * 1.15f, id, Swatch.Weathered, Swatch.Bark, Swatch.Weathered);
+                    break;
                 case MapBiome.River:
-                    if (pick < 0.62f) M.Cottonwood(k, at, yaw, scale, id, Swatch.Juniper, Swatch.Crop);
-                    else if (pick < 0.84f) M.Cottonwood(k, at, yaw, scale * 0.85f, id, Swatch.Crop, Swatch.PineLight);
+                    if (pick < 0.5f) M.Cottonwood(k, at, yaw, scale, id, Swatch.Juniper, Swatch.PineLight);
+                    else if (pick < 0.74f) M.Cottonwood(k, at, yaw, scale * 0.85f, id, Swatch.Pine, Swatch.Juniper);
+                    else if (pick < 0.84f) M.Cottonwood(k, at, yaw, scale * 0.95f, id, Swatch.PineLight, Swatch.Crop);
                     else M.Juniper(k, at, yaw, scale, id);
                     break;
                 case MapBiome.Canyon:

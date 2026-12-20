@@ -129,13 +129,14 @@ namespace AgeOfVillages.View
                 // (snow, ash, sea-grey, prairie gold) instead of the desert tile.
                 var hillLook = MapLook.Of(m.State.Map);
                 var hills = Child("Hills");
-                if (hills != null && hillLook.HillColor.a > 0f)
+                if (hills != null)
                 {
                     var r = hills.GetComponent<MeshRenderer>();
                     var hillsMat = new Material(art.Ground) { name = "Hills (runtime)" };
                     owned.Add(hillsMat);
-                    hillsMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
-                    hillsMat.SetColor("_BaseColor", hillLook.HillColor);
+                    if (hillLook.HillColor.a > 0f) hillsMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                    else if (r.sharedMaterial != null) hillsMat.SetTexture("_BaseMap", r.sharedMaterial.GetTexture("_BaseMap"));
+                    hillsMat.SetColor("_BaseColor", hillLook.HillColor.a > 0f ? hillLook.HillColor : Over(hillLook.Earth, Palette.Desert));
                     Swap(r, hillsMat);
                 }
             }
@@ -155,9 +156,13 @@ namespace AgeOfVillages.View
             if (props.Sea != null)
             {
                 // The sea beyond a shore map's edge, in the map's own water colour.
-                var seaMat = new Material(art.Ground) { name = "Sea (runtime)" };
-                seaMat.SetColor("_BaseColor", MapLook.Of(m.State.Map).Water);
-                seaMat.SetFloat("_Smoothness", 0.85f);
+                var seaMat = DesertWater.Body(MapLook.Of(m.State.Map));
+                if (seaMat == null)
+                {
+                    seaMat = new Material(art.Ground) { name = "Sea (runtime)" };
+                    seaMat.SetColor("_BaseColor", MapLook.Of(m.State.Map).Water);
+                    seaMat.SetFloat("_Smoothness", 0.85f);
+                }
                 owned.Add(seaMat);
                 owned.Add(props.Sea);
                 MeshObject("Sea beyond", props.Sea, seaMat, ShadowCastingMode.Off);
@@ -178,6 +183,12 @@ namespace AgeOfVillages.View
             }
             if (tune.sky) BuildSky();
             Built?.Invoke();
+        }
+
+        // The tint that turns a texture of one mean colour into another (never brighter than the texture).
+        static Color Over(Color want, Color have)
+        {
+            return new Color(Mathf.Min(1f, want.r / have.r), Mathf.Min(1f, want.g / have.g), Mathf.Min(1f, want.b / have.b), 1f);
         }
 
         void Bake(Vector2 wind)

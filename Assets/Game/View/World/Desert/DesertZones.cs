@@ -121,7 +121,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public float Calm(Vector2 p)
         {
-            float lane = 1f - DesertZones.Step(1.9f, 3.6f, RoadDistance(p));
+            float lane = 1f - DesertZones.Step(2.7f, 4.4f, RoadDistance(p)); // past the road's painted verge
             float town = 1f - DesertZones.Step(-0.5f, 1.8f, TownDistance(p));
             float spot = 1f - DesertZones.Step(-0.6f, 1.4f, ClearDistance(p));
             return Mathf.Max(lane, Mathf.Max(town, spot));
@@ -222,17 +222,19 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// Soft relief for the shader's lighting (no geometry changes, so units, rings and buildings stay put): dunes
-        /// with a gentle windward and a steep lee side across the wind, and low swells everywhere wild.
+        /// Soft relief for the shader's lighting (no geometry changes, so units, rings and buildings stay put): low
+        /// dune ridges across the wind in the dune fields, and gentle swells everywhere wild.
         /// </summary>
         public float Relief(Vector2 p, float dune, float wild, Vector2 wind)
         {
+            // Only a real dune field has ridges, low and round: a steep lee side read as a dark stain on the ground.
+            float field = DesertZones.Step(0.35f, 0.85f, dune) * wild;
+            float swell = Noise.Value(p.x * 0.09f, p.y * 0.09f, 6202 + Seed) * 0.3f * wild;
+            if (field <= 0f) return swell;
             float along = Vector2.Dot(p, wind) * 0.11f + (Noise.Value(p.x * 0.06f, p.y * 0.06f, 6201 + Seed) - 0.5f) * 3f;
             float f = along - Mathf.Floor(along);
-            // A sawtooth smoothed into a dune profile: slow rise, short steep drop.
-            float ridge = f < 0.78f ? DesertZones.Step(0f, 1f, f / 0.78f) : 1f - DesertZones.Step(0f, 1f, (f - 0.78f) / 0.22f);
-            float swell = Noise.Value(p.x * 0.09f, p.y * 0.09f, 6202 + Seed);
-            return Mathf.Clamp01(ridge * dune * 0.85f + swell * 0.35f * wild);
+            float ridge = f < 0.62f ? DesertZones.Step(0f, 1f, f / 0.62f) : 1f - DesertZones.Step(0f, 1f, (f - 0.62f) / 0.38f);
+            return Mathf.Clamp01(ridge * field * 0.34f + swell);
         }
 
         /// <summary>
@@ -291,7 +293,7 @@ namespace AgeOfVillages.View
                     float wet = WetAt(p, water);
                     float road = RoadDistance(p);
                     // Worn tracks: the trampled shoulders of each lane and the beaten ring around each town.
-                    float wear = Mathf.Max(1f - DesertZones.Step(0.4f, 1.1f, Mathf.Abs(road - 2.3f)), 0f);
+                    float wear = Mathf.Max(1f - DesertZones.Step(0.4f, 1.1f, Mathf.Abs(road - 3f)) * 0.6f, 0f);
                     float town = TownDistance(p);
                     wear = Mathf.Max(wear, (1f - DesertZones.Step(0.2f, 2.2f, Mathf.Abs(town - 0.6f))) * 0.7f);
                     if (!Map.InBounds(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))) wear *= 0.3f;

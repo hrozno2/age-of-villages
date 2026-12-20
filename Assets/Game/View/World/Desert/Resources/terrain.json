@@ -16,9 +16,9 @@
   },
   "windHeading": 68,
   "cloudShadow": 0.22, "cloudScale": 70, "cloudSpeed": 1.6,
-  "sunPitch": 31, "sunYaw": 58, "sunIntensity": 1.62, "shadowStrength": 0.8,
-  "sunColor": [1.0, 0.8, 0.6],
-  "gradeWeight": 1, "gradeSaturation": 6, "gradeContrast": 12,
-  "gradeHighlights": [1.04, 1.0, 0.93, 0.02],
-  "gradeShadows": [0.96, 0.98, 1.05, -0.02]
+  "sunPitch": 30, "sunYaw": 58, "sunIntensity": 1.7, "shadowStrength": 0.84,
+  "sunColor": [1.0, 0.85, 0.68],
+  "gradeWeight": 1, "gradeSaturation": -2, "gradeContrast": 11,
+  "gradeHighlights": [1.03, 1.0, 0.95, 0.0],
+  "gradeShadows": [0.92, 0.98, 1.08, -0.02]
 }

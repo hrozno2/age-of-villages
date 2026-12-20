@@ -12,7 +12,24 @@ namespace AgeOfVillages.View
         public static void Pine(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
             k.Push(at, yaw, scale);
-            float lean = (Noise.Hash(seed, 1, 5) - 0.5f) * 0.16f;
+            float lean = (Noise.Hash(seed, 1, 5) - 0.5f) * 0.2f;
+            // Some lean toward olive, most are dark: a wood is never one green.
+            var dark = Noise.Hash(seed, 3, 5) > 0.8f ? Swatch.Juniper : Swatch.Pine;
+            if (Noise.Hash(seed, 4, 5) > 0.62f)
+            {
+                // A tall one: a bare red-brown stem with flat, ragged shelves of needles stepping up it.
+                float h = 1.15f + Noise.Hash(seed, 5, 5) * 0.4f;
+                k.Beam(Vector3.zero, new Vector3(lean, h * 0.9f, 0f), 0.11f, Swatch.Bark);
+                for (int i = 0; i < 4; i++)
+                {
+                    float u = i / 3f, a = i * 2.4f + seed, r = Mathf.Lerp(0.4f, 0.17f, u) * (0.85f + Noise.Hash(seed, i, 6) * 0.3f);
+                    float off = (1f - u) * 0.16f;
+                    k.Blob(new Vector3(lean * (0.4f + u * 0.6f) + Mathf.Cos(a) * off, h * (0.42f + u * 0.56f), Mathf.Sin(a) * off),
+                        new Vector3(r, 0.1f + 0.06f * u, r * 0.85f), 7, 3, i == 3 ? Swatch.PineLight : dark, 0.26f, seed + i * 3);
+                }
+                k.Pop();
+                return;
+            }
             var fork = new Vector3(lean, 0.34f, 0f);
             k.Beam(Vector3.zero, fork, 0.13f, Swatch.Bark);
             k.Beam(fork, fork + new Vector3(0.2f, 0.26f, 0.06f), 0.08f, Swatch.Bark);
@@ -20,23 +37,29 @@ namespace AgeOfVillages.View
             int clumps = 3 + (Noise.Hash(seed, 2, 5) > 0.5f ? 1 : 0);
             for (int i = 0; i < clumps; i++)
             {
-                float a = (i + Noise.Hash(seed, i, 6) * 0.5f) * Mathf.PI * 2f / clumps;
-                float d = 0.2f + Noise.Hash(seed, i, 7) * 0.08f;
-                float h = 0.62f + Noise.Hash(seed, i, 8) * 0.14f;
-                float r = 0.3f + Noise.Hash(seed, i, 9) * 0.08f;
-                k.Blob(new Vector3(lean + Mathf.Cos(a) * d, h, Mathf.Sin(a) * d), new Vector3(r, r * 0.68f, r), 7, 3, Swatch.Pine, 0.16f, seed + i * 3);
+                // Clumps of very different size at different heights, so the crown's outline is broken.
+                float a = (i + Noise.Hash(seed, i, 6) * 0.6f) * Mathf.PI * 2f / clumps;
+                float r = 0.21f + Noise.Hash(seed, i, 9) * 0.19f;
+                float d = 0.38f - r * 0.5f;
+                float h = 0.52f + Noise.Hash(seed, i, 8) * 0.3f;
+                k.Blob(new Vector3(lean + Mathf.Cos(a) * d, h, Mathf.Sin(a) * d), new Vector3(r, r * 0.6f, r), 7, 3, dark, 0.24f, seed + i * 3);
             }
-            k.Blob(new Vector3(lean * 1.2f, 0.86f, 0.02f), new Vector3(0.3f, 0.2f, 0.28f), 6, 3, Swatch.PineLight, 0.14f, seed + 17);
+            k.Blob(new Vector3(lean * 1.4f, 0.9f, 0.02f), new Vector3(0.25f, 0.17f, 0.22f), 6, 3, Swatch.PineLight, 0.24f, seed + 17);
             k.Pop();
         }
 
-        /// <summary>A round juniper or cottonwood crown on a stubby trunk.</summary>
+        /// <summary>A juniper: a twisted grey stem under a ragged, lopsided crown, a dead limb standing out of it.</summary>
         public static void Juniper(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
             k.Push(at, yaw, scale);
-            k.Cylinder(Vector3.zero, 0.08f, 0.06f, 0.35f, 6, Swatch.Bark, Swatch.Bark);
-            k.Blob(new Vector3(0, 0.62f, 0), new Vector3(0.42f, 0.38f, 0.4f), 7, 4, Swatch.Juniper, 0.12f, seed);
-            k.Blob(new Vector3(0.18f, 0.8f, 0.08f), new Vector3(0.24f, 0.22f, 0.24f), 6, 3, Swatch.PineLight, 0.1f, seed + 1);
+            float w = (Noise.Hash(seed, 1, 21) - 0.5f) * 0.24f;
+            var fork = new Vector3(w, 0.34f, w * 0.4f);
+            k.Beam(Vector3.zero, fork, 0.12f, Swatch.Weathered);
+            k.Beam(fork, new Vector3(w - 0.4f, 0.66f + Noise.Hash(seed, 2, 21) * 0.2f, -0.1f), 0.035f, Swatch.Weathered);
+            float r = 0.3f + Noise.Hash(seed, 3, 21) * 0.08f;
+            k.Blob(new Vector3(w * 0.5f + 0.06f, 0.5f, 0.04f), new Vector3(r, r * 0.72f, r), 7, 3, Swatch.Juniper, 0.24f, seed);
+            k.Blob(new Vector3(w + 0.14f, 0.76f, 0.02f), new Vector3(r * 0.74f, r * 0.7f, r * 0.7f), 6, 3, Swatch.Juniper, 0.26f, seed + 2);
+            k.Blob(new Vector3(w + 0.1f, 0.98f + Noise.Hash(seed, 4, 21) * 0.1f, 0f), new Vector3(0.15f, 0.19f, 0.14f), 6, 3, Swatch.PineLight, 0.22f, seed + 1);
             k.Pop();
         }
 

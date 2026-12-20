@@ -146,6 +146,9 @@ Shader "AgeOfVillages/DesertGround"
 
                 half rest = saturate(1.0h - zone.r - zone.g - zone.b - zone.a);
                 half3 desert = sand * rest + dune * zone.r + salt * zone.g + rock * zone.b + scrub * zone.a;
+                // Broad country-wide variation: lighter and darker, warmer and cooler, as in the baked ground.
+                half warm = (nMacro.a - 0.5h) * 0.16h;
+                desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
 
                 // Wind ripples on loose sand (not on salt or rock), faded out where they would shimmer.
