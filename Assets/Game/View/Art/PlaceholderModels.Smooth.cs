@@ -41,7 +41,7 @@ namespace AgeOfVillages.View
         // A hero's cape or poncho hangs closer and lower than the Low figure's: narrower at the hem, longer.
         static Cloth Tame(in Cloth c)
         {
-            if (!heroFine || c.Height > 0.3f || c.Hem.x < c.Top.x * 1.45f) return c;
+            if (!heroFine || c.Height > 0.36f || c.Hem.x < c.Top.x * 1.45f) return c;
             var t = c;
             t.Hem = c.Top + (c.Hem - c.Top) * 0.6f;
             t.At.y -= c.Height * 0.25f;
