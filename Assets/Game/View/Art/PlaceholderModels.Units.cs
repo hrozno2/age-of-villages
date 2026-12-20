@@ -371,7 +371,7 @@ namespace AgeOfVillages.View
             }
             teamNow = team; teamDarkNow = dark;
             if (Animal(id)) f.Begin(ScaleOf(id));
-            else if (fine && hero && OnFoot(id) == id)
+            else if (fine && hero && !mounted)
             {
                 // A rounded hero has a grown-up's build: longer legs and a smaller head, the whole a little smaller so
                 // that it stands as tall on the map as before.
