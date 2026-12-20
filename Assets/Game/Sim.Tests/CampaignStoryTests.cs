@@ -321,6 +321,27 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(p, g.TreasureHolder(spire), "the last relic is won with the Spire");
         }
 
+        [Test] public void ALostFinalBattleLeavesTheCampaignGoingAndTheSpireToTryAgain()
+        {
+            var d = Defs();
+            var g = New(d);
+            int p = g.Player, spire = g.Spire;
+            ActThree(g);
+            g.State.Owner[T(d, "t31")] = p;
+            foreach (int f in new[] { Dominion, Kin, Saints }) { Pact(g, f); g.State.Factions[f].Sworn = true; }
+            Assert.AreEqual(ActionResult.Ok, g.Attack(spire));
+            Assert.IsTrue(g.State.Pending.Final);
+            g.Resolve(new BattleResult { PlayerWon = false });
+            Assert.IsFalse(g.Over, "a lost siege is not the end");
+            Assert.AreEqual(Elder, g.State.Owner[spire]);
+            Assert.IsNull(g.State.Pending);
+            Assert.IsTrue(g.BannerFlying, "the nations still march");
+            g.EndTurn();
+            for (int i = 0; i < 20 && g.State.Pending != null; i++) g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsFalse(g.Over);
+            Assert.IsTrue(g.Targets(p).Contains(spire), "and it can be tried again");
+        }
+
         [Test] public void EachNationUnderTheBannerBringsItsBonusToBattlesWithThePact()
         {
             var d = Defs();

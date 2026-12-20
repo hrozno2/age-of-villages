@@ -26,7 +26,8 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// The tile a slot's unit is meant to appear on, before any building in the way is accounted for. The back
         /// row stands just outside the hall's edge (or corner) that faces the map centre, each row in front of it one
-        /// tile further out, so the front row is nearest the enemy; columns run sideways along that edge.
+        /// tile further out, so the front row is nearest the enemy; columns run sideways along that edge. A town with
+        /// several roads of its own (the final battle's city) faces each slot's road instead of the map centre.
         /// </summary>
         public static TilePos SpawnTile(MatchState s, GameDefs d, int player, int slot)
         {
@@ -36,6 +37,13 @@ namespace AgeOfVillages.Sim
             // Hall centre to map centre, in half-tiles so odd sizes stay exact.
             long dx = s.Map.Width - (origin.X * 2L + hall.width);
             long dy = s.Map.Height - (origin.Y * 2L + hall.height);
+            bool hub = LaneRoutes.Active(s) && SeatSystem.Active(s) && Lanes.OfSeat(s, player) > 1; // the final battle's city, with a road on every side
+            if (hub)
+            {
+                var gate = LaneStart(s.Map, Lanes.OfSlot(s, d, player, slot), origin, hall);
+                dx = gate.X * 2L + 1 - (origin.X * 2L + hall.width);
+                dy = gate.Y * 2L + 1 - (origin.Y * 2L + hall.height);
+            }
             int fx = Facing(dx, dy), fy = Facing(dy, dx);
             if (fx == 0 && fy == 0) fy = 1; // a hall at the exact centre faces +Y
 
@@ -44,7 +52,7 @@ namespace AgeOfVillages.Sim
             int sx = -fy, sy = fx; // sideways: the facing turned a quarter
             // On a map with lanes, columns run from the first lane's side of the hall to the last lane's, so each
             // creep starts on its own lane's side; maps without lanes keep the quarter turn as it is.
-            if (LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
+            if (!hub && LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
             {
                 var first = LaneStart(s.Map, 0, origin, hall);
                 var last = LaneStart(s.Map, s.Map.Lanes.Length - 1, origin, hall);

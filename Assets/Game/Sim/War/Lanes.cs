@@ -31,7 +31,10 @@ namespace AgeOfVillages.Sim
             int mine = 0;
             for (int l = 0; l < lanes.Length; l++) if (Open(s, l, owner)) mine++;
             if (mine == 0) return First(s, owner);
-            int nth = slot % d.rules.boardCols * mine / d.rules.boardCols;
+            int cols = d.rules.boardCols, column = slot % cols;
+            // Columns that do not share out evenly (six over the city's four roads) are dealt out row by row instead,
+            // or two roads, the first ally's always one of them, would carry twice the others' fighters.
+            int nth = cols % mine == 0 ? column * mine / cols : (column + slot / cols * (cols % mine)) % mine;
             for (int l = 0; l < lanes.Length; l++) if (Open(s, l, owner) && nth-- == 0) return l;
             return 0;
         }
@@ -66,6 +69,14 @@ namespace AgeOfVillages.Sim
             if (!Ends(s, lane, owner)) return false;
             var l = s.Map.Lanes[lane];
             return !SeatSystem.IsOut(s, l.A == owner ? l.B : l.A);
+        }
+
+        /// <summary>How many lanes end at the seat's town.</summary>
+        internal static int OfSeat(MatchState s, int owner)
+        {
+            int n = 0;
+            for (int i = 0; i < s.Map.Lanes.Length; i++) if (Ends(s, i, owner)) n++;
+            return n;
         }
 
         /// <summary>Whether the owner walks the lane's waypoints backwards: its town, or its team's, is at the far end.</summary>

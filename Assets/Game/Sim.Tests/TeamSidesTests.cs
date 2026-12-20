@@ -206,5 +206,28 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Winner.Player0, s.Winner);
             foreach (int p in new[] { 0, 2, 3, 4 }) Assert.IsTrue(Sides.Won(s, p), "also for a town that fell before");
         }
+
+        // One road on each side of the city: each of its fighters sets out on the side its own road leaves by.
+        [Test]
+        public void TheCitysWaveLeavesByTheGateOfItsOwnRoad()
+        {
+            var m = Quiet();
+            var s = m.State; var d = m.Defs;
+            var hall = s.Map.TownHalls[City];
+            int w = d.buildings[DefIndex.Building(d, Placement.TownHallId)].width;
+            var sides = new HashSet<string>();
+            for (int slot = 0; slot < s.Players[City].BoardSlots.Length; slot++)
+            {
+                var at = WaveSystem.SpawnTile(s, d, City, slot);
+                var road = s.Map.Lanes[Lanes.OfSlot(s, d, City, slot)].Waypoints;
+                var gate = road[road.Length - 1];
+                int x = at.X * 2 + 1 - hall.X * 2 - w, y = at.Y * 2 + 1 - hall.Y * 2 - w, gx = gate.X * 2 + 1 - hall.X * 2 - w, gy = gate.Y * 2 + 1 - hall.Y * 2 - w;
+                Assert.Greater(x * gx + y * gy, 0, "slot " + slot + " at " + at.X + "," + at.Y + " for the gate " + gate.X + "," + gate.Y);
+                sides.Add((gx > 0) + "/" + (gy > 0));
+            }
+            Assert.AreEqual(4, sides.Count, "all four roads are used");
+            var each = Enumerable.Range(0, s.Players[City].BoardSlots.Length).GroupBy(slot => Lanes.OfSlot(s, d, City, slot)).Select(g => g.Count()).ToList();
+            Assert.LessOrEqual(each.Max() - each.Min(), d.rules.boardCols % 4, "and no road carries twice another's: " + string.Join(", ", each));
+        }
     }
 }

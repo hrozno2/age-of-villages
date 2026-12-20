@@ -27,6 +27,7 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
+        readonly bool[] townOut = new bool[Sides.MaxSeats];
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
@@ -318,6 +319,10 @@ namespace AgeOfVillages.Sim
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
+
+            // The final battle: every town that falls, by whichever way.
+            for (int p = 0; SeatSystem.Active(s) && p < s.Players.Length; p++)
+                if (!townOut[p] && SeatSystem.IsOut(s, p)) { townOut[p] = true; Emit(new Line(t, "town_out").N("player", p).S("reason", s.Players[p].Resigned ? "resigned" : "town hall fell")); }
 
             if (s.Winner != Winner.None && !ended)
             {

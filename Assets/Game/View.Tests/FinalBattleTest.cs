@@ -119,6 +119,58 @@ namespace AgeOfVillages.View.Tests
             menu.ShowTitle();
         }
 
+        // The other ending: all four towns fall, the end screen says so, and the campaign is still there to try again.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ALostFinalBattleGoesBackToTheCampaign()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            CampaignSaveSystem.Delete();
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null;
+            yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.ShowCampaign();
+            var screen = (CampaignScreen)menu.Campaign;
+            screen.StartNew("compact", 5);
+            yield return null;
+            ToTheSpire(screen.Game);
+            screen.Refresh();
+            Clear(screen);
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(screen.Game.Spire));
+            screen.FightBattle();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 90f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.IsNotNull(runner, "the match scene loaded");
+            var s = runner.Match.State;
+            yield return SimWait.Ticks(runner, 10);
+            // The player's own town first: the others fight on without it.
+            runner.Enqueue(new Resign { Player = 0 });
+            yield return SimWait.Ticks(runner, 30);
+            Assert.IsTrue(SeatSystem.IsOut(s, 0));
+            Assert.AreEqual(Winner.None, s.Winner, "three towns still stand");
+            foreach (int p in new[] { 2, 3, 4 }) runner.Enqueue(new Resign { Player = p });
+            giveUp = Time.realtimeSinceStartup + 30f;
+            while (s.Winner == Winner.None && Time.realtimeSinceStartup < giveUp) yield return null;
+            Assert.AreEqual(Winner.Player1, s.Winner, "the city has outlasted all four");
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(), "6-lost");
+
+            CampaignBattle.Finish(s.Winner, runner.HumanPlayer, runner.Session.Seed);
+            menu = null;
+            giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (menu == null || menu.Campaign == null)) { yield return null; menu = Object.FindAnyObjectByType<MainMenu>(); }
+            Assert.IsNotNull(menu, "back in the menu");
+            screen = (CampaignScreen)menu.Campaign;
+            Assert.IsNull(CampaignBattle.Fighting);
+            Assert.IsNull(screen.Game.State.Pending, "the battle is settled");
+            Assert.AreEqual(screen.Game.Elder, screen.Game.Owner(screen.Game.Spire), "the hags keep the Spire");
+            Assert.IsFalse(screen.Game.Over, "and the campaign goes on");
+            LogAssert.NoUnexpectedReceived();
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
         // Act III set down by hand: the Kin sworn, the two others taken, the Spire open.
         static void ToTheSpire(CampaignGame game)
         {
