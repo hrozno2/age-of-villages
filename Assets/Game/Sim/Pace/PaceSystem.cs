@@ -263,7 +263,8 @@ namespace AgeOfVillages.Sim
             void Need(bool ok, string what) { if (!ok) errors.Add("pace." + what); }
             Need(r.firstWaveTicks > 0, "firstWaveTicks must be at least 1");
             Need(r.pickGapTicks >= 0 && r.pickFromTicks >= 0, "pick ticks must not be negative");
-            if (r.research != null && d.tech != null) foreach (var u in r.research) foreach (var id in u.ids) Need(TownTech.ResearchIndex(d, id) >= 0, "research names unknown " + id);
+            // A defs file without a tech block (or with no research in it) is reported by tech.* itself.
+            if (r.research != null && d.tech != null && d.tech.research != null && d.tech.research.Count > 0) foreach (var u in r.research) foreach (var id in u.ids) Need(TownTech.ResearchIndex(d, id) >= 0, "research names unknown " + id);
             var o = r.openings;
             Need(o != null && o.list != null && o.list.Count > 0, "openings needs a list");
             if (o != null && o.list != null)
