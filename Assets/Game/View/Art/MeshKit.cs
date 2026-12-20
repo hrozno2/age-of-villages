@@ -27,12 +27,23 @@ namespace AgeOfVillages.View
         /// </summary>
         public Swatch[] Remap;
 
-        /// <summary>Rock round: when set, a loose stone asked for at a map point (x, z) this says no to is left out, so
+        /// <summary>Rock round: when set, a loose rock asked for at a map point (x, z) this says no to is left out, so
         /// scattered stones lie in drifts (<see cref="RockScape.Stony"/>).</summary>
         public System.Func<float, float, bool> StonesAt;
 
-        /// <summary>No loose stone here: asked for on the open map (not as part of a model), where none lie.</summary>
-        public bool Stoneless(Vector3 at) { return StonesAt != null && stack.Count == 0 && !StonesAt(at.x, at.z); }
+        /// <summary>Rock round: when set, rocks standing on the open map (not parts of a model) are only noted here; the
+        /// rock's own maker (<see cref="RockScape"/>) chooses and draws them.</summary>
+        public List<LooseRock> Rocks;
+
+        /// <summary>True when a rock is dealt with here: noted for the rock scape, or left out. Otherwise the caller draws it.</summary>
+        public bool TakeRock(RockKind kind, Vector3 at, float scale, int seed)
+        {
+            if (stack.Count != 0) return false;
+            if (StonesAt != null && kind <= RockKind.Boulder && !StonesAt(at.x, at.z)) return true;
+            if (Rocks == null) return false;
+            Rocks.Add(new LooseRock { Kind = kind, At = at, Scale = scale, Seed = seed });
+            return true;
+        }
 
         public MeshKit Clear()
         {

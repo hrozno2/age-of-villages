@@ -57,12 +57,12 @@ namespace AgeOfVillages.View
 
         public void Build()
         {
-            rock.Build();
             Landmarks();
             if (t.setPieces) SetPieces();
             Scatter();
             Horizon();
             if (look.Biome == MapBiome.Shore) Sea = SeaBeyond();
+            rock.Build(); // last: it also draws the rocks the rest asked for, and writes its plants into the kits
             Flush("Desert props", bigKits, true);
             Flush("Desert small props", smallKits, false);
         }
@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
             int cx = Mathf.FloorToInt((p.x - z.MinX) / Chunk), cz = Mathf.FloorToInt((p.y - z.MinX) / Chunk);
             int key = cz * 64 + cx;
             var kits = big ? bigKits : smallKits;
-            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit { StonesAt = RockScape.Stony }; kits[key] = k; }
+            if (!kits.TryGetValue(key, out var k)) { k = new MeshKit { StonesAt = RockScape.Stony, Rocks = rock.Asked }; kits[key] = k; }
             return k;
         }
 

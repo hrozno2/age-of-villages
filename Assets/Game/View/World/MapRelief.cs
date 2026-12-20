@@ -284,29 +284,27 @@ namespace AgeOfVillages.View
         /// <summary>Forgets the last map's rock (the map view does this before it builds).</summary>
         public static void ForgetTop() { top = null; topHeights = null; }
 
-        // The worn top's normal: the heights' slope, with a third of each facet's own left in so it still reads as rock.
-        Vector3 Worn(ReliefField f, float[] h, Vector3 p, Vector3 flat)
+        // The worn top's normal: the heights' slope over a tile or so, so no facet shows.
+        static Vector3 Worn(ReliefField f, float[] h, Vector3 p)
         {
-            const float e = 0.6f;
+            const float e = 0.95f;
             float at = f.Between(h, p.x, p.z);
             float Near(float x, float z) { return f.At(x, z) < 0.6f ? at : f.Between(h, x, z); }
-            var n = new Vector3(Near(p.x - e, p.z) - Near(p.x + e, p.z), 2f * e, Near(p.x, p.z - e) - Near(p.x, p.z + e)).normalized;
-            return Vector3.Slerp(n, flat, 0.3f);
+            return new Vector3(Near(p.x - e, p.z) - Near(p.x + e, p.z), 2f * e, Near(p.x, p.z - e) - Near(p.x, p.z + e)).normalized;
         }
 
         static Vector3 OnGround(Vector3 p) { p.y += WorldGround.Height(p.x, p.z); return p; }
 
-        // One top triangle: cap where it lies flat enough, rock face where it is steep.
+        // One top triangle, smooth; only a real drop is drawn as a rock face (crags are the rock scape's bodies).
         void Top(ReliefMesh mesh, ReliefMesh caps, ReliefField f, float[] h, Vector3 a, Vector3 b, Vector3 c)
         {
             var n = Vector3.Cross(b - a, c - a);
             if (n.sqrMagnitude < 1e-12f) return;
-            bool steep = Mathf.Abs(n.normalized.y) < SteepNy;
+            bool steep = Mathf.Abs(n.normalized.y) < Mathf.Min(SteepNy, 0.3f);
             if (steep) mesh.Tri(OnGround(a), OnGround(b), OnGround(c), FaceUV(a), FaceUV(b), FaceUV(c), Vector3.up);
             else
             {
-                var flat = n.y < 0f ? -n.normalized : n.normalized;
-                caps.Tri(OnGround(a), OnGround(b), OnGround(c), CapUV(a), CapUV(b), CapUV(c), Worn(f, h, a, flat), Worn(f, h, b, flat), Worn(f, h, c, flat), Vector3.up);
+                caps.Tri(OnGround(a), OnGround(b), OnGround(c), CapUV(a), CapUV(b), CapUV(c), Worn(f, h, a), Worn(f, h, b), Worn(f, h, c), Vector3.up);
             }
         }
 
@@ -326,7 +324,7 @@ namespace AgeOfVillages.View
                 {
                     int k = j * f.Nx + i;
                     if (f.V[k] <= 0f) continue;
-                    h[k] = HeightAt(f.X(i), f.X(j), depth[k]) + Noise.Hash(i, j, 9107) * 0.07f;
+                    h[k] = HeightAt(f.X(i), f.X(j), depth[k]);
                 }
 
             // Tiles wholly inside a mass are drawn coarse; the lattice points along their edges are put on the straight
@@ -360,8 +358,9 @@ namespace AgeOfVillages.View
             top = f; topHeights = h;
 
             // The rim's fine cells: the top out to the rim, and from each piece of the rim the cliff down to its foot.
-            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.8f, 0.54f, 0.2f, 0f };
-            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.5f, 0.26f, 0.6f, 1f };
+            // Rock round: one plain wall; the worn, bedded face the player sees stands just in front of it (RockScape.Face).
+            float[] rowAt = { 1f, 0f };
+            float[] rowOut = { 0f, 0f };
             f.March(RimLevel, h, coarse,
                 (p, n) => { for (int k = 1; k + 1 < n; k++) Top(mesh, caps, f, h, p[0], p[k], p[k + 1]); },
                 (a, b) =>
