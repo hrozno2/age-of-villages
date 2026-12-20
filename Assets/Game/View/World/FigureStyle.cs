@@ -24,6 +24,22 @@ namespace AgeOfVillages.View
             public float Stride;
             /// <summary>The weapon arm is drawn raised (a pickaxe over the shoulder, a lariat overhead).</summary>
             public bool ArmUp;
+            /// <summary>
+            /// Heroes round: degrees the gun arm (both, with two pistols) lifts further when it takes aim, for a gun drawn
+            /// hanging at the hip or held low, so it comes up level to fire.
+            /// </summary>
+            public float Raise;
+            /// <summary>Extra degrees the body turns side-on while aiming (a rifle held across the body comes onto the target).</summary>
+            public float AimTurn;
+            /// <summary>The left hand carries something (a staff, a shield, a keg, a bag): it swings little at a walk.</summary>
+            public bool SteadyL;
+            /// <summary>The left arm keeps its place in a fight too (it holds a keg on the shoulder, a heavy bag).</summary>
+            public bool StillL;
+            /// <summary>
+            /// The stance while standing idle, in degrees: the body leaning forward (a hunch) or back (a slouch), turned
+            /// side-on, and the head bowed. Fades out as the figure walks or takes aim.
+            /// </summary>
+            public float IdleLean, IdleTurn, IdleNod;
         }
 
         public static Style Of(string id)
@@ -34,14 +50,20 @@ namespace AgeOfVillages.View
                 case "gunslinger": return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 1.05f };
                 case "rider": return new Style { Weapon = Weapon.Melee, Gait = Gait.Rider, Stride = 1.9f };
                 case "sparker": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 0.95f };
-                case "marshal": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.5f };
-                case "preacher": return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 1.4f };
-                case "tinkerer": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 1.15f };
-                case "prospector": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.35f, ArmUp = true };
-                case "outlaw": return new Style { Weapon = Weapon.TwoPistols, Gait = Gait.Biped, Stride = 1.55f };
-                case "wrangler": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.45f, ArmUp = true };
-                case "sapper": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.25f };
-                case "sawbones": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.45f };
+                // Heroes round: each hero's stance and how its weapon comes up, matched to how its figure is drawn.
+                // The Marshal's rifle is held low across the body and shouldered level to fire.
+                case "marshal": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.5f, AimTurn = 14f, IdleTurn = 10f };
+                // The Preacher leans on his staff, head bowed under the hat; the pistol hangs until it is needed.
+                case "preacher": return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 1.4f, Raise = 58f, SteadyL = true, StillL = true, IdleLean = 3f, IdleNod = 9f };
+                case "tinkerer": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 1.15f, IdleLean = 4f, IdleNod = -5f };
+                // The Prospector hunches behind his pan, which comes up as a shield in a fight.
+                case "prospector": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.35f, ArmUp = true, SteadyL = true, IdleLean = 7f };
+                // The Outlaw slouches, hat low, a hand by each holster; the pistols come up and fire in turn.
+                case "outlaw": return new Style { Weapon = Weapon.TwoPistols, Gait = Gait.Biped, Stride = 1.55f, Raise = 61f, IdleLean = -5f, IdleTurn = -8f, IdleNod = 11f };
+                case "wrangler": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.45f, ArmUp = true, IdleTurn = 8f };
+                // The Sapper keeps the keg on his shoulder and throws with the other arm.
+                case "sapper": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.25f, SteadyL = true, StillL = true, IdleLean = 5f };
+                case "sawbones": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.45f, SteadyL = true, StillL = true, IdleLean = -3f, IdleNod = 4f };
                 case "builder": return new Style { Weapon = Weapon.None, Gait = Gait.Biped, Stride = 0.95f };
                 case "coyote": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 0.8f };
                 case "grizzly": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.0f };

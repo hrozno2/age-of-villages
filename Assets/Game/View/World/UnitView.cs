@@ -258,27 +258,33 @@ namespace AgeOfVillages.View
             // Arms swing against the legs; a fighting stance raises the weapon.
             float armA = walk * (24f + run * 20f) * (1f - aim * 0.8f);
             rPitch = -s * armA;
-            lPitch = s * armA;
+            lPitch = s * armA * (style.SteadyL ? 0.3f : 1f);
+            // Heroes round: a left arm that holds its load in a fight takes none of the weapon's left-arm motion.
+            float lAim = style.StillL ? 0f : aim;
+            // The hero's own stance while standing idle; gone at a walk or once it takes aim.
+            float rest = idle * (1f - aim);
+            upperPitch += style.IdleLean * rest;
+            upperYaw += style.IdleTurn * rest + style.AimTurn * aim;
             switch (style.Weapon)
             {
                 case Weapon.Rifle:
                 case Weapon.Shotgun:
-                    rPitch += aim * -22f - recoil * 22f;
-                    lPitch += aim * -28f - recoil * 18f;
+                    rPitch += aim * (-22f - style.Raise) - recoil * 22f;
+                    lPitch += lAim * -28f - recoil * 18f;
                     upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 12f : 8f);
                     lunge -= recoil * 0.05f;
                     upperYaw += aim * 10f;
                     break;
                 case Weapon.Pistol:
-                    rPitch += aim * -12f - recoil * 38f;
+                    rPitch += aim * (-12f - style.Raise) - recoil * 38f;
                     upperYaw += aim * 14f;
                     upperPitch -= recoil * 4f;
                     break;
                 case Weapon.TwoPistols:
                 {
                     bool left = (shots & 1) == 1;
-                    rPitch += aim * -14f - (left ? 0f : recoil * 36f);
-                    lPitch += aim * -14f - (left ? recoil * 36f : 0f);
+                    rPitch += aim * (-14f - style.Raise) - (left ? 0f : recoil * 36f);
+                    lPitch += aim * (-14f - style.Raise) - (left ? recoil * 36f : 0f);
                     upperYaw += (left ? -6f : 6f) * recoil;
                     break;
                 }
@@ -297,7 +303,7 @@ namespace AgeOfVillages.View
                     float down = since >= 0f && since < 0.47f ? Mathf.Lerp(raised, hitPose, swing) * (1f - back) : 0f;
                     strike = since >= 0f && since < 0.47f ? 1f - back : 0f;
                     rPitch = Mathf.Lerp(rPitch, raised, wind * (1f - strike)) + down * strike + aim * -10f * (1f - strike);
-                    lPitch += aim * -20f;
+                    lPitch += lAim * -20f;
                     upperPitch += -8f * wind * (1f - strike) + 10f * strike * (1f - back);
                     lunge += 0.1f * strike * (1f - back);
                     break;
@@ -312,7 +318,7 @@ namespace AgeOfVillages.View
                     rPitch = Mathf.Lerp(rPitch, 70f, wind * (throwing ? 0f : 1f)) + (throwing ? arc : 0f);
                     upperYaw += -16f * wind * (throwing ? 0f : 1f) + (throwing ? 18f * (1f - after) : 0f);
                     upperPitch += throwing ? 10f * (1f - after) * t : -4f * wind;
-                    lPitch += aim * -30f;
+                    lPitch += lAim * -30f;
                     break;
                 }
                 case Weapon.None:
@@ -352,7 +358,7 @@ namespace AgeOfVillages.View
             if (head != null)
             {
                 float look = high ? Mathf.Sin(now * 0.43f + seed) * Mathf.Sin(now * 0.17f + seed * 1.7f) * 55f * idle * (1f - aim) : 0f;
-                float nod = -hit * 12f + (Stunned ? Mathf.Sin(now * 5f) * 10f : 0f) + walk * c * 2f;
+                float nod = -hit * 12f + (Stunned ? Mathf.Sin(now * 5f) * 10f : 0f) + walk * c * 2f + style.IdleNod * rest;
                 head.localRotation = Quaternion.Euler(nod, look - upperYaw * 0.5f, Stunned ? Mathf.Cos(now * 6f) * 10f : 0f);
             }
         }
