@@ -646,7 +646,7 @@
     color: var(--brass-light);
     font-size: 13px;
 }
-#roster-mount > .roster-header__discount { position: absolute; right: 30px; top: 6px; left: auto; width: auto; font-size: 13px; padding: 0 4px; white-space: nowrap; }
+#roster-mount > .roster-header__discount { position: absolute; right: 8px; top: 34px; left: auto; width: auto; font-size: 13px; padding: 0 4px; white-space: nowrap; }
 
 /* The next wave: a strip the faces' width, its trails side by side. */
 #team-column > #wave-section { width: auto; height: 66px; margin: 4px 0 0 0; }
