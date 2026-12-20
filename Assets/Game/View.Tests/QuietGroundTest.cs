@@ -231,6 +231,16 @@ namespace AgeOfVillages.View.Tests
             }
             Debug.Log("quiet ground: fight at tick " + s.Tick + ", " + most + " of each side at least");
             var spot = WorldSpace.FromMilli(at);
+            // Soldiers of both sides brought together there, in two mixed rows, so there is always a fight to look at.
+            int[] put = new int[2];
+            foreach (var u in s.Units)
+                if (!u.IsHero && u.Owner < 2 && u.Hp > 0 && put[u.Owner] < 8)
+                {
+                    int n = put[u.Owner]++;
+                    u.Pos = new Vec2i(at.X + (n % 4 * 2 + (n / 4 + u.Owner) % 2 - 4) * 900, at.Y + (n / 4 * 2 + u.Owner - 2) * 900);
+                }
+            Assert.Greater(Mathf.Min(put[0], put[1]), 0, "both sides have soldiers");
+            yield return SimWait.Ticks(runner, 3);
             rts.LookAt(spot, 22f);
             float t = Time.realtimeSinceStartup + 1.2f;
             while (Time.realtimeSinceStartup < t) yield return null;
@@ -247,7 +257,7 @@ namespace AgeOfVillages.View.Tests
                 else if (v.Mark == 0f) quiet++;
             }
             Debug.Log("quiet ground: " + strong + " strong marks, " + quiet + " quiet ones");
-            Assert.Greater(strong + quiet, 0);
+            Assert.Greater(strong, 0, "soldiers stand mixed");
             foreach (var bars in Object.FindObjectsByType<HeroBars>()) { Assert.IsTrue(int.TryParse(bars.LevelText, out _), "the level is a plain number"); break; }
             GroundMarks.SetAlways(true);
             t = Time.realtimeSinceStartup + 1f;

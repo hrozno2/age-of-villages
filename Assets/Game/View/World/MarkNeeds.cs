@@ -39,8 +39,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Which marks on the ground the player needs now, asked once a frame and faded, so the views that draw them agree:
     /// the build zone while a building is placed, while the pointer is on the build bar or the player's town hall, and
-    /// in the tutorial's building step; the way to the target while the board is open, while the pointer is on the
-    /// target buttons, and for a few seconds after another target is picked; else it is worn chalk on the road, a touch
+    /// in the tutorial's building step; the way to the target while the pointer is on the board or on the
+    /// target buttons, and for a few seconds after the board opens (it may then stay open all match) or another target is picked; else it is worn chalk on the road, a touch
     /// clearer as a wave sets out. Also what the pointer
     /// is on. Reads only; nothing allocates. Added to the match runner by <see cref="OverlayView"/>.
     /// </summary>
@@ -56,7 +56,8 @@ namespace AgeOfVillages.View
         BoardPanel board;
         TutorialOverlay tutorial;
         UnitMarks picked;
-        VisualElement hudRoot, buildBar, targetBar;
+        VisualElement hudRoot, buildBar, targetBar, boardPanel;
+        bool boardWasOpen;
         float lookAgain, wayUntil = -1f, waveUntil = -1f;
         object match;
         int lastTarget, lastCountdown;
@@ -120,10 +121,13 @@ namespace AgeOfVillages.View
             if (p.WaveCountdown > lastCountdown) waveUntil = Time.unscaledTime + WayShownFor;
             lastTarget = p.TargetId;
             lastCountdown = p.WaveCountdown;
+            bool boardOpen = board != null && board.Open;
+            if (boardOpen && !boardWasOpen) wayUntil = Time.unscaledTime + WayShownFor;
+            boardWasOpen = boardOpen;
 
             string step = tutorial != null ? tutorial.StepId : null;
             Zone = Fade(Zone, GroundMarks.Always || Placing >= 0 || Over(buildBar) || step == "build" || OwnHall(m, me, HoveredBuilding));
-            Way = Fade(Way, GroundMarks.Always || (board != null && board.Open) || Over(targetBar) || step == "wave" || Time.unscaledTime < wayUntil);
+            Way = Fade(Way, GroundMarks.Always || (boardOpen && Over(boardPanel)) || Over(targetBar) || step == "wave" || Time.unscaledTime < wayUntil);
             Chalk = Mathf.MoveTowards(Chalk, Time.unscaledTime < waveUntil ? ChalkOfWave : ChalkAtRest, Time.unscaledDeltaTime * 0.2f);
         }
 
@@ -139,6 +143,7 @@ namespace AgeOfVillages.View
             hudRoot = placement != null && placement.Ui != null ? placement.Ui.rootVisualElement : null;
             buildBar = hudRoot != null ? hudRoot.Q("build-bar") : null;
             targetBar = hudRoot != null ? hudRoot.Q("target-bar") : null;
+            boardPanel = hudRoot != null ? hudRoot.Q("board-panel") : null;
         }
 
         void Point(Match m)
