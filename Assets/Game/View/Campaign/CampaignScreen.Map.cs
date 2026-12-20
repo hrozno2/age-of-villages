@@ -211,6 +211,12 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), p = game.Player;
             var words = text.Territory(t.Id);
             // The holder's colour as a bar and the holder's crest by the name; the words under it say the same.
+            // The region as the table shows it, over its name.
+            var view = MenuUi.Box("campaign-region__view", regionBox, "campaign-region-view");
+            var picture = new VisualElement { name = "campaign-region-picture", pickingMode = PickingMode.Ignore };
+            picture.style.position = Position.Absolute;
+            view.Add(picture);
+            view.RegisterCallback<GeometryChangedEvent>(_ => mapView?.ShowPickedIn(view, picture));
             var title = MenuUi.Box("campaign-region__title", regionBox);
             var accent = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.80f, 0.74f, 0.62f);
             title.style.borderLeftColor = accent;
@@ -276,7 +282,7 @@ namespace AgeOfVillages.View
                     int pct = (chance + 5) / 10;
                     string word = pct < 25 ? "Long shot" : pct < 45 ? "Poor" : pct < 60 ? "Even" : pct < 80 ? "Good" : "Sure";
                     MenuUi.Text("Odds: " + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");
-                    odds.Add(new OddsHand(chance / 1000f) { name = "campaign-odds-meter" });
+                    odds.Add(new OddsCylinder(chance / 1000f) { name = "campaign-odds-meter" });
                     string note = owner >= 0 && game.StanceOf(p, owner) == Stance.Pact ? "This breaks your pact." : owner >= 0 && game.StanceOf(p, owner) == Stance.Peace ? "This starts a war." : null;
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
                 }
@@ -472,8 +478,9 @@ namespace AgeOfVillages.View
                 if (news[i].StartsWith("-  Turn", System.StringComparison.Ordinal)) continue;
                 var row = MenuUi.Box("campaign-news__row", newsList);
                 int who = FirstNation(news[i]);
-                var dot = MenuUi.Box("campaign-news__dot", row);
+                var dot = MenuUi.Box("campaign-news__dot" + (who >= 0 ? " campaign-news__dot--crest" : ""), row);
                 dot.style.backgroundColor = who >= 0 ? (Color)WarTowns.Tint(defs.Factions[who].Id) : new Color(0.72f, 0.62f, 0.42f);
+                if (who >= 0) dot.Add(new FactionEmblem(defs.Factions[who].Id));
                 MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
                 shown++;
             }

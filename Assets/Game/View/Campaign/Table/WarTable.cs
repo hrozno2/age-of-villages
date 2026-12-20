@@ -376,6 +376,14 @@ namespace AgeOfVillages.View
             Moved = redraw = true;
         }
 
+        /// <summary>Moves the view by a share of the frame (keys, the screen's edge).</summary>
+        public void PanBy(Vector2 share)
+        {
+            float across = land.Width / zoomTo;
+            focusTo = Clamp(focusTo + new Vector2(share.x, -share.y) * across, zoomTo);
+            redraw = true;
+        }
+
         /// <summary>Eases the view over to a region (at zoom 1 everything is in view already and it stays put).</summary>
         public void LookAt(int i) { var s = Site(i); focusTo = Clamp(new Vector2(s.x, s.z), zoomTo); }
 
@@ -484,7 +492,6 @@ namespace AgeOfVillages.View
             cmd.DrawMesh(sea, here, seaMat, 0, 0);
             cmd.DrawMesh(trails, here, propMat, 0, 3, block);
             cmd.DrawMesh(mist, here, propMat, 0, 2, block);
-            cmd.DrawMesh(clouds, here, propMat, 0, 1, block); // only the loose ones at the rim show
             if (arrowMesh != null) cmd.DrawMesh(arrowMesh, here, propMat, 0, 3, block);
             DrawLife(time, true);
             Graphics.ExecuteCommandBuffer(cmd);

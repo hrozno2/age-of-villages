@@ -83,6 +83,24 @@ namespace AgeOfVillages.View
             Symbol(p, c, col, owner >= 0, t.Capital, canAttack[i], owner != me && game.SpineLocked(i, out _));
         }
 
+        // Thin lines from the picked region to the lands next to it: gold where you can march, pale elsewhere.
+        void PaintLinks(MeshGenerationContext ctx)
+        {
+            if (selected < 0 || selected >= spots.Length || table == null) return;
+            var p = ctx.painter2D; p.lineCap = LineCap.Round;
+            var a = spots[selected];
+            foreach (int n in defs.Territories[selected].Links)
+            {
+                if (n < 0 || n >= spots.Length) continue;
+                var b = spots[n]; var d = b - a; float len = d.magnitude;
+                if (len < 30f) continue;
+                d /= len;
+                bool go = canAttack[n];
+                p.strokeColor = go ? new Color(1f, 0.82f, 0.36f, 0.85f) : new Color(0.95f, 0.90f, 0.80f, 0.45f); p.lineWidth = go ? 2.2f : 1.4f;
+                for (float t = 14f; t < len - 14f; t += 10f) { p.BeginPath(); p.MoveTo(a + d * t); p.LineTo(a + d * Mathf.Min(t + 6f, len - 14f)); p.Stroke(); }
+            }
+        }
+
         static void Hatched(Painter2D p, Rect r)
         {
             p.fillColor = new Color(0.30f, 0.27f, 0.23f); p.strokeColor = InkColour; p.lineWidth = 1.2f;

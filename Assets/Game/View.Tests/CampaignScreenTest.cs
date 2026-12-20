@@ -230,6 +230,10 @@ namespace AgeOfVillages.View.Tests
             var map = screen.Map;
             int p = game.Player;
             Assert.IsNotNull(map, "the map is there");
+            Assert.Greater(map.Zoom, 1.5f, "the map opens close up, on the player's lands");
+            Click(root.Q<Button>("campaign-zoom-all"));
+            yield return null;
+            Assert.AreEqual(1f, map.Zoom, 0.001f, "Whole map shows all of it");
 
             // The legend: the player first, then each rival, then the unclaimed land, each with its count.
             var legend = root.Q("campaign-legend");
