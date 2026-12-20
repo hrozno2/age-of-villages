@@ -27,18 +27,19 @@ namespace AgeOfVillages.View
         // The three faces at each corner.
         static readonly int[] boxCorners = { 0, 3, 5, 0, 1, 5, 1, 2, 5, 2, 3, 5, 0, 3, 4, 0, 1, 4, 1, 2, 4, 2, 3, 4 };
 
-        // Where face f has its corner c: position, normal and texture place, in mesh space.
+        // Where face f has its corner c: position, normal and the vertex that stands there, in mesh space.
         readonly Vector3[] at = new Vector3[48];
         readonly Vector3[] faceNormal = new Vector3[6];
-        readonly Vector2[] atUv = new Vector2[48];
+        readonly int[] atVert = new int[48];
         readonly Vector3[] rim = new Vector3[8];
 
         Swatch Real(Swatch s) { return Remap != null ? Remap[(int)s] : s; }
 
-        // One vertex in mesh space. Everything the fine shapes add by hand goes through here.
-        int Vert(Vector3 p, Vector3 n, Vector2 uv)
+        // One vertex in mesh space, painted like the vertex it stands by. The one place here that adds to the vertex lists:
+        // a further list per vertex has to be copied from `like` here too.
+        int Vert(Vector3 p, Vector3 n, int like)
         {
-            verts.Add(p); normals.Add(n); uvs.Add(uv);
+            verts.Add(p); normals.Add(n); uvs.Add(uvs[like]);
             return verts.Count - 1;
         }
 
@@ -96,7 +97,7 @@ namespace AgeOfVillages.View
                 {
                     int slot = f * 8 + boxFaces[f * 4 + k];
                     at[slot] = m.MultiplyPoint3x4(rim[k]);
-                    for (int j = 0; j < 4; j++) if ((verts[start + j] - at[slot]).sqrMagnitude < 1e-9f) atUv[slot] = uvs[start + j];
+                    for (int j = 0; j < 4; j++) if ((verts[start + j] - at[slot]).sqrMagnitude < 1e-9f) atVert[slot] = start + j;
                 }
                 if (f < 4 && least > 0.055f) Siding(rim[0], rim[1], rim[2], rim[3], side);
             }
@@ -105,8 +106,8 @@ namespace AgeOfVillages.View
             {
                 int c0 = boxEdges[e * 4], c1 = boxEdges[e * 4 + 1], f0 = boxEdges[e * 4 + 2], f1 = boxEdges[e * 4 + 3];
                 int a = f0 * 8 + c0, d = f0 * 8 + c1, a2 = f1 * 8 + c0, d2 = f1 * 8 + c1;
-                int i = Vert(at[a], faceNormal[f0], atUv[a]);
-                Vert(at[d], faceNormal[f0], atUv[d]); Vert(at[d2], faceNormal[f1], atUv[d]); Vert(at[a2], faceNormal[f1], atUv[a]);
+                int i = Vert(at[a], faceNormal[f0], atVert[a]);
+                Vert(at[d], faceNormal[f0], atVert[d]); Vert(at[d2], faceNormal[f1], atVert[d]); Vert(at[a2], faceNormal[f1], atVert[a]);
                 bool out_ = Vector3.Dot(Vector3.Cross(at[d2] - at[a], at[a2] - at[d]), (at[a] + at[d2]) * 0.5f - heart) >= 0f;
                 Wind(i, i + 1, i + 2, out_); Wind(i, i + 2, i + 3, out_);
             }
@@ -114,8 +115,8 @@ namespace AgeOfVillages.View
             {
                 int f0 = boxCorners[c * 3], f1 = boxCorners[c * 3 + 1], f2 = boxCorners[c * 3 + 2];
                 var a = at[f0 * 8 + c]; var d = at[f1 * 8 + c]; var g = at[f2 * 8 + c];
-                int i = Vert(a, faceNormal[f0], atUv[f0 * 8 + c]);
-                Vert(d, faceNormal[f1], atUv[f0 * 8 + c]); Vert(g, faceNormal[f2], atUv[f0 * 8 + c]);
+                int i = Vert(a, faceNormal[f0], atVert[f0 * 8 + c]);
+                Vert(d, faceNormal[f1], atVert[f0 * 8 + c]); Vert(g, faceNormal[f2], atVert[f0 * 8 + c]);
                 Wind(i, i + 1, i + 2, Vector3.Dot(Vector3.Cross(d - a, g - a), a - heart) >= 0f);
             }
             return true;
