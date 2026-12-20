@@ -195,8 +195,9 @@ namespace AgeOfVillages.View.Cine
             {
                 var b = s.Buildings[i];
                 if (b.Def < 0 || b.Def >= keyDef.Length || !keyDef[b.Def] || !b.Complete || b.Hp <= 0) continue;
-                if (!finished.Add(b.Id)) continue;
                 var def = d.buildings[b.Def];
+                if (finished.Contains(b.Id) || !FogOfWar.SeesBuilding(b, def)) continue; // fog of war: told when it is seen
+                finished.Add(b.Id);
                 Record("building", b.Owner, WorldSpace.FootprintCenter(b.Origin, def.width, def.height), def.name, null, null);
             }
             // A town broken into: the first enemy in its build zone after a quiet spell.

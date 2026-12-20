@@ -1130,7 +1130,7 @@ namespace AgeOfVillages.View.Cine
 
         Vector3 View(int unitId, Vector3 fallback)
         {
-            if (units != null && units.TryGet(unitId, out var v) && v != null) { var p = v.transform.position; p.y = 0f; return p; }
+            if (units != null && units.TryGetAny(unitId, out var v) && v != null) { var p = v.transform.position; p.y = 0f; return p; }
             return fallback;
         }
 
@@ -1203,7 +1203,7 @@ namespace AgeOfVillages.View.Cine
             var ua = HeroSystem.HeroUnit(s, s.Heroes[ctxA]);
             var ub = HeroSystem.HeroUnit(s, s.Heroes[ctxB]);
             if (ua == null || ub == null) return;
-            if (!units.TryGet(ua.Id, out var va) || !units.TryGet(ub.Id, out var vb) || va == null || vb == null) return;
+            if (!units.TryGetAny(ua.Id, out var va) || !units.TryGetAny(ub.Id, out var vb) || va == null || vb == null) return;
             var d = vb.transform.position - va.transform.position;
             d.y = 0f;
             if (d.sqrMagnitude < 1e-4f) return;

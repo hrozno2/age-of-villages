@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
             for (int n = 0; n < list.Count; n++)
             {
                 var v = list[n];
-                if (v == null || v.Fallen) continue;
+                if (v == null || v.Fallen || !v.InSight) continue; // fog of war: what is out of sight stands still
                 var L = v.Life;
                 var body = v.Parts.Body;
                 if (L != null)

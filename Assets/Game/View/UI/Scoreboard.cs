@@ -114,13 +114,14 @@ namespace AgeOfVillages.View
                 bool alive = HeroSystem.HeroUnit(s, h) != null;
                 r.Portrait.Show(d, h, alive);
                 var plan = TeamSystem.Of(s, h);
-                r.Lane.text = HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+                bool hidden = FogOfWar.On && h.Owner != me; // fog of war: where theirs mean to go and what they hold is their business
+                r.Lane.text = hidden ? "?" : HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
                 r.Level.text = h.Level.ToString();
                 // wiring: kills and assists from the sim's kill credit; deaths as the HUD counted them.
                 r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
                 int worth = h.Purse / 1000;
                 if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) worth += d.shop.items[it].price;
-                r.Gold.text = (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
+                r.Gold.text = hidden ? "?" : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
                 ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);

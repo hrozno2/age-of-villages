@@ -266,7 +266,7 @@ namespace AgeOfVillages.View
             if (minimapMap != mini.Map)
             {
                 minimapMap = mini.Map;
-                foreach (var mk in marks) minimapMap.Add(mk);
+                foreach (var mk in marks) mini.AddMark(mk); // under the heads: last in the map they covered the player's own heroes
             }
             var st = m.State.Objective;
             int k = 0;

@@ -68,6 +68,9 @@ namespace AgeOfVillages.View
                 var at = WorldSpace.FromMilli(list[i].Pos);
                 at.y = WorldGround.Height(at.x, at.z);
                 var t = Sack(i);
+                bool sees = FogOfWar.Sees(at);
+                if (t.gameObject.activeSelf != sees) t.gameObject.SetActive(sees);
+                if (!sees) continue;
                 t.localPosition = at;
                 t.localRotation = Quaternion.Euler(0f, list[i].Id * 67f, 0f);
                 Ring(at, 0.75f + 0.05f * Mathf.Sin(ViewClock.Time * 3f), Mathf.Clamp01(list[i].Ticks / life));

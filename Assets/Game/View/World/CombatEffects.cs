@@ -251,6 +251,7 @@ namespace AgeOfVillages.View
 
         static void Emit(ParticleSystem ps, Vector3 at, float size, int count, Color color, float minLife, float maxLife, float kick)
         {
+            if (!FogOfWar.Sees(at)) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = color };
             for (int i = 0; i < count; i++)
             {
@@ -297,6 +298,7 @@ namespace AgeOfVillages.View
                 ref var f = ref fx[i];
                 float age = (now - f.Born) / f.Life;
                 if (age < 0f || age >= 1f) continue;
+                if (!FogOfWar.Sees(f.From) && !FogOfWar.Sees(f.To)) continue; // fog of war: a shot shows when either end does
                 live++;
                 float fade = 1f - age;
                 var c = f.Color;
@@ -548,7 +550,7 @@ namespace AgeOfVillages.View
             {
                 ref var m = ref scorch[i];
                 float age = now - m.Born;
-                if (age < 0f || age >= ScorchLife) continue;
+                if (age < 0f || age >= ScorchLife || !FogOfWar.Sees(m.At)) continue;
                 marks++;
                 float a = Mathf.Clamp01((ScorchLife - age) / 2.5f) * Mathf.Clamp01(age * 8f);
                 var col = new Color32(34, 24, 18, (byte)(185 * a));

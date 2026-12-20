@@ -72,6 +72,16 @@ namespace AgeOfVillages.View
                 var h = Teams.At(s, them, slot);
                 if (h == null) continue;
                 var t = tiles[slot];
+                // Fog of war: out of sight the health stays as last seen, and nothing says what the hero is up to.
+                bool hidden = FogOfWar.HidesHero(s, h);
+                t.Fill.parent.style.opacity = hidden ? 0.4f : 1f;
+                if (hidden)
+                {
+                    t.Portrait.Show(m.Defs, h, true);
+                    if (t.Hp == int.MinValue || t.Hp == 0) { t.Fill.style.width = Length.Percent(100f); t.Hp = int.MinValue; }
+                    t.Intent.text = "Out of sight";
+                    continue;
+                }
                 var u = HeroSystem.HeroUnit(s, h);
                 t.Portrait.Show(m.Defs, h, u != null);
                 int hp = u != null ? u.Hp : 0;

@@ -196,7 +196,9 @@ namespace AgeOfVillages.View
                 }
                 var target = WorldSpace.FromMilli(h.Pos);
                 var dir = target - t.position;
-                if (dir.sqrMagnitude > 4f) t.position = target;
+                bool sees = !FogOfWar.Hides(h.Owner, target); // fog of war
+                if (t.gameObject.activeSelf != sees) t.gameObject.SetActive(sees);
+                if (dir.sqrMagnitude > 4f || !sees) t.position = target;
                 else t.position = Vector3.MoveTowards(t.position, target, Mathf.Max(step, dir.magnitude * 0.2f));
                 bool down = h.State == HaulerState.Down;
                 if (!down && dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z));

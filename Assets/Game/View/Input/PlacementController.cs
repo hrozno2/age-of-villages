@@ -218,7 +218,7 @@ namespace AgeOfVillages.View
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
 
-            if (SelectedBuildingId != 0 && !Exists(m.State, SelectedBuildingId)) Select(0);
+            if (SelectedBuildingId != 0 && (!Exists(m.State, SelectedBuildingId) || (FogOfWar.On && !buildingViews.TryGetSeen(SelectedBuildingId, out _)))) Select(0);
         }
 
         // Right-click on a food, wood or gold place: the builder gathers there by hand; again on the same place: stops.
@@ -358,7 +358,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Hp <= 0 || !buildingViews.TryGet(b.Id, out var view) || view == null) continue;
+                if (b.Hp <= 0 || !buildingViews.TryGetSeen(b.Id, out var view)) continue; // fog of war: no click on what is out of sight
                 var bd = m.Defs.buildings[b.Def];
                 float h = Mathf.Max(0.4f, view.Parts.Height * view.Parts.Body.localScale.y);
                 var box = new Bounds(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height) + Vector3.up * (h * 0.5f),

@@ -321,6 +321,7 @@ namespace AgeOfVillages.View
                 enemies[i].EnableInClassList("hidden", h == null);
                 if (h == null) continue;
                 var u = HeroSystem.HeroUnit(s, h);
+                if (FogOfWar.HidesHero(s, h)) { Set(enemies[i], Name(d, h) + "  ·  Out of sight"); continue; }
                 string hp = u != null ? "  ·  " + (u.Hp * 100 / Mathf.Max(1, u.MaxHp)) + "% health" : "";
                 Set(enemies[i], Name(d, h) + "  Lv " + h.Level + hp + "  ·  " + Doing(h, u));
             }

@@ -80,6 +80,8 @@ namespace AgeOfVillages.View
             {
                 var e = chat[shownCount];
                 if (e.Player != runner.HumanPlayer && TownBusiness(e.Event)) continue;
+                // Fog of war: what they call to each other about the fight would tell where they are.
+                if (FogOfWar.On && e.Player != runner.HumanPlayer && !Urgent(e.Event)) continue;
                 if (ev == null) continue;
                 // Hero-first round: the hero cards carry the needs now, so chatter is cut to one line per side every
                 // hud.chatGapSeconds; deaths, kills, towers, the boss and the player's own praise or flame always show.

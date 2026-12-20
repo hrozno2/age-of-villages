@@ -131,7 +131,7 @@ namespace AgeOfVillages.View
             var enemyComp = TeamComps.CompOf(s, d, 1 - me);
             var enemyFocus = TeamComps.FocusOf(s, d, 1 - me);
             enemy.text = enemyComp == null ? "" : "Enemy: " + enemyComp.name + ". " + enemyComp.line
-                + " Their town: " + (enemyFocus == null ? "mixed" : enemyFocus.name) + ".";
+                + (FogOfWar.On ? "" : " Their town: " + (enemyFocus == null ? "mixed" : enemyFocus.name) + ".");
         }
     }
 }

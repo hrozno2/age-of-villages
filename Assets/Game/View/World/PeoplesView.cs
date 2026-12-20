@@ -58,13 +58,15 @@ namespace AgeOfVillages.View
                 return;
             }
             int version = SupplyLine.RoadsVersion(s, d), cuts = s.Peoples.Supply.CutIds.Count;
-            if (version != shownVersion || cuts != shownCuts || s.Buildings.Count != shownBuildings || !ReferenceEquals(shownMap, s.Map))
+            if (version != shownVersion || FogOfWar.Slow != shownFog || cuts != shownCuts || s.Buildings.Count != shownBuildings || !ReferenceEquals(shownMap, s.Map))
             {
-                shownVersion = version; shownCuts = cuts; shownBuildings = s.Buildings.Count; shownMap = s.Map;
+                shownFog = FogOfWar.Slow; shownVersion = version; shownCuts = cuts; shownBuildings = s.Buildings.Count; shownMap = s.Map;
                 DrawRoads(s, d);
             }
             DrawFreights(s, d);
         }
+
+        int shownFog; // fog of war: the enemy's roads show where they are in sight
 
         void DrawRoads(MatchState s, GameDefs d)
         {
@@ -76,6 +78,7 @@ namespace AgeOfVillages.View
                 for (int x = 0; x < s.Map.Width; x++)
                     for (int p = 0; p < s.Players.Length; p++)
                     {
+                        if (p != me && FogOfWar.On && !FogOfWar.Sees(new Vector3(x + 0.5f, 0f, y + 0.5f))) continue;
                         if (!SupplyLine.RoadAt(s, d, p, x, y)) continue;
                         float h = WorldGround.Height(x + 0.5f, y + 0.5f) + RoadY;
                         const float a = 0.22f, b = 0.78f;

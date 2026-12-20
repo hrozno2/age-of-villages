@@ -37,6 +37,7 @@ Shader "AgeOfVillages/DesertWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #include "Assets/Game/View/World/Fog/FogSight.hlsl"
 
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
             CBUFFER_START(UnityPerMaterial)
@@ -109,6 +110,7 @@ Shader "AgeOfVillages/DesertWater"
 
                 half alpha = _Alpha * saturate(depth * 18.0 + 0.35);
                 col = MixFog(col, input.fog);
+                col = FogUnderneath(col, SampleSceneColor(suv), w); // fog of war
                 return half4(col, alpha);
             }
             ENDHLSL

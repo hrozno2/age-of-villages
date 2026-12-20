@@ -228,7 +228,7 @@ namespace AgeOfVillages.View.Cine
         // One actor into the ring. prev: its sample of the tick before (-1 none), for what changed since.
         bool Write(MatchState s, Unit u, UnitViews units, BuildingViews buildings, int at, int prev)
         {
-            if (!units.TryGet(u.Id, out var view) || view == null) return false;
+            if (!units.TryGetAny(u.Id, out var view) || view == null) return false;
             var pos = WorldSpace.FromMilli(u.Pos);
             byte flags = 0;
             int level = 0;
@@ -247,8 +247,8 @@ namespace AgeOfVillages.View.Cine
                 if (u.Cooldown > ring.Samples[prev].Cooldown && u.TargetEntityId != 0)
                 {
                     // Where the blow went: the target's chest, or the near face of a building.
-                    if (units.TryGet(u.TargetEntityId, out var tv) && tv != null) { point = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f); flags |= Attacked; }
-                    else if (buildings != null && buildings.TryGet(u.TargetEntityId, out var bv) && bv != null) { point = bv.SurfaceToward(view.Current); flags |= Attacked; }
+                    if (units.TryGetAny(u.TargetEntityId, out var tv) && tv != null) { point = tv.Current + Vector3.up * (tv.Parts.Height * 0.5f); flags |= Attacked; }
+                    else if (buildings != null && buildings.TryGetAny(u.TargetEntityId, out var bv) && bv != null) { point = bv.SurfaceToward(view.Current); flags |= Attacked; }
                 }
             }
             ring.Samples[at] = new Sample

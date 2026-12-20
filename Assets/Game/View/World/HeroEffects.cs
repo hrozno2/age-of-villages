@@ -481,7 +481,7 @@ namespace AgeOfVillages.View
 
         void AddNumber(int hero, Vector3 at, int value, Color color)
         {
-            if (!ShowNumbers) return;
+            if (!ShowNumbers || !FogOfWar.Sees(at)) return;
             Color32 c32 = color;
             int last = hero >= 0 && hero < lastNumber.Length ? lastNumber[hero] - 1 : -1;
             if (last >= 0)
