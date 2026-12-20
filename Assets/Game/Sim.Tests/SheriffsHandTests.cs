@@ -117,8 +117,11 @@ namespace AgeOfVillages.Sim.Tests
             own.StunTicks = 100;
             var far = TestWorld.SpawnUnit(m, 1, d.units[0].id, new TilePos(TileOf(theirs).X + 4, TileOf(theirs).Y));
             far.StunTicks = 100; far.Hp = far.MaxHp = 2000; // a tower may shoot it
-            int hp = theirs.Hp, wood = m.State.Players[0].Wood, buildings = 0;
-            foreach (var b in m.State.Buildings) buildings += b.Hp;
+            int hp = theirs.Hp, wood = m.State.Players[0].Wood;
+            // A building of the enemy's right on the mark.
+            var house = m.State.Buildings.Find(b => b.Owner == 1 && b.Complete);
+            house.Origin = TileOf(theirs);
+            int standing = house.Hp;
             Use(m, 0, HandPower.Dynamite, TileOf(theirs));
             Assert.AreEqual(1, m.State.Hand.Fuses.Count, "the mark is there for both sides to see");
             Assert.LessOrEqual(m.State.Players[0].Wood, wood - d.hand.dynamite.costWood * 1000 + 1000);
@@ -129,9 +132,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(2000 - SheriffsHand.BlastDamage(d, fighter), fighter.Hp);
             Assert.AreEqual(own.MaxHp, own.Hp, "not its own side");
             Assert.Greater(far.Hp, far.MaxHp - SheriffsHand.BlastDamage(d, far), "not outside the circle");
-            int after = 0;
-            foreach (var b in m.State.Buildings) after += b.Hp;
-            Assert.AreEqual(buildings, after, "no building is hurt");
+            Assert.AreEqual(standing, house.Hp, "a building on the mark is not hurt");
             Assert.AreEqual(0, m.State.Hand.Fuses.Count);
         }
 
