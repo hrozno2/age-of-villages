@@ -227,16 +227,23 @@ namespace AgeOfVillages.View
             return Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(p.Eye, Quaternion.Euler(p.Pitch, 0f, 0f), Vector3.one).inverse;
         }
 
-        Matrix4x4 Lens(float distance) { return Matrix4x4.Perspective(Fov, aspect, Mathf.Max(1f, distance * 0.25f), distance * 2.5f + 60f); }
+        // The view's middle is the middle of what the panels leave free, so the lens is shifted, not the table.
+        Matrix4x4 Lens(float distance)
+        {
+            var m = Matrix4x4.Perspective(Fov, aspect, Mathf.Max(1f, distance * 0.25f), distance * 2.5f + 60f);
+            m.m02 = coverRight; m.m12 = -coverBottom;
+            return m;
+        }
 
         // How far back the whole table needs, and how far the view must be shifted for it to sit in the middle.
         void Fit()
         {
             if (Mathf.Abs(aspect - fittedFor) < 0.0005f) return;
             fittedFor = aspect;
-            float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect;
-            // The lands, not the empty ice north and south of them; a little more room at the bottom, where the legend lies.
-            const float hx = 51.6f, zn = -31f, zf = 30f;
+            float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
+            tv *= 1f - coverBottom;
+            // The whole chart with its paper edge.
+            const float hx = 56.5f, zn = -41f, zf = 40f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
@@ -247,11 +254,20 @@ namespace AgeOfVillages.View
                     if (top > low2) sLo = shift; else sHi = shift;
                 }
                 fitShift = (sLo + sHi) * 0.5f;
-                float up = (zf - fitShift) * s / (d + (zf - fitShift) * c), side = hx / (d - (fitShift - zn - 8f) * c);
+                float up = (zf - fitShift) * s / (d + (zf - fitShift) * c), side = hx / (d - (fitShift - zn) * c);
                 if (up <= tv && side <= th) hi = d; else lo = d;
             }
             fitDistance = hi;
             redraw = true;
+        }
+
+        float coverRight, coverBottom;
+
+        /// <summary>The shares of the picture that lie under the screen's own panels: the chart is fitted into the rest.</summary>
+        public void Inset(float right, float bottom)
+        {
+            if (Mathf.Abs(right - coverRight) < 0.0005f && Mathf.Abs(bottom - coverBottom) < 0.0005f) return;
+            coverRight = right; coverBottom = bottom; fittedFor = -1f; redraw = true;
         }
 
         Vector2 Clamp(Vector2 f, float z)
@@ -283,7 +299,7 @@ namespace AgeOfVillages.View
         Vector3 Ray(Pose p, Vector2 at)
         {
             float t = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
-            return Quaternion.Euler(p.Pitch, 0f, 0f) * new Vector3((at.x * 2f - 1f) * t * aspect, (1f - at.y * 2f) * t, 1f);
+            return Quaternion.Euler(p.Pitch, 0f, 0f) * new Vector3((at.x * 2f - 1f + coverRight) * t * aspect, (1f - at.y * 2f - coverBottom) * t, 1f);
         }
 
         Vector3 OnTable(Pose p, Vector2 at, float y = 0.3f)
@@ -306,7 +322,7 @@ namespace AgeOfVillages.View
         {
             var v = view.MultiplyPoint3x4(world);
             float t = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), d = Mathf.Max(0.01f, -v.z);
-            return new Vector3(v.x / (d * t * aspect) * 0.5f + 0.5f, 0.5f - v.y / (d * t) * 0.5f, -v.z);
+            return new Vector3((v.x / (d * t * aspect) - coverRight) * 0.5f + 0.5f, 0.5f - (v.y / (d * t) + coverBottom) * 0.5f, -v.z);
         }
 
         /// <summary>How many pixels of a frame this high one unit of the table takes at its middle.</summary>

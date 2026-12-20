@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         {
             int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
             if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
-            return "Act " + act.Substring(4, dash - 4) + ", " + Wood.Plain(act.Substring(dash + 3));
+            return "Act " + act.Substring(4, dash - 4).Trim() + ", " + Wood.Plain(act.Substring(dash + 3).Trim());
         }
 
         string ActName()
@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
         {
             if (!game.Story) return;
             int p = game.Player;
-            Row(ledger, "Relics", game.Treasures(p) + " of " + defs.Treasures.Count, "campaign-relics-count", "relics");
+            Stat("relics", "Relics", game.Treasures(p) + " of " + defs.Treasures.Count, "campaign-relics-count");
             Row(ledger, "The Banner", BannerWords(), "campaign-banner-state", "banner");
             if (!game.ElderEntered) return;
             var row = MenuUi.Box("campaign-row campaign-dread-row", ledger, "campaign-dread-row");

@@ -231,7 +231,7 @@ namespace AgeOfVillages.View
             game = null;
             savedGame = null;
             defs = null;
-            mapView = null; modal = null; ledger = null; regionBox = null; newsList = null; newsScroll = null; mapSub = null; endTurn = null;
+            mapView = null; modal = null; ledger = null; stats = null; regionBox = null; newsList = null; newsScroll = null; mapSub = null; endTurn = null;
             CardShown = Card.None;
             Showing = View.None;
         }

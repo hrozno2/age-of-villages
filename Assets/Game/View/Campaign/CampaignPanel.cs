@@ -88,49 +88,66 @@ namespace AgeOfVillages.View
         }
     }
 
-    /// <summary>The odds of an attack as a bar with a brass needle: red at the left, green at the right, a notch at even.</summary>
-    public sealed class OddsMeter : VisualElement
+    /// <summary>The odds of an attack on a brass dial: red at the left, green at the right, the needle on the odds.</summary>
+    public sealed class OddsDial : VisualElement
     {
         readonly float value;
 
-        /// <summary>The share filled, 0 to 1.</summary>
+        /// <summary>Where the needle stands, 0 to 1.</summary>
         public float Value { get { return value; } }
 
-        public OddsMeter(float value)
+        public OddsDial(float value)
         {
             this.value = Mathf.Clamp01(value);
             pickingMode = PickingMode.Ignore;
-            AddToClassList("campaign-odds__meter");
+            AddToClassList("campaign-odds__dial");
             generateVisualContent += Paint;
         }
 
         static Color At(float t)
         {
-            var bad = new Color(0.80f, 0.23f, 0.15f); var even = new Color(0.90f, 0.69f, 0.25f); var good = new Color(0.43f, 0.68f, 0.30f);
+            var bad = new Color(0.78f, 0.20f, 0.13f); var even = new Color(0.93f, 0.71f, 0.25f); var good = new Color(0.42f, 0.70f, 0.30f);
             return t < 0.5f ? Color.Lerp(bad, even, t * 2f) : Color.Lerp(even, good, t * 2f - 1f);
         }
 
         void Paint(MeshGenerationContext ctx)
         {
             var r = contentRect;
-            if (float.IsNaN(r.width) || r.width < 10f || r.height < 8f) return;
-            float top = 3f, bottom = r.height - 3f, w = r.width;
-            MeshBits.Quad(ctx, new Rect(0f, top, w, bottom - top), Color.black, Color.black, Color.black, Color.black);
-            const int parts = 20;
+            if (float.IsNaN(r.width) || r.width < 20f || r.height < 20f) return;
+            var p = ctx.painter2D;
+            float R = Mathf.Min(r.width * 0.5f, r.height) - 3f;
+            var c = new Vector2(r.width * 0.5f, r.height - 4f);
+            void Half(float radius, Color fill)
+            {
+                p.fillColor = fill;
+                p.BeginPath(); p.Arc(c, radius, 180f, 360f); p.LineTo(c + new Vector2(radius, 3f)); p.LineTo(c + new Vector2(-radius, 3f)); p.ClosePath(); p.Fill();
+            }
+            Half(R, new Color(0.17f, 0.10f, 0.04f));
+            Half(R - 1.5f, new Color(0.62f, 0.45f, 0.18f));
+            Half(R - 3.5f, new Color(0.93f, 0.78f, 0.45f));
+            Half(R - 5f, new Color(0.10f, 0.065f, 0.04f));
+            // The scale, in short arcs from red to green.
+            const int parts = 24;
+            float at = R - 13f;
+            p.lineWidth = 10f; p.lineCap = LineCap.Butt;
             for (int k = 0; k < parts; k++)
             {
-                float a = k / (float)parts, b = (k + 1) / (float)parts;
-                float dim = a < value ? 1f : 0.26f;
-                Color ca = At(a) * dim, cb = At(b) * dim; ca.a = cb.a = 1f;
-                MeshBits.Quad(ctx, new Rect(1f + (w - 2f) * a, top + 1f, (w - 2f) * (b - a), bottom - top - 2f), ca * 1.12f, cb * 1.12f, cb * 0.78f, ca * 0.78f);
+                float a = k / (float)parts;
+                p.strokeColor = At((k + 0.5f) / parts) * (a < value ? 1f : 0.55f) + new Color(0f, 0f, 0f, 1f);
+                p.BeginPath(); p.Arc(c, at, 180f + a * 180f, 180f + (k + 1) / (float)parts * 180f + 0.4f); p.Stroke();
             }
-            var p = ctx.painter2D;
-            p.lineWidth = 1f; p.strokeColor = new Color(0f, 0f, 0f, 0.65f);
-            for (int k = 1; k < 4; k++) { float x = Mathf.Round(w * k / 4f) + 0.5f; p.BeginPath(); p.MoveTo(new Vector2(x, k == 2 ? top : bottom - 5f)); p.LineTo(new Vector2(x, bottom)); p.Stroke(); }
-            float n = Mathf.Clamp(w * value, 5f, w - 5f);
-            p.lineJoin = LineJoin.Round; p.lineWidth = 1.4f; p.strokeColor = new Color(0.10f, 0.055f, 0.025f); p.fillColor = new Color(0.98f, 0.87f, 0.58f);
-            p.BeginPath(); p.MoveTo(new Vector2(n - 4.5f, 0.5f)); p.LineTo(new Vector2(n + 4.5f, 0.5f)); p.LineTo(new Vector2(n + 1.2f, 8f)); p.LineTo(new Vector2(n + 1.2f, r.height - 0.5f));
-            p.LineTo(new Vector2(n - 1.2f, r.height - 0.5f)); p.LineTo(new Vector2(n - 1.2f, 8f)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.strokeColor = new Color(0.96f, 0.88f, 0.66f, 0.9f);
+            for (int k = 0; k <= 10; k++)
+            {
+                float a = Mathf.PI * (1f + k / 10f); var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                p.lineWidth = k % 5 == 0 ? 2f : 1f;
+                p.BeginPath(); p.MoveTo(c + d * (at - 7f)); p.LineTo(c + d * (at - (k % 5 == 0 ? 14f : 11f))); p.Stroke();
+            }
+            // The needle and its hub.
+            float n = Mathf.PI * (1f + value); var to = new Vector2(Mathf.Cos(n), Mathf.Sin(n)); var side = new Vector2(-to.y, to.x);
+            p.lineJoin = LineJoin.Round; p.lineWidth = 1.2f; p.strokeColor = new Color(0.10f, 0.055f, 0.025f); p.fillColor = new Color(1f, 0.93f, 0.74f);
+            p.BeginPath(); p.MoveTo(c + side * 3.6f); p.LineTo(c + to * (at + 2f)); p.LineTo(c - side * 3.6f); p.ClosePath(); p.Fill(); p.Stroke();
+            p.fillColor = new Color(0.85f, 0.66f, 0.30f); p.BeginPath(); p.Arc(c, 7f, 180f, 360f); p.LineTo(c + new Vector2(7f, 3f)); p.LineTo(c + new Vector2(-7f, 3f)); p.ClosePath(); p.Fill(); p.Stroke();
         }
     }
 

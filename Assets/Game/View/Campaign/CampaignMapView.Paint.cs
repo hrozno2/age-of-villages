@@ -45,6 +45,28 @@ namespace AgeOfVillages.View
 
         // ---------------- A region's plate ----------------
 
+        // The picked region: a brass ring lying round its town, with a point to each quarter.
+        static void PaintRing(Painter2D p, Vector2 c)
+        {
+            const float rx = 37f, ry = 31f;
+            Vector2 On(float degrees, float k) { float a = degrees * Mathf.Deg2Rad; return c + new Vector2(Mathf.Cos(a) * rx * k, Mathf.Sin(a) * ry * k); }
+            for (int pass = 0; pass < 3; pass++)
+            {
+                p.lineWidth = pass == 0 ? 8.5f : pass == 1 ? 5.5f : 1.6f;
+                p.strokeColor = pass == 0 ? new Color(0.10f, 0.055f, 0.025f, 0.85f) : pass == 1 ? new Color(0.78f, 0.58f, 0.24f) : new Color(1f, 0.92f, 0.66f);
+                p.BeginPath(); p.MoveTo(On(0f, 1f));
+                for (int k = 1; k <= 48; k++) p.LineTo(On(k * 7.5f, 1f));
+                p.ClosePath(); p.Stroke();
+            }
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * 45f, far = k % 2 == 0 ? 1.42f : 1.22f;
+                p.BeginPath(); p.MoveTo(On(a - 8f, 1.04f)); p.LineTo(On(a, far)); p.LineTo(On(a + 8f, 1.04f)); p.ClosePath();
+                p.fillColor = new Color(0.93f, 0.76f, 0.40f); p.Fill();
+                p.lineWidth = 1.2f; p.strokeColor = new Color(0.10f, 0.055f, 0.025f, 0.9f); p.Stroke();
+            }
+        }
+
         void PaintPlate(MeshGenerationContext ctx, int i)
         {
             var box = plates[i].contentRect;
@@ -54,6 +76,8 @@ namespace AgeOfVillages.View
             var t = defs.Territories[i];
             int owner = game.Owner(i), me = game.Player;
             var c = box.center;
+
+            if (i == selected) PaintRing(p, c);
 
             if (hiddenOf(i))
             {
@@ -128,38 +152,5 @@ namespace AgeOfVillages.View
         }
 
         // ---------------- The compass ----------------
-
-        static void PaintCompass(MeshGenerationContext ctx)
-        {
-            var box = ctx.visualElement.contentRect;
-            if (float.IsNaN(box.width) || box.width < 20f) return;
-            var p = ctx.painter2D;
-            p.lineJoin = LineJoin.Miter;
-            var c = new Vector2(box.center.x, box.center.y + 5f);
-            float r = Mathf.Min(box.width, box.height) * 0.5f - 9f;
-            var ink = new Color(InkColour.r, InkColour.g, InkColour.b, 0.8f);
-            Ring(p, c, r * 0.62f, ink, 1.2f);
-            Ring(p, c, r * 0.5f, ink, 0.7f);
-            // Eight points: the four winds long, the four between them short; each half light, half dark.
-            for (int k = 0; k < 8; k++)
-            {
-                bool main = (k & 1) == 0;
-                float a = (k * 45f - 90f) * Mathf.Deg2Rad, len = main ? r : r * 0.55f, wide = main ? r * 0.17f : r * 0.12f;
-                var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                var s = new Vector2(-d.y, d.x);
-                var tipAt = c + d * len;
-                p.fillColor = new Color(BrassLight.r, BrassLight.g, BrassLight.b, 0.9f);
-                p.BeginPath(); p.MoveTo(c); p.LineTo(c + (d + s) * wide); p.LineTo(tipAt); p.ClosePath(); p.Fill();
-                p.fillColor = ink;
-                p.BeginPath(); p.MoveTo(c); p.LineTo(c + (d - s) * wide); p.LineTo(tipAt); p.ClosePath(); p.Fill();
-                p.strokeColor = ink; p.lineWidth = 0.8f;
-                p.BeginPath(); p.MoveTo(c + (d + s) * wide); p.LineTo(tipAt); p.LineTo(c + (d - s) * wide); p.Stroke();
-            }
-            Disc(p, c, 2.2f, ink);
-            // N, over the north point.
-            var n = c + new Vector2(0f, -r - 7f);
-            p.strokeColor = ink; p.lineWidth = 1.6f; p.lineJoin = LineJoin.Miter;
-            p.BeginPath(); p.MoveTo(n + new Vector2(-3f, 4f)); p.LineTo(n + new Vector2(-3f, -4f)); p.LineTo(n + new Vector2(3f, 4f)); p.LineTo(n + new Vector2(3f, -4f)); p.Stroke();
-        }
     }
 }

@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
 
         const int NewsMax = 80;
 
-        VisualElement ledger, regionBox, newsList, modal;
+        VisualElement stats, ledger, regionBox, newsList, modal;
         ScrollView newsScroll;
         Label mapSub;
         Button endTurn;
@@ -51,42 +51,46 @@ namespace AgeOfVillages.View
             root.Clear();
             var card = MenuUi.Box("menu-card fe-sheet fe-campaign campaign-map-card", root, "campaign-map");
             FrontendArt.Trim(card);
-            var head = MenuUi.Box("fe-head campaign-head", card);
-            var words = MenuUi.Box("fe-head__words campaign-head__words", head);
+            // The bar across the top: whose campaign this is, the turn and the act on a plaque in the middle, what you own at the right.
+            var head = MenuUi.Box("campaign-head", card);
+            var words = MenuUi.Box("campaign-head__words", head);
             MenuUi.Text("The Race for Kade", "fe-heading", words);
-            mapSub = MenuUi.Text("", "fe-heading__sub", words, "campaign-map-sub");
-            head.Add(AudiologStrip.Slot(44f));
+            MenuUi.Text(F(game.Player), "campaign-head__who", words);
+            var plaque = MenuUi.Box("campaign-plaque", head);
+            mapSub = MenuUi.Text("", "campaign-plaque__text", plaque, "campaign-map-sub");
+            stats = MenuUi.Box("campaign-stats", head, "campaign-stats");
 
-            var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
+            // The map fills everything between the two bars; the panel floats on the table to its right.
+            var body = MenuUi.Box("campaign-map-body", card);
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
             marches.Clear(); beats.Clear();
             watchMarches = false;
-            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), RegionTip, AttackBlock);
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), RegionTip, AttackBlock) { Covered = 440f };
             mapView.FactionName = F;
             mapCol.Add(mapView);
 
-            // The column on the right: what you own, the picked region and the news; under them the buttons, so that the map has the full height.
             var column = MenuUi.Box("campaign-side", body, "campaign-side");
+            FrontendArt.Trim(column);
             var side = MenuUi.Box("campaign-side__top", column, "campaign-side-top");
-            ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
             regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
+            ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
             MenuUi.Text("News", "fe-label campaign-news__title", side);
             newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
             newsScroll.AddToClassList("campaign-news");
             newsList = newsScroll.contentContainer;
             side.Add(newsScroll);
 
-            var foot = MenuUi.Box("menu-row campaign-foot", column);
+            var foot = MenuUi.Box("campaign-foot", card);
             foot.Add(FrontendUi.Button("campaign-leaders", "Leaders", () => OpenCard(Card.Leaders), false));
             foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
-            var last = MenuUi.Box("menu-row campaign-foot", column);
-            last.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
+            foot.Add(AudiologStrip.Slot(46f));
+            foot.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
-            last.Add(endTurn);
+            foot.Add(endTurn);
 
-            modal = MenuUi.Box("campaign-modal fe-modal hidden", side, "campaign-modal"); // cards stand over the side column: the map stays in view
+            modal = MenuUi.Box("campaign-modal fe-modal hidden", side, "campaign-modal"); // cards stand over the panel: the map stays in view
             FrontendArt.Skin(card);
 
             discoveriesSeen = game.DiscoveredCount;
@@ -144,33 +148,34 @@ namespace AgeOfVillages.View
         void RefreshMap()
         {
             int p = game.Player;
-            mapSub.text = text.FactionName(defs.Factions[p].Id) + ", turn " + game.State.Turn + (game.Story ? ", " + ActName() : "");
+            mapSub.text = "Turn " + game.State.Turn + (game.Story ? "   " + ActName() : "");
             mapView.Refresh();
             if (marches.Count > 0) { mapView.AddMoves(marches); marches.Clear(); }
             bool mine = game.State.Phase == CampaignPhase.PlayerTurn;
             endTurn.SetEnabled(mine);
 
-            ledger.Clear();
-            var purse = MenuUi.Box("campaign-purse", ledger);
-            Coin(purse, "gold", "Gold", game.Gold(p), "campaign-gold");
-            Coin(purse, "food", "Food", game.Food(p), "campaign-food");
-            Row(ledger, "Regions", game.Held(p) + " of " + game.TerritoryCount + (game.Story ? "" : "  (" + game.Rules.WinTerritories + " to win)"), "campaign-held", "regions");
+            stats.Clear(); ledger.Clear();
+            Stat("gold", "Gold", game.Gold(p).ToString(), "campaign-gold");
+            Stat("food", "Food", game.Food(p).ToString(), "campaign-food");
+            Stat("regions", "Regions", game.Held(p) + " of " + (game.Story ? game.TerritoryCount : game.Rules.WinTerritories), "campaign-held");
             int max = game.MaxSpine, found = 0;
             for (int k = 1; k <= max; k++) { int t = game.SpineTerritory(k); if (t >= 0 && game.IsDiscovered(t)) found++; }
-            Row(ledger, "The trail", found + " of " + max + " found", "campaign-trail", "trail");
+            Stat("trail", "Trail", found + " of " + max, "campaign-trail");
             StoryLedger(ledger);
+            ledger.EnableInClassList("hidden", ledger.childCount == 0);
 
             ShowRegion();
             ShowNews();
         }
 
-        // Gold and food side by side: the sign, the number, the word.
-        static void Coin(VisualElement parent, string icon, string label, int value, string name)
+        // One of the things you own, in the bar: its sign, its name and the number under it.
+        void Stat(string icon, string label, string value, string name)
         {
-            var box = MenuUi.Box("campaign-coin", parent);
+            var box = MenuUi.Box("campaign-stat", stats);
             box.Add(new CampaignIcon(icon));
-            MenuUi.Text(value.ToString(), "campaign-coin__value", box, name);
-            MenuUi.Text(label, "campaign-row__label", box);
+            var words = MenuUi.Box("campaign-stat__words", box);
+            MenuUi.Text(label, "campaign-stat__label", words);
+            MenuUi.Text(value, "campaign-stat__value", words, name);
         }
 
         static void Row(VisualElement parent, string label, string value, string name, string icon)
@@ -218,6 +223,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(words.Name, "campaign-region__name", names, "campaign-region-name");
             string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);
             MenuUi.Text(text.TerrainName(t.Terrain) + ", " + holder + (t.Capital ? ", capital" : ""), "fe-sub", names, "campaign-region-owner");
+            if (words.Blurb.Length > 0 && !(t.Unknown && !game.IsDiscovered(i))) MenuUi.Text(words.Blurb, "campaign-region__blurb", regionBox, "campaign-region-blurb");
             string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
             if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
             string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
@@ -260,9 +266,8 @@ namespace AgeOfVillages.View
                     var odds = new VisualElement { name = "campaign-odds" };
                     odds.AddToClassList("campaign-odds");
                     regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
-                    MenuUi.Text("Odds", "campaign-row__label", odds);
-                    odds.Add(new OddsMeter(chance / 1000f) { name = "campaign-odds-meter" });
-                    MenuUi.Text((chance + 5) / 10 + " in 100", "campaign-odds__value", odds, "campaign-region-odds");
+                    odds.Add(new OddsDial(chance / 1000f) { name = "campaign-odds-meter" });
+                    MenuUi.Text("Odds: " + (chance + 5) / 10 + " in 100", "campaign-odds__value", odds, "campaign-region-odds");
                     string note = owner >= 0 && game.StanceOf(p, owner) == Stance.Pact ? "This breaks your pact." : owner >= 0 && game.StanceOf(p, owner) == Stance.Peace ? "This starts a war." : null;
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
                 }

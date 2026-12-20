@@ -90,10 +90,7 @@ namespace AgeOfVillages.View
 
             viewport.Add(new InnerShade());
 
-            // Over the table, fixed to the frame: the compass, the zoom buttons, the legend and the tooltip.
-            var compass = new Layer(PaintCompass) { name = "campaign-compass" };
-            compass.AddToClassList("campaign-compass");
-            Add(compass);
+            // Over the table, fixed to the frame: the zoom buttons, the legend and the tooltip. (The compass is drawn on the chart.)
             var tools = MenuUi.Box("campaign-map-tools", this, "campaign-map-tools");
             tools.pickingMode = PickingMode.Ignore;
             tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"), "Closer", "The wheel zooms too; drag to move the table."));
@@ -167,9 +164,6 @@ namespace AgeOfVillages.View
         static void Plain(Label l)
         {
             var s = l.style;
-            s.backgroundColor = Color.clear;
-            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 0f;
-            s.paddingLeft = s.paddingRight = 2f;
             s.fontSize = 14f;
             s.unityTextOutlineColor = new Color(0.07f, 0.04f, 0.02f, 1f); s.unityTextOutlineWidth = 1.2f;
             s.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 3f, color = new Color(0f, 0f, 0f, 0.9f) };
@@ -220,6 +214,11 @@ namespace AgeOfVillages.View
             legendCounts.Add(MenuUi.Text("", "campaign-legend__text", chip, "campaign-legend-count-" + id));
             legendFactions.Add(faction);
         }
+
+        /// <summary>How much of the map's right side lies under the screen's panel: the chart, the names and the legend keep clear of it.</summary>
+        public float Covered { get { return covered; } set { covered = value; Place(); } }
+        float covered;
+        float Free { get { return Mathf.Max(200f, width - covered); } }
 
         /// <summary>The words a legend chip shows for a faction (tests and the screen read it).</summary>
         public Func<int, string> FactionName;
@@ -285,6 +284,7 @@ namespace AgeOfVillages.View
                     b.EnableInClassList("campaign-plate--selected", i == selected);
                     b.EnableInClassList("campaign-plate--mine", owner == p);
                     labels[i].EnableInClassList("campaign-plate-name--mine", owner == p);
+                    labels[i].EnableInClassList("campaign-plate-name--picked", i == selected);
                     labels[i].style.color = owner == p ? BrassLight : Cream;
                 }
                 b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
@@ -458,6 +458,9 @@ namespace AgeOfVillages.View
             if (table == null) return;
             float k = panel.scaledPixelsPerPoint;
             if (float.IsNaN(k) || k <= 0f) k = 1f;
+            legend.style.left = caption.style.left = Free * 0.5f;
+            legend.style.maxWidth = Free - 24f;
+            table.Inset(covered / vw, 46f / vh);
             table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
             if (Instant) table.Frame(ViewClock.Time, 0f, true);
             PlaceMarks();
@@ -481,7 +484,7 @@ namespace AgeOfVillages.View
         public void ZoomBy(float factor, Vector2? about = null)
         {
             if (table == null) return;
-            var m = about.HasValue && width > 1f ? new Vector2(about.Value.x / width, about.Value.y / height) : new Vector2(0.5f, 0.5f);
+            var m = about.HasValue && width > 1f ? new Vector2(about.Value.x / width, about.Value.y / height) : new Vector2(Free * 0.5f / width, 0.48f);
             table.ZoomTo(table.Zoom * factor, m);
             if (Instant) Place();
         }
@@ -491,7 +494,7 @@ namespace AgeOfVillages.View
         {
             if (table == null || width <= 1f) return;
             float x = PlateX(i), y = PlateY(i);
-            if (x > 60f && x < width - 60f && y > 60f && y < height - 60f) return;
+            if (x > 60f && x < Free - 60f && y > 60f && y < height - 60f) return;
             table.LookAt(i);
         }
 
@@ -584,7 +587,6 @@ namespace AgeOfVillages.View
             Array.Sort(orderKeys, order);
             placed.Clear();
             placed.Add(new Rect(0f, 0f, 90f, 54f)); // the zoom buttons
-            placed.Add(new Rect(width - 98f, 0f, 98f, 104f)); // the compass
             var l = legend.layout;
             if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
             bool priced = false;
@@ -595,7 +597,7 @@ namespace AgeOfVillages.View
                 // The food an attack costs stands under the name of the picked region, and nowhere else.
                 bool withPrice = i == selected && canAttack[i];
                 float size = labelSize[i] > 0f ? labelSize[i] : 14f;
-                float w = labelWidth[i] * size / 14f + 8f, h = size + 6f, cx = PlateX(i), cy = PlateY(i);
+                float w = labelWidth[i] * size / 14f + (i == selected ? 18f : 8f), h = size + 6f, cx = PlateX(i), cy = PlateY(i);
                 float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
                 for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 6000L); side++)
@@ -603,8 +605,8 @@ namespace AgeOfVillages.View
                     // Under the town first, then under it to one side, then beside it, then further down.
                     float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;
                     float y = side < 3 ? cy + r - 1f : side < 5 ? cy - bh * 0.5f + 4f : side < 8 ? cy + r + 13f : cy + r + 26f;
-                    if (cx < -20f || cx > width + 20f || cy < -30f || cy > height + 30f) break;
-                    x = Mathf.Clamp(x, 6f, Mathf.Max(6f, width - bw - 6f));
+                    if (cx < -20f || cx > Free + 10f || cy < -30f || cy > height + 30f) break;
+                    x = Mathf.Clamp(x, 6f, Mathf.Max(6f, Free - bw - 6f));
                     if (y < 6f || y + bh > height - 6f) continue;
                     var rect = new Rect(x, y, bw, bh);
                     if (Blocked(rect, i)) continue;
@@ -682,7 +684,8 @@ namespace AgeOfVillages.View
         {
             float vw = viewport.resolvedStyle.width, vh = viewport.resolvedStyle.height;
             if (float.IsNaN(vw) || width <= 1f || tipFor < 0) return;
-            const float w = 270f;
+            const float w = 290f;
+            vw = Free;
             // Lines of the body, counting the ones that wrap.
             int lines = 0, run = 0;
             string body = tipBody.text;
