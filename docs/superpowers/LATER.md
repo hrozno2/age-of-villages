@@ -215,3 +215,13 @@ Split into lanes (mine, not the owner's):
 9. Cutscenes: fix the opening scene's camera landing; replace the other scenes with replays of what just happened
    (a hero kill, the High noon declaration and its killing blow in a showdown style); every scene optional and
    started by a click.
+
+## Content wave from the owner's idea lists (2026-12-20)
+
+The owner sent long lists of map and race ideas and a campaign direction (nations race for the treasures of the
+unknown lands; the Glacians and ancient elves are found halfway and become playable; then unite the nations by force
+or diplomacy against the Glacians, ancient elves and hags; a bonus campaign from the other side). Word for word in
+`docs/superpowers/reference/2026-12-20-owner-ideas-maps-races.md`. Verdicts, original names, a signature mechanic per
+people, the campaign acts and the build order in lanes are in
+`docs/superpowers/specs/2026-12-20-content-wave-design.md`. Not yet approved by the owner; its last section lists the
+questions only the owner can answer. Nothing owned by another game, film, book or published setting ships.
