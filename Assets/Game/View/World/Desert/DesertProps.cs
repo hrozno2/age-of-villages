@@ -56,6 +56,7 @@ namespace AgeOfVillages.View
             Landmarks();
             if (t.setPieces) SetPieces();
             Scatter();
+            if (t.smallProps) PropCount += MapFlora.Groups(look, z, seed, p => Kit(p, true), p => Kit(p, false)); // art round: plants at rock feet and verges
             Horizon();
             if (look.Biome == MapBiome.Shore) Sea = SeaBeyond();
             Flush("Desert props", bigKits, true);
@@ -190,7 +191,7 @@ namespace AgeOfVillages.View
             if (zone == 3) { PlaceholderModels.Rock(k, at, yaw, sc * 0.6f, id); return; }
             if (pick < 0.08f) PlaceholderModels.Bones(k, at, yaw, sc, id);
             else if (pick < 0.13f) PlaceholderModels.Skull(k, at, yaw, sc);
-            else if (pick < 0.45f) PlaceholderModels.Tuft(k, at, yaw, sc, id);
+            else if (pick < 0.45f) PlaceholderModels.TuftOf(k, at, yaw, sc, id, Swatch.Tuft, Swatch.Hay);
             else if (pick < 0.7f) PlaceholderModels.Agave(k, at, yaw, sc * 0.6f, id);
             else PlaceholderModels.Rock(k, at, yaw, sc * 0.45f, id);
         }

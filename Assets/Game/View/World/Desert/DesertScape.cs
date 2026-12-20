@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
-                MeshObject(kv.Key.name, kv.Key, art.ModelMaterial, kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                MeshObject(kv.Key.name, kv.Key, Flora.For(kv.Key, art.ModelMaterial), kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
             }
             if (props.Sea != null)
             {

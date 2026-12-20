@@ -298,6 +298,7 @@ namespace AgeOfVillages.View
                 }
             }
             trees.sharedMesh = kit.ToMesh("Regrown forest");
+            trees.GetComponent<MeshRenderer>().sharedMaterial = Flora.For(trees.sharedMesh, ViewArt.Require().ModelMaterial);
         }
 
         // A building that struck camp: its model rolls from the old site to the new one, then stands where the rules have it.
