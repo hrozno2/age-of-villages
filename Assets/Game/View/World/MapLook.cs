@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
             GrassFleck = Hex(0xC2B584),
             GrassPatch = Hex(0xBC8C66),
             Earth = Hex(0xC08A67),
-            Town = Hex(0xC58A64), TownGrass = 0.4f,
+            Town = Hex(0xC58A64), TownGrass = 0.72f,
             EarthDark = Hex(0x96674B),
             Trail = Hex(0xE0B790),
             TrailRut = Hex(0x78503A),

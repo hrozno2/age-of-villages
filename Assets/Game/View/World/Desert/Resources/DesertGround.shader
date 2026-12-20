@@ -1,6 +1,8 @@
 // The desert ground: the map's baked ground texture (tiles, lane trails, towns, camps) dressed by two small masks into
 // blended zones (packed sand, rippled dunes, cracked salt flats, red rock, scrub), with soft relief lighting, wind
-// ripples, wet sand by water, worn tracks and drifting cloud shadows. Played-on ground (the mask's wildness 0) keeps
+// ripples, wet sand by water, worn tracks and drifting cloud shadows. Five materials (earth, sand, grass, gravel, mud)
+// lie over it all, found by the painted colour and blended by height: the paint gives the colour, they give the detail.
+// _GROUND_LITE (Low graphics) keeps the paint, the two strongest materials' colour and the light. Played-on ground (the mask's wildness 0) keeps
 // its own drawn look, so lanes and building ground stay calm and readable. Lit by the main light with its shadows,
 // the ambient probe, SSAO and fog. _MaskMode 1 draws the hills beyond the border from world noise alone.
 Shader "AgeOfVillages/DesertGround"
@@ -24,6 +26,16 @@ Shader "AgeOfVillages/DesertGround"
         _MaskMode ("0 masks, 1 hills", Float) = 0
         _HillWild ("Hills wildness", Float) = 0.85
         _MaskTexel ("Mask texel (uv)", Float) = 0.0028
+        // The five materials (GroundMaterials.cs): each key is the square root of the paint colour it goes with, w its slice.
+        _MatColour ("Materials: colour over mean, height", 2DArray) = "gray" {}
+        _MatBumps ("Materials: slope, roughness, hollows", 2DArray) = "gray" {}
+        _MatScale ("Materials per metre", Float) = 0.1667
+        _KeyEarth ("Key: earth", Vector) = (0.74, 0.5, 0.35, 0)
+        _KeySand ("Key: sand", Vector) = (0.86, 0.68, 0.52, 1)
+        _KeyGrass ("Key: grass", Vector) = (0.54, 0.5, 0.35, 2)
+        _KeyGravel ("Key: gravel", Vector) = (0.6, 0.5, 0.42, 3)
+        _KeyMud ("Key: mud", Vector) = (0.43, 0.27, 0.19, 4)
+        _BareColor ("Earth between the grass", Color) = (0.75, 0.55, 0.4, 1)
     }
     SubShader
     {
@@ -36,12 +48,15 @@ Shader "AgeOfVillages/DesertGround"
         TEXTURE2D(_ZoneMap); SAMPLER(sampler_ZoneMap);
         TEXTURE2D(_UseMap); SAMPLER(sampler_UseMap);
         TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
+        TEXTURE2D_ARRAY(_MatColour); SAMPLER(sampler_MatColour);
+        TEXTURE2D_ARRAY(_MatBumps); SAMPLER(sampler_MatBumps);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor;
+            half4 _SandColor, _DuneColor, _SaltColor, _RockColor, _ScrubColor, _ScrubDark, _WetColor, _BareColor;
+            float4 _KeyEarth, _KeySand, _KeyGrass, _KeyGravel, _KeyMud;
             float4 _WindDir;
-            float _Relief, _Detail, _MaskMode, _HillWild, _MaskTexel;
+            float _Relief, _Detail, _MaskMode, _HillWild, _MaskTexel, _MatScale;
         CBUFFER_END
 
         // Set every frame by DesertLife: xy cloud offset (world units), z darkness, w 1 / cloud size.
@@ -63,6 +78,7 @@ Shader "AgeOfVillages/DesertGround"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _GROUND_LITE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes
@@ -95,6 +111,22 @@ Shader "AgeOfVillages/DesertGround"
                 return o;
             }
 
+            // How well a painted colour fits a material: its hue first, its lightness a little.
+            half Fits(half3 hue, half light, float4 key)
+            {
+                half sum = key.x + key.y + key.z;
+                half3 d = hue - (half3)key.rgb / sum;
+                half l = light - sum * 0.3333h;
+                half f = 1.0h / (dot(d, d) * 60.0h + l * l * 2.0h + 0.012h);
+                return f * f * 0.0002h;
+            }
+
+            void Rank(half weight, half slice, inout half2 first, inout half2 second)
+            {
+                if (weight > first.x) { second = first; first = half2(weight, slice); }
+                else if (weight > second.x) second = half2(weight, slice);
+            }
+
             half3 Overlay(half3 c, half k) { return c * (1.0h + k); }
 
             half4 Frag(Varyings input) : SV_Target
@@ -103,6 +135,27 @@ Shader "AgeOfVillages/DesertGround"
                 float2 wind = normalize(_WindDir.xy + 1e-4);
                 float2 across = float2(-wind.y, wind.x);
 
+                #if defined(_GROUND_LITE)
+                    half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                    half3 seen = sqrt(col);
+                    half whole = seen.r + seen.g + seen.b;
+                    half2 one = 0, two = 0;
+                    half3 hue = seen / max(whole, 0.01h);
+                    whole *= 0.3333h;
+                    Rank(Fits(hue, whole, _KeyEarth), _KeyEarth.w, one, two);
+                    Rank(Fits(hue, whole, _KeySand), _KeySand.w, one, two);
+                    Rank(Fits(hue, whole, _KeyGrass), _KeyGrass.w, one, two);
+                    Rank(Fits(hue, whole, _KeyGravel), _KeyGravel.w, one, two);
+                    Rank(Fits(hue, whole, _KeyMud), _KeyMud.w, one, two);
+                    half4 m1 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, w * _MatScale, one.y);
+                    half4 m2 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, w * _MatScale, two.y);
+                    half own = saturate(0.5h + ((m1.a - m2.a) * 0.6h + (one.x - two.x) / (one.x + two.x + 0.0001h)) * 3.0h);
+                    col *= lerp(m2.rgb, m1.rgb, own) * 2.5h;
+                    Light sunlight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                    half3 up = normalize(input.normalWS);
+                    half3 shone = col * 0.96h * (sunlight.color * (saturate(dot(up, sunlight.direction)) * sunlight.shadowAttenuation * sunlight.distanceAttenuation) + SampleSH(up));
+                    return half4(MixFog(shone, input.fog), 1);
+                #else
                 half3 base;
                 half4 zone;
                 half wild, wet, wear, relief;
@@ -153,35 +206,48 @@ Shader "AgeOfVillages/DesertGround"
 
                 half rest = saturate(1.0h - zone.r - zone.g - zone.b - zone.a);
                 half3 desert = sand * rest + dune * zone.r + salt * zone.g + rock * zone.b + scrub * zone.a;
-                // Loose stones in drifts: pale chips, each with a dark side.
-                half stone = smoothstep(1.02h, 1.08h, nFine.b + (nMid.r - 0.5h) * 1.9h + (nFine.a - 0.5h) * 0.7h) * (1.0h - zone.r) * _Detail;
-                desert = lerp(desert, lerp(_RockColor.rgb, _SaltColor.rgb, 0.35h + 0.3h * nFine.a) * (0.7h + 0.5h * nFine.r), stone * 0.8h);
+                // Gravel in drifts, paler than the sand it lies on (its stones come with the material).
+                half drift = smoothstep(0.56h, 0.66h, nMid.r * 0.6h + nFine.a * 0.4h) * (1.0h - zone.r) * _Detail;
+                desert = lerp(desert, lerp(_RockColor.rgb, _SaltColor.rgb, 0.35h), drift * 0.45h);
                 // Broad country-wide variation: lighter and darker, warmer and cooler, as in the baked ground.
                 half warm = (nMacro.a - 0.5h) * 0.16h;
                 desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
 
-                // Close to, the calm ground has a grain of its own as well.
-                half calm = (1.0h - wild) * _Detail;
-                col *= 1.0h + ((nFine.r - 0.5h) * 0.18h + (nMid.g - 0.5h) * 0.08h) * calm;
-                // Pebbles in drifts, each with a hard edge and a dark foot.
-                half heap = nFine.b + (nMid.a - 0.5h) * 1.9h + (nFine.a - 0.5h) * 0.7h;
-                half pebble = smoothstep(1.06h, 1.12h, heap) * calm;
-                col *= 1.0h - 0.26h * smoothstep(0.92h, 1.06h, heap) * calm * (1.0h - pebble);
-                col = lerp(col, lerp(col, _SaltColor.rgb, 0.4h) * (0.72h + 0.55h * nFine.r), pebble * 0.85h);
-                // Grit and small gravel lying in drifts, half of it pale, half dark.
-                half grit = smoothstep(0.7h, 0.8h, nFine.g) * smoothstep(0.46h, 0.66h, nMid.r * 0.6h + nFine.a * 0.4h) * calm;
-                col *= 1.0h + grit * (nMid.a > 0.5h ? 0.22h : -0.26h);
+                // The materials. On played ground the paint says which, in the wild the zones; the two strongest meet along
+                // their heights: stones stand out of the sand, the earth shows between the blades.
+                half3 seen = sqrt(base);
+                half whole = seen.r + seen.g + seen.b;
+                half3 hue = seen / max(whole, 0.01h);
+                whole *= 0.3333h;
+                half f0 = Fits(hue, whole, _KeyEarth), f1 = Fits(hue, whole, _KeySand), f2 = Fits(hue, whole, _KeyGrass),
+                    f3 = Fits(hue, whole, _KeyGravel), f4 = Fits(hue, whole, _KeyMud);
+                half all = 1.0h / (f0 + f1 + f2 + f3 + f4 + 0.0001h);
+                half green = zone.a * growth;
+                half2 one = 0, two = 0;
+                Rank(lerp(f0 * all, saturate(rest * 0.75h + zone.a * (1.0h - growth) + zone.b * 0.35h), wild), _KeyEarth.w, one, two);
+                Rank(lerp(f1 * all, saturate(zone.r + rest * 0.25h + zone.g * 0.4h), wild), _KeySand.w, one, two);
+                Rank(lerp(f2 * all, green, wild) * (1.0h - wet), _KeyGrass.w, one, two);
+                Rank(lerp(f3 * all, saturate(zone.b * 0.65h + drift * 1.2h), wild), _KeyGravel.w, one, two);
+                Rank(lerp(f4 * all, 0.0h, wild) + wet, _KeyMud.w, one, two);
+                float2 tile = w * _MatScale;
+                half4 m1 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, one.y), m2 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, two.y);
+                half4 b1 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, one.y), b2 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, two.y);
+                half own = saturate(0.5h + ((m1.a - m2.a) * 0.6h + one.x - two.x) * 3.2h);
+                half4 mat = lerp(m2, m1, own), bump = lerp(b2, b1, own);
+                // Between the blades the earth shows.
+                half blade = (one.y == 2.0h ? own : 0.0h) + (two.y == 2.0h ? 1.0h - own : 0.0h);
+                col = lerp(col, _BareColor.rgb * (0.55h + 0.5h * nMid.r), blade * smoothstep(0.24h, 0.12h, mat.a) * 0.7h);
+                col *= lerp(1.0h, mat.rgb * 2.5h, _Detail);
+                // Broad light and dark over the played ground too, so no square of it repeats to the eye.
+                col *= 1.0h + (nMacro.r - 0.5h) * 0.16h * (1.0h - wild);
 
                 // Wind ripples on loose sand (not on salt or rock), faded out where they would shimmer.
                 float phase = dot(w, across) * 6.9 + (nMid.a - 0.5) * 9.0 + nMacro.r * 4.0;
                 half loose = wild * (zone.r + rest * 0.45h + zone.a * 0.25h) * _Detail;
                 half fade = saturate(1.6 - fwidth(phase) * 0.55);
-                half ripple = sin(phase) * loose * fade;
+                half ripple = sin(phase) * loose * fade * 0.6h;
                 col = Overlay(col, ripple * 0.05h);
-                // Fine grain everywhere wild.
-                col *= 1.0h + (nFine.r - 0.5h) * 0.12h * wild * _Detail;
-
                 // Worn tracks: compacted, a shade darker and less grainy.
                 col *= 1.0h - wear * 0.1h;
                 // Wet sand by water: dark and glossy.
@@ -191,7 +257,8 @@ Shader "AgeOfVillages/DesertGround"
                 float3 n = normalize(input.normalWS);
                 float2 tilt = -slope * _Relief * 2.6 + across * cos(phase) * ripple * 0.18;
                 // Lumps and hollows: the low sun rakes over uneven ground, softer on the worn roads and yards.
-                tilt += ((nMid.ra - 0.5h) * 0.42h + (nFine.ra - 0.5h) * 0.4h) * (0.4h + 0.6h * wild) * _Detail;
+                tilt += (nMid.ra - 0.5h) * (0.17h + 0.25h * wild) * _Detail;
+                tilt += (bump.rg - 0.5h) * 2.0h * _Detail;
                 n = normalize(n + float3(tilt.x, 0, tilt.y));
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
@@ -202,7 +269,10 @@ Shader "AgeOfVillages/DesertGround"
                 half cloud = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, (w + _AovClouds.xy) * _AovClouds.w).a;
                 half cloudShade = 1.0h - _AovClouds.z * smoothstep(0.4h, 0.72h, cloud);
                 half3 direct = light.color * (ndl * shadow * cloudShade);
-                half3 ambient = SampleSH(n);
+                // The sky hardly reaches into the cracks and between the stones.
+                half hollow = lerp(1.0h, bump.a, _Detail);
+                direct *= 0.5h + 0.5h * hollow;
+                half3 ambient = SampleSH(n) * hollow;
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
                     direct *= ao.directAmbientOcclusion;
@@ -211,10 +281,15 @@ Shader "AgeOfVillages/DesertGround"
                 half3 lit = col * 0.96h * (direct + ambient);
                 // A wet sheen catching the sun.
                 float3 v = normalize(GetWorldSpaceViewDir(input.positionWS));
-                half spec = pow(saturate(dot(n, normalize(light.direction + v))), 48.0) * wet * 0.35h;
+                half3 halfway = normalize(light.direction + v);
+                half spec = pow(saturate(dot(n, halfway)), 48.0) * wet * 0.35h;
+                // Dry ground catches the low sun too, duller the rougher it is.
+                half smooth1 = 1.0h - bump.b;
+                spec += pow(saturate(dot(n, halfway)), 6.0h + 60.0h * smooth1 * smooth1) * smooth1 * smooth1 * 0.5h;
                 lit += light.color * spec * shadow * cloudShade;
                 lit = MixFog(lit, input.fog);
                 return half4(lit, 1);
+                #endif
             }
             ENDHLSL
         }

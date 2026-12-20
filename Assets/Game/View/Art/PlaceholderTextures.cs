@@ -345,15 +345,14 @@ namespace AgeOfVillages.View
             return 1f - DesertZones.Step(r * 0.7f, r, m);
         }
 
-        // Stones, gravel heaps, dark clods and dry tufts over a piece of open ground; share thins them all.
+        // Gravel heaps and dry tufts over a piece of open ground, as soft hints of colour: the ground's materials put the
+        // single stones and blades there. share thins them all.
         static Color Litter(Color c, float fx, float fy, float share, Color stone, Color clod, Color tuft)
         {
-            float k = Bit(fx, fy, 0.95f, 6100, 0.24f * share, 0.1f, 0.26f, 1.7f, out float t);
-            if (k > 0f) c = Color.Lerp(c, Color.Lerp(clod, tuft, 0.55f) * t, k * 0.4f);
-            k = Bit(fx, fy, 0.3f, 6120, 0.42f * share, 0.05f, 0.12f, 1.2f, out t);
-            if (k > 0f) c = Color.Lerp(c, clod * t, k * 0.6f);
-            k = Bit(fx, fy, 0.62f, 6140, 0.34f * share, 0.07f, 0.23f, 1.15f, out t);
-            if (k > 0f) c = Color.Lerp(c, stone * t, k * 0.85f);
+            float k = Bit(fx, fy, 0.95f, 6100, 0.24f * share, 0.14f, 0.34f, 1.7f, out float t);
+            if (k > 0f) c = Color.Lerp(c, Color.Lerp(clod, tuft, 0.6f) * t, k * 0.35f);
+            k = Bit(fx, fy, 1.4f, 6140, 0.3f * share, 0.2f, 0.6f, 1.4f, out t);
+            if (k > 0f) c = Color.Lerp(c, Color.Lerp(stone, clod, 0.3f), k * 0.4f);
             return c;
         }
 
@@ -372,7 +371,7 @@ namespace AgeOfVillages.View
             // Puddles drying out, oil, ash: a few dark stains with an edge like spilt water.
             float k = Bit(fx + (Noise.Value(fx * 1.9f, fy * 1.9f, 4711) - 0.5f) * 0.9f, fy + (Noise.Value(fx * 1.9f, fy * 1.9f, 4712) - 0.5f) * 0.9f,
                 4.3f, 6160, 0.26f, 0.45f, 1.4f, 1.35f, out float t);
-            if (k > 0f) c = Color.Lerp(c, new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.66f, 1f), k * 0.42f);
+            if (k > 0f) c = Color.Lerp(c, new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.66f, 1f), k * 0.3f);
             c = Litter(c, fx, fy, 0.75f, look.VergeStone, look.EarthDark * 0.8f, look.GrassDark);
             k = Bit(fx, fy, 1.15f, 6180, 0.2f, 0.03f, 0.065f, 6.5f, out t); // splinters and dropped slats
             if (k > 0f) c = Color.Lerp(c, Palette.Plank * (0.75f + 0.4f * t), k * 0.7f);

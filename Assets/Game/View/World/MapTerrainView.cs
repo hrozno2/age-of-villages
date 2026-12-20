@@ -150,6 +150,7 @@ namespace AgeOfVillages.View
                     top.SetFloat("_MaskMode", 1f);
                     top.SetFloat("_HillWild", 0.72f);
                     look.Apply(top);
+                    GroundMaterials.Dress(top, look);
                     var capMesh = caps.ToMesh("Mesa tops");
                     owned.Add(top); owned.Add(capMesh);
                     built.Add(Object(parent, capMesh.name, capMesh, top, !low));

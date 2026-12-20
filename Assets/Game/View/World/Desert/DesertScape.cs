@@ -105,6 +105,7 @@ namespace AgeOfVillages.View
                     groundMat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
                     groundMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     MapLook.Of(m.State.Map).Apply(groundMat); // weather maps round: the layout's zone colours
+                    GroundMaterials.Dress(groundMat, MapLook.Of(m.State.Map));
                     Bake(new Vector2(wind.x, wind.z));
                     Swap(r, groundMat);
                     GroundDressed = true;
@@ -120,6 +121,7 @@ namespace AgeOfVillages.View
                     hillsMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     hillsMat.SetFloat("_MaskMode", 1f);
                     MapLook.Of(m.State.Map).Apply(hillsMat);
+                    GroundMaterials.Dress(hillsMat, MapLook.Of(m.State.Map));
                     Swap(r, hillsMat);
                 }
             }
@@ -128,6 +130,19 @@ namespace AgeOfVillages.View
                 // Map looks round: on the plain lit ground the hills beyond the map still take the layout's colour
                 // (snow, ash, sea-grey, prairie gold) instead of the desert tile.
                 var hillLook = MapLook.Of(m.State.Map);
+                // Low graphics: the paint with the materials' colours only, for less than the plain lit shader costs.
+                var lite = Resources.Load<Shader>("DesertGround");
+                var plain = Child("Ground");
+                if (lite != null && lite.isSupported && plain != null)
+                {
+                    var r = plain.GetComponent<MeshRenderer>();
+                    var liteMat = new Material(lite) { name = "Ground, Low (runtime)" };
+                    owned.Add(liteMat);
+                    if (r.sharedMaterial != null) liteMat.SetTexture("_BaseMap", r.sharedMaterial.GetTexture("_BaseMap"));
+                    GroundMaterials.Dress(liteMat, hillLook);
+                    liteMat.EnableKeyword("_GROUND_LITE");
+                    Swap(r, liteMat);
+                }
                 var hills = Child("Hills");
                 if (hills != null)
                 {
