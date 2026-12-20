@@ -105,6 +105,7 @@ namespace AgeOfVillages.Sim
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
+            damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
@@ -261,6 +262,7 @@ namespace AgeOfVillages.Sim
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
             damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
+            damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
@@ -273,7 +275,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = def.towerRange + Walls.TowerRangeBonus(s, d, b);
+            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;

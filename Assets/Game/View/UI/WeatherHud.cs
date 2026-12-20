@@ -30,7 +30,7 @@ namespace AgeOfVillages.View
             line.AddToClassList("caption");
             line.AddToClassList("weather-readout");
             var s = line.style;
-            s.position = Position.Absolute; s.left = new Length(50, LengthUnit.Percent); s.marginLeft = -190; s.width = 380; s.top = 170;
+            s.position = Position.Absolute; s.left = new Length(50, LengthUnit.Percent); s.marginLeft = -300; s.width = 600; s.top = 170; s.whiteSpace = WhiteSpace.Normal;
             s.fontSize = 13; s.color = HudArt.Cream; s.unityTextAlign = TextAnchor.MiddleCenter;
             s.paddingLeft = s.paddingRight = 8; s.paddingTop = s.paddingBottom = 3;
             s.marginTop = s.marginBottom = 0;
@@ -62,22 +62,16 @@ namespace AgeOfVillages.View
             shownSeconds = seconds; shownOn = on; shownDef = w;
             string clock = seconds < 0 ? "" : (seconds / 60) + ":" + (seconds % 60).ToString("00");
             LastLine = on
-                ? w.name + ": " + Effects(w) + (clock.Length > 0 ? "  (" + clock + " left)" : "")
+                ? w.name + ": " + Effects(w, m.Defs) + (clock.Length > 0 ? "  (" + clock + " left)" : "")
                 : w.name + " in " + clock;
             line.text = LastLine;
             line.style.color = on ? HudArt.Noon : HudArt.Neutral;
         }
 
-        /// <summary>What a weather does while it is on, in words, for both towns alike.</summary>
-        public static string Effects(WeatherDef w)
+        /// <summary>What a weather does while it is on, in words with its numbers: the rules' own text (WeatherSystem.Effects), so the two cannot disagree.</summary>
+        public static string Effects(WeatherDef w, GameDefs defs)
         {
-            string s = "";
-            if (w.fighterHpPercent != 0) s += "new fighters " + Pct(w.fighterHpPercent) + " health";
-            if (w.buildingHpPercent != 0) s += (s.Length > 0 ? ", " : "") + "buildings " + Pct(w.buildingHpPercent) + " health";
-            if (w.heroXpPercent != 0) s += (s.Length > 0 ? ", " : "") + "heroes " + Pct(w.heroXpPercent) + " experience";
-            return s.Length > 0 ? s : "no effect";
+            return WeatherSystem.Effects(w, defs);
         }
-
-        static string Pct(int p) { return (p > 0 ? "+" : "") + p + "%"; }
     }
 }
