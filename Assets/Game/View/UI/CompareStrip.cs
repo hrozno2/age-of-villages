@@ -117,7 +117,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             if (s.Tick < shownTick + 5 && s.Tick >= shownTick) return;
             shownTick = s.Tick;
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             bool team = s.Players.Length > 1 && s.Heroes.Length > 0;
             region.EnableInClassList("hidden", !team);
             if (!team) return;

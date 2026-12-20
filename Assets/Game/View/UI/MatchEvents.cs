@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
         readonly List<TowerMark> towers = new List<TowerMark>();
         bool bossUp, sundown, alertOn;
         int noonSteps;
-        readonly int[] bossKills = new int[2];
+        readonly int[] bossKills = new int[Sides.MaxSeats];
 
         public IReadOnlyList<TowerMark> Towers { get { return towers; } }
 
@@ -105,6 +105,7 @@ namespace AgeOfVillages.View
             {
                 var h = s.Heroes[i];
                 bool now = h.UnitId != 0 && HeroSystem.HeroUnit(s, h) != null;
+                if (alive[i] && !now && SeatSystem.IsOut(s, h.Owner)) { alive[i] = false; continue; } // its town fell: one poster says so (SiegeHud), not five
                 if (alive[i] && !now)
                 {
                     deaths[i]++;
@@ -129,6 +130,7 @@ namespace AgeOfVillages.View
                 var b = Find(s, t.Id);
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
+                if (SeatSystem.IsOut(s, t.Owner)) continue; // gone with its town
                 string lane = HeroNames.Lane(s.Map, t.Lane, false);
                 bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
                 Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
@@ -140,7 +142,7 @@ namespace AgeOfVillages.View
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
                 if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, "The Thunderbird has risen", "Over the arroyo", Vector3.zero);
                 bossUp = up;
-                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++)
+                for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
                         Raise(MatchEventKind.BossTaken, side, -1, "The Thunderbird is taken",
@@ -205,7 +207,7 @@ namespace AgeOfVillages.View
                 bossUp = boss >= 0 && s.Lane.Camps[boss].Up;
                 sundown = s.Lane.Sundown;
                 noonSteps = LaneSystem.EndingRulesApply(s) ? LaneSystem.HighNoonSteps(s, d) : 0;
-                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
+                for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
             }
             alertOn = townAlert != null && !townAlert.ClassListContains("hidden");
         }

@@ -302,7 +302,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             var s = m.State; var d = m.Defs;
             shownTick = s.Tick;
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             bool team = s.Players.Length > 1 && s.Heroes.Length > 0;
 
             // Teams

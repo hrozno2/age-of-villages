@@ -337,7 +337,7 @@ namespace AgeOfVillages.View
                     : won ? "Sundown: your town has more structure health left."
                     : "Sundown: the enemy town has more structure health left.")
                 : draw ? "Both town halls fell together."
-                : won ? (s.Players[1 - human].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
+                : won ? (s.Players[Sides.Rival(s, human)].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
                 : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen.");
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
             length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");

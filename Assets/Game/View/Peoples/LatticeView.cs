@@ -220,7 +220,7 @@ namespace AgeOfVillages.View
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (!Lattice.Plays(s, p)) continue;
-                bool mine = p == runner.HumanPlayer;
+                bool mine = HudArt.Friend(p, runner.HumanPlayer);
                 if (Lattice.Triangles(s, d, p) > 0)
                     for (int y = 0; y < s.Map.Height; y++)
                         for (int x = 0; x < s.Map.Width; x++)

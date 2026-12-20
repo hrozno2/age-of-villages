@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
 
             // 3. No hero item yet while the enemy's heroes have some.
             int noItems = (hr != null && hr.promptNoItemsMinute > 0 ? hr.promptNoItemsMinute : 6) * 600;
-            int theirs = MatchStats.Items(s, 1 - me);
+            int theirs = MatchStats.Items(s, Sides.Rival(s, me));
             if (s.Tick >= noItems && MatchStats.Items(s, me) == 0 && theirs > 0)
             {
                 var b = ShopSystem.BuildingOf(s, me);
@@ -332,15 +332,15 @@ namespace AgeOfVillages.View
         {
             var sum = new MatchSummary();
             var a = MatchStats.Of(s, me);
-            var b = MatchStats.Of(s, 1 - me);
+            var b = MatchStats.Of(s, Sides.Rival(s, me));
             if (a == null || b == null) return sum;
             var r = d.summary ?? new SummaryRules();
             int end = s.Tick;
             bool ten = s.Tick >= MatchStats.TenMinutes;
             int itemsA = ten && a.ItemsAtTen >= 0 ? a.ItemsAtTen : MatchStats.Items(s, me);
-            int itemsB = ten && b.ItemsAtTen >= 0 ? b.ItemsAtTen : MatchStats.Items(s, 1 - me);
+            int itemsB = ten && b.ItemsAtTen >= 0 ? b.ItemsAtTen : MatchStats.Items(s, Sides.Rival(s, me));
             string itemsWhen = ten ? "at 10:00" : "at the end";
-            int levelA = Level(s, me), levelB = Level(s, 1 - me);
+            int levelA = Level(s, me), levelB = Level(s, Sides.Rival(s, me));
             int soldierA = When(a.FirstSoldiersTick, end), soldierB = When(b.FirstSoldiersTick, end);
             int buildA = When(a.FirstUnitBuildingTick, end), buildB = When(b.FirstUnitBuildingTick, end);
 
@@ -353,7 +353,7 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Time with a full store", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
-                Paths(s, me, out string pa, out int fa); Paths(s, 1 - me, out string pb, out int fb);
+                Paths(s, me, out string pa, out int fa); Paths(s, Sides.Rival(s, me), out string pb, out int fb);
                 sum.Rows.Add(Row("Builds picked · marks · full", pa, pb, fa - fb, 1));
             }
 

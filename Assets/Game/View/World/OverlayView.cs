@@ -415,7 +415,7 @@ namespace AgeOfVillages.View
             }
             else if (target == s.Points.Length && s.Map.TownHalls.Length > 1)
             {
-                to = WorldSpace.FootprintCenter(s.Map.TownHalls[1 - player], hallDef.width, hallDef.height);
+                to = WorldSpace.FootprintCenter(s.Map.TownHalls[Sides.Rival(s, player)], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 1.6f;
             }
             else if (target == Targets.Home(s))

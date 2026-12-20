@@ -130,7 +130,7 @@ namespace AgeOfVillages.View
 
         void ShowHead(MatchState s, GameDefs d, Building b)
         {
-            headIcon.Set(BuildingIcons.Key(d, b.Def), b.Owner == runner.HumanPlayer ? HudArt.Brass : HudArt.EnemyLight);
+            headIcon.Set(BuildingIcons.Key(d, b.Def), b.Owner == runner.HumanPlayer ? HudArt.Brass : HudArt.SideLight(b.Owner, runner.HumanPlayer));
             int max = b.Complete ? TownTech.MaxHp(s, d, b) : d.buildings[b.Def].hp;
             max = Mathf.Max(1, max);
             hpFill.style.width = Length.Percent(Mathf.Clamp01(b.Hp / (float)max) * 100f);

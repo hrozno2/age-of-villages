@@ -238,7 +238,7 @@ namespace AgeOfVillages.View
                 var e = f.Events[seen - f.Dropped];
                 if (s.Tick - e.Tick > 30) continue;
                 if (e.Kind == FrontierEventKind.FreightWarning)
-                    Post(d.frontier.freight.name + ": " + Lane(s, e.Lane), e.Player < 0 ? "Clear the rails!" : (e.Player == runner.HumanPlayer ? "Your Switch House sent it. " : "The enemy threw the switch. ") + "Clear the rails!", e.Player);
+                    Post(d.frontier.freight.name + ": " + Lane(s, e.Lane), e.Player < 0 ? "Clear the rails!" : (e.Player == runner.HumanPlayer ? "Your Switch House sent it. " : HudArt.Friend(e.Player, runner.HumanPlayer) ? "An ally threw the switch. " : "The enemy threw the switch. ") + "Clear the rails!", e.Player);
                 else if (e.Kind == FrontierEventKind.WheelDrawn)
                 {
                     var w = WheelSystem.Words(d, e.A);

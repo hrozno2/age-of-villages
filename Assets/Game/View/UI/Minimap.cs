@@ -704,7 +704,7 @@ namespace AgeOfVillages.View
             }
             else
             {
-                int hallOf = target == s.Points.Length ? 1 - player : player;
+                int hallOf = target == s.Points.Length ? Sides.Rival(s, player) : player;
                 if (hallOf < 0 || hallOf >= s.Map.TownHalls.Length) return;
                 world = WorldSpace.FootprintCenter(s.Map.TownHalls[hallOf], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 2.5f;

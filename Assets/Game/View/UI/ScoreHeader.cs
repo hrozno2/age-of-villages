@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || header == null) return;
             var s = m.State;
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             int seconds = s.Tick / 10;
             if (seconds != shownSeconds) { clock.text = HudArt.Clock(seconds); shownSeconds = seconds; }
 

@@ -177,7 +177,7 @@ namespace AgeOfVillages.View
         SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
         Lapis, // Ancient Elves; in the same row
-        AllyGreen, AllyPlum, AllyBone, // the final battle's allied towns; the seventh row's last three cells
+        AllyGreen, AllyPlum, AllyBone, // the final battle's allied towns: the last cells, so no other moved
     }
 
     public static class Swatches

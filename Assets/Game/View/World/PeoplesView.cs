@@ -79,7 +79,7 @@ namespace AgeOfVillages.View
                         if (!SupplyLine.RoadAt(s, d, p, x, y)) continue;
                         float h = WorldGround.Height(x + 0.5f, y + 0.5f) + RoadY;
                         const float a = 0.22f, b = 0.78f;
-                        roads.Quad(new Vector3(x + a, h, y + a), new Vector3(x + a, h, y + b), new Vector3(x + b, h, y + b), new Vector3(x + b, h, y + a), p == me ? own : their);
+                        roads.Quad(new Vector3(x + a, h, y + a), new Vector3(x + a, h, y + b), new Vector3(x + b, h, y + b), new Vector3(x + b, h, y + a), HudArt.Friend(p, me) ? own : their);
                         RoadTiles++;
                         break;
                     }

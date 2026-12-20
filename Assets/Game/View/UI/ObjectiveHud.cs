@@ -159,7 +159,7 @@ namespace AgeOfVillages.View
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
 
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             var o = ObjectiveSystem.Current(s);
             int seconds = o == null ? 0 : Seconds(st.Phase == ObjectivePhase.Active ? ObjectiveSystem.TicksLeft(s) : ObjectiveSystem.TicksToNext(s));
             if (st.Round != shownRound || st.Objective != shownObjective)
@@ -196,7 +196,7 @@ namespace AgeOfVillages.View
             if (st.Phase == ObjectivePhase.Idle)
             {
                 if (st.LastWinner < 0) return st.Round == 0 ? Short(o.announce) : "Nobody took the last round.";
-                return (st.LastWinner == me ? "You" : "The enemy") + " took the last round  ·  rounds " + st.Wins[me] + " - " + st.Wins[1 - me];
+                return (st.LastWinner == me ? "You" : "The enemy") + " took the last round  ·  rounds " + st.Wins[me] + " - " + st.Wins[Sides.Rival(s, me)];
             }
             if (st.Phase == ObjectivePhase.Warning) return Short(o.warn) + "  ·  " + SentText(s, me);
             if (st.Zones.Count == 0) return "";
@@ -208,7 +208,7 @@ namespace AgeOfVillages.View
                 case ObjectiveKind.Wells:
                 {
                     int held = 0, lost = 0;
-                    foreach (var w in st.Zones) { if (w.Owner == me) held++; else if (w.Owner == 1 - me) lost++; }
+                    foreach (var w in st.Zones) { if (w.Owner == me) held++; else if (w.Owner >= 0 && Sides.Hostile(s, w.Owner, me)) lost++; }
                     return "Wells held: you " + held + ", them " + lost;
                 }
                 case ObjectiveKind.Wagon:
@@ -223,7 +223,7 @@ namespace AgeOfVillages.View
                 case ObjectiveKind.Relic:
                     return "Channelling  ·  " + here;
                 case ObjectiveKind.Herd:
-                    return "Herd " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[1 - me] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
+                    return "Herd " + (st.Bar[me] > 0 ? "heading your way" : st.Bar[Sides.Rival(s, me)] > 0 ? "heading their way" : "in the middle") + "  ·  " + here;
             }
             return here;
         }
