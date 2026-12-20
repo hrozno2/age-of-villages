@@ -63,11 +63,17 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(50, Gathering.ShareYieldPercent(m.State, d, c));
             Assert.AreEqual(Gathering.Load(m.State, d, a) * 70 / 100, Gathering.Load(m.State, d, b), "the second camp hauls 70%");
 
-            int outlying = Point(m, Resource.Wood, false);
+            int outlying = Point(m, Resource.Gold, false);
             Assert.AreEqual(1, Gathering.Capacity(m.State, d, 0, outlying));
-            Assert.IsNotNull(Camp(m, "lumbercamp", outlying, out _));
-            Assert.IsNull(Camp(m, "lumbercamp", outlying, out why), "an outlying point stays one camp");
+            Assert.IsNotNull(Camp(m, "mine", outlying, out _));
+            Assert.IsNull(Camp(m, "mine", outlying, out why), "an outlying point stays one camp");
             Assert.AreEqual(PlacementResult.PointTaken, why);
+            // Land round: woods hold as many Lumber camps as fit.
+            int wood = Point(m, Resource.Wood, false);
+            Assert.IsNotNull(Camp(m, "lumbercamp", wood, out _));
+            var second = Camp(m, "lumbercamp", wood, out _);
+            Assert.IsNotNull(second);
+            Assert.AreEqual(100, Gathering.ShareYieldPercent(m.State, d, second));
         }
 
         [Test]

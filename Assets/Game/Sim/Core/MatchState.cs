@@ -52,6 +52,7 @@ namespace AgeOfVillages.Sim
         public PeoplesState Peoples = new PeoplesState();
         /// <summary>Content wave: the Night Freight, the Wheel and the storm answers (see <see cref="FrontierSystem"/>).</summary>
         public FrontierState Frontier = new FrontierState();
+        public LandState Land = new LandState(); // land round: what is left in the ground; off on the old maps
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         public LatticeState Lattice = new LatticeState(); // Ancient Elves
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>

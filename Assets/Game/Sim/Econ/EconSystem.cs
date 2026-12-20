@@ -562,6 +562,7 @@ namespace AgeOfVillages.Sim
         {
             if (!Active(s, d) || d.econ.storage == null) return long.MaxValue;
             var rp = s.Map.ResourcePoints[point];
+            if (rp.Kind == Resource.Wood && Land.On(s)) return long.MaxValue; // land round: the trees are the limit
             int perMinute = At(d.econ.storage.pointPerMinute, (int)rp.Kind - 1, 0);
             if (perMinute <= 0) return long.MaxValue;
             return (long)perMinute * 1000 * Gathering.Richness(d, rp) / 100;
@@ -591,6 +592,7 @@ namespace AgeOfVillages.Sim
             int point = Gathering.PointOf(s, d, camp);
             if (point < 0 || PointPerMinute(s, d, point) == long.MaxValue) return true;
             int need = BaseLoad(s, d, camp, point);
+            if (need <= 0) return false; // land round: nothing left here
             if (s.Econ.PointBank[point] < need) return false;
             s.Econ.PointBank[point] -= need;
             return true;
@@ -599,8 +601,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Milli-units of one load before the camp's output bonuses (haulerLoad x richness x share).</summary>
         public static int BaseLoad(MatchState s, GameDefs d, Building camp, int point)
         {
-            long load = (long)d.gather.haulerLoad * 1000 * Gathering.Richness(d, s.Map.ResourcePoints[point]) / 100;
-            return (int)(load * Gathering.ShareYieldPercent(s, d, camp) / 100);
+            long load = (long)d.gather.haulerLoad * 1000 * Gathering.RichnessAt(s, d, point) / 100;
+            load = load * Gathering.ShareYieldPercent(s, d, camp) / 100;
+            return (int)(Land.On(s) ? load * Land.YieldPercent(s, d, camp) / 100 : load);
         }
 
         // ---------------- Checksum and validation ----------------

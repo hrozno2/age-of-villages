@@ -62,6 +62,17 @@ namespace AgeOfVillages.Sim
             g.TerrainVersion++;
         }
 
+        /// <summary>Land round: somebody felled the tree on this tile; a regrown one is no longer the grove's.</summary>
+        internal static void Cut(MatchState s, int tile)
+        {
+            var g = s.Groves;
+            if (g.Thicket == null || tile >= g.Thicket.Length || g.Thicket[tile] == 0) return;
+            g.Thicket[tile] = 0;
+            for (int i = g.Regrown.Count - 1; i >= 0; i--)
+                if (g.Regrown[i] != null && g.Regrown[i].Index == tile) { g.Regrown.RemoveAt(i); if (i < g.Applied) g.Applied--; }
+            g.TerrainVersion++;
+        }
+
         internal static void Step(MatchState s, GameDefs d)
         {
             var g = s.Groves;
@@ -254,7 +265,7 @@ namespace AgeOfVillages.Sim
             int r = Math.Max(0, d.groves.regrowRadius);
             for (int y = at.Y - r; y <= at.Y + r; y++)
                 for (int x = at.X - r; x <= at.X + r; x++)
-                    if (Plantable(s, d, x, y)) g.Regrown.Add(new GroveTile { Index = y * map.Width + x, Owner = player });
+                    if (Plantable(s, d, x, y)) { g.Regrown.Add(new GroveTile { Index = y * map.Width + x, Owner = player }); Land.Regrown(s, y * map.Width + x); }
             g.RegrowCooldown[player] = Math.Max(0, d.groves.regrowCooldownTicks);
             Ensure(s);
             s.Occupancy.Version++; // paths and every cache keyed on the buildings see the new forest

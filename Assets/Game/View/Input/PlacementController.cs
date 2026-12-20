@@ -301,7 +301,7 @@ namespace AgeOfVillages.View
         {
             if (result != PlacementResult.Ok) return "";
             int point = Gathering.PointAt(s, d, def, origin);
-            if (point >= 0)
+            if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {
                 int cap = Gathering.Capacity(s, d, runner.HumanPlayer, point);
                 if (cap <= 1) return "";

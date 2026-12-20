@@ -59,14 +59,13 @@ namespace AgeOfVillages.Sim
             {
                 if (b.Owner != player || !b.Complete || b.Hp <= 0 || !Gathering.IsCamp(d, b.Def)) continue;
                 int point = Gathering.PointOf(s, d, b);
-                if (point < 0) continue;
-                var pt = s.Map.ResourcePoints[point];
-                if (Placement.InZone(s, d, player, pt.Pos)) continue;
+                if (!Gathering.SiteOf(s, d, b, out var site) || Land.Idle(s, d, b)) continue;
+                if (Placement.InZone(s, d, player, site)) continue;
                 bool watched = false;
                 foreach (var o in s.Buildings)
-                    if (o.Owner == player && o.Def == outpost && System.Math.Abs(o.Origin.X - pt.Pos.X) <= reach && System.Math.Abs(o.Origin.Y - pt.Pos.Y) <= reach) watched = true;
+                    if (o.Owner == player && o.Def == outpost && System.Math.Abs(o.Origin.X - site.X) <= reach && System.Math.Abs(o.Origin.Y - site.Y) <= reach) watched = true;
                 if (watched) continue;
-                int rich = Gathering.Richness(d, pt);
+                int rich = Gathering.RichnessAt(s, d, point);
                 if (rich > bestRich || (rich == bestRich && b.Id < best.Id)) { best = b; bestRich = rich; }
             }
             return best;
@@ -75,7 +74,7 @@ namespace AgeOfVillages.Sim
         // A valid Outpost tile within reach of the camp's point, nearest the camp's centre, first in row-major order.
         static bool Spot(MatchState s, GameDefs d, int player, int outpost, Building camp, out TilePos at)
         {
-            var pt = s.Map.ResourcePoints[Gathering.PointOf(s, d, camp)].Pos;
+            Gathering.SiteOf(s, d, camp, out var pt);
             var c = Gathering.Centre(d, camp);
             int reach = d.fort.outpostReachTiles;
             at = new TilePos(-1, -1);

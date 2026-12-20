@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim.Tests
             int got = Stock(m, kind), load = m.Defs.gather.handLoad * 1000;
             TestContext.WriteLine(kind + " by hand in the first 59 s: " + got / 1000);
             Assert.GreaterOrEqual(got, load);
-            Assert.AreEqual(0, got % load, "only whole loads arrive");
+            if (kind != Resource.Wood) Assert.AreEqual(0, got % load, "only whole loads arrive"); // land round: a tree's last armful may be a small one
         }
 
         [Test]

@@ -1567,7 +1567,19 @@
     "botPiecesPerThink": 3
   },
   "land": {
-    "townRadius": [14, 17, 20]
+    "townRadius": [14, 17, 20],
+    "treeWood": 60,
+    "treeWoodMax": 240,
+    "siteAmount": [3000, 4000, 6000, 8000],
+    "siteRadius": 8,
+    "homeSpentPercent": 25,
+    "fieldPercent": 25,
+    "wildFoodPerMinute": 100,
+    "chopReach": 7,
+    "clearEveryTicks": 120,
+    "warnPercent": 25,
+    "botWoodInReach": 600,
+    "botWoodTiles": 40
   },
   "fort": {
     "wallLevels": [

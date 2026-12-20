@@ -574,6 +574,7 @@ namespace AgeOfVillages.Sim
                 if (!gate && ShutsIn(s, d, player, t)) gates[raise] = true;
                 int def = gates[raise] ? Walls.GateDef(s) : Walls.WallDef(s);
                 var bd = d.buildings[def];
+                Land.ClearNow(s, t); // land round: the tree in the way comes down
                 var b = new Building { Id = s.NextEntityId++, Owner = player, Def = def, Origin = t, Hp = SectionHp(d, f.Level), BuildProgress = bd.buildTicks, Complete = true };
                 s.Buildings.Add(b);
                 s.Occupancy.Set(b, bd);

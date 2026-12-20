@@ -22,6 +22,8 @@ namespace AgeOfVillages.Sim
         public Resource Kind;
         public Vec2i Pos;
         public HaulerState State;
+        /// <summary>Land round: 1 + the map tile of the tree it goes to or cuts at; 0 for none.</summary>
+        public int Tree;
     }
 
     /// <summary>The gathering round's mutable state; every field is in <see cref="GatherSystem.Checksum"/>.</summary>

@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return;
-            if (built.Count > 0 && builtSeed == runner.Seed && builtLayout == MapTerrainView.LayoutOf(m.State.Map)) return;
+            if (built.Count > 0 && !treesCut && builtSeed == runner.Seed && builtLayout == MapTerrainView.LayoutOf(m.State.Map)) return;
             Clear();
             builtSeed = runner.Seed;
             builtLayout = MapTerrainView.LayoutOf(m.State.Map);
@@ -76,8 +76,11 @@ namespace AgeOfVillages.View
         {
             for (int i = 0; i < built.Count; i++) if (built[i] != null) Destroy(built[i]);
             for (int i = 0; i < owned.Count; i++) if (owned[i] != null) Destroy(owned[i]);
+            foreach (var f in treeChunks) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
             built.Clear();
             owned.Clear();
+            treeChunks.Clear(); dirtyChunks.Clear(); // land round
+            cutting = -1; treesCut = false;
         }
 
         /// <summary>The road centre lines drawn for this map, in tile coordinates, as pairs of points.</summary>
@@ -410,15 +413,15 @@ namespace AgeOfVillages.View
                 {
                     trees.Clear();
                     props.Clear();
+                    treeChunks.Add(null);
                     int tx0 = -Border + cx * ChunkTiles, tz0 = -Border + cz * ChunkTiles;
                     for (int tz = tz0; tz < tz0 + ChunkTiles; tz++)
                         for (int tx = tx0; tx < tx0 + ChunkTiles; tx++)
-                            DecorateTile(map, tx, tz, seed, halls, zoneR, pointR, trees, props);
+                            DecorateTile(s, tx, tz, seed, halls, zoneR, pointR, trees, props);
                     if (trees.VertexCount > 0)
                     {
                         var mesh = trees.ToMesh("Trees " + cx + "," + cz);
-                        owned.Add(mesh);
-                        MeshObject(mesh.name, mesh, art.ModelMaterial, ShadowCastingMode.On);
+                        treeChunks[treeChunks.Count - 1] = MeshObject(mesh.name, mesh, art.ModelMaterial, ShadowCastingMode.On).GetComponent<MeshFilter>();
                     }
                     if (props.VertexCount > 0)
                     {
@@ -429,14 +432,87 @@ namespace AgeOfVillages.View
                 }
         }
 
-        void DecorateTile(MapDef map, int tx, int tz, int seed, Vector2[] halls, float zoneR, float pointR, MeshKit trees, MeshKit props)
+        // ---------------- Land round: trees that fall ----------------
+
+        // One entry per chunk in build order (null: no trees), and the chunks with a tile to redraw.
+        readonly List<MeshFilter> treeChunks = new List<MeshFilter>();
+        readonly List<int> dirtyChunks = new List<int>();
+        const int RowsPerFrame = 2;
+        int cutting = -1, cuttingRow;
+        bool treesCut;
+        MeshKit cutKit, sideKit;
+        Vector2[] cutHalls;
+
+        /// <summary>A tree fell on this tile, or a building covers its stump: its chunk's trees are drawn again over the next frames.</summary>
+        public void TreeChanged(int tx, int tz)
         {
+            var map = runner != null && runner.Match != null ? runner.Match.State.Map : null;
+            if (map == null || treeChunks.Count == 0) return;
+            int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
+            int chunk = ((int)(tz + Border) / ChunkTiles) * chunksX + (int)(tx + Border) / ChunkTiles;
+            if (chunk < 0 || chunk >= treeChunks.Count) return;
+            treesCut = true;
+            if (!dirtyChunks.Contains(chunk)) dirtyChunks.Add(chunk);
+        }
+
+        /// <summary>Chunks still to be drawn again (for tests).</summary>
+        public int TreesToRedraw { get { return dirtyChunks.Count + (cutting >= 0 ? 1 : 0); } }
+
+        // Two rows of one chunk a frame, then its mesh: a falling tree never costs a whole chunk in one frame.
+        void Update()
+        {
+            if (cutting < 0 && dirtyChunks.Count == 0) return;
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            var s = m.State;
+            var map = s.Map;
+            if (cutting < 0)
+            {
+                cutting = dirtyChunks[0];
+                dirtyChunks.RemoveAt(0);
+                cuttingRow = 0;
+                if (cutKit == null) { cutKit = new MeshKit(); sideKit = new MeshKit(); }
+                cutKit.Clear();
+                cutHalls = new Vector2[map.TownHalls.Length];
+                for (int i = 0; i < cutHalls.Length; i++) cutHalls[i] = new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f);
+            }
+            int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
+            int tx0 = -Border + cutting % chunksX * ChunkTiles, tz0 = -Border + cutting / chunksX * ChunkTiles;
+            float zoneR = TownGrowth.MaxRadius(s, m.Defs) + 1.5f, pointR = m.Defs.rules.capturePointRadius + 1.5f;
+            for (int end = Mathf.Min(ChunkTiles, cuttingRow + RowsPerFrame); cuttingRow < end; cuttingRow++)
+            {
+                sideKit.Clear();
+                for (int tx = tx0; tx < tx0 + ChunkTiles; tx++) DecorateTile(s, tx, tz0 + cuttingRow, runner.Seed, cutHalls, zoneR, pointR, cutKit, sideKit);
+            }
+            if (cuttingRow < ChunkTiles) return;
+            var filter = treeChunks[cutting];
+            if (filter != null)
+            {
+                var old = filter.sharedMesh;
+                filter.sharedMesh = cutKit.ToMesh(old != null ? old.name : "Trees");
+                if (old != null) Destroy(old);
+            }
+            cutting = -1;
+        }
+
+        void DecorateTile(MatchState s, int tx, int tz, int seed, Vector2[] halls, float zoneR, float pointR, MeshKit trees, MeshKit props)
+        {
+            var map = s.Map;
             float r0 = Noise.Hash(tx, tz, seed * 7 + 1), r1 = Noise.Hash(tx, tz, seed * 7 + 2);
             float r2 = Noise.Hash(tx, tz, seed * 7 + 3), r3 = Noise.Hash(tx, tz, seed * 7 + 4);
             int id = tx * 7919 + tz * 104729 + seed;
             bool inside = map.InBounds(tx, tz);
             var t = inside ? map.At(tx, tz) : Terrain.Dirt;
 
+            if (inside && Land.Stump(s, tx, tz))
+            {
+                // Land round: a felled tile keeps its stump until something is built on it.
+                treesCut = true;
+                if (wallLine.Contains(((long)tx << 32) | (uint)tz) || s.Occupancy.BuildingAt(new TilePos(tx, tz)) != 0) return;
+                var foot = new Vector3(tx + 0.3f + r1 * 0.4f, 0f, tz + 0.3f + r2 * 0.4f);
+                trees.Cylinder(foot, 0.13f + r3 * 0.05f, 0.11f + r3 * 0.04f, 0.12f + r0 * 0.1f, 6, Swatch.Bark, Swatch.Plank);
+                return;
+            }
             if (inside && t == Terrain.Forest && wallLine.Contains(((long)tx << 32) | (uint)tz)) return;
             if (inside && t == Terrain.Forest)
             {

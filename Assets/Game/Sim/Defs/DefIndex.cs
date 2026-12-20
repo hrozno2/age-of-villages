@@ -136,6 +136,7 @@ namespace AgeOfVillages.Sim
             TerrainRules.Validate(defs, errors); // hazards round
             MapEventSystem.Validate(defs, errors); // map events round
             TownGrowth.Validate(defs, errors); // land round
+            Land.Validate(defs, errors);
             return errors;
         }
 

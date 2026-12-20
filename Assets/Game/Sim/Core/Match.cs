@@ -52,6 +52,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Step(s, Defs); // loop-town
             TeamSystem.Step(s, Defs);
             MovementSystem.Step(s, Defs);
+            Land.Step(s, Defs); // land round: felled trees become open ground
             GatherSystem.Step(s, Defs);
             CombatSystem.Step(s, Defs);
             CaptureSystem.Step(s, Defs);
@@ -201,7 +202,7 @@ namespace AgeOfVillages.Sim
         {
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
-            var map = setup.Map;
+            var map = Land.Own(setup.Map, defs); // land round: its own tiles, as trees fall
             int teamSize = Teams.Clamp(setup.TeamSize);
             var roster = new HeroState[PlayerCount * teamSize];
             var s = new MatchState
@@ -325,6 +326,7 @@ namespace AgeOfVillages.Sim
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);
+            Land.Init(s, defs); // land round (before the economy: woods have no yield of their own)
             MoraleSystem.Init(s, defs);
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
@@ -483,6 +485,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
+            Land.Checksum(s, ref h); // land round: nothing unless the map's sites run out
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             return h.Value;
         }
