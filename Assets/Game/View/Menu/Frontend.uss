@@ -188,6 +188,24 @@
     opacity: 0.75;
 }
 
+.fe .fe-update {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.fe .fe-update__line {
+    flex-shrink: 1;
+    margin-bottom: 0;
+}
+
+.fe .fe-button.fe-update__go {
+    font-size: 13px;
+    color: var(--fe-brass-light);
+    padding: 1px 4px;
+    margin: 0 0 0 4px;
+}
+
 .fe .menu-caption {
     right: 44px;
     bottom: 30px;

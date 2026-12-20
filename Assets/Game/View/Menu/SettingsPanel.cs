@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// The main menu's settings: the same rows (same names) in three groups, Sound, Display and Controls, with what
+        /// The main menu's settings: the same rows (same names) in groups (Sound, Controls, Display, Updates), with what
         /// the picked graphics level does spelled out under it and the game's keys listed. Back is "settings-back".
         /// </summary>
         public static void BuildGrouped(VisualElement parent, Action back)
@@ -104,6 +104,9 @@ namespace AgeOfVillages.View
             };
             showLevel();
             refresh.Add(showLevel);
+
+            var updates = Group(right, "UPDATES");
+            Switch(updates, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off");
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
             foot.Add(MenuUi.Button("settings-back", "Back", back, true));

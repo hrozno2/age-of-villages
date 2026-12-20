@@ -328,6 +328,25 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(120000)]
+        public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
+        {
+            LanGame.Port = TestPort + 3;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup()), LanGame.Status);
+            var link = LanLink.Join("127.0.0.1", out string error, TestPort + 3);
+            Assert.IsNull(error, error);
+            var old = new Other { Link = link };
+            others.Add(old);
+            link.Send(0, "HELLO|Olga|0.0.1");
+            yield return Until(() => { old.Pump(0); return old.Seen.Count > 0; }, 5f, "the host answers");
+            StringAssert.StartsWith("NO|", old.Seen[0]);
+            StringAssert.Contains("version 0.0.1", old.Seen[0]);
+            StringAssert.Contains("version " + Application.version, old.Seen[0]);
+            StringAssert.Contains("has to update", old.Seen[0]);
+            StringAssert.Contains("Olga could not join", LanGame.Status);
+            Assert.AreEqual(1, LanGame.Peers.Count);
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator AHostThatCannotBeReachedSaysSo()
         {
             LanGame.Port = TestPort + 2;

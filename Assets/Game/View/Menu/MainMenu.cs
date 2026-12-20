@@ -88,6 +88,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (caption == null) return;
+            Updates.Updater.Tick();
             if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             int at = shot != null ? shot.ShotSeed : int.MinValue;
@@ -166,9 +167,29 @@ namespace AgeOfVillages.View
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
             MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);
-            MenuUi.Text("Vitroseau  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
+            UpdateLine(side);
             FrontendUi.FadeIn(side);
             nav.Reset();
+        }
+
+        // The version, or how an update is coming along, with one link when there is something to press.
+        static void UpdateLine(VisualElement parent)
+        {
+            Updates.Updater.MenuOpened();
+            var row = MenuUi.Box("fe-update", parent, "menu-update");
+            var line = MenuUi.Text("", "menu-foot fe-version fe-update__line", row, "menu-update-line");
+            var go = FrontendUi.Button("menu-update-go", "", Updates.Updater.Press, false, "fe-link fe-update__go");
+            row.Add(go);
+            System.Action show = () =>
+            {
+                var s = Updates.Updater.Status;
+                if (line.text != s.Line) line.text = s.Line;
+                string words = s.Action;
+                if (words != null && go.text != words) go.text = words;
+                go.EnableInClassList("hidden", words == null);
+            };
+            show();
+            row.schedule.Execute(show).Every(250);
         }
 
         VisualElement OpenCenter(string cls, string name)
