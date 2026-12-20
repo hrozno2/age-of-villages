@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
             BuildScenery(m, art);
             BuildLandmarks(m, art);
             MapTerrainView.Build(map, transform, built, owned, art); // maps round
+            HazardTerrainView.Build(map, transform, built, owned, art); // hazards round: ice, lava, thicket crowns
         }
 
         void Clear()
@@ -184,7 +185,7 @@ namespace AgeOfVillages.View
 
         static float CampRadius(string kind)
         {
-            return kind == "thunderbird" ? 3.6f : kind == "large" ? 2.7f : 2.1f;
+            return kind == "thunderbird" ? 3.6f : kind == "large" || kind == "lurker" || kind == "hollowback" ? 2.7f : 2.1f;
         }
 
         // The arroyo's trickle: a thin glinting ribbon wandering down the middle of the wash.

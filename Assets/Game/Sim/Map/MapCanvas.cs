@@ -112,7 +112,7 @@ namespace AgeOfVillages.Sim
 
         public void Take(TilePos p, int radius) { Taken.Add(new KeyValuePair<TilePos, int>(p, radius)); }
 
-        /// <summary>Every tile within Chebyshev r of (x, y) is on the map (with margin), none is water, mesa or a crossing.</summary>
+        /// <summary>Every tile within Chebyshev r of (x, y) is on the map (with margin), none is water, mesa, a crossing, ice or lava.</summary>
         public bool Open(int x, int y, int r, int margin)
         {
             for (int dy = -r; dy <= r; dy++)
@@ -121,7 +121,7 @@ namespace AgeOfVillages.Sim
                     int tx = x + dx, ty = y + dy;
                     if (tx < margin || ty < margin || tx > B - margin || ty > B - margin) return false;
                     var t = Get(tx, ty);
-                    if (t == Terrain.Water || t == Terrain.Mesa || t == Terrain.Ford || t == Terrain.Bridge) return false;
+                    if (t == Terrain.Water || t == Terrain.Mesa || t == Terrain.Ford || t == Terrain.Bridge || t >= Terrain.Ice) return false;
                 }
             return true;
         }

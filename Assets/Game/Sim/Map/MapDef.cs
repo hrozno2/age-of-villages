@@ -2,7 +2,9 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>Maps round (see <see cref="TerrainRules"/>): Water and Mesa block every ground unit, Ford and Dune slow, Bridge
     /// crosses water, Ruins give cover, Salt is open flat. Only the Badlands-family layouts use them.</summary>
-    public enum Terrain : byte { Dirt, Grass, Forest, Fertile, GoldVein, Water, Ford, Bridge, Mesa, Dune, Ruins, Salt }
+    /// Hazards round: Ice is fast to cross but poor footing for a shot, Lava burns whoever stands in it; both are walkable
+    /// and neither takes a building. New kinds go at the END only (views and tests index by the number).
+    public enum Terrain : byte { Dirt, Grass, Forest, Fertile, GoldVein, Water, Ford, Bridge, Mesa, Dune, Ruins, Salt, Ice, Lava }
 
     /// <summary>
     /// OneLane: one road between the towns with two lane towers a side and no points. ThreeLanes: the original open
@@ -16,6 +18,8 @@ namespace AgeOfVillages.Sim
     {
         OneLane, ThreeLanes, Badlands, Splitwater, SawtoothGorge, BitterFlats, CrownMesa,
         HoarfrostPass, ThunderheadStrand, WindscourPrairie, AshfallCaldera,
+        // Hazards round: a snowed-in map and a night swamp, family layouts too.
+        LongwinterHollow, HangmossBayou,
     }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>

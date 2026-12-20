@@ -21,6 +21,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++) UnitTurn(s, d, i, hallDef, scratch);
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
+            TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
@@ -106,6 +107,7 @@ namespace AgeOfVillages.Sim
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
+            damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges

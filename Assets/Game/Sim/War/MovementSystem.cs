@@ -440,7 +440,7 @@ namespace AgeOfVillages.Sim
             if (dist <= gap) return true;
             long ahead = d.team != null ? d.team.walkLookAhead : 0;
             var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
-            if (!ClearApproach(s, u.Pos, look, 0, 0))
+            if (!ClearApproach(s, u.Pos, look, 0, 0) || TerrainRules.Scorches(s, u.Pos, look)) // hazards round: lava ahead, the field decides
             {
                 chase = false;
                 defending = false;
@@ -474,7 +474,7 @@ namespace AgeOfVillages.Sim
             if (dist == 0) return true;
             long ahead = d.team != null ? d.team.walkLookAhead : 0;
             var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
-            if (!ClearApproach(s, u.Pos, look, 0, 0)) { chase = false; defending = false; detour = Detour(s, d, u, to); return false; }
+            if (!ClearApproach(s, u.Pos, look, 0, 0) || TerrainRules.Scorches(s, u.Pos, look)) { chase = false; defending = false; detour = Detour(s, d, u, to); return false; }
             Chase(s, u, to, def.speed, 0);
             return true;
         }

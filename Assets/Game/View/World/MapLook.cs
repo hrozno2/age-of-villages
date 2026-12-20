@@ -43,6 +43,12 @@ namespace AgeOfVillages.View
         public Swatch MesaSide = Swatch.Mesa, MesaTop = Swatch.MesaLight, DuneTint = Swatch.Hay, RuinsTint = Swatch.Adobe;
         public Color Water = Palette.Water;
 
+        // ---- Hazards round ----
+        /// <summary>A night map: the sky, light and fog are for the atmosphere to darken (nothing reads it in the ground).</summary>
+        public bool Night;
+        /// <summary>The blocking tiles are jungle thicket: <see cref="HazardTerrainView"/> crowns them with leaves.</summary>
+        public bool Thicket;
+
         static Color Hex(int rgb) { return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f); }
 
         /// <summary>Badlands, One Lane and Three Lanes: the look as it always was.</summary>
@@ -133,6 +139,37 @@ namespace AgeOfVillages.View
             MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Weathered, RuinsTint = Swatch.RockDark,
         };
 
+        // Hazards round. Snowed in: the deep drifts (most of the map) are the bright white; the ploughed and trampled
+        // ground of the yards is packed grey, so the fast ground reads against the slow; a frozen creek.
+        static readonly MapLook Longwinter = new MapLook
+        {
+            Grass = Hex(0xC6C9C8), GrassDark = Hex(0xAEB3B5), GrassFleck = Hex(0xDDE1E3), GrassPatch = Hex(0xA9A59C),
+            DriftInGround = true, Drift = Hex(0xF4F7FA), DriftDark = Hex(0xDCE6F0),
+            Wash = Hex(0xD6DCE3), WashDirt = 0.3f, WashForest = 0.45f, WashBorder = 0.9f,
+            Recolour = true,
+            Sand = Hex(0xE2E7ED), Dune = Hex(0xF4F6F9), SaltFlat = Hex(0xD3DFEA), Rock = Hex(0x85878E),
+            Scrub = Hex(0xDDE2E7), ScrubDark = Hex(0x8E988F), Wet = Hex(0x8A9EB1),
+            ZoneScale = new Vector4(1f, 1f, 0.6f, 0.15f), ZoneAdd = new Vector4(0.15f, 0.2f, 0f, 0f),
+            PropDensity = 0.45f,
+            MesaSide = Swatch.Stone, MesaTop = Swatch.Snow, DuneTint = Swatch.Snow, RuinsTint = Swatch.Weathered,
+            Water = Hex(0xBAD6E4),
+        };
+
+        // Hazards round. The bayou at night: black-green ground, mud roads, black water, thicket walls.
+        static readonly MapLook Bayou = new MapLook
+        {
+            Grass = Hex(0x3F4A33), GrassDark = Hex(0x2C3626), GrassFleck = Hex(0x596B3E), GrassPatch = Hex(0x3B352A),
+            Wash = Hex(0x2E2A22), WashDirt = 0.5f, WashForest = 0.55f, WashBorder = 0.85f,
+            Recolour = true,
+            Sand = Hex(0x3D3A2C), Dune = Hex(0x4A4633), SaltFlat = Hex(0x4D5140), Rock = Hex(0x2F2D29),
+            Scrub = Hex(0x3E4D31), ScrubDark = Hex(0x222B1E), Wet = Hex(0x1C1F1B),
+            ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.2f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.35f),
+            PropDensity = 0.6f,
+            MesaSide = Swatch.Pine, MesaTop = Swatch.Juniper, DuneTint = Swatch.Juniper, RuinsTint = Swatch.TimberDark,
+            Water = Hex(0x141C1E),
+            Night = true, Thicket = true,
+        };
+
         public static MapLook For(MapLayout layout)
         {
             switch (layout)
@@ -145,6 +182,8 @@ namespace AgeOfVillages.View
                 case MapLayout.ThunderheadStrand: return Strand;
                 case MapLayout.WindscourPrairie: return Prairie;
                 case MapLayout.AshfallCaldera: return Caldera;
+                case MapLayout.LongwinterHollow: return Longwinter;
+                case MapLayout.HangmossBayou: return Bayou;
                 default: return Default;
             }
         }
