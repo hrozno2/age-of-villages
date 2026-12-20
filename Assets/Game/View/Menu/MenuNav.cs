@@ -65,7 +65,6 @@ namespace AgeOfVillages.View
         public bool Tick()
         {
             if (root == null || root.panel == null) return false;
-            if (CampaignScenePlayer.Active != null) { CampaignScenePlayer.Active.ReadKeys(); return false; } // a spoken scene covers the menu
             if (current != null && (current.panel == null || !Usable(current)))
             {
                 if (current.panel == null) wanted = wanted ?? current.name;
