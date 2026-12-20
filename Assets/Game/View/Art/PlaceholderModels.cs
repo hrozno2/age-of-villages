@@ -139,7 +139,7 @@ namespace AgeOfVillages.View
             if (!building && owner >= 0)
             {
                 // The team marker on the ground under every unit, so sides read by shape as well as colour.
-                var marker = NewMeshObject("Marker", root.transform, TeamMarker(owner, spec.Height, hero), art.Overlay, false);
+                var marker = NewMeshObject("Marker", root.transform, hero ? HeroMarker(owner) : TeamMarker(owner, spec.Height, hero), art.Overlay, false);
                 marker.GetComponent<MeshRenderer>().receiveShadows = false;
             }
 

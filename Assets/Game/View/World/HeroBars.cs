@@ -134,10 +134,46 @@ namespace AgeOfVillages.View
             float lift = stack * StackStep;
             bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f + lift, 0f);
             label.localPosition = new Vector3(0f, height + 0.62f + lift, 0f);
+            float x = BarWidth * 0.5f + 0.2f;
+            for (int i = 0; i < 2; i++)
+            {
+                if (pips[i] == null || !pips[i].gameObject.activeSelf) continue;
+                pips[i].localPosition = new Vector3(x, height + 0.4f + lift, 0f);
+                x += 0.27f;
+            }
             if (bill != null) bill.localPosition = new Vector3(0f, height + 1.12f + lift, 0f);
         }
 
         const float StackStep = 0.6f;
+
+        /// <summary>How tall the figure under the marks is now (a hero mounts and gets down).</summary>
+        public void SetHeight(float h)
+        {
+            if (h == height || bars == null) return;
+            height = h;
+            Place();
+        }
+
+        readonly Transform[] pips = new Transform[2];
+        int shownPips;
+
+        /// <summary>Which small marks stand beside the bar: 1 fresh powder, 2 a bottle carried, 3 both.</summary>
+        public int Pips { get { return shownPips; } }
+
+        /// <summary>Shows what the hero has from the town's buildings: a flame for fresh powder, a bottle for a carried one.</summary>
+        public void SetPips(bool powder, bool bottle)
+        {
+            int want = (powder ? 1 : 0) | (bottle ? 2 : 0);
+            if (want == shownPips) return;
+            shownPips = want;
+            for (int i = 0; i < 2; i++)
+            {
+                bool on = (want & (1 << i)) != 0;
+                if (on && pips[i] == null) pips[i] = AddMesh(i == 0 ? "Powder" : "Bottle", transform, PlaceholderModels.HeroPip(i), ViewArt.Require().ModelMaterial);
+                if (pips[i] != null) pips[i].gameObject.SetActive(on);
+            }
+            Place();
+        }
 
         // House rules: the WANTED bill over a hero with a bounty on it, made the first time one is needed.
         Transform bill;

@@ -125,11 +125,11 @@ namespace AgeOfVillages.View
         // Long swept ears, white hair to the middle of the back, a gold circlet with a blue stone at the brow.
         static void LatticeHead(float y, float r)
         {
-            f.Beam(new Vector3(-r * 0.9f, y - r * 0.1f, 0f), new Vector3(-r * 2.3f, y + r * 0.2f, -r * 0.8f), r * 0.24f, skinNow);
-            f.Beam(new Vector3(r * 0.9f, y - r * 0.1f, 0f), new Vector3(r * 2.3f, y + r * 0.2f, -r * 0.8f), r * 0.24f, skinNow);
+            Rod(new Vector3(-r * 0.8f, y - r * 0.1f, 0f), new Vector3(-r * 2.4f, y + r * 0.25f, -r * 0.8f), r * 0.4f, r * 0.04f, skinNow);
+            Rod(new Vector3(r * 0.8f, y - r * 0.1f, 0f), new Vector3(r * 2.4f, y + r * 0.25f, -r * 0.8f), r * 0.4f, r * 0.04f, skinNow);
             f.Taper(new Vector3(0, y - r * 3.2f, -r * 0.85f), new Vector2(r * 0.8f, r * 0.3f), new Vector2(r * 1.9f, r * 0.75f), r * 3.6f, Swatch.Snow, Swatch.Snow);
-            f.Cylinder(new Vector3(0, y + r * 0.28f, 0), r * 1.12f, r * 1.12f, r * 0.2f, 8, Swatch.GoldFleck, Swatch.GoldFleck);
-            f.Block(new Vector3(0, y + r * 0.16f, r * 1.08f), new Vector3(r * 0.36f, r * 0.5f, r * 0.2f), Swatch.Electric);
+            f.Cylinder(new Vector3(0, y + r * 0.28f, 0), r * 1.14f, r * 1.14f, r * 0.2f, 6, Swatch.GoldFleck, Swatch.GoldFleck, false);
+            f.Quad(new Vector3(r * 0.22f, y + r * 0.36f, r * 1.16f), new Vector3(0f, y + r * 0.7f, r * 1.16f), new Vector3(-r * 0.22f, y + r * 0.36f, r * 1.16f), new Vector3(0f, y + r * 0.05f, r * 1.16f), Swatch.Electric);
         }
     }
 }
