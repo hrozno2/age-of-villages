@@ -386,6 +386,8 @@ namespace AgeOfVillages.View.Tests
             }
             StringAssert.Contains("HIGH NOON", chips.NewestText, "High noon brings a Watch card");
             // And it is declared: the banner is up (or was, in a slow run), over a match that runs on.
+            yield return null; // the card is raised on the tick; the HUD draws its parts later in the frame
+            yield return null;
             var banner = CineNoonBanner.Current;
             Assert.IsNotNull(banner, "the HUD has the High noon banner");
             Assert.AreEqual(1, banner.Declared, "High noon is declared once");
