@@ -22,6 +22,24 @@ namespace AgeOfVillages.View
         public float pitchSpread = 0.03f;
         /// <summary>Random start delay up to this many seconds, so a tick's shots spread out instead of landing together.</summary>
         public float jitter = 0f;
+        /// <summary>Sounds of one kind share a cap on voices (see <see cref="AudioTuning.groups"/>); empty: none.</summary>
+        public string group = "";
+    }
+
+    /// <summary>A kind of sound (gunfire, blows, monsters): at most this many voices of it at once, whatever the mix of its sounds.</summary>
+    [Serializable]
+    public class GroupTuning
+    {
+        public string id;
+        public int maxVoices = 4;
+    }
+
+    /// <summary>A weather's loop while its spell is on, and how loud of ambience.weatherGain.</summary>
+    [Serializable]
+    public class WeatherBed
+    {
+        public string id, bed;
+        public float gain = 1f;
     }
 
     [Serializable]
@@ -74,6 +92,8 @@ namespace AgeOfVillages.View
     {
         /// <summary>Level of the map's wind bed, and of a positional loop (campfire, river) under the camera.</summary>
         public float windGain = 0.1f, emitterGain = 0.16f;
+        /// <summary>Level of the weather's loop (rain, blizzard, dust) over the wind, at full.</summary>
+        public float weatherGain = 0.1f;
         /// <summary>Seconds between distant birds and between creaks of timber, at random in the range.</summary>
         public float birdMin = 5f, birdMax = 14f, creakMin = 9f, creakMax = 22f;
     }
@@ -85,8 +105,12 @@ namespace AgeOfVillages.View
         public int stepsEvery = 3, hoovesEvery = 4, wagonEvery = 12, hammerEvery = 4, burnEvery = 14;
         /// <summary>A building below this fraction of its health burns.</summary>
         public float burnBelow = 0.4f;
-        /// <summary>Ticks between two "the town is under attack" alerts.</summary>
-        public int attackAlertTicks = 200;
+        /// <summary>Ticks between two "the town is under attack" alerts, and between two alarms for a tower.</summary>
+        public int attackAlertTicks = 200, towerAlertTicks = 60;
+        /// <summary>How often the work at the resource points (axe, pick, scythe) is sampled near the camera, and one wood load in this many fells a tree.</summary>
+        public int workEvery = 8, treeFallOneIn = 3;
+        /// <summary>Ticks between two "the stores are empty" knocks while the town starves.</summary>
+        public int shortageTicks = 400;
         /// <summary>Gold (milli) gained or spent in a tick that rings the coins.</summary>
         public int coinsAt = 20000;
         /// <summary>One shot in this many at a building also ricochets.</summary>
@@ -97,6 +121,10 @@ namespace AgeOfVillages.View
     public class MapWind
     {
         public string layout, wind;
+        /// <summary>The loop heard at the map's water ("" : the river).</summary>
+        public string water = "";
+        /// <summary>No songbirds: snow, lava, the night swamp.</summary>
+        public bool noBirds;
     }
 
     /// <summary>
@@ -127,13 +155,22 @@ namespace AgeOfVillages.View
         public List<SoundMap> weapons = new List<SoundMap>();
         /// <summary>Tower fire per building id; unlisted towers use weapon.tower.</summary>
         public List<SoundMap> towers = new List<SoundMap>();
-        /// <summary>Ability cast per ability kind; unlisted kinds use ability.cast.</summary>
+        /// <summary>What a hero hears of a well (a building with an effect on a cooldown), per building id; unlisted: well.water.</summary>
+        public List<SoundMap> wells = new List<SoundMap>();
+        /// <summary>What each map event sounds like, per event id; unlisted: world.rockslide.</summary>
+        public List<SoundMap> mapEvents = new List<SoundMap>();
+        /// <summary>Caps per kind of sound.</summary>
+        public List<GroupTuning> groups = new List<GroupTuning>();
+        /// <summary>The loop of each weather, per weather id; unlisted weathers are silent.</summary>
+        public List<WeatherBed> weather = new List<WeatherBed>();
+        /// <summary>Ability cast per ability id or, for ids not listed, per ability kind; the rest use ability.cast.</summary>
         public List<SoundMap> abilities = new List<SoundMap>();
         /// <summary>Unit and hero ids that ride (hooves instead of footsteps).</summary>
         public List<string> mounted = new List<string>();
 
         [NonSerialized] SoundTuning[] bySound;
-        [NonSerialized] Dictionary<string, Sound> weaponBy, towerBy, abilityBy;
+        [NonSerialized] Dictionary<string, Sound> weaponBy, towerBy, abilityBy, wellBy, eventBy;
+        [NonSerialized] int[] groupOf, groupMax;
         [NonSerialized] HashSet<string> mountedSet;
 
         public static AudioTuning Load()
@@ -153,6 +190,16 @@ namespace AgeOfVillages.View
                     if (s != null && Synth.TryParse(s.id, out Sound id)) bySound[(int)id] = s;
             for (int i = 0; i < n; i++) if (bySound[i] == null) bySound[i] = new SoundTuning { id = Synth.Id((Sound)i) };
             weaponBy = Map(weapons); towerBy = Map(towers); abilityBy = Map(abilities);
+            wellBy = Map(wells); eventBy = Map(mapEvents);
+            int kinds = groups != null ? groups.Count : 0;
+            groupMax = new int[kinds];
+            groupOf = new int[n];
+            for (int g = 0; g < kinds; g++) groupMax[g] = groups[g].maxVoices;
+            for (int i = 0; i < n; i++)
+            {
+                groupOf[i] = -1;
+                for (int g = 0; g < kinds; g++) if (!string.IsNullOrEmpty(bySound[i].group) && groups[g].id == bySound[i].group) groupOf[i] = g;
+            }
             mountedSet = new HashSet<string>(mounted ?? new List<string>());
         }
 
@@ -169,8 +216,35 @@ namespace AgeOfVillages.View
 
         public bool Weapon(string unitId, out Sound s) { return weaponBy.TryGetValue(unitId ?? "", out s); }
         public bool Tower(string buildingId, out Sound s) { return towerBy.TryGetValue(buildingId ?? "", out s); }
-        public bool Ability(string kind, out Sound s) { return abilityBy.TryGetValue(kind ?? "", out s); }
+        /// <summary>The cast sound of an ability id or kind.</summary>
+        public bool Ability(string idOrKind, out Sound s) { return abilityBy.TryGetValue(idOrKind ?? "", out s); }
+        public Sound AbilityOf(string id, string kind) { return Ability(id, out var s) || Ability(kind, out s) ? s : Sound.AbilityCast; }
+        public bool Well(string buildingId, out Sound s) { return wellBy.TryGetValue(buildingId ?? "", out s); }
+        public bool MapEvent(string eventId, out Sound s) { return eventBy.TryGetValue(eventId ?? "", out s); }
+        /// <summary>Per sound the index of its kind (-1 none), and per kind its cap.</summary>
+        public int[] GroupOf { get { return groupOf; } }
+        public int[] GroupMax { get { return groupMax; } }
         public bool Mounted(string unitId) { return unitId != null && mountedSet.Contains(unitId); }
+
+        MapWind MapOf(string layout)
+        {
+            if (maps != null) foreach (var m in maps) if (m != null && m.layout == layout) return m;
+            return null;
+        }
+
+        /// <summary>The loop at a layout's water, and whether songbirds live there.</summary>
+        public Bed WaterFor(string layout) { var m = MapOf(layout); return m != null && Beds.TryParse(m.water, out var b) ? b : Bed.River; }
+        public bool BirdsOn(string layout) { var m = MapOf(layout); return m == null || !m.noBirds; }
+
+        /// <summary>The loop of a weather and its level 0..1; false for weathers without one.</summary>
+        public bool WeatherFor(string id, out Bed bed, out float gain)
+        {
+            bed = default; gain = 0f;
+            if (weather == null || id == null) return false;
+            for (int i = 0; i < weather.Count; i++)
+                if (weather[i] != null && weather[i].id == id && Beds.TryParse(weather[i].bed, out bed)) { gain = Mathf.Clamp01(weather[i].gain); return true; }
+            return false;
+        }
 
         /// <summary>The wind bed for a map layout (by its enum name), the desert wind if none is listed.</summary>
         public Bed WindFor(string layout)

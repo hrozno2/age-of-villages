@@ -112,9 +112,58 @@ namespace AgeOfVillages.View
             engine.CueMusic(Cue.Town);
             engine.Prepare(Cue.HighNoon); engine.Prepare(Cue.Victory); engine.Prepare(Cue.Defeat);
             engine.SetWind(tuning.WindFor(runner.Layout.ToString()));
+            engine.SetBirds(tuning.BirdsOn(runner.Layout.ToString()));
+            engine.SetWeather(default, 0f);
+            weatherNow = null;
             engine.ClearEmitters();
             var halls = runner.Match.State.Map.TownHalls;
             if (halls != null) for (int i = 0; i < halls.Length && i < 2; i++) engine.AddEmitter(Bed.Campfire, WorldSpace.TileCenter(halls[i]) + new Vector3(2.5f, 0f, -2.5f));
+            FindShores(runner.Match.State.Map);
+        }
+
+        // The water and the lava of the map, every third tile: a loop sits on the nearest of them to the camera.
+        readonly List<Vector3> water = new List<Vector3>(256), lava = new List<Vector3>(64);
+        int waterLoop = -1, lavaLoop = -1;
+        string weatherNow;
+
+        void FindShores(Sim.MapDef map)
+        {
+            water.Clear(); lava.Clear();
+            waterLoop = lavaLoop = -1;
+            for (int y = 0; y < map.Height; y += 3)
+                for (int x = 0; x < map.Width; x += 3)
+                {
+                    var t = map.At(x, y);
+                    if (t == Sim.Terrain.Water || t == Sim.Terrain.Ford) water.Add(WorldSpace.TileCenter(new Sim.TilePos(x, y)));
+                    else if (t == Sim.Terrain.Lava) lava.Add(WorldSpace.TileCenter(new Sim.TilePos(x, y)));
+                }
+            if (water.Count > 0) waterLoop = engine.AddEmitter(tuning.WaterFor(runner.Layout.ToString()), water[0]);
+            if (lava.Count > 0) lavaLoop = engine.AddEmitter(Bed.LavaField, lava[0]);
+        }
+
+        static Vector3 Nearest(List<Vector3> of, Vector3 to)
+        {
+            int best = 0; float bestD = float.MaxValue;
+            for (int i = 0; i < of.Count; i++)
+            {
+                float x = of[i].x - to.x, z = of[i].z - to.z, d = x * x + z * z;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return of[best];
+        }
+
+        void FollowTheLand()
+        {
+            var s = runner.Match.State;
+            if (s.Tick % 5 == 0)
+            {
+                if (waterLoop >= 0) engine.MoveEmitter(waterLoop, Nearest(water, events.Focus));
+                if (lavaLoop >= 0) engine.MoveEmitter(lavaLoop, Nearest(lava, events.Focus));
+            }
+            string w = s.Weather != null && Sim.WeatherSystem.Active(s) ? s.Weather.id : null;
+            if (w == weatherNow) return;
+            weatherNow = w;
+            if (tuning.WeatherFor(w, out var bed, out float level)) engine.SetWeather(bed, level); else engine.SetWeather(default, 0f);
         }
 
         void OnTicked()
@@ -131,6 +180,7 @@ namespace AgeOfVillages.View
             ticks++;
             TickAllocatedBytes += System.Math.Max(0L, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
             if (engine == null) return;
+            FollowTheLand();
             engine.PlayAll(pending);
             engine.SetIntensity(events.Combat / Mathf.Max(0.1f, tuning.music.tensionAt));
             if (events.HighNoonNow) engine.CueMusic(Cue.HighNoon);
