@@ -434,3 +434,11 @@
 #scoreboard.pn .sb-num { font-size: 15px; }
 #scoreboard.pn .sb-gold { font-size: 15px; color: #F4D787; }
 #scoreboard.pn .sb-respawn.dead { color: var(--w-bad); }
+
+/* ---------- Last touches ---------- */
+/* The market says where it trades in two lines when one is short. */
+#info-card.pn #info-output { flex-shrink: 1; white-space: normal; -unity-text-align: middle-right; }
+#scoreboard.pn .sb-gold { width: 92px; margin-right: 6px; }
+/* Praise and Flame under the team's morale. */
+#stats-board.pn .chat-strip__button { height: 20px; padding: 0 8px; border-width: 1px; border-radius: 2px; border-color: var(--w-edge); background-color: var(--w-leather-3); color: var(--w-text); }
+#stats-board.pn .chat-strip__button:hover { border-color: var(--w-brass); }
