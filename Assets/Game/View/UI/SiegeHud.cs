@@ -135,16 +135,18 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A town's name here: "You", its nation's short name, "Volunteers", or "The city".</summary>
-        public string Name(MatchState s, GameDefs d, int p)
+        public string Name(MatchState s, GameDefs d, int p) { return Name(s, d, p, runner.HumanPlayer); }
+
+        public static string Name(MatchState s, GameDefs d, int p, int human)
         {
-            if (p == runner.HumanPlayer) return "You";
+            if (p == human) return "You";
             if (p == City) return "The city";
             var f = FactionSystem.Def(s, d, p);
             if (f == null || string.IsNullOrEmpty(f.name)) return "Volunteers";
             return f.name.StartsWith("The ") ? f.name.Substring(4) : f.name;
         }
 
-        static int HallPercent(MatchState s, GameDefs d, int p)
+        public static int HallPercent(MatchState s, GameDefs d, int p)
         {
             if (SeatSystem.IsOut(s, p)) return 0;
             int id = s.Occupancy.BuildingAt(s.Map.TownHalls[p]);

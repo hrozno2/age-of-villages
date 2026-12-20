@@ -154,7 +154,9 @@ namespace AgeOfVillages.View.Tests
             while (s.Winner == Winner.None && Time.realtimeSinceStartup < giveUp) yield return null;
             Assert.AreEqual(Winner.Player1, s.Winner, "the city has outlasted all four");
             for (int f = 0; f < 20; f++) yield return null;
-            yield return Shot(Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(), "6-lost");
+            var lost = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            Assert.AreEqual(6, lost.rootVisualElement.Q("end-summary-table").childCount, "a head and five towns");
+            yield return Shot(lost, "6-lost");
 
             CampaignBattle.Finish(s.Winner, runner.HumanPlayer, runner.Session.Seed);
             menu = null;
