@@ -252,7 +252,7 @@ namespace AgeOfVillages.View
             owned.Add(profile);
             bool dusk = Time == TimeOfDay.Dusk;
             var grade = profile.Add<ColorAdjustments>(false);
-            grade.contrast.Override(14f);
+            grade.contrast.Override(20f);
             grade.saturation.Override(6f);
             grade.postExposure.Override(dusk ? 0.25f : 0.15f);
             grade.colorFilter.Override(Color.white);
