@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
             return back;
         }
 
-        void Step(int by)
+        public void Step(int by)
         {
             Collect();
             if (candidates.Count == 0) return;
