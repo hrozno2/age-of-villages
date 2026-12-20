@@ -38,7 +38,7 @@ data and will move with balancing.
 20. [Technology and releases](#20-technology-and-releases)
 21. [The road ahead](#21-the-road-ahead)
 22. [How we know it is good](#22-how-we-know-it-is-good)
-23. [Open decisions](#23-open-decisions)
+23. [Decisions](#23-decisions)
 24. [What we will not do](#24-what-we-will-not-do)
 
 ---
@@ -68,7 +68,7 @@ has to go.
 ### What asks for your attention
 
 Every part is simple alone; together they are a lot. So each one gets a place in this table, and a new part must say which row it joins.
-**Proposed**, not built unless marked elsewhere.
+The third column is being built as a **town foreman** that does the routine for you, with a switch for each job in the settings. **Building**
 
 | You do this all match | You choose this a few times | This runs by itself, and you may step in |
 |---|---|---|
@@ -416,7 +416,7 @@ Three levels of difficulty, a battle of its own for every region, training at th
 clouds over unknown land. After your critique of the first picture: more room for the map, names that never cover it, a right panel you can
 read at a glance. **Building**
 
-**The Long Winter**, a short bonus campaign from the hags' side, six to eight battles. Finishing it unlocks the Hag Covens for skirmish.
+**The Long Winter**, a short bonus campaign from the hags' side, four or five battles. Finishing it unlocks the Hag Covens for skirmish.
 **Planned**
 
 ---
@@ -586,19 +586,23 @@ The real test is you saying "one more match".
 
 ---
 
-## 23. Open decisions
+## 23. Decisions
 
-None of these holds up tonight's work. In brackets: my recommendation, after Gemini's review.
+Settled on 20 December, when you left them to my judgement. Say so if you want one changed.
 
-1. **Names:** Mother Wrack (hag leader), Isholt (Glacian warden), Saelin Orrow (first ancient elf). Good as they are? (Yes.)
-2. **The hags' homeland:** should southern Bomyardia become a region of its own on the campaign map? (Yes: it gives Act III a place.)
-3. **Losing the campaign for good:** only on Hard, as built now? (Yes.)
-4. **The last march:** may you attack the Spire with fewer than three nations once the Dread is full? (Yes, with a clear warning.)
-5. **The Long Winter:** six to eight battles, or smaller? (Four or five.)
-6. **LAN colours:** your own colour, or always red and blue? (Your own when you have your own town; people sharing a town share its colour.)
-7. **Audiolog script:** ready for voices, or another draft? (Wait until the names of buildings and screens stop changing.)
-8. **Dwarves, gnomes and goblins:** peoples of their own, and under what names? (Not now: seven peoples is enough.)
-9. **`main` on GitHub:** merge the new version into it after the morning build? (Yes, once it passes its checks, with a tag on the old `main` first.)
+| Question | Decision | Where it stands |
+|---|---|---|
+| Names | Mother Wrack (hags), Isholt (Glacians) and Saelin Orrow (ancient elves) stay | done |
+| Losing the campaign for good | only on Hard | built, being tested |
+| Attacking the Spire with fewer than three nations | allowed once the Dread is full, with a warning; on Hard it stays closed | built, being tested |
+| Colours | each town has its own colour; people sharing a town share it | built, being tested |
+| The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
+| The Long Winter | four or five battles instead of six to eight | step 6 |
+| Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
+| Dwarves, gnomes, goblins | not now; seven peoples is enough | in `LATER.md` |
+
+**Still yours to say:** merging the new version into `main` on GitHub. I will ask once the morning build has passed its checks, and put a tag on
+the old `main` first.
 
 ---
 

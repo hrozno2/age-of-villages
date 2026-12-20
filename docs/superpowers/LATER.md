@@ -241,3 +241,10 @@ Still to design and build:
 - Woods that grow in natural shapes on every map, thick in the middle and thin at the edge, in place of blocks of trees.
 - No fixed circle around wood or food: hovering shows what people would reach from there.
 - Old maps keep their checksums; new shapes need the new maps' checksums pinned again.
+
+## Decided 2026-12-20 (the owner: "Use your judgement to update master plan and the game")
+
+- Dwarves, gnomes and goblins as peoples of their own: parked. Seven peoples is enough for now.
+- The hags' homeland as a region of its own in southern Bomyardia on the campaign map: after the living map is merged.
+- The Long Winter: four or five battles.
+- Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
