@@ -32,7 +32,7 @@ namespace AgeOfVillages.Sim.Tests
         static void Fell(Match m, int owner, int count)
         {
             foreach (var b in m.State.Buildings)
-                if (count > 0 && b.Owner == owner && m.Defs.buildings[b.Def].laneTier > 0 && b.Hp > 0) { b.Hp = 0; count--; }
+                if (count > 0 && b.Owner == owner && m.Defs.buildings[b.Def].laneTier % 3 > 0 && b.Hp > 0) { b.Hp = 0; count--; }
         }
 
         // ---- the data ------------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var plain = Session(null);
             var s = Session("goal:hall;side:0;count:1;limit:0;towers1:60;troops:1,20,30,sparker,1,80,-1");
-            int Towers(MatchSession x, int p) { int hp = 0; foreach (var b in x.Match.State.Buildings) if (b.Owner == p && x.Match.Defs.buildings[b.Def].laneTier > 0) hp += b.Hp; return hp; }
+            int Towers(MatchSession x, int p) { int hp = 0; foreach (var b in x.Match.State.Buildings) if (b.Owner == p && x.Match.Defs.buildings[b.Def].laneTier % 3 > 0) hp += b.Hp; return hp; }
             Assert.AreEqual(Towers(plain, 0), Towers(s, 0));
             Assert.Less(Towers(s, 1), Towers(plain, 1) * 61 / 100);
             int Sparkers() { int n = 0, def = s.Match.Defs.units.FindIndex(u => u.id == "sparker"); foreach (var u in s.Match.State.Units) if (u.Owner == 1 && u.Def == def) n++; return n; }
@@ -156,7 +156,8 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             int t08 = d.Territory("t08"), t32 = d.Territory("t32");
             BattleSetup Make(string dif, int t) { var g = CampaignGame.New(d, 3, "compact", dif); return g.MakeBattle(g.Player, t, 7, -1, -1); }
-            Assert.AreEqual("easy", Make("easy", t08).BotLevel);
+            Assert.AreEqual("newplayer", Make("easy", t08).BotLevel);
+            Assert.AreEqual("easy", Make("easy", t32).BotLevel);
             Assert.AreEqual("hard", Make("hard", t32).BotLevel);
             Assert.Greater(Make("easy", t08).Mission.Limit, Make("normal", t08).Mission.Limit);
             Assert.Less(Make("hard", t08).Mission.Limit, Make("normal", t08).Mission.Limit);
