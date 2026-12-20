@@ -128,10 +128,14 @@ namespace AgeOfVillages.Sim
             if (defs.shop != null) ShopSystem.Validate(defs, errors);
             EconSystem.Validate(defs, errors); // economy catch-up round
             WeatherSystem.Validate(defs, errors); // weather mechanics round
+            HouseRules.Validate(defs, errors);
             PeoplesDefs.Validate(defs, errors); // peoples round
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
+            Lattice.Validate(defs, errors); // Ancient Elves
+            FrontierDefs.Validate(defs, errors); // content wave
             Bargains.Validate(defs, errors); // peoples round, Hag Covens
             TerrainRules.Validate(defs, errors); // hazards round
+            MapEventSystem.Validate(defs, errors); // map events round
             return errors;
         }
 

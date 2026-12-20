@@ -89,11 +89,14 @@ namespace AgeOfVillages.View
             return c;
         }
 
+        // House rules: while the town has a bounty's free upgrade waiting, the card says who pays.
+        static string FreeNote(MatchState s, int player) { return BountyBoard.FreeSteps(s, player) > 0 ? "Free: paid by the bounty" : null; }
+
         public static CardInfo ForResearch(MatchState s, GameDefs d, int player, int buildingId, int research)
         {
             var rd = d.tech.research[research];
-            var price = TownTech.ResearchPrice(d, research);
-            var c = new CardInfo { Title = rd.name, Icon = "research", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
+            var price = BountyBoard.Price(s, player, TownTech.ResearchPrice(d, research));
+            var c = new CardInfo { CostNote = FreeNote(s, player), Title = rd.name, Icon = "research", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
             c.Effects.Add(BuyPanel.ResearchEffect(d, rd));
             if (rd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, rd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(rd.requires))
@@ -111,8 +114,8 @@ namespace AgeOfVillages.View
         {
             int level = TownTech.Level(s, b);
             int max = d.tech != null ? d.tech.maxLevel : 1;
-            var price = TownTech.LevelPrice(d, b.Def, level + 1);
-            var c = new CardInfo { Title = level >= max ? "Level " + level + " (top)" : "Level " + (level + 1), Icon = "level" };
+            var price = BountyBoard.Price(s, player, TownTech.LevelPrice(d, b.Def, level + 1));
+            var c = new CardInfo { CostNote = level >= max ? null : FreeNote(s, player), Title = level >= max ? "Level " + level + " (top)" : "Level " + (level + 1), Icon = "level" };
             if (level < max)
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
@@ -127,9 +130,9 @@ namespace AgeOfVillages.View
         public static CardInfo ForTier(MatchState s, GameDefs d, int player)
         {
             int tier = TownTech.HallTier(s, player);
-            var price = TownTech.TierPrice(d, tier + 1);
+            var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
             bool top = tier >= TownTech.MaxTier(d);
-            var c = new CardInfo { Title = top ? BuyPanel.TierName(d, tier) + " (top tier)" : "Become a " + BuyPanel.TierName(d, tier + 1), Icon = "tier" };
+            var c = new CardInfo { CostNote = top ? null : FreeNote(s, player), Title = top ? BuyPanel.TierName(d, tier) + " (top tier)" : "Become a " + BuyPanel.TierName(d, tier + 1), Icon = "tier" };
             if (!top)
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
@@ -151,8 +154,8 @@ namespace AgeOfVillages.View
         public static CardInfo ForUpgrade(MatchState s, GameDefs d, int player, Building b, int into)
         {
             var ud = d.buildings[into];
-            var price = TownTech.UpgradePrice(d, into);
-            var c = new CardInfo { Title = ud.name, Icon = "upgrade", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
+            var price = BountyBoard.Price(s, player, TownTech.UpgradePrice(d, into));
+            var c = new CardInfo { CostNote = FreeNote(s, player), Title = ud.name, Icon = "upgrade", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
             var from = d.buildings[b.Def];
             if (from.towerDamage > 0 && ud.towerDamage != from.towerDamage)
                 c.Effects.Add("Damage " + from.towerDamage + " → " + ud.towerDamage + " (" + Signed((ud.towerDamage - from.towerDamage) * 100 / from.towerDamage) + ")");

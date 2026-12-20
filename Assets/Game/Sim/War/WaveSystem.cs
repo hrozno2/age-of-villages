@@ -130,11 +130,14 @@ namespace AgeOfVillages.Sim
                 FactionSystem.Spawned(s, d, u); // factions round
                 RaceSystem.Spawned(s, d, u); // races round
                 SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
+                Lattice.Spawned(s, d, u); // Ancient Elves
                 Bargains.Spawned(s, d, u); // peoples round, Hag Covens
                 WeatherSystem.Spawned(s, u); // weather round
+                StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }
+            StormAnswers.AfterWave(s, p); // content wave
             CampaignMatchHook.AfterWave(s, p, s.NextEntityId != firstId); // campaign-sim
         }
 

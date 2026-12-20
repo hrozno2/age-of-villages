@@ -330,6 +330,7 @@ namespace AgeOfVillages.View.Cine
             switch (a.Kind)
             {
                 case "building": case "signature": case "noon": return;
+                case CineMoments.MapEventKind: return; // map events round: its own short scene, at the place
             }
             a.ClipSerial = replay.Keep(a.At, false, out a.Clip);
         }
@@ -407,6 +408,8 @@ namespace AgeOfVillages.View.Cine
             if (m == null || a == null || Playing) return false;
             // High noon's card: the stand-off of the nearest opposing pair (the staged duel), when there is a pair.
             if (a.Kind == "noon" && NearestPair(m.State, out int pa, out int pb, out _)) return PlayDuel(pa, pb);
+            // Map events round: a map event's card plays its short scene at the place.
+            if (a.Kind == CineMoments.MapEventKind) return PlayMapEvent(a.Hero, a.Title, a.Meaning, a.At);
             // What happened, played again from the clip kept for it; the staged scene when there is none.
             if (PlayReplay(a)) return true;
             BeginTokens(a.Serial * 977 + runner.Seed);
@@ -421,6 +424,23 @@ namespace AgeOfVillages.View.Cine
             var text = CineData.File.text;
             Token("ago", ago < 3 ? text.justNow : text.ago.Replace("{n}", ago.ToString()));
             return Play("alert", null);
+        }
+
+        /// <summary>
+        /// Map events round: the short scene of a map event (cine.json "mapEvent"): the camera goes to the place under a
+        /// title card and comes back. It never holds the match. False while another scene plays.
+        /// </summary>
+        public bool PlayMapEvent(string kicker, string title, string line, Vector3 at)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || Playing) return false;
+            BeginTokens(runner.Seed * 131 + m.State.Tick);
+            MatchTokens(m);
+            ctxEvent = at;
+            Token("eventKicker", kicker);
+            Token("eventTitle", title);
+            Token("eventLine", line);
+            return Play("mapEvent", null);
         }
 
         public bool PlayOutro()

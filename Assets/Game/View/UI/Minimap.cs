@@ -333,6 +333,8 @@ namespace AgeOfVillages.View
             var roads = MapView.RoadLines(mapDef);
             var road = (Color32)Palette.Road;
             for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.6f, road);
+            if (FrontierView.Railed(mapDef)) // content wave: the rail beds
+                for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.8f, (Color32)Palette.Iron);
 
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             for (int player = 0; player < m.State.Players.Length; player++)
@@ -645,6 +647,8 @@ namespace AgeOfVillages.View
                 p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
             }
 
+            FrontierView.DrawOnMinimap(p, s, d, this); // content wave: the Night Freight, or the bed it is whistled for
+
             // Loop-shop round: supply wagons on the road, a brass diamond round the team colour.
             if (s.Shop != null)
                 for (int w = 0; w < s.Shop.Players.Length; w++)
@@ -657,6 +661,29 @@ namespace AgeOfVillages.View
                     p.fillColor = HudArt.Side(w, runner.HumanPlayer);
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
                 }
+            // House rules: a coin for each gold sack on the ground, a brass ring and four ticks round a hero with a bounty on it.
+            var rules = s.HouseRules;
+            for (int i = 0; i < rules.Sacks.Count; i++)
+            {
+                var at = ToMinimap(WorldSpace.FromMilli(rules.Sacks[i].Pos));
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+                p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
+                p.fillColor = new Color(1f, 0.82f, 0.28f);
+                p.BeginPath(); p.Arc(at, 3.2f, 0f, 360f); p.Fill();
+            }
+            for (int w = 0; w < rules.Marked.Length; w++)
+            {
+                var hero = rules.Marked[w] >= 0 ? HeroSystem.HeroUnit(s, s.Heroes[rules.Marked[w]]) : null;
+                if (hero == null) continue;
+                var at = ToMinimap(WorldSpace.FromMilli(hero.Pos));
+                p.strokeColor = new Color(1f, 0.82f, 0.28f);
+                p.lineWidth = 2f;
+                p.BeginPath(); p.Arc(at, 12f, 0f, 360f); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -16f)); p.LineTo(at + new Vector2(0f, -12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, 16f)); p.LineTo(at + new Vector2(0f, 12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(-16f, 0f)); p.LineTo(at + new Vector2(-12f, 0f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(16f, 0f)); p.LineTo(at + new Vector2(12f, 0f)); p.Stroke();
+            }
             DrawTarget(m, p, px);
             DrawPings(p, px);
         }

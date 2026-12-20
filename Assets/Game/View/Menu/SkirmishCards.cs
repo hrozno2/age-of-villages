@@ -320,6 +320,19 @@ namespace AgeOfVillages.View
             p.Fill();
         }
 
+        // Ancient Elves: white hair parted over the brow, a gold circlet with a star point, a blue stone, gold at the collar.
+        void Circlet(Painter2D p, Color gold)
+        {
+            Poly(p, Palette.Snow, 0.325f, 0.46f, 0.335f, 0.35f, 0.42f, 0.28f, 0.5f, 0.27f, 0.5f, 0.31f, 0.40f, 0.36f);
+            Poly(p, Palette.Snow, 0.675f, 0.46f, 0.665f, 0.35f, 0.58f, 0.28f, 0.5f, 0.27f, 0.5f, 0.31f, 0.60f, 0.36f);
+            Poly(p, gold, 0.325f, 0.36f, 0.5f, 0.385f, 0.675f, 0.36f, 0.675f, 0.39f, 0.5f, 0.42f, 0.325f, 0.39f);
+            Poly(p, gold, 0.46f, 0.39f, 0.5f, 0.20f, 0.54f, 0.39f);
+            Poly(p, gold, 0.385f, 0.37f, 0.40f, 0.29f, 0.425f, 0.38f);
+            Poly(p, gold, 0.615f, 0.37f, 0.60f, 0.29f, 0.575f, 0.38f);
+            Poly(p, new Color(0.31f, 0.76f, 0.97f), 0.5f, 0.34f, 0.525f, 0.39f, 0.5f, 0.44f, 0.475f, 0.39f);
+            Poly(p, gold, 0.38f, 0.70f, 0.42f, 0.70f, 0.5f, 0.87f, 0.58f, 0.70f, 0.62f, 0.70f, 0.5f, 0.93f);
+        }
+
         void Disc(Painter2D p, Color c, float x, float y, float r, float from = 0f, float to = 360f)
         {
             p.fillColor = c;
@@ -362,6 +375,7 @@ namespace AgeOfVillages.View
             if (race == "elf") { skin = Palette.SkinElf; coat = new Color(0.25f, 0.38f, 0.27f); hat = new Color(0.20f, 0.26f, 0.18f); band = new Color(0.81f, 0.65f, 0.30f); }
             else if (race == "orc") { skin = Palette.SkinOrc; coat = new Color(0.42f, 0.22f, 0.13f); hat = new Color(0.13f, 0.10f, 0.08f); band = new Color(0.81f, 0.65f, 0.30f); }
             else if (race == "glacian") { skin = Palette.SkinGlacian; coat = new Color(0.27f, 0.35f, 0.47f); hat = new Color(0.86f, 0.90f, 0.93f); band = new Color(0.55f, 0.66f, 0.76f); }
+            else if (race == "ancient_elf") { skin = Palette.SkinElf; coat = Palette.Lapis; hat = Palette.Snow; band = Palette.GoldFleck; }
             else if (race == "hag") { skin = Palette.SkinHag; coat = Palette.HagShawl; } // Hag Covens
             var shade = new Color(skin.r * 0.78f, skin.g * 0.76f, skin.b * 0.74f);
             var ink = new Color(0.17f, 0.11f, 0.07f);
@@ -372,11 +386,13 @@ namespace AgeOfVillages.View
             Poly(p, new Color(0.86f, 0.77f, 0.58f), 0.05f, 0.05f, 0.95f, 0.05f, 0.95f, 0.95f, 0.05f, 0.95f);
 
             if (race == "elf") Poly(p, new Color(0.88f, 0.80f, 0.55f), 0.31f, 0.36f, 0.69f, 0.36f, 0.73f, 0.80f, 0.27f, 0.80f); // long hair
+            bool ancient = race == "ancient_elf";
+            if (ancient) Poly(p, Palette.Snow, 0.30f, 0.40f, 0.40f, 0.27f, 0.60f, 0.27f, 0.70f, 0.40f, 0.74f, 0.88f, 0.26f, 0.88f); // white hair, loose
             float w = orc ? 0.07f : 0f;
             Poly(p, coat, 0.10f - w, 0.95f, 0.17f - w, 0.80f, 0.38f, 0.70f, 0.62f, 0.70f, 0.83f + w, 0.80f, 0.90f + w, 0.95f);
             Poly(p, new Color(coat.r * 0.7f, coat.g * 0.7f, coat.b * 0.7f), 0.44f, 0.72f, 0.56f, 0.72f, 0.50f, 0.90f); // collar
             Poly(p, shade, 0.44f, 0.58f, 0.56f, 0.58f, 0.56f, 0.73f, 0.44f, 0.73f);
-            if (race == "elf")
+            if (race == "elf" || ancient)
             {
                 Poly(p, skin, 0.345f, 0.43f, 0.22f, 0.30f, 0.35f, 0.52f);
                 Poly(p, skin, 0.655f, 0.43f, 0.78f, 0.30f, 0.65f, 0.52f);
@@ -394,6 +410,7 @@ namespace AgeOfVillages.View
                 Poly(p, hat, 0.27f, 0.345f, 0.73f, 0.345f, 0.71f, 0.385f, 0.29f, 0.385f);
                 Poly(p, band, 0.335f, 0.315f, 0.665f, 0.315f, 0.665f, 0.345f, 0.335f, 0.345f);
             }
+            else if (ancient) Circlet(p, band);
             else if (race == "hag") Bonnet(p, skin);
             else if (race == "glacian")
             {

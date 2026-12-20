@@ -38,6 +38,7 @@ namespace AgeOfVillages.View
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
         bool ended;
+        int frontierSeen; // content wave
         int trainSeen, chatSeen, rumbleAt = int.MinValue;
         int shopSeen;
         bool sundown;
@@ -82,6 +83,7 @@ namespace AgeOfVillages.View
             ended = s.Winner != Winner.None;
             trainSeen = s.Lane.Train != null ? s.Lane.Train.Total : 0;
             chatSeen = s.Morale != null ? s.Morale.Chat.Count : 0;
+            frontierSeen = s.Frontier.Total;
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
             sundown = s.Lane.Sundown;
             rumbleAt = int.MinValue;
@@ -334,6 +336,23 @@ namespace AgeOfVillages.View
                     var front = WorldSpace.FromMilli(TrainSystem.PointAt(s, along, 0));
                     Add(into, Sound.TrainRumble, front, false, 1900 + s.Tick % 97);
                 }
+            }
+
+            // Content wave: the Night Freight's whistle and rumble, and the gong when the Wheel turns.
+            var frontier = s.Frontier;
+            if (frontierSeen < frontier.Dropped) frontierSeen = frontier.Dropped;
+            if (frontierSeen > frontier.Total) frontierSeen = frontier.Total;
+            for (; frontierSeen < frontier.Total; frontierSeen++)
+            {
+                var e = frontier.Events[frontierSeen - frontier.Dropped];
+                if (e.Kind == FrontierEventKind.FreightWarning) Add(into, Sound.TrainWhistle, Vector3.zero, true, 1850 + frontierSeen % 40);
+                else if (e.Kind == FrontierEventKind.WheelDrawn) Add(into, Sound.Sundown, Vector3.zero, true, 1890);
+            }
+            var freight = frontier.Freight;
+            if (freight.On && freight.Phase == TrainPhase.Running && s.Tick - rumbleAt >= RumbleEveryTicks)
+            {
+                rumbleAt = s.Tick;
+                Add(into, Sound.TrainRumble, WorldSpace.FromMilli(SupplyLine.PointAlong(s, freight.From, freight.Lane, freight.Front, out _)), false, 1900 + s.Tick % 97);
             }
 
             // A soft blip for each chat line the human's feed shows (its own team's, the enemy's banter).

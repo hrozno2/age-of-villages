@@ -122,7 +122,8 @@ namespace AgeOfVillages.View
                 if (j >= x.Length) break;
                 float t = i / (float)rate;
                 phase += TwoPi * (52f + 60f * Dsp.Env(t, 0.03f)) / rate;
-                x[j] += ((float)Math.Sin(phase) * Dsp.Env(t, 0.22f) + lp.Low(rng.Next()) * 0.4f * Dsp.Env(t, 0.008f)) * vel * 0.9f;
+                float end = Math.Min(1f, (n - i) / (0.25f * rate)); // rings out to nothing: cut off short it clicked
+                x[j] += ((float)Math.Sin(phase) * Dsp.Env(t, 0.22f) + lp.Low(rng.Next()) * 0.4f * Dsp.Env(t, 0.008f)) * vel * 0.9f * end;
             }
         }
 

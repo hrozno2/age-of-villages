@@ -58,7 +58,10 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: // loop-town: a sidequest done
                 case MatchEventKind.Supplies: // loop-shop round
                 case MatchEventKind.Signature: // hero paths round
+                case HouseRulesHud.RuleEvent: // house rules: a bounty posted or claimed
+                case FrontierHud.FrontierEvent: // content wave: a freight's whistle, the Wheel
                 case WeatherHud.WeatherEvent: // weather maps round: the weather comes on or passes (never dropped: it changes the rules)
+                case MapEventView.EventKind: // map events round: a map event warns, a prize is paid
                     if (queue.Count < MaxQueue || e.Kind == WeatherHud.WeatherEvent) queue.Enqueue(e);
                     break;
             }
@@ -100,11 +103,14 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-town
                 case MatchEventKind.Supplies: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-shop round
                 case MatchEventKind.Signature: ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-lead"; break; // hero paths round
+                case HouseRulesHud.RuleEvent: ink = e.Side < 0 ? "poster--noon" : e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-gold"; break; // house rules
+                case FrontierHud.FrontierEvent: ink = "poster--noon"; glyph = "icon-i-alert"; break; // content wave
                 case WeatherHud.WeatherEvent: ink = "poster--noon"; glyph = "icon-i-sun"; break; // weather maps round
+                case MapEventView.EventKind: ink = e.Side < 0 ? "poster--neutral" : e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-alert"; break; // map events round
                 default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
             }
             // The weather's line is its whole list of effects: that poster grows and wraps instead of running wide.
-            poster.EnableInClassList("poster--long", e.Kind == WeatherHud.WeatherEvent);
+            poster.EnableInClassList("poster--long", e.Kind == WeatherHud.WeatherEvent || e.Kind == FrontierHud.FrontierEvent);
             poster.RemoveFromClassList("poster--ally"); poster.RemoveFromClassList("poster--enemy");
             poster.RemoveFromClassList("poster--neutral"); poster.RemoveFromClassList("poster--noon");
             poster.AddToClassList(ink);

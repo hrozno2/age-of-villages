@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
         public ShopRules shop;
         /// <summary>The Badlands railway; a missing block (or enabled false) means no train.</summary>
         public TrainRules train;
+        /// <summary>Map events round: each family layout's event (see <see cref="MapEventSystem"/>); a missing block (or enabled false) means none.</summary>
+        public MapEventRules mapEvents;
         /// <summary>Walls round: walls, gates and the layout rules (see <see cref="Walls"/>); a missing block means no walls.</summary>
         public WallRules walls;
         /// <summary>Town-wall round: the Town Wall, the tower cap, fortify, outposts and escorts (see <see cref="FortSystem"/>).</summary>
@@ -54,10 +56,14 @@ namespace AgeOfVillages.Sim
         [NonSerialized] public FactionRules factions;
         /// <summary>Races round: the races and their one trait each (see <see cref="RaceSystem"/>); a missing block means everyone is human.</summary>
         public RaceRules races;
+        public FrontierRules frontier; // content wave: Ironhorse Cut, the Wheelhouse and the storm answers (see FrontierSystem)
         public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>
         public WeatherRules weather;
+        /// <summary>House rules: the optional rules a match can be set up with (see <see cref="HouseRules"/>); a missing block means none.</summary>
+        public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
+        public LatticeRules lattice; // Ancient Elves
         public BargainRules bargains; // peoples round, Hag Covens (see Bargains); a missing block turns it off
         /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
         public QaRules qa;

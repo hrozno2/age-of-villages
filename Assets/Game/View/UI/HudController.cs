@@ -228,8 +228,11 @@ namespace AgeOfVillages.View
                 new PathPicker(), // hero paths round: the three-card pick
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
+                new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
+                new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
                 new BargainsHud(), new BargainsPicker(), // peoples round, Hag Covens: the book, its abilities, and the three cards
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
@@ -618,6 +621,10 @@ namespace AgeOfVillages.View
                 case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 case PlacementResult.OnWallLine: return "On the Town Wall's line: build inside or outside it";
                 case PlacementResult.TownWallOnly: return "Here the Town Wall is bought and upgraded as one piece (Defence tab)";
+                // content wave
+                case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
+                case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
+                case PlacementResult.PostCap: return "No more of these: the town has its fill";
                 default: return "Can't build that";
             }
         }

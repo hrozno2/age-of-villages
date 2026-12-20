@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
                             FordStones(solid, x, y, h, low);
                             break;
                         case Sim.Terrain.Bridge:
-                            water = true; // the river runs on under the planks
+                            // The river runs on under the planks; a trestle over a dry wash (no water on the map) has none.
                             planks.Block(new Vector3(x + 0.5f, h + Lift, y + 0.5f), new Vector3(1.02f, 0.12f, 1.02f), Swatch.TimberDark, Swatch.Plank);
                             break;
                         case Sim.Terrain.Mesa: mesa = true; break;

@@ -117,6 +117,40 @@ namespace AgeOfVillages.View.Cine
             if (a != null) { a.HeroDef = heroDef; a.HeroSide = side; }
         }
 
+        /// <summary>Map events round: the kind of a map event's Watch card.</summary>
+        public const string MapEventKind = "mapevent";
+
+        /// <summary>
+        /// Map events round: a map event is warning (MapEventView calls this when it does not take the camera itself):
+        /// a Watch card with the event's own words. Nobody's news, so it reads as the viewer's own.
+        /// </summary>
+        public CineAlert MapEvent(Vector3 at, string chip, string kicker, string title, string line)
+        {
+            if (runner == null || runner.Match == null) return null;
+            CineAlert a = null;
+            for (int i = 0; i < pool.Length; i++) if (!pool[i].Live) { a = pool[i]; break; }
+            if (a == null)
+            {
+                a = pool[0];
+                for (int i = 1; i < pool.Length; i++) if (pool[i].Serial < a.Serial) a = pool[i];
+            }
+            a.Live = true;
+            a.Serial = ++serial;
+            a.Kind = MapEventKind;
+            a.Ours = true;
+            a.Side = -1;
+            a.HeroDef = -1; a.Hero = kicker; a.HeroSide = -1;
+            a.SubjectUnit = a.ActorUnit = 0;
+            a.Clip = -1; a.ClipSerial = 0;
+            a.At = at;
+            a.Tick = runner.Match.State.Tick;
+            a.Born = Time.unscaledTime;
+            a.Chip = chip ?? ""; a.Title = title ?? ""; a.Meaning = line ?? "";
+            a.TrailCount = 0;
+            Raised?.Invoke(a);
+            return a;
+        }
+
         public void Tick()
         {
             var m = runner != null ? runner.Match : null;

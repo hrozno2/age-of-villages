@@ -22,6 +22,7 @@ namespace AgeOfVillages.Sim
         public static void Step(MatchState s, GameDefs d)
         {
             Formations.Prepare(s, d); // loop-town: creeps' places round their hero
+            MapEventSystem.Sync(s, d); // map events round: a strip an event has shut
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -29,6 +30,8 @@ namespace AgeOfVillages.Sim
                 var was = u.Pos;
                 Move(s, d, u);
                 TrainSystem.Hold(s, d, u, was);
+                NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
+                MapEventSystem.Hold(s, d, u, was); // map events round
                 ObjectiveSystem.Drag(s, u, was); // objectives lane: a sandstorm slows everyone
             }
             Separate(s);
@@ -406,9 +409,20 @@ namespace AgeOfVillages.Sim
                 return true;
             }
             // Badlands railway: off the track before the train comes, whatever the hero was doing.
-            if (TrainSystem.Dodge(s, d, u, out var away))
+            if (TrainSystem.Dodge(s, d, u, out var away) || NightFreight.Dodge(s, d, u, out away))
             {
                 Chase(s, u, away, def.speed, 0);
+                return true;
+            }
+            // Map events round: out of an event's way first; then, with nothing to shoot at, over to a prize passing by.
+            if (MapEventSystem.Dodge(s, d, u, out var clear))
+            {
+                Chase(s, u, clear, def.speed, 0);
+                return true;
+            }
+            if (MapEventSystem.Lure(s, d, u, h.Mode, out var prize, out int prizeStop))
+            {
+                Chase(s, u, prize, def.speed, prizeStop);
                 return true;
             }
             switch (h.Mode)

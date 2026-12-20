@@ -32,10 +32,10 @@
  "ambience": {
   "windGain": 0.1,
   "emitterGain": 0.16,
-  "birdMin": 5,
-  "birdMax": 14,
-  "creakMin": 9,
-  "creakMax": 22
+  "birdMin": 9,
+  "birdMax": 24,
+  "creakMin": 35,
+  "creakMax": 80
  },
  "movement": {
   "stepsEvery": 3,
@@ -60,6 +60,46 @@
   {
    "layout": "Badlands",
    "wind": "amb.wind.desert"
+  },
+  {
+   "layout": "Splitwater",
+   "wind": "amb.wind.plains"
+  },
+  {
+   "layout": "SawtoothGorge",
+   "wind": "amb.wind.canyon"
+  },
+  {
+   "layout": "BitterFlats",
+   "wind": "amb.wind.desert"
+  },
+  {
+   "layout": "CrownMesa",
+   "wind": "amb.wind.canyon"
+  },
+  {
+   "layout": "HoarfrostPass",
+   "wind": "amb.wind.canyon"
+  },
+  {
+   "layout": "ThunderheadStrand",
+   "wind": "amb.wind.plains"
+  },
+  {
+   "layout": "WindscourPrairie",
+   "wind": "amb.wind.plains"
+  },
+  {
+   "layout": "AshfallCaldera",
+   "wind": "amb.wind.canyon"
+  },
+  {
+   "layout": "LongwinterHollow",
+   "wind": "amb.wind.plains"
+  },
+  {
+   "layout": "HangmossBayou",
+   "wind": "amb.wind.plains"
   }
  ],
  "sounds": [
@@ -495,7 +535,7 @@
   },
   {
    "id": "amb.bird",
-   "gain": 0.06,
+   "gain": 0.035,
    "maxVoices": 2,
    "minInterval": 1.0,
    "priority": 0,
@@ -505,7 +545,7 @@
   },
   {
    "id": "amb.creak",
-   "gain": 0.07,
+   "gain": 0.02,
    "maxVoices": 1,
    "minInterval": 2.0,
    "priority": 0,
@@ -630,6 +670,18 @@
   {
    "id": "grizzly",
    "sound": "hit.claw"
+  },
+  {
+   "id": "lanterneye",
+   "sound": "hit.claw"
+  },
+  {
+   "id": "mudjaw",
+   "sound": "hit.claw"
+  },
+  {
+   "id": "hollowback",
+   "sound": "hit.melee"
   },
   {
    "id": "thunderbird",

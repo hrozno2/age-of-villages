@@ -18,11 +18,19 @@ namespace AgeOfVillages.View.Cine
         public CineLook look = new CineLook();
         public CineTextData text = new CineTextData();
         public List<CineAlertText> alerts = new List<CineAlertText>();
+        /// <summary>Map events round: each map event's words (the railway's too, id "train").</summary>
+        public List<CineMapEventText> mapEvents = new List<CineMapEventText>();
         public List<CineSceneData> scenes = new List<CineSceneData>();
 
         public CineSceneData Scene(string id)
         {
             for (int i = 0; i < scenes.Count; i++) if (scenes[i].id == id) return scenes[i];
+            return null;
+        }
+
+        public CineMapEventText MapEvent(string id)
+        {
+            for (int i = 0; i < mapEvents.Count; i++) if (mapEvents[i].id == id) return mapEvents[i];
             return null;
         }
 
@@ -97,6 +105,16 @@ namespace AgeOfVillages.View.Cine
     {
         public string kind;
         public string enemyChip, enemyTitle, enemyMeaning, ownChip, ownTitle, ownMeaning;
+    }
+
+    /// <summary>Map events round: one map event's words: the small line over the title card, the title, the line under
+    /// it (what to do), the Watch card's words, and the poster's line when a prize is paid to you, to them, to nobody.</summary>
+    [Serializable]
+    public sealed class CineMapEventText
+    {
+        public string id;
+        public string kicker = "", title = "", line = "", chip = "";
+        public string wonLine = "", lostLine = "", nobodyLine = "";
     }
 
     [Serializable]

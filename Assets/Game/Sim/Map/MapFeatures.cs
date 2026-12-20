@@ -43,13 +43,25 @@ namespace AgeOfVillages.Sim
         /// <summary>Hazards round: true when the map has any lava (any ice), so the rules skip their lookups on maps without.</summary>
         public bool AnyLava, AnyIce;
         int width;
+        /// <summary>Map events round: the layout's events (see <see cref="MapEventSites"/>); never null, empty on a layout without.</summary>
+        public MapEventSite[] Events = new MapEventSite[0];
+        /// <summary>Map events round: per tile, shut by a closure event right now (null: nothing is). Laid from the match's
+        /// state by MapEventSystem.Sync, for the state that asked last; read by <see cref="BlockedAt"/>.</summary>
+        public bool[] Shut;
+        [NotSaved] internal object ShutFor;
+        internal int ShutKey;
+        /// <summary>Per site, a closure's tiles; made on first use.</summary>
+        [NotSaved] internal int[][] EventZones;
+        /// <summary>Anything blocked now: water, mesa or a strip an event has shut.</summary>
+        public bool AnyBlockedNow { get { return AnyBlocked || Shut != null; } }
 
         // Speed copies by (def, percent), as Signatures.Faster keeps them; derived, so outside the checksum and the
         // save (hazards round: a def with two copies, snow and ice, was the same def twice in a save, which it refuses).
         [NotSaved] internal readonly List<KeyValuePair<UnitDef, UnitDef>> Slow = new List<KeyValuePair<UnitDef, UnitDef>>();
         // Bridge holders, worked out once a tick for the state that asked last.
-        internal object HolderState;
-        internal int HolderTick = -1;
+        // (Neither is saved: a save refused the state's own reference, so no match with a held bridge could be saved.)
+        [NotSaved] internal object HolderState;
+        [NotSaved] internal int HolderTick = -1;
         internal int[] Holders;
 
         /// <summary>Fills the lookups from the map's tiles; called once by the generator.</summary>
@@ -85,7 +97,7 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        /// <summary>Whether the tile (on the map) is water or mesa.</summary>
-        public bool BlockedAt(int x, int y) { return Blocked[y * width + x]; }
+        /// <summary>Whether the tile (on the map) is water or mesa, or shut by an event.</summary>
+        public bool BlockedAt(int x, int y) { int i = y * width + x; return Blocked[i] || (Shut != null && Shut[i]); }
     }
 }

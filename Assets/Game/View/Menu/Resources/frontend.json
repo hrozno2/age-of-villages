@@ -39,6 +39,7 @@
     { "id": "elf", "plays": "The patient settler. Leave the forest standing and it pays you; regrow it in the enemy's path and move your camp out of trouble." },
     { "id": "orc", "plays": "The brawler. Pick fights and keep them going: a loud town builds faster and hits harder." },
     { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." },
+    { "id": "ancient_elf", "plays": "The surveyor. Three Spires make the ground between them work for you." },
     { "id": "hag", "plays": "The dealmaker. Raise the Ledger House, read all three cards, and take the price your best hero will never feel." }
   ],
   "tips": [

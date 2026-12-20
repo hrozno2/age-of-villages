@@ -30,7 +30,7 @@ namespace AgeOfVillages.View.Tests
             FactionLook.ClearForced();
         }
 
-        static readonly string[] Races = { "orc", "elf", "glacian", "hag" };
+        static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf", "hag" };
         static readonly string[] Kinds = { "townhall", "house", "smithy", "watchtower", "farm" };
 
         struct Look

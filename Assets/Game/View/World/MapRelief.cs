@@ -67,6 +67,11 @@ namespace AgeOfVillages.View
         // Crater rim: a sharp black ridge.
         static readonly MapRelief Caldera = new MapRelief { Cliff = 1.3f, Slope = 1.1f, MaxRise = 2.4f, Rough = 0.5f, Terrace = 0f, SteepNy = 0.6f, BandDark = 0.6f };
 
+        // Content wave. The railway cut: sheer slate blasted in benches, its long walls climbing away from the beds.
+        static readonly MapRelief Ironhorse = new MapRelief { Cliff = 1.9f, Slope = 0.42f, MaxRise = 3.4f, Rough = 0.55f, Terrace = 1.1f, TerraceMix = 0.85f, Band = 0.28f, BandDark = 0.6f };
+        // The mill bottoms: low mossy banks.
+        static readonly MapRelief Bottoms = new MapRelief { Cliff = 1.1f, Slope = 0.2f, MaxRise = 0.6f, Rough = 0.2f, Terrace = 0f, Foot = 0.15f, CapGround = 0.6f };
+
         public static MapRelief For(MapLayout layout)
         {
             switch (layout)
@@ -77,6 +82,8 @@ namespace AgeOfVillages.View
                 case MapLayout.ThunderheadStrand: return Strand;
                 case MapLayout.WindscourPrairie: return Prairie;
                 case MapLayout.AshfallCaldera: return Caldera;
+                case MapLayout.IronhorseCut: return Ironhorse;
+                case MapLayout.Wheelhouse: return Bottoms;
                 default: return Default;
             }
         }

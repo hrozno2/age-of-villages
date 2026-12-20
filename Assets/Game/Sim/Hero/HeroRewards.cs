@@ -21,7 +21,7 @@ namespace AgeOfVillages.Sim
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
             int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;
-            int purse = dead.IsHero ? r.heroPurseHero : r.heroPurseCreep;
+            int purse = WheelSystem.Purse(s, d, dead.IsHero ? r.heroPurseHero : r.heroPurseCreep); // content wave: Double Stakes
             foreach (var h in s.Heroes)
             {
                 if (h.Owner == dead.Owner) continue;
@@ -42,6 +42,7 @@ namespace AgeOfVillages.Sim
             Bargains.HeroDown(s, d, own); // peoples round, Hag Covens
             MatchStats.HeroDied(s, own); // loss-feedback round
             KillCredit.Credit(s, d, own); // wiring
+            HouseRules.HeroDown(s, d, own, dead.Pos); // house rules: the sack it leaves, the bounty on it
             TeamSystem.HeroDied(s, own);
         }
 
@@ -73,7 +74,7 @@ namespace AgeOfVillages.Sim
             {
                 var h = Teams.At(s, p, slot);
                 if (h == null) return;
-                h.Purse += d.rules.heroPurseTower * (1000 + 10 * EconSystem.BountyPercent(s, d, p)); // economy catch-up round: bounty posters
+                h.Purse += WheelSystem.Purse(s, d, d.rules.heroPurseTower) * (1000 + 10 * EconSystem.BountyPercent(s, d, p)); // economy catch-up round: bounty posters
             }
         }
 

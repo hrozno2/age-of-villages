@@ -168,8 +168,8 @@ namespace AgeOfVillages.Sim
         {
             var b = d.buildings[def];
             int percent = Percent(s, d, player, def, Cost);
-            wood = Scale(b.costWood, percent);
-            gold = Scale(b.costGold, percent);
+            wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain
+            gold = WheelSystem.Cost(s, d, Scale(b.costGold, percent));
         }
 
         /// <summary>A placed site's head start: a faction that builds faster starts it part done (with that part's health).</summary>

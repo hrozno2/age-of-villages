@@ -12,9 +12,9 @@ namespace AgeOfVillages.Sim.Tests
         static IEnumerable<MapLayout> Family() { return BadlandsFamily.Layouts; }
 
         [Test]
-        public void TheFamilyIsTenLayoutsAndBadlandsIsNotOne()
+        public void TheFamilyIsTwelveLayoutsAndBadlandsIsNotOne()
         {
-            Assert.AreEqual(10, BadlandsFamily.Layouts.Length);
+            Assert.AreEqual(12, BadlandsFamily.Layouts.Length);
             foreach (var l in Family()) Assert.IsTrue(BadlandsFamily.Owns(l), l + " is the family's");
             Assert.IsFalse(BadlandsFamily.Owns(MapLayout.Badlands));
             Assert.IsFalse(BadlandsFamily.Owns(MapLayout.OneLane));

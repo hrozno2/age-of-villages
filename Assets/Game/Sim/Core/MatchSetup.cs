@@ -22,6 +22,8 @@ namespace AgeOfVillages.Sim
         public string[] Races;
         /// <summary>Weather round: the weather id ("clear", "dust", "snow", "heat", "rain", "ash"); null or "clear" leaves the match untouched.</summary>
         public string Weather;
+        /// <summary>House rules: the ids joined by "+" (see <see cref="AgeOfVillages.Sim.HouseRules"/>); null for none.</summary>
+        public string HouseRules;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
     }

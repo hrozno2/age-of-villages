@@ -5,6 +5,7 @@
 #   NIGHT_ROUNDS=3        rounds of real-scene matches over every map (a new seed, people and weather each round)
 #   NIGHT_SEEDS=20        rules-only matches per map;  NIGHT_FROM=1 first seed;  NIGHT_THREADS=2
 #   NIGHT_LAYOUTS="..."   only these maps in the scene stage
+# Every rules-only match writes its line to matches.log as it ends, so a stopped night still shows what it played.
 # Rules-only work runs at background priority so the fans stay quiet; Unity must not be throttled, so it is not.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; cd "$here"
@@ -25,19 +26,19 @@ stage() {
   if [ $code = 0 ]; then say "ok    $name ($((SECONDS-t0)) s)"; else say "FAIL  $name, exit $code ($((SECONDS-t0)) s): $out/$name.log"; fi
   return 0
 }
-sim() { local name="$1" limit="$2" filter="$3"; stage "$name" "$limit" taskpolicy -b bash Tools/sim-test.sh --filter "$filter"; }
+sim() { local name="$1" limit="$2" filter="$3"; stage "$name" "$limit" bash Tools/sim-test.sh --filter "$filter"; }
 # One Unity PlayMode run in a process of its own. No results file means it crashed, hung or did not compile.
 scene() {
   local name="$1" limit="$2" filter="$3"; rm -f "$out/$name.xml"
-  stage "$name" "$limit" "$unity" -batchmode -projectPath "$here" -runTests -testPlatform PlayMode -testFilter "$filter" -testResults "$out/$name.xml" -logFile "$out/$name-unity.log"
+  stage "$name" "$limit" Tools/heavy.py unity "$unity" -batchmode -projectPath "$here" -runTests -testPlatform PlayMode -testFilter "$filter" -testResults "$out/$name.xml" -logFile "$out/$name-unity.log"
   [ -f "$out/$name.xml" ] || say "      $name wrote no results: crash, hang or compile error; see $out/$name-unity.log"
 }
 
 say "start: $(git log --oneline -1), stages: $stages"
 for s in $stages; do case "$s" in
-  sim) stage sim-suite 5400 taskpolicy -b bash Tools/sim-test.sh ;;
+  sim) stage sim-suite 5400 bash Tools/sim-test.sh ;;
   soak)
-    export SOAK_SEEDS="$seeds" SOAK_FROM="$from" SOAK_THREADS="$threads" SOAK_OUT="$out"
+    export SOAK_SEEDS="$seeds" SOAK_FROM="$from" SOAK_THREADS="$threads" SOAK_OUT="$out/matches.log"
     for t in EveryMapMatrix PlausibleFuzz WildFuzz InvalidCommandsLeaveNoTrace IdleHumanMatches; do sim "soak-$t" 10800 "Name=$t"; done ;;
   campaign) CAMPAIGN_SEEDS="$((seeds * 3))" sim campaign-soak 5400 "Name=CampaignSoak" ;;
   scene)

@@ -91,6 +91,8 @@ namespace AgeOfVillages.View
         // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
         public static readonly Color Birch = Hex(0xEFE9DA), Leaf = Hex(0x2E6B45);
         public static readonly Color Snow = Hex(0xF3F6FA), IceStone = Hex(0x8798AA), IceDark = Hex(0x5B6B7C);
+        /// <summary>The Ancient Elves' deep blue: darker and more violet than the team blue, so a roof never reads as a side.</summary>
+        public static readonly Color Lapis = Hex(0x274088);
 
         // Accents
         // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for player 0 and a
@@ -174,6 +176,7 @@ namespace AgeOfVillages.View
         Soil, Furrow, GoldFleck, Neutral, Electric,
         SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
+        Lapis, // Ancient Elves; in the same row
         SkinHag, HagGlow, BogWater, HagShawl, // Hag Covens
     }
 
@@ -241,6 +244,7 @@ namespace AgeOfVillages.View
                 case Swatch.Snow: return Palette.Snow;
                 case Swatch.IceStone: return Palette.IceStone;
                 case Swatch.IceDark: return Palette.IceDark;
+                case Swatch.Lapis: return Palette.Lapis;
                 case Swatch.SkinHag: return Palette.SkinHag;
                 case Swatch.HagGlow: return Palette.HagGlow;
                 case Swatch.BogWater: return Palette.BogWater;

@@ -22,12 +22,15 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
             TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
+            StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
+            Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
+            WheelSystem.Burst(s, d); // content wave: Powder Night
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
@@ -87,6 +90,7 @@ namespace AgeOfVillages.Sim
             if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false);
             int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? def.range : reach, hallDef, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -155,7 +159,27 @@ namespace AgeOfVillages.Sim
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
             else targetUnit = HeroAi.SiegeTarget(s, d, u, System.Math.Max(reach, def.range)); // hero-first: town under attack
+            if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, avoid); // house rules: the Bounty Board
             return true;
+        }
+
+        // The enemy hero with the bounty on it, when it is within bounty.huntReach and can be got at; else -1.
+        static int WantedTarget(MatchState s, GameDefs d, Unit u, UnitDef def, List<int> avoid)
+        {
+            int quarry = BountyBoard.Quarry(s, u.Owner);
+            if (quarry < 0) return -1;
+            int id = s.Heroes[quarry].UnitId;
+            if (id == 0) return -1;
+            long reach = System.Math.Max(d.houseRules.bounty.huntReach, def.range), rangeSq = (long)def.range * def.range;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var e = s.Units[i];
+                if (e.Id != id) continue;
+                long dist = Geo.DistSq(u.Pos, e.Pos);
+                if (e.Hp <= 0 || dist > reach * reach || (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos))) return -1;
+                return dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0) ? -1 : i;
+            }
+            return -1;
         }
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,
@@ -259,7 +283,7 @@ namespace AgeOfVillages.Sim
             var def = d.buildings[b.Def];
             if (def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) return;
             if (b.Cooldown > 0) b.Cooldown--;
-            if (b.Cooldown > 0) return;
+            if (b.Cooldown > 0 || WheelSystem.Is(s, WheelEvent.SnakeEyes)) return; // content wave: Snake Eyes, no tower fires
 
             int target = TowerTarget(s, d, b);
             if (target < 0) return;
@@ -281,7 +305,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
+            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
@@ -346,6 +370,7 @@ namespace AgeOfVillages.Sim
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
                 // Order: the hero's reward (the building still stands where it fell), the town's bounty, then removal.
                 HeroRewards.BuildingDestroyed(s, d, b);
+                Lattice.Fell(s, d, b); // Ancient Elves
                 if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
                 {
                     s.Players[Sides.Rival(s, b.Owner)].Gold += d.rules.towerBountyGold * 1000;

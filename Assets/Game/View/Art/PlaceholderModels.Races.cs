@@ -25,11 +25,11 @@ namespace AgeOfVillages.View
         public static string BuildingRace(int owner)
         {
             var r = RaceOf(owner);
-            return r == "orc" || r == "elf" || r == "glacian" || r == "hag" ? r : "";
+            return r == "orc" || r == "elf" || r == "glacian" || r == LatticeRace || r == "hag" ? r : "";
         }
 
         // Wall and gate pieces must meet their neighbours edge to edge, so they keep the shared shape.
-        static bool RaceLooks(string id) { return id != "wall" && id != "gate"; }
+        static bool RaceLooks(string id) { return id != "wall" && id != "gate" && id != "latticespire"; }
 
         // The cache key's race part: empty for the human town, so those keys (and meshes) are the ones from before.
         static string RaceKey(int owner)
@@ -42,6 +42,7 @@ namespace AgeOfVillages.View
 
         static Swatch[] RaceRemap(string race)
         {
+            if (echoNow) return EchoRemap(); // Ancient Elves: a recalled tower
             switch (race)
             {
                 case "orc":
@@ -62,6 +63,7 @@ namespace AgeOfVillages.View
                         Swatch.Weathered, Swatch.IceStone, Swatch.Timber, Swatch.IceStone, Swatch.Adobe, Swatch.IceStone,
                         Swatch.TimberDark, Swatch.IceDark, Swatch.Stone, Swatch.IceDark, Swatch.Brick, Swatch.IceDark,
                         Swatch.Shingle, Swatch.IceDark, Swatch.Plank, Swatch.SkinGlacian, Swatch.Paint, Swatch.Snow));
+                case LatticeRace: return LatticeRemap();
                 case "hag": return HagRemap(); // Hag Covens
                 default:
                     return null;
@@ -106,6 +108,7 @@ namespace AgeOfVillages.View
                     float k = 1f + 0.09f * Mathf.Clamp01(1f - t / 0.4f);
                     return new Vector3(p.x * k, p.y, p.z * k);
                 }
+                case LatticeRace: return LatticeWarp(p, t);
                 case "hag": return HagWarp(p, warpHeight); // Hag Covens
                 default:
                     return p;
@@ -167,7 +170,7 @@ namespace AgeOfVillages.View
             }
             float k = Mathf.Clamp(Mathf.Min(fp.x, fp.y) * 0.5f, 0.75f, 1.3f);
             if (roofed) roof = Warped(roof);
-            float tip = race == "elf" ? ElfTown(fp, k, roofed, roof, h, plainTop) : race == "hag" ? HagTown(fp, k, roofed, roof, HagStilts(warpHeight)) : GlacianTown(fp, k, roofed, roof, h);
+            float tip = race == LatticeRace ? LatticeTown(fp, k, roofed, roof, h) : race == "elf" ? ElfTown(fp, k, roofed, roof, h, plainTop) : race == "hag" ? HagTown(fp, k, roofed, roof, HagStilts(warpHeight)) : GlacianTown(fp, k, roofed, roof, h);
             // A spire or a shard stands well over the building; its bars and scaffold rise only part of the way with it.
             if (tip - 0.15f > h) h = Mathf.Min(tip - 0.15f, h * 1.2f);
         }

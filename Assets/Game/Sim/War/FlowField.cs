@@ -130,6 +130,23 @@ namespace AgeOfVillages.Sim
             return f;
         }
 
+        /// <summary>House rules: the hauler field to a tile (a gold sack), kept with the fields to buildings under a key of its own.</summary>
+        public static FlowField GetHaulPoint(MatchState s, GameDefs d, int player, TilePos to)
+        {
+            if (player < 0 || player >= s.Players.Length || !s.Map.InBounds(to.X, to.Y)) return null;
+            var cache = FlowFieldCache.Of(s, d);
+            int tile = to.Y * s.Map.Width + to.X, key = -1 - (tile * 4 + player);
+            if (!cache.HaulFields.TryGetValue(key, out var f))
+            {
+                if (cache.HaulFields.Count >= 64) cache.HaulFields.Clear();
+                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height, -1) { pointTile = tile };
+                cache.HaulFields.Add(key, f);
+                f.Build(s, d, cache.Heap);
+            }
+            else if (f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache.Heap);
+            return f;
+        }
+
         /// <summary>
         /// Playtest 4: the player's field to any tile, for a hero whose straight walk to a point is blocked (the field
         /// to its goal may lead somewhere else, and stepping along that one walked it back into the same corner). The

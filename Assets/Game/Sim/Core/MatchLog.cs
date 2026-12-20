@@ -28,8 +28,10 @@ namespace AgeOfVillages.Sim
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
+        int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
+        int ruleEvents; // house rules
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -51,7 +53,9 @@ namespace AgeOfVillages.Sim
             shopEvents = s.Shop != null ? s.Shop.Total : 0;
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
+            frontierEvents = s.Frontier.Total;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
+            ruleEvents = s.HouseRules.Total;
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -309,6 +313,8 @@ namespace AgeOfVillages.Sim
             }
 
             WeatherLines(s, t);
+            HouseRuleLines(s);
+            FrontierLines(s, d);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
@@ -323,6 +329,19 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.
+        void HouseRuleLines(MatchState s)
+        {
+            var st = s.HouseRules;
+            if (ruleEvents < st.Dropped) ruleEvents = st.Dropped;
+            for (; ruleEvents < st.Total; ruleEvents++)
+            {
+                var e = st.Events[ruleEvents - st.Dropped];
+                Emit(new Line(e.Tick, "house_rule").S("event", e.Kind.ToString()).N("p", e.Player).N("hero", e.Hero).N("gold", e.Gold)
+                    .N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
         }
 
         // Weather mechanics round: the weather coming on and passing, each gust's direction, and every lightning
@@ -348,6 +367,32 @@ namespace AgeOfVillages.Sim
                 var e = st.Events[strikeEvents - st.Dropped];
                 Emit(new Line(e.Tick, "lightning").N("x", e.X / Geo.Tile).N("y", e.Y / Geo.Tile).N("radius", e.Radius)
                     .N("units", e.Units).N("killed", e.Killed).N("buildings", e.Buildings));
+            }
+        }
+
+        // Content wave: one line per event ("night_freight", "switch", "wheel", "rod", ...); who it was about in p, the lane in lane.
+        void FrontierLines(MatchState s, GameDefs d)
+        {
+            var st = s.Frontier;
+            if (frontierEvents < st.Dropped) frontierEvents = st.Dropped;
+            for (; frontierEvents < st.Total; frontierEvents++)
+            {
+                var e = st.Events[frontierEvents - st.Dropped];
+                switch (e.Kind)
+                {
+                    case FrontierEventKind.FreightWarning: Emit(new Line(e.Tick, "freight_warning").N("lane", e.Lane).N("thrower", e.Player)); break;
+                    case FrontierEventKind.FreightRun: Emit(new Line(e.Tick, "freight_run").N("lane", e.Lane).N("thrower", e.Player)); break;
+                    case FrontierEventKind.FreightHit: Emit(new Line(e.Tick, "freight_hit").N("p", e.Player).N("lane", e.Lane).N("hero", e.A).N("killed", e.B)); break;
+                    case FrontierEventKind.SwitchThrown: Emit(new Line(e.Tick, "switch_thrown").N("p", e.Player).N("lane", e.Lane)); break;
+                    case FrontierEventKind.RodStruck: Emit(new Line(e.Tick, "rod_struck").N("p", e.Player).N("lane", e.Lane).N("x", e.A).N("y", e.B)); break;
+                    case FrontierEventKind.ChargedWave: Emit(new Line(e.Tick, "charged_wave").N("p", e.Player).N("lane", e.Lane)); break;
+                    case FrontierEventKind.PowderBlast: break; // one per fallen fighter: the deaths are in the log already
+                    case FrontierEventKind.BrigadeHired: Emit(new Line(e.Tick, "brigade_hired").N("p", e.Player)); break;
+                    default:
+                        var w = WheelSystem.Words(d, e.A);
+                        Emit(new Line(e.Tick, e.Kind == FrontierEventKind.WheelDrawn ? "wheel_drawn" : "wheel_ended").N("p", e.Player).S("event", w != null ? w.id : ""));
+                        break;
+                }
             }
         }
 

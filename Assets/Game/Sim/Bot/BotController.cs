@@ -130,6 +130,8 @@ namespace AgeOfVillages.Sim
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
             if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
+            if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
+            if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
             if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
@@ -138,12 +140,14 @@ namespace AgeOfVillages.Sim
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
-            BuyTech(s, d, output);
+            if (!SpendFreeStep(s, d, output)) BuyTech(s, d, output); // house rules: a bounty's free step first
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
             Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)
+            Frontier(s, d, output); // content wave: the switch, the Wheel, the brigade (BotFrontier.cs)
             BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
+            BotLattice.Think(s, d, player, output); // Ancient Elves
             if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }

@@ -145,6 +145,7 @@ namespace AgeOfVillages.View
             {
                 var u = s.Units[i];
                 var at = WorldSpace.FromMilli(u.Pos);
+                if (views.TryGetValue(u.Id, out var other) && other != null && other.Owner != u.Owner) { Destroy(other.gameObject); views.Remove(u.Id); } // Ancient Elves: the Sweep turned it, or it went back
                 if (!views.TryGetValue(u.Id, out var view))
                 {
                     view = Create(u, BargainsText.Figure(s, u, UnitStats.Of(s, d, u).id), at);

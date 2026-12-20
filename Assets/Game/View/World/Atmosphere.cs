@@ -207,7 +207,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) { cam = Camera.main; if (cam != null) baseBackground = cam.backgroundColor; }
             var s = m.State;
-            if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map))); }
+            if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map), HouseRules.On(s, HouseRule.Eclipse))); }
             var lane = m.Defs.lane;
             float noon = 0f, dusk = 0f;
             if (lane != null && LaneSystem.EndingRulesApply(s) && lane.highNoonStartTicks > 0 && lane.sundownTicks > lane.highNoonStartTicks)
@@ -422,6 +422,39 @@ namespace AgeOfVillages.View
             Filter = C(1.06f, 1.06f, 1.03f), Saturation = -14f, Contrast = -2f, WeatherShare = 0.6f,
         };
 
+        // Night, for the Eclipse house rule and for a map whose look says Night: a blue-black sky and far haze, cool
+        // moonlight strong enough that every figure still reads, and the lamps lit in every window.
+        public static readonly MapSky Night = new MapSky
+        {
+            Name = "night",
+            Sun = C(0.62f, 0.74f, 1f), SunStrength = 0.62f, Shadow = 0.8f,
+            Haze = C(0.08f, 0.1f, 0.18f), Background = C(0.03f, 0.04f, 0.09f), HazeAmount = 0.95f, FogScale = 0.85f,
+            Ambient = C(0.46f, 0.55f, 0.82f), Equator = C(0.38f, 0.44f, 0.64f), AmbientAmount = 0.95f,
+            Filter = C(0.95f, 1.02f, 1.17f), Saturation = -10f, Contrast = 4f, Lamps = 1f, WeatherShare = 0.35f,
+        };
+
+        /// <summary>The sky of a match: night under the Eclipse or on a night map, else the map's own.</summary>
+        public static MapSky For(MapLayout layout, bool eclipse) { return eclipse || MapLook.For(layout).Night ? Night : For(layout); }
+        // Content wave. A canyon late in the day, the engines' smoke hanging in it: a low copper sun, blue shade.
+        static readonly MapSky CoalDusk = new MapSky
+        {
+            Name = "coal dusk",
+            Sun = C(1f, 0.86f, 0.7f), SunStrength = 1.06f, Shadow = 1.05f,
+            Haze = C(0.62f, 0.52f, 0.48f), Background = C(0.45f, 0.38f, 0.38f), HazeAmount = 0.8f, FogScale = 0.85f,
+            Ambient = C(0.76f, 0.78f, 0.88f), Equator = C(0.7f, 0.64f, 0.62f), AmbientAmount = 0.7f,
+            Filter = C(1.03f, 0.98f, 0.95f), Saturation = -4f, Contrast = 6f, Lamps = 0.35f, WeatherShare = 0.6f,
+        };
+
+        // The pleasure ground by the mill at the edge of evening: rose light, lamps lit in every window.
+        static readonly MapSky Gaslight = new MapSky
+        {
+            Name = "gaslight",
+            Sun = C(1f, 0.9f, 0.82f), SunStrength = 1.02f, Shadow = 0.9f,
+            Haze = C(0.72f, 0.62f, 0.68f), Background = C(0.5f, 0.42f, 0.54f), HazeAmount = 0.8f, FogScale = 0.9f,
+            Ambient = C(0.84f, 0.82f, 0.94f), Equator = C(0.78f, 0.72f, 0.74f), AmbientAmount = 0.75f,
+            Filter = C(1.02f, 0.98f, 1.01f), Saturation = 8f, Contrast = 4f, Lamps = 0.55f, WeatherShare = 0.7f,
+        };
+
         public static MapSky For(MapLayout layout)
         {
             switch (layout)
@@ -431,6 +464,8 @@ namespace AgeOfVillages.View
                 case MapLayout.WindscourPrairie: return YellowHaze;
                 case MapLayout.AshfallCaldera: return RedSmoke;
                 case MapLayout.BitterFlats: return Glare;
+                case MapLayout.IronhorseCut: return CoalDusk; // content wave
+                case MapLayout.Wheelhouse: return Gaslight;
                 default: return None;
             }
         }
