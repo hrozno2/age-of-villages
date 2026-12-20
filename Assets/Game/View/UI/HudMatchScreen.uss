@@ -194,8 +194,8 @@
 }
 #roster-mount .roster-tile__order {
     position: absolute;
-    left: -2px;
-    top: -2px;
+    left: 0;
+    top: 0;
     width: 20px;
     height: 20px;
     margin: 0;
@@ -527,7 +527,7 @@
 
 /* ---------- The team calls, beside the minimap ---------- */
 
-#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: space-between; }
+#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: flex-start; }
 #build-dock > #team-calls.hidden { display: none; }
 #team-calls > .call-button {
     flex-direction: row;
@@ -535,7 +535,7 @@
     justify-content: flex-start;
     width: auto;
     height: 33px;
-    margin: 0;
+    margin: 0 0 3px 0;
     padding: 0 6px;
     background-color: #3A2315;
     border-width: 1px;
@@ -602,11 +602,6 @@
 /* What the building can do: as wide as it needs (two rows of buttons fit the console), its numbers beside it. */
 #building-slot .buy-section.info-card__section { width: auto; max-width: 720px; flex-shrink: 1; margin: 0 10px 0 0; }
 #building-slot .action-row { flex-wrap: wrap; }
-#building-slot #info-card.pn .action-cell, #building-slot #info-card.pn .action-group .action-cell { margin: 0 5px 3px 0; }
-#building-slot #info-card.pn .action-button__face { width: 44px; height: 44px; }
-#building-slot #info-card.pn .action-button, #building-slot #info-card.pn .action-button__cost { width: 50px; }
-#building-slot #info-card.pn .action-group { margin: 0 6px 3px 0; padding: 2px 0 0 5px; }
-#building-slot #info-card.pn .action-group__caption { margin: 0 0 2px 0; font-size: 13px; }
 #building-slot .info-card__body { min-width: 220px; }
 #building-slot .info-card__detail, #building-slot .info-card__modifiers { width: 300px; margin: 0 14px 2px 0; font-size: 13px; color: var(--text); }
 
@@ -639,6 +634,8 @@
 /* ================= Who marches where ================= */
 
 #army-column { padding: 8px 10px 8px 10px; flex-direction: column-reverse; }
+#army-column > .army-header, #army-header > *, #army-header .target-bar { flex-shrink: 0; }
+#army-column > #board-mount { flex-shrink: 1; min-height: 0; overflow: hidden; }
 #army-column > .army-header { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 4px 4px 0 4px; }
 #army-header .target-bar { flex-direction: row; align-items: center; }
 #army-header .target-bar__caption { margin: 0 8px 0 0; font-size: 14px; }
