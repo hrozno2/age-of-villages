@@ -57,6 +57,16 @@ namespace AgeOfVillages.View
             return price.Length > 0 ? head + price : p == HandPower.LastRound ? head + "nobody down" : head + "ready";
         }
 
+        /// <summary>What stands under a power's picture: the price, the time until it is ready, or what it waits for.</summary>
+        public static string Status(MatchState s, GameDefs d, int me, HandPower p, bool aiming)
+        {
+            if (aiming) return "aim";
+            int left = SheriffsHand.CooldownLeft(s, me, p);
+            if (left > 0) return Clock(left);
+            string price = Price(s, d, me, p);
+            return price.Length > 0 ? price : p == HandPower.LastRound ? "all up" : "ready";
+        }
+
         /// <summary>One fallen hero in the Last Round row: the name, the price, the time left to wait.</summary>
         public static string Fallen(GameDefs d, HeroState h, bool first)
         {

@@ -40,6 +40,14 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void Unpin() { MatchRunner.PinComps = null; }
 
+        static RosterStrip Strip()
+        {
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var parts = (IHudPart[])typeof(HudController).GetField("parts", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
+            foreach (var p in parts) if (p is RosterStrip r) return r;
+            return null;
+        }
+
         static VisualElement Root() { return Object.FindAnyObjectByType<UIDocument>().rootVisualElement; }
 
         [UnityTest]
@@ -51,15 +59,16 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(strip);
             Assert.AreEqual(5, strip.childCount);
             var names = new[] { "The Marshal", "The Preacher", "The Tinkerer", "The Prospector", "The Outlaw" };
-            var lanes = new[] { "South trail", "South trail", "Main street", "North trail", "Roaming" };
+            var lanes = new[] { "South trail", "South trail", "Middle trail", "North trail", "Roaming" };
             for (int slot = 0; slot < 5; slot++)
             {
                 var tile = root.Q("roster-tile-" + slot);
                 Assert.IsNotNull(tile, "tile " + slot);
-                Assert.AreEqual(names[slot], tile.Q<Label>("roster-name").text);
-                Assert.AreEqual(lanes[slot], tile.Q<Label>("roster-lane").text);
-                Assert.AreEqual("Lv 1", tile.Q<Label>("roster-level").text);
-                Assert.IsFalse(string.IsNullOrEmpty(tile.Q<Label>("roster-intent").text));
+                // Match screen redesign: the face alone; the card beside it, on hover, says the rest.
+                var card = Strip().FaceCard(slot);
+                Assert.AreEqual(names[slot], card.Title);
+                StringAssert.StartsWith(lanes[slot] + ", level 1", card.Effects[0]);
+                Assert.Greater(card.Effects.Count, 2, "what it does, what it has");
             }
             Assert.AreEqual("Lane", root.Q<Button>("hero-focus-push").text);
             Assert.IsTrue(root.Q<Button>("hero-focus-points").ClassListContains("hidden"));
@@ -68,7 +77,7 @@ namespace AgeOfVillages.View.Tests
             runner.Layout = MapLayout.OneLane; runner.Restart();
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(1, root.Q("roster-strip").childCount);
-            Assert.AreEqual("Lane", root.Q("roster-tile-0").Q<Label>("roster-lane").text);
+            StringAssert.StartsWith("Lane, level 1", Strip().FaceCard(0).Effects[0]);
             Assert.AreEqual("Push", root.Q<Button>("hero-focus-push").text);
             LogAssert.NoUnexpectedReceived();
         }
@@ -83,6 +92,7 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             Assert.AreEqual("The Prospector", root.Q<Label>("hero-name").text);
             Assert.IsTrue(root.Q("roster-tile-3").ClassListContains("selected"));
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("selection-slot").resolvedStyle.display, "the click opens the full card");
             Assert.IsFalse(root.Q("roster-tile-0").ClassListContains("selected"));
 
             Click(root.Q<Button>("hero-stance-careful"));

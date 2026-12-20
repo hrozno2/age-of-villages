@@ -113,6 +113,7 @@ namespace AgeOfVillages.View.Tests
             settings.targetTexture = rt;
             settings.clearColor = true;
             settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
+            hud.State.SetTown(true); // match screen redesign: these rows stand in the town drawer
             for (int f = 0; f < 6; f++) yield return null;
             if (check) Check(hud.Root, " (" + name + " at " + size.x + "x" + size.y + ")");
             var folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");

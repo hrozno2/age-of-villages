@@ -172,10 +172,10 @@ namespace AgeOfVillages.View
             var sp = Player(m);
             if (!Signatures.Active(d) || sp == null || s.Winner != Winner.None) { panel.AddToClassList("hidden"); return; }
             if (sentAt.Length != sp.Path.Length) { sentAt = new int[sp.Path.Length]; for (int k = 0; k < sentAt.Length; k++) sentAt[k] = int.MinValue; }
-            // A new ask opens the panel (on the hero asking longest when none is shown).
+            // Match screen redesign: a new ask no longer opens the panel over the fight. The hero's face is marked and the
+            // message list offers the pick (MatchNews); Open does the rest.
             int asked = 0;
             for (int k = 0; k < sp.Path.Length && k < sp.AskedAt.Length; k++) if (sp.AskedAt[k] >= 0) asked++;
-            if (asked > askedSeen && NextAsking(m, -1) >= 0) { if (!open) slot = -1; open = true; manual = false; }
             askedSeen = asked;
             // Opened by an ask: it follows the heroes still asking (one that picked itself is passed over) and closes
             // when none is left.

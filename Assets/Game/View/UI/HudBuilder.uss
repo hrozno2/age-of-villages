@@ -200,7 +200,7 @@
 
 /* ---------- Building card in the selection slot ---------- */
 
-#selection-slot > .info-card {
+#building-slot > .info-card {
     max-height: 420px;
     padding: 8px 12px 8px 12px;
     flex-shrink: 1;
@@ -243,9 +243,9 @@
 #shop-slot > .shop-panel > .shop-panel__columns { flex-shrink: 1; }
 
 /* Buy and recipe rows wrap in the 384 column. */
-#selection-slot .trade-button__text, #shop-slot .trade-button__text,
-#selection-slot .buy-effect, #shop-slot .buy-effect,
-#selection-slot .buy-reason, #shop-slot .buy-reason { white-space: normal; }
+#building-slot .trade-button__text, #shop-slot .trade-button__text,
+#building-slot .buy-effect, #shop-slot .buy-effect,
+#building-slot .buy-reason, #shop-slot .buy-reason { white-space: normal; }
 
 /* The board, compacted to hang in its 298 px between the army header and the selection slot. */
 #board-mount .board__row { margin-bottom: 3px; }

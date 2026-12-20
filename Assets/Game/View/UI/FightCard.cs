@@ -18,10 +18,10 @@ namespace AgeOfVillages.View
         public const Key RideKey = Key.Y, HoldKey = Key.N;
 
         MatchRunner runner;
-        VisualElement hudElement, card, weather;
+        VisualElement hudElement, card;
         Label title, prize, rideSub, countdown;
         Match boundTo;
-        int answeredRound, shownTick = -1, shownTop = -1;
+        int answeredRound, shownTick = -1;
         bool shown;
 
         /// <summary>Whether this match asks the player before a fight.</summary>
@@ -46,8 +46,7 @@ namespace AgeOfVillages.View
             Choice(row, "fight-hold", "Hold the lanes", "N", false).text = "Everyone stays; they may take it";
             countdown = HudArt.Text("", "fight-card__line fight-card__count", card);
             card.style.display = DisplayStyle.None;
-            weather = null;
-            boundTo = null; answeredRound = 0; shownTick = shownTop = -1; shown = false;
+            boundTo = null; answeredRound = 0; shownTick = -1; shown = false;
         }
 
         Label Choice(VisualElement row, string name, string words, string key, bool ride)
@@ -91,7 +90,6 @@ namespace AgeOfVillages.View
                 shownTick = -1;
             }
             if (!show) return;
-            Below();
             if (s.Tick == shownTick) return;
             bool first = shownTick < 0;
             shownTick = s.Tick;
@@ -101,17 +99,6 @@ namespace AgeOfVillages.View
             title.text = o.name + " at " + ObjectiveSystem.PlaceName(s);
             prize.text = "The winner gets " + o.prize;
             rideSub.text = Cost(m, st.Sent[runner.HumanPlayer]);
-        }
-
-        // Under the weather's line where there is one.
-        void Below()
-        {
-            if (weather == null) weather = hudElement.Q("weather-readout");
-            bool lower = weather != null && weather.resolvedStyle.display != DisplayStyle.None && weather.layout.height > 0f;
-            int top = lower ? Mathf.CeilToInt(weather.layout.yMax) + 4 : 204;
-            if (top == shownTop) return;
-            shownTop = top;
-            card.style.top = top;
         }
 
         // Who goes, and the lanes they leave.

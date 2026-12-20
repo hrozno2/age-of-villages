@@ -85,6 +85,9 @@ namespace AgeOfVillages.View.Tests
                 var name = button.Q<Label>(className: "build-button__name");
                 var def = d.buildings[DefIndex.Building(d, military[i].Substring(6))];
                 Assert.AreEqual(def.name, name.text);
+                // Match screen redesign: a picture, a price and a key; the name shows while there is room for it.
+                Assert.IsNotNull(button.Q<DrawnIcon>(), military[i] + " has its picture");
+                if (name.resolvedStyle.display == DisplayStyle.None) continue;
                 // Untruncated: the label is as wide as its text needs.
                 var needed = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                 Assert.GreaterOrEqual(name.contentRect.width + 0.5f, needed.x, military[i] + " name fits");

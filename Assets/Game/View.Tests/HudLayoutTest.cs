@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
             "compare-strip", "resource-warning",
             "hero-prompt", // loss-feedback round: the loud prompt, in the warning line's place
             "town-plan", // loop-town: the Town plan checklist, when open
-            "stats-toggle", "stats-board", // UI declutter round: the Advanced stats button and its board, when open
+            "tools-row", "stats-board", "town-drawer", "objective-readout", // UI declutter round: the Advanced stats button and its board, when open
             "resource-dock", // HUD theme round: the resource strip, moved under the score header
         };
 
@@ -104,6 +104,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     placement.Select(0);
                     board.SetOpen(false);
+                    hud.State.SetHero(false); hud.State.SetTown(false); hud.State.SetCalls(false);
                     AdvancedStats.Current.SetOpen(false); // UI declutter round
                     hud.BuildBar.SelectTab(0);
                     hud.State.SetCollapsed(false);
@@ -121,7 +122,7 @@ namespace AgeOfVillages.View.Tests
                         case 1: name = "2-collapsed"; hud.State.SetCollapsed(true); break;
                         case 2:
                             name = "3-hero-selected";
-                            root.Q<Button>("roster-tile-0"); // the selected hero shows by default
+                            hud.State.SetHero(true);
                             break;
                         case 3:
                             name = "4-building-and-board";
@@ -199,8 +200,7 @@ namespace AgeOfVillages.View.Tests
                         Glue(runner.Match); // again: the heroes may have spent gold under the limit meanwhile
                         for (int f = 0; f < 3; f++) yield return null;
                         Check(Shown(root.Q("storage-max-gold")), "the gold stat shows max at the limit at " + size.x);
-                        Check(Shown(root.Q(HelpChips.RowName)), "the helps' chips show at " + size.x);
-                        Check(Shown(root.Q("roster-discount")), "the posse header marks the discount at " + size.x);
+                        Check(Shown(root.Q("roster-discount")), "the faces carry the discount at " + size.x);
                         Check(CompareStrip.Hint.StartsWith("They are grouping on the North trail"), "the hint line names the enemy call at " + size.x + ": " + CompareStrip.Hint);
                         VisualElement gold = root.Q("gold-value");
                         while (gold != null && !gold.ClassListContains("stat")) gold = gold.parent;
@@ -263,7 +263,7 @@ namespace AgeOfVillages.View.Tests
                         Check(Shown(HoverCard.Card) && r.xMin >= 0 && r.yMin >= 0 && r.xMax <= screen.width && r.yMax <= screen.height,
                             name + ": the hover card " + r + " is on the screen at " + size.x);
                     }
-                    if (state == 0) Check(Shown(root.Q("resource-warning")), "the warning line shows at " + size.x);
+                    if (state == 0) Check(EventFeed.Current.Count > 0 && EventFeed.Current.Count <= EventFeed.MaxLines, "the refusal is in the message list at " + size.x);
                     if (state == 8 || state == 10 || state == 11 || state == 13 || state == 16)
                     {
                         var card = HoverCard.Card;
