@@ -74,6 +74,7 @@ namespace AgeOfVillages.View.Tests
             settings.targetTexture = rt;
             settings.clearColor = true;
             settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
+            hud.State.SetTown(true); // match screen redesign: these rows stand in the town drawer
             for (int f = 0; f < 6; f++) yield return null;
             Check(hud.Root, " (" + name + " at " + size.x + "x" + size.y + ")");
             var folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
@@ -180,7 +181,7 @@ namespace AgeOfVillages.View.Tests
                 settings.targetTexture = rt;
                 settings.clearColor = true;
                 settings.colorClearValue = new Color(0.1f, 0.07f, 0.05f, 1f);
-                for (int f = 0; f < 6; f++) yield return null;
+            for (int f = 0; f < 6; f++) yield return null;
                 string at = " at " + size.x + "x" + size.y;
                 var screen = root.panel.visualTree.layout;
                 foreach (var id in new[] { "orc", "human", "elf", "glacian" })

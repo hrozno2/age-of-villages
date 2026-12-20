@@ -8,8 +8,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The Graphics setting: Low, Medium or High, kept in PlayerPrefs and applied live. High is the look as authored
     /// (the project's render pipeline asset untouched). Medium renders the 3D world at no more than 1440 lines (the UI
-    /// stays sharp at the screen's own resolution) with two shadow cascades. Low draws the world at three quarters of
-    /// 1080 lines at most, with short hard shadows, one cascade, a smaller shadow map and no HDR, for integrated graphics.
+    /// stays sharp at the screen's own resolution) with one shadow map over the whole view and edges smoothed twice. Low draws the world at three quarters of
+    /// 1080 lines at most, with hard shadows that end at the far edge of the play view, one cascade and no HDR, for integrated graphics.
     /// Medium and Low change a runtime copy of the asset, never the asset on disk. The first launch picks the level
     /// from the machine (<see cref="Recommended"/>). Test runs keep High so screenshots stay comparable.
     /// </summary>
@@ -22,11 +22,12 @@ namespace AgeOfVillages.View
         public static readonly string[] Names = { "Low", "Medium", "High" };
 
         // The tunables of each level: the highest 3D render scale, the most 3D lines, cascades, shadow map, shadow
-        // distance (m), soft shadows, HDR.
-        struct Preset { public float Scale, MaxLines, ShadowDistance; public int Cascades, ShadowRes; public bool Soft, Hdr; }
+        // distance (m), soft shadows, HDR, edge samples. The play camera sees ground 16 to 45 m away, so one cascade fitted to
+        // that beats two of which the nearer one covers nothing.
+        struct Preset { public float Scale, MaxLines, ShadowDistance; public int Cascades, ShadowRes, Msaa; public bool Soft, Hdr; }
 
-        static readonly Preset LowPreset = new Preset { Scale = 0.75f, MaxLines = 810f, Cascades = 1, ShadowRes = 1024, ShadowDistance = 35f, Soft = false, Hdr = false };
-        static readonly Preset MediumPreset = new Preset { Scale = 1f, MaxLines = 1440f, Cascades = 2, ShadowRes = 2048, ShadowDistance = 50f, Soft = true, Hdr = true };
+        static readonly Preset LowPreset = new Preset { Scale = 0.75f, MaxLines = 810f, Cascades = 1, ShadowRes = 2048, ShadowDistance = 44f, Msaa = 1, Soft = false, Hdr = false };
+        static readonly Preset MediumPreset = new Preset { Scale = 1f, MaxLines = 1440f, Cascades = 1, ShadowRes = 2048, ShadowDistance = 50f, Msaa = 2, Soft = true, Hdr = true };
 
         static UniversalRenderPipelineAsset authored, copy;
         static Level applied = Level.High;
@@ -99,6 +100,7 @@ namespace AgeOfVillages.View
             }
             applied = level;
             appliedLines = Screen.height;
+            SetCheapWear(level == Level.Low);
             if (level == Level.High)
             {
                 if (QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
@@ -112,10 +114,14 @@ namespace AgeOfVillages.View
             copy.shadowCascadeCount = Mathf.Min(p.Cascades, authored.shadowCascadeCount);
             copy.mainLightShadowmapResolution = Mathf.Min(p.ShadowRes, authored.mainLightShadowmapResolution);
             copy.shadowDistance = Mathf.Min(p.ShadowDistance, authored.shadowDistance);
+            copy.msaaSampleCount = Mathf.Min(p.Msaa, authored.msaaSampleCount);
             copy.supportsHDR = p.Hdr && authored.supportsHDR;
             if (QualitySettings.renderPipeline != copy) QualitySettings.renderPipeline = copy;
             ApplyLights();
         }
+
+        // Weathered.shader's variant for Low: one noise sample a pixel, no uneven normals.
+        static void SetCheapWear(bool on) { if (on) Shader.EnableKeyword("_WEATHER_CHEAP"); else Shader.DisableKeyword("_WEATHER_CHEAP"); }
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { hardened.Clear(); ApplyLights(); }
 
@@ -129,6 +135,7 @@ namespace AgeOfVillages.View
             foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
             hardened.Clear();
             applied = Level.High;
+            SetCheapWear(false);
             if (copy != null) { Object.DestroyImmediate(copy); copy = null; }
             if (watcher != null) { Object.DestroyImmediate(watcher); watcher = null; }
             if (hooked)

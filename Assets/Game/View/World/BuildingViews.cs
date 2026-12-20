@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             effects = GetComponent<CombatEffects>();
             if (GetComponent<TownLife>() == null) gameObject.AddComponent<TownLife>();
+            if (GetComponent<TownClutter>() == null) gameObject.AddComponent<TownClutter>();
         }
 
         void OnEnable()
@@ -102,8 +103,16 @@ namespace AgeOfVillages.View
             return ids;
         }
 
+        // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
+        bool closeUp;
+
         void Sync()
         {
+            if (closeUp != PlaceholderModels.DrawsCloseUp)
+            {
+                closeUp = PlaceholderModels.DrawsCloseUp;
+                if (views.Count > 0) { Rebuild(); return; }
+            }
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
@@ -156,8 +165,9 @@ namespace AgeOfVillages.View
                 seenAt[b.Id] = stamp;
                 // Levels show as a slightly bigger building; a hall's tier is its own model.
                 view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
-                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
+                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low && TownClutter.Hearth(b, def)) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
+                if (!piece) LayWalk(view, s, d, b, def);
                 if (def.towerDamage > 0 && b.Complete)
                 {
                     // The gun follows the rule the tower shoots by, every tick, and fires from its muzzle.
@@ -183,12 +193,54 @@ namespace AgeOfVillages.View
             }
         }
 
+        // ---- The street between the buildings (PlaceholderModels.Boardwalk): looks only, the rules never hear of it. ----
+
+        // Lays this building's boardwalk again when the town round it has changed: it joins two fronts in line, up to two
+        // tiles apart, over open ground.
+        void LayWalk(BuildingView view, MatchState s, GameDefs d, Building b, BuildingDef def)
+        {
+            bool off = !b.Complete || def.towerDamage > 0 || TownLife.Detail == GraphicsQuality.Level.Low;
+            int seen = off ? -2 : s.Occupancy.Version * 2 + (s.Buildings.Count & 1);
+            if (seen == view.WalkSeen) return;
+            view.WalkSeen = seen;
+            int walk = -1;
+            if (!off)
+            {
+                int x = b.Origin.X, y = b.Origin.Y;
+                for (int gap = 0; gap <= 2; gap++)
+                {
+                    int nx = x + def.width + gap;
+                    int id = s.Map.InBounds(nx, y) ? s.Occupancy.BuildingAt(new TilePos(nx, y)) : 0;
+                    if (id == 0) { if (!OpenTile(s, nx, y)) break; continue; }
+                    for (int i = 0; i < s.Buildings.Count; i++)
+                    {
+                        var o = s.Buildings[i];
+                        if (o.Id != id) continue;
+                        if (o.Owner == b.Owner && o.Origin.Y == y && d.buildings[o.Def].towerDamage <= 0 && !Walls.IsPieceDef(s, o.Def)) walk = gap;
+                        break;
+                    }
+                    break;
+                }
+            }
+            if (walk == view.WalkGap) return;
+            view.WalkGap = walk;
+            if (view.Walk != null) Destroy(view.Walk);
+            view.Walk = walk < 0 ? null : PlaceholderModels.WalkTo(view.transform, new Vector2(def.width, def.height), walk, b.Id, FactionLook.Of(s, b.Owner));
+        }
+
+        static bool OpenTile(MatchState s, int x, int y)
+        {
+            if (!s.Map.InBounds(x, y) || s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) return false;
+            var t = s.Map.At(x, y);
+            return t == Sim.Terrain.Grass || t == Sim.Terrain.Dirt;
+        }
+
         BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier)
         {
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : def.id, b.Owner, skin);
+                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : def.id, b.Owner, skin, b.Id & 1023);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -208,6 +260,8 @@ namespace AgeOfVillages.View
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
             view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
+            // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
+            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
             return view;
         }
 

@@ -10,11 +10,16 @@ namespace AgeOfVillages.View.Cine
     /// no clicks and never stops the match (the bell is the audio's own High noon toll, which rings on the same
     /// tick). Read from the match itself; the small poster the Announcer used to show for High noon
     /// is replaced by this. Elements are made when the HUD is built.
+    /// Match screen redesign: the middle of the screen is for a big fight, a fallen tower, a show-stopper and the end, so
+    /// the banner is no longer drawn (<see cref="Drawn"/>): High noon is a line in the message list and a word under the
+    /// clock. The part still keeps the moment, for what asks whether it was declared.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CineNoonBanner : IHudPart
     {
         public const float Seconds = 4.2f;
+        /// <summary>Whether the banner is drawn over the middle of the screen.</summary>
+        public static bool Drawn = false;
         const float InSeconds = 0.32f, OutSeconds = 0.7f;
 
         public static CineNoonBanner Current { get; private set; }
@@ -115,7 +120,7 @@ namespace AgeOfVillages.View.Cine
             sub.text = text.noonLine ?? "";
             shownAt = Time.unscaledTime;
             Declared++;
-            box.style.display = DisplayStyle.Flex;
+            box.style.display = Drawn ? DisplayStyle.Flex : DisplayStyle.None;
             box.style.opacity = 0f;
         }
 

@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// UV-mapped across one <see cref="Swatch"/> cell of the shared atlas, bottom to top, so parts get the cell's
     /// gradient and grain. Shapes are placed through a transform stack.
     /// </summary>
-    public sealed class MeshKit
+    public sealed partial class MeshKit
     {
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();
@@ -27,9 +27,16 @@ namespace AgeOfVillages.View
         /// </summary>
         public Swatch[] Remap;
 
+        /// <summary>Rock round: when set, a loose stone asked for at a map point (x, z) this says no to is left out, so
+        /// scattered stones lie in drifts (<see cref="RockScape.Stony"/>).</summary>
+        public System.Func<float, float, bool> StonesAt;
+
+        /// <summary>No loose stone here: asked for on the open map (not as part of a model), where none lie.</summary>
+        public bool Stoneless(Vector3 at) { return StonesAt != null && stack.Count == 0 && !StonesAt(at.x, at.z); }
+
         public MeshKit Clear()
         {
-            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
+            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear(); colors.Clear();
             m = Matrix4x4.identity;
             Remap = null;
             return this;
@@ -41,6 +48,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public void Warp(System.Func<Vector3, Vector3> f)
         {
+            if (Fine) { FineWarp(f); return; }
             for (int i = 0; i < verts.Count; i++) verts[i] = f(verts[i]);
             for (int t = 0; t + 2 < tris.Count; t += 3)
             {
@@ -129,10 +137,43 @@ namespace AgeOfVillages.View
         // A triangle too thin to see (a cone's tip, a blob's pole) costs an index and draws nothing: left out.
         static bool Thin(Vector3 a, Vector3 b, Vector3 c) { return Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f; }
 
+        /// <summary>
+        /// Rounds off the light: faces that meet at less than crease degrees share their normals, so turned and grown
+        /// things show no facets while a carpenter's edges stay sharp. lift turns every normal that far toward the sky
+        /// (grass, which would glitter otherwise). Works on all that is in the kit: do it per model, before adding it.
+        /// </summary>
+        public void Smooth(float crease, float lift = 0f)
+        {
+            float near = Mathf.Cos(crease * Mathf.Deg2Rad);
+            var last = new Dictionary<Vector3Int, int>(verts.Count);
+            var before = new int[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 2000f);
+                before[i] = last.TryGetValue(key, out int j) ? j : -1;
+                last[key] = i;
+            }
+            var made = new Vector3[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var sum = Vector3.zero;
+                for (int j = last[Vector3Int.RoundToInt(verts[i] * 2000f)]; j >= 0; j = before[j])
+                    if (Vector3.Dot(normals[i], normals[j]) >= near) sum += normals[j];
+                made[i] = Vector3.Lerp(sum.normalized, Vector3.up, lift).normalized;
+            }
+            for (int i = 0; i < made.Length; i++) normals[i] = made[i];
+        }
+
         /// <summary>Adds a finished model (its colours as they are) at the current place.</summary>
         public void Add(MeshKit other)
         {
             int start = verts.Count;
+            if (other.colors.Count > 0)
+            {
+                while (colors.Count < start) colors.Add(Still);
+                colors.AddRange(other.colors);
+                while (colors.Count < start + other.verts.Count) colors.Add(Still);
+            }
             for (int i = 0; i < other.verts.Count; i++)
             {
                 verts.Add(m.MultiplyPoint3x4(other.verts[i]));
@@ -140,6 +181,38 @@ namespace AgeOfVillages.View
                 uvs.Add(other.uvs[i]);
             }
             for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
+        }
+
+        // ---- Plants: cards of leaves (drawn by Flora's material; see Flora.For) ----
+
+        // Empty until the first card. A card's corners carry its colour, and in a how far the wind moves them; every
+        // other face is white and still.
+        readonly List<Color32> colors = new List<Color32>();
+        static readonly Color32 Still = new Color32(255, 255, 255, 0);
+
+        /// <summary>True when there is a leaf card in it: such a mesh needs the plants' material.</summary>
+        public bool Leafy { get { return colors.Count > 0; } }
+
+        /// <summary>A world direction as the model being placed sees it.</summary>
+        public Vector3 Inward(Vector3 world) { return m.transpose.MultiplyVector(world).normalized; }
+
+        /// <summary>
+        /// A card from the leaf sheet, given like <see cref="Quad"/>, seen from both sides, with a soft normal at each
+        /// corner (which way the clump it belongs to bulges) and a colour at its foot and its head.
+        /// </summary>
+        public void Card(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Rect cell, Color32 foot, Color32 head)
+        {
+            while (colors.Count < verts.Count) colors.Add(Still);
+            int i = verts.Count;
+            verts.Add(m.MultiplyPoint3x4(a)); verts.Add(m.MultiplyPoint3x4(b)); verts.Add(m.MultiplyPoint3x4(c)); verts.Add(m.MultiplyPoint3x4(d));
+            normals.Add(m.MultiplyVector(na).normalized); normals.Add(m.MultiplyVector(nb).normalized);
+            normals.Add(m.MultiplyVector(nc).normalized); normals.Add(m.MultiplyVector(nd).normalized);
+            // Two to the right of the atlas: how the shader knows a leaf from a painted face.
+            uvs.Add(new Vector2(2f + cell.xMin, cell.yMin)); uvs.Add(new Vector2(2f + cell.xMin, cell.yMax));
+            uvs.Add(new Vector2(2f + cell.xMax, cell.yMax)); uvs.Add(new Vector2(2f + cell.xMax, cell.yMin));
+            colors.Add(foot); colors.Add(head); colors.Add(head); colors.Add(foot);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
         }
 
         void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
@@ -164,6 +237,12 @@ namespace AgeOfVillages.View
 
         /// <summary>Eight corners: bottom then top, each in the order (-x,-z), (+x,-z), (+x,+z), (-x,+z).</summary>
         public void Hexa(Vector3[] p, Swatch side, Swatch top, bool bottom = false)
+        {
+            if (Fine && FineHexa(p, side, top, bottom)) return;
+            PlainHexa(p, side, top, bottom);
+        }
+
+        void PlainHexa(Vector3[] p, Swatch side, Swatch top, bool bottom)
         {
             Quad(p[0], p[4], p[5], p[1], side);
             Quad(p[1], p[5], p[6], p[2], side);
@@ -218,6 +297,7 @@ namespace AgeOfVillages.View
             float w = alongX ? width : depth, d = alongX ? depth : width;
             float X = w * 0.5f + overhang, Z = d * 0.5f + overhang;
             float drop = rise * overhang / (d * 0.5f);
+            if (Fine && FineGable(X, Z, drop, rise, w * 0.5f, d * 0.5f, roof, gable)) { Pop(); return; }
             const float thick = 0.05f;
             var f0 = new Vector3(-X, -drop, -Z); var f1 = new Vector3(X, -drop, -Z);
             var r0 = new Vector3(-X, rise, 0); var r1 = new Vector3(X, rise, 0);
@@ -244,6 +324,7 @@ namespace AgeOfVillages.View
         public void Cylinder(Vector3 bottomCenter, float rBottom, float rTop, float height, int sides, Swatch side, Swatch cap,
             bool capTop = true, float yaw = 0f)
         {
+            if (Fine && FineCylinder(bottomCenter, rBottom, rTop, height, sides, side, cap, capTop, yaw)) return;
             float step = Mathf.PI * 2f / sides, start = yaw * Mathf.Deg2Rad;
             var top = bottomCenter + Vector3.up * height;
             for (int i = 0; i < sides; i++)
@@ -260,6 +341,7 @@ namespace AgeOfVillages.View
         /// <summary>A faceted ellipsoid: canopies, bushes, rocks, heads.</summary>
         public void Blob(Vector3 center, Vector3 radii, int sides, int rings, Swatch s, float jitter = 0f, int seed = 0)
         {
+            if (Fine && FineBlob(center, radii, sides, rings, s, jitter, seed)) return;
             for (int r = 0; r < rings; r++)
             {
                 float p0 = Mathf.PI * r / rings - Mathf.PI * 0.5f, p1 = Mathf.PI * (r + 1) / rings - Mathf.PI * 0.5f;
@@ -340,6 +422,11 @@ namespace AgeOfVillages.View
             mesh.SetNormals(normals);
             if (outlined) mesh.SetTangents(Outward());
             mesh.SetUVs(0, uvs);
+            if (colors.Count > 0)
+            {
+                while (colors.Count < verts.Count) colors.Add(Still);
+                mesh.SetColors(colors);
+            }
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);

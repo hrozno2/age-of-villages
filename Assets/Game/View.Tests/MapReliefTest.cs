@@ -27,13 +27,16 @@ namespace AgeOfVillages.View.Tests
                 var solid = GameObject.Find("Mesas and ruins");
                 Assert.IsNotNull(solid, layout + " draws its solid terrain");
                 var mesh = solid.GetComponent<MeshFilter>().sharedMesh;
-                Assert.Less(mesh.vertexCount, 160000, layout + ": the solid terrain stays a modest mesh");
+                // The tops may be a mesh of their own, drawn as open country; the budget covers both.
+                var tops = GameObject.Find("Mesa tops");
+                int verts = mesh.vertexCount + (tops != null ? tops.GetComponent<MeshFilter>().sharedMesh.vertexCount : 0);
+                Assert.Less(verts, 160000, layout + ": the solid terrain stays a modest mesh");
                 int mesas = 0;
                 for (int i = 0; i < map.Tiles.Length; i++) if (map.Tiles[i] == Sim.Terrain.Mesa) mesas++;
                 if (mesas > 0)
                     Assert.Greater(mesh.bounds.max.y, 0.6f, layout + ": the rock stands up from the ground");
                 // Far fewer vertices than a box a tile would need on the big masses (24 a box).
-                if (mesas > 2000) Assert.Less(mesh.vertexCount, mesas * 24, layout + ": big masses are drawn coarse inside");
+                if (mesas > 2000) Assert.Less(verts, mesas * 24, layout + ": big masses are drawn coarse inside");
 
                 if (string.IsNullOrEmpty(Folder)) continue;
                 var rts = Object.FindAnyObjectByType<RtsCamera>();

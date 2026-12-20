@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// House rules, on the map: a gold sack where a hero fell, with a brass ring round it that shrinks as its time runs
-    /// out, and the WANTED bill over each hero with a bounty on it (<see cref="HeroBars.SetWanted"/>). Figures are
+    /// out (thin until the pointer is near it or its last seconds run), and the WANTED bill over each hero with a bounty on it (<see cref="HeroBars.SetWanted"/>). Figures are
     /// pooled and the rings are one mesh; nothing is made or drawn in a match without house rules. Added to the match
     /// runner by <see cref="HouseRulesHud"/>.
     /// </summary>
@@ -15,6 +15,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         UnitViews units;
         QuadBatch rings;
+        MarkNeeds needs;
         Mesh sackMesh;
         readonly List<Transform> sacks = new List<Transform>();
         readonly HeroBars[] wanted = new HeroBars[2];
@@ -23,7 +24,7 @@ namespace AgeOfVillages.View
         /// <summary>Sacks shown now, for tests.</summary>
         public int SacksShown { get { return shown; } }
 
-        void Awake() { runner = GetComponent<MatchRunner>(); }
+        void Awake() { runner = GetComponent<MatchRunner>(); needs = MarkNeeds.On(gameObject); }
 
         void OnDestroy()
         {
@@ -70,7 +71,8 @@ namespace AgeOfVillages.View
                 var t = Sack(i);
                 t.localPosition = at;
                 t.localRotation = Quaternion.Euler(0f, list[i].Id * 67f, 0f);
-                Ring(at, 0.75f + 0.05f * Mathf.Sin(ViewClock.Time * 3f), Mathf.Clamp01(list[i].Ticks / life));
+                Ring(at, 0.75f + 0.05f * Mathf.Sin(ViewClock.Time * 3f), Mathf.Clamp01(list[i].Ticks / life),
+                    GroundMarks.Always || list[i].Ticks < life * 0.3f || (needs.OnGround && (needs.Ground - at).sqrMagnitude < 2.2f));
             }
             rings.End();
             for (int i = list.Count; i < shown; i++) sacks[i].gameObject.SetActive(false);
@@ -78,18 +80,19 @@ namespace AgeOfVillages.View
         }
 
         // The share of the ring that is left, clockwise from the far side.
-        void Ring(Vector3 c, float radius, float share)
+        void Ring(Vector3 c, float radius, float share, bool strong)
         {
             const int Parts = 28;
             int n = Mathf.Max(1, Mathf.CeilToInt(Parts * share));
-            Color32 col = new Color32(255, 209, 72, 230);
+            Color32 col = new Color32(255, 209, 72, (byte)(strong ? 230 : 120));
+            float width = strong ? 0.1f : 0.06f;
             c.y += 0.06f;
             var from = c + new Vector3(0f, 0f, radius);
             for (int i = 1; i <= n; i++)
             {
                 float a = i * Mathf.PI * 2f / Parts;
                 var to = c + new Vector3(Mathf.Sin(a) * radius, 0f, Mathf.Cos(a) * radius);
-                rings.GroundLine(from, to, 0.1f, col);
+                rings.GroundLine(from, to, width, col);
                 from = to;
             }
         }
@@ -101,7 +104,7 @@ namespace AgeOfVillages.View
                 var go = new GameObject("Gold sack");
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = SackMesh();
-                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
                 go.SetActive(false);
                 sacks.Add(go.transform);
             }

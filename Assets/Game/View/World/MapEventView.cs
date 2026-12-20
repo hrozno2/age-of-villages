@@ -243,7 +243,7 @@ namespace AgeOfVillages.View
             float length = def.length / (float)Geo.Tile, hw = def.halfWidth / (float)Geo.Tile;
             for (int i = 0; i < n; i++)
             {
-                herd[i] = MeshObject("Buffalo " + i, mesh, art.ModelMaterial, parent).transform;
+                herd[i] = MeshObject("Buffalo " + i, mesh, art.TravelMaterial, parent).transform;
                 herd[i].localScale = Vector3.one * (1.25f + Noise.Hash(i, 1, 77) * 0.35f);
                 herdBack[i] = 0.8f + (length - 1.6f) * (i + Noise.Hash(i, 2, 77) * 0.8f) / n;
                 herdSide[i] = (Noise.Hash(i, 3, 77) * 2f - 1f) * (hw - 0.7f);
@@ -261,7 +261,7 @@ namespace AgeOfVillages.View
             var mesh = kit.ToMesh("Avalanche block");
             owned.Add(mesh);
             blocks = new Transform[Low ? 9 : 24];
-            for (int i = 0; i < blocks.Length; i++) blocks[i] = MeshObject("Avalanche block " + i, mesh, art.ModelMaterial, parent).transform;
+            for (int i = 0; i < blocks.Length; i++) blocks[i] = MeshObject("Avalanche block " + i, mesh, art.TravelMaterial, parent).transform;
         }
 
         // The payroll stage: a coach on four wheels behind two horses, a strongbox on the roof.
@@ -294,7 +294,7 @@ namespace AgeOfVillages.View
             }
             var mesh = kit.ToMesh("Payroll stage");
             owned.Add(mesh);
-            var t = MeshObject("Payroll stage", mesh, art.ModelMaterial, parent).transform;
+            var t = MeshObject("Payroll stage", mesh, art.TravelMaterial, parent).transform;
             t.localScale = Vector3.one * 1.3f;
             return t;
         }
@@ -497,9 +497,9 @@ namespace AgeOfVillages.View
                             flat.Quad(P(to0 + s0, x, h0 * u0 + w0), P(to0 + s1, x, h0 * u1 + w1), P(to1 + s1, x1, h1 * u1 + w1), P(to1 + s0, x1, h1 * u0 + w0), col);
                             quads++;
                         }
-                        Face(-reach, -4.5f, 0f, 0.05f, new Color32(58, 122, 134, 205));
-                        Face(-4.5f, -2f, 0.05f, 0.55f, new Color32(44, 112, 126, 225));
-                        Face(-2f, -0.7f, 0.55f, 1f, new Color32(72, 150, 156, 235));
+                        Face(-reach, -4.5f, 0f, 0.05f, new Color32(58, 96, 108, 205));
+                        Face(-4.5f, -2f, 0.05f, 0.55f, new Color32(46, 88, 102, 225));
+                        Face(-2f, -0.7f, 0.55f, 1f, new Color32(86, 134, 140, 235));
                         Face(-0.7f, -0.2f, 1f, 0.9f, new Color32(244, 251, 250, 245)); // the crest
                         Face(-0.2f, 0.15f, 0.9f, 0f, new Color32(26, 74, 92, 240));    // the hollow face
                         Face(0.15f, 0.75f, 0f, 0f, new Color32(240, 249, 249, 190), 0.02f, 0.02f); // the spill at its foot
@@ -509,7 +509,9 @@ namespace AgeOfVillages.View
                         {
                             float back = 2.6f + f * 2.1f + Noise.Hash(i, f, 41) * 1.6f;
                             if (back > reach) break;
-                            flat.GroundLine(P(to0 - back, x, 0.2f * high + 0.04f), P(to1 - back - Noise.Hash(i, f, 43) * 0.7f, Mathf.Lerp(x, x1, 0.85f), 0.2f * high + 0.04f), 0.16f, new Color32(225, 242, 242, (byte)(170 - f * 40)));
+                            if (Noise.Hash(i, f, 47) < 0.4f) continue;
+                            float from = Noise.Hash(i, f, 49) * 0.5f, till = from + 0.25f + Noise.Hash(i, f, 53) * 0.3f;
+                            flat.GroundLine(P(Mathf.Lerp(to0, to1, from) - back, Mathf.Lerp(x, x1, from), 0.2f * high + 0.04f), P(Mathf.Lerp(to0, to1, till) - back - 0.15f, Mathf.Lerp(x, x1, till), 0.2f * high + 0.04f), 0.13f, new Color32(225, 242, 242, (byte)(170 - f * 40)));
                             quads++;
                         }
                         if (receding) continue;
@@ -626,10 +628,25 @@ namespace AgeOfVillages.View
                         still.GroundLine(c, c + d1, 0.09f, crack);
                     }
                 else if (st.Phase == MapEventPhase.Active && !rocks)
+                {
+                    // Open water in the shape of the ice as drawn (rounded banks), not in tiles.
+                    var broken = new HashSet<Vector2Int>();
+                    for (int i = 0; i < zone.Count; i++)
+                        for (int oy = -1; oy <= 1; oy++)
+                            for (int ox = -1; ox <= 1; ox++) broken.Add(new Vector2Int(Mathf.FloorToInt(zone[i].x) + ox, Mathf.FloorToInt(zone[i].z) + oy));
+                    var field = new ReliefField(s.Map, t => t == Sim.Terrain.Ice, Low ? 2 : 3, 1).Soften();
+                    field.March(0.52f, null, null, (p, n) =>
+                    {
+                        if (!broken.Contains(new Vector2Int(Mathf.FloorToInt(p[0].x), Mathf.FloorToInt(p[0].z)))) return;
+                        for (int k = 1; k + 1 < n; k += 2)
+                        {
+                            Vector3 P(int at) { var q = p[Mathf.Min(at, n - 1)]; return Ground(q) + Vector3.up * 0.05f; }
+                            still.Quad(P(0), P(k + 2), P(k + 1), P(k), new Color32(16, 38, 62, 235));
+                        }
+                    }, null);
                     for (int i = 0; i < zone.Count; i++)
                     {
                         var c = zone[i] + Vector3.up * 0.03f;
-                        still.Quad(c + new Vector3(-0.5f, 0f, 0.5f), c + new Vector3(0.5f, 0f, 0.5f), c + new Vector3(0.5f, 0f, -0.5f), c + new Vector3(-0.5f, 0f, -0.5f), new Color32(16, 38, 62, 235));
                         if (i % (Low ? 9 : 4) != 0) continue;
                         // A floe left drifting.
                         float h = Noise.Hash(i, 4, 51), k = Noise.Hash(i, 6, 51);
@@ -638,6 +655,7 @@ namespace AgeOfVillages.View
                         var az = Quaternion.Euler(0f, h * 180f, 0f) * Vector3.forward * (0.18f + 0.2f * h);
                         still.Quad(f - ax + az, f + ax + az, f + ax - az, f - ax - az, new Color32(225, 240, 250, 240));
                     }
+                }
                 still.End();
             }
             if (st.Phase == MapEventPhase.Warning)

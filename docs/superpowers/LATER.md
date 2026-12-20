@@ -225,3 +225,33 @@ or diplomacy against the Glacians, ancient elves and hags; a bonus campaign from
 people, the campaign acts and the build order in lanes are in
 `docs/superpowers/specs/2026-12-20-content-wave-design.md`. Not yet approved by the owner; its last section lists the
 questions only the owner can answer. Nothing owned by another game, film, book or published setting ships.
+
+## Farmland and woods without rectangles (2026-12-20, after the graphics pass)
+
+The owner, word for word: "lets addres the idea of the preset rectanlges of trees and land for food production. i wanna
+turn land into crops and cut down trees from the map, not predetermined rectangles. i think that's an important
+change, but we can save that for later when the graphics pass is done."
+
+Already built on `feature/land`, not merged (Badlands-style maps only): every tree holds wood, is cut one by one and leaves open
+ground to build on; a Lumber camp stands anywhere beside trees; veins and wild food run out.
+
+Still to design and build:
+- Fields the player lays out on open ground in the town or an Outpost (not only on the map's marked fertile patch),
+  worked by people, with the ground itself turning to furrows and crops in an uneven shape.
+- Woods that grow in natural shapes on every map, thick in the middle and thin at the edge, in place of blocks of trees.
+- No fixed circle around wood or food: hovering shows what people would reach from there.
+- Old maps keep their checksums; new shapes need the new maps' checksums pinned again.
+
+## Decided 2026-12-20 (the owner: "Use your judgement to update master plan and the game")
+
+- Dwarves, gnomes and goblins as peoples of their own: parked. Seven peoples is enough for now.
+- The hags' homeland as a region of its own in southern Bomyardia on the campaign map: after the living map is merged.
+- The Long Winter: four or five battles.
+- Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
+
+## Fog of war, open questions for the owner (20 Dec, night)
+- Should bots play blind too? (rules change; tonight they still see everything)
+- Keep the enemy town's zone outline on the minimap? (kept for now)
+- Scoreboard gold of the enemy shown as "?" (kept for now)
+- Where the fog switch goes in match setup (on by default; no button yet; proposal: Rules step of Skirmish)
+- Seen-before buildings are not kept in a save

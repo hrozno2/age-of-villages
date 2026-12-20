@@ -95,9 +95,8 @@
 .fe .menu-offer { width: 520px; }
 
 .fe .fe-settings { width: 980px; max-width: 94%; }
-.fe .fe-settings__cols { flex-direction: row; align-items: flex-start; }
+.fe .fe-settings__cols { flex-direction: row; align-items: flex-start; margin-right: -16px; }
 .fe .fe-settings__col { flex-basis: 0; flex-grow: 1; margin: 0 16px 0 0; }
-.fe .fe-settings__col:last-child { margin-right: 0; }
 .fe .fe-group { padding-bottom: 8px; margin-bottom: 8px; }
 .fe .fe-group__title { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0 0 4px 0; margin: 0 0 6px 0; border-bottom-width: 1px; border-color: var(--w-line); }
 .fe .fe-key { flex-direction: row; align-items: center; margin: 3px 0; }
@@ -175,7 +174,7 @@
 .fe .sk-posters { flex-direction: row; align-items: stretch; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .fe .fe-race.sk-people { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0 0 0 10px; padding: 14px; overflow: hidden; }
 .fe .fe-race.sk-people:first-child { margin-left: 0; }
-.fe .sk-bust { width: 132px; height: 132px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
+.fe .sk-bust { width: 208px; height: 208px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
 .fe .sk-people__name { font-size: 20px; -unity-font-style: bold; color: var(--w-text); -unity-text-align: middle-center; white-space: normal; padding: 0; margin: 0 0 8px 0; }
 .fe .sk-people--on .sk-people__name { color: var(--w-brass-light); }
 .fe .sk-people__chips { flex-shrink: 0; justify-content: center; }
@@ -209,7 +208,6 @@
 .fe .fe-faction__name { font-size: 14px; -unity-font-style: bold; color: var(--w-text); white-space: normal; flex-shrink: 1; padding: 0; margin: 0 0 0 8px; }
 .fe .fe-faction__bonus { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 .fe .fe-faction.sk-flag { flex-basis: 0; flex-grow: 1; min-width: 0; flex-direction: row; align-items: center; margin: 0 6px 0 0; padding: 8px 6px 8px 14px; }
-.fe .fe-faction.sk-flag:last-child { margin-right: 0; }
 .fe .sk-flag .fe-faction__emblem { width: 38px; height: 38px; }
 
 .fe .sk-deed { flex-grow: 1; flex-shrink: 1; min-height: 0; padding: 12px 14px; background-color: rgba(0, 0, 0, 0.28); border-radius: 3px; overflow: hidden; }
@@ -304,6 +302,8 @@
 .fe .campaign-error { width: 560px; max-width: 92%; }
 
 .fe .campaign-map-card { width: 1540px; max-width: 97%; height: 830px; max-height: 97%; padding: 28px 30px 26px 30px; }
+/* The strip of a recording fits in the head, so the map keeps its size when one comes or goes. */
+.fe .campaign-map-card > .fe-head { min-height: 76px; }
 .fe .campaign-map-col { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; margin-right: 16px; }
 .fe .campaign-map-view { flex-grow: 1; min-height: 0; background-color: #2A1A0E; border-width: 1px; border-color: var(--w-edge); border-radius: 3px; overflow: hidden; }
 .fe .campaign-map-viewport { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
@@ -370,3 +370,10 @@
 .fe .campaign-dread-row--card { margin: 0 0 4px 0; }
 .fe .campaign-meter { flex-grow: 1; flex-basis: 0; height: 14px; margin: 0 10px; }
 .fe .campaign-card .fe-heading, .fe .campaign-card .fe-heading__sub { white-space: normal; }
+
+/* ---- Credits and AI use ---- */
+.fe .fe-credits { width: 860px; max-width: 92%; max-height: 88%; }
+.fe .fe-credits__page { flex-shrink: 1; max-height: 620px; margin: 8px 0 14px 0; }
+.fe .fe-credits__head { font-size: 20px; -unity-font-style: bold; color: rgb(232, 190, 110); margin-top: 16px; margin-bottom: 4px; white-space: normal; }
+.fe .fe-credits__line { font-size: 17px; color: rgb(238, 226, 206); margin-bottom: 3px; white-space: normal; }
+.fe .fe-link--foot { margin-left: 14px; }

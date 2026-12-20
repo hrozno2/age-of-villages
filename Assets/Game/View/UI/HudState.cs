@@ -13,12 +13,14 @@ namespace AgeOfVillages.View
     /// The HUD's modes (v2): builder panels collapsed (`), the Hero Shop open (G, or selecting the shop), the
     /// scoreboard held (Tab) and what the selection slot shows. Each mode is a class on #hud ("hud--collapsed",
     /// "hud--shop", "hud--scoreboard", "hud--building") that HudLayout.uss turns into which regions show, so no part
-    /// moves another part's elements. Owned and updated by <see cref="HudController"/>.
+    /// moves another part's elements. Match screen redesign: a hero's full card (a click on its face) and
+    /// the town drawer are modes too ("hud--hero", "hud--town"); <see cref="MatchScreen"/> keeps one panel
+    /// open at a time. Owned and updated by <see cref="HudController"/>.
     /// </summary>
     public sealed class HudState
     {
         VisualElement hud;
-        bool collapsed, shop, scoreboard;
+        bool collapsed, shop, scoreboard, hero, town;
         HudSelection selection;
         bool applied;
 
@@ -30,6 +32,13 @@ namespace AgeOfVillages.View
         public bool ScoreboardHeld { get { return scoreboard; } }
         public HudSelection Selection { get { return selection; } }
 
+        /// <summary>The selected hero's full card, the town drawer: closed until asked for.</summary>
+        public bool HeroOpen { get { return hero; } }
+        public bool TownOpen { get { return town; } }
+
+        public void SetHero(bool on) { if (hero != on) { hero = on; Apply(); } }
+        public void SetTown(bool on) { if (town != on) { town = on; Apply(); } }
+
         /// <summary>For tests and scripts: holds the scoreboard open (as Tab does) until set false.</summary>
         public bool ForceScoreboard { get; set; }
 
@@ -37,6 +46,7 @@ namespace AgeOfVillages.View
         {
             hud = root.Q("hud") ?? root;
             applied = false;
+            hero = town = false;
             var toggle = root.Q<Button>("builder-toggle");
             if (toggle != null)
             {
@@ -91,6 +101,8 @@ namespace AgeOfVillages.View
             hud.EnableInClassList("hud--shop", shop);
             hud.EnableInClassList("hud--scoreboard", scoreboard);
             hud.EnableInClassList("hud--building", selection == HudSelection.Building);
+            hud.EnableInClassList("hud--hero", hero);
+            hud.EnableInClassList("hud--town", town);
             collapsedShown = collapsed;
             applied = true;
             if (Changed != null) Changed();

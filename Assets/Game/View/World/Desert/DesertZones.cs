@@ -164,6 +164,9 @@ namespace AgeOfVillages.View
             // Broad, domain-warped noise fields, one per zone, so the zones come as patches with ragged shores.
             float wx = (Noise.Value(p.x * 0.025f + s, p.y * 0.025f, 6101) - 0.5f) * 14f;
             float wy = (Noise.Value(p.x * 0.025f, p.y * 0.025f + s, 6102) - 0.5f) * 14f;
+            // Finer bends on top, or the noise lattice's straight sides show as square patches.
+            wx += (Noise.Value(p.x * 0.11f, p.y * 0.11f, 6103) - 0.5f) * 11f + (Noise.Value(p.x * 0.31f, p.y * 0.31f, 6105) - 0.5f) * 3.5f;
+            wy += (Noise.Value(p.x * 0.11f, p.y * 0.11f, 6104) - 0.5f) * 11f + (Noise.Value(p.x * 0.31f, p.y * 0.31f, 6106) - 0.5f) * 3.5f;
             var q = new Vector2(p.x + wx, p.y + wy);
             float dune = DesertZones.Step(0.5f, 0.72f, Noise.Value(q.x * 0.03f, q.y * 0.03f, 6111 + Seed));
             float salt = DesertZones.Step(0.6f, 0.76f, Noise.Value(q.x * 0.04f + 7.1f, q.y * 0.04f, 6112 + Seed));
@@ -176,6 +179,11 @@ namespace AgeOfVillages.View
                 float far = Mathf.Clamp01(outside / Border);
                 dune = Mathf.Max(dune, DesertZones.Step(0.25f, 1f, far) * 0.8f);
                 scrub *= 1f - far * 0.6f;
+                // The first tiles out are still the map's own dry grass, so no line runs along the edge.
+                float near = Near(p, outside);
+                scrub = Mathf.Max(scrub, 0.55f * near);
+                dune *= 1f - 0.5f * near;
+                salt *= 1f - 0.5f * near;
             }
             else if (t == Terrain.Grass)
             {
@@ -208,11 +216,14 @@ namespace AgeOfVillages.View
             return new Vector4(dune, salt, rock, scrub);
         }
 
+        // 1 at the map's edge, gone some ten tiles out, unevenly.
+        static float Near(Vector2 p, float outside) { return 1f - Step(1f, 12f, outside + (Noise.Value(p.x * 0.13f, p.y * 0.13f, 6107) - 0.5f) * 7f); }
+
         /// <summary>How much of the zone look the ground takes (0 keeps the tile's own drawn look).</summary>
         public float Wildness(Vector2 p, Terrain t, bool inside, float calm)
         {
             float w;
-            if (!inside) w = 0.9f;
+            if (!inside) w = Mathf.Lerp(0.9f, 0.82f, Near(p, Outside(p)));
             else if (t == Terrain.Grass) w = 0.82f;
             else if (t == Terrain.Dirt) w = 0.62f;
             else if (t == Terrain.Forest) w = 0.4f;
@@ -298,6 +309,10 @@ namespace AgeOfVillages.View
                     wear = Mathf.Max(wear, (1f - DesertZones.Step(0.2f, 2.2f, Mathf.Abs(town - 0.6f))) * 0.7f);
                     if (!Map.InBounds(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))) wear *= 0.3f;
                     float relief = Relief(p, mix.x, wild, wind);
+                    // Roads lie a little sunk between low banks, and nothing is quite level: the low sun shows it.
+                    float sunk = 1f - DesertZones.Step(1.1f, 2.4f, road), bank = 1f - DesertZones.Step(0f, 1.1f, Mathf.Abs(road - 2.7f));
+                    float rolls = Noise.Value(p.x * 0.24f, p.y * 0.24f, 6203 + Seed) * 0.6f + Noise.Value(p.x * 0.6f, p.y * 0.6f, 6204 + Seed) * 0.4f;
+                    relief = Mathf.Clamp01(relief * 0.8f + 0.1f - 0.055f * sunk + 0.04f * bank * (0.4f + 0.6f * rolls) + 0.12f * rolls);
                     zpx[row * n + col] = new Color32(B(mix.x), B(mix.y), B(mix.z), B(mix.w));
                     upx[row * n + col] = new Color32(B(wild), B(wet), B(wear), B(relief));
                 }

@@ -7,23 +7,24 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The formation board, under the army header (HUD v2) and toggled with B: the rows x cols slot grid (Front, Middle, Back), the tray
-    /// of recruits (one stack per unit type the town trains, placed / owned), the trait list with each trait's count,
-    /// thresholds and active bonus, and what the next wave costs.
+    /// "Who marches where", over the console's wave and toggled with B (or a click on the wave): one column per trail,
+    /// named and coloured like the trail on the map, with the hero who rides there and the trail's own places (Front,
+    /// Middle, Back); then the soldiers who wait (one stack per unit type the town trains, placed / owned) and the one
+    /// gold button that places them; then what the next wave costs and the traits in a line each.
     ///
     /// A token is moved by dragging it (tray to slot places, slot to slot moves or swaps, slot to anywhere off the board
     /// clears) or by clicking it and then clicking a slot; right-click clears a slot. Every change is a
     /// <see cref="SetBoardSlot"/> command; the grid redraws from the match state. A slot shows its unit lit while that
     /// unit lives (with a health pip), hollow while it waits for the next wave, and dimmed with a "no recruit" strike
-    /// when the town has too few people to fill it. The board opens by itself, with a hint, the first time the town
-    /// can train units.
+    /// when the town has too few people to fill it. The first time the town can train units a message offers the board;
+    /// it never opens by itself.
     /// </summary>
     [DefaultExecutionOrder(110)]
     [RequireComponent(typeof(UIDocument))]
     public sealed class BoardPanel : MonoBehaviour
     {
         const float DragThreshold = 6f;
-        const float HintSeconds = 9f;
+        public const string FillName = "board-fill";
 
         /// <summary>True while the board is showing.</summary>
         public bool Open { get; private set; }
@@ -41,11 +42,17 @@ namespace AgeOfVillages.View
         PlacementController placement;
         UIDocument document;
         VisualElement hud, panel, grid, tray, traitList, dragGhost;
-        Label hint, note, fuseNote, costUnits, costFood, costGold, ghostLetter;
+        Label hint, note, fuseNote, costUnits, costFood, costGold;
+        DrawnIcon ghostLetter;
+        Button fill;
+        readonly List<Label> riders = new List<Label>();
+        readonly List<string> shownRiders = new List<string>();
+        int shownSeconds = -1;
 
         readonly List<VisualElement> slots = new List<VisualElement>();
         readonly List<VisualElement> slotTokens = new List<VisualElement>();
-        readonly List<Label> slotLetters = new List<Label>();
+        readonly List<DrawnIcon> slotLetters = new List<DrawnIcon>();
+        readonly List<Label> slotNames = new List<Label>();
         readonly List<VisualElement> slotHp = new List<VisualElement>();
         readonly List<Label> slotStars = new List<Label>();
         readonly List<Button> slotFuse = new List<Button>();
@@ -65,7 +72,6 @@ namespace AgeOfVillages.View
         int[] shownTrait = new int[0];
         int shownTick = -1, shownInactive = -1, shownCostKey = -1;
         bool everOwnedTokens;
-        float hintUntil;
         int shownWaiting = -1;
 
         // The pointer press in progress on a token: what it would pick up, where it started, and whether it became a drag.
@@ -102,18 +108,17 @@ namespace AgeOfVillages.View
             panel.RegisterCallback<PointerDownEvent>(OnPanelDown);
 
             var header = Row("board__header");
-            var title = new Label("FORMATION") { pickingMode = PickingMode.Ignore };
+            var title = new Label("Who marches where") { pickingMode = PickingMode.Ignore };
             title.AddToClassList("board__title");
             var key = new Label("B") { pickingMode = PickingMode.Ignore };
             key.AddToClassList("key-badge");
-            header.Add(title); header.Add(key);
-            panel.Add(header);
-
-            hint = new Label("Your town can train soldiers. New recruits join the board by themselves; drag them to "
-                + "rearrange. Each filled slot enlists one person and fights in every wave.") { pickingMode = PickingMode.Ignore };
+            hint = new Label("") { name = "board-hint", pickingMode = PickingMode.Ignore };
             hint.AddToClassList("board__hint");
-            hint.AddToClassList("hidden");
-            panel.Add(hint);
+            var close = new Button(() => SetOpen(false)) { name = "board-close", text = "x", focusable = false };
+            close.ClearClassList();
+            close.AddToClassList("panel-close");
+            header.Add(title); header.Add(key); header.Add(hint); header.Add(close);
+            panel.Add(header);
 
             BuildGrid(d);
 
@@ -127,19 +132,27 @@ namespace AgeOfVillages.View
             fuseNote.AddToClassList("hidden");
             panel.Add(fuseNote);
 
-            panel.Add(Caption("RECRUITS"));
+            var waiting = Row("board__waiting");
+            waiting.Add(Caption("Waiting"));
             tray = Row("board__tray");
-            panel.Add(tray);
+            waiting.Add(tray);
+            fill = new Button(FillForMe) { name = FillName, text = "Fill for me", focusable = false };
+            fill.ClearClassList();
+            fill.AddToClassList("gold-button");
+            HoverCard.Attach(fill, () => new CardInfo { Title = "Fill for me", Icon = "board", Hint = "Places everyone who waits in the row they fight best in, and shares them out so that no trail is left alone." });
+            waiting.Add(fill);
+            panel.Add(waiting);
             BuildTray(d);
 
-            panel.Add(Caption("TRAITS"));
+            var foot = Row("board__foot");
+            panel.Add(foot);
             traitList = new VisualElement { pickingMode = PickingMode.Ignore };
             traitList.AddToClassList("board__traits");
-            panel.Add(traitList);
+            foot.Add(traitList);
             BuildTraits(d);
 
             var cost = Row("board__cost");
-            var costCaption = new Label("NEXT WAVE") { pickingMode = PickingMode.Ignore };
+            var costCaption = new Label("Next wave") { pickingMode = PickingMode.Ignore };
             costCaption.AddToClassList("caption");
             costUnits = new Label { pickingMode = PickingMode.Ignore };
             costUnits.AddToClassList("board__cost-units");
@@ -147,7 +160,7 @@ namespace AgeOfVillages.View
             costGold = CostItem(cost, "cost--gold");
             cost.Insert(0, costUnits);
             cost.Insert(0, costCaption);
-            panel.Add(cost);
+            foot.Insert(0, cost);
 
             if (dragGhost != null) dragGhost.RemoveFromHierarchy();
             dragGhost = Token(-1, out ghostLetter);
@@ -163,7 +176,7 @@ namespace AgeOfVillages.View
             shownTrait = Filled(d.traits.Count, -1);
             shownTick = shownInactive = shownCostKey = shownWaiting = -1;
             everOwnedTokens = false;
-            hintUntil = 0f;
+            shownSeconds = -1;
             HeldUnit = HeldFrom = -1;
             EndPress();
             SetOpen(false);
@@ -174,22 +187,51 @@ namespace AgeOfVillages.View
             grid = new VisualElement { pickingMode = PickingMode.Ignore };
             grid.AddToClassList("board__grid");
             slots.Clear(); slotTokens.Clear(); slotLetters.Clear(); slotHp.Clear();
-            slotStars.Clear(); slotFuse.Clear(); slotForge.Clear();
-            int rows = d.rules.boardRows, cols = d.rules.boardCols;
+            slotStars.Clear(); slotFuse.Clear(); slotForge.Clear(); slotNames.Clear();
+            riders.Clear(); shownRiders.Clear();
+            var map = runner.Match.State.Map;
+            int rows = d.rules.boardRows, cols = d.rules.boardCols, lanes = Lanes.Count(map);
+            // A column per trail: the board's slots stand under the trail they march on (Lanes.OfSlot), front row first.
+            var laneRows = new VisualElement[lanes, rows];
+            for (int l = 0; l < lanes; l++)
+            {
+                var lane = Row("board__lane");
+                lane.name = "board-lane-" + l;
+                lane.style.borderTopColor = LaneColours.Of(l);
+                var head = Row("board__lane-head");
+                var laneName = new Label(LaneColours.Trail(map, l)) { name = "board-lane-name-" + l, pickingMode = PickingMode.Ignore };
+                laneName.AddToClassList("board__lane-name");
+                var rider = new Label("") { name = "board-lane-rider-" + l, pickingMode = PickingMode.Ignore };
+                rider.AddToClassList("board__lane-rider");
+                head.Add(laneName); head.Add(rider);
+                riders.Add(rider); shownRiders.Add("");
+                lane.Add(head);
+                for (int r = 0; r < rows; r++)
+                {
+                    var row = laneRows[l, r] = Row("board__row");
+                    var label = new Label(RowName(r, rows)) { pickingMode = PickingMode.Ignore };
+                    label.AddToClassList("board__row-label");
+                    row.Add(label);
+                    lane.Add(row);
+                }
+                grid.Add(lane);
+            }
             for (int r = 0; r < rows; r++)
             {
-                var row = Row("board__row");
-                var label = new Label(RowName(r, rows)) { pickingMode = PickingMode.Ignore };
-                label.AddToClassList("board__row-label");
-                row.Add(label);
                 for (int c = 0; c < cols; c++)
                 {
                     int slot = r * cols + c;
+                    int laneOf = Mathf.Clamp(Lanes.OfSlot(d, map, slot), 0, lanes - 1);
+                    var row = laneRows[laneOf, r];
                     var cell = new VisualElement { name = "slot-" + slot };
                     cell.AddToClassList("slot");
                     var token = Token(-1, out var letter);
                     token.pickingMode = PickingMode.Ignore;
                     cell.Add(token);
+                    var unitName = new Label { pickingMode = PickingMode.Ignore };
+                    unitName.AddToClassList("slot__name");
+                    cell.Add(unitName);
+                    slotNames.Add(unitName);
                     var strike = new VisualElement { pickingMode = PickingMode.Ignore };
                     strike.AddToClassList("slot__strike");
                     cell.Add(strike);
@@ -220,7 +262,6 @@ namespace AgeOfVillages.View
                     row.Add(cell);
                     slots.Add(cell); slotTokens.Add(token); slotLetters.Add(letter); slotHp.Add(pip);
                 }
-                grid.Add(row);
             }
             panel.Add(grid);
         }
@@ -323,28 +364,27 @@ namespace AgeOfVillages.View
             return label;
         }
 
-        // A round unit token: the unit's colour and initial. unit -1 makes a blank one to fill later.
-        VisualElement Token(int unit, out Label letter)
+        // A round unit token: the unit's colour and its picture. unit -1 makes a blank one to fill later.
+        VisualElement Token(int unit, out DrawnIcon letter)
         {
             var token = new VisualElement();
             token.AddToClassList("token");
-            letter = new Label { pickingMode = PickingMode.Ignore };
-            letter.AddToClassList("token__letter");
+            letter = new DrawnIcon("sheriff");
+            letter.AddToClassList("token__icon");
             token.Add(letter);
             if (unit >= 0) Paint(token, letter, unit);
             return token;
         }
 
-        // Lit: filled in the unit's colour with a dark initial. Hollow: only the ring and the initial in that colour.
-        void Paint(VisualElement token, Label letter, int unit, bool lit = true)
+        // Lit: filled in the unit's colour with a dark picture. Hollow: only the ring and the picture in that colour.
+        void Paint(VisualElement token, DrawnIcon letter, int unit, bool lit = true)
         {
             var d = runner.Match.Defs;
             var color = UnitColor(d.units[unit].id);
             token.style.backgroundColor = lit ? color : new Color(0f, 0f, 0f, 0.35f);
             token.style.borderTopColor = token.style.borderRightColor = token.style.borderBottomColor = token.style.borderLeftColor
                 = lit ? Color.Lerp(color, Color.white, 0.35f) : color;
-            letter.text = d.units[unit].name.Substring(0, 1);
-            letter.style.color = lit ? Ink : color;
+            letter.Set(UnitIcon(d.units[unit].id), lit ? Ink : color);
         }
 
         static Color Ink { get { return new Color(0.11f, 0.07f, 0.04f); } }
@@ -354,6 +394,18 @@ namespace AgeOfVillages.View
             var a = new int[n];
             for (int i = 0; i < n; i++) a[i] = value;
             return a;
+        }
+
+        /// <summary>A unit type's picture: the one of the building that trains it.</summary>
+        public static string UnitIcon(string id)
+        {
+            switch (id)
+            {
+                case "gunslinger": return "range";
+                case "rider": return "stable";
+                case "sparker": return "generator";
+                default: return "sheriff";
+            }
         }
 
         /// <summary>A unit type's token colour (the colour its model is known by on the field).</summary>
@@ -385,6 +437,7 @@ namespace AgeOfVillages.View
             Open = open;
             shownTick = -1; // redraw at once, even while the match is paused
             if (panel != null) panel.EnableInClassList("hidden", !open);
+            if (hud != null) hud.EnableInClassList("hud--board", open);
             if (!open) CancelPick();
         }
 
@@ -442,6 +495,70 @@ namespace AgeOfVillages.View
             if (runner.Match == null || slot < 0 || slot >= slots.Count) return;
             if (placement != null && placement.InputBlocked) return;
             runner.Enqueue(new SetBoardSlot { Player = runner.HumanPlayer, Slot = slot, UnitDef = -1 });
+        }
+
+        /// <summary>
+        /// "Fill for me": everyone who waits goes to a free place in the row it fights best in, on the trail with the
+        /// fewest soldiers; then the fullest trail gives to the emptiest until no two differ by more than one. The town
+        /// keeps the workers automatic enlisting would keep. Only the same commands a drag sends.
+        /// </summary>
+        public void FillForMe()
+        {
+            var m = runner.Match;
+            if (m == null || (placement != null && placement.InputBlocked)) return;
+            CancelPick();
+            var s = m.State; var d = m.Defs;
+            int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
+            var p = s.Players[me];
+            var plan = (int[])p.BoardSlots.Clone();
+            var count = new int[lanes];
+            for (int i = 0; i < plan.Length; i++) if (plan[i] >= 0) count[Lanes.OfSlot(d, s.Map, i)]++;
+            int workers = p.Population - p.Enlisted;
+            for (int u = 0; u < d.units.Count; u++)
+            {
+                int spare = Board.TokensOwned(s, d, me, u) - Board.TokensPlaced(s, d, me, u);
+                while (spare-- > 0 && workers - 1 >= d.rules.autoEnlistMinWorkers)
+                {
+                    int to = Free(d, s.Map, plan, count, d.units[u].preferredRow, -1);
+                    if (to < 0) break;
+                    plan[to] = u;
+                    count[Lanes.OfSlot(d, s.Map, to)]++;
+                    workers--;
+                    runner.Enqueue(new SetBoardSlot { Player = me, Slot = to, UnitDef = u });
+                }
+            }
+            for (int guard = 0; guard < plan.Length; guard++)
+            {
+                int full = 0, bare = 0;
+                for (int l = 1; l < lanes; l++) { if (count[l] > count[full]) full = l; if (count[l] < count[bare]) bare = l; }
+                if (count[full] - count[bare] < 2) break;
+                int from = -1;
+                for (int i = plan.Length - 1; i >= 0 && from < 0; i--)
+                    if (plan[i] >= 0 && Lanes.OfSlot(d, s.Map, i) == full && !Fusion.Forging(s, me, i)) from = i;
+                int to = from < 0 ? -1 : Free(d, s.Map, plan, count, d.units[plan[from]].preferredRow, bare);
+                if (to < 0) break;
+                plan[to] = plan[from]; plan[from] = -1;
+                count[full]--; count[bare]++;
+                runner.Enqueue(new MoveBoardToken { Player = me, From = from, To = to });
+            }
+        }
+
+        // A free place: the preferred row first (then the middle, then the rest), there on the trail with the fewest
+        // soldiers, or on this trail only. -1 when there is none.
+        static int Free(GameDefs d, MapDef map, int[] plan, int[] count, string preferred, int only)
+        {
+            int rows = d.rules.boardRows, cols = d.rules.boardCols;
+            int first = preferred == "Back" ? rows - 1 : preferred == "Middle" ? rows / 2 : 0;
+            int best = -1, bestScore = int.MaxValue;
+            for (int i = 0; i < plan.Length; i++)
+            {
+                int lane = Lanes.OfSlot(d, map, i);
+                if (plan[i] >= 0 || (only >= 0 && lane != only)) continue;
+                // An even spread over the trails matters more than the row: a lone trail loses its tower.
+                int score = count[lane] * 1000 + Mathf.Abs(i / cols - first) * 100 + i;
+                if (score < bestScore) { bestScore = score; best = i; }
+            }
+            return best;
         }
 
         /// <summary>Drops whatever is held without changing the board.</summary>
@@ -630,16 +747,16 @@ namespace AgeOfVillages.View
             if (panel == null) return;
             var m = runner.Match;
             var s = m.State;
-            if (s.Tick == shownTick) { UpdateHint(); return; }
+            if (s.Tick == shownTick) return;
             shownTick = s.Tick;
             var d = m.Defs;
             var p = s.Players[runner.HumanPlayer];
             RefreshTray(s, d, p);
-            if (!Open) { UpdateHint(); return; }
+            if (!Open) return;
             RefreshSlots(s, d, p);
             RefreshTraits(s, d, p);
             RefreshCost(s, d, p);
-            UpdateHint();
+            RefreshTrails(s, d, p);
         }
 
         void RefreshTray(MatchState s, GameDefs d, PlayerState p)
@@ -652,26 +769,33 @@ namespace AgeOfVillages.View
                 if (owned == shownOwned[u] && placed == shownPlaced[u]) continue;
                 stacks[u].EnableInClassList("hidden", owned == 0 && placed == 0);
                 stacks[u].EnableInClassList("exhausted", placed >= owned);
-                stackCounts[u].text = placed + " / " + owned + " placed";
+                stackCounts[u].text = placed + " / " + owned;
                 shownOwned[u] = owned; shownPlaced[u] = placed;
             }
             tray.Q("tray-empty").EnableInClassList("hidden", any);
             if (any && !everOwnedTokens)
             {
-                // The first recruits: open the board and say what it is for.
+                // The first recruits: a message offers the board.
                 everOwnedTokens = true;
-                SetOpen(true);
-                hintUntil = Time.unscaledTime + HintSeconds;
-                hint.RemoveFromClassList("hidden");
+                EventFeed.Post(NewsKind.Brass, "first-recruits", "Your first soldiers are ready to march", "Board", () => SetOpen(true), "icon-i-enlisted");
             }
         }
 
-        void UpdateHint()
+        // When they ride, and who leads each trail.
+        void RefreshTrails(MatchState s, GameDefs d, PlayerState p)
         {
-            if (hintUntil > 0f && Time.unscaledTime > hintUntil)
+            int left = HudArt.Seconds(s.Tick + p.WaveCountdown);
+            if (left != shownSeconds)
             {
-                hint.AddToClassList("hidden");
-                hintUntil = 0f;
+                shownSeconds = left;
+                hint.text = "Drag a soldier into a trail. They ride at " + HudArt.Clock(left) + ".";
+            }
+            for (int l = 0; l < riders.Count; l++)
+            {
+                string who = s.TeamSize > 1 ? LaneColours.Riders(s, d, runner.HumanPlayer, l) : "";
+                if (who == shownRiders[l]) continue;
+                shownRiders[l] = who;
+                riders[l].text = who;
             }
         }
 
@@ -700,6 +824,7 @@ namespace AgeOfVillages.View
                 int stateNow = state;
                 state %= 10;
                 var cell = slots[i];
+                if (unit != shownUnit[i]) slotNames[i].text = unit < 0 ? "" : d.units[unit].name;
                 if (unit >= 0 && (unit != shownUnit[i] || (state == 3) != (shownState[i] % 10 == 3)))
                     Paint(slotTokens[i], slotLetters[i], unit, state == 3);
                 cell.EnableInClassList("empty", state == 0);

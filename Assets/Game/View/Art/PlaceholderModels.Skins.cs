@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         static LifeSpec life = new LifeSpec();
         static readonly Dictionary<string, LifeSpec> lifeSpecs = new Dictionary<string, LifeSpec>();
         static readonly Dictionary<Vector3, Mesh> frameMeshes = new Dictionary<Vector3, Mesh>();
-        static readonly Dictionary<Vector2, Mesh> rubbleMeshes = new Dictionary<Vector2, Mesh>(), boardMeshes = new Dictionary<Vector2, Mesh>();
+        static readonly Dictionary<Vector3, Mesh> rubbleMeshes = new Dictionary<Vector3, Mesh>(), boardMeshes = new Dictionary<Vector3, Mesh>();
 
         /// <summary>The four faction buildings (any skin may show them; each is drawn in its own faction's look).</summary>
         public static readonly string[] UniqueIds = { "courthouse", "reliquary", "waystation", "boilerhouse" };
@@ -73,19 +73,25 @@ namespace AgeOfVillages.View
         /// A finished building of this def id for this owner in a faction skin, with its live parts
         /// (<see cref="BuildingLife"/>), its root at the footprint centre on the ground.
         /// </summary>
-        public static GameObject Building(string id, int owner, string skin)
+        public static GameObject Building(string id, int owner, string skin) { return Building(id, owner, skin, 0); }
+
+        /// <summary>The same in one of the building's looks (see <see cref="Looks"/>).</summary>
+        public static GameObject Building(string id, int owner, string skin, int look)
         {
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
-            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner);
-            var spec = SpecFor(key, () =>
+            look = Looks(id) > 1 ? look % Looks(id) : 0;
+            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
+            var spec = BuildingSpec(key, id, owner, () =>
             {
+                variant = look;
                 var sp = BuildBuilding(id, owner, skin);
-                lifeSpecs[key] = life;
+                variant = 0;
+                lifeSpecs[body.Fine ? CloseKey(key) : key] = life;
                 return sp;
             });
             var go = Assemble(spec, "Building " + id, owner, true);
-            lifeSpecs.TryGetValue(key, out var ls);
+            lifeSpecs.TryGetValue(CloseKey(key), out var ls);
             Dress(go, spec, ls, skin);
             return go;
         }
@@ -99,6 +105,7 @@ namespace AgeOfVillages.View
             var bl = go.AddComponent<BuildingLife>();
             bl.Skin = skin;
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(parts.Footprint), ViewArt.Require().ModelMaterial, true);
+            ContactShadow(bl.Rubble.transform, parts.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
             return go;
@@ -134,6 +141,7 @@ namespace AgeOfVillages.View
                 bl.Boards.SetActive(false);
             }
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(spec.Footprint), mat, true);
+            ContactShadow(bl.Rubble.transform, spec.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
         }
@@ -680,7 +688,7 @@ namespace AgeOfVillages.View
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.25f, hz = footprint.y * 0.5f - 0.25f;
             float top = Mathf.Clamp(height * 0.55f, 0.7f, 1.8f);
-            const float t = 0.07f;
+            const float t = 0.052f;
             k.Block(Vector3.zero, new Vector3(hx * 2f + 0.1f, 0.1f, hz * 2f + 0.1f), Swatch.Stone, Swatch.Stone);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -689,7 +697,7 @@ namespace AgeOfVillages.View
                 k.Beam(new Vector3(-hx, top, side * hz), new Vector3(hx, top, side * hz), t, Swatch.Plank);
                 k.Beam(new Vector3(side * hx, top, -hz), new Vector3(side * hx, top, hz), t, Swatch.Plank);
             }
-            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.4f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.4f));
+            int nx = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.6f)), nz = Mathf.Max(2, Mathf.RoundToInt(hz * 2f / 0.6f));
             for (int i = 0; i <= nx; i++)
             {
                 float x = -hx + 2f * hx * i / nx;
@@ -721,7 +729,13 @@ namespace AgeOfVillages.View
         // Boards knocked loose on a damaged building: hanging askew from the front wall and fallen at its foot.
         static Mesh BoardsMesh(Vector2 footprint, float height)
         {
-            if (boardMeshes.TryGetValue(footprint, out var mesh) && mesh != null) return mesh;
+            var key = new Vector3(footprint.x, footprint.y, DrawsCloseUp ? 1f : 0f);
+            if (boardMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            return boardMeshes[key] = CloseUp(() => MakeBoards(footprint, height));
+        }
+
+        static Mesh MakeBoards(Vector2 footprint, float height)
+        {
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.2f, hz = footprint.y * 0.5f - 0.2f;
             float y = Mathf.Clamp(height * 0.35f, 0.4f, 1.2f);
@@ -738,35 +752,62 @@ namespace AgeOfVillages.View
                 k.Block(Vector3.zero, new Vector3(0.55f, 0.03f, 0.1f), i % 2 == 0 ? Swatch.Weathered : Swatch.Plank, Swatch.Plank);
                 k.Pop();
             }
-            mesh = k.ToMesh("Loose boards");
-            boardMeshes[footprint] = mesh;
+            var mesh = k.ToMesh("Loose boards");
             return mesh;
         }
 
         // What a building leaves: a scorched heap of beams, boards, stones and ash on its footprint.
         static Mesh RubbleMesh(Vector2 footprint)
         {
-            if (rubbleMeshes.TryGetValue(footprint, out var mesh) && mesh != null) return mesh;
+            var key = new Vector3(footprint.x, footprint.y, DrawsCloseUp ? 1f : 0f);
+            if (rubbleMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            return rubbleMeshes[key] = CloseUp(() => MakeRubble(footprint));
+        }
+
+        static Mesh MakeRubble(Vector2 footprint)
+        {
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.1f, hz = footprint.y * 0.5f - 0.1f;
             int seed = (int)(footprint.x * 7 + footprint.y * 13);
-            k.Blob(new Vector3(0, -0.05f, 0), new Vector3(hx * 0.95f, 0.22f + hx * 0.1f, hz * 0.95f), 9, 3, Swatch.FeltBlack, 0.25f, seed);
-            int n = Mathf.RoundToInt(footprint.x * footprint.y * 3f) + 3;
+            // Ash in broken patches: many low heaps, smaller towards the edge, none of them black. The burnt ground itself is
+            // a soft stain under the ruin (ContactShadow).
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f + seed, far = Mathf.Sqrt(i / 9f) * 0.85f, r = (0.36f - 0.2f * far) * (0.7f + 0.6f * Noise.Hash(i, 3, seed)) * hx;
+                k.Blob(new Vector3(Mathf.Cos(a) * far * hx, -0.02f, Mathf.Sin(a) * far * hz), new Vector3(r, 0.05f + 0.09f * (1f - far), r * 0.8f), 6, 3, i % 3 == 0 ? Swatch.Rock : i % 3 == 1 ? Swatch.Dirt : Swatch.RockDark, 0.35f, seed + i);
+            }
+            // The sill it stood on, broken in places.
+            k.Block(new Vector3(-hx * 0.3f, 0, hz * 0.86f), new Vector3(hx * 1.3f, 0.1f, 0.14f), Swatch.Stone, Swatch.Stone);
+            k.Block(new Vector3(-hx * 0.9f, 0, hz * 0.1f), new Vector3(0.14f, 0.1f, hz * 1.4f), Swatch.Stone, Swatch.Stone);
+            k.Block(new Vector3(hx * 0.9f, 0, hz * 0.35f), new Vector3(0.14f, 0.08f, hz * 0.7f), Swatch.Stone, Swatch.Stone);
+            // Half a wall at the back, its boards burnt off at every height, and a corner post.
+            int boards = Mathf.RoundToInt(hx * 1.2f / 0.13f);
+            for (int i = 0; i < boards; i++)
+            {
+                float high = 0.22f + 0.6f * (1f - i / (float)boards) * (0.5f + 0.5f * Noise.Hash(i, 7, seed));
+                var foot = new Vector3(-hx * 0.88f + i * 0.13f, 0.08f, hz * 0.84f);
+                k.Block(foot, new Vector3(0.12f, high, 0.045f), Swatch.Timber, Swatch.FeltBlack);
+                k.Taper(foot + Vector3.up * high, new Vector2(0.12f, 0.045f), new Vector2(0.03f, 0.03f), 0.09f, Swatch.FeltBlack, Swatch.FeltBlack);
+            }
+            k.Beam(new Vector3(-hx * 0.88f, 0f, hz * 0.8f), new Vector3(-hx * 0.86f, 1.05f, hz * 0.8f), 0.09f, Swatch.TimberDark);
+            k.Beam(new Vector3(hx * 0.8f, 0f, -hz * 0.6f), new Vector3(hx * 0.84f, 0.5f, -hz * 0.62f), 0.085f, Swatch.TimberDark);
+            // Charred roof beams fallen against it and across each other.
+            for (int i = 0; i < 6; i++)
+            {
+                float u = (i / 5f * 2f - 1f) * hx * 0.75f, r = Noise.Hash(i, 8, seed);
+                k.Beam(new Vector3(Mathf.Clamp(u + (r - 0.5f) * 2.2f, -hx, hx), 0.06f, -hz * (0.3f + 0.6f * r)), new Vector3(u, 0.18f + 0.55f * Noise.Hash(i, 9, seed) * (i < 4 ? 1f : 0.3f), hz * (0.75f - 0.5f * r)), 0.075f, i % 3 == 1 ? Swatch.TimberDark : Swatch.FeltBlack);
+            }
+            // Broken boards and bricks lying about.
+            int n = Mathf.RoundToInt(footprint.x * footprint.y * 4f) + 4;
             for (int i = 0; i < n; i++)
             {
-                float u = Noise.Hash(i, 1, seed) * 2f - 1f, v = Noise.Hash(i, 2, seed) * 2f - 1f;
-                float yaw = Noise.Hash(i, 3, seed) * 360f, tilt = (Noise.Hash(i, 4, seed) - 0.5f) * 50f;
-                var at = new Vector3(u * hx * 0.85f, 0.05f + Noise.Hash(i, 5, seed) * 0.15f, v * hz * 0.85f);
-                k.Push(Matrix4x4.TRS(at, Quaternion.Euler(tilt, yaw, tilt * 0.5f), Vector3.one));
-                if (i % 3 == 0) k.Blob(Vector3.zero, new Vector3(0.14f, 0.1f, 0.12f), 5, 3, Swatch.Stone, 0.2f, i);
-                else k.Block(Vector3.zero, new Vector3(0.6f + Noise.Hash(i, 6, seed) * 0.4f, 0.05f, 0.1f), i % 3 == 1 ? Swatch.Plank : Swatch.TimberDark, Swatch.Weathered);
+                var at = new Vector3((Noise.Hash(i, 11, seed) * 2f - 1f) * hx, 0.02f, (Noise.Hash(i, 12, seed) * 2f - 1f) * hz);
+                k.Push(Matrix4x4.TRS(at, Quaternion.Euler((Noise.Hash(i, 14, seed) - 0.5f) * 24f, Noise.Hash(i, 13, seed) * 360f, 0f), Vector3.one));
+                if (i % 2 == 0) k.Block(Vector3.zero, new Vector3(0.11f, 0.06f, 0.07f), i % 4 == 0 ? Swatch.Brick : Swatch.Stone);
+                else k.Block(Vector3.zero, new Vector3(0.3f + 0.3f * Noise.Hash(i, 15, seed), 0.03f, 0.08f), i % 3 == 0 ? Swatch.Weathered : Swatch.Timber);
                 k.Pop();
             }
-            // A charred post or two still standing.
-            k.Beam(new Vector3(-hx * 0.6f, 0f, hz * 0.4f), new Vector3(-hx * 0.55f, 0.7f, hz * 0.45f), 0.08f, Swatch.FeltBlack);
-            k.Beam(new Vector3(hx * 0.5f, 0f, -hz * 0.3f), new Vector3(hx * 0.62f, 0.45f, -hz * 0.36f), 0.07f, Swatch.TimberDark);
-            mesh = k.ToMesh("Rubble");
-            rubbleMeshes[footprint] = mesh;
+            var mesh = k.ToMesh("Rubble");
             return mesh;
         }
     }

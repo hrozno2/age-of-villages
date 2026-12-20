@@ -5,7 +5,7 @@ namespace AgeOfVillages.View
     // Walls round: the wall and gate pieces. Each fills its tile edge to edge, so a line of them reads as one wall.
     public static partial class PlaceholderModels
     {
-        /// <summary>A log palisade on a stone footing, sharpened stakes on top, a team band along it.</summary>
+        /// <summary>A palisade of pointed logs, no two the same height, a rail along it and the side's crest on a shield.</summary>
         static void WallPiece(Swatch team)
         {
             body.Block(Vector3.zero, new Vector3(1f, 0.12f, 1f), Swatch.Stone, Swatch.Stone);
@@ -17,11 +17,20 @@ namespace AgeOfVillages.View
                 {
                     float z = -0.375f + j * 0.25f;
                     if (j != 1 && j != 2) continue;
-                    body.Cylinder(new Vector3(x, 0.12f, z), 0.13f, 0.13f, 0.85f, 6, Swatch.Timber, Swatch.Plank, true, i * 30f);
-                    body.Cylinder(new Vector3(x, 0.97f, z), 0.13f, 0.01f, 0.2f, 6, Swatch.Plank, Swatch.Plank, false, i * 30f);
+                    float tall = 0.74f + 0.26f * Noise.Hash(i, j, 17);
+                    body.Cylinder(new Vector3(x, 0.12f, z), 0.13f, 0.12f, tall, 6, i % 2 == 0 ? Swatch.Timber : Swatch.Weathered, Swatch.Plank, true, i * 30f);
+                    body.Cylinder(new Vector3(x, 0.12f + tall, z), 0.12f, 0.01f, 0.2f, 6, Swatch.Plank, Swatch.Plank, false, i * 30f);
                 }
             }
-            body.Block(new Vector3(0, 0.55f, 0), new Vector3(1.02f, 0.1f, 0.62f), team);
+            body.Block(new Vector3(0, 0.6f, 0), new Vector3(1.02f, 0.07f, 0.55f), Swatch.TimberDark);
+            for (int f = 0; f < 2; f++) { body.Push(Vector3.zero, f * 180f); WallShield(0.64f, 0.28f, team); body.Pop(); }
+        }
+
+        // The side's crest on a small board hung on the rail: the one spot of its colour on a run of wall.
+        static void WallShield(float y, float z, Swatch team)
+        {
+            body.Block(new Vector3(0, y - 0.13f, -z - 0.01f), new Vector3(0.26f, 0.26f, 0.03f), Swatch.TimberDark);
+            Crest(new Vector3(0, y, -z - 0.03f), 0.1f, team);
         }
 
         /// <summary>One gate by itself: two tall posts under a high beam, plank doors swung flat open, a bare way through.</summary>
@@ -51,7 +60,7 @@ namespace AgeOfVillages.View
         public static GameObject WallSection(bool gate, int owner, int links, int gateLinks, int level)
         {
             string id = gate ? "gate" : "wall";
-            var spec = SpecFor("w:" + id + ":" + owner + ":" + links + ":" + gateLinks + ":" + level, () => BuildSection(gate, owner, links, gateLinks, level));
+            var spec = SpecFor(CloseKey("w:" + id + ":" + owner + ":" + links + ":" + gateLinks + ":" + level), () => CloseUp(() => BuildSection(gate, owner, links, gateLinks, level)));
             return Assemble(spec, "Building " + id, owner, true);
         }
 
@@ -82,6 +91,13 @@ namespace AgeOfVillages.View
             {
                 if (count == 0) Palisade(0.3f, footing, team, level);
                 if (!straight) CornerPost(footing, team, level);
+                else
+                {
+                    // Every straight section carries the crest on both faces of the line.
+                    body.Push(Vector3.zero, links == 0b0101 ? 0f : links == 0b1010 ? 90f : links == 0b0101_0000 ? -45f : 45f);
+                    for (int f = 0; f < 2; f++) { body.Push(Vector3.zero, f * 180f); WallShield(footing + 0.54f, level >= 2 ? 0.31f : 0.14f, team); body.Pop(); }
+                    body.Pop();
+                }
             }
             else
             {
@@ -99,11 +115,11 @@ namespace AgeOfVillages.View
                     body.Pop();
                 }
             }
-            return Finish(s, gate ? "gate" : "wall", new Vector2(1, 1), gate ? 2.5f : 1.2f + footing - 0.12f, true);
+            return Finish(s, gate ? "gate" : "wall", new Vector2(1, 1), gate ? 3.2f : 1.2f + footing - 0.12f, true);
         }
 
-        // A run of palisade from the centre along +z for len: footing, sharpened logs of uneven height, a rail with the
-        // side's band on it; a walkway from level 2, a taller stone footing with a coping from level 3.
+        // A run of palisade from the centre along +z for len: footing, sharpened logs of uneven height and tone lashed to
+        // two rails; a walkway from level 2, a taller stone footing with a coping from level 3.
         static void Palisade(float len, float footing, Swatch team, int level)
         {
             float l = len + 0.02f;
@@ -113,12 +129,12 @@ namespace AgeOfVillages.View
             {
                 float z = (i + 0.5f) * len / logs;
                 int yaw = (i * 47 + (int)(len * 100)) % 360;
-                float tall = 0.8f + 0.1f * ((i * 5 + logs) % 3) * 0.5f;
-                var log = i % 3 == 1 ? Swatch.TimberDark : i % 3 == 0 ? Swatch.Timber : Swatch.Bark;
-                body.Cylinder(new Vector3(0, footing, z), 0.115f, 0.1f, tall, 6, log, Swatch.Plank, false, yaw);
-                body.Cylinder(new Vector3(0, footing + tall, z), 0.1f, 0.01f, 0.2f, 6, Swatch.Plank, Swatch.Plank, false, yaw);
+                float tall = 0.68f + 0.36f * Noise.Hash(i, logs * 3 + (int)(yaw * 0.1f), 23), thick = 0.095f + 0.03f * Noise.Hash(i, yaw, 29);
+                var log = i % 3 == 1 ? Swatch.Weathered : i % 3 == 0 ? Swatch.Timber : Swatch.Bark;
+                body.Cylinder(new Vector3(0, footing, z), thick, thick * 0.9f, tall, 6, log, Swatch.Plank, false, yaw);
+                body.Cylinder(new Vector3(0, footing + tall, z), thick * 0.9f, 0.01f, 0.2f, 6, Swatch.Plank, Swatch.Plank, false, yaw);
             }
-            body.Block(new Vector3(0, footing + 0.46f, l * 0.5f), new Vector3(level >= 2 ? 0.62f : 0.27f, 0.08f, l), team);
+            body.Block(new Vector3(0, footing + 0.46f, l * 0.5f), new Vector3(level >= 2 ? 0.62f : 0.27f, 0.08f, l), Swatch.TimberDark);
             body.Block(new Vector3(0, footing + 0.24f, l * 0.5f), new Vector3(0.26f, 0.06f, l), Swatch.TimberDark);
             if (level >= 2) body.Block(new Vector3(0, footing + 0.58f, l * 0.5f), new Vector3(0.6f, 0.05f, l), Swatch.Plank, Swatch.Plank, true); // both sides: either may be the inside
         }
@@ -155,7 +171,18 @@ namespace AgeOfVillages.View
         {
             body.Block(at, new Vector3(0.44f, 0.2f, 0.44f), Swatch.Stone);
             body.Block(at, new Vector3(0.3f, 2.3f, 0.3f), Swatch.TimberDark);
-            body.Cylinder(at + Vector3.up * 2.3f, 0.2f, 0.02f, 0.22f, 4, Swatch.Plank, Swatch.Plank, false, 45f);
+            // The watch box on top of the post, so a gate is two towers with a beam between.
+            var box = at + Vector3.up * 2.28f;
+            body.Block(box, new Vector3(0.66f, 0.06f, 0.66f), Swatch.Plank, Swatch.Plank, true);
+            for (int i = 0; i < 4; i++)
+            {
+                body.Push(box, i * 90f);
+                body.Block(new Vector3(0, 0.06f, -0.31f), new Vector3(0.62f, 0.2f + 0.03f * (i & 1), 0.04f), i % 2 == 0 ? Swatch.Weathered : Swatch.Timber);
+                body.Beam(new Vector3(-0.29f, 0.04f, -0.29f), new Vector3(-0.29f, 0.62f, -0.29f), 0.05f, Swatch.TimberDark);
+                body.Beam(new Vector3(0, -0.46f, -0.13f), new Vector3(0, 0f, -0.31f), 0.05f, Swatch.Timber);
+                body.Pop();
+            }
+            body.Cylinder(box + Vector3.up * 0.6f, 0.56f, 0.02f, 0.34f, 4, Swatch.Cedar, Swatch.Cedar, true, 45f);
             body.Beam(at + new Vector3(0, 1.66f, -0.14f), at + new Vector3(0, 2.06f, -0.48f), 0.08f, Swatch.Timber);
             GateLeaf(at + new Vector3(0.17f, 0f, -0.1f), 90f, 0.75f);
             GateLeaf(at + new Vector3(-0.17f, 0f, -0.1f), -90f, 0.75f);

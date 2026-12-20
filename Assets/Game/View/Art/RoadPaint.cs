@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             this.border = border;
             this.look = look;
             rut = look.TrailRut;
-            lip = Color.Lerp(look.Trail, Color.white, 0.22f);
+            lip = Color.Lerp(look.Trail, Color.white, 0.08f);
             span = width + 2 * border;
             near = new List<int>[span * span];
             var line = new List<Vector2>();
@@ -152,9 +152,10 @@ namespace AgeOfVillages.View
             var road = pieces[at];
             int id = 9300 + road.Road * 37;
             // A lane's end by a hall thins out into the trodden yard instead of stopping in a round cap.
+            float ragged = (Noise.Value(fx * 0.8f, fy * 0.8f, 518) - 0.5f) * 5f;
             float end = 1f;
-            if (road.OpenA) end = Mathf.Min(end, Step(0.2f, 4.5f, along));
-            if (road.OpenB) end = Mathf.Min(end, Step(0.2f, 4.5f, road.Total - along));
+            if (road.OpenA) end = Mathf.Min(end, Step(0.4f, 8f, along + ragged));
+            if (road.OpenB) end = Mathf.Min(end, Step(0.4f, 8f, road.Total - along + ragged));
 
             float rough = (Noise.Value(fx * 1.7f, fy * 1.7f, 506) - 0.5f) * 0.5f + (Noise.Value(fx * 4.3f, fy * 4.3f, 507) - 0.5f) * 0.26f;
             float half = 1.72f + (Noise.Value(along * 0.21f, side * 3.1f, id) - 0.5f) * 0.6f + rough;
@@ -167,26 +168,32 @@ namespace AgeOfVillages.View
             float verge = Step(half - 0.2f, half + 0.14f, d) * (1f - Step(half + reach * 0.35f, half + reach, d + dither)) * open * end;
             if (verge > 0.01f)
             {
-                var vc = look.Verge.a > 0f ? Color.Lerp(c, look.Verge, 0.8f) : new Color(c.r * 0.6f, c.g * 0.62f, c.b * 0.64f, 1f);
+                var vc = look.Verge.a > 0f ? Color.Lerp(c, look.Verge, 0.8f) : new Color(c.r * 0.72f, c.g * 0.72f, c.b * 0.72f, 1f);
                 float clump = 0.25f + 0.75f * Step(0.22f, 0.6f, Noise.Value(along * 0.45f, side * 5.5f, id + 8)); // thick here, worn through there
-                c = Color.Lerp(c, vc, verge * clump * (0.45f + 0.55f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
-                // Stones kicked out of the road.
+                c = Color.Lerp(c, vc, verge * clump * 0.72f * (0.45f + 0.55f * Noise.Value(fx * 2.6f, fy * 2.6f, 508)));
+                // Dry grass standing in clumps along the edge, and stones kicked out of the road.
+                float blades = Step(0.58f, 0.72f, Noise.Value(fx * 1.1f, fy * 1.1f, id + 11) * 0.5f + Noise.Value(fx * 5.2f, fy * 5.2f, 520) * 0.5f);
+                c = Color.Lerp(c, Color.Lerp(look.GrassFleck, look.GrassDark, Noise.Value(fx * 8f, fy * 8f, 521)), verge * blades * 0.75f);
                 const float cellSize = 0.62f;
                 int sx = Mathf.FloorToInt(fx / cellSize), sy = Mathf.FloorToInt(fy / cellSize);
-                if (Noise.Hash(sx, sy, 9391) > 0.7f)
+                if (Noise.Hash(sx, sy, 9391) > 0.62f)
                 {
-                    float r = 0.09f + Noise.Hash(sx, sy, 9392) * 0.1f;
+                    float big = Noise.Hash(sx, sy, 9392), r = 0.06f + big * big * 0.16f;
                     float ox = fx - (sx + 0.3f + Noise.Hash(sx, sy, 9393) * 0.4f) * cellSize, oy = fy - (sy + 0.3f + Noise.Hash(sx, sy, 9394) * 0.4f) * cellSize;
                     float m = Mathf.Sqrt(ox * ox + oy * oy);
                     if (m < r) c = Color.Lerp(look.VergeStone * (0.82f + 0.3f * Noise.Hash(sx, sy, 9395)), c * 0.6f, Step(r * 0.55f, r, m) * 0.5f);
                 }
             }
             if (bed <= 0.003f) return c;
+            float near0 = 1f;
+            if (road.OpenA) near0 = Mathf.Min(near0, Step(4f, 16f, along));
+            if (road.OpenB) near0 = Mathf.Min(near0, Step(4f, 16f, road.Total - along));
 
             // The bed: pale packed earth, mottled along the way, a shade darker at its sunk edges.
             float grain = 0.94f + Noise.Hash(px, py, 606) * 0.09f;
             float mottle = Noise.Value(along * 0.55f, d * side * 1.6f, id + 2);
-            var tc = Color.Lerp(look.Trail, look.TrailHoof, mottle * 0.5f) * grain;
+            // Near a town it takes the colour of the yards it runs through.
+            var tc = Color.Lerp(Color.Lerp(look.Trail, c, 0.16f + 0.4f * (1f - near0)), look.TrailHoof, 0.14f + mottle * 0.5f) * grain;
             tc *= 1f - 0.2f * Step(half - 0.6f, half - 0.05f, d);
             float soil = Step(0.5f, 0.75f, Noise.Value(fx * 0.9f, fy * 0.9f, 511) * 0.6f + Noise.Value(fx * 3.1f, fy * 3.1f, 512) * 0.4f);
             tc = Color.Lerp(tc, look.TrailHoof * 0.86f, soil * 0.6f);
@@ -195,29 +202,33 @@ namespace AgeOfVillages.View
             for (int k = 0; k < 2; k++)
             {
                 // Each pair of wheels keeps its gauge and wanders over the road; the second comes and goes.
-                float way = (Noise.Value(along * 0.075f, k * 5.3f, id + 3) - 0.5f) * 1.5f;
-                float deep = k == 0 ? 0.7f + 0.3f * Noise.Value(along * 0.3f, 2.2f, id + 4) : Step(0.42f, 0.7f, Noise.Value(along * 0.11f, k * 9.1f, id + 5)) * 0.75f;
+                float way = (Noise.Value(along * 0.075f, k * 5.3f, id + 3) - 0.5f) * 1.2f + (Noise.Value(along * 0.21f, k * 3.7f, id + 10) - 0.5f) * 0.3f;
+                float deep = k == 0 ? 0.62f + 0.38f * Noise.Value(along * 0.17f, 2.2f, id + 4) : Step(0.35f, 0.8f, Noise.Value(along * 0.06f, k * 9.1f, id + 5)) * 0.7f;
+                deep *= 0.35f + 0.65f * near0; // the wheels part ways over the yard
                 if (deep < 0.02f) continue;
                 if (k == 0) crown = Mathf.Abs(x - way);
                 for (int w = -1; w <= 1; w += 2)
                 {
-                    float o = x - way - w * 0.56f - (Noise.Value(along * 0.8f, w + k * 3f, id + 6) - 0.5f) * 0.12f;
-                    float wide = (k == 0 ? 0.2f : 0.13f) * (0.7f + 0.7f * Noise.Value(along * 0.6f, w * 2f + k * 7f, id + 9));
-                    float cut = Noise.Value(along * 1.1f, w * 4f + k, id + 7); // breaks where the ground is hard
-                    float line = (1f - Step(wide * 0.35f, wide, Mathf.Abs(o))) * deep * (0.2f + 0.8f * Step(0.25f, 0.6f, cut));
+                    float o = x - way - w * 0.56f - (Noise.Value(along * 0.8f, w + k * 3f, id + 6) - 0.5f) * 0.07f;
+                    float wide = (k == 0 ? 0.1f : 0.075f) * (0.7f + 0.7f * Noise.Value(along * 0.6f, w * 2f + k * 7f, id + 9));
+                    float cut = Noise.Value(along * 0.7f, w * 4f + k, id + 7) * 0.6f + Noise.Value(fx * 2.7f, fy * 2.7f, 519) * 0.4f; // shallower where the ground is hard, crumbled in places
+                    float line = (1f - Step(wide * 0.1f, wide * 1.15f, Mathf.Abs(o))) * deep * (0.3f + 0.9f * Step(0.22f, 0.6f, cut));
                     dark = Mathf.Max(dark, line);
-                    light = Mathf.Max(light, (1f - Step(0.02f, 0.1f, Mathf.Abs(o - wide - 0.05f))) * deep * 0.5f);
+                    light = Mathf.Max(light, (1f - Step(0.02f, 0.1f, Mathf.Abs(o - wide - 0.05f))) * deep * 0.35f);
                 }
             }
+            // The crown between the wheels stands dry and pale; the wheel ways are packed a little darker.
+            tc *= 1.02f - 0.1f * Step(0.2f, 0.55f, crown) * (1f - Step(0.7f, 1.2f, crown));
             tc = Color.Lerp(tc, lip, light * (1f - dark));
-            tc = Color.Lerp(tc, rut, dark * 0.72f);
+            tc = Color.Lerp(tc, rut, Mathf.Min(1f, dark) * 0.78f);
             // Hooves and boots: small dark prints over the middle of the road.
-            const float print = 0.3f;
+            const float print = 0.26f;
             int hx = Mathf.FloorToInt(fx / print), hy = Mathf.FloorToInt(fy / print);
-            if (d < 1.2f && Noise.Hash(hx, hy, 608) > 0.62f)
+            if (d < 1.3f && Noise.Hash(hx, hy, 608) > 0.93f - 0.22f * soil)
             {
                 float ox = fx / print - hx - 0.3f - Noise.Hash(hx, hy, 609) * 0.4f, oy = fy / print - hy - 0.3f - Noise.Hash(hx, hy, 610) * 0.4f;
-                if (ox * ox + oy * oy < 0.07f) tc = Color.Lerp(tc, rut, 0.42f);
+                float m = ox * ox * (0.7f + Noise.Hash(hx, hy, 611)) + oy * oy;
+                if (m < 0.09f) tc = Color.Lerp(tc, rut, 0.3f * (1f - Step(0.03f, 0.09f, m)));
             }
             tc.a = 1f;
             // Between the wheels the country grows back through in patches.
