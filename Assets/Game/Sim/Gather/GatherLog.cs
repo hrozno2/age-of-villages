@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
         readonly Dictionary<int, int> owner = new Dictionary<int, int>(), def = new Dictionary<int, int>();
         readonly List<int> gone = new List<int>();
         readonly HashSet<int> present = new HashSet<int>();
-        readonly int[] drops = new int[2];
+        readonly int[] drops = new int[Sides.MaxSeats];
         bool ended;
 
         public void Step(MatchState s, GameDefs d, int t, Action<MatchLog.Line> emit)
@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim
             }
 
             var g = s.Gather;
-            for (int p = 0; p < drops.Length; p++)
+            for (int p = 0; p < drops.Length && p < g.Drops.Length; p++)
             {
                 if (g.Drops[p] > drops[p]) emit(new MatchLog.Line(t, "raid").N("p", p).N("hit", g.Drops[p] - drops[p]).N("total", g.Drops[p]));
                 drops[p] = g.Drops[p];
@@ -52,7 +52,7 @@ namespace AgeOfVillages.Sim
 
             if (t % MatchLog.SnapshotTicks != 0 && s.Winner == Winner.None) return;
             ended = s.Winner != Winner.None;
-            for (int p = 0; p < 2; p++)
+            for (int p = 0; p < s.Players.Length; p++)
             {
                 int haulers = 0, down = 0;
                 foreach (var h in g.Haulers)

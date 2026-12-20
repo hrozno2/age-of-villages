@@ -53,14 +53,14 @@ namespace AgeOfVillages.Sim
 
         public static bool Active(MatchState s, GameDefs d)
         {
-            return d.econ != null && s.Map != null && s.Map.Layout == MapLayout.Badlands && s.Econ.Sides.Length == s.Players.Length && s.Players.Length == 2;
+            return d.econ != null && s.Map != null && s.Map.Layout == MapLayout.Badlands && s.Econ.Sides.Length == s.Players.Length && s.Players.Length >= 2;
         }
 
         static bool Configured(GameDefs d) { return d.econ != null; }
 
         internal static void Init(MatchState s, GameDefs d)
         {
-            if (!Configured(d) || s.Map == null || s.Map.Layout != MapLayout.Badlands || s.Players.Length != 2) return;
+            if (!Configured(d) || s.Map == null || s.Map.Layout != MapLayout.Badlands || s.Players.Length < 2) return;
             var e = s.Econ;
             e.Sides = new EconSide[s.Players.Length];
             for (int i = 0; i < e.Sides.Length; i++) e.Sides[i] = new EconSide();
@@ -135,18 +135,24 @@ namespace AgeOfVillages.Sim
         public static void Gap(MatchState s, GameDefs d, int p, out int level, out int value)
         {
             level = value = 0;
-            if (p < 0 || p > 1 || s.TeamSize <= 0) return;
-            int[] lv = new int[2], val = new int[2];
-            for (int side = 0; side < 2; side++)
-                for (int slot = 0; slot < s.TeamSize; slot++)
-                {
-                    var h = Teams.At(s, side, slot);
-                    if (h == null) continue;
-                    lv[side] += h.Level;
-                    if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) val[side] += d.shop.items[it].price;
-                }
-            level = (lv[Sides.Rival(s, p)] - lv[p]) * 100 / s.TeamSize;
-            value = val[Sides.Rival(s, p)] - val[p];
+            if (p < 0 || p >= s.Players.Length || s.TeamSize <= 0) return;
+            Sum(s, d, p, out int lv, out int val);
+            Sum(s, d, Sides.Rival(s, p), out int theirLv, out int theirVal);
+            level = (theirLv - lv) * 100 / s.TeamSize;
+            value = theirVal - val;
+        }
+
+        // One town's heroes' levels and what their items cost.
+        static void Sum(MatchState s, GameDefs d, int side, out int lv, out int val)
+        {
+            lv = val = 0;
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var h = Teams.At(s, side, slot);
+                if (h == null) continue;
+                lv += h.Level;
+                if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) val += d.shop.items[it].price;
+            }
         }
 
         public static int StepPercent(GameDefs d, int step)

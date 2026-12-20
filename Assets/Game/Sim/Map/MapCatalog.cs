@@ -98,6 +98,13 @@ namespace AgeOfVillages.Sim
                 Chips = new[] { "2 twisting lanes", "Night", "Thickets", "Fords", "Swamp monsters" },
                 Weather = "fog", // it never quite lifts down here
             },
+            // Not in Menu: only the campaign's final battle is fought here.
+            new MapInfo
+            {
+                Layout = MapLayout.BlackSpire, Name = "The Black Spire",
+                Line = "The covens' city on its island of black water. Four roads, four causeways, and no way in that one town can hold open alone.",
+                Chips = new[] { "5 towns", "4 against 1", "Black water", "Causeways", "Built city" },
+            },
         };
 
         /// <summary>The family layout's words, or null for Badlands and the old layouts (their words live in the menu text).</summary>

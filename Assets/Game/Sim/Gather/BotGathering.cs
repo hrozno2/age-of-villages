@@ -164,7 +164,7 @@ namespace AgeOfVillages.Sim
             long r = (long)d.gather.botSafeTiles * Geo.Tile;
             var c = Geo.TileCenter(at);
             foreach (var u in s.Units)
-                if (u.Owner == Sides.Rival(s, player) && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
+                if (u.Owner != Camps.Neutral && Sides.Hostile(s, u.Owner, player) && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
             return false;
         }
 

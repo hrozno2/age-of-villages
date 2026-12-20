@@ -31,8 +31,8 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
-                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i])); // balance3: the Town Wall shields the hall and inner towers
+                s.Buildings[i].Hp -= Siege.Warded(s, d, s.Buildings[i], hallDef, FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
+                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]))); // the final battle's ward over the city; balance3: the Town Wall shields the hall and inner towers
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
@@ -171,7 +171,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == u.Owner || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
+                if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
@@ -210,7 +210,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner == u.Owner || b.Hp <= 0) continue;
+                if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
                 bool isTower = d.buildings[b.Def].towerDamage > 0, isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
@@ -236,7 +236,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != victim.Owner || b.Hp <= 0 || !b.Complete) continue;
+                if (Sides.Hostile(s, b.Owner, victim.Owner) || b.Hp <= 0 || !b.Complete) continue;
                 var def = d.buildings[b.Def];
                 if (def.towerDamage <= 0 || def.laneTier <= 0) continue;
                 long rangeSq = (long)def.towerRange * def.towerRange;
@@ -286,7 +286,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == b.Owner || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
@@ -308,7 +308,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (i == except || e.Owner == attacker || e.Hp <= 0) continue;
+                if (i == except || !Sides.Hostile(s, e.Owner, attacker) || e.Hp <= 0) continue;
                 if (e.Owner == Camps.Neutral && !neutral) continue;
                 if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += damage;
             }
@@ -343,11 +343,14 @@ namespace AgeOfVillages.Sim
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
                 // Order: the hero's reward (the building still stands where it fell), the town's bounty, then removal.
                 HeroRewards.BuildingDestroyed(s, d, b);
-                if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
-                {
-                    s.Players[Sides.Rival(s, b.Owner)].Gold += d.rules.towerBountyGold * 1000;
-                    HeroRewards.TowerFell(s, d, b.Owner);
-                }
+                if (d.buildings[b.Def].laneTier > 0)
+                    for (int p = 0; p < s.Players.Length; p++)
+                    {
+                        // Every enemy town still standing is paid (the one enemy, with two seats).
+                        if (!Sides.Hostile(s, p, b.Owner) || SeatSystem.IsOut(s, p)) continue;
+                        s.Players[p].Gold += d.rules.towerBountyGold * 1000;
+                        HeroRewards.TowerFell(s, d, p);
+                    }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
                 for (int k = 0; k < s.Builders.Length; k++)
                 {

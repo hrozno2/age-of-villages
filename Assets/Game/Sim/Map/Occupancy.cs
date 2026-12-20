@@ -26,6 +26,9 @@ namespace AgeOfVillages.Sim
             return ids[p.Y * width + p.X];
         }
 
+        /// <summary>Makes every cache built from the grid build again (the grid itself is as it was).</summary>
+        public void Touch() { Version++; }
+
         public void Set(Building b, BuildingDef def)
         {
             Write(b, def, b.Id, true);

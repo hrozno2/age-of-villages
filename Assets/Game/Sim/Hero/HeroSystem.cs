@@ -52,6 +52,7 @@ namespace AgeOfVillages.Sim
             int up = h.Level - 1;
             u.MaxHp = (int)((long)def.hp * (100 + d.rules.heroHpPerLevelPercent * up) / 100);
             u.Damage = (int)((long)def.damage * (100 + d.rules.heroDamagePerLevelPercent * up) / 100);
+            if (h.Guard > 0) { u.MaxHp = (int)((long)u.MaxHp * (100 + h.Guard) / 100); u.Damage = (int)((long)u.Damage * (100 + h.Guard) / 100); } // the final battle's city
             // Hero Shop: the items' flat hp and damage and their attack speed (nothing changes for a hero with none).
             if (h.Items.Count == 0) return;
             u.MaxHp += ShopSystem.HpBonus(d, h);

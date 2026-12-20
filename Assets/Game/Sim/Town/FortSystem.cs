@@ -314,7 +314,7 @@ namespace AgeOfVillages.Sim
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
-            if (Placement.InZone(s, d, Sides.Rival(s, player), origin)) return PlacementResult.EnemyBase;
+            if (Gathering.InOthersZone(s, d, player, origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;
@@ -327,7 +327,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static bool OnWallLine(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
-            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player > 1) return false;
+            if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player >= s.Players.Length) return false;
             var line = WallLine(s, d, player);
             var b = d.buildings[def];
             for (int y = origin.Y; y < origin.Y + b.height; y++)
@@ -340,13 +340,13 @@ namespace AgeOfVillages.Sim
         static readonly object lineLock = new object();
         static MapDef lineMap;
         static GameDefs lineDefs;
-        static readonly HashSet<int>[] lineTiles = new HashSet<int>[2];
+        static readonly HashSet<int>[] lineTiles = new HashSet<int>[Sides.MaxSeats];
 
         static HashSet<int> WallLine(MatchState s, GameDefs d, int player)
         {
             lock (lineLock)
             {
-                if (lineMap != s.Map || lineDefs != d) { lineMap = s.Map; lineDefs = d; lineTiles[0] = lineTiles[1] = null; }
+                if (lineMap != s.Map || lineDefs != d) { lineMap = s.Map; lineDefs = d; Array.Clear(lineTiles, 0, lineTiles.Length); }
                 if (lineTiles[player] == null)
                 {
                     var set = new HashSet<int>();
@@ -405,6 +405,22 @@ namespace AgeOfVillages.Sim
             // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
             ClampPieces(s, d, player, SectionHp(d, 1));
             Event(s, FortEventKind.WallBought, player, 0, new TilePos(0, 0), 1);
+        }
+
+        /// <summary>The final battle's city: the whole Town Wall standing at this level, paid for by nobody.</summary>
+        internal static void RaiseAll(MatchState s, GameDefs d, int player, int level)
+        {
+            if (!Active(s, d) || Side(s, player) == null) return;
+            var p = s.Players[player];
+            int wood = p.Wood, gold = p.Gold;
+            p.Wood = p.Gold = 100000 * 1000;
+            Buy(s, d, player);
+            p.Wood = wood; p.Gold = gold;
+            var f = Side(s, player);
+            if (f.Level == 0) return;
+            f.Level = Math.Min(level, MaxLevel(d));
+            for (int i = 0; i <= f.Ring.Count && f.Raise < f.Ring.Count; i++) RaiseNext(s, d, player, f);
+            s.Fort.Events.Clear();
         }
 
         static void Upgrade(MatchState s, GameDefs d, int player)
@@ -590,7 +606,7 @@ namespace AgeOfVillages.Sim
                 long best = 0;
                 foreach (var u in s.Units)
                 {
-                    if (u.Owner == b.Owner || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                    if (!Sides.Hostile(s, u.Owner, b.Owner) || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
                     long dist = Geo.DistSq(u.Pos, c);
                     if (dist > reachSq || (near != null && dist >= best)) continue;
                     near = u; best = dist;

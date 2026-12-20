@@ -12,6 +12,7 @@ namespace AgeOfVillages.Sim
         {
             for (int p = 0; p < s.Players.Length; p++)
             {
+                if (SeatSystem.IsOut(s, p)) continue;
                 Board.AutoEnlist(s, d, p);
                 Board.Refresh(s, d, p);
                 var player = s.Players[p];
@@ -88,7 +89,7 @@ namespace AgeOfVillages.Sim
                 if (!player.SlotActive[slot] || IsAlive(s, player.SlotUnitId[slot])) continue;
                 int defIndex = player.BoardSlots[slot];
                 var def = d.units[defIndex];
-                int lane = Lanes.OfSlot(d, s.Map, slot);
+                int lane = Lanes.OfSlot(s, d, p, slot);
                 int star = Board.Star(s, p, slot);
                 int costFood = FactionSystem.UnitCost(s, d, p, defIndex, def.costFood * 1000 * Board.Weight(d, star)); // factions round
                 int costGold = FactionSystem.UnitCost(s, d, p, defIndex, def.costGold * 1000 * Board.Weight(d, star));
@@ -102,12 +103,14 @@ namespace AgeOfVillages.Sim
                 int starPercent = Fusion.StarPercent(d, star);
                 int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
                 if (plainHp < 1) plainHp = 1;
+                plainHp = SeatSystem.Guarded(s, p, plainHp); // the final battle's city
                 int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
                 if (maxHp < 1) maxHp = 1;
                 int speed = 100 + speedPercent;
                 int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
                 int plainDamage = Scale(Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), starPercent), d.rules.creepPercent);
                 if (plainDamage < 1) plainDamage = 1;
+                plainDamage = SeatSystem.Guarded(s, p, plainDamage);
                 int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
                 if (damage < 1) damage = 1;
                 var u = new Unit

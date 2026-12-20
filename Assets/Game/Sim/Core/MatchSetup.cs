@@ -24,5 +24,7 @@ namespace AgeOfVillages.Sim
         public string Weather;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
+        /// <summary>Per seat, its team, on a map with more than two town halls; null takes the map's (<see cref="MapDef.Teams"/>).</summary>
+        public int[] Teams;
     }
 }

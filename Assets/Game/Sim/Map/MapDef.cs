@@ -20,6 +20,8 @@ namespace AgeOfVillages.Sim
         HoarfrostPass, ThunderheadStrand, WindscourPrairie, AshfallCaldera,
         // Hazards round: a snowed-in map and a night swamp, family layouts too.
         LongwinterHollow, HangmossBayou,
+        // The final battle's five-town map (see BlackSpire); not a family layout, not in the skirmish menu.
+        BlackSpire,
     }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
@@ -42,12 +44,16 @@ namespace AgeOfVillages.Sim
     public sealed class LaneDef
     {
         public TilePos[] Waypoints;
+        /// <summary>The seats whose towns the waypoints start and end at.</summary>
+        public int A, B = 1;
     }
 
     /// <summary>Static terrain and landmark layout of a match. Tiles are row-major: index = y * Width + x.</summary>
     public sealed class MapDef
     {
         public MapLayout Layout;
+        /// <summary>Per town hall, the team its seat plays for; null on every map with two (each its own).</summary>
+        public int[] Teams;
         public int Width, Height;
         public Terrain[] Tiles;
         /// <summary>Origin tile of each 3x3 town hall.</summary>

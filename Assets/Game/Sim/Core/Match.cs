@@ -5,7 +5,6 @@ namespace AgeOfVillages.Sim
     /// <summary>One running match: owns the state, queues commands and advances in fixed ticks.</summary>
     public sealed class Match
     {
-        const int PlayerCount = 2;
 
         readonly List<Command> pending = new List<Command>();
 
@@ -56,6 +55,7 @@ namespace AgeOfVillages.Sim
             CaptureSystem.Step(s, Defs);
             LaneSystem.Step(s, Defs);
             MoraleSystem.Step(s, Defs);
+            SeatSystem.Step(s, Defs); // nothing with two seats
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
             ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
@@ -194,6 +194,7 @@ namespace AgeOfVillages.Sim
             var r = defs.rules;
             var map = setup.Map;
             int teamSize = Teams.Clamp(setup.TeamSize);
+            int PlayerCount = map.TownHalls.Length; // a seat per town hall on the map
             var roster = new HeroState[PlayerCount * teamSize];
             var s = new MatchState
             {
@@ -286,11 +287,11 @@ namespace AgeOfVillages.Sim
                     Queue = new List<BuildOrder>(),
                 };
 
+            SeatSystem.Init(s, defs, setup.Teams ?? map.Teams); // nothing with two seats
             // Each town fields its team, slot by slot: the hero in slot i uses hero def i (wrapping round the defs)
             // and lane i (wrapping round the lanes), and stands on a free tile beside the hall, slot 0 on the
             // builder's start tile. With no hero def there are hero states but no hero units.
             bool heroes = defs.heroes != null && defs.heroes.Count > 0;
-            int lanes = Lanes.Count(map);
             for (int p = 0; p < PlayerCount; p++)
                 for (int slot = 0; slot < teamSize; slot++)
                 {
@@ -300,7 +301,7 @@ namespace AgeOfVillages.Sim
                         Owner = p,
                         Index = index,
                         Slot = slot,
-                        Lane = slot % lanes,
+                        Lane = Lanes.Nth(s, p, slot),
                         Def = heroes ? slot % defs.heroes.Count : 0,
                         Goal = Targets.EnemyTown(s),
                         Mode = heroes ? HeroMode.Lane : HeroMode.Dead,
@@ -426,7 +427,7 @@ namespace AgeOfVillages.Sim
             h.Add(s.Units.Count);
             foreach (var u in s.Units)
             {
-                h.Add(u.Id); h.Add(u.Owner); h.Add(u.Def); h.Add(u.Slot);
+                h.Add(u.Id); h.Add(Camps.InSum(u.Owner)); h.Add(u.Def); h.Add(u.Slot);
                 h.Add(u.Pos.X); h.Add(u.Pos.Y);
                 h.Add(u.Hp); h.Add(u.MaxHp); h.Add(u.Damage); h.Add(u.CooldownTicks); h.Add(u.Cooldown);
                 h.Add(u.TargetEntityId); h.Add(u.Blocker); h.Add(u.IsHero); h.Add(u.HeroIndex); h.Add(u.Lane);
@@ -466,6 +467,7 @@ namespace AgeOfVillages.Sim
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
+            SeatSystem.Checksum(s, ref h); // nothing with two seats
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             return h.Value;
         }

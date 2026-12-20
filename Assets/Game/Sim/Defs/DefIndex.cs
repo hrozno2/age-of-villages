@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim
                     errors.Add("trait '" + t.id + "' has " + nt + " thresholds but " + np + " percents");
             }
             if (defs.lane != null) LaneSystem.Validate(defs, errors);
+            Siege.Validate(defs, errors); // the final battle
             if (defs.team != null) TeamSystem.Validate(defs, errors);
             if (defs.tech != null) TechSystem.Validate(defs, errors);
             if (defs.comps != null) TeamComps.Validate(defs, errors);

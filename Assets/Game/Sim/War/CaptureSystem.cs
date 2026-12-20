@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim
             {
                 var c = s.Points[i];
                 int side = Present(s, Geo.TileCenter(c.Pos), radiusSq);
-                if (side >= 0 && side != c.Owner)
+                if (side >= 0 && Sides.Hostile(s, side, c.Owner))
                 {
                     if (c.Capturer != side) { c.Capturer = side; c.Progress = 0; }
                     c.Progress++;
@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
                 var u = s.Units[i];
                 if (u.Hp <= 0 || Geo.DistSq(u.Pos, centre) > radiusSq) continue;
                 if (side == -1) side = u.Owner;
-                else if (side != u.Owner) return -1;
+                else if (Sides.Hostile(s, side, u.Owner)) return -1;
             }
             return side;
         }

@@ -336,7 +336,7 @@ namespace AgeOfVillages.Sim
                 int t = ty * w + tx;
                 for (int p = 0; p < c.Road.Length; p++)
                 {
-                    if (p == u.Owner || !c.Road[p][t]) continue;
+                    if (!Sides.Hostile(s, p, u.Owner) || !c.Road[p][t]) continue;
                     for (int e = 0; e < c.Ids.Count; e++)
                     {
                         if (c.Owners[e] != p) continue;
@@ -481,7 +481,7 @@ namespace AgeOfVillages.Sim
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var u = s.Units[k];
-                    if (u.Hp <= 0 || u.Owner == run.Owner || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
+                    if (u.Hp <= 0 || !Sides.Hostile(s, u.Owner, run.Owner) || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
                     if (!OnLane(s, run.Owner, run.Lane, u.Pos, f.halfWidth, out long along) || along < lo || along > hi) continue;
                     if (run.Hit.Contains(u.Id)) continue;
                     run.Hit.Add(u.Id);
