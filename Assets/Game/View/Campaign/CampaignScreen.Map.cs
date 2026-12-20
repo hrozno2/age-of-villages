@@ -48,11 +48,11 @@ namespace AgeOfVillages.View
             eventCursor = 0;
             leadersNote = "";
             root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign campaign-map-card", root, "campaign-map");
+            var card = MenuUi.Box("menu-card fe-sheet fe-campaign campaign-map-card", root, "campaign-map");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
+            MenuUi.Text("The Race for Kade", "fe-heading", words);
             mapSub = MenuUi.Text("", "fe-heading__sub", words, "campaign-map-sub");
             head.Add(AudiologStrip.Slot());
 
@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
             var side = MenuUi.Box("campaign-side", body, "campaign-side");
             ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
             regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
-            MenuUi.Text("NEWS", "fe-label", side);
+            MenuUi.Text("News", "fe-label", side);
             newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
             newsScroll.AddToClassList("campaign-news");
             newsList = newsScroll.contentContainer;
@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true);
             foot.Add(endTurn);
 
-            modal = MenuUi.Box("campaign-modal hidden", root, "campaign-modal");
+            modal = MenuUi.Box("campaign-modal fe-modal hidden", body, "campaign-modal"); // cards stand at the side, over the side column: the map stays in view
             FrontendArt.Skin(card);
 
             discoveriesSeen = game.DiscoveredCount;
@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
         void RefreshMap()
         {
             int p = game.Player;
-            mapSub.text = text.FactionName(defs.Factions[p].Id) + "  -  turn " + game.State.Turn + (game.Story ? "  -  " + ActName() : "");
+            mapSub.text = text.FactionName(defs.Factions[p].Id) + ", turn " + game.State.Turn + (game.Story ? ", " + ActName() : "");
             mapView.Refresh();
             if (marches.Count > 0) { mapView.AddMoves(marches); marches.Clear(); }
             bool mine = game.State.Phase == CampaignPhase.PlayerTurn;
@@ -186,10 +186,9 @@ namespace AgeOfVillages.View
             var t = defs.Territories[i];
             int owner = game.Owner(i), p = game.Player;
             var words = text.Territory(t.Id);
-            MenuUi.Text(words.Name.ToUpperInvariant(), "campaign-region__name", regionBox, "campaign-region-name");
+            MenuUi.Text(words.Name, "campaign-region__name", regionBox, "campaign-region-name");
             string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);
-            MenuUi.Text(text.TerrainName(t.Terrain) + "  -  " + holder + (t.Capital ? "  -  capital" : ""), "fe-sub", regionBox, "campaign-region-owner");
-            if (!string.IsNullOrEmpty(words.Blurb)) MenuUi.Text(words.Blurb, "fe-body fe-body--small", regionBox);
+            MenuUi.Text(text.TerrainName(t.Terrain) + ", " + holder + (t.Capital ? ", capital" : ""), "fe-sub", regionBox, "campaign-region-owner");
             string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
             if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
             string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
@@ -355,12 +354,18 @@ namespace AgeOfVillages.View
         public string RegionTip(int i)
         {
             if (game == null || i < 0 || i >= game.TerritoryCount) return "";
+            string blurb = text.Territory(defs.Territories[i].Id).Blurb;
+            return RegionFacts(i) + (string.IsNullOrEmpty(blurb) ? "" : "\n" + blurb);
+        }
+
+        string RegionFacts(int i)
+        {
             var t = defs.Territories[i];
             int owner = game.Owner(i), p = game.Player;
             bool hidden = owner < 0 && t.Unknown && !game.IsDiscovered(i);
-            string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? "  -  capital" : "");
+            string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? ", capital" : "");
             string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
-            s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? "  -  " + weather.ToLowerInvariant() : "");
+            s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() : "");
             s += "\nIncome: +" + t.Gold + " gold, +" + t.Food + " food";
             var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
             game.Strength(battle, out _, out int defend);
@@ -368,7 +373,7 @@ namespace AgeOfVillages.View
             if (owner == p || game.Over) return s;
             string why = AttackBlock(i);
             if (why != null) return s + "\nCannot attack: " + why;
-            return s + "\nAttack: " + game.AttackFoodCost(p) + " food  -  odds " + (game.AttackChance(battle) + 5) / 10 + " in 100";
+            return s + "\nAttack: " + game.AttackFoodCost(p) + " food, odds " + (game.AttackChance(battle) + 5) / 10 + " in 100";
         }
 
         void ShowNews()

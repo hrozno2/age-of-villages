@@ -102,7 +102,8 @@ namespace AgeOfVillages.View
             layer.pickingMode = PickingMode.Ignore;
             glow = MenuUi.Box("tutorial-glow hidden", layer, "tutorial-glow");
             glow.pickingMode = PickingMode.Ignore;
-            card = MenuUi.Box("tutorial-card panel-paper", layer, "tutorial-card");
+            card = MenuUi.Box("tutorial-card", layer, "tutorial-card");
+            Wood.Nail(card);
             var top = MenuUi.Box("tutorial-card__top", card);
             counter = MenuUi.Text("", "tutorial-card__counter", top, "tutorial-counter");
             top.Add(MenuUi.Button("tutorial-skip-all", "Skip tutorial", Finish, false, "menu-button--small"));
@@ -136,7 +137,7 @@ namespace AgeOfVillages.View
             heroSlotAtStart = heroPanel != null ? heroPanel.Slot : 0;
             lastCountdown = Countdown();
             lastTick = Tick();
-            counter.text = "STEP " + (ShownSteps.Count) + " OF " + steps.Count;
+            counter.text = "Step " + ShownSteps.Count + " of " + steps.Count;
             title.text = st.title;
             body.text = st.body;
             bool ack = Has(st, "ack");

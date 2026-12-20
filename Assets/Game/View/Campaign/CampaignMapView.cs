@@ -95,18 +95,14 @@ namespace AgeOfVillages.View
             BuildPlates();
             price = MenuUi.Text("", "campaign-price fe-bleed hidden", labelLayer, "campaign-price");
 
-            // Over the map, fixed to the frame: stitching, the compass, the zoom buttons, the legend and the tooltip.
-            var stitch = MenuUi.Box("campaign-map-layer campaign-map-stitch", this);
-            stitch.pickingMode = PickingMode.Ignore;
-            FrontendArt.Trim(stitch);
+            // Over the map, fixed to the frame: the compass, the zoom buttons, the legend and the tooltip.
             var compass = new Layer(PaintCompass) { name = "campaign-compass" };
             compass.AddToClassList("campaign-compass");
             Add(compass);
             var tools = MenuUi.Box("campaign-map-tools", this, "campaign-map-tools");
             tools.pickingMode = PickingMode.Ignore;
-            tools.Add(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"));
-            tools.Add(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"));
-            MenuUi.Text("Wheel zooms, drag moves", "campaign-map-hint", tools, "campaign-map-hint");
+            tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"), "Closer", "The wheel zooms too; drag to move the map."));
+            tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"), "Further out", "The wheel zooms too; drag to move the map."));
             legend = MenuUi.Box("campaign-legend", this, "campaign-legend");
             legend.pickingMode = PickingMode.Ignore;
             BuildLegend();
