@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         public static bool Instant = Application.isBatchMode;
 
         const float PlateBox = 44f, MovesShown = 4f;
-        const float PriceHeight = 22f, PriceWidth = 84f, LesserNamesAt = 1.35f;
+        const float PriceHeight = 25f, PriceWidth = 84f, LesserNamesAt = 1.35f;
 
         readonly CampaignDefs defs;
         readonly CampaignGame game;
@@ -460,7 +460,7 @@ namespace AgeOfVillages.View
             if (float.IsNaN(k) || k <= 0f) k = 1f;
             legend.style.left = caption.style.left = Free * 0.5f;
             legend.style.maxWidth = Free - 24f;
-            table.Inset(covered / vw, 46f / vh);
+            table.Inset(covered / vw, 22f / vh);
             table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
             if (Instant) table.Frame(ViewClock.Time, 0f, true);
             PlaceMarks();
@@ -613,7 +613,7 @@ namespace AgeOfVillages.View
                     placed.Add(rect);
                     labels[i].style.translate = new Translate(x + (bw - w) * 0.5f + 1f, y);
                     labels[i].RemoveFromClassList("hidden");
-                    if (withPrice) { priced = true; PlacePrice(x + bw * 0.5f, y + h + PriceHeight * 0.5f - 1f); }
+                    if (withPrice) { priced = true; PlacePrice(x + bw * 0.5f, y + h + PriceHeight * 0.5f + 1.5f); }
                     done = true;
                 }
                 if (!done) labels[i].AddToClassList("hidden");

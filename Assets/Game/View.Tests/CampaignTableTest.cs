@@ -130,7 +130,6 @@ namespace AgeOfVillages.View.Tests
             }
             Object.Destroy(one);
             times.Add(what + ": " + table.Picture.width + "x" + table.Picture.height + ", one picture " + (sum / frames).ToString("0.00") + " ms, worst " + worst.ToString("0.00") + " ms");
-            UnityEngine.Debug.Log("War table: " + times[times.Count - 1]);
         }
 
         [UnityTest, Timeout(900000)]
@@ -147,7 +146,6 @@ namespace AgeOfVillages.View.Tests
             var watch = Stopwatch.StartNew();
             yield return Open("compact");
             times.Add("opening the map, all at once: " + watch.ElapsedMilliseconds + " ms");
-            UnityEngine.Debug.Log("War table: " + times[0]);
             var screen = (CampaignScreen)menu.Campaign;
             var map = screen.Map; var game = screen.Game; int p = game.Player;
             Assert.IsTrue(map.Table.Ready, "the land is built");
@@ -210,7 +208,7 @@ namespace AgeOfVillages.View.Tests
             int frames = 0;
             for (; watch.ElapsedMilliseconds < 60000 && !screen.Map.Table.Ready; frames++) { one.Restart(); yield return null; longest = System.Math.Max(longest, one.ElapsedMilliseconds); }
             times.Add("opening in the background: " + watch.ElapsedMilliseconds + " ms over " + frames + " frames, longest frame " + longest + " ms");
-            UnityEngine.Debug.Log("War table: " + times[times.Count - 1]);
+            if (!string.IsNullOrEmpty(Folder)) System.IO.File.WriteAllLines(System.IO.Path.Combine(Folder, "table-times.txt"), times);
             Assert.IsTrue(screen.Map.Table.Ready, "the land is built in the background");
             var table = screen.Map.Table;
             map = screen.Map; game = screen.Game; p = game.Player;
@@ -264,9 +262,9 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             Assert.IsNull(table.Picture, "closing the map frees its picture");
             foreach (var m in Resources.FindObjectsOfTypeAll<Mesh>()) Assert.IsFalse(m.name.StartsWith("War table"), "left behind: " + m.name);
+            LogAssert.NoUnexpectedReceived();
             foreach (string t in times) UnityEngine.Debug.Log("War table: " + t);
             if (!string.IsNullOrEmpty(Folder)) System.IO.File.WriteAllLines(System.IO.Path.Combine(Folder, "table-times.txt"), times);
-            LogAssert.NoUnexpectedReceived();
         }
     }
 }

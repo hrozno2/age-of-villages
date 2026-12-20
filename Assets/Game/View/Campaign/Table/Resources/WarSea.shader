@@ -94,8 +94,8 @@ Shader "AgeOfVillages/WarSea"
                 // Sailing lines and the compass rose, in pale ink under the moving light.
                 float2 d = p - _WtRose.xy; float len = length(d), ang = atan2(d.x, d.y);
                 float wide = length(fwidth(p)) * 0.6 + 0.012;
-                float lines = (1 - smoothstep(wide, wide * 2, abs(sin(ang * 8)) * len / 8)) * smoothstep(_WtRose.z * 0.9, _WtRose.z * 1.5, len) * 0.10;
-                float2 grid = abs(frac(p / 25.6 + 0.5) - 0.5) * 25.6; lines = max(lines, (1 - smoothstep(wide, wide * 2, min(grid.x, grid.y))) * 0.07);
+                float lines = (1 - smoothstep(wide, wide * 2, abs(sin(ang * 8)) * len / 8)) * smoothstep(_WtRose.z * 0.9, _WtRose.z * 1.5, len) * 0.045;
+                float2 grid = abs(frac(p / 25.6 + 0.5) - 0.5) * 25.6; lines = max(lines, (1 - smoothstep(wide, wide * 2, min(grid.x, grid.y))) * 0.03);
                 lines *= smoothstep(3, 9, far);
                 float2 ink = Rose(p) * smoothstep(1, 5, far);
                 float3 gold = float3(0.78, 0.62, 0.36) * (SunColour() * 0.5 + SkyColour() * 0.5);

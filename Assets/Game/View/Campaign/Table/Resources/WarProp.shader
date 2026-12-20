@@ -140,7 +140,7 @@ Shader "AgeOfVillages/WarProp"
             float4 Frag(V i) : SV_Target
             {
                 float2 look = PuffLook(i.more.xy, i.info.w);
-                float3 c = i.c.rgb * lerp(SkyColour() * 0.95, SunColour() * 0.50 + SkyColour() * 0.55, look.y);
+                float3 c = i.c.rgb * lerp(SkyColour() * 1.55 + 0.12, SunColour() * 0.58 + SkyColour() * 0.7, look.y);
                 c *= 1 + i.more.z * 0.25;
                 return float4(Out(c, i.w), i.c.a * look.x);
             }
