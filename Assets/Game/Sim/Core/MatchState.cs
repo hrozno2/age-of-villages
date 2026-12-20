@@ -60,6 +60,8 @@ namespace AgeOfVillages.Sim
         public HouseRuleState HouseRules = new HouseRuleState();
         /// <summary>Weather mechanics round: the gust blowing and the lightning strikes so far; untouched unless the weather has wind or lightning.</summary>
         public StormState Storm = new StormState();
+        /// <summary>The tutorial mission playing (see <see cref="TrainingSystem"/>); untouched in any other match.</summary>
+        public TrainingState Training = new TrainingState();
         // Weather mechanics round: copies of unit defs with the weather's speed and range in them (see WeatherSystem.Stats).
         [NotSaved] internal List<KeyValuePair<UnitDef, UnitDef>> WeatherDefs;
         /// <summary>

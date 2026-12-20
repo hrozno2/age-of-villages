@@ -42,6 +42,8 @@ namespace AgeOfVillages.Sim
         public string BotLevel { get; }
         /// <summary>The map objective this match was started with, or null; kept so a save loads it back.</summary>
         public string Objective { get; }
+        /// <summary>The tutorial mission's id, or null (see <see cref="MatchSetup.Training"/>).</summary>
+        public string Training { get; }
         public Match Match { get; }
 
         /// <summary>Every human-side command so far, in the order queued.</summary>
@@ -66,10 +68,14 @@ namespace AgeOfVillages.Sim
         internal BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null, string training = null)
         {
+            Training = string.IsNullOrEmpty(training) ? null : training;
+            var mission = Training == null ? null : TrainingDefs.Find(defs, Training);
+            if (Training != null && mission == null) throw new ArgumentException("no tutorial mission '" + Training + "'");
+            if (mission != null) EnemyBotOff = true; // a mission's other side is its script
             Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective;
-            Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
+            Match = new Match(new MatchSetup { Map = mission != null ? TrainingSystem.Map(mission) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
             bot = new BotController(1 - humanPlayer, seed) { Level = botLevel };
             humanBot = new BotController(humanPlayer, seed + 7919);
         }
@@ -195,6 +201,8 @@ namespace AgeOfVillages.Sim
         public string BotLevel;
         /// <summary>The map objective id, or null for none.</summary>
         public string Objective;
+        /// <summary>The tutorial mission's id, or null for an ordinary match.</summary>
+        public string Training;
         public ulong Checksum;
         public Winner Winner;
         public List<RecordedCommand> Commands = new List<RecordedCommand>();
@@ -210,7 +218,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, Objective = s.Objective,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, Objective = s.Objective, Training = s.Training,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -237,6 +245,7 @@ namespace AgeOfVillages.Sim
             if (HouseRules != null) Line(sb, "houseRules", HouseRules);
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
             if (Objective != null) Line(sb, "objective", Objective);
+            if (Training != null) Line(sb, "training", Training);
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
             Line(sb, "winner", Winner.ToString());
@@ -334,6 +343,7 @@ namespace AgeOfVillages.Sim
                     case "houseRules": f.HouseRules = value.Length > 0 ? value : null; break;
                     case "botLevel": f.BotLevel = value; break;
                     case "objective": f.Objective = value; break;
+                    case "training": f.Training = value.Length > 0 ? value : null; break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
                     case "winner": f.Winner = (Winner)Enum.Parse(typeof(Winner), value); break;
@@ -501,7 +511,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, training: save.Training);
         }
 
         public bool Done { get; private set; }

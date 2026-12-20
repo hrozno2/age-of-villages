@@ -67,6 +67,7 @@ namespace AgeOfVillages.Sim
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
+            TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             s.Tick++;
         }
 
@@ -75,6 +76,7 @@ namespace AgeOfVillages.Sim
         {
             var s = State;
             if (c.Player < 0 || c.Player >= s.Players.Length) return;
+            if (!TrainingSystem.Allows(s, Defs, c)) return; // tutorial: only what the mission has shown
             var p = s.Players[c.Player];
 
             switch (c)
@@ -223,6 +225,8 @@ namespace AgeOfVillages.Sim
                 Rng = new SimRandom((uint)setup.Seed),
             };
 
+            TrainingSystem.Enter(s, defs, setup); // tutorial: the systems below know a mission plays
+
             for (int i = 0; i < s.Points.Length; i++)
                 s.Points[i] = new CapturePoint { Id = i, Pos = map.Points[i], Owner = -1, Capturer = -1 };
 
@@ -336,6 +340,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
+            TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
             return s;
         }
 
@@ -479,6 +484,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
+            TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             return h.Value;
         }
 

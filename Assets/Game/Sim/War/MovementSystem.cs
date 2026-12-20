@@ -69,6 +69,7 @@ namespace AgeOfVillages.Sim
             var def = UnitStats.Of(s, d, u);
             if (TerrainRules.Stranded(s, u)) { TerrainRules.WadeOut(s, u, def.speed); return; } // maps round: pulled or pushed onto water or mesa
             if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
+            if (TrainingSystem.Stays(s, u, out var post, out var foe, out bool hasFoe)) { MovePosted(s, d, u, def, post, foe, hasFoe); return; }
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s), chase = true;
@@ -189,6 +190,15 @@ namespace AgeOfVillages.Sim
             }
             var home = Camps.Home(s, u);
             if (home.X != u.Pos.X || home.Y != u.Pos.Y) Chase(s, u, home, def.speed, 0);
+        }
+
+        // Tutorial: a gang at its post closes on whoever comes near it, and otherwise walks back and stands there.
+        static void MovePosted(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i post, Vec2i foe, bool hasFoe)
+        {
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)) { foe = aim; hasFoe = true; }
+            var to = hasFoe ? foe : post;
+            int range = hasFoe ? def.range : 0;
+            if (Geo.DistSq(u.Pos, to) > (long)range * range) Chase(s, u, to, def.speed, range);
         }
 
         // Closes on a target straight on by min(speed, dist - range), so it stops at its range rather than on the aim

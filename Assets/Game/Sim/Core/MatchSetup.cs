@@ -26,5 +26,7 @@ namespace AgeOfVillages.Sim
         public string HouseRules;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>
         public string BotLevel;
+        /// <summary>The tutorial mission's id (see <see cref="TrainingSystem"/>); null for an ordinary match.</summary>
+        public string Training;
     }
 }

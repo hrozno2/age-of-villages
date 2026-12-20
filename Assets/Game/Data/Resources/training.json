@@ -1,0 +1,53 @@
+{
+  "missions": [
+    {
+      "id": "hero",
+      "number": 1,
+      "name": "The Marshal",
+      "concept": "Your hero",
+      "seed": 11,
+      "done": "They fight, learn and ride home. You only set the mood.",
+      "unlock": ["ui:hero"],
+      "setup": ["hero 0 focus Guard", "hero 0 stance Steady", "post 0 29 29", "give 400 0 0"],
+      "steps": [
+        { "id": "ride", "part": "idea", "line": "A gang blocks our road. Order the Marshal to push.", "hint": "Press the glowing Push button. The Marshal does the rest.",
+          "after": "You never steered. They rode out and fought alone.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus"],
+          "start": ["peace", "heal", "hero 0 focus Guard", "gang 1 deputy 3 32 32"], "until": "dead 1", "linger": 40, "hold": true },
+        { "id": "level", "part": "details", "line": "Every fight teaches them. Watch the level on the card.", "hint": "More bandits ride in. The Marshal fights by themself.",
+          "after": "Level two. Stronger and tougher, for good.", "point": "hero-level", "world": "ground 32 32", "close": ["order:focus"],
+          "start": ["hero 0 focus Push", "gang 2 deputy 4 33 33"], "until": "dead 2 & hero.level 2", "fail": "dead 2", "linger": 40 },
+        { "id": "hurt", "part": "details", "line": "A hard one. Watch their health, and what they do.", "hint": "Wait. A hurt hero turns for home by itself.",
+          "after": "Hurt, they rode home to heal. Nobody told them.", "point": "hero-hp", "world": "ground 32 32", "start": ["heal", "gang 3 gunslinger 12 33 33 stay 180"],
+          "until": "hero.back & hero.home", "fail": "hero.down", "linger": 40 },
+        { "id": "mood", "part": "details", "line": "You choose how brave. Set them Careful.", "hint": "Press the glowing Careful button on the card.",
+          "after": "Careful turns back sooner. Bold stays longer.", "point": "hero-stance-careful", "world": "ground 32 32", "unlock": ["order:stance"],
+          "start": ["clear 3", "heal", "hero 0 to 25 25", "gang 3 gunslinger 12 33 33 stay 180"], "until": "hero.stance Careful & hero.back 40 & hero.home",
+          "fail": "lost & hero.home", "linger": 40, "hold": true },
+        { "id": "tower", "part": "details", "line": "A tower. Set them Bold and see what it does.", "hint": "Press Bold. A bold hero rides right under the tower.",
+          "after": "Towers hurt. Never go under one alone.", "point": "hero-stance-bold", "world": "ground 38 38", "start": ["peace", "heal", "tower 1 37 37", "post 0 36 36"],
+          "until": "hero.low 60 & hero.back & hero.home", "fail": "hero.down", "linger": 40, "hold": true },
+        { "id": "alone", "part": "alone", "unlock": ["order:focus"], "line": "Another gang on the road. This one is yours.", "hint": "Order Push. They know the way.",
+          "start": ["tower off", "post 0 29 29", "peace", "heal", "hero 0 focus Guard", "hero 0 stance Steady", "gang 4 deputy 5 32 32"], "until": "dead 4", "linger": 30 }
+      ]
+    },
+    {"id": "powers", "number": 6, "name": "Powers", "concept": "Powers", "slot": true},
+    {"id": "bigfight", "number": 7, "name": "The big fight", "concept": "The big fight", "slot": true},
+    {
+      "id": "harbour",
+      "hidden": true,
+      "name": "Saltgrass Flats",
+      "concept": "A battle of the campaign",
+      "seed": 16,
+      "done": "The field is yours.",
+      "unlock": ["ui:hero"],
+      "setup": ["hero 0 focus Guard", "hero 0 stance Steady", "post 0 29 29", "give 400 0 0"],
+      "steps": [
+        { "id": "ride", "part": "idea", "line": "Squatters hold the road. Tell your rider to push.", "hint": "Press the glowing Push button.",
+          "after": "Your rider does the fighting. You give the word.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus"],
+          "start": ["peace", "heal", "hero 0 focus Guard", "gang 1 gunslinger 5 32 32"], "hold": true, "until": "dead 1", "linger": 40 },
+        { "id": "last", "part": "alone", "line": "Their friends heard it. Hold the road.", "hint": "Keep the order on Push.", "unlock": [], "world": "ground 32 32",
+          "start": ["heal", "hero 0 focus Push", "gang 2 gunslinger 7 33 33"], "fail": "lost & hero.home", "until": "dead 2", "linger": 40 }
+      ]
+    }
+  ]
+}
