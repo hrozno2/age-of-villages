@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         void Build(float height, int owner)
         {
             this.height = height;
-            var material = ViewArt.Require().ModelMaterial;
+            var material = ViewArt.Require().FigureMaterial;
             bars = new GameObject("Bar").transform;
             bars.SetParent(transform, false);
             bars.localScale = new Vector3(BarWidth, 1f, 1f);
@@ -174,7 +174,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 2; i++)
             {
                 bool on = (want & (1 << i)) != 0;
-                if (on && pips[i] == null) pips[i] = AddMesh(i == 0 ? "Powder" : "Bottle", transform, PlaceholderModels.HeroPip(i), ViewArt.Require().ModelMaterial);
+                if (on && pips[i] == null) pips[i] = AddMesh(i == 0 ? "Powder" : "Bottle", transform, PlaceholderModels.HeroPip(i), ViewArt.Require().FigureMaterial);
                 if (pips[i] != null) pips[i].gameObject.SetActive(on);
             }
             Place();

@@ -183,7 +183,7 @@ namespace AgeOfVillages.View
                 var go = new GameObject("Freight car");
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>();
-                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+                go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
                 go.SetActive(false);
                 cars.Add(go.transform);
             }

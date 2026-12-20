@@ -99,6 +99,7 @@ namespace AgeOfVillages.View
             }
             applied = level;
             appliedLines = Screen.height;
+            SetCheapWear(level == Level.Low);
             if (level == Level.High)
             {
                 if (QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
@@ -117,6 +118,9 @@ namespace AgeOfVillages.View
             ApplyLights();
         }
 
+        // Weathered.shader's variant for Low: one noise sample a pixel, no uneven normals.
+        static void SetCheapWear(bool on) { if (on) Shader.EnableKeyword("_WEATHER_CHEAP"); else Shader.DisableKeyword("_WEATHER_CHEAP"); }
+
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { hardened.Clear(); ApplyLights(); }
 
         /// <summary>
@@ -129,6 +133,7 @@ namespace AgeOfVillages.View
             foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
             hardened.Clear();
             applied = Level.High;
+            SetCheapWear(false);
             if (copy != null) { Object.DestroyImmediate(copy); copy = null; }
             if (watcher != null) { Object.DestroyImmediate(watcher); watcher = null; }
             if (hooked)

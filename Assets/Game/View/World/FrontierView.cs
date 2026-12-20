@@ -316,6 +316,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < count; i++)
             {
                 var go = Put(i == 0 ? "Night Freight" : "Freight car " + i, i == 0 ? engine : kinds[(i - 1) % 3], art, true);
+                go.GetComponent<MeshRenderer>().sharedMaterial = art.TravelMaterial;
                 go.SetActive(false);
                 cars[i] = go.transform;
             }
