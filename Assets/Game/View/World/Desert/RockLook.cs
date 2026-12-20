@@ -109,6 +109,16 @@ namespace AgeOfVillages.View
             var mat = new Material(shader) { name = "Rock (runtime)" };
             mat.SetTexture("_Strata", Beds);
             mat.SetTexture("_Grain", Grain);
+            // Photographed stone (Poly Haven, CC0), but for Low graphics.
+            var side = Resources.Load<Texture2D>("RockPhoto/rock_face_03_diff_1k");
+            if (side != null && GameSettings.Quality > 0)
+            {
+                mat.SetTexture("_SideDiff", side);
+                mat.SetTexture("_SideNor", Resources.Load<Texture2D>("RockPhoto/rock_face_03_nor_gl_1k"));
+                mat.SetTexture("_TopDiff", Resources.Load<Texture2D>("RockPhoto/sandstone_cracks_diff_1k"));
+                mat.SetTexture("_TopNor", Resources.Load<Texture2D>("RockPhoto/sandstone_cracks_nor_gl_1k"));
+                mat.EnableKeyword("_ROCK_PHOTO");
+            }
             mat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
             mat.SetColor("_Deep", st.Deep); mat.SetColor("_Dark", st.Dark); mat.SetColor("_Mid", st.Mid); mat.SetColor("_Light", st.Light);
             mat.SetColor("_Cap", st.Cap); mat.SetColor("_Foot", st.Foot);
