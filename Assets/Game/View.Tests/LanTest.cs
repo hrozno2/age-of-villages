@@ -88,6 +88,7 @@ namespace AgeOfVillages.View.Tests
         public void Close()
         {
             LanGame.Clear();
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); // the weather picked for the hosted game is not the next test's
             LanGame.LoadScene = true;
             LanGame.Port = LanLink.Port;
             foreach (var o in others) if (o.Link != null) o.Link.Dispose();
