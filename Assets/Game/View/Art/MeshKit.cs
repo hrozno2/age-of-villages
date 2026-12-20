@@ -27,6 +27,13 @@ namespace AgeOfVillages.View
         /// </summary>
         public Swatch[] Remap;
 
+        /// <summary>Rock round: when set, a loose stone asked for at a map point (x, z) this says no to is left out, so
+        /// scattered stones lie in drifts (<see cref="RockScape.Stony"/>).</summary>
+        public System.Func<float, float, bool> StonesAt;
+
+        /// <summary>No loose stone here: asked for on the open map (not as part of a model), where none lie.</summary>
+        public bool Stoneless(Vector3 at) { return StonesAt != null && stack.Count == 0 && !StonesAt(at.x, at.z); }
+
         public MeshKit Clear()
         {
             verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
