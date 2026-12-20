@@ -15,6 +15,9 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class TrainView : MonoBehaviour
     {
+        /// <summary>Tiles the drawn line runs on past each end of the train's stretch, so it leaves the map instead of
+        /// stopping in the open. Only drawn: the rules know the stretch alone.</summary>
+        const float RunOn = 48f;
         const float RailGauge = 0.7f, SleeperStep = 0.75f, TrestleHeight = 1.4f, TrestleRamp = 3f;
         // The whole line rides a raised gravel bed, so the track reads as one unbroken railway from end to end (laid
         // flat at ground level it sank into the wash and the plain and showed only on the trestle).
@@ -138,7 +141,7 @@ namespace AgeOfVillages.View
             var kit = new MeshKit();
             var dir = (WorldSpace.FromMilli(TrainSystem.TrackEnd(s)) - WorldSpace.FromMilli(TrainSystem.TrackStart(s))).normalized;
             float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            for (float a = 0.3f; a < len; a += SleeperStep)
+            for (float a = 0.3f - RunOn; a < len + RunOn; a += SleeperStep)
             {
                 float h = Height(s, d, a);
                 var c = At(s, a, 0f, h + 0.02f);
@@ -155,9 +158,9 @@ namespace AgeOfVillages.View
             }
             // The gravel bed: one sloped-sided slab a tile, from the ground (the wash's floor where the line runs
             // in it) up to the sleepers. None under the trestle.
-            for (float a = 0f; a < len; a += BedStep)
+            for (float a = -RunOn; a < len + RunOn; a += BedStep)
             {
-                float mid = Mathf.Min(len, a + BedStep * 0.5f);
+                float mid = Mathf.Min(len + RunOn, a + BedStep * 0.5f);
                 if (OnTrestle(Height(s, d, mid))) continue;
                 var c = At(s, mid, 0f, 0f);
                 float ground = Mathf.Min(WorldGround.Height(c.x, c.z),
@@ -165,7 +168,7 @@ namespace AgeOfVillages.View
                               WorldGround.Height(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
                 c.y = ground;
                 // The stone lies up round the ties, so they sit in it and not on it.
-                var from = At(s, a, 0f, ground); var to = At(s, Mathf.Min(len, a + BedStep), 0f, ground);
+                var from = At(s, a, 0f, ground); var to = At(s, Mathf.Min(len + RunOn, a + BedStep), 0f, ground);
                 var side = Vector3.Cross(Vector3.up, dir);
                 int tile = Mathf.RoundToInt(a / BedStep);
                 float high = BedTop + 0.065f - ground;
@@ -173,9 +176,9 @@ namespace AgeOfVillages.View
                 RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GameSettings.Quality <= 0);
             }
             const float seg = 0.75f;
-            for (float a = 0f; a < len; a += seg)
+            for (float a = -RunOn; a < len + RunOn; a += seg)
             {
-                float b = Mathf.Min(len, a + seg);
+                float b = Mathf.Min(len + RunOn, a + seg);
                 for (int side = -1; side <= 1; side += 2)
                     kit.Beam(At(s, a, side * RailGauge * 0.5f, Height(s, d, a) + 0.1f), At(s, b, side * RailGauge * 0.5f, Height(s, d, b) + 0.1f), 0.07f, Swatch.Iron);
             }
@@ -442,7 +445,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < cars.Length; i++)
             {
                 float fromStart = front - carOffsets[i];
-                bool show = running && fromStart > -1f && fromStart < len + 1f;
+                bool show = running && fromStart > -RunOn && fromStart < len + RunOn; // cars still on the run-on track show too
                 if (cars[i].gameObject.activeSelf != show) cars[i].gameObject.SetActive(show);
                 if (!show) continue;
                 float along = t.Dir > 0 ? fromStart : len - fromStart;
