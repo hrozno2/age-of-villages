@@ -73,6 +73,7 @@ namespace AgeOfVillages.Sim
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
+            Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
             s.Tick++;
         }
 
@@ -84,6 +85,7 @@ namespace AgeOfVillages.Sim
             if (!TrainingSystem.Allows(s, Defs, c)) return; // tutorial: only what the mission has shown
             var p = s.Players[c.Player];
             if (PaceSystem.Held(s, Defs, c)) return; // pace: the town's act has not opened this order yet
+            if (Demolition.Blocks(s, c)) return; // demolish: nothing more is ordered at a building coming down
 
             switch (c)
             {
@@ -129,6 +131,7 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
+                    if (Demolition.Apply(s, Defs, c)) break; // demolish: cancelling and tearing down (bots never send these)
                     if (PaceSystem.Apply(s, Defs, c)) break; // pace: buying food, masterworks, the siege train
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
@@ -498,6 +501,7 @@ namespace AgeOfVillages.Sim
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
+            Demolition.Checksum(s, ref h); // demolish: adds nothing while no teardown runs
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays

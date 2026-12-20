@@ -67,7 +67,10 @@ namespace AgeOfVillages.View
         public static List<BuildingAction> For(ActionContext c)
         {
             var list = new List<BuildingAction>();
+            // A planned or unfinished building has only its Cancel; Demolish comes last on a finished one.
+            if (c.B != null && !c.B.Complete) { DemolishActions.Source(c, list); return list; }
             foreach (var src in sources) src(c, list);
+            DemolishActions.Source(c, list);
             return list;
         }
 

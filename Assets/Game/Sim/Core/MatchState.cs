@@ -71,6 +71,8 @@ namespace AgeOfVillages.Sim
         public StormState Storm = new StormState();
         /// <summary>The tutorial mission playing (see <see cref="TrainingSystem"/>); untouched in any other match.</summary>
         public TrainingState Training = new TrainingState();
+        /// <summary>Buildings being torn down by their owners (see <see cref="Demolition"/>); empty in matches without it.</summary>
+        public DemolishState Demolish = new DemolishState();
         // Weather mechanics round: copies of unit defs with the weather's speed and range in them (see WeatherSystem.Stats).
         [NotSaved] internal List<KeyValuePair<UnitDef, UnitDef>> WeatherDefs;
         /// <summary>

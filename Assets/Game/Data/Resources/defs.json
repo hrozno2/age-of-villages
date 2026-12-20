@@ -3089,5 +3089,10 @@
     "botFocusBonus": 30,
     "botPoolUnits": 4,
     "botSigners": ["roamer", "diver", "siege", "mage", "healer", "support", "tank"]
+  },
+  "demolish": {
+    "cancelRefundMinPercent": 50,
+    "demolishRefundPercent": 25,
+    "demolishTicks": 50
   }
 }

@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
             Building b = null;
             for (int i = 0; id != 0 && i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
             if (b != null) ShowHead(s, d, b);
-            bool visible = b != null && b.Owner == player && b.Complete && b.Hp > 0;
+            bool visible = b != null && b.Owner == player && b.Hp > 0; // demolish: an unfinished one shows its Cancel
             if (!visible)
             {
                 if (shownId != 0) { section.AddToClassList("hidden"); shownId = 0; shownDef = -1; }

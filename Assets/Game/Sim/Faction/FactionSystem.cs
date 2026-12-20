@@ -175,15 +175,23 @@ namespace AgeOfVillages.Sim
         /// <summary>A placed site's head start: a faction that builds faster starts it part done (with that part's health).</summary>
         public static void Placed(MatchState s, GameDefs d, Building b)
         {
-            int percent = Percent(s, d, b.Owner, b.Def, BuildTime);
-            if (percent >= 0) return;
+            int head = HeadStart(s, d, b.Owner, b.Def);
+            if (head <= 0) return;
             var def = d.buildings[b.Def];
-            if (percent < -90) percent = -90;
-            int head = (int)((long)def.buildTicks * -percent / 100);
-            if (head <= 0 || head >= def.buildTicks) return;
             b.BuildProgress = head;
             long hp = (long)def.hp * head / def.buildTicks;
             b.Hp = hp < 1 ? 1 : (int)hp;
+        }
+
+        /// <summary>The build ticks a placed site of the def starts with for the player (0 without a faster builder).</summary>
+        public static int HeadStart(MatchState s, GameDefs d, int player, int defIndex)
+        {
+            int percent = Percent(s, d, player, defIndex, BuildTime);
+            if (percent >= 0) return 0;
+            var def = d.buildings[defIndex];
+            if (percent < -90) percent = -90;
+            int head = (int)((long)def.buildTicks * -percent / 100);
+            return head <= 0 || head >= def.buildTicks ? 0 : head;
         }
 
         /// <summary>The percent the faction adds to the building's max health (0 without one).</summary>
