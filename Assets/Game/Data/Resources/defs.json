@@ -2640,7 +2640,8 @@
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
       { "id": "elf", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
       { "id": "orc", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 4% more health.", "buildingHpPercent": 0, "fighterHpPercent": 4, "heroXpPercent": 0, "heroNames": [] },
-      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] }
+      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "ancient_elf", "locked": true, "lockedText": "Asleep in the ice. Wake them in the campaign.", "name": "Ancient Elves", "blurb": "The last of the Elvenkin who did not fall. Keepers of white stone and gold wire, they slept frozen under the great tree until someone came.", "traitName": "Few and Old", "traitText": "Heroes earn 5% more experience; the town's fighters have 5% less health.", "buildingHpPercent": 0, "fighterHpPercent": -5, "heroXpPercent": 5, "heroNames": [] }
     ]
   },
   "weather": {
@@ -2716,5 +2717,41 @@
     "botBehindTiles": 4,
     "botSinkholeEnemies": 4,
     "botReserveGold": 150
+  },
+  "lattice": {
+    "race": "ancient_elf",
+    "name": "The Lattice",
+    "cardText": "Any three Spires in reach of each other close a triangle. Inside, buildings mend, towers reach further, fighters march out shielded and the ground pays gold. Break one Spire and it opens. Recall stands a fallen tower up; the Sweep turns enemy fighters.",
+    "spire": { "id": "latticespire", "name": "Spire", "category": "Town", "width": 1, "height": 1, "costWood": 40, "costGold": 70, "buildTicks": 120, "hp": 260, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "prebuilt": true },
+    "maxSpires": 7,
+    "linkTiles": 12,
+    "minAreaTiles": 12,
+    "goldPer100TilesPerMinute": 110,
+    "maxGoldPerMinute": 200,
+    "payEveryTicks": 50,
+    "mendPercent": 1,
+    "mendEveryTicks": 50,
+    "towerRangePercent": 10,
+    "shieldPercent": 12,
+    "recallName": "Recall",
+    "recallTicks": 150,
+    "recallHpPercent": 40,
+    "recallCooldownTicks": 1500,
+    "recallCostGold": 60,
+    "maxFallen": 12,
+    "sweepName": "The Sweep",
+    "sweepReachTiles": 20,
+    "sweepWarningTicks": 15,
+    "sweepTicks": 30,
+    "sweepLengthTiles": 8,
+    "sweepHalfWidth": 1800,
+    "sweepMax": 5,
+    "sweepTurnTicks": 100,
+    "sweepCooldownTicks": 2400,
+    "sweepCostGold": 140,
+    "botSpires": 7,
+    "botReserveGold": 120,
+    "botRecallEnemyTiles": 8,
+    "botSweepEnemies": 2
   }
 }

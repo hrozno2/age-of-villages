@@ -130,6 +130,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.Validate(defs, errors); // weather mechanics round
             PeoplesDefs.Validate(defs, errors); // peoples round
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
+            Lattice.Validate(defs, errors); // Ancient Elves
             TerrainRules.Validate(defs, errors); // hazards round
             return errors;
         }

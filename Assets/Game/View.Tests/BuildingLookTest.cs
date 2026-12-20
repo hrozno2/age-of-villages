@@ -30,7 +30,7 @@ namespace AgeOfVillages.View.Tests
             FactionLook.ClearForced();
         }
 
-        static readonly string[] Races = { "orc", "elf", "glacian" };
+        static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf" };
         static readonly string[] Kinds = { "townhall", "house", "smithy", "watchtower", "farm" };
 
         struct Look
@@ -163,7 +163,7 @@ namespace AgeOfVillages.View.Tests
 
             // Every people's house has its own outline: no two alike within 0.15 on every side.
             var peoples = new List<string>(houses.Keys);
-            Assert.AreEqual(4, peoples.Count, "a house measured for each people");
+            Assert.AreEqual(Races.Length + 1, peoples.Count, "a house measured for each people");
             for (int m = 0; m < peoples.Count; m++)
                 for (int n = m + 1; n < peoples.Count; n++)
                     Assert.GreaterOrEqual(BoxGap(houses[peoples[m]], houses[peoples[n]]), 0.15f,

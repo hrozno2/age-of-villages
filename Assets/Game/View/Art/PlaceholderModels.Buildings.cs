@@ -10,6 +10,7 @@ namespace AgeOfVillages.View
         // the model is the plain shared one (placement ghosts, menu shots).
         static Spec BuildBuilding(string id, int owner, string skin)
         {
+            if (id.StartsWith(Sim.Lattice.EchoPrefix, System.StringComparison.Ordinal)) return EchoBuilding(id, owner, skin); // Ancient Elves: a recalled tower
             body.Clear();
             glow.Clear();
             lit.Clear();
@@ -62,6 +63,7 @@ namespace AgeOfVillages.View
                 case "meetinghouse": MeetingHouse(s, team, roof); fp = new Vector2(3, 3); h = 3.9f; break;
                 case "depot": Depot(s, team, roof); fp = new Vector2(2, 2); h = 1.9f; break;
                 case "gallerymouth": GalleryMouth(team); fp = new Vector2(1, 1); h = 0.9f; break; // peoples round, Glacians
+                case "latticespire": LatticeSpire(team); fp = new Vector2(1, 1); h = 2.2f; break; // Ancient Elves
                 default:
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
