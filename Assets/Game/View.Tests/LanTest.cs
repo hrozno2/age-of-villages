@@ -43,7 +43,7 @@ namespace AgeOfVillages.View.Tests
             public static MatchSession LanGameSetup(LanSetup lan)
             {
                 return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, DefsLoader.Load(), null, factions: lan.FactionsOrNull,
-                    botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
+                    botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, hand: true);
             }
 
             public void Pump(int maxSteps)
