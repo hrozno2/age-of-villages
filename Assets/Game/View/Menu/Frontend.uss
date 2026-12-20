@@ -329,7 +329,7 @@
 .fe .campaign-plate--selected { scale: 1.2 1.2; opacity: 1; }
 .fe .campaign-plate-name { position: absolute; height: 20px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: var(--w-text); margin: 0; padding: 0 3px; }
 .fe .campaign-plate-name--mine { color: var(--w-brass-light); }
-.fe .campaign-plate-name--quiet { -unity-font-style: normal; color: #D8C9A6; }
+.fe .campaign-plate-name--quiet { color: #E2D3AE; }
 .fe .campaign-plate-name--picked { background-color: rgba(27, 17, 10, 0.94); border-width: 1px; border-color: var(--w-brass); border-radius: 3px; padding: 0 8px; }
 .fe .campaign-price { position: absolute; translate: -50% -50%; height: 20px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: #FFFFFF; background-color: #8A2E1E; border-width: 1px; border-color: var(--w-bad); border-radius: 10px; margin: 0; padding: 0 8px; }
 .fe .campaign-map-tools { position: absolute; left: 12px; top: 12px; flex-direction: row; align-items: center; }
