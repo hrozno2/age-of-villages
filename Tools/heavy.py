@@ -3,7 +3,7 @@
 
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
-    Tools/heavy.py unity <command...>    Unity runs: one at a time, lowered priority, only while nobody plays the game;
+    Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          two rules runs may go on beside it
 
 First come, first served within each kind.
@@ -18,7 +18,7 @@ if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock")]
 
 
 def take(which):
@@ -88,8 +88,8 @@ while True:
     elif not my_turn():
         reason = "other tests are running"
     elif kind == "unity":
-        # The first lane is Unity's; rules runs borrow it only while no Unity run waits.
-        if take(locks[0]):
+        # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
+        if take(locks[0]) or (os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and take(locks[4])):
             if not playing():
                 break
             release()
