@@ -154,6 +154,8 @@ namespace AgeOfVillages.View
             }
             /// <summary>A small glowing crystal of eight faces: a spark that costs next to nothing.</summary>
             public void GlowGem(Vector3 c, float r, Swatch s) { if (Mute) return; WholeGlow.Blob(c, Vector3.one * r, 4, 2, s); G.Blob(c, Vector3.one * r, 4, 2, s); }
+            /// <summary>The same crystal in plain colour: an eye. The glow material is electric blue whatever the swatch.</summary>
+            public void Gem(Vector3 c, float r, Swatch s) { Blob(c, Vector3.one * r, 4, 2, s); }
             public void QuadV(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1) { if (Mute) return; Whole.Quad(a, b, c, d, s, v0, v1); K.Quad(a, b, c, d, s, v0, v1); }
             public void GlowBeam(Vector3 a, Vector3 b, float t, Swatch s) { if (Mute) return; WholeGlow.Beam(a, b, t, s); G.Beam(a, b, t, s); }
 
@@ -202,6 +204,7 @@ namespace AgeOfVillages.View
             foreach (var k in specs.Keys) if (k.StartsWith("u:")) drop.Add(k);
             foreach (var k in drop) specs.Remove(k);
             rigSpecs.Clear();
+            fallenHats[0] = fallenHats[1] = null;
             wagonBed[0] = wagonBed[1] = null; // its driver is one of them
         }
 

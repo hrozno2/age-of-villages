@@ -353,6 +353,7 @@ namespace AgeOfVillages.View
             aim = Mathf.MoveTowards(aim, engaged ? 1f : 0f, dt * 5f);
             float walk = Mathf.Clamp01(speed / 0.45f);
             float run = Mathf.Clamp01((speed - 1.7f) / 0.8f);
+            float before = phase;
             phase += moved / style.Stride * (Mathf.PI * 2f);
 
             if (limbs == null || (cull != null && !cull.isVisible))
@@ -360,6 +361,9 @@ namespace AgeOfVillages.View
                 Simple(now, walk, moving, dt);
                 return;
             }
+            // Dust where a foot or hoof comes down: every beat of a horse, every second step on foot.
+            if (Fx != null && walk > 0.5f && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
+                Fx.Step(pos - facing * new Vector3(0f, 0f, style.Gait == Gait.Biped ? 0.06f : 0.25f), style.Gait == Gait.Biped ? 0.24f : 0.2f + Parts.Height * 0.28f);
             switch (style.Gait)
             {
                 case Gait.Rider: Rider(now, walk, run); break;
@@ -404,8 +408,10 @@ namespace AgeOfVillages.View
             float legA = walk * (28f + run * 18f);
             if (legL != null)
             {
-                legL.localRotation = Quaternion.Euler(-s * legA, 0f, 0f);
-                legR.localRotation = Quaternion.Euler(s * legA, 0f, 0f);
+                // Standing to fight, the feet go apart, one ahead of the other, and the weight shifts from one to the other.
+                float stance = aim * idle;
+                legL.localRotation = Quaternion.Euler(-s * legA - stance * 17f, 0f, -stance * 7f);
+                legR.localRotation = Quaternion.Euler(s * legA + stance * 15f, 0f, stance * 7f);
                 // The foot that swings forward leaves the ground.
                 float step = walk * h * (0.05f + run * 0.03f);
                 legL.localPosition = legLRest + new Vector3(0f, Mathf.Max(0f, c) * step, 0f);
@@ -435,14 +441,15 @@ namespace AgeOfVillages.View
                 case Weapon.Shotgun:
                     rPitch += aim * (-22f - style.Raise) - recoil * 22f;
                     lPitch += lAim * -28f - recoil * 18f;
-                    upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 12f : 8f);
-                    lunge -= recoil * 0.05f;
+                    upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 19f : 13f);
+                    lunge -= recoil * 0.09f;
                     upperYaw += aim * 10f;
                     break;
                 case Weapon.Pistol:
                     rPitch += aim * (-12f - style.Raise) - recoil * 38f;
                     upperYaw += aim * 14f;
-                    upperPitch -= recoil * 4f;
+                    upperPitch -= recoil * 9f;
+                    lunge -= recoil * 0.04f;
                     break;
                 case Weapon.TwoPistols:
                 {
@@ -510,12 +517,13 @@ namespace AgeOfVillages.View
             float lean = walk * 3f + run * 10f;
             float roll = high ? Mathf.Clamp(-yawVel * 0.01f, -8f, 8f) * walk : 0f;
             if (Stunned) roll += Mathf.Sin(now * 7f + seed) * 9f;
-            float bob = walk * Mathf.Abs(c) * h * (0.028f + run * 0.03f);
-            Parts.Body.localPosition = new Vector3(0f, bob, lunge * h - hit * 0.05f * h);
+            float bob = walk * Mathf.Abs(c) * h * (0.028f + run * 0.03f) - aim * idle * h * (0.018f + 0.008f * Mathf.Sin(now * 2.6f + seed));
+            roll += aim * idle * Mathf.Sin(now * 1.3f + seed) * 3f;
+            Parts.Body.localPosition = new Vector3(0f, bob, lunge * h - hit * 0.1f * h);
             Parts.Body.localRotation = Quaternion.identity;
             if (upper != null)
             {
-                upper.localRotation = Quaternion.Euler(lean + upperPitch - hit * 16f, upperYaw + (walk * s * 5f), roll);
+                upper.localRotation = Quaternion.Euler(lean + upperPitch - hit * 27f, upperYaw + (walk * s * 5f), roll);
                 float breathe = high ? 1f + Mathf.Sin(now * 2.3f + seed) * 0.014f * idle : 1f;
                 upper.localScale = new Vector3(1f, breathe, 1f);
             }
@@ -633,7 +641,9 @@ namespace AgeOfVillages.View
                 if (Fx != null)
                 {
                     var side = transform.rotation * new Vector3(fallRoll > 0f ? -1f : fallRoll < 0f ? 1f : 0f, 0f, fallPitch < 0f ? -1f : 0f);
-                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.45f, FigureStyle.Low ? 2 : 5);
+                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.65f, FigureStyle.Low ? 3 : 8);
+                    // The hat rolls clear of the head.
+                    if (Owner >= 0 && style.Gait != Gait.Quadruped) Fx.LeaveHat(transform.position + side * (Parts.Height * 1.25f), Owner, EntityId * 47f);
                 }
             }
         }
