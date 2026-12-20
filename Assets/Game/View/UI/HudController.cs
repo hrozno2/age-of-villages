@@ -226,7 +226,7 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
-                new ObjectiveHud(), // objectives lane: the objective's readout and map markers
+                new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade

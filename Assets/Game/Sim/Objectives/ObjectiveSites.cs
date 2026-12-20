@@ -19,6 +19,9 @@ namespace AgeOfVillages.Sim
             if (site != null && !string.IsNullOrEmpty(site.point) && Named != null && Named(map, site.point, out var named)
                 && map.InBounds(named.X, named.Y)) return named;
             int fx = site != null ? site.fx : 500, fy = site != null ? site.fy : 500;
+            var own = site != null && !string.IsNullOrEmpty(site.point) && ObjectiveDefs.Shipped != null ? ObjectiveDefs.Shipped.MapOf(map) : null;
+            if (own != null && own.sites != null)
+                foreach (var o in own.sites) if (o.point == site.point) { fx = o.fx; fy = o.fy; }
             int x = (fx * (map.Width - 1) + 500) / 1000, y = (fy * (map.Height - 1) + 500) / 1000;
             if (x < 0) x = 0; if (y < 0) y = 0;
             if (x >= map.Width) x = map.Width - 1; if (y >= map.Height) y = map.Height - 1;

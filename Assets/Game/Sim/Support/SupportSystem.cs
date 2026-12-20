@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
         public SupportHero[] Heroes = new SupportHero[0];
         /// <summary>One per player.</summary>
         public SupportSide[] Sides = new SupportSide[0];
+        /// <summary>Team calls work without a Telegraph Office (from <see cref="MatchSetup.OpenCalls"/>); in the checksum only when on.</summary>
+        public bool OpenCalls;
         // Galloping copies of the hero defs, rebuilt from GallopPercent; derived, left out of the checksum.
         [NotSaved] internal UnitDef[] GallopDefs = new UnitDef[0];
         [NotSaved] internal int[] GallopDefPercent = new int[0];
@@ -92,6 +94,8 @@ namespace AgeOfVillages.Sim
         public int callSharedTicks;
         /// <summary>Telegraph Office: call cooldowns in percent, per level.</summary>
         public List<int> telegraphCooldownPercent;
+        /// <summary>Open calls: the cooldowns in percent while the side has no Telegraph Office.</summary>
+        public int openCallCooldownPercent;
         /// <summary>A hero answers Group up or Take the Thunderbird at this hp percent or more, by stance (Bold, Steady, Careful).</summary>
         public List<int> callAnswerHpPercent;
         /// <summary>A Bold hero at this hp percent or more ignores Back off.</summary>
@@ -612,6 +616,7 @@ namespace AgeOfVillages.Sim
                 h.Add(g.Grit); h.Add(g.GritRemainder); h.Add(g.RespawnRemainder); h.Add(g.XpRemainder);
                 h.Add(g.Gallop); h.Add(g.GallopPercent); h.Add(g.Refills); h.Add(g.Answering);
             }
+            if (st.OpenCalls) h.Add(true);
             h.Add(st.Sides.Length);
             foreach (var side in st.Sides)
             {

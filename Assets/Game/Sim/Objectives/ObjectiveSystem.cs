@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
         public const string Random = "random";
         /// <summary>The setup value for random events with no objective.</summary>
         public const string EventsOnly = "events";
+        /// <summary>The setup value for big fights: a different objective each round (see <see cref="ObjectiveState.Rotates"/>).</summary>
+        public const string Fights = "fights";
 
         public static ObjectiveKind KindOf(string kind)
         {
@@ -55,17 +57,110 @@ namespace AgeOfVillages.Sim
             st.Rng = ((uint)setup.Seed * 2654435761u) ^ 0x0B1EC7u;
             if (st.Rng == 0) st.Rng = 1;
             int index;
-            if (id == Random) index = defs.objectives.Count > 0 ? st.Next(defs.objectives.Count) : -1;
+            bool rotates = id == Fights;
+            if (rotates) index = -1;
+            else if (id == Random) index = defs.objectives.Count > 0 ? st.Next(defs.objectives.Count) : -1;
             else if (id == EventsOnly) index = -1;
             else { index = defs.IndexOf(id); if (index < 0) return; }
             st.On = true;
             st.Objective = index;
+            st.Rotates = rotates;
+            if (rotates) { Draw(s, defs); index = st.Objective; }
             st.Phase = index >= 0 ? ObjectivePhase.Idle : ObjectivePhase.Off;
-            st.NextStart = defs.timing.firstStartTicks;
+            st.NextStart = Timing(s).firstStartTicks;
             st.HeroCooldown = new int[s.Heroes.Length];
             st.SeenUnitId = s.NextEntityId - 1;
             st.EventsOn = defs.events != null && defs.events.count > 0 && defs.events.kinds != null && defs.events.kinds.Count > 0;
             if (st.EventsOn) RandomEvents.Plan(s, d, defs);
+        }
+
+        // Big fights: the next round's objective and site. A fresh bag holds every objective the map fits, shuffled, and never
+        // starts with the one just fought.
+        internal static void Draw(MatchState s, ObjectiveDefs defs)
+        {
+            var st = s.Objective;
+            if (st.Bag.Count == 0)
+            {
+                for (int i = 0; i < defs.objectives.Count; i++) if (defs.Fits(s.Map, i)) st.Bag.Add(i);
+                for (int i = 0; i < st.Bag.Count; i++)
+                {
+                    int j = i + st.Next(st.Bag.Count - i);
+                    int t = st.Bag[i]; st.Bag[i] = st.Bag[j]; st.Bag[j] = t;
+                }
+                if (st.Bag.Count > 1 && st.Bag[0] == st.Last) { st.Bag.RemoveAt(0); st.Bag.Add(st.Last); }
+            }
+            st.Objective = st.Bag.Count > 0 ? st.Bag[0] : -1;
+            if (st.Bag.Count > 0) st.Bag.RemoveAt(0);
+            st.NextSite = -1;
+            if (st.Objective >= 0 && KindOf(defs.objectives[st.Objective].kind) == ObjectiveKind.Outlaw) st.NextSite = st.Next(defs.objectives[st.Objective].sites.Count);
+        }
+
+        /// <summary>Whether a round is still to come, being warned of or being fought.</summary>
+        public static bool MoreToCome(MatchState s)
+        {
+            if (Current(s) == null || s.Objective.Phase == ObjectivePhase.Off) return false;
+            int last = Timing(s).lastStartTicks;
+            return s.Objective.Phase != ObjectivePhase.Idle || last <= 0 || s.Objective.NextStart <= last;
+        }
+
+        /// <summary>
+        /// Big fights: whether the next ticks are clear of a fight, from its warning until it is settled. The map's own events
+        /// and trains ask before they start, so nothing else lands on a fight. Always true in a match without big fights.
+        /// </summary>
+        public static bool Clear(MatchState s, int ticks)
+        {
+            var st = s.Objective;
+            if (!st.On || !st.Rotates || ObjectiveDefs.Shipped == null || !MoreToCome(s)) return true;
+            return st.Phase == ObjectivePhase.Idle && s.Tick + ticks <= st.NextStart - Timing(s).warningTicks;
+        }
+
+        /// <summary>Where the round is, or where the next one will be (the middle of its way for the wagon and the herd).</summary>
+        public static Vec2i Place(MatchState s)
+        {
+            var o = Current(s);
+            if (o == null) return default(Vec2i);
+            var st = s.Objective;
+            if (st.Zones.Count > 0 && (st.Phase == ObjectivePhase.Warning || st.Phase == ObjectivePhase.Active)) return st.Zones[0].Pos;
+            if (KindOf(o.kind) != ObjectiveKind.Wagon) return ObjectiveSites.At(s.Map, SiteAhead(s, o));
+            var a = ObjectiveSites.At(s.Map, o.sites[0]);
+            var b = ObjectiveSites.At(s.Map, o.sites[Math.Min(1, o.sites.Count - 1)]);
+            return new Vec2i((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+        }
+
+        static ObjectiveSiteDef SiteAhead(MatchState s, ObjectiveDef o) { int k = s.Objective.NextSite; return o.sites[k >= 0 && k < o.sites.Count ? k : 0]; }
+
+        /// <summary>The place of the current or next round in words.</summary>
+        public static string PlaceName(MatchState s)
+        {
+            var o = Current(s);
+            if (o == null) return "";
+            var site = SiteAhead(s, o);
+            return !string.IsNullOrEmpty(site.place) ? site.place : o.place ?? "";
+        }
+
+        /// <summary>The slots (bits) a side sends when it rides with n heroes: the nearest to the place, those on Guard last, ties to the lower slot.</summary>
+        public static int Riders(MatchState s, int player, int n)
+        {
+            var at = Place(s);
+            int sent = 0, first = Teams.First(s, player);
+            for (int k = 0; k < n; k++)
+            {
+                int pick = -1;
+                long best = 0;
+                for (int slot = 0; slot < s.TeamSize; slot++)
+                {
+                    if ((sent & (1 << slot)) != 0) continue;
+                    var h = s.Heroes[first + slot];
+                    var u = HeroAt(s, h.Index);
+                    // A dead hero counts as at home: it joins when it is back.
+                    long dist = u != null ? Geo.DistSq(u.Pos, at) : Geo.DistSq(Geo.TileCenter(s.Map.TownHalls[player]), at);
+                    if (s.Objective.Rotates && h.Focus == HeroFocus.Guard) dist += long.MaxValue / 4;
+                    if (pick >= 0 && dist >= best) continue;
+                    pick = slot; best = dist;
+                }
+                if (pick >= 0) sent |= 1 << pick;
+            }
+            return sent;
         }
 
         /// <summary>Whether this match has objectives or events at all.</summary>
@@ -99,10 +194,17 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The reward percent of round n (1 first): 100 plus rewardStepPercent a round after the first, capped.</summary>
-        public static int RewardPercent(ObjectiveDefs defs, int round)
+        public static int RewardPercent(ObjectiveDefs defs, int round) { return RewardPercent(defs.timing, round); }
+
+        /// <summary>The reward percent of the match's round n on its own clock.</summary>
+        public static int RewardPercent(MatchState s, int round) { return RewardPercent(Timing(s), round); }
+
+        /// <summary>The clock this match's rounds run on.</summary>
+        public static ObjectiveTiming Timing(MatchState s) { return s.Objective.Rotates ? ObjectiveDefs.Shipped.fights : ObjectiveDefs.Shipped.timing; }
+
+        public static int RewardPercent(ObjectiveTiming t, int round)
         {
-            var t = defs.timing;
-            int p = 100 + t.rewardStepPercent * Math.Max(0, round - 1);
+            int p = (t.firstRewardPercent > 0 ? t.firstRewardPercent : 100) + t.rewardStepPercent * Math.Max(0, round - 1);
             return t.maxRewardPercent > 0 ? Math.Min(p, t.maxRewardPercent) : p;
         }
 
@@ -129,7 +231,10 @@ namespace AgeOfVillages.Sim
             var st = s.Objective;
             if (!st.On || c.Player < 0 || c.Player > 1) return true;
             if (oc.Heroes < -1 || oc.Heroes > s.TeamSize) return true;
+            if (st.Rotates && st.Phase == ObjectivePhase.Active) return true; // who rides is settled when the fight begins
             st.Commit[c.Player] = oc.Heroes;
+            // Big fights: the answer to "ride or hold?" counts for the fight being warned of.
+            if (st.Rotates && st.Phase == ObjectivePhase.Warning) st.Sent[c.Player] = Riders(s, c.Player, HeroesSent(s, c.Player));
             return true;
         }
 
@@ -140,7 +245,14 @@ namespace AgeOfVillages.Sim
             if (o == null) return 0;
             int commit = s.Objective.Commit[player];
             if (commit >= 0) return Math.Min(commit, s.TeamSize);
-            return Math.Min(o.heroes > 0 ? o.heroes : ObjectiveDefs.Shipped.contest.heroes, s.TeamSize);
+            return Riding(s);
+        }
+
+        /// <summary>Heroes a side sends when it rides and its player named no number: the objective's, else contest.heroes.</summary>
+        public static int Riding(MatchState s)
+        {
+            var o = Current(s);
+            return o == null ? 0 : Math.Min(o.heroes > 0 ? o.heroes : ObjectiveDefs.Shipped.contest.heroes, s.TeamSize);
         }
 
         // ---------------- hooks the shared systems call ----------------
@@ -347,6 +459,11 @@ namespace AgeOfVillages.Sim
             h.Add(st.Objective); h.Add(st.EventsOn); h.Add((int)st.Phase); h.Add(st.Round); h.Add(st.NextStart); h.Add(st.EndsAt);
             h.Add((int)st.Rng); h.Add(st.Escort); h.Add(st.Name); h.Add(st.BothHeld); h.Add(st.LastWinner); h.Add(st.SeenUnitId);
             for (int p = 0; p < 2; p++) { h.Add(st.Commit[p]); h.Add(st.Wins[p]); h.Add(st.Sent[p]); h.Add(st.Bar[p]); h.Add(st.Score[p]); }
+            if (st.Rotates)
+            {
+                h.Add(st.Bag.Count); foreach (int b in st.Bag) h.Add(b);
+                h.Add(st.NextSite); h.Add(st.Last); h.Add(st.LastPercent); h.Add(st.SettledAt);
+            }
             h.Add(st.Zones.Count);
             foreach (var z in st.Zones)
             {

@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
         VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
+        bool bigFights = true;
         Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
@@ -80,6 +81,7 @@ namespace AgeOfVillages.View
             pickedWeather = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
             pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
             weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor);
+            bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
         }
 
@@ -107,6 +109,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.WeatherKey, pickedWeather ?? "");
             PlayerPrefs.SetString(SkirmishSetup.WeatherForKey, pickedWeatherFor ?? "");
             PlayerPrefs.SetString(SkirmishSetup.HouseRulesKey, houseRules ?? "");
+            ObjectiveChoice.Setting = bigFights ? ObjectiveSystem.Fights : ObjectiveChoice.Off;
         }
 
         /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
@@ -342,6 +345,7 @@ namespace AgeOfVillages.View
             weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor); // the map's own weather, unless the player picked one for it
             if (skirmish == null || skirmish.panel == null) return;
             RefreshWeather();
+            RefreshRules(); // whether the map can hold big fights
             RefreshMap();
             RefreshPosse();
         }
@@ -624,7 +628,8 @@ namespace AgeOfVillages.View
             nav.Keep();
             rulesBox.Clear();
             bool any = defs != null && defs.houseRules != null && defs.houseRules.rules != null && defs.houseRules.rules.Count > 0;
-            rulesBox.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            rulesBox.style.display = DisplayStyle.Flex;
+            FightsSwitch();
             if (!any) return;
             var head = MenuUi.Box("sk-weather__head", rulesBox);
             MenuUi.Text("HOUSE RULES", "fe-key-label", head);
@@ -646,6 +651,27 @@ namespace AgeOfVillages.View
             MenuUi.Text(told == HouseRule.None ? "The plain game. Switch on any mix; they hold for both towns."
                 : HouseRules.Def(defs, told).shortName + ": " + HouseRules.Effects(defs, told) + ".", "fe-body fe-body--small", rulesBox, "rules-line");
             UpdateSummary();
+        }
+
+        /// <summary>Whether the next match has big fights.</summary>
+        public bool BigFightsPick { get { return bigFights; } }
+
+        public void PickBigFights(bool on) { bigFights = on; SaveChoices(); RefreshRules(); }
+
+        // Big fights: on to start with, or Off. The two old practice maps have nowhere to hold them.
+        void FightsSwitch()
+        {
+            bool can = BadlandsFamily.IsFamily(layout);
+            var head = MenuUi.Box("sk-weather__head", rulesBox, "fights-row");
+            MenuUi.Text("BIG FIGHTS", "fe-key-label", head);
+            if (!can) { MenuUi.Text("None on this map", "fe-body fe-body--small", head, "fights-none"); return; }
+            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
+            var yes = FrontendUi.Button("fights-on", "Every 3 minutes", () => PickBigFights(true), false, "fe-seg fe-seg--small");
+            yes.EnableInClassList("fe-seg--on", bigFights);
+            row.Add(yes);
+            var no = FrontendUi.Button("fights-off", "Off", () => PickBigFights(false), false, "fe-seg fe-seg--small");
+            no.EnableInClassList("fe-seg--on", !bigFights);
+            row.Add(no);
         }
 
         public void PickRace(string id) { if (!RaceUnlocks.Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
@@ -892,6 +918,7 @@ namespace AgeOfVillages.View
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
             sumRules.text = HouseRules.Read(defs, houseRules) == (HouseRule.GoldRush | HouseRule.BountyBoard | HouseRule.Eclipse) ? "All three" : HouseRules.Names(defs, houseRules);
+            if (!bigFights && BadlandsFamily.IsFamily(layout)) sumRules.text += ", no big fights";
             sumPeople.text = pr != null ? pr.name : "Humans";
             sumFlag.text = f != null ? f.name : "No faction";
             sumRival.text = (rr != null ? rr.name + " of " : "") + (r != null ? r.name : rr != null ? "any flag" : "Any rival") + "  -  " + fe.Difficulty(difficulty).name;
@@ -904,7 +931,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
+                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights,
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));

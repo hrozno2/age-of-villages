@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
         // Moves an event that would overlap a round (its warning to its longest end, with a margin) to just after it.
         static int ClearOfRounds(ObjectiveDefs defs, ObjectiveState st, int tick, int duration)
         {
-            if (st.Objective < 0) return tick;
+            if (st.Objective < 0 || st.Rotates) return tick; // big fights: Start waits for room instead
             var t = defs.timing;
             var o = defs.objectives[st.Objective];
             const int margin = 200;
@@ -103,12 +103,29 @@ namespace AgeOfVillages.Sim
                 var def = defs.events.kinds[e.Kind];
                 if (!e.Started)
                 {
-                    if (s.Tick < e.Tick) continue;
+                    if (s.Tick < e.Tick || (st.Rotates && !Room(s, defs, def))) continue;
                     Start(s, d, defs, e, def, i);
+                    if (st.Rotates && !e.Done) e.Ticks = Math.Min(e.Ticks, TicksFree(s, defs));
                     continue;
                 }
                 Run(s, d, e, def, i);
             }
+        }
+
+        // Big fights: ticks until the next fight's warning, less the margin (a match with no more fights: plenty).
+        static int TicksFree(MatchState s, ObjectiveDefs defs)
+        {
+            if (!ObjectiveSystem.MoreToCome(s)) return int.MaxValue;
+            return Math.Max(1, s.Objective.NextStart - ObjectiveSystem.Timing(s).warningTicks - defs.events.marginTicks - s.Tick);
+        }
+
+        // Big fights: one small event at a time, only between fights and with enough time before the next.
+        static bool Room(MatchState s, ObjectiveDefs defs, RandomEventDef def)
+        {
+            var st = s.Objective;
+            if (st.Phase == ObjectivePhase.Warning || st.Phase == ObjectivePhase.Active || Live(s) != null) return false;
+            if (st.SettledAt >= 0 && s.Tick < st.SettledAt + defs.events.marginTicks) return false;
+            return TicksFree(s, defs) >= Math.Max(1, Math.Min(def.durationTicks, defs.events.minRoomTicks));
         }
 
         static void Start(MatchState s, GameDefs d, ObjectiveDefs defs, ObjectiveRandomEvent e, RandomEventDef def, int index)
