@@ -114,7 +114,7 @@ namespace AgeOfVillages.View.Tests
         {
             var line = new LanSetup { Layout = MapLayout.Badlands, Seed = 4, HouseRules = All }.Write();
             Assert.AreEqual(All, LanSetup.Parse(line).HouseRules);
-            Assert.AreEqual("", LanSetup.Parse(line.Substring(0, line.LastIndexOf(','))).HouseRules);
+            Assert.AreEqual("", LanSetup.Parse(string.Join(",", line.Split(','), 0, 8)).HouseRules);
         }
 
         [UnityTest, Timeout(400000)]

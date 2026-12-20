@@ -70,6 +70,7 @@ namespace AgeOfVillages.View
                         C(Swatch.Plank, 0x9C9486, Paint.Corrugated),
                         C(Swatch.Paint, 0xB9B5A9, Paint.Plates),
                         C(Swatch.Shingle, 0x7A4A30, Paint.Corrugated),
+                        C(Swatch.Cedar, 0x8A7F74, Paint.Corrugated),
                         C(Swatch.Adobe, 0x9A6A48, Paint.Plates),
                         C(Swatch.Timber, 0x5D5852, Paint.Girder),
                         C(Swatch.TimberDark, 0x45403B, Paint.Girder),
@@ -83,6 +84,7 @@ namespace AgeOfVillages.View
                         C(Swatch.Plank, 0xCDB08A, Paint.Hide),
                         C(Swatch.Paint, 0xC9472E, Paint.Cloth),
                         C(Swatch.Shingle, 0x7A5638, Paint.Hide),
+                        C(Swatch.Cedar, 0xA08058, Paint.Hide),
                         C(Swatch.Adobe, 0xB98A55, Paint.Hide),
                         C(Swatch.Timber, 0x6E5034, Paint.Poles),
                         C(Swatch.TimberDark, 0x4E3824, Paint.Poles),
@@ -96,6 +98,7 @@ namespace AgeOfVillages.View
                         C(Swatch.Plank, 0xCDBB98, Paint.Ashlar),
                         C(Swatch.Paint, 0xDCCFB0, Paint.Ashlar),
                         C(Swatch.Shingle, 0x4E5560, Paint.Slate),
+                        C(Swatch.Cedar, 0x6A6F76, Paint.Slate),
                         C(Swatch.Adobe, 0x9E4C36, Paint.Bricks),
                         C(Swatch.Timber, 0x3E4A40, Paint.Girder),
                         C(Swatch.TimberDark, 0x2E302C, Paint.Girder),
@@ -112,92 +115,120 @@ namespace AgeOfVillages.View
             int cols = PlaceholderTextures.AtlasColumns;
             int cell = tex.width / cols;
             var px = tex.GetPixels32(0);
-            foreach (var c in cells)
+            int wide = tex.width;
+            System.Threading.Tasks.Parallel.ForEach(cells, c =>
             {
                 int i = (int)c.Swatch;
                 int ox = (i % cols) * cell, oy = (i / cols) * cell;
                 for (int y = 0; y < cell; y++)
                     for (int x = 0; x < cell; x++)
                     {
-                        float t = y / (float)cell;
-                        float shade = 0.8f + 0.28f * t + (Noise.Hash(x, y, i * 13 + 5) - 0.5f) * 0.07f;
-                        var col = Shade(c, x, y, i) * shade;
+                        // The patterns are laid out on a cell of 32 by 32; drawn finer, their lines stay thin.
+                        float fx = (x + 0.5f) * 32f / cell, fy = (y + 0.5f) * 32f / cell;
+                        float grain = Noise.Value(fx * 0.7f, fy * 5f, i * 13 + 5) * 0.6f + Noise.Hash(x, y, i * 13 + 5) * 0.4f;
+                        float foot = Mathf.Clamp01((fy - 5f) / 7f);
+                        var col = Shade(c, fx, fy, i) * ((0.84f + 0.2f * fy / 32f) * (0.9f + 0.2f * grain) * (0.84f + 0.16f * foot));
                         col.a = 1f;
-                        px[(oy + y) * tex.width + ox + x] = col;
+                        px[(oy + y) * wide + ox + x] = col;
                     }
-            }
+            });
             tex.SetPixels32(px);
             tex.Apply(true, true);
             return tex;
         }
 
-        // The colour of one texel of a repainted cell.
-        static Color Shade(Cell c, int x, int y, int seed)
+        static int Floor(float v) { return Mathf.FloorToInt(v); }
+
+        // The colour of one point of a repainted cell; f is the same point to a fraction, for lines thinner than a step.
+        static Color Shade(Cell c, float fx, float fy, int seed)
         {
             var b = c.Color;
+            int x = Floor(fx), y = Floor(fy);
             switch (c.Paint)
             {
                 case Paint.Boards:
-                    return b * ((y % 6 == 0) ? 0.78f : 1f);
+                {
+                    // Limewash over clapboard, worn through to the grey wood here and there.
+                    var m = SurfacePaint.Shade(SwatchPattern.Boards, (fx - 4f) / 24f * SurfacePaint.Wide, (fy - 4f) / 24f * SurfacePaint.Tall, seed);
+                    float worn = Noise.Value(fx * 0.35f, fy * 1.1f, seed + 2) * 0.7f + Noise.Value(fx * 2f, fy * 6f, seed + 3) * 0.3f;
+                    var wood = worn > 0.66f ? Color.Lerp(b, Palette.Weathered, 0.75f) : b;
+                    return new Color(Mathf.Clamp01(wood.r * m.x), Mathf.Clamp01(wood.g * m.y), Mathf.Clamp01(wood.b * m.z));
+                }
                 case Paint.Plates:
                 {
-                    // Riveted plates of slightly different tone, offset each row, a dark seam and rivet heads.
-                    int row = y / 11, col = (x + row * 7) / 14;
-                    float tone = 0.86f + Noise.Hash(col, row, seed) * 0.26f;
-                    bool seam = y % 11 == 0 || (x + row * 7) % 14 == 0;
-                    bool rivet = (y % 11 == 2 || y % 11 == 9) && ((x + row * 7) % 14 == 2 || (x + row * 7) % 14 == 12);
-                    var rust = Color.Lerp(b, Hex(0x7A3E22), Noise.Hash(x / 3, y / 3, seed + 9) * 0.45f);
-                    return rust * (seam ? 0.55f : rivet ? 1.3f : tone);
+                    // Riveted plates of slightly different tone, offset each row, a dark seam, rivet heads, rust running down.
+                    int row = y / 11;
+                    float sx = fx + row * 7f, px = sx - 14f * Floor(sx / 14f), py = fy - 11f * row;
+                    float tone = 0.86f + Noise.Hash(Floor(sx / 14f), row, seed) * 0.26f;
+                    bool seam = py < 0.5f || px < 0.5f;
+                    float ry = Mathf.Min(Mathf.Abs(py - 2f), Mathf.Abs(py - 9.2f)), rx = Mathf.Abs(px - 2.2f - 2.5f * Mathf.Clamp(Floor(px / 2.5f), 0, 4));
+                    bool rivet = rx * rx + ry * ry < 0.2f;
+                    float run = Noise.Value(fx * 1.3f, fy * 0.22f, seed + 9) * 0.6f + Noise.Value(fx * 0.4f, fy * 0.4f, seed + 8) * 0.4f;
+                    var rust = Color.Lerp(b, Hex(0x7A3E22), Mathf.Clamp01(run * 1.6f - 0.5f) * 0.7f);
+                    return rust * (seam ? 0.5f : rivet ? 1.3f : py < 1f ? tone * 1.12f : tone);
                 }
                 case Paint.Corrugated:
-                    return Color.Lerp(b, Hex(0x7A4428), Noise.Hash(x / 4, y / 5, seed + 3) * 0.35f) * (0.82f + 0.3f * Mathf.Abs(Mathf.Sin(x * 0.9f)));
+                {
+                    // Sheets of wave iron, lapped, the rust in the troughs and along the laps.
+                    float wave = Mathf.Abs(Mathf.Sin(fx * 1.3f));
+                    float lap = fy - 12f * Floor(fy / 12f);
+                    float eaten = Noise.Value(fx * 0.3f, fy * 0.3f, seed + 3) * 0.7f + (lap < 2f ? 0.2f : 0f) + (1f - wave) * 0.15f;
+                    return Color.Lerp(b, Hex(0x7A4428), Mathf.Clamp01(eaten * 1.5f - 0.45f)) * ((0.72f + 0.4f * wave) * (lap < 0.5f ? 0.6f : 1f));
+                }
                 case Paint.Hide:
                 {
                     // Sewn patches of hide: soft blotches, a running stitch along the seams.
-                    int row = y / 13, col = (x + row * 9) / 16;
-                    float tone = 0.88f + Noise.Hash(col, row, seed) * 0.22f;
-                    bool seam = y % 13 == 0 || (x + row * 9) % 16 == 0;
-                    bool stitch = seam && ((x + y) & 2) == 0;
-                    float blot = 0.94f + Noise.Hash(x / 5, y / 5, seed + 1) * 0.12f;
-                    return seam ? (stitch ? Hex(0xE8D8B4) : b * 0.7f) : b * tone * blot;
+                    int row = y / 13;
+                    float sx = fx + row * 9f, px = sx - 16f * Floor(sx / 16f), py = fy - 13f * row;
+                    float tone = 0.84f + Noise.Hash(Floor(sx / 16f), row, seed) * 0.28f;
+                    bool seam = py < 0.35f || px < 0.35f;
+                    bool stitch = (py < 0.9f && Floor(fx * 1.2f) % 2 == 0 && Mathf.Abs(py - 0.6f) < 0.3f) || (px < 0.9f && Floor(fy * 1.2f) % 2 == 0 && Mathf.Abs(px - 0.6f) < 0.3f);
+                    float blot = 0.86f + Noise.Value(fx * 0.4f, fy * 0.4f, seed + 1) * 0.28f;
+                    return seam ? b * 0.55f : stitch ? Hex(0xE8D8B4) : b * (tone * blot);
                 }
                 case Paint.Cloth:
                 {
-                    // Bright woven bands: red, ochre, turquoise and bone with zigzags between.
+                    // Bright woven bands: red, ochre, turquoise and bone with zigzags between, over a visible weave.
                     int band = (y / 5) % 5;
-                    var col = band == 0 ? b : band == 1 ? Hex(0xE0A43A) : band == 2 ? Hex(0x2E9A92) : band == 3 ? Hex(0xEADFC4) : b;
-                    if (band == 4 && ((x + (y % 5)) % 6) < 3) col = Hex(0x2B2522);
-                    return col;
+                    var col = band == 0 ? b : band == 1 ? Hex(0xC8923E) : band == 2 ? Hex(0x3A8A82) : band == 3 ? Hex(0xDDD0B2) : b;
+                    if (band == 4 && Mathf.Abs(fx - 6f * Floor(fx / 6f) - 3f) < fy - 5f * Floor(fy / 5f)) col = Hex(0x2B2522);
+                    return col * (0.88f + 0.12f * Mathf.Abs(Mathf.Sin(fy * 6f)));
                 }
                 case Paint.Rug:
                 {
-                    int d = Mathf.Abs((x % 12) - 6) + Mathf.Abs((y % 12) - 6);
-                    return d < 2 ? Hex(0xEADFC4) : d < 4 ? Hex(0xE0A43A) : d == 5 ? Hex(0x2B2522) : b;
+                    float d = Mathf.Abs(fx - 12f * Floor(fx / 12f) - 6f) + Mathf.Abs(fy - 12f * Floor(fy / 12f) - 6f);
+                    return (d < 2f ? Hex(0xDDD0B2) : d < 4f ? Hex(0xC8923E) : d > 4.6f && d < 5.4f ? Hex(0x2B2522) : b) * (0.88f + 0.12f * Mathf.Abs(Mathf.Sin(fy * 6f)));
                 }
                 case Paint.Bricks:
                 {
-                    int row = y / 4;
-                    bool mortar = y % 4 == 0 || (x + (row % 2) * 4) % 8 == 0;
-                    return mortar ? Hex(0xC9B9A0) * 0.85f : b * (0.9f + Noise.Hash((x + (row % 2) * 4) / 8, row, seed) * 0.2f);
+                    var m = SurfacePaint.Shade(SwatchPattern.Bricks, (fx - 4f) / 24f * SurfacePaint.Wide, (fy - 4f) / 24f * SurfacePaint.Tall, seed);
+                    return new Color(Mathf.Clamp01(b.r * m.x), Mathf.Clamp01(b.g * m.y), Mathf.Clamp01(b.b * m.z));
                 }
                 case Paint.Ashlar:
                 {
-                    int row = y / 8;
-                    bool joint = y % 8 == 0 || (x + (row % 2) * 7) % 14 == 0;
-                    return joint ? b * 0.72f : b * (0.92f + Noise.Hash((x + (row % 2) * 7) / 14, row, seed) * 0.14f);
+                    // Cut blocks: a fine joint, a worn bright edge under it, pits in the face.
+                    int row = y / 6;
+                    float sx = fx + (row % 2) * 5f, px = sx - 10f * Floor(sx / 10f), py = fy - 6f * row;
+                    float tone = 0.88f + Noise.Hash(Floor(sx / 10f), row, seed) * 0.2f;
+                    if (py < 0.4f || px < 0.4f) return b * 0.6f;
+                    if (py > 5.4f) tone *= 1.1f;
+                    return b * (Noise.Value(fx * 3f, fy * 3f, seed + 4) < 0.16f ? tone * 0.82f : tone);
                 }
                 case Paint.Slate:
                 {
-                    int row = y / 5;
-                    bool edge = y % 5 == 0 || (x + (row % 2) * 3) % 6 == 0;
-                    return b * (edge ? 0.65f : 0.95f + Noise.Hash((x + (row % 2) * 3) / 6, row, seed) * 0.15f);
+                    int row = y / 3;
+                    float sx = fx + (row % 2) * 1.5f, px = sx - 3f * Floor(sx / 3f), py = fy - 3f * row - 0.5f * Noise.Hash(Floor(sx / 3f), row, seed + 2);
+                    return b * ((py < 0.35f ? 0.5f : px < 0.25f ? 0.65f : 1f) * (0.78f + Noise.Hash(Floor(sx / 3f), row, seed) * 0.4f));
                 }
                 case Paint.Girder:
-                    return b * ((x % 16 == 3 && y % 4 == 1) ? 1.35f : 1f);
+                {
+                    float gx = fx - 16f * Floor(fx / 16f) - 4f, gy = fy - 4f * Floor(fy / 4f) - 2f;
+                    return b * (gx * gx + gy * gy < 0.5f ? 1.4f : 0.86f + 0.26f * Noise.Value(fx * 0.6f, fy * 0.9f, seed));
+                }
                 case Paint.Poles:
-                    return b * (0.85f + 0.25f * Mathf.Abs(Mathf.Sin(x * 0.35f + Noise.Hash(0, y / 6, seed) * 2f)));
+                    return b * (0.68f + 0.42f * Mathf.Abs(Mathf.Sin(fx * 0.8f + Noise.Hash(0, y / 6, seed) * 2f)));
                 default:
-                    return b * (0.9f + Noise.Hash(x / 4, y / 4, seed) * 0.2f);
+                    return b * (0.82f + Noise.Value(fx * 0.5f, fy * 0.5f, seed) * 0.28f + (Noise.Hash(Floor(fx * 4f), Floor(fy * 4f), seed) - 0.5f) * 0.08f);
             }
         }
     }

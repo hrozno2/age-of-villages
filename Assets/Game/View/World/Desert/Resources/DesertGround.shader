@@ -143,9 +143,18 @@ Shader "AgeOfVillages/DesertGround"
                 // Scrub: sand flecked with dark tufts.
                 half tufts = smoothstep(0.72h, 0.8h, nFine.g) * (0.6h + 0.4h * nMid.r);
                 half3 scrub = lerp(_ScrubColor.rgb * (0.92h + 0.14h * nMid.r), _ScrubDark.rgb, tufts * 0.85h);
+                // The growth comes in ragged islands, greener and denser inside, bare earth between them.
+                half growth = smoothstep(0.44h, 0.56h, nMacro.a * 0.45h + nMid.a * 0.4h + nFine.r * 0.15h);
+                scrub = lerp(sand * 1.03h, lerp(scrub, _ScrubDark.rgb, 0.3h * nMid.r + 0.12h), growth);
 
                 half rest = saturate(1.0h - zone.r - zone.g - zone.b - zone.a);
                 half3 desert = sand * rest + dune * zone.r + salt * zone.g + rock * zone.b + scrub * zone.a;
+                // Loose stones in drifts: pale chips, each with a dark side.
+                half stone = smoothstep(0.66h, 0.74h, nFine.b) * smoothstep(0.56h, 0.64h, nMid.r) * (1.0h - zone.r) * _Detail;
+                desert = lerp(desert, lerp(_RockColor.rgb, _SaltColor.rgb, 0.35h + 0.3h * nFine.a) * (0.7h + 0.5h * nFine.r), stone * 0.8h);
+                // Broad country-wide variation: lighter and darker, warmer and cooler, as in the baked ground.
+                half warm = (nMacro.a - 0.5h) * 0.16h;
+                desert *= (0.86h + 0.28h * nMacro.r) * half3(1.0h + warm, 1.0h, 1.0h - warm);
                 half3 col = lerp(base, desert, wild);
 
                 // Wind ripples on loose sand (not on salt or rock), faded out where they would shimmer.
@@ -165,6 +174,8 @@ Shader "AgeOfVillages/DesertGround"
                 // Normal: the mesh's, tilted by the relief and the ripples.
                 float3 n = normalize(input.normalWS);
                 float2 tilt = -slope * _Relief * 2.6 + across * cos(phase) * ripple * 0.18;
+                // Lumps and hollows: the low sun rakes over uneven ground, softer on the worn roads and yards.
+                tilt += ((nMid.ra - 0.5h) * 0.42h + (nFine.ra - 0.5h) * 0.4h) * (0.4h + 0.6h * wild) * _Detail;
                 n = normalize(n + float3(tilt.x, 0, tilt.y));
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);

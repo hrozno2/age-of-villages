@@ -3,10 +3,10 @@
 
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
-    Tools/heavy.py unity <command...>    Unity runs: one at a time, lowered priority, only while nobody plays the game;
+    Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          one rules run may go on beside it
 
-First come, first served within each kind.
+First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
 froze for 40 s and the Mac had to be forced off. Two rules runs are four threads at most. The locks are the kernel's, so they free themselves if their holder dies.
@@ -18,7 +18,7 @@ if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock")]
 
 
 def take(which):
@@ -37,9 +37,18 @@ def release():
 # A ticket is a file its owner keeps locked while it waits: a file nobody locks belongs to a job that is gone.
 tickets = os.path.join(folder, "queue-" + kind)
 os.makedirs(tickets, exist_ok=True)
-ticket_path = os.path.join(tickets, "%020d-%d" % (time.time_ns(), os.getpid()))
+try:
+    with open(os.path.join(folder, "first-in-queue")) as names:
+        ahead = any(name.strip() and "/" + name.strip() + "/" in os.getcwd() + "/ " + " ".join(sys.argv) + "/" for name in names)
+except FileNotFoundError:
+    ahead = False
+ticket_path = os.path.join(tickets, ("!!" if os.environ.get("AOV_FIRST") else "!" if ahead else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
 ticket = open(ticket_path, "a")
 fcntl.flock(ticket, fcntl.LOCK_EX)
+
+
+def unity_waits():
+    return bool(os.listdir(os.path.join(folder, "queue-unity"))) if os.path.isdir(os.path.join(folder, "queue-unity")) else False
 
 
 def my_turn():
@@ -71,29 +80,28 @@ def playing():
 def unity_runs():
     """A Unity run is going: it leaves room for one rules run beside it."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, errors="replace").stdout
-    return any("/Unity.app/Contents/MacOS/Unity -batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
+    return any("/Unity.app/Contents/MacOS/Unity -" in c and "-batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
 
 said = ""
 while True:
     reason = ""
-    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8):
+    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and not (kind == "unity" and os.environ.get("AOV_FIRST")):
         reason = "the Mac is busy"
     elif kind == "unity" and playing():
         reason = "the game is being played"
     elif not my_turn():
         reason = "other tests are running"
     elif kind == "unity":
-        # Unity takes the two main lanes: it holds the first while the second empties, so small jobs cannot starve it.
-        if take(locks[0]):
-            fcntl.flock(locks[1], fcntl.LOCK_EX)
+        # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
+        if take(locks[0]) or ((os.environ.get("AOV_FIRST") or os.getloadavg()[0] < 1.4 * (os.cpu_count() or 8)) and take(locks[4])):
             if not playing():
                 break
             release()
         reason = "other tests are running"
-    elif take(locks[0]) or take(locks[1]):
+    elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
-    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
+    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and not unity_runs() and not unity_waits() and (take(locks[2]) or take(locks[3])):
         break
     else:
         reason = "other tests are running"
@@ -107,6 +115,11 @@ ticket.close()
 env = dict(os.environ, AOV_HEAVY="1")
 if kind == "sim":
     env.update(DOTNET_PROCESSOR_COUNT="2", MSBUILDDISABLENODEREUSE="1")
+# One picture run took 8 of 10 cores (20 December 2026): four worker threads each, so two fit side by side.
+for i, part in enumerate(command):
+    if part.endswith("/Unity.app/Contents/MacOS/Unity") and "-job-worker-count" not in command:
+        command = command[:i + 1] + ["-job-worker-count", "4"] + command[i + 1:]
+        break
 # Never taskpolicy -b: on a busy Mac it got 4 minutes of processor time in 37 and blocked the whole queue.
 command = ["nice", "-n", "10"] + command
 sys.exit(subprocess.call(command, env=env))

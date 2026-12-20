@@ -255,6 +255,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-price").text);
             Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
 
+            yield return null; // the map's size follows its frame by one layout
             // Zoom: in, and back out to the whole table; its picture fills the frame all the while.
             Assert.Greater(root.Q("campaign-map-content").resolvedStyle.width, 300f);
             Assert.IsTrue(map.Table.Ready, "the land is there");
@@ -442,7 +443,7 @@ namespace AgeOfVillages.View.Tests
             // The Banner card: each rival's standing and demand; the oath when it can be sworn.
             Click(root.Q<Button>("campaign-banner"));
             Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown);
-            foreach (var id in new[] { "dominion", "saints", "kin" }) Assert.AreEqual("APART", root.Q<Label>("campaign-unity-state-" + id).text, id);
+            foreach (var id in new[] { "dominion", "saints", "kin" }) Assert.AreEqual("Apart", root.Q<Label>("campaign-unity-state-" + id).text, id);
             Assert.IsNull(root.Q("campaign-unity-elder"), "the Pact is no nation");
             StringAssert.Contains("food", root.Q<Label>("campaign-unity-asks-kin").text);
             Assert.IsFalse(root.Q<Button>("campaign-swear-" + F("dominion")).enabledSelf);
@@ -451,7 +452,7 @@ namespace AgeOfVillages.View.Tests
             Click(root.Q<Button>("campaign-swear-" + kin));
             Assert.AreEqual(UnityState.Sworn, game.UnityOf(kin));
             Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown, "the card stays open and shows the oath");
-            Assert.AreEqual("SWORN", root.Q<Label>("campaign-unity-state-kin").text);
+            Assert.AreEqual("Sworn", root.Q<Label>("campaign-unity-state-kin").text);
             Assert.IsNull(root.Q<Button>("campaign-swear-" + kin));
 
             // The other two by force: the Banner flies, the story says so, and the Spire opens as the final battle.
@@ -467,7 +468,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(root.Q<Button>("campaign-attack").enabledSelf);
             Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Spire));
             Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
-            Assert.AreEqual("THE FINAL BATTLE", root.Q<Label>("campaign-card-title").text);
+            Assert.AreEqual("The final battle", root.Q<Label>("campaign-card-title").text);
             StringAssert.Contains("(sworn)", root.Q<Label>("campaign-battle-joined").text);
             StringAssert.Contains("(taken)", root.Q<Label>("campaign-battle-joined").text);
 
@@ -479,7 +480,7 @@ namespace AgeOfVillages.View.Tests
             screen.ReadDiscovery();
             Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
             Assert.AreEqual(CampaignScreen.View.Victory, screen.Showing);
-            Assert.AreEqual("THE LONG TABLE", root.Q<Label>("campaign-card-title").text);
+            Assert.AreEqual("The long table", root.Q<Label>("campaign-card-title").text);
             StringAssert.Contains("Long Winter", root.Q<Label>("campaign-end-unlock").text);
             Assert.IsTrue(CampaignUnlocks.LongWinter);
             Assert.IsFalse(CampaignSaveSystem.HasSave);

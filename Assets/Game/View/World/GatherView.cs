@@ -5,8 +5,10 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Gathering on the map (gathering round): each resource point is a ring on the ground the size of its claim
-    /// area, in the colour of its resource (crop green food, pine wood, gold), with one stake per richness tier; and
+    /// Gathering on the map (gathering round): the ground shows each resource point by what lies at its edge, one pile
+    /// per richness tier (sheaves at a field, stumps and cut logs at a wood, boulders with gold in them at a digging);
+    /// the ring of its claim area, in the colour of its resource, shows while the player needs it: while a camp for it
+    /// (or a Depot) is placed, while the pointer is on the point or on its camp, and while its camp is selected; and
     /// every hauler is a small figure in its team's colour walking between its camp and drop-off, a sack on its back
     /// while it carries a load, lying down while it is out of work. Added to the match runner by
     /// <see cref="GatherHud"/>.
@@ -22,8 +24,12 @@ namespace AgeOfVillages.View
         readonly List<int> stale = new List<int>();
         readonly HashSet<int> seen = new HashSet<int>();
         object shownMap;
+        MarkNeeds needs;
+        QuadBatch rings;
+        float[] ringShown = new float[0];
+        bool ringsDrawn;
 
-        void Awake() { runner = GetComponent<MatchRunner>(); }
+        void Awake() { runner = GetComponent<MatchRunner>(); needs = MarkNeeds.On(gameObject); }
 
         void LateUpdate()
         {
@@ -31,11 +37,68 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (!ReferenceEquals(shownMap, m.State.Map)) Rebuild(m);
             if (m.State.Map.ResourcePoints == null) return;
+            if (m.Defs.gather != null) Rings(m);
             SyncHaulers(m);
             SyncHand(m);
         }
 
-        // The builder sent to gather by hand: a brass ring round the place, and the load on their shoulder.
+        /// <summary>How strongly this point's ring shows now, 0 to 1 (for tests).</summary>
+        public float RingShown(int point) { return point >= 0 && point < ringShown.Length ? ringShown[point] : 0f; }
+
+        void Rings(Match m)
+        {
+            var s = m.State; var d = m.Defs;
+            var list = s.Map.ResourcePoints;
+            if (ringShown.Length != list.Length) ringShown = new float[list.Length];
+            int placing = needs.Placing;
+            var kind = placing >= 0 ? Gathering.CampResource(d, placing) : Resource.None;
+            bool all = GroundMarks.Always || (placing >= 0 && Gathering.IsDepot(d, placing));
+            int ofSelected = CampPoint(s, d, needs.Selected), ofHovered = CampPoint(s, d, needs.HoveredBuilding);
+            bool any = false;
+            for (int i = 0; i < list.Length; i++)
+            {
+                bool want = all || (kind != Resource.None && list[i].Kind == kind) || i == needs.HoveredPoint || i == ofSelected || i == ofHovered;
+                ringShown[i] = MarkNeeds.Fade(ringShown[i], want);
+                any |= ringShown[i] > 0f;
+            }
+            if (!any && !ringsDrawn) return;
+            if (rings == null) rings = new QuadBatch("Claim rings", transform, ViewArt.Require().Overlay);
+            rings.Begin();
+            float r = d.gather.claimRadius + 0.44f;
+            for (int i = 0; i < list.Length && any; i++)
+            {
+                if (ringShown[i] <= 0f) continue;
+                var c = WorldSpace.TileCenter(list[i].Pos) + Vector3.up * 0.05f;
+                var col = Swatches.ColorOf(ResourceSwatch(list[i].Kind));
+                col.a = 0.9f * ringShown[i];
+                const int Parts = 40;
+                var from = c + new Vector3(r, 0f, 0f);
+                for (int k = 1; k <= Parts; k++)
+                {
+                    float a = k * Mathf.PI * 2f / Parts;
+                    var to = c + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                    rings.GroundLine(from, to, 0.12f, col);
+                    from = to;
+                }
+            }
+            rings.End();
+            ringsDrawn = any;
+        }
+
+        // The point the building with this id is a camp on, or -1.
+        static int CampPoint(MatchState s, GameDefs d, int id)
+        {
+            if (id == 0) return -1;
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == id) return Gathering.PointOf(s, d, s.Buildings[i]);
+            return -1;
+        }
+
+        // The builder sent to gather by hand: a brass ring round the place for a few seconds after the order (and while
+        // the pointer is there), and the load on their shoulder.
+        const float HandRingFor = 4f;
+        int handPoint;
+        float handUntil;
         GameObject handRing, handLoad;
         Mesh handRingMesh;
 
@@ -54,7 +117,8 @@ namespace AgeOfVillages.View
                 handRing = Part("Gathering by hand", handRingMesh);
                 handLoad = Part("Builder's load", null);
             }
-            bool to = b.HandPoint > 0;
+            if (b.HandPoint != handPoint) { handPoint = b.HandPoint; handUntil = Time.unscaledTime + HandRingFor; }
+            bool to = b.HandPoint > 0 && (GroundMarks.Always || Time.unscaledTime < handUntil || needs.HoveredPoint == b.HandPoint - 1);
             if (handRing.activeSelf != to) handRing.SetActive(to);
             if (to) handRing.transform.position = WorldSpace.TileCenter(m.State.Map.ResourcePoints[b.HandPoint - 1].Pos) + Vector3.up * 0.06f;
             bool full = b.HandCarry > 0;
@@ -115,13 +179,11 @@ namespace AgeOfVillages.View
             foreach (var p in list)
             {
                 var c = WorldSpace.TileCenter(p.Pos) + Vector3.up * 0.04f;
-                var sw = ResourceSwatch(p.Kind);
-                kit.Ring(c, r - 0.12f, r, 28, sw);
                 for (int t = 0; t <= p.Tier; t++)
                 {
                     float a = Mathf.PI * (0.25f + 0.22f * t);
                     var at = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
-                    kit.Cylinder(at, 0.09f, 0.07f, 0.55f, 5, Swatch.Brass, sw);
+                    Pile(kit, at, p.Kind, p.Pos.X * 7 + p.Pos.Y * 13 + t);
                 }
             }
             pointMesh = kit.ToMesh("Resource points");
@@ -131,15 +193,41 @@ namespace AgeOfVillages.View
             points.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
         }
 
+        // What lies at the edge of a point: two sheaves, a stump by cut logs, or a boulder with gold in it.
+        static void Pile(MeshKit kit, Vector3 at, Resource kind, int seed)
+        {
+            kit.Push(at, seed * 53f % 360f, 1f);
+            if (kind == Resource.Wood)
+            {
+                kit.Cylinder(new Vector3(-0.42f, 0f, 0.1f), 0.17f, 0.14f, 0.2f, 7, Swatch.Bark, Swatch.Plank);
+                for (int i = 0; i < 3; i++)
+                {
+                    kit.Push(Matrix4x4.TRS(new Vector3(-0.1f, i == 2 ? 0.25f : 0.09f, (i == 0 ? -0.1f : i == 1 ? 0.1f : 0f) - 0.12f), Quaternion.Euler(0f, 0f, -90f), Vector3.one));
+                    kit.Cylinder(Vector3.zero, 0.09f, 0.085f, 0.72f, 6, Swatch.Bark, Swatch.Plank);
+                    kit.Pop();
+                }
+            }
+            else if (kind == Resource.Gold)
+            {
+                kit.Blob(new Vector3(0f, 0.1f, 0f), new Vector3(0.3f, 0.24f, 0.25f), 7, 4, Swatch.Rock, 0.22f, seed);
+                kit.Blob(new Vector3(0.32f, 0.05f, 0.12f), new Vector3(0.16f, 0.13f, 0.15f), 6, 3, Swatch.RockDark, 0.22f, seed + 1);
+                for (int i = 0; i < 4; i++)
+                    kit.Blob(new Vector3(-0.14f + i * 0.1f, 0.24f + (i % 2) * 0.05f, -0.1f + (i % 3) * 0.08f), Vector3.one * 0.06f, 5, 3, Swatch.GoldFleck, 0.2f, seed + i);
+            }
+            else
+                for (int i = 0; i < 2; i++)
+                {
+                    var foot = new Vector3(i * 0.4f - 0.2f, 0f, i * 0.16f);
+                    kit.Cylinder(foot, 0.15f, 0.06f, 0.26f, 6, Swatch.Hay, Swatch.Hay);
+                    kit.Cylinder(foot + Vector3.up * 0.26f, 0.06f, 0.17f, 0.2f, 6, Swatch.Hay, Swatch.Hay);
+                }
+            kit.Pop();
+        }
+
         Mesh Figure(int owner)
         {
             if (figure[owner] != null) return figure[owner];
-            var kit = new MeshKit();
-            kit.Block(Vector3.zero, new Vector3(0.12f, 0.22f, 0.1f), Swatch.Denim);
-            kit.Block(new Vector3(0, 0.22f, 0), new Vector3(0.2f, 0.22f, 0.13f), Swatches.Team(owner));
-            kit.Blob(new Vector3(0, 0.52f, 0), new Vector3(0.08f, 0.08f, 0.08f), 6, 3, Swatch.Skin);
-            kit.Cylinder(new Vector3(0, 0.58f, 0), 0.13f, 0.12f, 0.03f, 8, Swatch.Felt, Swatch.Felt);
-            figure[owner] = kit.ToMesh("Hauler " + owner);
+            figure[owner] = PlaceholderModels.HaulerMesh(owner);
             return figure[owner];
         }
 
@@ -238,6 +326,7 @@ namespace AgeOfVillages.View
             {
                 var load = new GameObject(c == 0 ? "Sack" : c == 1 ? "Logs" : "Ore");
                 load.transform.SetParent(body.transform, false);
+                load.transform.localPosition = new Vector3(0f, 0.06f, 0f);
                 load.AddComponent<MeshFilter>().sharedMesh = Cargo(c == 0 ? Resource.Food : c == 1 ? Resource.Wood : Resource.Gold);
                 load.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 load.SetActive(false);
@@ -248,7 +337,7 @@ namespace AgeOfVillages.View
         /// <summary>How many hauler figures are shown (for tests).</summary>
         public int ShownHaulers { get { return haulers.Count; } }
 
-        /// <summary>Whether the resource point rings are built (for tests).</summary>
+        /// <summary>Whether the resource points are laid out on the ground (for tests).</summary>
         public bool ShowsPoints { get { return points != null; } }
     }
 }

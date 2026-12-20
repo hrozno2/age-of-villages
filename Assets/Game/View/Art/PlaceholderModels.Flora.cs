@@ -20,10 +20,10 @@ namespace AgeOfVillages.View
             k.Push(at, yaw, scale);
             float lean = (Fh(seed, 1) - 0.5f) * 0.07f;
             k.Cylinder(Vector3.zero, 0.07f, 0.05f, 0.3f, 5, Swatch.Bark, Swatch.Bark, false);
-            float y = 0.2f, r = 0.37f + Fh(seed, 2) * 0.08f;
+            float y = 0.2f, r = 0.33f + Fh(seed, 2) * 0.14f, tall = 0.85f + Fh(seed, 3) * 0.4f;
             for (int i = 0; i < 3; i++)
             {
-                float h = 0.46f - i * 0.04f;
+                float h = (0.46f - i * 0.04f) * tall;
                 var c = new Vector3(lean * i, y, 0f);
                 float spin = seed * 13 + i * 25;
                 k.Cylinder(c, r, 0.02f, h, 7, Swatch.Pine, Swatch.Pine, false, spin);
@@ -98,13 +98,41 @@ namespace AgeOfVillages.View
             {
                 float a = (i + Fh(seed, 3 + i) * 0.5f) * Mathf.PI * 2f / crowns;
                 float d = 0.2f + Fh(seed, 8 + i) * 0.1f;
-                float h = 0.86f + Fh(seed, 12 + i) * 0.2f;
-                float r = 0.3f + Fh(seed, 16 + i) * 0.08f;
+                float h = 0.74f + Fh(seed, 12 + i) * 0.38f;
+                float r = 0.23f + Fh(seed, 16 + i) * 0.17f;
                 var c = new Vector3(lean * 0.6f + Mathf.Cos(a) * d, h, Mathf.Sin(a) * d);
                 k.Beam(fork, c - Vector3.up * r * 0.5f, 0.05f, Swatch.Weathered);
-                k.Blob(c, new Vector3(r, r * 0.82f, r), 7, 3, leaf, 0.16f, seed + i * 5);
+                k.Blob(c, new Vector3(r, r * 0.8f, r), 7, 3, leaf, 0.24f, seed + i * 5);
             }
-            k.Blob(new Vector3(lean * 0.75f, 1.18f, 0.03f), new Vector3(0.3f, 0.22f, 0.28f), 6, 3, leafTop, 0.14f, seed + 31);
+            k.Blob(new Vector3(lean * 0.75f, 1.2f + Fh(seed, 21) * 0.14f, 0.03f), new Vector3(0.26f, 0.2f, 0.24f), 6, 3, leafTop, 0.24f, seed + 31);
+            k.Pop();
+        }
+
+        /// <summary>A swamp cypress: a flared, buttressed grey stem standing in the wet, flat dark crowns high up, and grey
+        /// moss hanging from them in strips.</summary>
+        public static void SwampCypress(MeshKit k, Vector3 at, float yaw, float scale, int seed)
+        {
+            k.Push(at, yaw, scale);
+            float h = 1.15f + Fh(seed, 1) * 0.45f, lean = (Fh(seed, 2) - 0.5f) * 0.16f;
+            k.Cylinder(new Vector3(0, -0.02f, 0), 0.24f, 0.08f, 0.42f, 6, Swatch.Weathered, Swatch.Weathered, false, seed * 11);
+            k.Beam(new Vector3(0, 0.36f, 0), new Vector3(lean, h, 0f), 0.11f, Swatch.Weathered);
+            int crowns = 3;
+            for (int i = 0; i < crowns; i++)
+            {
+                float a = i * 2.2f + seed, r = 0.24f + Fh(seed, 3 + i) * 0.16f, d = i == 2 ? 0f : 0.26f;
+                var c = new Vector3(lean + Mathf.Cos(a) * d, h * (i == 2 ? 1.03f : 0.74f + Fh(seed, 6 + i) * 0.16f), Mathf.Sin(a) * d);
+                if (i < 2) k.Beam(new Vector3(lean * 0.7f, c.y - 0.16f, 0), c, 0.04f, Swatch.Weathered);
+                k.Blob(c, new Vector3(r, r * 0.42f, r), 7, 3, i == 2 ? Swatch.Juniper : Swatch.Pine, 0.26f, seed + i * 7);
+                for (int m = 0; m < 2; m++)
+                {
+                    float b = a + 1.1f + m * 2.6f, drop = 0.2f + Fh(seed, 10 + i * 2 + m) * 0.26f;
+                    var p = c + new Vector3(Mathf.Cos(b) * r * 0.75f, -r * 0.1f, Mathf.Sin(b) * r * 0.75f);
+                    var side = new Vector3(-Mathf.Sin(b), 0, Mathf.Cos(b)) * 0.055f;
+                    k.Tri(p - side, p + Vector3.down * drop, p + side, Swatch.Weathered, 0.1f, 0.6f);
+                    k.Tri(p + side, p + Vector3.down * drop, p - side, Swatch.Weathered, 0.1f, 0.6f);
+                }
+            }
+            if (Fh(seed, 20) > 0.5f) k.Taper(new Vector3(0.3f, -0.02f, 0.1f), new Vector2(0.09f, 0.09f), new Vector2(0.03f, 0.03f), 0.2f, Swatch.Weathered, Swatch.Weathered); // a knee
             k.Pop();
         }
 
@@ -158,10 +186,10 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 4; i++)
             {
                 float a = (i + Fh(seed, i) * 0.5f) * Mathf.PI * 0.5f;
-                float r = 0.3f + Fh(seed, 4 + i) * 0.07f;
-                k.Blob(new Vector3(Mathf.Cos(a) * 0.27f, 0.66f + Fh(seed, 8 + i) * 0.08f, Mathf.Sin(a) * 0.27f), new Vector3(r, r * 0.7f, r), 7, 3, Swatch.Leaf, 0.15f, seed + i * 3);
+                float r = 0.24f + Fh(seed, 4 + i) * 0.16f;
+                k.Blob(new Vector3(Mathf.Cos(a) * 0.3f, 0.6f + Fh(seed, 8 + i) * 0.2f, Mathf.Sin(a) * 0.27f), new Vector3(r, r * 0.7f, r), 7, 3, Fh(seed, 14 + i) > 0.6f ? Swatch.Juniper : Swatch.Pine, 0.22f, seed + i * 3);
             }
-            k.Blob(new Vector3(0.02f, 0.9f, 0), new Vector3(0.36f, 0.22f, 0.34f), 7, 3, Swatch.Pine, 0.14f, seed + 21);
+            k.Blob(new Vector3(0.02f, 0.9f, 0), new Vector3(0.3f, 0.2f, 0.28f), 7, 3, Fh(seed, 15) > 0.5f ? Swatch.PineLight : Swatch.Pine, 0.22f, seed + 21);
             k.Pop();
         }
 
@@ -171,8 +199,8 @@ namespace AgeOfVillages.View
             k.Push(at, yaw, scale);
             float h = 1.15f + Fh(seed, 1) * 0.35f;
             k.Cylinder(Vector3.zero, 0.05f, 0.04f, 0.16f, 5, Swatch.Bark, Swatch.Bark, false);
-            k.Cylinder(new Vector3(0, 0.1f, 0), 0.13f, 0.19f, h * 0.3f, 6, Swatch.Leaf, Swatch.Leaf, false, seed);
-            k.Cylinder(new Vector3(0, 0.1f + h * 0.3f, 0), 0.19f, 0.02f, h * 0.7f, 6, Swatch.Leaf, Swatch.Leaf, false, seed);
+            k.Cylinder(new Vector3(0, 0.1f, 0), 0.13f, 0.19f, h * 0.3f, 6, Swatch.Pine, Swatch.Pine, false, seed);
+            k.Cylinder(new Vector3(0, 0.1f + h * 0.3f, 0), 0.19f, 0.02f, h * 0.7f, 6, Swatch.Pine, Swatch.Pine, false, seed);
             k.Pop();
         }
 

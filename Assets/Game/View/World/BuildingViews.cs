@@ -135,16 +135,27 @@ namespace AgeOfVillages.View
                     view = null;
                     shownDirty = true;
                 }
+                // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
+                int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
+                bool rebuilt = view != null && view.Tier != tier;
+                if (rebuilt)
+                {
+                    Destroy(view.gameObject);
+                    views.Remove(b.Id);
+                    view = null;
+                    shownDirty = true;
+                }
                 if (view == null)
                 {
                     views.Remove(b.Id);
-                    view = Create(b, def, piece, links, gateLinks, wallLevel);
+                    view = Create(b, def, piece, links, gateLinks, wallLevel, tier);
+                    if (rebuilt && effects != null) effects.Dust(view.transform.position, 1.4f, 12);
                     views.Add(b.Id, view);
                     shownDirty = true;
                 }
                 seenAt[b.Id] = stamp;
-                // Levels (and the hall's tier) show as a slightly bigger building.
-                view.Level = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : TownTech.Level(s, b);
+                // Levels show as a slightly bigger building; a hall's tier is its own model.
+                view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
                 if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
                 if (def.towerDamage > 0 && b.Complete)
@@ -172,12 +183,12 @@ namespace AgeOfVillages.View
             }
         }
 
-        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel)
+        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier)
         {
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(def.id, b.Owner, skin);
+                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : def.id, b.Owner, skin, b.Id & 1023);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -196,7 +207,9 @@ namespace AgeOfVillages.View
             }
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
-            view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel;
+            view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
+            // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
+            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
             return view;
         }
 

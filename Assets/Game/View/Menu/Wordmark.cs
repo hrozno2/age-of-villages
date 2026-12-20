@@ -7,8 +7,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The game's name as a drawn wordmark: its own slab-serif letters (the only ones the name needs), with a cream
     /// inline down every stem like a woodtype poster, a brass face, a dark outline, a deep extrusion and a cast shadow.
-    /// "AGE OF" sits small between two ruled lines with diamonds; "VILLAGES" arches gently under it; a leather ribbon
-    /// under the name carries the tagline (a child label). Drawn once per size with Painter2D, nothing per frame.
+    /// "AGE OF" sits small between two ruled lines with diamonds; "VILLAGES" arches gently under it; a small plank
+    /// nailed under the name carries the tagline (a child label). Drawn once per size with Painter2D, nothing per frame.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Wordmark : VisualElement
@@ -41,14 +41,14 @@ namespace AgeOfVillages.View
         public static readonly Color Edge = new Color(0.13f, 0.08f, 0.04f);
         public static readonly Color Depth = new Color(0.3f, 0.17f, 0.08f);
         public static readonly Color Rule = new Color(0.86f, 0.68f, 0.32f, 0.9f);
-        public static readonly Color Ribbon = new Color(0.42f, 0.13f, 0.08f);
-        public static readonly Color RibbonDark = new Color(0.24f, 0.07f, 0.04f);
+        public static readonly Color Plank = new Color(0.23f, 0.145f, 0.085f);
+        public static readonly Color PlankLight = new Color(0.62f, 0.43f, 0.23f, 0.8f);
 
         readonly string top, main;
         readonly Label tagline;
 
-        // Where the ribbon is drawn (the label is placed there): fractions of the element's height.
-        const float RibbonTop = 0.79f, RibbonBottom = 0.98f;
+        // Where the plank is drawn (the label is placed there): fractions of the element's height.
+        const float SignTop = 0.79f, SignBottom = 0.98f;
 
         public Wordmark(string top, string main, string tag)
         {
@@ -63,8 +63,8 @@ namespace AgeOfVillages.View
             tagline.style.position = Position.Absolute;
             tagline.style.left = Length.Percent(12);
             tagline.style.right = Length.Percent(12);
-            tagline.style.top = Length.Percent(RibbonTop * 100f);
-            tagline.style.bottom = Length.Percent((1f - RibbonBottom) * 100f);
+            tagline.style.top = Length.Percent(SignTop * 100f);
+            tagline.style.bottom = Length.Percent((1f - SignBottom) * 100f);
             Add(tagline);
         }
 
@@ -112,7 +112,7 @@ namespace AgeOfVillages.View
             // "VILLAGES" on a gentle arch: the middle letters ride a little higher, each turned to the curve.
             DrawLine(p, main, cx - mainW * big * 0.5f, mainY + big * 0.06f, big, 0.07f);
 
-            DrawRibbon(p, r);
+            DrawSign(p, r);
         }
 
         static void RuleLine(Painter2D p, Vector2 from, Vector2 to, float size)
@@ -203,31 +203,27 @@ namespace AgeOfVillages.View
             return pts[i];
         }
 
-        void DrawRibbon(Painter2D p, Rect r)
+        // The sign under the name: a dark plank with a lit top edge and a brass nail at each end.
+        void DrawSign(Painter2D p, Rect r)
         {
-            float y0 = r.y + r.height * RibbonTop, y1 = r.y + r.height * RibbonBottom, h = y1 - y0;
-            float l = r.x + r.width * 0.1f, rr = r.x + r.width * 0.9f;
-            float tail = h * 0.9f, notch = h * 0.35f;
-            // Tails behind, folded under, then the band.
-            p.fillColor = RibbonDark;
-            Poly(p, new Vector2(l + h * 0.3f, y0 + h * 0.3f), new Vector2(l - tail, y0 + h * 0.3f), new Vector2(l - tail + notch, y0 + h * 0.8f),
-                new Vector2(l - tail, y1 + h * 0.3f), new Vector2(l + h * 0.3f, y1 + h * 0.3f));
-            Poly(p, new Vector2(rr - h * 0.3f, y0 + h * 0.3f), new Vector2(rr + tail, y0 + h * 0.3f), new Vector2(rr + tail - notch, y0 + h * 0.8f),
-                new Vector2(rr + tail, y1 + h * 0.3f), new Vector2(rr - h * 0.3f, y1 + h * 0.3f));
-            p.fillColor = new Color(0.08f, 0.03f, 0.02f);
-            Poly(p, new Vector2(l, y1), new Vector2(l + h * 0.3f, y1 + h * 0.3f), new Vector2(l + h * 0.3f, y1));
-            Poly(p, new Vector2(rr, y1), new Vector2(rr - h * 0.3f, y1 + h * 0.3f), new Vector2(rr - h * 0.3f, y1));
-            p.fillColor = Ribbon;
-            Poly(p, new Vector2(l, y0), new Vector2(rr, y0), new Vector2(rr, y1), new Vector2(l, y1));
-            // Stitching along both edges.
-            p.strokeColor = new Color(0.93f, 0.78f, 0.5f, 0.7f);
-            p.lineWidth = Mathf.Max(1f, h * 0.045f);
-            float dash = h * 0.22f, space = h * 0.16f;
-            foreach (float y in new[] { y0 + h * 0.14f, y1 - h * 0.14f })
-                for (float x = l + h * 0.2f; x + dash < rr - h * 0.2f; x += dash + space)
-                {
-                    p.BeginPath(); p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(x + dash, y)); p.Stroke();
-                }
+            float y0 = r.y + r.height * SignTop, y1 = r.y + r.height * SignBottom, h = y1 - y0;
+            float l = r.x + r.width * 0.06f, rr = r.x + r.width * 0.94f;
+            p.fillColor = new Color(0f, 0f, 0f, 0.4f);
+            Poly(p, new Vector2(l + 2f, y0 + 4f), new Vector2(rr + 2f, y0 + 4f), new Vector2(rr + 2f, y1 + 4f), new Vector2(l + 2f, y1 + 4f));
+            p.fillColor = Edge;
+            Poly(p, new Vector2(l - 2f, y0 - 2f), new Vector2(rr + 2f, y0 - 1f), new Vector2(rr + 1f, y1 + 2f), new Vector2(l - 1f, y1 + 1f));
+            p.fillColor = Plank;
+            Poly(p, new Vector2(l, y0), new Vector2(rr, y0 + 1f), new Vector2(rr - 1f, y1), new Vector2(l + 1f, y1 - 1f));
+            p.strokeColor = PlankLight;
+            p.lineWidth = 1f;
+            p.BeginPath(); p.MoveTo(new Vector2(l, y0 + 1f)); p.LineTo(new Vector2(rr, y0 + 2f)); p.Stroke();
+            p.strokeColor = new Color(0f, 0f, 0f, 0.22f);
+            foreach (float k in new[] { 0.36f, 0.7f })
+            {
+                p.BeginPath(); p.MoveTo(new Vector2(l + 4f, y0 + h * k)); p.LineTo(new Vector2(rr - 4f, y0 + h * (k + 0.03f))); p.Stroke();
+            }
+            WoodTrim.Head(p, new Vector2(l + h * 0.5f, (y0 + y1) * 0.5f), 3.5f);
+            WoodTrim.Head(p, new Vector2(rr - h * 0.5f, (y0 + y1) * 0.5f), 3.5f);
         }
 
         static void Poly(Painter2D p, params Vector2[] pts)

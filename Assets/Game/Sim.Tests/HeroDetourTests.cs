@@ -17,8 +17,9 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = TestWorld.LoadDefs();
             d.factions = JsonUtility.FromJson<FactionRules>(File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
-            var session = SaveFile.Load(SaveFile.Parse(File.ReadAllText(Fixture)), d, out string error);
-            Assert.IsNotNull(session, error);
+            var save = SaveFile.Parse(File.ReadAllText(Fixture));
+            var session = SaveFile.Load(save, d, out string error);
+            Assert.IsNotNull(session, error + " " + save.LoadReason);
             var s = session.Match.State;
             var h = s.Heroes[0];
             var from = Hero(s, h).Pos;

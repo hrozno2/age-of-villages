@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim.Tests
             public string Set;
             /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. Not swapped with the seats.</summary>
             public string[] Races;
+            /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
+            public bool Hand;
             public int MaxTicks = 30000;
         }
 
@@ -57,6 +59,9 @@ namespace AgeOfVillages.Sim.Tests
             public int[] Feasts = new int[2];
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
+            /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
+            public int[,] HandUses = new int[2, HandState.Powers];
+            public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
             public Exception Error;
             public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
         }
@@ -75,7 +80,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Set = EnvS("BAL_SET"),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -131,18 +136,26 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
+                int handSeen = 0;
                 var buffer = new List<Command>();
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
                     m.Tick();
+                    for (; handSeen < s.Hand.Total; handSeen++)
+                    {
+                        var e = s.Hand.Events[handSeen - s.Hand.Dropped];
+                        if (e.Kind == HandEventKind.Blast) { r.BlastHit[e.Player] += e.Heroes; r.BlastKilled[e.Player] += e.Killed; continue; }
+                        r.HandUses[e.Player, (int)e.Power]++;
+                        if (e.Power == HandPower.PatchUp) r.Healed[e.Player] += e.Amount;
+                    }
                     if (RuckusSystem.Active(s)) for (int p = 0; p < 2; p++) r.RuckusPeak[p] = Math.Max(r.RuckusPeak[p], RuckusSystem.Points(s, p));
                     if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
                     for (int i = 0; i < s.Heroes.Length; i++)
@@ -355,6 +368,14 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| town gold banked, mean per minute sample | ").Append(ok.Sum(r => (r.BankSum[0] + r.BankSum[1]) / Math.Max(1, r.BankSamples)) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| gold unspent at the end per side: town / hero purses | ").Append(ok.Sum(r => r.GoldEnd[0] + r.GoldEnd[1]) / (2 * ok.Count)).Append(" / ").Append(ok.Sum(r => r.PurseEnd[0] + r.PurseEnd[1]) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
+            if (spec.Hand)
+                for (int p = 0; p < 2; p++)
+                {
+                    sb.Append("| the Sheriff's Hand, seat ").Append(p).Append(", uses a match | ");
+                    for (int k = 0; k < HandState.Powers; k++) sb.Append((HandPower)k).Append(' ').Append(ok.Sum(r => r.HandUses[p, k]) * 10 / ok.Count / 10.0).Append(", ");
+                    sb.Append("blasts hit ").Append(ok.Sum(r => r.BlastHit[p]) * 10 / ok.Count / 10.0).Append(" heroes and finished ").Append(ok.Sum(r => r.BlastKilled[p]) * 10 / ok.Count / 10.0)
+                        .Append(", healed ").Append(ok.Sum(r => r.Healed[p]) / ok.Count).Append(" |\n");
+                }
             if (spec.Races != null)
                 for (int p = 0; p < 2; p++)
                     sb.Append("| peoples, seat ").Append(p).Append(" (").Append(p < spec.Races.Length ? spec.Races[p] : "-").Append("), a match | Ruckus peak ")

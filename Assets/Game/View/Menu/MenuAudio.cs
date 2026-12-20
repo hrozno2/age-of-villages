@@ -4,8 +4,8 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The main menu's own sound, synthesised like the match's (<see cref="Synth"/>): a soft tick on hover, the match's
-    /// UI click on press, a lower click going back, and the music bed with the wind under it, faded in. Volume and mute
+    /// The main menu's own sound, synthesised like the match's (<see cref="Synth"/>): the match's wooden
+    /// taps on hover and press, a drawer pushed home going back and pulled out opening a page, and the music bed with the wind under it, faded in. Volume and mute
     /// follow the settings (they set AudioListener.volume). Replaced wholesale by <see cref="MenuSounds.Override"/>.
     /// </summary>
     public sealed class MenuAudio : MonoBehaviour
@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         public enum Cue { Hover, Press, Back, Open }
 
         AudioSource ui, music, wind;
-        AudioClip click;
+        AudioClip hover, click, back, open;
         float fade;
         float lastHover = -1f;
         const float MusicVolume = 0.32f, WindVolume = 0.16f, FadeSeconds = 2.5f;
@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
             try { rate = AudioTuning.Load().sampleRate; } catch (Exception) { }
             try
             {
-                click = Clip(Sound.UiClick, rate);
+                hover = Clip(Sound.UiHover, rate); click = Clip(Sound.UiClick, rate); back = Clip(Sound.UiClose, rate); open = Clip(Sound.UiOpen, rate);
                 ui = Source(false);
                 // The title theme and the wind now come from the sound lane's music and ambience; this keeps the clicks.
             }
@@ -36,6 +36,7 @@ namespace AgeOfVillages.View
         {
             var s = gameObject.AddComponent<AudioSource>();
             s.playOnAwake = false; s.loop = loop; s.spatialBlend = 0f;
+            s.mute = Application.isBatchMode; // a scripted run (tests) is never heard
             return s;
         }
 
@@ -64,10 +65,10 @@ namespace AgeOfVillages.View
                     // A run of hovers (a sweep across a row) ticks at most every 60 ms.
                     if (Time.unscaledTime - lastHover < 0.06f) return;
                     lastHover = Time.unscaledTime;
-                    ui.pitch = 1.9f; ui.PlayOneShot(click, 0.18f); break;
-                case Cue.Press: ui.pitch = 1f; ui.PlayOneShot(click, 0.7f); break;
-                case Cue.Back: ui.pitch = 0.72f; ui.PlayOneShot(click, 0.55f); break;
-                default: ui.pitch = 0.85f; ui.PlayOneShot(click, 0.4f); break;
+                    ui.PlayOneShot(hover, 0.07f); break;
+                case Cue.Press: ui.PlayOneShot(click, 0.3f); break;
+                case Cue.Back: ui.PlayOneShot(back, 0.24f); break;
+                default: ui.PlayOneShot(open, 0.24f); break;
             }
         }
 
@@ -75,7 +76,7 @@ namespace AgeOfVillages.View
         {
             if (MenuSounds.Local == this) MenuSounds.Local = null;
             foreach (var s in new[] { ui, music, wind }) if (s != null && s.clip != null) Destroy(s.clip);
-            if (click != null) Destroy(click);
+            foreach (var c in new[] { hover, click, back, open }) if (c != null) Destroy(c);
         }
     }
 }

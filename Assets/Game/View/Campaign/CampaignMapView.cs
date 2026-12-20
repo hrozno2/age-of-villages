@@ -94,8 +94,8 @@ namespace AgeOfVillages.View
             Add(compass);
             var tools = MenuUi.Box("campaign-map-tools", this, "campaign-map-tools");
             tools.pickingMode = PickingMode.Ignore;
-            tools.Add(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"));
-            tools.Add(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"));
+            tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"), "Closer", "The wheel zooms too; drag to move the table."));
+            tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"), "Further out", "The wheel zooms too; drag to move the table."));
             legend = MenuUi.Box("campaign-legend", this, "campaign-legend");
             legend.pickingMode = PickingMode.Ignore;
             BuildLegend();

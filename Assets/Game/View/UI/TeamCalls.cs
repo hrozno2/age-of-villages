@@ -86,6 +86,9 @@ namespace AgeOfVillages.View
             int nl = tip.IndexOf('\n');
             string why = nl >= 0 ? tip.Substring(nl + 1) : "";
             if (shownResult[i] == CallResult.NotHere) info.Effects.Add(why); else info.Blocked = why;
+            var m = runner != null ? runner.Match : null;
+            if (m != null && SimCall[i] >= 0 && m.State.Support.OpenCalls && !SupportSystem.Has(m.State, m.Defs, runner.HumanPlayer, SupportSystem.Telegraph))
+                info.Effects.Add("The Telegraph Desk boon or a Telegraph Office makes calls ready sooner");
             return info;
         }
 

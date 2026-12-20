@@ -7,6 +7,8 @@ namespace AgeOfVillages.View
     /// Designed ground marks for the hero the player has picked in the hero panel: a selection ring (a team-coloured
     /// band with four turning brass ticks and inward chevrons), chevrons on the ground ahead of it while it walks
     /// (where it is heading), and, while it fights, four brackets closing on its target with a dashed line out to it.
+    /// All of it shows for a few seconds after the hero is picked and while the pointer is on it or the hero; then only a
+    /// thin quiet ring stays (the setting Ground markings can keep it all).
     /// Drawn into two fixed batches each frame; nothing allocates. Added beside <see cref="UnitViews"/>.
     /// </summary>
     public sealed class UnitMarks : MonoBehaviour
@@ -16,7 +18,13 @@ namespace AgeOfVillages.View
         BuildingViews buildings;
         HeroPanel panel;
         QuadBatch flat, glow;
-        int lookedFrame = -1000;
+        int lookedFrame = -1000, lastSlot = -1;
+        MarkNeeds needs;
+        float strong, strongUntil;
+        const float StrongFor = 4f;
+
+        /// <summary>How strongly the picked hero's marks show, 0 (a quiet ring) to 1 (for tests).</summary>
+        public float Strength { get { return strong; } }
 
         static readonly Color Brass = new Color(1f, 0.82f, 0.4f);
         static readonly Color Foe = new Color(1f, 0.38f, 0.28f);
@@ -30,6 +38,7 @@ namespace AgeOfVillages.View
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
+            needs = MarkNeeds.On(gameObject);
             units = GetComponent<UnitViews>();
             buildings = GetComponent<BuildingViews>();
             var art = ViewArt.Require();
@@ -66,37 +75,42 @@ namespace AgeOfVillages.View
             var hu = HeroSystem.HeroUnit(s, h);
             if (hu == null || !units.TryGet(hu.Id, out var v) || v.Dying) return;
             SelectedUnit = hu.Id;
+            if (panel.Slot != lastSlot) { if (lastSlot >= 0) strongUntil = Time.unscaledTime + StrongFor; lastSlot = panel.Slot; }
+            strong = MarkNeeds.Fade(strong, GroundMarks.Always || Time.unscaledTime < strongUntil || needs.HoveredUnit == hu.Id
+                || (hu.TargetEntityId != 0 && (needs.HoveredUnit == hu.TargetEntityId || needs.HoveredBuilding == hu.TargetEntityId)));
+            float k1 = strong, quiet = Mathf.Lerp(0.4f, 1f, strong);
             float now = ViewClock.Time;
             var at = v.transform.position;
-            float r = 0.78f;
+            float r = 1.06f; // clear of the ring every hero stands in
             var team = Palette.Team(hu.Owner);
             float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3f);
 
             // The ring: a dark under-band for contrast, the team band, four turning brass ticks, inward chevrons.
-            Ring(flat, at, r, 0.16f, new Color(0.1f, 0.07f, 0.05f, 0.45f), 32, 0f, 1f);
-            Ring(flat, at, r, 0.08f, new Color(team.r, team.g, team.b, 0.9f), 32, 0f, 1f);
+            Ring(flat, at, r, Mathf.Lerp(0.09f, 0.16f, k1), new Color(0.1f, 0.07f, 0.05f, 0.45f * quiet), 32, 0f, 1f);
+            Ring(flat, at, r, Mathf.Lerp(0.05f, 0.08f, k1), new Color(team.r, team.g, team.b, 0.9f * quiet), 32, 0f, 1f);
             float turn = now * 0.6f;
-            for (int k = 0; k < 4; k++)
-                Ring(glow, at, r + 0.13f, 0.06f, Dim(Brass, 0.55f + 0.2f * pulse), 6, turn + k * Mathf.PI * 0.5f, 0.12f);
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < 4 && k1 > 0f; k++)
+                Ring(glow, at, r + 0.13f, 0.06f, Dim(Brass, (0.55f + 0.2f * pulse) * k1), 6, turn + k * Mathf.PI * 0.5f, 0.12f);
+            for (int k = 0; k < 4 && k1 > 0f; k++)
             {
                 float a = k * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
                 var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Chevron(flat, at + d * (r + 0.32f + pulse * 0.05f), -d, 0.14f, new Color(1f, 0.92f, 0.75f, 0.85f));
+                Chevron(flat, at + d * (r + 0.32f + pulse * 0.05f), -d, 0.14f, new Color(1f, 0.92f, 0.75f, 0.85f * k1));
             }
 
             // Fighting: brackets on the target and a dashed line to it.
             if (hu.TargetEntityId != 0 && TargetPoint(hu.TargetEntityId, out var tp, out float tr))
             {
                 MarkedTarget = hu.TargetEntityId;
+                if (k1 <= 0f) return;
                 float close = 1f - Mathf.Repeat(now * 1.4f, 1f) * 0.25f;
                 for (int k = 0; k < 4; k++)
                 {
                     float a = k * Mathf.PI * 0.5f + now * 0.8f;
                     var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Chevron(flat, tp + d * (tr + 0.18f) * close, -d, 0.2f, new Color(Foe.r, Foe.g, Foe.b, 0.95f));
+                    Chevron(flat, tp + d * (tr + 0.18f) * close, -d, 0.2f, new Color(Foe.r, Foe.g, Foe.b, 0.95f * k1));
                 }
-                Ring(glow, tp, tr * close, 0.05f, Dim(Foe, 0.6f), 24, 0f, 1f);
+                Ring(glow, tp, tr * close, 0.05f, Dim(Foe, 0.6f * k1), 24, 0f, 1f);
                 var from = at; var to = tp;
                 var along = to - from; along.y = 0f;
                 float len = along.magnitude;
@@ -110,11 +124,11 @@ namespace AgeOfVillages.View
                         var a = WorldGround.On(from + along * t);
                         var b = WorldGround.On(from + along * (t + 0.25f));
                         a.y += 0.06f; b.y += 0.06f;
-                        flat.GroundLine(a, b, 0.07f, new Color(Foe.r, Foe.g, Foe.b, 0.6f));
+                        flat.GroundLine(a, b, 0.07f, new Color(Foe.r, Foe.g, Foe.b, 0.6f * k1));
                     }
                 }
             }
-            else
+            else if (k1 > 0f)
             {
                 // Walking: chevrons ahead along the way it is going.
                 var move = v.Current - v.Previous;
@@ -127,7 +141,7 @@ namespace AgeOfVillages.View
                         float t = Mathf.Repeat(now * 1.5f + k / 3f, 1f);
                         var p = WorldGround.On(at + d * (r + 0.35f + t * 1.2f));
                         p.y += 0.06f;
-                        Chevron(flat, p, d, 0.17f, new Color(team.r, team.g, team.b, 0.85f * (1f - t)));
+                        Chevron(flat, p, d, 0.17f, new Color(team.r, team.g, team.b, 0.85f * k1 * (1f - t)));
                     }
                 }
             }

@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.Objective;
             var o = defs.objectives[st.Objective];
-            var t = defs.timing;
+            var t = ObjectiveSystem.Timing(s);
             switch (st.Phase)
             {
                 case ObjectivePhase.Idle:
@@ -71,8 +71,8 @@ namespace AgeOfVillages.Sim
                     break;
                 case ObjectiveKind.Outlaw:
                 {
-                    var at = ObjectiveSites.At(map, o.sites[st.Next(o.sites.Count)]);
-                    int hp = ObjectiveSystem.Scale(o.hp, ObjectiveSystem.RewardPercent(defs, st.Round));
+                    var at = ObjectiveSites.At(map, o.sites[st.Rotates && st.NextSite >= 0 ? st.NextSite : st.Next(o.sites.Count)]);
+                    int hp = ObjectiveSystem.Scale(o.hp, ObjectiveSystem.RewardPercent(s, st.Round));
                     st.Zones.Add(new ObjectiveZone { Pos = at, Hp = hp, MaxHp = hp });
                     st.Name = o.names != null && o.names.Count > 0 ? st.Next(o.names.Count) : -1;
                     break;
@@ -109,7 +109,7 @@ namespace AgeOfVillages.Sim
                     st.Zones.Add(new ObjectiveZone { Pos = ObjectiveSites.At(map, o.sites[0]) });
                     break;
             }
-            PickHeroes(s, o);
+            PickHeroes(s);
             ObjectiveSystem.Emit(s, ObjectiveEventKind.Announce, st.Escort, Math.Max(0, st.NextStart - s.Tick), MainPos(s));
         }
 
@@ -122,32 +122,10 @@ namespace AgeOfVillages.Sim
             return z.Count > 0 ? z[0].Pos : default(Vec2i);
         }
 
-        // Each side sends its heroes nearest the round's first place (ties to the lower slot), as many as it commits.
-        static void PickHeroes(MatchState s, ObjectiveDef o)
+        // Each side sends its heroes nearest the round's first place, as many as it commits.
+        static void PickHeroes(MatchState s)
         {
-            var st = s.Objective;
-            var at = MainPos(s);
-            for (int p = 0; p < 2; p++)
-            {
-                st.Sent[p] = 0;
-                int n = ObjectiveSystem.HeroesSent(s, p), first = Teams.First(s, p);
-                for (int k = 0; k < n; k++)
-                {
-                    int pick = -1;
-                    long best = 0;
-                    for (int slot = 0; slot < s.TeamSize; slot++)
-                    {
-                        if ((st.Sent[p] & (1 << slot)) != 0) continue;
-                        var h = s.Heroes[first + slot];
-                        var u = ObjectiveSystem.HeroAt(s, h.Index);
-                        // A dead hero counts as at home: it joins when it is back.
-                        long dist = u != null ? Geo.DistSq(u.Pos, at) : Geo.DistSq(Geo.TileCenter(s.Map.TownHalls[p]), at);
-                        if (pick >= 0 && dist >= best) continue;
-                        pick = slot; best = dist;
-                    }
-                    if (pick >= 0) st.Sent[p] |= 1 << pick;
-                }
-            }
+            for (int p = 0; p < 2; p++) s.Objective.Sent[p] = ObjectiveSystem.Riders(s, p, ObjectiveSystem.HeroesSent(s, p));
         }
 
         static void Present(MatchState s, ObjectiveDef o)
@@ -328,25 +306,30 @@ namespace AgeOfVillages.Sim
                 pick = i; best = dist;
             }
             if (pick < 0) return;
-            unitDamage[pick] += ObjectiveSystem.Scale(o.damage, ObjectiveSystem.RewardPercent(ObjectiveDefs.Shipped, st.Round));
+            unitDamage[pick] += ObjectiveSystem.Scale(o.damage, ObjectiveSystem.RewardPercent(s, st.Round));
             z.Cooldown = Math.Max(1, o.cooldownTicks);
         }
 
         static void Settle(MatchState s, GameDefs d, ObjectiveDefs defs, ObjectiveDef o, int winner)
         {
             var st = s.Objective;
-            int percent = ObjectiveSystem.RewardPercent(defs, st.Round);
+            int percent = ObjectiveSystem.RewardPercent(s, st.Round);
             var at = MainPos(s);
             if (winner >= 0) { st.Wins[winner]++; st.LastWinner = winner; }
             for (int p = 0; p < 2; p++) st.Bar[p] = winner == p ? 1000 : Math.Min(st.Bar[p], 999);
             ObjectiveSystem.Emit(s, ObjectiveEventKind.Won, winner, percent, at);
             if (winner >= 0) ObjectiveRewards.Give(s, d, o, winner, percent, at);
             st.Phase = ObjectivePhase.Idle;
-            st.NextStart += defs.timing.repeatTicks;
+            st.NextStart += ObjectiveSystem.Timing(s).repeatTicks;
             // A round settled before its start time (never today) still waits a full gap.
-            if (st.NextStart - defs.timing.warningTicks <= s.Tick) st.NextStart = s.Tick + defs.timing.repeatTicks;
+            if (st.NextStart - ObjectiveSystem.Timing(s).warningTicks <= s.Tick) st.NextStart = s.Tick + ObjectiveSystem.Timing(s).repeatTicks;
             st.Sent[0] = st.Sent[1] = 0;
             st.Zones.Clear();
+            st.Last = st.Objective; st.LastPercent = percent; st.SettledAt = s.Tick;
+            if (!st.Rotates) return;
+            if (winner < 0) st.LastWinner = -1;
+            st.Commit[0] = st.Commit[1] = -1; // the next fight asks again
+            ObjectiveSystem.Draw(s, defs);
         }
     }
 }

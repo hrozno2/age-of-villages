@@ -9,7 +9,9 @@ namespace AgeOfVillages.View
     /// capture progress ring, health bars over damaged units and buildings (finished or not), a generator's power area
     /// while a generator is selected or being placed, the reach of a radius synergy while placing, outlines of the
     /// human builder's queued sites, and the human's current target: a pulsing marker with a faint dashed line to it
-    /// from the town hall.
+    /// from the town hall. Marks of the ground show only while the player needs them (<see cref="MarkNeeds"/>): the
+    /// zone while building, a building's reach while it is selected, hovered, placed or (an enemy's) attacked by the
+    /// picked hero, the way to the target when a wave sets out. The capture points and their progress always show.
     /// </summary>
     public sealed class OverlayView : MonoBehaviour
     {
@@ -20,6 +22,7 @@ namespace AgeOfVillages.View
         UnitViews units;
         BuildingViews buildings;
         QuadBatch zone, overlay;
+        MarkNeeds needs;
         Transform pointRoot;
         MeshFilter[] pointFlags = new MeshFilter[0];
         int[] pointShownOwner = new int[0];
@@ -33,9 +36,11 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             units = GetComponent<UnitViews>();
             buildings = GetComponent<BuildingViews>();
+            needs = MarkNeeds.On(gameObject);
             var art = ViewArt.Require();
             zone = new QuadBatch("Build zone", transform, art.Overlay);
             overlay = new QuadBatch("Overlay", transform, art.Overlay);
+            zone.Fade(0f);
         }
 
         void OnEnable() { runner.MatchStarted += Rebuild; }
@@ -97,7 +102,7 @@ namespace AgeOfVillages.View
             // with a survey stake at every few corners.
             var s = m.State;
             var map = s.Map;
-            var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.42f);
+            var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.55f);
             zone.Begin();
             const float y = 0.035f, w = 0.075f;
             for (int ty = 0; ty < map.Height; ty++)
@@ -154,6 +159,7 @@ namespace AgeOfVillages.View
             var d = m.Defs;
             var right = cam.transform.right;
             var up = cam.transform.up;
+            zone.Fade(needs.Zone);
             overlay.Begin();
 
             for (int i = 0; i < s.Points.Length && i < pointFlags.Length; i++)
@@ -174,12 +180,12 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                // Heroes have HeroBars; neutral monsters always show theirs, the Thunderbird's wide.
-                bool neutral = u.Owner == Camps.Neutral;
-                if (u.IsHero || u.MaxHp <= 0 || (u.Hp >= u.MaxHp && !neutral)) continue;
+                // Heroes have HeroBars; everyone else's shows once it is hurt, the Thunderbird's (wide) always.
+                if (u.IsHero || u.MaxHp <= 0) continue;
+                bool boss = Camps.IsBossUnit(s, d, u);
+                if (u.Hp >= u.MaxHp && !boss) continue;
                 if (!units.TryGet(u.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.25f);
-                bool boss = Camps.IsBossUnit(s, d, u);
                 Bar(top, boss ? 1.2f : 0.32f, boss ? 0.1f : 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up, boss ? u.MaxHp : 0);
             }
 
@@ -198,21 +204,7 @@ namespace AgeOfVillages.View
 
             TownWalls(m, right, up);
 
-            // Tower reach: shown while selected, and for a few seconds after every shot, fading.
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var b = s.Buildings[i];
-                var def = d.buildings[b.Def];
-                if (def.towerDamage <= 0 || def.towerRange <= 0 || !b.Complete) continue;
-                bool selected = b.Id == SelectedBuildingId;
-                float since = buildings.TryGet(b.Id, out var tv) ? ViewClock.Time - tv.LastShot : 99f;
-                float alpha = selected ? 0.85f : since < 3f ? 0.6f * (1f - since / 3f) : 0f;
-                // Town-wall round: an Outpost always shows its watch ring.
-                if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
-                if (alpha <= 0.01f) continue;
-                float reach = (def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)) / (float)Geo.Tile;
-                RangeRing(b.Origin, def.width, def.height, reach, WithAlpha(Palette.Team(b.Owner), alpha), selected);
-            }
+            Reaches(s, d);
 
             if (SelectedBuildingId != 0)
                 for (int i = 0; i < s.Buildings.Count; i++)
@@ -229,6 +221,62 @@ namespace AgeOfVillages.View
             Target(m, runner.HumanPlayer);
 
             overlay.End();
+        }
+
+        // Whose reach is fading in or out now: a few at most (the selected, the hovered, the attacked).
+        struct Shown { public int Id; public float Alpha; }
+        readonly Shown[] reaches = new Shown[6];
+
+        /// <summary>How strongly this building's reach shows now, 0 to 1 (for tests).</summary>
+        public float ReachShown(int id)
+        {
+            for (int i = 0; i < reaches.Length; i++) if (reaches[i].Id == id) return reaches[i].Alpha;
+            return 0f;
+        }
+
+        // A tower's reach shows while the player looks at that tower: it is selected, or the pointer is on it, or the
+        // hero the player picked is attacking it. With the marks set to always show, also for a few seconds after every
+        // shot, and an Outpost's all the time.
+        void Reaches(MatchState s, GameDefs d)
+        {
+            int target = needs.HeroTarget;
+            Want(SelectedBuildingId); Want(needs.HoveredBuilding); Want(target);
+            for (int k = 0; k < reaches.Length; k++)
+            {
+                int id = reaches[k].Id;
+                if (id == 0) continue;
+                reaches[k].Alpha = MarkNeeds.Fade(reaches[k].Alpha, id == SelectedBuildingId || id == needs.HoveredBuilding || id == target);
+                if (reaches[k].Alpha <= 0f) reaches[k].Id = 0;
+            }
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                var def = d.buildings[b.Def];
+                if (def.towerDamage <= 0 || def.towerRange <= 0 || !b.Complete) continue;
+                bool selected = b.Id == SelectedBuildingId;
+                float alpha = ReachShown(b.Id) * (selected ? 0.8f : 0.6f);
+                if (GroundMarks.Always)
+                {
+                    float since = buildings.TryGet(b.Id, out var tv) ? ViewClock.Time - tv.LastShot : 99f;
+                    if (since < 3f) alpha = Mathf.Max(alpha, 0.6f * (1f - since / 3f));
+                    if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
+                }
+                if (alpha <= 0.01f) continue;
+                float reach = (def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)) / (float)Geo.Tile;
+                RangeRing(b.Origin, def.width, def.height, reach, WithAlpha(Palette.Team(b.Owner), alpha), selected);
+            }
+        }
+
+        void Want(int id)
+        {
+            if (id == 0) return;
+            int free = -1;
+            for (int i = 0; i < reaches.Length; i++)
+            {
+                if (reaches[i].Id == id) return;
+                if (reaches[i].Id == 0) free = i;
+            }
+            if (free >= 0) { reaches[free].Id = id; reaches[free].Alpha = 0f; }
         }
 
         // Wall-edge round: the Town Wall as one structure. One health bar per wall (over the selected part, else over its
@@ -379,13 +427,14 @@ namespace AgeOfVillages.View
             overlay.GroundLine(new Vector3(x0, y, z1), new Vector3(x0, y, z0), width, edge);
         }
 
-        // A pale outline round each site still in the builder's queue; the HUD numbers them.
+        // A pale outline round each site still in the builder's queue, faint unless the player is building; the HUD numbers them.
         void QueuedSites(Match m, int player)
         {
             if (player < 0 || player >= m.State.Builders.Length) return;
             var queue = m.State.Builders[player].Queue;
-            var edge = (Color32)WithAlpha(Palette.ZoneRope, 0.85f);
-            var fill = (Color32)WithAlpha(Palette.ZoneRope, 0.12f);
+            float near = Mathf.Lerp(0.4f, 1f, needs.Zone);
+            var edge = (Color32)WithAlpha(Palette.ZoneRope, 0.85f * near);
+            var fill = (Color32)WithAlpha(Palette.ZoneRope, 0.12f * near);
             const float y = 0.06f;
             for (int i = 0; i < queue.Count; i++)
             {
@@ -398,9 +447,11 @@ namespace AgeOfVillages.View
         }
 
         // A faint dashed line from the player's hall to their target, and a pulsing ring with four ticks on it (just
-        // the ring, round the player's own hall, when they defend).
+        // the ring, round the player's own hall, when they defend). Only while the way is asked for: see MarkNeeds.
         void Target(Match m, int player)
         {
+            float way = needs.Way;
+            if (way <= 0.01f) return;
             var s = m.State;
             if (player < 0 || player >= s.Players.Length) return;
             int target = s.Players[player].TargetId;
@@ -428,7 +479,7 @@ namespace AgeOfVillages.View
             from.y = to.y = 0.07f;
 
             var color = Palette.Team(player);
-            var line = (Color32)WithAlpha(color, 0.5f);
+            var line = (Color32)WithAlpha(color, 0.5f * way);
             var dir = to - from;
             float length = dir.magnitude - radius - hallDef.width * 0.5f;
             if (length > 1f)
@@ -441,9 +492,9 @@ namespace AgeOfVillages.View
             }
 
             float pulse = Mathf.Repeat(ViewClock.Time * 0.6f, 1f);
-            Arc(to, radius, 1f, 0.2f, WithAlpha(color, 0.9f));
-            Arc(to, radius + pulse * 1.4f, 1f, 0.12f, WithAlpha(color, 0.7f * (1f - pulse)));
-            var tick = (Color32)WithAlpha(color, 0.9f);
+            Arc(to, radius, 1f, 0.2f, WithAlpha(color, 0.9f * way));
+            Arc(to, radius + pulse * 1.4f, 1f, 0.12f, WithAlpha(color, 0.7f * way * (1f - pulse)));
+            var tick = (Color32)WithAlpha(color, 0.9f * way);
             for (int k = 0; k < 4; k++)
             {
                 float a = k * Mathf.PI * 0.5f + Mathf.PI * 0.25f;

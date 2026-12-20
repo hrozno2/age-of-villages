@@ -6,7 +6,8 @@ namespace AgeOfVillages.Sim
 
     /// <summary>
     /// A team call from the player (support round): Group up on lane Lane, Back off to the lanes' own towers, or Take
-    /// the Thunderbird. Needs an active Telegraph Office; each kind has its cooldown and any call starts a shared one.
+    /// the Thunderbird. Needs an active Telegraph Office,
+    /// or a match with open calls (every skirmish), where the office makes the cooldowns shorter instead; each kind has its cooldown and any call starts a shared one.
     /// </summary>
     public sealed class TeamCall : Command
     {
@@ -25,6 +26,12 @@ namespace AgeOfVillages.Sim
     {
         public const int Kinds = 3;
 
+        /// <summary>Whether the side may call at all: open calls, or a working Telegraph Office.</summary>
+        public static bool Allowed(MatchState s, GameDefs d, int player)
+        {
+            return (s.Support != null && s.Support.OpenCalls) || SupportSystem.Has(s, d, player, SupportSystem.Telegraph);
+        }
+
         /// <summary>Whether the player may make this call now, and if not why.</summary>
         public static CallResult Check(MatchState s, GameDefs d, int player, TeamCallKind kind, int lane)
         {
@@ -32,7 +39,7 @@ namespace AgeOfVillages.Sim
             var r = SupportSystem.Rules(d);
             if (side == null || s.Map.Lanes.Length == 0 || (int)kind >= Kinds || r.callTicks == null || r.callTicks.Count < Kinds)
                 return CallResult.NotHere;
-            if (!SupportSystem.Has(s, d, player, SupportSystem.Telegraph)) return CallResult.NoTelegraph;
+            if (!Allowed(s, d, player)) return CallResult.NoTelegraph;
             if (side.Shared > 0 || side.Cooldown[(int)kind] > 0) return CallResult.Cooldown;
             if (kind == TeamCallKind.GroupUp && (lane < 0 || lane >= s.Map.Lanes.Length)) return CallResult.BadLane;
             if (kind == TeamCallKind.Thunderbird && BossCamp(s, d) < 0) return CallResult.NoBoss;
@@ -48,6 +55,7 @@ namespace AgeOfVillages.Sim
             int level = SupportSystem.LevelOf(s, d, player, SupportSystem.Telegraph);
             var list = r.telegraphCooldownPercent;
             int pct = level > 0 && list != null && list.Count > 0 ? list[Math.Min(level, list.Count) - 1] : 100;
+            if (level == 0 && s.Support.OpenCalls && r.openCallCooldownPercent > 0) pct = r.openCallCooldownPercent;
             return (int)((long)baseTicks * pct / 100);
         }
 

@@ -236,6 +236,7 @@ namespace AgeOfVillages.Sim
                 case TrainPhase.Idle:
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
+                        if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((Length(s) + r.length) / r.speed))) { t.NextRun = s.Tick + 1 + r.warningTicks; break; } // a big fight goes first
                         t.Phase = TrainPhase.Warning;
                         t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }
@@ -348,6 +349,7 @@ namespace AgeOfVillages.Sim
                         own.Mode = HeroMode.Dead;
                         own.UnitId = 0;
                         own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+                        SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
                         var credit = TeamSystem.Of(s, own); if (credit != null) credit.LastKiller = -1; // wiring: the train credits nobody
                         TeamSystem.HeroDied(s, own);
                         MatchStats.HeroDied(s, own); // loss-feedback round

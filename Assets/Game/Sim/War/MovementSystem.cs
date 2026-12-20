@@ -414,6 +414,12 @@ namespace AgeOfVillages.Sim
                 Chase(s, u, away, def.speed, 0);
                 return true;
             }
+            // The Sheriff's Hand: out of a Dynamite mark, for a hero that made up its mind to.
+            if (SheriffsHand.StepOut(s, d, u, h, out var clearOf))
+            {
+                Chase(s, u, clearOf, def.speed, 0);
+                return true;
+            }
             // Map events round: out of an event's way first; then, with nothing to shoot at, over to a prize passing by.
             if (MapEventSystem.Dodge(s, d, u, out var clear))
             {
@@ -446,7 +452,7 @@ namespace AgeOfVillages.Sim
             if (t == null || !t.HasWalk) return false;
             // QA 2 I1: holding at the front structure on Back off, the hero fights from there and does not chase out.
             bool holding = h.Mode == HeroMode.Group && TeamCalls.BackingOff(s, h);
-            if (!holding && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            if (!holding && u.TargetEntityId != 0 && !SheriffsHand.Riding(s, d, h, u) && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false; // a bugle's riders pass what they could shoot
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);

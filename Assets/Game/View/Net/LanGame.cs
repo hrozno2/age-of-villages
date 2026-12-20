@@ -16,13 +16,15 @@ namespace AgeOfVillages.View
         public string Weather = "", BotLevel = "";
         /// <summary>The house rules, as the sim writes them ("gold_rush+eclipse"); empty for none.</summary>
         public string HouseRules = "";
+        /// <summary>Big fights on both towns; team calls are open either way, as in a skirmish.</summary>
+        public bool BigFights;
 
         static string Clean(string s) { return (s ?? "").Replace(",", "").Replace("|", "").Replace(";", ""); }
 
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules));
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
@@ -32,7 +34,7 @@ namespace AgeOfVillages.View
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout)) return null;
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "" };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1" };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }
@@ -204,9 +206,16 @@ namespace AgeOfVillages.View
         /// <summary>The match of the LAN game being played: the same on every machine.</summary>
         public static MatchSession NewSession(GameDefs defs)
         {
-            var lan = Setup;
+            return SessionFor(Setup, defs);
+        }
+
+        /// <summary>The session of a setup: the same on every machine that has the same line.</summary>
+        public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
+        {
+            ObjectiveChoice.Ensure();
             return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
-                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: lan.HouseRules);
+                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: lan.HouseRules,
+                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: true);
         }
 
         /// <summary>Whether anyone plays this side; a side with nobody is the bot's.</summary>

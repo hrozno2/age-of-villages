@@ -108,14 +108,38 @@ namespace AgeOfVillages.View
             a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c);
             if (Remap != null) s = Remap[(int)s];
             var n = Vector3.Cross(b - a, c - a).normalized;
-            var r = PlaceholderTextures.AtlasRect(s);
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, (c - a).magnitude, ((a + c) * 0.5f - b).magnitude, ref v0, ref v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c);
             normals.Add(n); normals.Add(n); normals.Add(n);
-            uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
-            uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
-            uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            if (s == Swatch.Dirt)
+            {
+                bool path = v0 >= 0.5f;
+                uvs.Add(SurfacePaint.OnGround(r, a, path)); uvs.Add(SurfacePaint.OnGround(r, b, path)); uvs.Add(SurfacePaint.OnGround(r, c, path));
+            }
+            else
+            {
+                uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
+                uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
+                uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            }
             tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
+        // A triangle too thin to see (a cone's tip, a blob's pole) costs an index and draws nothing: left out.
+        static bool Thin(Vector3 a, Vector3 b, Vector3 c) { return Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f; }
+
+        /// <summary>Adds a finished model (its colours as they are) at the current place.</summary>
+        public void Add(MeshKit other)
+        {
+            int start = verts.Count;
+            for (int i = 0; i < other.verts.Count; i++)
+            {
+                verts.Add(m.MultiplyPoint3x4(other.verts[i]));
+                normals.Add(m.MultiplyVector(other.normals[i]).normalized);
+                uvs.Add(other.uvs[i]);
+            }
+            for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
         }
 
         void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
@@ -125,15 +149,17 @@ namespace AgeOfVillages.View
             if (n.sqrMagnitude < 1e-12f) return;
             n.Normalize();
             if (Remap != null) s = Remap[(int)s];
-            var r = PlaceholderTextures.AtlasRect(s);
+            // A post's boards run up it, and a face shows as much of the pattern as it is big.
+            if ((v0 == 0f || v0 >= 0.8f) && v1 == 1f && SurfacePaint.RunsUp(s, (d - a).magnitude, (b - a).magnitude)) { var first = a; a = b; b = c; c = d; d = first; }
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, Mathf.Max((d - a).magnitude, (c - b).magnitude), Mathf.Max((b - a).magnitude, (c - d).magnitude), ref v0, ref v1);
             float y0 = Mathf.Lerp(r.yMin, r.yMax, v0), y1 = Mathf.Lerp(r.yMin, r.yMax, v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
             normals.Add(n); normals.Add(n); normals.Add(n); normals.Add(n);
             uvs.Add(new Vector2(r.xMin, y0)); uvs.Add(new Vector2(r.xMin, y1));
             uvs.Add(new Vector2(r.xMax, y1)); uvs.Add(new Vector2(r.xMax, y0));
-            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
-            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            if (!Thin(a, b, c)) { tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
+            if (!Thin(a, c, d)) { tris.Add(i); tris.Add(i + 2); tris.Add(i + 3); }
         }
 
         /// <summary>Eight corners: bottom then top, each in the order (-x,-z), (+x,-z), (+x,+z), (-x,+z).</summary>
@@ -278,12 +304,41 @@ namespace AgeOfVillages.View
                 bottomCenter + new Vector3(hw, height, 0), bottomCenter + new Vector3(hw, 0, 0), s, 0f, 1f, twoSided);
         }
 
-        public Mesh ToMesh(string name)
+        /// <summary>
+        /// The way out of the model at each vertex, all faces that meet there taken together: what the outline shader
+        /// pushes along, since the flat-shaded normals would tear it open at every edge. Goes in the tangents.
+        /// </summary>
+        List<Vector4> Outward()
+        {
+            var sum = new Dictionary<Vector3Int, Vector3>();
+            var centre = Vector3.zero;
+            for (int i = 0; i < verts.Count; i++)
+            {
+                centre += verts[i];
+                var key = Vector3Int.RoundToInt(verts[i] * 2000f);
+                sum.TryGetValue(key, out var n);
+                sum[key] = n + normals[i];
+            }
+            if (verts.Count > 0) centre /= verts.Count;
+            var list = new List<Vector4>(verts.Count);
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var n = sum[Vector3Int.RoundToInt(verts[i] * 2000f)];
+                if (n.sqrMagnitude < 0.01f) n = verts[i] - centre; // a blade's edge: its two faces cancel
+                n.Normalize();
+                list.Add(new Vector4(n.x, n.y, n.z, 1f));
+            }
+            return list;
+        }
+
+        /// <summary>outlined: also keep what the hero outline needs (see <see cref="Outward"/>).</summary>
+        public Mesh ToMesh(string name, bool outlined = false)
         {
             var mesh = new Mesh { name = name };
             if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
+            if (outlined) mesh.SetTangents(Outward());
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();

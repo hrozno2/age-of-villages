@@ -183,7 +183,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The world from the main camera with the HUD texture over it.
-        static byte[] Compose(Camera cam, RenderTexture ui)
+        internal static byte[] Compose(Camera cam, RenderTexture ui)
         {
             int w = ui.width, h = ui.height;
             var world = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

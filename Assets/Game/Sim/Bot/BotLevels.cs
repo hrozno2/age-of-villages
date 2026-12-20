@@ -67,6 +67,9 @@ namespace AgeOfVillages.Sim
                 case SendSupplyWagon _: return d.shopLoop != null && d.shopLoop.wagon != null ? d.shopLoop.wagon.costGold * 1000L : 0;
                 case ThrowSwitch _: return d.frontier != null && d.frontier.freight != null && d.frontier.freight.switchHouse != null ? d.frontier.freight.switchHouse.costGold * 1000L : 0; // content wave
                 case HireBrigade _: return d.frontier != null && d.frontier.storm != null && d.frontier.storm.brigade != null ? d.frontier.storm.brigade.costGold * 1000L : 0;
+                case UseHand u when u.Power == HandPower.LastRound && d.hand != null: // the Sheriff's Hand
+                    var fallen = Teams.At(s, player, u.Hero);
+                    return fallen != null ? SheriffsHand.LastRoundPrice(d, fallen) * 1000L : 0;
                 default: return 0;
             }
         }

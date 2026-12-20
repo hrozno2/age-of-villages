@@ -12,6 +12,9 @@ namespace AgeOfVillages.View
     {
         // Whether the figure being built is the light version, for the Low graphics level.
         static bool lite;
+        // Whether the hero being built sits on a horse, and the colours of the side it is built for (the horse's blanket).
+        static bool mounted;
+        static Swatch teamNow = Swatch.TeamRed, teamDarkNow = Swatch.TeamRedDark;
 
         /// <summary>Marks the cache keys of the light figures.</summary>
         static string LevelKey(string id) { return FigureStyle.Light && IsHeroId(id) ? ":light" : ""; }
@@ -84,7 +87,6 @@ namespace AgeOfVillages.View
         {
             Trunk(y, new Vector2(rx, rz), new Vector2(rx, rz), h, s, 8, false);
             f.Block(new Vector3(0f, y - 0.006f, rz), new Vector3(h * 1.5f, h + 0.012f, 0.02f), buckle);
-            if (!lite) f.Block(new Vector3(0f, y + 0.006f, rz + 0.007f), new Vector3(h * 0.8f, h - 0.012f, 0.012f), s);
         }
 
         // ---------------------------------------------------------------- hats
@@ -105,8 +107,7 @@ namespace AgeOfVillages.View
                 f.Quad(i1, i0, m0, m1, s);
                 if (trim > 0f) f.Quad(m1, m0, o0, o1, trimmed);
                 var d = Vector3.down * thick;
-                f.Quad(i0 + d, i1 + d, o1 + d, o0 + d, s);
-                f.Quad(o1 + d, o1, o0, o0 + d, trim > 0f ? trimmed : s);
+                f.QuadV(i0 + d, i1 + d, o1, o0, s, 0f, 0.2f);
             }
         }
 
@@ -140,7 +141,7 @@ namespace AgeOfVillages.View
         {
             int n = Sides(sides);
             f.Push(at);
-            int m = lite ? 3 : 4;
+            const int m = 3;
             for (int i = 0; i < n; i++)
                 for (int j = 0; j < m; j++)
                     f.Quad(HoopPoint(radius, thick, i + 1, n, j, m), HoopPoint(radius, thick, i + 1, n, j + 1, m), HoopPoint(radius, thick, i, n, j + 1, m), HoopPoint(radius, thick, i, n, j, m), s);
@@ -164,15 +165,23 @@ namespace AgeOfVillages.View
         /// <summary>Legs in shaped boots: a sole, a toe, a heel, a shaft with a turned-down cuff. Upper stays selected.</summary>
         static void HeroLegs(float spread, float hip, float thick, Swatch trousers, Swatch boots, Swatch cuff)
         {
+            if (mounted)
+            {
+                // In the saddle: the horse, the legs down its flanks, and the rest of the figure lifted so the hips sit.
+                RiggedHorse(teamNow, teamDarkNow);
+                Astride(thick, trousers, boots);
+                f.Seat(HorseSeat - hip);
+                f.To(Limb.Upper, new Vector3(0f, hip, 0f));
+                return;
+            }
             for (int side = -1; side <= 1; side += 2)
             {
-                float x = side * spread, boot = hip * 0.42f;
+                float x = side * spread, boot = hip * 0.34f;
                 f.To(side < 0 ? Limb.LegL : Limb.LegR, new Vector3(x, hip, 0f));
                 f.Taper(new Vector3(x, 0.012f, 0.03f), new Vector2(thick * 1.2f, thick * 2.1f), new Vector2(thick * 0.95f, thick * 1.2f), boot * 0.42f, boots, boots, new Vector2(0f, -0.028f));
                 f.Taper(new Vector3(x, boot * 0.4f, 0f), new Vector2(thick * 1.02f, thick * 1.15f), new Vector2(thick * 1.18f, thick * 1.25f), boot * 0.62f, boots, boots);
                 f.Taper(new Vector3(x, boot, 0f), new Vector2(thick, thick), new Vector2(thick * 1.25f, thick * 1.2f), hip - boot + 0.012f, trousers, trousers);
                 if (lite) continue;
-                f.Block(new Vector3(x, 0f, 0.03f), new Vector3(thick * 1.3f, 0.016f, thick * 2.2f), Swatch.FeltBlack);
                 f.Block(new Vector3(x, boot * 0.86f, 0f), new Vector3(thick * 1.36f, boot * 0.2f, thick * 1.42f), cuff);
             }
             f.To(Limb.Upper, new Vector3(0f, hip, 0f));
@@ -183,25 +192,17 @@ namespace AgeOfVillages.View
         {
             if (glove == Swatch.Skin) glove = skinNow;
             f.To(side < 0 ? Limb.ArmL : Limb.ArmR, shoulder);
-            f.Blob(shoulder, Vector3.one * thick * 0.82f, 5, 3, sleeve);
-            f.Beam(shoulder, elbow, thick, sleeve);
-            f.Beam(elbow, hand, thick * 0.9f, sleeve);
-            if (!lite)
-            {
-                f.Blob(elbow, Vector3.one * thick * 0.56f, 4, 2, sleeve);
-                f.Beam(Vector3.Lerp(elbow, hand, 0.62f), Vector3.Lerp(elbow, hand, 0.96f), thick * 1.34f, cuff);
-            }
-            f.Blob(hand, Vector3.one * thick * 0.78f, 4, 3, glove);
+            Rod(shoulder + (shoulder - elbow).normalized * thick * 0.45f, elbow, thick * 1.35f, thick * 1.02f, sleeve);
+            Rod(elbow, hand, thick * 1.02f, thick * 0.9f, sleeve);
+            if (!lite) Rod(Vector3.Lerp(elbow, hand, 0.5f), Vector3.Lerp(elbow, hand, 0.95f), thick * 1.2f, thick * 1.5f, cuff);
+            f.Blob(hand, Vector3.one * thick * 0.78f, 4, 2, glove);
         }
 
         /// <summary>A long-barrelled revolver held at grip, its muzzle at muzzle.</summary>
         static void Revolver(Vector3 grip, Vector3 muzzle, Swatch metal)
         {
-            f.Beam(grip, muzzle, 0.03f, metal);
-            f.Beam(Vector3.Lerp(grip, muzzle, 0.22f), Vector3.Lerp(grip, muzzle, 0.5f), 0.056f, metal);
-            if (lite) return;
-            f.Beam(Vector3.Lerp(grip, muzzle, 0.08f), Vector3.Lerp(grip, muzzle, 0.2f), 0.048f, Swatch.Brass);
-            f.Beam(Vector3.Lerp(grip, muzzle, 0.92f), Vector3.Lerp(grip, muzzle, 1.02f), 0.04f, Swatch.Stone);
+            Rod(grip, muzzle, 0.034f, 0.03f, metal);
+            Rod(Vector3.Lerp(grip, muzzle, 0.15f), Vector3.Lerp(grip, muzzle, 0.5f), 0.062f, 0.056f, metal);
         }
 
         /// <summary>A holster on the hip at x, the butt of a revolver showing.</summary>
@@ -219,11 +220,17 @@ namespace AgeOfVillages.View
             for (int i = 0; i < count; i++) f.Block(Vector3.Lerp(a, b, (i + 0.5f) / count), size, s);
         }
 
+        /// <summary>A flat pane facing the front, half wide w and half high h: a goggle's glass.</summary>
+        static void Pane(Vector3 c, float w, float h, Swatch s)
+        {
+            f.Quad(c + new Vector3(w, -h, 0f), c + new Vector3(w, h, 0f), c + new Vector3(-w, h, 0f), c + new Vector3(-w, -h, 0f), s);
+        }
+
         /// <summary>A moustache whose ends droop (or curl up, for drop below 0).</summary>
         static void Moustache(float y, float r, float wide, float drop, Swatch s)
         {
-            f.Beam(new Vector3(0.004f, y, r * 1.0f), new Vector3(wide, y - drop, r * 0.86f), 0.026f, s);
-            f.Beam(new Vector3(-0.004f, y, r * 1.0f), new Vector3(-wide, y - drop, r * 0.86f), 0.026f, s);
+            Rod(new Vector3(-0.01f, y, r * 1.04f), new Vector3(wide, y - drop, r * 0.86f), 0.034f, 0.014f, s);
+            Rod(new Vector3(0.01f, y, r * 1.04f), new Vector3(-wide, y - drop, r * 0.86f), 0.034f, 0.014f, s);
         }
     }
 }

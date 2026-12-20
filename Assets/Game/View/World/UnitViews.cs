@@ -23,6 +23,8 @@ namespace AgeOfVillages.View
         readonly List<UnitView> live = new List<UnitView>();
         UnitView[] builders = new UnitView[0];
         int stamp;
+        MarkNeeds needs;
+        byte[] near = new byte[0];
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
 
         /// <summary>Milliseconds spent animating the figures last frame (for the frame-time test).</summary>
@@ -42,6 +44,7 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             buildings = GetComponent<BuildingViews>();
             effects = GetComponent<CombatEffects>();
+            needs = MarkNeeds.On(gameObject);
             if (GetComponent<UnitMarks>() == null) gameObject.AddComponent<UnitMarks>();
         }
 
@@ -158,6 +161,9 @@ namespace AgeOfVillages.View
                 {
                     view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
                     view.Bars.Stack(StackOf(s, i));
+                    // What it has from the town's buildings: a fresh horse, fresh powder, a bottle for the road.
+                    var well = WellSystem.Hero(s, hero);
+                    view.Show(WellSystem.MountPercent(s, hero) > 0, WellSystem.DamagePercent(s, hero) > 0, well != null && well.Bottle > 0);
                 }
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
@@ -191,8 +197,51 @@ namespace AgeOfVillages.View
                 live.Clear();
                 foreach (var v in views.Values) live.Add(v);
             }
+            Mark(s);
             clock.Stop();
             LastSyncMs = clock.Elapsed.TotalMilliseconds;
+        }
+
+        // Whose marks stand out: figures with someone of another side within a few tiles (so a mixed fight reads by shape
+        // and colour), and the one under the pointer. Sides present are noted per square of the map, so it costs one
+        // pass over the units.
+        const int Square = 3 * Geo.Tile;
+
+        void Mark(MatchState s)
+        {
+            int w = s.Map.Width * Geo.Tile / Square + 3, h = s.Map.Height * Geo.Tile / Square + 3;
+            if (near.Length != w * h) near = new byte[w * h];
+            System.Array.Clear(near, 0, near.Length);
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp > 0) near[Cell(u.Pos, w, h)] |= (byte)(1 << (u.Owner & 7));
+            }
+            int hovered = 0;
+            float best = 0.8f;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (!views.TryGetValue(u.Id, out var v) || v == null) continue;
+                int c = Cell(u.Pos, w, h), sides = 0;
+                for (int dy = -w; dy <= w; dy += w) sides |= near[c + dy - 1] | near[c + dy] | near[c + dy + 1];
+                v.MarkStrong = GroundMarks.Always || (sides & ~(1 << (u.Owner & 7))) != 0;
+                if (!needs.OnGround) continue;
+                // The pointer's ray meets the ground behind a figure's feet, so its whole height counts.
+                var off = needs.Ground - v.Current;
+                off.z -= Mathf.Clamp(off.z, 0f, v.Parts.Height * 0.7f);
+                off.y = 0f;
+                float far = off.magnitude;
+                if (far < best) { best = far; hovered = u.Id; }
+            }
+            needs.HoveredUnit = hovered;
+            if (hovered != 0) views[hovered].MarkStrong = true;
+            for (int p = 0; p < builders.Length; p++) if (builders[p] != null) builders[p].MarkStrong = GroundMarks.Always;
+        }
+
+        static int Cell(Vec2i at, int w, int h)
+        {
+            return Mathf.Clamp(at.Y / Square + 1, 1, h - 2) * w + Mathf.Clamp(at.X / Square + 1, 1, w - 2);
         }
 
         // QA 2: heroes standing together each get their level label and bar a row higher than the hero before them

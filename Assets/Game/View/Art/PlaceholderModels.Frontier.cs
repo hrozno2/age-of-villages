@@ -9,15 +9,17 @@ namespace AgeOfVillages.View
     public static partial class PlaceholderModels
     {
         // Two tiles by one: a plank signal cabin on a stone foot with a bay window, and a row of tall levers beside it.
-        static void SwitchHouse(Swatch team, Swatch roof)
+        static void SwitchHouse(Swatch team)
         {
             Foundation(1.85f, 0.9f);
             const float b = 0.1f;
             body.Block(new Vector3(-0.35f, b, 0.02f), new Vector3(0.95f, 0.4f, 0.74f), Swatch.Brick, Swatch.Stone);
-            body.Block(new Vector3(-0.35f, b + 0.4f, 0.02f), new Vector3(1.0f, 0.62f, 0.78f), Swatch.Plank, roof);
-            body.Gable(new Vector3(-0.35f, b + 1.02f, 0.02f), 1.0f, 0.78f, 0.34f, 0.12f, roof, Swatch.Plank, true);
+            body.Block(new Vector3(-0.35f, b + 0.4f, 0.02f), new Vector3(1.0f, 0.62f, 0.78f), Swatch.Plank, Swatch.Shingle);
+            Roof(new Vector3(-0.35f, b + 1.02f, 0.02f), 1.0f, 0.78f, 0.34f, 0.12f, Swatch.Shingle, Swatch.Plank, true, Swatch.TimberDark, 19);
             Opening(-0.35f, b + 0.56f, -0.38f, 0.7f, 0.32f);
-            body.Block(new Vector3(-0.35f, b + 0.98f, -0.42f), new Vector3(1.06f, 0.06f, 0.05f), team, team);
+            Valance(new Vector3(-0.35f, b + 0.56f, -0.4f), 1.0f, 0.14f, 7, team);
+            body.Block(new Vector3(-0.86f, b + 0.34f, 0.02f), new Vector3(0.14f, 0.05f, 0.7f), Swatch.Plank);
+            LampBox(new Vector3(0.18f, b + 0.62f, -0.36f));
             // Three levers in a frame, one thrown.
             body.Block(new Vector3(0.55f, b, -0.12f), new Vector3(0.62f, 0.14f, 0.3f), Swatch.Iron, Swatch.Iron);
             for (int i = 0; i < 3; i++)
@@ -50,18 +52,25 @@ namespace AgeOfVillages.View
                 float a0 = (i + 0.5f) * Mathf.PI / 4f, a1 = (i + 1.5f) * Mathf.PI / 4f;
                 var p0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * 1.12f + Vector3.up * (b + 1.05f);
                 var p1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * 1.12f + Vector3.up * (b + 1.05f);
-                var c = i % 2 == 0 ? team : Swatch.Canvas;
+                var c = i % 4 == 1 ? team : i % 2 == 0 ? Swatch.Canvas : Swatch.Duster;
                 body.Tri(p0, peak, p1, c);
                 body.Tri(p0, p1, peak, c);
-                body.Quad(p0, p1, p1 - Vector3.up * 0.14f, p0 - Vector3.up * 0.14f, c, 0f, 1f, true);
+                // The hem, cut the side's way: points for player 0, tabs for player 1, two to a wedge.
+                for (int j = 0; j < 2; j++)
+                {
+                    float foot = side == 1 ? 0.36f : 0.1f, head = side == 1 ? 0.36f : 0.5f, m = 0.25f + j * 0.5f;
+                    var drop = Vector3.down * 0.17f;
+                    body.Quad(Vector3.Lerp(p0, p1, m - head * 0.5f), Vector3.Lerp(p0, p1, m + head * 0.5f), Vector3.Lerp(p0, p1, m + foot * 0.5f) + drop, Vector3.Lerp(p0, p1, m - foot * 0.5f) + drop, team, 0f, 1f, true);
+                }
             }
             body.Cylinder(new Vector3(0f, b, -0.2f), 0.12f, 0.16f, 0.4f, 8, Swatch.TimberDark, Swatch.TimberDark);
             body.Cylinder(new Vector3(0f, b + 0.4f, -0.2f), 0.46f, 0.46f, 0.08f, 12, Swatch.TimberDark, Swatch.Pine);
             for (int i = 0; i < 4; i++) body.Cylinder(new Vector3(-0.18f + i * 0.12f, b + 0.48f, -0.3f + (i % 2) * 0.1f), 0.045f, 0.045f, 0.05f + i * 0.02f, 6, i % 2 == 0 ? Swatch.Brick : Swatch.Brass, Swatch.Canvas);
             part.Clear();
-            WheelFace(part, 0.4f, 12);
-            AddSpinner(s, new Vector3(0f, b + 0.78f, 0.5f), Vector3.zero, Vector3.forward, 40f, "Post wheel");
-            body.Beam(new Vector3(0f, b, 0.56f), new Vector3(0f, b + 0.8f, 0.56f), 0.08f, Swatch.Timber);
+            WheelFace(part, 0.4f, 8);
+            // The wheel of fortune stands over the peak, where the whole street sees it.
+            AddSpinner(s, new Vector3(0f, b + 1.98f, -0.1f), Vector3.zero, Vector3.forward, 40f, "Post wheel");
+            body.Beam(new Vector3(0f, b, 0f), new Vector3(0f, b + 2.0f, 0f), 0.08f, Swatch.TimberDark);
         }
 
         // One tile: an iron mast on a glazed foot with guy wires, and a copper ball at its head.
@@ -70,7 +79,8 @@ namespace AgeOfVillages.View
             body.Cylinder(Vector3.zero, 0.34f, 0.26f, 0.16f, 8, Swatch.Stone, Swatch.Stone);
             for (int i = 0; i < 3; i++) body.Cylinder(new Vector3(0f, 0.16f + i * 0.1f, 0f), 0.15f, 0.11f, 0.08f, 8, Swatch.Canvas, Swatch.Canvas);
             body.Beam(new Vector3(0f, 0.4f, 0f), new Vector3(0f, 2.7f, 0f), 0.06f, Swatch.Iron);
-            body.Cylinder(new Vector3(0f, 1.1f, 0f), 0.1f, 0.1f, 0.2f, 8, team, team);
+            Banner(new Vector3(0f, 1.66f, -0.06f), 0.3f, 0.62f, team);
+            doorX = float.NaN;
             for (int i = 0; i < 3; i++)
             {
                 float a = i * Mathf.PI * 2f / 3f + 0.4f;
@@ -96,10 +106,14 @@ namespace AgeOfVillages.View
                 body.Beam(new Vector3(Mathf.Cos(a) * 0.34f, 0f, Mathf.Sin(a) * 0.34f), new Vector3(Mathf.Cos(a) * 0.22f, 0.5f, Mathf.Sin(a) * 0.22f), 0.05f, Swatch.Iron);
             }
             body.Cylinder(new Vector3(0f, 0.42f, 0f), 0.2f, 0.36f, 0.26f, 8, Swatch.Iron, Swatch.FeltBlack);
-            body.Cylinder(new Vector3(0f, 0.64f, 0f), 0.38f, 0.38f, 0.05f, 8, team, Swatch.FeltBlack, false);
+            body.Cylinder(new Vector3(0f, 0.64f, 0f), 0.38f, 0.38f, 0.05f, 8, Swatch.Iron, Swatch.FeltBlack, false);
+            // The side's hem round the seen half of the basket, and a pair of fire irons.
+            for (int i = -1; i <= 1; i++) { body.Push(Vector3.zero, i * 45f); Valance(new Vector3(0f, 0.66f, -0.37f), 0.3f, 0.17f, 2, team, true); body.Pop(); }
+            doorX = float.NaN;
             for (int i = 0; i < 4; i++)
             {
                 float a = i * 0.9f;
+                lit.Blob(new Vector3(Mathf.Cos(a) * 0.13f, 0.7f, Mathf.Sin(a) * 0.13f), new Vector3(0.1f, 0.07f, 0.1f), 5, 3, Swatch.Hay);
                 body.Beam(new Vector3(Mathf.Cos(a) * 0.26f, 0.7f, Mathf.Sin(a) * 0.26f), new Vector3(-Mathf.Cos(a) * 0.22f, 0.82f, -Mathf.Sin(a) * 0.22f), 0.08f, Swatch.Bark);
             }
         }
