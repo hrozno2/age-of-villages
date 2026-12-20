@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
         readonly bool[] fallen = new bool[Sides.MaxSeats];
         Match boundTo;
         int shownTick = -1, shownWard = -1, shownOpen = -1;
-        bool shownMuster;
+        bool shownMuster, shownBanner;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -103,18 +103,20 @@ namespace AgeOfVillages.View
                 if (fresh && p != runner.HumanPlayer && p != City) Post(MatchEventKind.TownAttack, p, "An allied town has fallen", Name(s, d, p) + " is out of the fight");
             }
             int w = Siege.WardPercent(s, d, City), open = Siege.Broken(s, d, City);
-            bool muster = Siege.Mustering(s, d, runner.HumanPlayer);
-            if (w == shownWard && open == shownOpen && muster == shownMuster) return;
+            bool muster = Siege.Mustering(s, d, runner.HumanPlayer), banner = Siege.BannerPercent(s, d, runner.HumanPlayer) < 100;
+            if (w == shownWard && open == shownOpen && muster == shownMuster && banner == shownBanner) return;
             if (fresh && w > shownWard && shownWard >= 0) Post(MatchEventKind.Supplies, runner.HumanPlayer, "The city's ward weakens", "Its hall now takes " + w + "% of every blow");
-            shownWard = w; shownOpen = open; shownMuster = muster;
+            if (fresh && shownBanner && !banner) Post(MatchEventKind.Supplies, runner.HumanPlayer, "The Banner comes down", "From now on the four halls take every blow in full");
+            shownBanner = banner; shownWard = w; shownOpen = open; shownMuster = muster;
             ward.text = (w >= 100 ? "The city's ward is broken: bring down its hall"
-                : "The city's hall takes " + w + "% of a blow  •  clear a road of towers for more") + (muster ? "  •  MUSTER" : "");
+                : "The city's hall takes " + w + "% of a blow  •  clear a road of towers for more") + (muster ? "  •  MUSTER" : "")
+                + (banner ? "\nThe Banner shields your four halls until " + Clock(d.siege.bannerTicks) : "");
         }
 
         void Bind(Match m)
         {
             boundTo = m;
-            shownTick = -1; shownWard = shownOpen = -1; shownMuster = false;
+            shownTick = -1; shownWard = shownOpen = -1; shownMuster = shownBanner = false;
             var s = m.State;
             bool on = SeatSystem.Active(s);
             panel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -159,6 +161,8 @@ namespace AgeOfVillages.View
             }
             return 0;
         }
+
+        static string Clock(int ticks) { int s = Mathf.RoundToInt(ticks * MatchRunner.TickSeconds); return s / 60 + ":" + (s % 60).ToString("00"); }
 
         static void Post(MatchEventKind kind, int side, string text, string sub)
         {

@@ -19,6 +19,9 @@ namespace AgeOfVillages.Sim
         public List<int> wardPercent;
         /// <summary>The percent of damage the city's lane towers take (0 or 100: all of it).</summary>
         public int towerPercent;
+        /// <summary>The Banner over the allies' towns: until bannerTicks their halls take only bannerPercent of every blow,
+        /// so nobody is out of the siege before it has begun. 0 ticks: no Banner.</summary>
+        public int bannerTicks, bannerPercent;
         /// <summary>What the covens' tithes bring the city every minute, on top of its own trade.</summary>
         public int tithesGold, tithesFood;
         /// <summary>The muster: from start, every musterEvery ticks the allied heroes ride together for musterTicks
@@ -117,8 +120,16 @@ namespace AgeOfVillages.Sim
         internal static int Warded(MatchState s, GameDefs d, Building hall, int hallDef, int damage)
         {
             if (damage <= 0 || !SeatSystem.Active(s)) return damage;
-            int p = hall.Def == hallDef ? WardPercent(s, d, hall.Owner) : TowerPercent(s, d, hall);
+            int p = hall.Def == hallDef ? Math.Min(WardPercent(s, d, hall.Owner), BannerPercent(s, d, hall.Owner)) : TowerPercent(s, d, hall);
             return p >= 100 ? damage : Math.Max(1, (int)((long)damage * p / 100));
+        }
+
+        /// <summary>The percent of damage an allied town's hall takes while the Banner flies over it (100: no longer, or not such a town).</summary>
+        public static int BannerPercent(MatchState s, GameDefs d, int player)
+        {
+            var r = d.siege;
+            if (r == null || r.bannerPercent <= 0 || s.Tick >= r.bannerTicks || !SeatSystem.Active(s) || LaneCount(s, player) > 1) return 100;
+            return r.bannerPercent;
         }
 
         /// <summary>The percent of damage the seat's hall takes now (100: no ward).</summary>
@@ -182,6 +193,7 @@ namespace AgeOfVillages.Sim
                 errors.Add("siege.muster: start, every and ticks must be 0 or more, and ticks below every");
             if (r.towerPercent < 0 || r.towerPercent > 100) errors.Add("siege.towerPercent must be 0 to 100");
             if (!string.IsNullOrEmpty(r.weather) && d.weather != null && d.weather.weather != null && !d.weather.weather.Exists(w => w != null && w.id == r.weather)) errors.Add("siege.weather: no weather " + r.weather);
+            if (r.bannerTicks < 0 || r.bannerPercent < 0 || r.bannerPercent > 100) errors.Add("siege.banner: ticks 0 or more, percent 0 to 100");
             if (r.tithesGold < 0 || r.tithesFood < 0) errors.Add("siege.tithes must be 0 or more");
             if (r.teamSize < 1 || r.teamSize > Teams.MaxSize) errors.Add("siege.teamSize must be 1 to " + Teams.MaxSize);
             if (r.sundownTeam < -1 || r.sundownTeam >= Sides.MaxSeats) errors.Add("siege.sundownTeam must be a team, or -1");

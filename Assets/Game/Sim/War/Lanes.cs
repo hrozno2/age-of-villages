@@ -48,7 +48,9 @@ namespace AgeOfVillages.Sim
             int mine = 0;
             for (int l = 0; l < lanes.Length; l++) if (Ends(s, l, owner)) mine++;
             if (mine == 0) return n % count;
-            n %= mine;
+            // A town with several roads counts from the far one: the hero left over when every road has one goes there,
+            // not always down the first road, which is the player's.
+            n = mine > 1 ? (n + mine / 2) % mine : 0;
             for (int l = 0; l < lanes.Length; l++) if (Ends(s, l, owner) && n-- == 0) return l;
             return 0;
         }
