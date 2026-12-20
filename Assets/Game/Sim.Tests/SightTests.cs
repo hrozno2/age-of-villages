@@ -117,7 +117,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(map.Seen(hall.X, hall.Y));
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 20; i++) map.All(sight, s, 0);
-            Assert.AreEqual(before, System.GC.GetAllocatedBytesForCurrentThread());
+            long after = System.GC.GetAllocatedBytesForCurrentThread(); // read before the assert, which boxes
+            Assert.AreEqual(0, after - before);
         }
 
         [Test]

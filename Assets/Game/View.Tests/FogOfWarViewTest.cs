@@ -353,7 +353,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(figure.gameObject.activeSelf);
 
             // A cutscene shows everything, and afterwards the enemy is as hidden as before.
-            Assert.IsTrue(CineDirector.Ensure().Play("intro", null), "a scene plays");
+            Assert.IsTrue(CineDirector.Attach().Play("intro", null), "a scene plays");
             yield return null; yield return null;
             Assert.IsFalse(FogOfWar.On, "no fog in a cutscene");
             Assert.IsTrue(figure.gameObject.activeSelf);
