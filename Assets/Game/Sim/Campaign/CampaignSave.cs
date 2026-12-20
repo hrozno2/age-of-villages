@@ -54,6 +54,8 @@ namespace AgeOfVillages.Sim.Campaign
             Line(sb, "story", s.ElderEntered ? 1 : 0, s.Dread, s.BannerUp ? 1 : 0, (int)s.Ending);
             Line(sb, "beats", s.Beats.ToArray());
             if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
+            if (s.Intent != null) Line(sb, "intent", s.Intent);
+            if (s.Blight != null) Line(sb, "blight", s.Blight);
             if (s.Pending != null)
             {
                 var b = s.Pending;
@@ -160,6 +162,8 @@ namespace AgeOfVillages.Sim.Campaign
                     }
                     case "beats": s.Beats.Clear(); foreach (int b in Ints(val)) s.Beats.Add(b); break;
                     case "contests": s.Contests.Clear(); foreach (int c in Ints(val)) s.Contests.Add(c); break;
+                    case "intent": s.Intent = Ints(val); if (s.Intent.Length != n) s.Intent = null; break;
+                    case "blight": s.Blight = Ints(val); if (s.Blight.Length != t) s.Blight = null; break;
                     case "battleFinal": if (battle != null) battle.Final = Ints(val)[0] != 0; break;
                     case "battleJoined":
                         if (battle != null && val.Length > 0)
@@ -249,6 +253,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (defs.StoryHags >= 0 && s.DiscoveredBy[defs.StoryHags] >= 0) s.Beats.Add((int)StoryBeat.Hags);
                 if (defs.StoryGlacians >= 0 && s.DiscoveredBy[defs.StoryGlacians] >= 0) s.Beats.Add((int)StoryBeat.Glacians);
             }
+            if (s.Intent == null) g.PlanMarches(); // a save from before the rivals announced their marches
             return g;
         }
 

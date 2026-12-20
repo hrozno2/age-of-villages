@@ -15,7 +15,10 @@
     "winNeedsFinalSpine": 1, "spineTargetBonus": 120,
     "treasureTargetBonus": 40, "maxTreasureBuildings": 2,
     "dreadPerTurn": 3, "dreadPerTaken": 2, "dreadCap": 100, "dreadStrengthPercent": 30, "unrestFood": 15, "swornRelation": 20,
-    "elderStrikeChance": 30, "elderStrikePerDread": 40, "elderMinChance": 300, "elderFortifyChance": 35, "elderStartFort": 1
+    "elderStrikeChance": 30, "elderStrikePerDread": 40, "elderMinChance": 300, "elderFortifyChance": 35, "elderStartFort": 1,
+    "intentMinChance": 15,
+    "blightHome": 20, "blightSpread": 5, "blightMaxSources": 2, "blightFortSlow": 2, "blightHeal": 10,
+    "blightDeepAt": 60, "blightSpare": 4, "blightAfterLoss": 50, "blightFreedPercent": 40, "blightStirCap": 50
   },
   "factions": [
     {"id": "dominion", "capital": "t11", "start": ["t10"], "temperament": "calculating",

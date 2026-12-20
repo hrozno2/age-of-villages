@@ -61,6 +61,10 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly List<int> Beats = new List<int>();
         /// <summary>Regions of the player's the Elder Pact still has to fight for as it enters, in order.</summary>
         public readonly List<int> Contests = new List<int>();
+        /// <summary>Per faction: the region it has announced it will march on next, or -1 (CampaignIntent.cs).</summary>
+        public int[] Intent;
+        /// <summary>Per territory: the hags' blight, 0 to 100 (CampaignBlight.cs).</summary>
+        public int[] Blight;
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -157,6 +161,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// Banner rose or fell (Amount 1 or 0); unrest cost food (Amount); a region ceded (Faction to Other); a relic
         /// handed over (Faction to Other, Territory); Dread rose (Amount: the new value).</summary>
         Treasure, Story, ElderRose, Unity, Banner, Unrest, Ceded, TreasureGiven, Dread,
+        /// <summary>The hags' blight in a region (Territory, Other: its holder; Amount: CampaignGame.BlightSeen and on).</summary>
+        Blight = 40,
     }
 
     /// <summary>
