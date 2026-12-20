@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
 
         public static void Build(MapDef map, Transform parent, List<GameObject> built, List<Object> owned, ViewArt art)
         {
+            MapRelief.ForgetTop();
             if (map.Features == null) return;
             bool low = GameSettings.Quality <= 0;
             int perTile = low ? 2 : 3;
@@ -97,12 +98,14 @@ namespace AgeOfVillages.View
             if (ruins) Patch(solid, map, t => t == Sim.Terrain.Ruins, perTile, 0.016f, MapRelief.FloorV);
             if (water)
             {
-                var mesh = Water(solid, map, perTile);
+                var flowing = relief.Ice ? null : DesertWater.Body(look);
+                if (flowing != null) owned.Add(flowing);
+                var mesh = Water(solid, map, perTile, flowing != null);
                 if (mesh != null)
                 {
-                    var waterMat = new Material(art.Ground) { name = "River (runtime)" };
-                    waterMat.SetColor("_BaseColor", relief.Ice ? Color.Lerp(look.Water, new Color(0.86f, 0.94f, 0.98f), 0.5f) : look.Water);
-                    waterMat.SetFloat("_Smoothness", relief.Ice ? 0.6f : 0.85f);
+                    var waterMat = flowing ?? new Material(art.Ground) { name = "River (runtime)" };
+                    if (flowing == null) waterMat.SetColor("_BaseColor", relief.Ice ? Color.Lerp(look.Water, new Color(0.86f, 0.94f, 0.98f), 0.5f) : look.Water);
+                    if (flowing == null) waterMat.SetFloat("_Smoothness", relief.Ice ? 0.6f : 0.85f);
                     if (relief.Ice)
                     {
                         var ice = MapRelief.IceTexture();
@@ -110,12 +113,12 @@ namespace AgeOfVillages.View
                         waterMat.SetTextureScale("_BaseMap", new Vector2(1f / 11f, 1f / 11f));
                         owned.Add(ice);
                     }
-                    owned.Add(waterMat);
+                    if (flowing == null) owned.Add(waterMat);
                     owned.Add(mesh);
                     built.Add(Object(parent, "River", mesh, waterMat, false));
                 }
-                // The fords: a pale gravel bed lying just over the water, so the crossing reads from afar.
-                if (ford) Patch(solid, map, t => t == Sim.Terrain.Ford, perTile, Lift + 0.014f, MapRelief.FordV);
+                // The fords: a pale gravel bed, so the crossing reads from afar: just under clear shallow water, or over the plain sheet on Low.
+                if (ford) Patch(solid, map, t => t == Sim.Terrain.Ford, perTile, Lift + (flowing != null ? -0.01f : 0.014f), MapRelief.FordV);
             }
 
             if (planks.VertexCount > 0)
@@ -139,10 +142,18 @@ namespace AgeOfVillages.View
 
         // The water surface with a rounded bank (water, fords and the tiles under bridges), and into the solid mesh a
         // thin dark wet strip along the bank.
-        static Mesh Water(ReliefMesh solid, MapDef map, int perTile)
+        static Mesh Water(ReliefMesh solid, MapDef map, int perTile, bool flowing)
         {
-            var f = new ReliefField(map, t => t == Sim.Terrain.Water || t == Sim.Terrain.Ford || t == Sim.Terrain.Bridge, perTile, MapRelief.Margin);
+            var f = new ReliefField(map, t => t == Sim.Terrain.Water || t == Sim.Terrain.Ford || t == Sim.Terrain.Bridge, perTile, MapRelief.Margin).Soften();
             if (!f.Any) return null;
+            // Flowing water reads its depth from uv.x: 0 at the bank, 1 out in the stream, and shallow over a ford.
+            var fords = flowing ? new ReliefField(map, t => t == Sim.Terrain.Ford, perTile, MapRelief.Margin) : null;
+            Vector2 Uv(Vector3 p)
+            {
+                if (!flowing) return new Vector2(p.x, p.z);
+                float x = Mathf.Clamp(p.x, 0.5f, map.Width - 0.5f), z = Mathf.Clamp(p.z, 0.5f, map.Height - 0.5f);
+                return new Vector2(Mathf.Clamp01(f.At(x, z) * 2f - 1f) * (1f - 0.72f * fords.At(x, z)), 0f);
+            }
             var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var tris = new List<int>();
             var bank = new Vector2(0.5f, MapRelief.BankV);
             f.March(0.5f, null, null,
@@ -153,7 +164,7 @@ namespace AgeOfVillages.View
                     {
                         v.Add(new Vector3(p[i].x, WorldGround.Height(p[i].x, p[i].z) + Lift, p[i].z));
                         n.Add(Vector3.up);
-                        u.Add(new Vector2(p[i].x, p[i].z));
+                        u.Add(Uv(p[i]));
                     }
                     // The cell's corners run anticlockwise seen from above; Unity wants them clockwise.
                     for (int i = 1; i + 1 < count; i++) { tris.Add(k); tris.Add(k + i + 1); tris.Add(k + i); }
@@ -182,7 +193,7 @@ namespace AgeOfVillages.View
         // A flat patch with a rounded outline over the tiles of one kind, in one row of the relief texture.
         static void Patch(ReliefMesh solid, MapDef map, System.Func<Sim.Terrain, bool> isOn, int perTile, float lift, float row)
         {
-            var f = new ReliefField(map, isOn, perTile, 1);
+            var f = new ReliefField(map, isOn, perTile, 1).Soften();
             f.March(0.5f, null, null,
                 (p, count) =>
                 {

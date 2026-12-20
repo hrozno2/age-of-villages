@@ -16,14 +16,18 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class Atmosphere : MonoBehaviour
     {
-        static readonly Color NoonSun = new Color(1f, 0.78f, 0.5f);
+        static readonly Color NoonSun = new Color(1f, 0.84f, 0.62f);
         static readonly Color DuskSun = new Color(1f, 0.6f, 0.4f);
-        static readonly Color NoonHaze = new Color(0.9f, 0.72f, 0.5f);
+        static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
         static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
         static readonly Color DuskEquator = new Color(0.72f, 0.55f, 0.46f);
-        static readonly Color NoonFilter = new Color(1f, 0.93f, 0.83f);
+        static readonly Color NoonFilter = new Color(1f, 0.96f, 0.9f);
         static readonly Color DuskFilter = new Color(1f, 0.88f, 0.8f);
+
+        // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
+        // the shadow side of everything is cool against the warm sun and the bleached ground.
+        static readonly Color ShadeSky = new Color(0.56f, 0.66f, 0.84f), ShadeEquator = new Color(0.6f, 0.61f, 0.69f);
 
         MatchRunner runner;
         Light sun;
@@ -77,8 +81,8 @@ namespace AgeOfVillages.View
             DesertKeyLight();
             if (sun != null) { baseSun = sun.color; baseIntensity = sun.intensity; baseRotation = sun.transform.rotation; }
             baseHaze = RenderSettings.fogColor;
-            baseSky = RenderSettings.ambientSkyColor;
-            baseEquator = RenderSettings.ambientEquatorColor;
+            baseSky = Color.Lerp(RenderSettings.ambientSkyColor, ShadeSky, 0.75f);
+            baseEquator = Color.Lerp(RenderSettings.ambientEquatorColor, ShadeEquator, 0.7f);
 
             // A second, higher-priority volume for the time of day only: it overrides the colour filter and white
             // balance of the match's own profile, by weight.
@@ -285,7 +289,7 @@ namespace AgeOfVillages.View
             day.a = 1f;
             grade.colorFilter.value = day;
             grade.postExposure.value = Mathf.Lerp(0.42f, 0.2f, dusk);
-            balance.temperature.value = Mathf.Lerp(10f, 16f, dusk);
+            balance.temperature.value = Mathf.Lerp(7f, 13f, dusk);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
             ApplyWeather();
@@ -369,7 +373,7 @@ namespace AgeOfVillages.View
 
         static Color C(float r, float g, float b) { return new Color(r, g, b, 1f); }
 
-        /// <summary>Badlands, its first family and the old maps: the day as it always was.</summary>
+        /// <summary>Badlands: the plain day.</summary>
         public static readonly MapSky None = new MapSky();
 
         // A lid of cloud over the pass: cold blue-white light from everywhere, weak sun, soft pale shadows.
@@ -397,32 +401,32 @@ namespace AgeOfVillages.View
         {
             Name = "yellow haze",
             Sun = C(1f, 0.96f, 0.8f), SunStrength = 0.95f, Shadow = 0.8f,
-            Haze = C(0.86f, 0.77f, 0.44f), Background = C(0.84f, 0.75f, 0.44f), HazeAmount = 0.9f, FogScale = 0.62f,
-            Ambient = C(0.88f, 0.85f, 0.68f), Equator = C(0.82f, 0.76f, 0.56f), AmbientAmount = 0.6f,
-            Filter = C(1.02f, 1f, 0.91f), Saturation = -6f, WeatherShare = 0.7f,
+            Haze = C(0.85f, 0.79f, 0.58f), Background = C(0.83f, 0.77f, 0.57f), HazeAmount = 0.9f, FogScale = 0.62f,
+            Ambient = C(0.74f, 0.79f, 0.82f), Equator = C(0.76f, 0.73f, 0.64f), AmbientAmount = 0.6f,
+            Filter = C(1.01f, 1f, 0.96f), Saturation = -4f, WeatherShare = 0.7f,
         };
 
         // Under the volcano's smoke: dark, and what light there is comes red off the fire.
         static readonly MapSky RedSmoke = new MapSky
         {
             Name = "red smoke",
-            Sun = C(1f, 0.8f, 0.68f), SunStrength = 0.86f, Shadow = 0.85f,
+            Sun = C(1f, 0.84f, 0.74f), SunStrength = 0.95f, Shadow = 0.85f,
             Haze = C(0.3f, 0.15f, 0.11f), Background = C(0.13f, 0.06f, 0.05f), HazeAmount = 0.92f, FogScale = 0.75f,
-            Ambient = C(0.7f, 0.6f, 0.58f), Equator = C(0.64f, 0.5f, 0.45f), AmbientAmount = 0.85f,
-            Filter = C(1.02f, 0.95f, 0.92f), Saturation = -6f, Contrast = 4f, Lamps = 0.45f, WeatherShare = 0.4f,
+            Ambient = C(0.64f, 0.63f, 0.74f), Equator = C(0.62f, 0.54f, 0.55f), AmbientAmount = 0.85f,
+            Filter = C(1.02f, 0.98f, 0.97f), Saturation = -6f, Contrast = 4f, Lamps = 0.45f, WeatherShare = 0.4f,
         };
 
         // Salt under a bare sun: everything washed towards white, hard short shadows.
         static readonly MapSky Glare = new MapSky
         {
             Name = "glare",
-            Sun = C(1f, 0.98f, 0.93f), SunStrength = 1.22f, Shadow = 1.08f,
+            Sun = C(1f, 0.98f, 0.93f), SunStrength = 1.1f, Shadow = 1.1f,
             Haze = C(0.97f, 0.95f, 0.88f), Background = C(0.97f, 0.95f, 0.9f), HazeAmount = 0.85f, FogScale = 0.75f,
-            Ambient = C(0.98f, 0.98f, 0.96f), Equator = C(0.95f, 0.92f, 0.85f), AmbientAmount = 0.85f,
-            Filter = C(1.06f, 1.06f, 1.03f), Saturation = -14f, Contrast = -2f, WeatherShare = 0.6f,
+            Ambient = C(0.76f, 0.84f, 0.98f), Equator = C(0.8f, 0.82f, 0.86f), AmbientAmount = 0.85f,
+            Filter = C(0.98f, 0.99f, 1f), Saturation = -8f, Contrast = 2f, WeatherShare = 0.6f,
         };
 
-        // Night, for the Eclipse house rule and for a map whose look says Night: a blue-black sky and far haze, cool
+        // Night, for the Eclipse house rule: a blue-black sky and far haze, cool
         // moonlight strong enough that every figure still reads, and the lamps lit in every window.
         public static readonly MapSky Night = new MapSky
         {
@@ -433,8 +437,8 @@ namespace AgeOfVillages.View
             Filter = C(0.95f, 1.02f, 1.17f), Saturation = -10f, Contrast = 4f, Lamps = 1f, WeatherShare = 0.35f,
         };
 
-        /// <summary>The sky of a match: night under the Eclipse or on a night map, else the map's own.</summary>
-        public static MapSky For(MapLayout layout, bool eclipse) { return eclipse || MapLook.For(layout).Night ? Night : For(layout); }
+        /// <summary>The sky of a match: night under the Eclipse, else the map's own.</summary>
+        public static MapSky For(MapLayout layout, bool eclipse) { return eclipse ? Night : For(layout); }
         // Content wave. A canyon late in the day, the engines' smoke hanging in it: a low copper sun, blue shade.
         static readonly MapSky CoalDusk = new MapSky
         {
@@ -455,10 +459,88 @@ namespace AgeOfVillages.View
             Filter = C(1.02f, 0.98f, 1.01f), Saturation = 8f, Contrast = 4f, Lamps = 0.55f, WeatherShare = 0.7f,
         };
 
+        // Ground and light round: a mood for every map that had only Badlands' day. All light touches on the same sun.
+        // The old road: a pale, dry morning, everything bleached.
+        static readonly MapSky DustyMorning = new MapSky
+        {
+            Name = "dusty morning",
+            Sun = C(1f, 1f, 0.97f), SunStrength = 1f, Shadow = 0.92f,
+            Haze = C(0.86f, 0.83f, 0.76f), Background = C(0.82f, 0.82f, 0.79f), HazeAmount = 0.8f, FogScale = 0.85f,
+            Ambient = C(0.68f, 0.75f, 0.86f), Equator = C(0.7f, 0.69f, 0.7f), AmbientAmount = 0.6f,
+            Filter = C(1f, 1f, 0.98f), Saturation = -10f, Contrast = -2f,
+        };
+
+        // The mission valley: clear golden air after rain.
+        static readonly MapSky MissionGold = new MapSky
+        {
+            Name = "mission gold",
+            Sun = C(1f, 0.97f, 0.88f), SunStrength = 1.04f, Shadow = 1f,
+            Haze = C(0.8f, 0.8f, 0.7f), Background = C(0.68f, 0.76f, 0.8f), HazeAmount = 0.7f, FogScale = 1.1f,
+            Ambient = C(0.58f, 0.7f, 0.82f), Equator = C(0.62f, 0.66f, 0.64f), AmbientAmount = 0.6f,
+            Filter = C(1f, 1f, 0.96f), Saturation = 2f, Contrast = 2f,
+        };
+
+        // River country: fresh and a little cool, the light off the water.
+        static readonly MapSky RiverLight = new MapSky
+        {
+            Name = "river light",
+            Sun = C(0.97f, 0.99f, 1f), SunStrength = 1f, Shadow = 0.95f,
+            Haze = C(0.72f, 0.8f, 0.82f), Background = C(0.62f, 0.74f, 0.8f), HazeAmount = 0.8f,
+            Ambient = C(0.6f, 0.74f, 0.88f), Equator = C(0.6f, 0.68f, 0.72f), AmbientAmount = 0.7f,
+            Filter = C(0.97f, 1f, 1.01f), Saturation = 0f, Contrast = 2f,
+        };
+
+        // The gorge: rose light bounced from wall to wall, violet shade.
+        static readonly MapSky CanyonRose = new MapSky
+        {
+            Name = "canyon rose",
+            Sun = C(1f, 0.93f, 0.88f), SunStrength = 1.03f, Shadow = 1.08f,
+            Haze = C(0.8f, 0.64f, 0.6f), Background = C(0.7f, 0.6f, 0.64f), HazeAmount = 0.75f, FogScale = 0.95f,
+            Ambient = C(0.66f, 0.64f, 0.86f), Equator = C(0.68f, 0.58f, 0.66f), AmbientAmount = 0.7f,
+            Filter = C(1.01f, 0.98f, 0.98f), Saturation = -3f, Contrast = 4f,
+        };
+
+        // Crown Mesa: late afternoon on the high table, long amber light and blue shade.
+        static readonly MapSky HighTable = new MapSky
+        {
+            Name = "high table",
+            Sun = C(1f, 0.92f, 0.78f), SunStrength = 1.05f, Shadow = 1.06f,
+            Haze = C(0.86f, 0.74f, 0.62f), Background = C(0.62f, 0.64f, 0.76f), HazeAmount = 0.75f, FogScale = 1.1f,
+            Ambient = C(0.56f, 0.64f, 0.88f), Equator = C(0.6f, 0.58f, 0.7f), AmbientAmount = 0.75f,
+            Filter = C(1.01f, 0.99f, 0.97f), Saturation = -2f, Contrast = 4f,
+        };
+
+        // Longwinter Hollow: the snow has stopped; a clear, bitter day, low bright sun and deep blue shade.
+        static readonly MapSky ColdClear = new MapSky
+        {
+            Name = "cold clear",
+            Sun = C(1f, 0.99f, 0.98f), SunStrength = 0.86f, Shadow = 0.95f,
+            Haze = C(0.72f, 0.8f, 0.92f), Background = C(0.54f, 0.68f, 0.88f), HazeAmount = 0.85f, FogScale = 1.05f,
+            Ambient = C(0.52f, 0.67f, 0.98f), Equator = C(0.54f, 0.64f, 0.84f), AmbientAmount = 0.9f,
+            Filter = C(0.95f, 0.98f, 1.04f), Saturation = -2f, Contrast = 4f, WeatherShare = 0.7f,
+        };
+
+        // The bayou's own night: a green moon through wet air, lighter than the Eclipse's, so the mud roads show.
+        static readonly MapSky BogMoon = new MapSky
+        {
+            Name = "bog moon",
+            Sun = C(0.7f, 0.9f, 0.96f), SunStrength = 0.72f, Shadow = 0.8f,
+            Haze = C(0.1f, 0.16f, 0.16f), Background = C(0.04f, 0.07f, 0.08f), HazeAmount = 0.95f, FogScale = 0.8f,
+            Ambient = C(0.46f, 0.62f, 0.72f), Equator = C(0.38f, 0.5f, 0.54f), AmbientAmount = 0.95f,
+            Filter = C(0.95f, 1.04f, 1.06f), Saturation = -8f, Contrast = 4f, Lamps = 1f, WeatherShare = 0.35f,
+        };
+
         public static MapSky For(MapLayout layout)
         {
             switch (layout)
             {
+                case MapLayout.OneLane: return DustyMorning;
+                case MapLayout.ThreeLanes: return MissionGold;
+                case MapLayout.Splitwater: return RiverLight;
+                case MapLayout.SawtoothGorge: return CanyonRose;
+                case MapLayout.CrownMesa: return HighTable;
+                case MapLayout.LongwinterHollow: return ColdClear;
+                case MapLayout.HangmossBayou: return BogMoon;
                 case MapLayout.HoarfrostPass: return Overcast;
                 case MapLayout.ThunderheadStrand: return Anvil;
                 case MapLayout.WindscourPrairie: return YellowHaze;

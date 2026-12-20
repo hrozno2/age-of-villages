@@ -15,6 +15,7 @@ Shader "AgeOfVillages/DesertWater"
         _Flow ("Flow speed", Float) = 0.35
         _EdgeFoam ("Ribbon edge foam", Float) = 1
         _Alpha ("Opacity", Float) = 0.92
+        _Sheet ("Flat sheet: depth from uv.x", Float) = 0
     }
     SubShader
     {
@@ -41,7 +42,7 @@ Shader "AgeOfVillages/DesertWater"
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow, _Deep, _Sky, _Foam;
-                float _DepthScale, _Flow, _EdgeFoam, _Alpha;
+                float _DepthScale, _Flow, _EdgeFoam, _Alpha, _Sheet;
             CBUFFER_END
             // The view clock (ViewClock.cs): like _Time.y, but it stands still while the match is paused.
             float _ViewTime;
@@ -85,6 +86,11 @@ Shader "AgeOfVillages/DesertWater"
                 float depth = max(0, sceneZ - surfZ);
                 half deepness = saturate(depth / _DepthScale);
                 // The bed through the water, bent by the ripples (less where it is very shallow, so edges do not tear).
+                // A river's sheet lies flat on the ground: its depth is drawn, from the bank (0) to the stream (1), with
+                // slow darker and lighter reaches in it.
+                half drawn = saturate(input.uv.x + (a.a - 0.5h) * 0.18h);
+                deepness = lerp(deepness, smoothstep(0.05h, 0.95h, drawn) * (0.82h + 0.36h * b.r), _Sheet);
+                depth = lerp(depth, drawn * 0.9, _Sheet);
                 float2 bent = suv + rip * 0.025 * saturate(depth * 2.0);
                 half3 bed = SampleSceneColor(bent);
                 half3 body = lerp(_Shallow.rgb, _Deep.rgb, deepness);

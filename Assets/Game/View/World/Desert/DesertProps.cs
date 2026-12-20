@@ -427,7 +427,7 @@ namespace AgeOfVillages.View
                     int k = verts.Count;
                     verts.Add(new Vector3(run, lift, ty)); verts.Add(new Vector3(run, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty + 1)); verts.Add(new Vector3(tx, lift, ty));
                     for (int i = 0; i < 4; i++) normals.Add(Vector3.up);
-                    uvs.Add(new Vector2(run, ty)); uvs.Add(new Vector2(run, ty + 1)); uvs.Add(new Vector2(tx, ty + 1)); uvs.Add(new Vector2(tx, ty));
+                    for (int i = 0; i < 4; i++) uvs.Add(Vector2.right); // open water: the deep end of the water's shade
                     tris.Add(k); tris.Add(k + 1); tris.Add(k + 2); tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
                     run = int.MinValue;
                 }
