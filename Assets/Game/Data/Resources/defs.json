@@ -2907,8 +2907,8 @@
     "firstWaveTicks": 750,
     "pickFromTicks": 1200,
     "pickGapTicks": 400,
-    "firstTierWood": 200,
-    "firstTierGold": 240,
+    "firstTierWood": 180,
+    "firstTierGold": 220,
     "firstTierTicks": 600,
     "botSaveTierTicks": [0, 2100, 5400],
     "buildings": [
