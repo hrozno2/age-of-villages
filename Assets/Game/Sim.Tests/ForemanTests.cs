@@ -52,9 +52,8 @@ namespace AgeOfVillages.Sim.Tests
             var smithy = TestWorld.CompleteBuilding(m, 0, "smithy", at.X, at.Y);
             smithy.Assigned = smithy.Workers = 1; smithy.HandSet = smithy.Opened = true;
             Assert.AreEqual(1, TownForeman.MergeSlot(m.State, m.Defs, 0));
-            m.Enqueue(new FuseTokens { Player = 0, Slot = 1 });
-            m.Tick();
-            Assert.AreEqual(2, Board.Star(m.State, 0, 1), "the order he gives is taken");
+            // The order itself is FusionTests' (a test board of written tokens is not a real one, so it is not sent here).
+            m.State.Tech.Players[0].ForgeSlot = 1; // direct test write: a forge runs
             Assert.AreEqual(-1, TownForeman.MergeSlot(m.State, m.Defs, 0), "nothing more while it forges");
         }
 
