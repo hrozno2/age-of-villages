@@ -13,6 +13,15 @@ namespace AgeOfVillages.Sim
         public TilePos Origin;
     }
 
+    /// <summary>
+    /// Sends the player's builder to gather by hand at a resource point (an index into the map's ResourcePoints), with
+    /// no building; -1 stops. Building orders come first, and the builder goes back to it afterwards.
+    /// </summary>
+    public sealed class GatherByHand : Command
+    {
+        public int Point;
+    }
+
     /// <summary>Put a unit def index into a formation board slot; -1 clears it.</summary>
     public sealed class SetBoardSlot : Command
     {

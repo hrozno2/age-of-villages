@@ -81,6 +81,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Playtest 4: wood a town's hall gives per minute while the town has no wood building (finished or
         /// being built) and less wood than the cheapest one costs, so a wrong first build is never a dead end. 0: off.</summary>
         public int reliefWoodPerMinute;
+        /// <summary>Hunger takes nobody once the town is down to this many people, so a starving town can still work its way out.</summary>
+        public int starveFloor;
         /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
         /// still be working afterwards.</summary>
         public int autoEnlistMinWorkers;

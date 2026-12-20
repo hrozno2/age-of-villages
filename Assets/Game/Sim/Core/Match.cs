@@ -89,6 +89,9 @@ namespace AgeOfVillages.Sim
                 case PlaceBuilding pb:
                     Place(c.Player, pb.Def, pb.Origin);
                     break;
+                case GatherByHand gh:
+                    HandGather.Order(s, Defs, c.Player, gh.Point);
+                    break;
                 case SetWorkers sw:
                     AssignByHand(c.Player, sw.BuildingId, sw.Count);
                     break;
@@ -457,6 +460,8 @@ namespace AgeOfVillages.Sim
                 {
                     h.Add(o.Def); h.Add(o.Origin.X); h.Add(o.Origin.Y); h.Add(o.BuildingId);
                 }
+                // Only a builder sent to gather by hand adds anything, so matches without that order keep their checksum.
+                if (b.HandPoint != 0 || b.HandCarry != 0) { h.Add(b.HandPoint); h.Add(b.HandCarry); h.Add(b.HandTimer); h.Add((int)b.HandKind); }
             }
 
             LaneSystem.Checksum(s, ref h);

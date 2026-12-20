@@ -212,13 +212,25 @@ namespace AgeOfVillages.View
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else Select(0);
+                else if (!rightPressed || PointerOverUi || !GatherAt(m)) Select(0);
             }
 
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
 
             if (SelectedBuildingId != 0 && !Exists(m.State, SelectedBuildingId)) Select(0);
+        }
+
+        // Right-click on a food, wood or gold place: the builder gathers there by hand; again on the same place: stops.
+        bool GatherAt(Match m)
+        {
+            if (!GroundPoint(Pointer, out var at)) return false;
+            var s = m.State;
+            int me = runner.HumanPlayer;
+            int point = HandGather.PointAt(s, m.Defs, new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)));
+            if (point < 0 || !HandGather.May(s, m.Defs, me, point)) return false;
+            runner.Enqueue(new GatherByHand { Player = me, Point = s.Builders[me].HandPoint == point + 1 ? -1 : point });
+            return true;
         }
 
         void UpdatePlacing(Match m, Keyboard keyboard)

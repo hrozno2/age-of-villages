@@ -32,6 +32,49 @@ namespace AgeOfVillages.View
             if (!ReferenceEquals(shownMap, m.State.Map)) Rebuild(m);
             if (m.State.Map.ResourcePoints == null) return;
             SyncHaulers(m);
+            SyncHand(m);
+        }
+
+        // The builder sent to gather by hand: a brass ring round the place, and the load on their shoulder.
+        GameObject handRing, handLoad;
+        Mesh handRingMesh;
+
+        void SyncHand(Match m)
+        {
+            int me = runner.HumanPlayer;
+            if (me < 0 || me >= m.State.Builders.Length || m.Defs.gather == null) return;
+            var b = m.State.Builders[me];
+            if (handRing == null)
+            {
+                if (b.HandPoint == 0 && b.HandCarry == 0) return;
+                var kit = new MeshKit();
+                float r = m.Defs.gather.claimRadius + 0.5f;
+                kit.Ring(Vector3.zero, r + 0.1f, r + 0.38f, 32, Swatch.Brass);
+                handRingMesh = kit.ToMesh("Gathering by hand");
+                handRing = Part("Gathering by hand", handRingMesh);
+                handLoad = Part("Builder's load", null);
+            }
+            bool to = b.HandPoint > 0;
+            if (handRing.activeSelf != to) handRing.SetActive(to);
+            if (to) handRing.transform.position = WorldSpace.TileCenter(m.State.Map.ResourcePoints[b.HandPoint - 1].Pos) + Vector3.up * 0.06f;
+            bool full = b.HandCarry > 0;
+            if (handLoad.activeSelf != full) { handLoad.SetActive(full); if (full) handLoad.transform.position = WorldSpace.FromMilli(b.Pos); }
+            if (!full) return;
+            var cargo = Cargo(b.HandKind);
+            var filter = handLoad.GetComponent<MeshFilter>();
+            if (filter.sharedMesh != cargo) filter.sharedMesh = cargo;
+            var aim = WorldSpace.FromMilli(b.Pos);
+            handLoad.transform.position = Vector3.MoveTowards(handLoad.transform.position, aim, ViewClock.Delta * (m.Defs.rules.builderSpeed / (float)Geo.Tile) * 15f);
+        }
+
+        GameObject Part(string name, Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+            go.SetActive(false);
+            return go;
         }
 
         void OnDestroy()
@@ -48,6 +91,10 @@ namespace AgeOfVillages.View
             if (points != null) Destroy(points);
             if (pointMesh != null) Destroy(pointMesh);
             points = null; pointMesh = null;
+            if (handRing != null) Destroy(handRing);
+            if (handLoad != null) Destroy(handLoad);
+            if (handRingMesh != null) Destroy(handRingMesh);
+            handRing = null; handLoad = null; handRingMesh = null;
             foreach (var kv in haulers) if (kv.Value != null) Destroy(kv.Value.gameObject);
             haulers.Clear();
         }

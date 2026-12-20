@@ -246,6 +246,12 @@ namespace AgeOfVillages.Sim
         public Vec2i Pos;
         public List<BuildOrder> Queue;
 
+        /// <summary>The resource point the builder gathers from by hand, plus one; 0 for none (see <see cref="HandGather"/>).</summary>
+        public int HandPoint;
+        /// <summary>Milli-units in the builder's arms and what they are, and the ticks spent on the next load.</summary>
+        public int HandCarry, HandTimer;
+        public Resource HandKind;
+
         // Path cache for BuilderSystem, rebuilt when the head order or Occupancy.Version changes.
         // Derived from the fields above and the command history, so it is left out of the checksum.
         internal List<TilePos> Path;

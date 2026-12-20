@@ -16,12 +16,16 @@ namespace AgeOfVillages.Sim
         static void Work(MatchState s, GameDefs d, Builder b)
         {
             var site = HeadSite(s, b);
-            if (site == null) { b.Path = null; b.PathBuildingId = 0; return; }
+            if (site == null)
+            {
+                if (!HandGather.Work(s, d, b)) { b.Path = null; b.PathBuildingId = 0; }
+                return;
+            }
             var def = d.buildings[site.Def];
 
             if (b.PathBuildingId != site.Id || b.PathVersion != s.Occupancy.Version)
             {
-                b.Path = FindPath(s, b, site, def);
+                b.Path = FindPath(s, b, (x, y) => Placement.Beside(site.Origin, def, x, y));
                 b.PathIndex = 0;
                 b.PathBuildingId = site.Id;
                 b.PathVersion = s.Occupancy.Version;
@@ -111,9 +115,29 @@ namespace AgeOfVillages.Sim
             return gap < 0 ? from - step : from + step;
         }
 
+        /// <summary>
+        /// One tick of the builder's way to a tile that fits; true once they stand there. Key names the goal in the path
+        /// cache: building ids are positive, so gathering by hand uses negative ones.
+        /// </summary>
+        internal static bool GoTo(MatchState s, GameDefs d, Builder b, int key, System.Func<int, int, bool> fits)
+        {
+            if (b.PathBuildingId != key || b.PathVersion != s.Occupancy.Version)
+            {
+                b.Path = FindPath(s, b, fits);
+                b.PathIndex = 0;
+                b.PathBuildingId = key;
+                b.PathVersion = s.Occupancy.Version;
+            }
+            if (b.Path == null) return false;
+            while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
+            if (b.PathIndex >= b.Path.Count) return true;
+            Walk(b, WeatherSystem.WorkSpeed(s, d.rules.builderSpeed));
+            return false;
+        }
+
         // Breadth-first from the builder's tile to the nearest walkable tile beside the site; ties go to search order.
         // The path starts with the builder's own tile, so a builder caught between tiles first returns to its centre.
-        static List<TilePos> FindPath(MatchState s, Builder b, Building site, BuildingDef def)
+        static List<TilePos> FindPath(MatchState s, Builder b, System.Func<int, int, bool> fits)
         {
             var map = s.Map;
             int w = map.Width;
@@ -131,7 +155,7 @@ namespace AgeOfVillages.Sim
             {
                 int c = queue[head++];
                 int cx = c % w, cy = c / w;
-                if (Placement.Walkable(s, cx, cy) && Placement.Beside(site.Origin, def, cx, cy)) { goal = c; break; }
+                if (Placement.Walkable(s, cx, cy) && fits(cx, cy)) { goal = c; break; }
                 for (int k = 0; k < 4; k++)
                 {
                     int nx = cx + Placement.Dx[k], ny = cy + Placement.Dy[k];

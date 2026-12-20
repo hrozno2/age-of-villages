@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim
 
         static void Starve(PlayerState p, GameDefs d)
         {
-            if (p.Population <= 0) { p.StarveProgress = 0; return; }
+            if (p.Population <= d.rules.starveFloor) { p.StarveProgress = 0; return; }
             p.StarveProgress++;
             if (p.StarveProgress >= d.rules.starveIntervalTicks)
             {

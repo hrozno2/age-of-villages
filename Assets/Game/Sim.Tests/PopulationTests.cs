@@ -145,27 +145,37 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(6, m.State.Players[0].Population);
         }
 
-        [Test] public void ReachesZeroAndStays()            // 1000 ticks at Food 0: Population == 0, no exception
-        {
-            var m = TestWorld.NewMatch();
-            TestWorld.Give(m, 0, 0, 0, 0);
-            Assert.DoesNotThrow(() => TestWorld.Run(m, 1000));
-            Assert.AreEqual(0, m.State.Players[0].Population);
-            Assert.AreEqual(0, m.State.Players[0].Food);
-        }
-
-        [Test] public void RecoversWhenFoodReturns()        // after reaching 0, Give food: Population grows again (hall's base growth)
+        [Test] public void HungerStopsAtTheFloor()          // 1000 ticks at Food 0: rules.starveFloor people are left
         {
             var m = TestWorld.NewMatch();
             TestWorld.Give(m, 0, 0, 0, 0);
             TestWorld.Run(m, 1000);
+            Assert.AreEqual(3, m.Defs.rules.starveFloor);
+            Assert.AreEqual(3, m.State.Players[0].Population);
+            Assert.AreEqual(0, m.State.Players[0].Food);
+        }
+
+        [Test] public void WithoutAFloorItReachesZeroAndStays()
+        {
+            var m = TestWorld.NewMatch();
+            m.Defs.rules.starveFloor = 0;
+            TestWorld.Give(m, 0, 0, 0, 0);
+            Assert.DoesNotThrow(() => TestWorld.Run(m, 1000));
             Assert.AreEqual(0, m.State.Players[0].Population);
+        }
+
+        [Test] public void RecoversWhenFoodReturns()        // after the hunger, Give food: Population grows again (hall's base growth)
+        {
+            var m = TestWorld.NewMatch();
+            TestWorld.Give(m, 0, 0, 0, 0);
+            TestWorld.Run(m, 1000);
+            int left = m.State.Players[0].Population;
             TestWorld.Give(m, 0, 100, 0, 0);
-            // Hall only: 10 points a tick, 600 ticks for the first person.
+            // Hall only: 10 points a tick, 600 ticks for the next person.
             TestWorld.Run(m, 599);
-            Assert.AreEqual(0, m.State.Players[0].Population);
+            Assert.AreEqual(left, m.State.Players[0].Population);
             m.Tick();
-            Assert.AreEqual(1, m.State.Players[0].Population);
+            Assert.AreEqual(left + 1, m.State.Players[0].Population);
         }
 
         [Test] public void NoGrowthWhenThisTicksMealEmptiesTheStore()
