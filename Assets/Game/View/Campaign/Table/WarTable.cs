@@ -492,7 +492,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>How tall the flags stand now: larger when the table is seen from afar, so a people is told by its emblem.</summary>
-        float FlagSize { get { return Mathf.Lerp(2.15f, 0.95f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
+        float FlagSize { get { return Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
+
+        /// <summary>From afar only capitals fly a flag, so a big nation is not a forest of them; close up every held town does.</summary>
+        bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown && (regions[i].Capital || zoom >= 1.6f); }
 
         void DrawTowns()
         {
@@ -509,7 +512,7 @@ namespace AgeOfVillages.View
                 Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear;
                 block.SetVector(ColourId, new Vector4(c.r, c.g, c.b, 1f)); block.SetTexture(EmblemId, emblems[r.Holder]);
                 float f = FlagSize * (r.Capital ? 1.25f : 1f);
-                cmd.DrawMesh(flag, Matrix4x4.TRS(at + new Vector3(0.1f * s, 0f, 0.35f * s), Quaternion.identity, Vector3.one * f), propMat, 0, 0, block);
+                if (Flies(i)) cmd.DrawMesh(flag, Matrix4x4.TRS(at + new Vector3(0.1f * s, 0f, 0.35f * s), Quaternion.identity, Vector3.one * f), propMat, 0, 0, block);
                 block.SetVector(ColourId, Vector4.one);
             }
         }
@@ -519,7 +522,7 @@ namespace AgeOfVillages.View
         public Rect FlagBox(int i)
         {
             var r = regions[i];
-            if (r.Unknown || r.Holder < 0) return default;
+            if (!Flies(i)) return default;
             float s = TownSize(i), f = FlagSize * (r.Capital ? 1.25f : 1f);
             var foot = Site(i) + new Vector3(0.1f * s, 0f, 0.35f * s);
             Vector2 a = Project(foot + new Vector3(0f, 2.46f * f, 0f)), b = Project(foot + new Vector3(1.82f * f, 2.46f * f, 0f)), c = Project(foot + new Vector3(0f, 1.26f * f, 0f));

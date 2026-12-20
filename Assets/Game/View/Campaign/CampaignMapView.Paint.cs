@@ -79,55 +79,23 @@ namespace AgeOfVillages.View
 
             if (i == selected) PaintRing(p, c);
 
-            if (hiddenOf(i))
+            // One small mark a region: a dot in the holder's colour, a star for a capital; a padlock beside it when the
+            // way is sealed, a brass ring round it when it can be attacked. Unknown land shows only a faint speck.
+            if (hiddenOf(i)) { Disc(p, c, 3.2f, new Color(0.10f, 0.08f, 0.07f, 0.55f)); Disc(p, c, 2.2f, new Color(0.92f, 0.90f, 0.86f, 0.7f)); return; }
+            Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.88f, 0.83f, 0.70f);
+            bool shut = owner != me && game.SpineLocked(i, out _);
+            if (canAttack[i] && !shut) { Ring(p, c, 10.5f, InkColour, 3.6f); Ring(p, c, 10.5f, BrassLight, 1.8f); }
+            if (t.Capital) Shape(p, PaintKit.Star(c, 8.4f, 3.7f, 5, -90f), col, owner == me ? BrassLight : InkColour, 1.6f);
+            else { Disc(p, c, 5.4f, owner == me ? BrassLight : InkColour); Disc(p, c, 4.0f, col); }
+            if (shut)
             {
-                // A question mark on the clouds.
-                p.lineWidth = 6.5f; p.strokeColor = new Color(1f, 0.98f, 0.92f, 0.9f);
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    p.BeginPath(); p.Arc(c + new Vector2(0f, -4.6f), 6.2f, 180f, 400f); p.LineTo(c + new Vector2(0f, 4.6f)); p.Stroke();
-                    Disc(p, c + new Vector2(0f, 11f), pass == 0 ? 4.4f : 2.6f, p.strokeColor);
-                    p.lineWidth = 3.4f; p.strokeColor = InkColour;
-                }
-            }
-
-            // Forts: one brass stud a level, under the town.
-            int fort = game.FortLevel(i);
-            for (int k = 0; k < fort && k < 3; k++)
-            {
-                var at = c + new Vector2((k - (Mathf.Min(fort, 3) - 1) * 0.5f) * 8f, 12.5f);
-                Disc(p, at, 3.4f, InkColour);
-                Disc(p, at, 2.3f, BrassLight);
-            }
-
-            // A capital carries a star beside its town.
-            if (t.Capital) Shape(p, PaintKit.Star(c + new Vector2(-15f, 4f), 7.2f, 3.1f, 5, -90f), BrassLight, InkColour, 1.2f);
-
-            if (owner != me && game.SpineLocked(i, out _))
-            {
-                // Sealed: a padlock.
-                var at = c + new Vector2(14f, 9f);
-                Disc(p, at, 6.8f, InkColour);
-                p.strokeColor = Cream; p.lineWidth = 1.4f;
-                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.8f), 2.3f, 180f, 360f); p.Stroke();
+                var at = c + new Vector2(10f, -8f);
+                Disc(p, at, 5.2f, InkColour);
+                p.strokeColor = Cream; p.lineWidth = 1.1f;
+                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.6f), 1.8f, 180f, 360f); p.Stroke();
                 p.fillColor = Cream;
-                p.BeginPath(); p.MoveTo(at + new Vector2(-3.2f, -0.8f)); p.LineTo(at + new Vector2(3.2f, -0.8f));
-                p.LineTo(at + new Vector2(3.2f, 3.6f)); p.LineTo(at + new Vector2(-3.2f, 3.6f)); p.ClosePath(); p.Fill();
-            }
-            else if (canAttack[i])
-            {
-                // In reach this turn: a marksman's sight on a brass seal. (Crossed pistols on red read as a
-                // "forbidden" cross at this size.)
-                var at = c + new Vector2(14f, 9f);
-                Disc(p, at, 8.4f, InkColour);
-                Disc(p, at, 7.2f, BrassLight);
-                Ring(p, at, 4.3f, InkColour, 1.3f);
-                for (int k = 0; k < 4; k++)
-                {
-                    var dir = new Vector2(k == 0 ? 1f : k == 1 ? -1f : 0f, k == 2 ? 1f : k == 3 ? -1f : 0f);
-                    Stroke(p, at + dir * 2.6f, at + dir * 6.6f, InkColour, 1.4f);
-                }
-                Disc(p, at, 1.3f, Oxblood);
+                p.BeginPath(); p.MoveTo(at + new Vector2(-2.5f, -0.6f)); p.LineTo(at + new Vector2(2.5f, -0.6f));
+                p.LineTo(at + new Vector2(2.5f, 2.8f)); p.LineTo(at + new Vector2(-2.5f, 2.8f)); p.ClosePath(); p.Fill();
             }
         }
 

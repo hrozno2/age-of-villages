@@ -285,6 +285,7 @@ namespace AgeOfVillages.View
                     b.EnableInClassList("campaign-plate--mine", owner == p);
                     labels[i].EnableInClassList("campaign-plate-name--mine", owner == p);
                     labels[i].EnableInClassList("campaign-plate-name--picked", i == selected);
+                    labels[i].EnableInClassList("campaign-plate-name--quiet", owner == p && i != selected && !t.Capital);
                     labels[i].style.color = owner == p ? BrassLight : Cream;
                 }
                 b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
@@ -576,10 +577,10 @@ namespace AgeOfVillages.View
             for (int i = 0; i < n; i++)
             {
                 bool mine = game.Owner(i) == p, capital = defs.Territories[i].Capital && !hiddenOf(i);
-                int rank = i == selected ? 0 : mine ? (capital ? 1 : 2) : canAttack[i] ? 3 : capital ? 4 : game.Owner(i) >= 0 ? 5 : 6;
+                int rank = i == selected ? 0 : capital ? 1 : mine ? 2 : canAttack[i] ? 3 : game.Owner(i) >= 0 ? 4 : hiddenOf(i) ? 6 : 5;
                 orderKeys[i] = rank * 1000L + i;
                 order[i] = i;
-                float size = capital ? 17f : i == selected || mine ? 15f : 13f;
+                float size = i == selected || capital ? 15f : 13f;
                 if (labelsMeasured && labelSize[i] != size) { labelSize[i] = size; labels[i].style.fontSize = size; labels[i].style.height = size + 6f; }
                 var f = table.FlagBox(i);
                 flags[i] = new Rect(f.x * width, f.y * height, f.width * width, f.height * height);
@@ -590,17 +591,17 @@ namespace AgeOfVillages.View
             var l = legend.layout;
             if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
             bool priced = false;
-            const float r = 15f;
+            const float r = 10f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
                 // The food an attack costs stands under the name of the picked region, and nowhere else.
-                bool withPrice = i == selected && canAttack[i];
+                bool withPrice = false; // the price is on the card under the pointer and in the panel
                 float size = labelSize[i] > 0f ? labelSize[i] : 14f;
                 float w = labelWidth[i] * size / 14f + (i == selected ? 18f : 8f), h = size + 6f, cx = PlateX(i), cy = PlateY(i);
                 float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
-                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 6000L); side++)
+                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 3000L); side++)
                 {
                     // Under the town first, then under it to one side, then beside it, then further down.
                     float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;
@@ -684,7 +685,7 @@ namespace AgeOfVillages.View
         {
             float vw = viewport.resolvedStyle.width, vh = viewport.resolvedStyle.height;
             if (float.IsNaN(vw) || width <= 1f || tipFor < 0) return;
-            const float w = 290f;
+            const float w = 260f;
             vw = Free;
             // Lines of the body, counting the ones that wrap.
             int lines = 0, run = 0;
@@ -705,6 +706,12 @@ namespace AgeOfVillages.View
             if (tx + w > vw - 6f) tx = x - 34f - w;
             tx = Mathf.Clamp(tx, 6f, Mathf.Max(6f, vw - w - 6f));
             float ty = Mathf.Clamp(y - 22f, 6f, Mathf.Max(6f, vh - h - 6f));
+            // Never over the picked region: then it goes to the other side.
+            if (selected >= 0 && selected != tipFor && new Rect(tx - 24f, ty - 24f, w + 48f, h + 48f).Contains(new Vector2(PlateX(selected), PlateY(selected))))
+            {
+                float other = tx > x ? x - 34f - w : x + 34f;
+                if (other >= 6f && other + w <= vw - 6f) tx = other;
+            }
             tip.style.left = tx; tip.style.top = ty;
         }
     }

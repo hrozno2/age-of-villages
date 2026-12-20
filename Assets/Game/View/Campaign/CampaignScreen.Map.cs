@@ -409,12 +409,12 @@ namespace AgeOfVillages.View
             {
                 if (game.IntentOf(f) != i) continue;
                 int odds = game.IntentOdds(f, i, out int attack, out int defend);
-                s += "\n" + F(f) + " will likely march here next turn: attack " + attack + " against defence " + defend + ", odds " + (odds + 5) / 10 + " in 100";
+                s += "\n" + F(f) + " may march here next (odds " + (odds + 5) / 10 + " in 100)";
             }
             int blight = game.BlightOf(i);
             if (blight <= 0 || game.IsElder(game.Owner(i))) return s;
             int rounds = game.BlightRounds(i), step = game.BlightStep(i);
-            s += "\nBlight: " + blight + " of 100, " + (rounds > 0 ? "lost in " + rounds + (rounds == 1 ? " turn" : " turns") + " unless the hags next door are driven out or a fort holds it" : step > 0 ? "growing" : step == 0 ? "held back" : "fading");
+            s += "\nBlight " + blight + " of 100, " + (rounds > 0 ? "lost in " + rounds + (rounds == 1 ? " turn" : " turns") : step > 0 ? "growing" : step == 0 ? "held back" : "fading");
             return s;
         }
 
@@ -431,8 +431,7 @@ namespace AgeOfVillages.View
         public string RegionTip(int i)
         {
             if (game == null || i < 0 || i >= game.TerritoryCount) return "";
-            string blurb = text.Territory(defs.Territories[i].Id).Blurb;
-            return RegionFacts(i) + (string.IsNullOrEmpty(blurb) ? "" : "\n" + blurb);
+            return RegionFacts(i); // short: the panel has the rest
         }
 
         string RegionFacts(int i)
@@ -443,7 +442,7 @@ namespace AgeOfVillages.View
             string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? ", capital" : "");
             string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
             s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() : "");
-            s += "\nIncome: +" + t.Gold + " gold, +" + t.Food + " food";
+            s += "\n+" + t.Gold + " gold, +" + t.Food + " food";
             var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
             game.Strength(battle, out _, out int defend);
             s += "\nDefence: " + defend + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
