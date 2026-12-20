@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
 
         public MeshKit Clear()
         {
-            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
+            verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear(); colors.Clear();
             m = Matrix4x4.identity;
             Remap = null;
             return this;
@@ -133,6 +133,12 @@ namespace AgeOfVillages.View
         public void Add(MeshKit other)
         {
             int start = verts.Count;
+            if (other.colors.Count > 0)
+            {
+                while (colors.Count < start) colors.Add(Still);
+                colors.AddRange(other.colors);
+                while (colors.Count < start + other.verts.Count) colors.Add(Still);
+            }
             for (int i = 0; i < other.verts.Count; i++)
             {
                 verts.Add(m.MultiplyPoint3x4(other.verts[i]));
@@ -140,6 +146,38 @@ namespace AgeOfVillages.View
                 uvs.Add(other.uvs[i]);
             }
             for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
+        }
+
+        // ---- Plants: cards of leaves (drawn by Flora's material; see Flora.For) ----
+
+        // Empty until the first card. A card's corners carry its colour, and in a how far the wind moves them; every
+        // other face is white and still.
+        readonly List<Color32> colors = new List<Color32>();
+        static readonly Color32 Still = new Color32(255, 255, 255, 0);
+
+        /// <summary>True when there is a leaf card in it: such a mesh needs the plants' material.</summary>
+        public bool Leafy { get { return colors.Count > 0; } }
+
+        /// <summary>A world direction as the model being placed sees it.</summary>
+        public Vector3 Inward(Vector3 world) { return m.transpose.MultiplyVector(world).normalized; }
+
+        /// <summary>
+        /// A card from the leaf sheet, given like <see cref="Quad"/>, seen from both sides, with a soft normal at each
+        /// corner (which way the clump it belongs to bulges) and a colour at its foot and its head.
+        /// </summary>
+        public void Card(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Rect cell, Color32 foot, Color32 head)
+        {
+            while (colors.Count < verts.Count) colors.Add(Still);
+            int i = verts.Count;
+            verts.Add(m.MultiplyPoint3x4(a)); verts.Add(m.MultiplyPoint3x4(b)); verts.Add(m.MultiplyPoint3x4(c)); verts.Add(m.MultiplyPoint3x4(d));
+            normals.Add(m.MultiplyVector(na).normalized); normals.Add(m.MultiplyVector(nb).normalized);
+            normals.Add(m.MultiplyVector(nc).normalized); normals.Add(m.MultiplyVector(nd).normalized);
+            // Two to the right of the atlas: how the shader knows a leaf from a painted face.
+            uvs.Add(new Vector2(2f + cell.xMin, cell.yMin)); uvs.Add(new Vector2(2f + cell.xMin, cell.yMax));
+            uvs.Add(new Vector2(2f + cell.xMax, cell.yMax)); uvs.Add(new Vector2(2f + cell.xMax, cell.yMin));
+            colors.Add(foot); colors.Add(head); colors.Add(head); colors.Add(foot);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
         }
 
         void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, float v0, float v1)
@@ -340,6 +378,11 @@ namespace AgeOfVillages.View
             mesh.SetNormals(normals);
             if (outlined) mesh.SetTangents(Outward());
             mesh.SetUVs(0, uvs);
+            if (colors.Count > 0)
+            {
+                while (colors.Count < verts.Count) colors.Add(Still);
+                mesh.SetColors(colors);
+            }
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);

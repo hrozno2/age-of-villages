@@ -440,18 +440,8 @@ namespace AgeOfVillages.View
             if (inside && t == Terrain.Forest && wallLine.Contains(((long)tx << 32) | (uint)tz)) return;
             if (inside && t == Terrain.Forest)
             {
-                // One or two trees per forest tile, jittered, spun and sized so no two stand alike.
-                int count = r0 < 0.45f ? 2 : 1;
-                for (int i = 0; i < count; i++)
-                {
-                    float jx = count == 1 ? 0.5f + (r1 - 0.5f) * 0.5f : (i == 0 ? 0.3f : 0.7f) + (r1 - 0.5f) * 0.2f;
-                    float jz = count == 1 ? 0.5f + (r2 - 0.5f) * 0.5f : (i == 0 ? 0.32f + r2 * 0.1f : 0.68f - r3 * 0.1f);
-                    var at = new Vector3(tx + jx, 0, tz + jz);
-                    TreeCount++;
-                    float scale = (count == 1 ? 1.05f : 0.85f) * (0.82f + Noise.Hash(tx, tz + i, seed + 9) * 0.4f);
-                    float yaw = Noise.Hash(tx + i, tz, seed + 10) * 360f;
-                    MapFlora.Tree(look, trees, at, yaw, scale, id + i, Noise.Hash(tx, tz + i, seed + 11)); // map looks round: the map's own species
-                }
+                // Art round: the wood's own picture of this tile, and what spills from it onto open ground.
+                TreeCount += MapFlora.Wood(look, map, tx, tz, seed, id, OpenRound(map, tx, tz, pointR), trees);
                 return;
             }
             if (inside && t != Terrain.Grass && t != Terrain.Dirt) return;
@@ -508,6 +498,26 @@ namespace AgeOfVillages.View
                 PlaceholderModels.Tuft(props, new Vector3(tx + 1f - r2 * 0.7f, 0, tz + 1f - r1 * 0.7f), r1 * 360f, 0.8f, id + 5);
         }
 
+        // Which of the eight tiles round a forest tile are free ground its undergrowth may creep onto: not a road, a
+        // town's wall line or a capture point. Bit 0 is the one at +x, then turning towards +z.
+        int OpenRound(MapDef map, int tx, int tz, float pointR)
+        {
+            int open = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 0.25f;
+                int x = tx + Mathf.RoundToInt(Mathf.Cos(a)), z = tz + Mathf.RoundToInt(Mathf.Sin(a));
+                if (!map.InBounds(x, z) || (map.At(x, z) != Terrain.Grass && map.At(x, z) != Terrain.Dirt)) continue;
+                if (wallLine.Contains(((long)x << 32) | (uint)z)) continue;
+                var c = new Vector2(x + 0.5f, z + 0.5f);
+                bool free = !NearRoad(c, 1.1f);
+                for (int p = 0; free && p < map.Points.Length; p++)
+                    free = (c - new Vector2(map.Points[p].X + 0.5f, map.Points[p].Y + 0.5f)).sqrMagnitude >= pointR * pointR;
+                if (free) open |= 1 << i;
+            }
+            return open;
+        }
+
         bool NearRoad(Vector2 p, float within)
         {
             var roads = Roads;
@@ -526,7 +536,7 @@ namespace AgeOfVillages.View
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
+            r.sharedMaterial = Flora.For(mesh, mat);
             r.shadowCastingMode = shadows;
             r.receiveShadows = true;
             r.lightProbeUsage = LightProbeUsage.Off;
