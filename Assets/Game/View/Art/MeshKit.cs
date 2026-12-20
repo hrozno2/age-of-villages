@@ -108,13 +108,21 @@ namespace AgeOfVillages.View
             a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c);
             if (Remap != null) s = Remap[(int)s];
             var n = Vector3.Cross(b - a, c - a).normalized;
-            var r = PlaceholderTextures.AtlasRect(s);
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, (c - a).magnitude, ((a + c) * 0.5f - b).magnitude, ref v0, ref v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c);
             normals.Add(n); normals.Add(n); normals.Add(n);
-            uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
-            uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
-            uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            if (s == Swatch.Dirt)
+            {
+                bool path = v0 >= 0.5f;
+                uvs.Add(SurfacePaint.OnGround(r, a, path)); uvs.Add(SurfacePaint.OnGround(r, b, path)); uvs.Add(SurfacePaint.OnGround(r, c, path));
+            }
+            else
+            {
+                uvs.Add(new Vector2(r.xMin, Mathf.Lerp(r.yMin, r.yMax, v0)));
+                uvs.Add(new Vector2(r.center.x, Mathf.Lerp(r.yMin, r.yMax, v1)));
+                uvs.Add(new Vector2(r.xMax, Mathf.Lerp(r.yMin, r.yMax, v0)));
+            }
             tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
         }
 
@@ -125,7 +133,9 @@ namespace AgeOfVillages.View
             if (n.sqrMagnitude < 1e-12f) return;
             n.Normalize();
             if (Remap != null) s = Remap[(int)s];
-            var r = PlaceholderTextures.AtlasRect(s);
+            // A post's boards run up it, and a face shows as much of the pattern as it is big.
+            if ((v0 == 0f || v0 >= 0.8f) && v1 == 1f && SurfacePaint.RunsUp(s, (d - a).magnitude, (b - a).magnitude)) { var first = a; a = b; b = c; c = d; d = first; }
+            var r = SurfacePaint.Fit(PlaceholderTextures.AtlasRect(s), s, a, Mathf.Max((d - a).magnitude, (c - b).magnitude), Mathf.Max((b - a).magnitude, (c - d).magnitude), ref v0, ref v1);
             float y0 = Mathf.Lerp(r.yMin, r.yMax, v0), y1 = Mathf.Lerp(r.yMin, r.yMax, v1);
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);

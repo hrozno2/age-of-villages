@@ -42,11 +42,13 @@ namespace AgeOfVillages.View
         public static readonly Color Bone = Hex(0xE9DFC6);
 
         // Timber, metal, masonry and cloth
-        public static readonly Color Timber = Hex(0x8A5A36);
+        public static readonly Color Timber = Hex(0x80593B);
         public static readonly Color TimberDark = Hex(0x5A3A24);
         public static readonly Color Weathered = Hex(0xA8987F);
-        public static readonly Color Plank = Hex(0xC49A6C);
+        public static readonly Color Plank = Hex(0xB5936C);
         public static readonly Color Shingle = Hex(0x6E4C36);
+        /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
+        public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
         public static readonly Color Cedar = Hex(0x8F7F6C);
         public static readonly Color Canvas = Hex(0xE3D3B0);
@@ -245,14 +247,14 @@ namespace AgeOfVillages.View
                 case Swatch.IceStone: return Palette.IceStone;
                 case Swatch.IceDark: return Palette.IceDark;
                 case Swatch.Lapis: return Palette.Lapis;
-                case Swatch.Dirt: return Palette.TrailHoof;
+                case Swatch.Dirt: return Palette.WornEarth;
                 case Swatch.Cedar: return Palette.Cedar;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
         }
 
-        /// <summary>The cell pattern: plain grain, clapboard seams, shingle rows, brick courses, or stone blotches.</summary>
+        /// <summary>The cell pattern: plain grain, or what <see cref="SurfacePaint"/> draws to scale (boards, roofs, masonry, plaster).</summary>
         public static SwatchPattern Pattern(Swatch s)
         {
             switch (s)
@@ -262,25 +264,38 @@ namespace AgeOfVillages.View
                 case Swatch.Weathered:
                 case Swatch.Plank:
                 case Swatch.Birch:
+                case Swatch.Paint:
                     return SwatchPattern.Boards;
-                case Swatch.Shingle:
                 case Swatch.Cedar:
+                    return SwatchPattern.RoofBoards;
+                case Swatch.Shingle:
                 case Swatch.TeamRedDark:
                 case Swatch.TeamBlueDark:
+                case Swatch.IceDark:
+                case Swatch.Lapis:
                     return SwatchPattern.Shingles;
                 case Swatch.Brick:
                     return SwatchPattern.Bricks;
                 case Swatch.Stone:
+                case Swatch.IceStone:
+                    return SwatchPattern.Masonry;
+                case Swatch.Adobe:
+                    return SwatchPattern.Plaster;
                 case Swatch.Rock:
                 case Swatch.RockDark:
                 case Swatch.Mesa:
                 case Swatch.MesaLight:
-                case Swatch.Adobe:
-                case Swatch.IceStone:
-                case Swatch.IceDark:
+                case Swatch.Dirt:
                     return SwatchPattern.Blotchy;
-                case Swatch.Crop:
+                case Swatch.Iron:
+                    return SwatchPattern.Sheet;
+                case Swatch.Canvas:
+                case Swatch.TeamRed:
+                case Swatch.TeamBlue:
+                    return SwatchPattern.Cloth;
                 case Swatch.Hay:
+                    return SwatchPattern.Thatch;
+                case Swatch.Crop:
                     return SwatchPattern.Stalks;
                 default:
                     return SwatchPattern.Grain;
@@ -288,5 +303,5 @@ namespace AgeOfVillages.View
         }
     }
 
-    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks }
+    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks, RoofBoards, Masonry, Plaster, Sheet, Cloth, Thatch }
 }
