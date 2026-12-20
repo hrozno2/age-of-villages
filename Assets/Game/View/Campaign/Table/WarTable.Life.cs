@@ -264,7 +264,8 @@ namespace AgeOfVillages.View
             {
                 float a = time * (0.05f + f * 0.013f) + f * 2.1f;
                 var c = new Vector3(Mathf.Cos(a) * (26f + f * 8f), 5.2f + f, Mathf.Sin(a * 1.3f) * (16f + f * 5f));
-                var h = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a * 1.3f) * 0.8f).normalized; var s = new Vector3(-h.z, 0f, h.x);
+                var h = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a * 1.3f) * 0.8f);
+                h = h.sqrMagnitude > 1e-4f ? h.normalized : Vector3.forward; var s = new Vector3(-h.z, 0f, h.x);
                 for (int k = -2; k <= 2; k++)
                     cmd.DrawMesh(bird, Matrix4x4.TRS(c - h * Mathf.Abs(k) * 0.5f + s * k * 0.55f, Quaternion.LookRotation(h), new Vector3(0.8f, 0.8f * Mathf.Sin(time * 7f + k * 1.7f + f), 0.8f)), propMat, 0, 0, block);
             }
