@@ -28,7 +28,7 @@ Shader "AgeOfVillages/WarSea"
                 col *= 0.78 + 0.5 * swell;
                 // Glints along the crests, strongest towards the light.
                 float crest = smoothstep(0.60, 0.78, swell) * smoothstep(0.45, 0.75, c);
-                col += SunColour() * crest * 0.10;
+                col += SunColour() * crest * 0.045;
                 float wob = (Noise2(p * 1.6 + t * 0.12) - 0.5) * 3.2, breath = sin(t * 0.7 + Noise2(p * 0.25) * 6) * 0.7;
                 float surf = saturate(1 - abs(far - 1.4 - breath + wob * 0.4) * 0.9) * 0.85 + saturate(1 - abs(far - 5.0 - breath * 1.4 + wob) * 1.1) * 0.35 + saturate(1 - abs(far - 10 + wob * 1.4) * 1.2) * 0.14;
                 col = lerp(col, float3(0.74, 0.82, 0.80), surf * (0.55 + 0.45 * b));

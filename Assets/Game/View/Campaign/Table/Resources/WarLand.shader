@@ -33,8 +33,9 @@ Shader "AgeOfVillages/WarLand"
                 float3 base = i.c * (0.82 + 0.36 * grain);
                 float lum = dot(base, float3(0.3, 0.59, 0.11));
                 // The tint keeps the country's lights and darks, so a red desert under a blue flag is still a desert.
-                float3 worn = tint.rgb * (0.42 + 1.5 * lum);
-                base = lerp(base, worn, 0.62);
+                float3 worn = tint.rgb * (0.38 + 1.25 * min(lum, 0.5)) + 0.10 * max(lum - 0.5, 0);
+                // Land nobody holds keeps only a pale wash.
+                float held = saturate(edge.r + edge.g * 4) ; base = lerp(base, worn, lerp(0.62, 0.74, held));
                 base = lerp(base, (0.12 + lum * 0.75).xxx * float3(0.92, 0.97, 1.05), edge.a * 0.85);
                 base *= 1 - 0.42 * edge.b;
                 // The hags' rot: dark veins first, then the whole skin of the land.

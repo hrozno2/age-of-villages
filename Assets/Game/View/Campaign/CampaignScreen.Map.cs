@@ -24,6 +24,7 @@ namespace AgeOfVillages.View
         readonly List<string> news = new List<string>();
         readonly Queue<int> discoveryQueue = new Queue<int>();
         readonly List<CampaignMapView.Move> marches = new List<CampaignMapView.Move>();
+        readonly List<WarTable.Beat> beats = new List<WarTable.Beat>();
         bool watchMarches;
         int eventCursor, discoveriesSeen;
         string leadersNote = "";
@@ -58,7 +59,7 @@ namespace AgeOfVillages.View
 
             var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
-            marches.Clear();
+            marches.Clear(); beats.Clear();
             watchMarches = false;
             mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), RegionTip, AttackBlock);
             mapView.FactionName = F;
@@ -115,8 +116,12 @@ namespace AgeOfVillages.View
                 if (game.Beats[storySeen] != (int)StoryBeat.Race) storyQueue.Enqueue(game.Beats[storySeen]); // the opening is in the journal from the start
             if (game.Over) CampaignSaveSystem.Delete();
             else CampaignSaveSystem.Save(game);
+            // The marches of the turn are shown first; what they brought about (a battle, a discovery) comes after.
+            bool showing = !game.Over && mapView.Play(beats, () => { if (game != null) { endTurn.SetEnabled(game.State.Phase == CampaignPhase.PlayerTurn); NextCard(); } });
+            beats.Clear();
             RefreshMap();
-            NextCard();
+            if (showing) { if (CardShown != Card.None) CloseCard(); endTurn.SetEnabled(false); }
+            else NextCard();
         }
 
         /// <summary>Re-reads everything from the rules (tests and shots, after setting the campaign's state by hand).</summary>
@@ -281,7 +286,7 @@ namespace AgeOfVillages.View
         public void EndTurn()
         {
             if (game == null || game.State.Phase != CampaignPhase.PlayerTurn) return;
-            if (mapView != null) mapView.ShowMoves(null);
+            if (mapView != null) { if (mapView.Skip() && CardShown != Card.None) return; mapView.ShowMoves(null); }
             game.EndTurn();
             eventCursor = 0; // EndTurn starts the event list afresh
             oldEvents = 0;
@@ -335,11 +340,50 @@ namespace AgeOfVillages.View
             {
                 var e = events[eventCursor];
                 AddNews(Line(e));
+                if (eventCursor >= oldEvents) BeatFor(e);
                 LogFor(e, eventCursor);
                 if (e.Kind == EventKind.Story && e.Amount == (int)StoryBeat.Race) AddNews("Every unknown region hides a relic. The first flag to hold the region carries it off.");
                 if (watchMarches && e.Kind == EventKind.Attack && e.Faction >= 0 && e.Faction != game.Player && e.Territory >= 0)
                     marches.Add(new CampaignMapView.Move { From = MarchFrom(e.Faction, e.Territory), To = e.Territory, Faction = e.Faction });
             }
+        }
+
+        // The map's show of the turn: an attack is a march that waits for its outcome, which turns it into a conquest or
+        // a retreat. The player's own attack is shown once its battle is settled.
+        void BeatFor(CampaignEvent e)
+        {
+            if (e.Territory < 0) return;
+            int army = e.Kind == EventKind.Attack || e.Kind == EventKind.Captured ? e.Faction : e.Kind == EventKind.Defended ? e.Other : -1;
+            if (army < 0 || e.Kind == EventKind.Attack && army == game.Player) return;
+            string who = F(army), where = T(e.Territory);
+            var b = new WarTable.Beat { From = MarchFrom(army, e.Territory), To = e.Territory, Faction = army, Before = -1 };
+            int at = -1;
+            if (e.Kind != EventKind.Attack) for (int i = beats.Count - 1; i >= 0 && at < 0; i--) if (beats[i].To == e.Territory && beats[i].Faction == army && beats[i].Waits) at = i;
+            if (at >= 0) b = beats[at];
+            b.Waits = e.Kind == EventKind.Attack; b.Won = e.Kind == EventKind.Captured;
+            if (b.Won) b.Before = e.Other;
+            b.Caption = who + (b.Waits ? (army == game.Elder ? " come for " : " marches on ") : b.Won ? (army == game.Player ? " wins " : " takes ") : " is thrown back at ") + where + "    (click or Esc to skip)";
+            if (at >= 0) beats[at] = b; else beats.Add(b);
+        }
+
+        /// <summary>Esc while the marches are on show skips them instead of leaving the map. True when it did.</summary>
+        public bool TakesBack() { return mapView != null && mapView.Skip(); }
+
+        // What threatens a region: each rival that has set its eyes on it, and the hags' blight.
+        string Threats(int i)
+        {
+            string s = "";
+            for (int f = 0; f < defs.Factions.Count; f++)
+            {
+                if (game.IntentOf(f) != i) continue;
+                int odds = game.IntentOdds(f, i, out int attack, out int defend);
+                s += "\n" + F(f) + " will likely march here next turn: attack " + attack + " against defence " + defend + ", odds " + (odds + 5) / 10 + " in 100";
+            }
+            int blight = game.BlightOf(i);
+            if (blight <= 0 || game.IsElder(game.Owner(i))) return s;
+            int rounds = game.BlightRounds(i), step = game.BlightStep(i);
+            s += "\nBlight: " + blight + " of 100, " + (rounds > 0 ? "lost in " + rounds + (rounds == 1 ? " turn" : " turns") + " unless the hags next door are driven out or a fort holds it" : step > 0 ? "growing" : step == 0 ? "held back" : "fading");
+            return s;
         }
 
         // Where a rival's march on a region set out from: its land next to the region, else its capital.
@@ -365,6 +409,7 @@ namespace AgeOfVillages.View
             var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
             game.Strength(battle, out _, out int defend);
             s += "\nDefence: " + defend + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
+            s += Threats(i);
             if (owner == p || game.Over) return s;
             string why = AttackBlock(i);
             if (why != null) return s + "\nCannot attack: " + why;
@@ -409,6 +454,12 @@ namespace AgeOfVillages.View
                 case EventKind.Won: return "";
                 case EventKind.Lost: return "";
                 case EventKind.Discovered: s = F(e.Faction) + " found " + text.Discovery(defs.Territories[e.Territory].Id).Title + " in " + T(e.Territory) + "."; break;
+                case EventKind.Blight:
+                    s = e.Amount == CampaignGame.BlightSeen ? "The hags' blight has reached " + T(e.Territory) + ". Forts slow it; taking their land next door drives it back."
+                        : e.Amount == CampaignGame.BlightDeep ? T(e.Territory) + " is rotting. It will be lost if nothing is done."
+                        : e.Amount == CampaignGame.BlightLost ? T(e.Territory) + " is lost to the blight" + (e.Other >= 0 ? ". " + F(e.Other) + " had to leave it." : ".")
+                        : "The blight on " + T(e.Territory) + " is broken.";
+                    break;
                 default: s = StoryLine(e); if (s == null) return ""; break;
             }
             if (!string.IsNullOrEmpty(e.Quote) && e.Speaker >= 0 && e.Kind != EventKind.Discovered)

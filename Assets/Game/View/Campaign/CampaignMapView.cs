@@ -46,7 +46,10 @@ namespace AgeOfVillages.View
         readonly bool[] canAttack, borders;
         readonly Vector2[] spots;
 
+        readonly List<WarTable.Beat> beats = new List<WarTable.Beat>();
+        readonly Label caption;
         WarTable table;
+        Action afterShow;
         RenderTexture shown;
         int selected = -1, tipFor = -1;
         bool tipFromNav, movesGone = true, pressed, dragged, labelsMeasured, tableReady;
@@ -102,6 +105,14 @@ namespace AgeOfVillages.View
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
             tipBody = MenuUi.Text("", "campaign-tip__body", tip, "campaign-map-tip-body");
 
+            caption = MenuUi.Text("", "campaign-map-caption hidden", this, "campaign-map-caption");
+            caption.pickingMode = PickingMode.Ignore;
+            var c = caption.style;
+            c.position = Position.Absolute; c.top = 16f; c.left = Length.Percent(50f); c.translate = new Translate(Length.Percent(-50f), 0f);
+            c.paddingLeft = c.paddingRight = 16f; c.paddingTop = c.paddingBottom = 6f;
+            c.fontSize = 16f; c.unityFontStyleAndWeight = FontStyle.Bold; c.color = new Color(1f, 0.95f, 0.82f); c.backgroundColor = new Color(0.10f, 0.06f, 0.03f, 0.86f);
+            c.borderTopLeftRadius = c.borderTopRightRadius = c.borderBottomLeftRadius = c.borderBottomRightRadius = 5f;
+
             viewport.RegisterCallback<GeometryChangedEvent>(_ => Place());
             viewport.RegisterCallback<WheelEvent>(OnWheel);
             viewport.RegisterCallback<PointerDownEvent>(OnDown);
@@ -150,6 +161,18 @@ namespace AgeOfVillages.View
             }
         }
 
+        // Names are lettered straight onto the map, outlined, so that they cover as little of it as they can.
+        static void Plain(Label l)
+        {
+            var s = l.style;
+            s.backgroundColor = Color.clear;
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 0f;
+            s.paddingLeft = s.paddingRight = 2f;
+            s.fontSize = 14f;
+            s.unityTextOutlineColor = new Color(0.07f, 0.04f, 0.02f, 1f); s.unityTextOutlineWidth = 1.2f;
+            s.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 3f, color = new Color(0f, 0f, 0f, 0.9f) };
+        }
+
         void BuildPlates()
         {
             for (int i = 0; i < defs.Territories.Count; i++)
@@ -167,6 +190,7 @@ namespace AgeOfVillages.View
                 markers.Add(b);
 
                 var l = MenuUi.Text(nameOf(i), "campaign-plate-name fe-bleed", labelLayer, "campaign-name-" + t.Id);
+                Plain(l);
                 l.style.left = 0f; l.style.top = 0f;
                 l.usageHints = UsageHints.DynamicTransform;
                 labels.Add(l);
@@ -259,12 +283,16 @@ namespace AgeOfVillages.View
                     b.EnableInClassList("campaign-plate--selected", i == selected);
                     b.EnableInClassList("campaign-plate--mine", owner == p);
                     labels[i].EnableInClassList("campaign-plate-name--mine", owner == p);
+                    labels[i].style.color = owner == p ? BrassLight : Cream;
                 }
                 b.EnableInClassList("campaign-plate--dim", owner != p && !borders[i] && i != selected);
                 if (table == null) continue;
                 table.Set(i, new WarRegion { Holder = owner, Fort = game.FortLevel(i), Capital = t.Capital, Unknown = hidden, Blight = game.BlightOf(i) / 100f });
                 table.InReach(i, canAttack[i]);
+                table.Threaten(i, false);
             }
+            if (table != null && !game.Over)
+                for (int f = 0; f < defs.Factions.Count; f++) { int aim = game.IntentOf(f); if (aim >= 0 && game.Owner(aim) == p) table.Threaten(aim, true); }
             if (table != null) table.Selected = selected;
             RefreshLegend();
             LayArrows();
@@ -317,9 +345,63 @@ namespace AgeOfVillages.View
             if (!movesGone)
                 foreach (var m in moveList)
                     if (m.From >= 0 && m.To >= 0 && m.Faction >= 0) arrows.Add(new WarTable.Arrow { From = m.From, To = m.To, Colour = WarTowns.Tint(defs.Factions[m.Faction].Id), Width = 0.7f });
+            // Where each rival has set its eyes for the next turn: faint, and gone while this turn's marches are shown.
+            if (!game.Over && !Playing)
+                for (int f = 0; f < defs.Factions.Count; f++)
+                {
+                    int aim = game.IntentOf(f);
+                    if (aim < 0) continue;
+                    var tint = WarTowns.Tint(defs.Factions[f].Id); tint.a = (byte)(game.Owner(aim) == game.Player ? 190 : 120);
+                    arrows.Add(new WarTable.Arrow { From = GateOf(f, aim), To = aim, Colour = tint, Width = 0.55f });
+                }
             int from = selected >= 0 && canAttack[selected] ? Gate(selected) : -1;
             if (from >= 0) arrows.Add(new WarTable.Arrow { From = from, To = selected, Colour = new Color32(0xE8, 0x36, 0x1E, 245), Width = 0.95f });
             table.SetArrows(arrows);
+        }
+
+        // ---------------- The marches on show ----------------
+
+        /// <summary>
+        /// Shows these moves on the table one after another before the map settles into what the rules say now; call it
+        /// before <see cref="Refresh"/>. <paramref name="done"/> runs when the last one is over or the player skips.
+        /// False when nothing is shown (no moves, or <see cref="Instant"/>): then the caller carries on at once.
+        /// </summary>
+        public bool Play(IReadOnlyList<WarTable.Beat> list, Action done)
+        {
+            if (Instant || table == null || list == null || list.Count == 0) return false;
+            beats.Clear(); beats.AddRange(list);
+            table.Play(beats);
+            afterShow = done;
+            return true;
+        }
+
+        /// <summary>True while a turn's marches are being shown.</summary>
+        public bool Playing { get { return afterShow != null; } }
+
+        /// <summary>Jumps to the end of the marches on show. True when there was something to skip.</summary>
+        public bool Skip()
+        {
+            if (!Playing) return false;
+            if (table != null) table.EndShow();
+            EndPlay();
+            return true;
+        }
+
+        void EndPlay()
+        {
+            var next = afterShow;
+            afterShow = null;
+            caption.AddToClassList("hidden");
+            LayArrows(); PlaceMarks();
+            next?.Invoke();
+        }
+
+        // The region of a nation from which it would march on this one, or its capital.
+        int GateOf(int faction, int target)
+        {
+            var links = defs.Territories[target].Links;
+            for (int k = 0; k < links.Length; k++) if (game.Owner(links[k]) == faction) return links[k];
+            return game.Capital(faction);
         }
 
         // Every frame: the table moves on and is drawn, and whatever lies over it follows.
@@ -338,6 +420,13 @@ namespace AgeOfVillages.View
                     content.style.backgroundImage = shown != null ? new StyleBackground(Background.FromRenderTexture(shown)) : new StyleBackground(StyleKeyword.None);
                 }
                 if (table.Moved) PlaceMarks();
+                if (Playing)
+                {
+                    string words = table.ShowCaption;
+                    caption.EnableInClassList("hidden", string.IsNullOrEmpty(words));
+                    if (!string.IsNullOrEmpty(words) && caption.text != words) { caption.text = words; if (table.Zoom > 1.05f && table.ShowAt >= 0) table.LookAt(table.ShowAt); }
+                    if (!table.ShowRunning) EndPlay();
+                }
             }
             if (!movesGone && !still && (now - movesAt > MovesShown || now < movesAt)) { movesGone = true; LayArrows(); }
             // The keyboard's focus ring landing on a plate shows its tooltip, as the pointer does.
@@ -416,6 +505,7 @@ namespace AgeOfVillages.View
 
         void OnDown(PointerDownEvent e)
         {
+            if (Skip()) { e.StopPropagation(); return; }
             if (e.target is Button || table == null) return; // a press on a region's button picks it
             pressed = true; dragged = false;
             pressedAt = e.position;
@@ -474,7 +564,7 @@ namespace AgeOfVillages.View
                     float w = labels[i].MeasureTextSize(labels[i].text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined).x;
                     if (float.IsNaN(w) || w < 4f) { w = labels[i].text.Length * 7.6f; }
                     else labelsMeasured = true;
-                    labelWidth[i] = w + 14f;
+                    labelWidth[i] = w + 6f;
                 }
             }
             for (int i = 0; i < n; i++)
@@ -486,16 +576,18 @@ namespace AgeOfVillages.View
             Array.Sort(orderKeys, order);
             placed.Clear();
             if (priceOn) placed.Add(priceRect);
+            placed.Add(new Rect(0f, 0f, 86f, 48f)); // the zoom buttons
             const float r = 15f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
                 float w = labelWidth[i], h = LabelHeight, cx = PlateX(i), cy = PlateY(i);
                 bool done = false;
-                for (int side = 0; side < 4 && !done; side++)
+                for (int side = 0; side < 6 && !done; side++)
                 {
-                    float x = side == 2 ? cx + r : side == 3 ? cx - r - w : cx - w * 0.5f;
-                    float y = side == 0 ? cy + r - 3f : side == 1 ? cy - r - h + 1f : cy - h * 0.5f;
+                    // Under the town first, then under it to one side, then beside it; never over it, where the flag flies.
+                    float x = side == 0 ? cx - w * 0.5f : side == 1 ? cx - 8f : side == 2 ? cx - w + 8f : side == 3 ? cx + r + 6f : side == 4 ? cx - r - 6f - w : cx - w * 0.5f;
+                    float y = side < 3 ? cy + r - 2f : side < 5 ? cy - h * 0.5f + 4f : cy + r + h - 4f;
                     if (x < -w || x > width || cy < -30f || cy > height + 30f) break;
                     x = Mathf.Clamp(x, 3f, Mathf.Max(3f, width - w - 3f));
                     if (y < 3f || y + h > height - 3f) continue;

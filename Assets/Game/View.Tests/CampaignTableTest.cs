@@ -52,9 +52,9 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 8 || Time.realtimeSinceStartup < until; f++) yield return null;
         }
 
-        IEnumerator Shot(string name)
+        IEnumerator Shot(string name, bool settle = true)
         {
-            yield return Settle();
+            if (settle) yield return Settle(); else yield return null;
             if (string.IsNullOrEmpty(Folder) || target == null) yield break;
             var keep = RenderTexture.active;
             RenderTexture.active = target;
@@ -205,6 +205,53 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(screen.Map.Table.Ready, "the land is built in the background");
             times.Add("opening in the background: " + watch.ElapsedMilliseconds + " ms, longest frame " + longest + " ms");
             var table = screen.Map.Table;
+            map = screen.Map; game = screen.Game; p = game.Player;
+            yield return Settle(1.2f);
+            Size(1920, 1080);
+            yield return Settle();
+
+            // Turns with the marches on show: pictures on the way, none longer than eight seconds, one skipped with Esc.
+            float longestShow = 0f; int shows = 0, taken = 0;
+            for (int n = 0; n < 12 && !game.Over && shows < 5; n++)
+            {
+                var targets = game.Targets(p);
+                if (targets.Count > 0 && screen.AttackBlock(targets[0]) == null) { screen.Attack(targets[0]); screen.SettleBattle(); if (!map.Playing) Free(screen); }
+                if (map.Playing) { map.Skip(); Free(screen); }
+                if (game.Over) break;
+                screen.EndTurn();
+                if (!map.Playing) { Free(screen); continue; }
+                Assert.AreEqual(CampaignScreen.Card.None, screen.CardShown, "no card over the marches");
+                shows++;
+                float from = Time.time;
+                if (shows == 3)
+                {
+                    yield return null;
+                    menu.Back();
+                    Assert.IsFalse(map.Playing, "Esc skips the marches");
+                    Assert.AreEqual(MainMenu.Screen.Campaign, menu.Showing, "and stays on the map");
+                }
+                else
+                {
+                    int f = 0;
+                    while (map.Playing && Time.time - from < 12f)
+                    {
+                        yield return null;
+                        if (taken < 24 && ++f % 14 == 8) { yield return Shot("march-" + shows + "-" + f.ToString("000"), false); taken++; }
+                    }
+                    longestShow = Mathf.Max(longestShow, Time.time - from);
+                }
+                Assert.IsFalse(map.Playing, "the marches end");
+                Free(screen);
+                if (map.Playing) { map.Skip(); Free(screen); }
+                for (int i = 0; i < game.TerritoryCount; i++) Assert.AreEqual(game.Owner(i), map.Table.Region(i).Holder, "the table shows the rules' map, region " + i);
+                if (shows == 2) yield return Shot("13-threats-1920");
+            }
+            Assert.Greater(shows, 2, "rivals marched");
+            Assert.Less(longestShow, 8.5f, "a round's marches are over within eight seconds");
+            times.Add("longest round of marches on show: " + longestShow.ToString("0.0") + " s");
+            map.ZoomBy(2.5f); map.Table.LookAt(game.Capital(p));
+            yield return Settle(1.5f);
+            yield return Shot("14-alive-1920");
             menu.ShowTitle();
             yield return null; yield return null;
             Assert.IsNull(table.Picture, "closing the map frees its picture");

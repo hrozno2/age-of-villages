@@ -178,12 +178,19 @@ namespace AgeOfVillages.View
         /// <summary>Sets how a region looks from now on.</summary>
         public void Set(int i, WarRegion r)
         {
+            if (later.ContainsKey(i)) { later[i] = r; return; } // its turn in the show comes first
+            foreach (var b in queued) if (b.To == i && b.Won) { later[i] = r; r.Holder = b.Before; break; }
+            Apply(i, r);
+        }
+
+        void Apply(int i, WarRegion r)
+        {
             var o = regions[i];
             if (veilSet[i] && o.Holder == r.Holder && o.Fort == r.Fort && o.Capital == r.Capital && o.Unknown == r.Unknown && Mathf.Approximately(o.Blight, r.Blight)) return;
             regions[i] = r;
-            if (!veilSet[i]) { veilSet[i] = true; veil[i] = r.Unknown ? 1f : 0f; }
+            if (!veilSet[i]) { veilSet[i] = true; veil[i] = r.Unknown ? 1f : 0f; turn[i].w = r.Blight; }
             now[i] = Wear(r);
-            turn[i] = new Vector4(r.Holder, turn[i].y, turn[i].z, r.Blight);
+            turn[i] = new Vector4(r.Holder, turn[i].y, turn[i].z, turn[i].w);
             colours = redraw = true;
         }
 
@@ -228,18 +235,19 @@ namespace AgeOfVillages.View
             if (Mathf.Abs(aspect - fittedFor) < 0.0005f) return;
             fittedFor = aspect;
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect;
-            const float hx = 51.2f + 2.4f, hz = 36.2f + 2.6f;
+            // The lands, not the empty ice north and south of them; a little more room at the bottom, where the legend lies.
+            const float hx = 51.6f, zn = -31f, zf = 30f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
                 float d = (lo + hi) * 0.5f, sLo = -30f, sHi = 30f;
                 for (int j = 0; j < 20; j++)
                 {
-                    float shift = (sLo + sHi) * 0.5f, top = (hz - shift) * s / (d + (hz - shift) * c), low2 = (hz + shift) * s / (d - (hz + shift) * c);
+                    float shift = (sLo + sHi) * 0.5f, top = (zf - shift) * s / (d + (zf - shift) * c), low2 = (shift - zn) * s / (d - (shift - zn) * c);
                     if (top > low2) sLo = shift; else sHi = shift;
                 }
                 fitShift = (sLo + sHi) * 0.5f;
-                float up = (hz - fitShift) * s / (d + (hz - fitShift) * c), side = hx / (d - (hz + fitShift) * c);
+                float up = (zf - fitShift) * s / (d + (zf - fitShift) * c), side = hx / (d - (fitShift - zn - 8f) * c);
                 if (up <= tv && side <= th) hi = d; else lo = d;
             }
             fitDistance = hi;
@@ -327,7 +335,7 @@ namespace AgeOfVillages.View
         public void LookAt(int i) { var s = Site(i); focusTo = Clamp(new Vector2(s.x, s.z), zoomTo); }
 
         /// <summary>Ends all easing at once.</summary>
-        public void Settle() { zoom = zoomTo; focus = focusTo; Ease(10f); for (int i = 0; i < count; i++) veil[i] = regions[i].Unknown ? 1f : 0f; Moved = redraw = true; }
+        public void Settle() { zoom = zoomTo; focus = focusTo; Ease(10f); for (int i = 0; i < count; i++) { veil[i] = regions[i].Unknown ? 1f : 0f; if (turn[i].w != regions[i].Blight) { turn[i].w = regions[i].Blight; colours = true; } } Moved = redraw = true; }
 
         static float Towards(float a, float b, float dt, float rate) { return Mathf.Abs(a - b) < 0.0015f ? b : Mathf.Lerp(a, b, 1f - Mathf.Exp(-dt * rate)); }
 
@@ -336,7 +344,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                float up = i == Selected ? 0.75f : i == Hover ? 0.45f : 0f, glow = i == Selected ? 0.42f : i == Hover ? 0.22f : 0f, cloud = regions[i].Unknown ? 1f : 0f;
+                float up = i == Selected ? 0.75f : i == Hover ? 0.45f : 0f, glow = i == Selected ? 0.24f : i == Hover ? 0.14f : 0f, cloud = regions[i].Unknown ? 1f : 0f;
                 float a = Towards(lift[i], up, dt, 12f), b = Towards(lit[i], glow, dt, 12f), c = Mathf.MoveTowards(veil[i], cloud, dt * 0.6f);
                 if (a != lift[i] || b != lit[i] || c != veil[i]) any = true;
                 lift[i] = a; lit[i] = b; veil[i] = c;
@@ -358,6 +366,7 @@ namespace AgeOfVillages.View
             if (disposed) return;
             if (!Ready && !Upload()) return;
             if (!Ready || picture == null) return;
+            if (queued.Count > 0) { var q = new List<Beat>(queued); queued.Clear(); Play(q); }
             if (atOnce) Settle();
             else
             {
@@ -392,7 +401,7 @@ namespace AgeOfVillages.View
             viewProjection = GL.GetGPUProjectionMatrix(Lens(distance), true) * view;
             float dusk = Dusk >= 0f ? Dusk : low ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(time * 0.026f - 0.9f) * 2.2f - 1.1f));
             float breath = low ? 0.10f : 0.10f + 0.08f * Mathf.Sin(time * 2.6f);
-            for (int i = 0; i < count; i++) look[i] = new Vector4(lift[i], regions[i].Blight, veil[i], lit[i] + reach[i] * breath);
+            for (int i = 0; i < count; i++) look[i] = new Vector4(lift[i], turn[i].w, veil[i], lit[i] + reach[i] * breath);
 
             cmd.Clear();
             cmd.SetGlobalMatrix(VpId, viewProjection);
@@ -447,7 +456,7 @@ namespace AgeOfVillages.View
                 var at = Site(i);
                 block.SetVector(ExtraId, new Vector4(1f, 0f, 0f, 0f));
                 if (r.Holder < 0) { cmd.DrawMesh(stones, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (1.1f * grow)), propMat, 0, 0, block); continue; }
-                float s = Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.15f : 0.82f + 0.08f * r.Fort) * grow;
+                float s = Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.2f : 0.9f + 0.08f * r.Fort) * grow;
                 cmd.DrawMesh(Town(r.Holder, r.Fort, r.Capital), Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * s), propMat, 0, 0, block);
                 Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear;
                 block.SetVector(ColourId, new Vector4(c.r, c.g, c.b, 1f)); block.SetTexture(EmblemId, emblems[r.Holder]);

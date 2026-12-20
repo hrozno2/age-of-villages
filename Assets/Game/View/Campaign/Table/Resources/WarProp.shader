@@ -97,7 +97,7 @@ Shader "AgeOfVillages/WarProp"
                 float s = saturate(dot(n, _WtSun.xyz) * 0.6 + 0.4);
                 float3 c = i.c.rgb * (SunColour() * 0.55 * s + SkyColour() * 0.95) ;
                 c *= 1 + i.more.z * 0.25;
-                return float4(Out(c, i.w), i.c.a * smoothstep(0.08, 0.75, face) * 0.50);
+                return float4(Out(c, i.w), i.c.a * smoothstep(0.08, 0.75, face) * 0.62);
             }
             ENDHLSL
         }

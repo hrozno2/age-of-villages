@@ -43,14 +43,14 @@ namespace AgeOfVillages.View
             // Trodden ground under it.
             m.At(Vector3.zero);
             int dirt = people == FactionArt.Elder ? 0x3A3440 : people == FactionArt.Kin ? 0xD1AE6E : people == FactionArt.Dominion ? 0x8B7A6A : 0xA98A5E;
-            m.Grounding = 0f; m.Cone(V(0, 0.012f, 0), 0.98f, 0f, 0.015f, 18, C(dirt)); m.Grounding = 0.12f;
+            m.Grounding = 0f; m.At(Vector3.zero, 20f); m.Cone(V(0, 0.012f, 0), fort > 0 ? 0.92f : 0.7f, 0f, 0.015f, 9, C(dirt)); m.Grounding = 0.12f;
             for (int i = 0; i < houses; i++)
             {
                 float yaw = Mathf.Round(WarLand.Hash(i, fort, 91) * 4f) * 90f + (WarLand.Hash(i, 2, 92) - 0.5f) * 30f;
-                m.At(V(Spots[i].x, 0.01f, Spots[i].y), yaw, 0.92f + 0.2f * WarLand.Hash(i, 3, 93));
+                m.At(V(Spots[i].x, 0.01f, Spots[i].y), yaw, 1.2f + 0.25f * WarLand.Hash(i, 3, 93));
                 House(m, people, i);
             }
-            m.At(Vector3.zero, 0f, capital ? 1.25f : 1f);
+            m.At(Vector3.zero, 0f, capital ? 1.5f : 1.25f);
             Hall(m, people, capital);
             m.At(Vector3.zero);
             if (fort > 0) Walls(m, people, fort);
@@ -186,6 +186,62 @@ namespace AgeOfVillages.View
             var m = new TableMesh { Grounding = 0f };
             m.At(Vector3.zero); m.Cone(Vector3.zero, 0.055f, 0.04f, 2.5f, 6, C(0x54381F)); m.Blob(V(0, 2.54f, 0), V(0.09f, 0.09f, 0.09f), C(0xF0C766), 0f, 1);
             m.Kind = TableMesh.Cloth; m.Banner(V(0.04f, 2.42f, 0), 1.75f, 1.12f, new Color32(255, 255, 255, 255));
+            return m;
+        }
+
+        // ---------------- Things that travel ----------------
+
+        /// <summary>Two riders and a standard-bearer, heading along +z.</summary>
+        public static TableMesh Riders()
+        {
+            var m = new TableMesh { Grounding = 0f };
+            for (int k = 0; k < 3; k++)
+            {
+                var o = k == 0 ? V(0, 0, 0.16f) : V(k == 1 ? -0.13f : 0.13f, 0, -0.08f);
+                int horse = k == 0 ? 0x6B4228 : k == 1 ? 0x3F2A1E : 0x8C6A45;
+                m.At(o);
+                m.Box(V(0, 0.1f, 0), V(0.07f, 0.08f, 0.2f), C(horse)); m.Box(V(0, 0.16f, 0.11f), V(0.045f, 0.1f, 0.06f), C(horse, 0.9f)); m.Box(V(0, 0.22f, 0.15f), V(0.04f, 0.045f, 0.08f), C(horse));
+                for (int l = 0; l < 4; l++) m.Box(V(l % 2 == 0 ? -0.025f : 0.025f, 0, l < 2 ? -0.075f : 0.075f), V(0.02f, 0.11f, 0.02f), C(horse, 0.7f));
+                m.Box(V(0, 0.18f, -0.01f), V(0.07f, 0.11f, 0.05f), C(k == 0 ? 0x8E3B2A : 0x4E5C6B)); m.Blob(V(0, 0.32f, -0.01f), V(0.03f, 0.03f, 0.03f), C(0xD8A87E), 0f, 1); m.Cone(V(0, 0.335f, -0.01f), 0.06f, 0.02f, 0.03f, 7, C(0x3A2A1C));
+            }
+            m.At(V(0, 0, 0.14f)); m.Cone(V(0.05f, 0.15f, 0), 0.012f, 0.01f, 0.62f, 4, C(0x54381F));
+            m.Kind = TableMesh.Cloth; m.Banner(V(0.055f, 0.76f, 0), 0.4f, 0.27f, new Color32(255, 255, 255, 255));
+            return m;
+        }
+
+        public static TableMesh Puff() { var m = new TableMesh { Grounding = 0f, Kind = TableMesh.Puff }; m.Blob(Vector3.zero, Vector3.one, new Color32(255, 255, 255, 255), 0.12f, 3, true, 0f); return m; }
+
+        public static TableMesh Ship()
+        {
+            var m = new TableMesh { Grounding = 0f };
+            m.Box(V(0, -0.04f, 0), V(0.2f, 0.14f, 0.56f), C(0x6B4326), 1.15f); m.Box(V(0, 0.1f, 0), V(0.16f, 0.015f, 0.5f), C(0xC29A62)); m.Box(V(0, 0.1f, -0.2f), V(0.15f, 0.09f, 0.14f), C(0x8A5A34));
+            m.Box(V(0, 0.04f, 0.33f), V(0.05f, 0.06f, 0.2f), C(0x6B4326), 0.4f);
+            for (int k = 0; k < 2; k++)
+            {
+                float z = k == 0 ? 0.12f : -0.08f, h = k == 0 ? 0.56f : 0.44f;
+                m.Cone(V(0, 0.1f, z), 0.015f, 0.01f, h, 4, C(0x4A3120));
+                m.Quad(V(-0.2f, 0.18f, z + 0.05f), V(-0.14f, 0.1f + h * 0.92f, z + 0.02f), V(0.14f, 0.1f + h * 0.92f, z + 0.02f), V(0.2f, 0.18f, z + 0.05f), C(0xF2E6C8));
+            }
+            return m;
+        }
+
+        public static TableMesh Engine(bool front)
+        {
+            var m = new TableMesh { Grounding = 0f };
+            m.Box(V(0, 0.04f, 0), V(0.14f, 0.04f, 0.4f), C(0x2D2623));
+            for (int l = 0; l < 4; l++) m.Box(V(l % 2 == 0 ? -0.075f : 0.075f, 0, l < 2 ? -0.11f : 0.11f), V(0.02f, 0.08f, 0.08f), C(0xA33327));
+            if (!front) { m.Box(V(0, 0.08f, 0), V(0.16f, 0.14f, 0.36f), C(0x8A4A2C)); m.Box(V(0, 0.22f, 0), V(0.18f, 0.02f, 0.39f), C(0x4B3A30)); return m; }
+            m.Box(V(0, 0.08f, 0.05f), V(0.11f, 0.12f, 0.25f), C(0x3A4650)); m.Box(V(0, 0.08f, -0.13f), V(0.15f, 0.2f, 0.12f), C(0xA33327)); m.Box(V(0, 0.28f, -0.13f), V(0.18f, 0.02f, 0.16f), C(0x2D2623));
+            m.Cone(V(0, 0.2f, 0.12f), 0.025f, 0.05f, 0.14f, 7, C(0x2D2623), true); m.Cone(V(0, 0.2f, 0.02f), 0.03f, 0.02f, 0.05f, 7, C(0xE0B868), true);
+            m.Box(V(0, 0.02f, 0.22f), V(0.14f, 0.05f, 0.05f), C(0xE0B868), 0.5f);
+            return m;
+        }
+
+        public static TableMesh Bird()
+        {
+            var m = new TableMesh { Grounding = 0f };
+            var c = C(0x2C2A2E);
+            m.Face(V(0, 0, 0.09f), V(0.34f, 0.14f, -0.02f), V(0, 0, -0.07f), c); m.Face(V(0, 0, 0.09f), V(0, 0, -0.07f), V(-0.34f, 0.14f, -0.02f), c);
             return m;
         }
 
