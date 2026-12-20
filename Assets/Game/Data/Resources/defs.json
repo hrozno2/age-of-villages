@@ -1566,6 +1566,9 @@
     "botReserveGold": 60,
     "botPiecesPerThink": 3
   },
+  "land": {
+    "townRadius": [14, 17, 20]
+  },
   "fort": {
     "wallLevels": [
       { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "One wall along the town's outer edge, gates on the lanes and the roads out; while it stands the hall and inner towers take less damage, until High noon wears it down" },

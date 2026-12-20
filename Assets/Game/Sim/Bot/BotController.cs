@@ -418,7 +418,7 @@ namespace AgeOfVillages.Sim
             bool farSide = hy > map.Height || (hy == map.Height && hx > map.Width);
             int side = farSide ? -1 : 1;
 
-            int reach = d.rules.buildZoneRadius + 1;
+            int reach = TownGrowth.Radius(s, d, player) + 1;
             int cx = (int)(hx / 2), cy = (int)(hy / 2);
             candidates.Clear();
             for (int y = cy - reach - b.height; y <= cy + reach; y++)

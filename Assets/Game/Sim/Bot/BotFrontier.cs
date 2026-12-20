@@ -82,7 +82,7 @@ namespace AgeOfVillages.Sim
         bool RailSite(MatchState s, GameDefs d, List<Command> output)
         {
             int def = FrontierSystem.SwitchDef(s, d), reach = d.frontier.freight.switchHouse.railReach;
-            for (long along = 4 * Geo.Tile; along <= d.rules.buildZoneRadius * (long)Geo.Tile; along += 2 * Geo.Tile)
+            for (long along = 4 * Geo.Tile; along <= TownGrowth.Radius(s, d, player) * (long)Geo.Tile; along += 2 * Geo.Tile)
                 for (int l = 0; l < s.Map.Lanes.Length; l++)
                 {
                     var on = SupplyLine.PointAlong(s, player, l, along, out _);

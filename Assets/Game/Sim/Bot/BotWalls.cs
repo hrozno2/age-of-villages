@@ -169,9 +169,15 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player)
         {
+            return TownWallOutline(s, d, player, TownGrowth.Step(s, d, player));
+        }
+
+        /// <summary>Land round: the same line for a town of this hall tier, as many tiles further out as its ground grew.</summary>
+        public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player, int tier)
+        {
             var list = new List<KeyValuePair<TilePos, bool>>();
             if (!FortSystem.Active(s, d)) return list;
-            int gap = d.fort.wallGap > 0 ? d.fort.wallGap : d.walls.botRingGap;
+            int gap = (d.fort.wallGap > 0 ? d.fort.wallGap : d.walls.botRingGap) + TownGrowth.Reach(s, d, tier);
             int chamfer = d.fort.wallChamfer > 0 ? d.fort.wallChamfer : d.walls.botChamfer;
             int gate = Walls.GateDef(s);
             foreach (var p in MakePlan(s, d, player, gap, chamfer, d.fort.wallRoadGateTier, false, out _, out _, true))

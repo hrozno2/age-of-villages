@@ -34,6 +34,7 @@ namespace AgeOfVillages.View
         readonly VisualElement[] hallMarks = new VisualElement[2];
         Texture2D terrain;
         MapDef terrainFor;
+        int zoneKey; // land round: the towns' sizes drawn on it
         float marksAt = -1f;
         Camera cam;
         RtsCamera rts;
@@ -234,7 +235,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             if (camera != cam) { cam = camera; rts = cam != null ? cam.GetComponent<RtsCamera>() : null; }
-            if (terrainFor != s.Map) BuildTerrain(m);
+            if (terrainFor != s.Map || zoneKey != TownGrowth.Key(s, m.Defs)) BuildTerrain(m);
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
             if (alertsLive > 0) PulseAlerts();
@@ -322,6 +323,7 @@ namespace AgeOfVillages.View
         {
             var mapDef = m.State.Map;
             terrainFor = mapDef;
+            zoneKey = TownGrowth.Key(m.State, m.Defs);
             DestroyTerrain();
             int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };

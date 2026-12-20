@@ -409,7 +409,8 @@ namespace AgeOfVillages.View
             foreach (bool g in f.Gate) if (g) gates++;
             infoName.text = "Town Wall: " + d.fort.wallLevels[Mathf.Clamp(f.Level, 1, d.fort.wallLevels.Count) - 1].name;
             string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
-            string state = f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
+            string state = f.NextTier != 0 ? "moving out to the new edge, " + f.NextRaise + " of " + f.NextRing.Count + " sections up" // land round
+                : f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
                 : breaches > 0 ? breaches + (breaches == 1 ? " breach" : " breaches") : "whole";
             infoStatus.text = owner + "  •  " + state;
             infoHp.text = hp + " / " + full;

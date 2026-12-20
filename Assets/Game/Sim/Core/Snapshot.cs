@@ -587,6 +587,8 @@ namespace AgeOfVillages.Sim
                 if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0 || f.Sections > f.Ring.Count || (f.Pending != 0 && f.Pending != f.Level + 1)) Bad("wall p" + p + " level");
                 if (f.Level == 0 && f.Ring.Count > 0 && f.Pending == 0) Bad("wall p" + p + " has a ring but no level");
                 foreach (var t in f.Ring) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " ring off the map");
+                if (f.NextRing == null || f.NextGate == null || f.NextRing.Count != f.NextGate.Count || f.NextRaise < 0 || f.NextRaise > f.NextRing.Count) { Bad("wall p" + p + " next ring"); continue; }
+                foreach (var t in f.NextRing) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " next ring off the map");
             }
             if (s.Fort.AlertIds == null || s.Fort.AlertNext == null || s.Fort.AlertIds.Count != s.Fort.AlertNext.Count) Bad("fort alert lists");
             if (s.Econ.RepairIds == null || s.Econ.RepairReady == null || s.Econ.RepairIds.Count != s.Econ.RepairReady.Count) Bad("econ repair lists");

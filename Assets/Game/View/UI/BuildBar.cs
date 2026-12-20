@@ -217,6 +217,7 @@ namespace AgeOfVillages.View
             fortLevel = f.Level + 1;
             if (f.Level == 0) SetFort(0, "Town Wall: " + d.fort.wallLevels[0].name, d.fort.wallLevels[0].text, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
             else if (f.Pending != 0) SetFort(0, "Building " + d.fort.wallLevels[f.Pending - 1].name, (f.JobTicks / 10) + " s left", new TechPrice(), FortResult.Busy);
+            else if (f.NextTier != 0) SetFort(0, "Wall moving out", f.NextRaise + " of " + f.NextRing.Count + " sections up at the new edge", new TechPrice(), FortResult.Busy); // land round
             else if (f.Level >= max) SetFort(0, d.fort.wallLevels[f.Level - 1].name, "The Town Wall is at its best", new TechPrice(), FortResult.MaxLevel);
             else SetFort(0, "Upgrade: " + d.fort.wallLevels[f.Level].name, d.fort.wallLevels[f.Level].text, FortSystem.LevelPrice(d, f.Level + 1), FortSystem.CheckUpgrade(s, d, p));
             string up = f.Level > 0 && f.Raise < f.Ring.Count ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section";

@@ -79,7 +79,7 @@ namespace AgeOfVillages.Sim
             return PlacementResult.Ok;
         }
 
-        /// <summary>True when the tile's centre is within buildZoneRadius of the centre of the player's town hall.</summary>
+        /// <summary>True when the tile's centre is within the build zone's radius (<see cref="TownGrowth"/>) of the centre of the player's town hall.</summary>
         public static bool InZone(MatchState s, GameDefs d, int player, TilePos t)
         {
             if (player < 0 || player >= s.Players.Length) return false;
@@ -210,7 +210,7 @@ namespace AgeOfVillages.Sim
             {
                 var hall = d.buildings[DefIndex.Building(d, TownHallId)];
                 var origin = s.Map.TownHalls[player];
-                long r = d.rules.buildZoneRadius * 2L;
+                long r = TownGrowth.Radius(s, d, player) * 2L;
                 return new Zone
                 {
                     Hall = new Rect(origin, hall),

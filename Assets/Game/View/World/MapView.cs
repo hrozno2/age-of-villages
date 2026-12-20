@@ -390,7 +390,7 @@ namespace AgeOfVillages.View
             var map = s.Map;
             look = MapLook.Of(map);
             int seed = runner.Seed;
-            float zoneR = d.rules.buildZoneRadius + 1.5f;
+            float zoneR = TownGrowth.MaxRadius(s, d) + 1.5f; // land round: kept clear out to the town's last edge
             float pointR = d.rules.capturePointRadius + 1.5f;
             var halls = new Vector2[map.TownHalls.Length];
             for (int i = 0; i < halls.Length; i++) halls[i] = new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f);

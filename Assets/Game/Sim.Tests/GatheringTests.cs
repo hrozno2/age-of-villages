@@ -210,7 +210,9 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(PlacementResult.EnemyBase, Placement.Validate(m.State, m.Defs, 0, homestead, origin));
             Assert.AreEqual(PlacementResult.Ok, Placement.Validate(m.State, m.Defs, 1, homestead, origin));
             Assert.AreEqual(PlacementResult.NeedsPoint, Placement.Validate(m.State, m.Defs, 0, homestead, new TilePos(30, 30)));
-            Assert.AreEqual(PlacementResult.Ok, Placement.Validate(m.State, m.Defs, 0, homestead, new TilePos(23, 33)), "a point outside the base, far from the hall");
+            Assert.AreEqual(PlacementResult.Ok, Placement.Validate(m.State, m.Defs, 0, homestead, new TilePos(25, 35)), "a point outside the base, far from the hall");
+            // Land round: the row below is where the Town Wall will run once the town has grown to its last size.
+            Assert.AreEqual(PlacementResult.OnWallLine, Placement.Validate(m.State, m.Defs, 0, homestead, new TilePos(23, 33)));
         }
 
         [Test]
