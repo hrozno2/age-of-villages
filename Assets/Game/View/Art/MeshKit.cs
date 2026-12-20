@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// UV-mapped across one <see cref="Swatch"/> cell of the shared atlas, bottom to top, so parts get the cell's
     /// gradient and grain. Shapes are placed through a transform stack.
     /// </summary>
-    public sealed class MeshKit
+    public sealed partial class MeshKit
     {
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();
@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public void Warp(System.Func<Vector3, Vector3> f)
         {
+            if (Fine) { FineWarp(f); return; }
             for (int i = 0; i < verts.Count; i++) verts[i] = f(verts[i]);
             for (int t = 0; t + 2 < tris.Count; t += 3)
             {
@@ -149,6 +150,12 @@ namespace AgeOfVillages.View
         /// <summary>Eight corners: bottom then top, each in the order (-x,-z), (+x,-z), (+x,+z), (-x,+z).</summary>
         public void Hexa(Vector3[] p, Swatch side, Swatch top, bool bottom = false)
         {
+            if (Fine && FineHexa(p, side, top, bottom)) return;
+            PlainHexa(p, side, top, bottom);
+        }
+
+        void PlainHexa(Vector3[] p, Swatch side, Swatch top, bool bottom)
+        {
             Quad(p[0], p[4], p[5], p[1], side);
             Quad(p[1], p[5], p[6], p[2], side);
             Quad(p[2], p[6], p[7], p[3], side);
@@ -202,6 +209,7 @@ namespace AgeOfVillages.View
             float w = alongX ? width : depth, d = alongX ? depth : width;
             float X = w * 0.5f + overhang, Z = d * 0.5f + overhang;
             float drop = rise * overhang / (d * 0.5f);
+            if (Fine && FineGable(X, Z, drop, rise, w * 0.5f, d * 0.5f, roof, gable)) { Pop(); return; }
             const float thick = 0.05f;
             var f0 = new Vector3(-X, -drop, -Z); var f1 = new Vector3(X, -drop, -Z);
             var r0 = new Vector3(-X, rise, 0); var r1 = new Vector3(X, rise, 0);
@@ -228,6 +236,7 @@ namespace AgeOfVillages.View
         public void Cylinder(Vector3 bottomCenter, float rBottom, float rTop, float height, int sides, Swatch side, Swatch cap,
             bool capTop = true, float yaw = 0f)
         {
+            if (Fine && FineCylinder(bottomCenter, rBottom, rTop, height, sides, side, cap, capTop, yaw)) return;
             float step = Mathf.PI * 2f / sides, start = yaw * Mathf.Deg2Rad;
             var top = bottomCenter + Vector3.up * height;
             for (int i = 0; i < sides; i++)
@@ -244,6 +253,7 @@ namespace AgeOfVillages.View
         /// <summary>A faceted ellipsoid: canopies, bushes, rocks, heads.</summary>
         public void Blob(Vector3 center, Vector3 radii, int sides, int rings, Swatch s, float jitter = 0f, int seed = 0)
         {
+            if (Fine && FineBlob(center, radii, sides, rings, s, jitter, seed)) return;
             for (int r = 0; r < rings; r++)
             {
                 float p0 = Mathf.PI * r / rings - Mathf.PI * 0.5f, p1 = Mathf.PI * (r + 1) / rings - Mathf.PI * 0.5f;

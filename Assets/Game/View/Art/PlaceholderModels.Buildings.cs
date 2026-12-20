@@ -176,6 +176,7 @@ namespace AgeOfVillages.View
         /// that throws a shadow, with a sill (a window) or a threshold (a door) below.</summary>
         static void Opening(float x, float y, float z, float w, float h, Swatch pane = Swatch.Window, Swatch frame = Swatch.Paint)
         {
+            if (body.Fine) { DeepOpening(x, y, z, w, h, pane, frame); return; }
             body.Block(new Vector3(x, y - 0.03f, z - 0.01f), new Vector3(w + 0.07f, h + 0.06f, 0.03f), frame);
             body.Block(new Vector3(x, y, z - 0.02f), new Vector3(w, h, 0.03f), pane);
             body.Block(new Vector3(x, y + h, z - 0.04f), new Vector3(w + 0.13f, 0.055f, 0.1f), frame);
@@ -192,9 +193,60 @@ namespace AgeOfVillages.View
             body.Quad(new Vector3(x - w * 0.5f, ym - bar, f), new Vector3(x - w * 0.5f, ym + bar, f), new Vector3(x + w * 0.5f, ym + bar, f), new Vector3(x + w * 0.5f, ym - bar, f), frame);
         }
 
+        // The close-up window or door: casings standing out from the boards, the sash or the door's planks set back between
+        // them, a drip board above and a sill or a worn step below.
+        static void DeepOpening(float x, float y, float z, float w, float h, Swatch pane, Swatch frame)
+        {
+            const float casing = 0.052f, back = 0.026f;
+            for (int s = -1; s <= 1; s += 2)
+                body.Block(new Vector3(x + s * (w * 0.5f + casing * 0.5f), y - 0.02f, z - 0.035f), new Vector3(casing, h + 0.03f, 0.075f), frame);
+            body.Block(new Vector3(x, y + h, z - 0.04f), new Vector3(w + casing * 2f + 0.03f, 0.06f, 0.085f), frame);
+            body.Block(new Vector3(x, y + h + 0.06f, z - 0.05f), new Vector3(w + casing * 2f + 0.07f, 0.022f, 0.12f), frame);
+            if (pane != Swatch.Window)
+            {
+                int planks = Mathf.Max(2, Mathf.RoundToInt(w / 0.085f));
+                for (int i = 0; i < planks; i++)
+                {
+                    float p = w / planks;
+                    body.Block(new Vector3(x - w * 0.5f + (i + 0.5f) * p, y, z - back + 0.004f * (i % 2)), new Vector3(p - 0.005f, h, 0.034f), pane);
+                }
+                for (int i = 0; i < 2; i++)
+                    body.Block(new Vector3(x - w * 0.08f, y + h * (i == 0 ? 0.16f : 0.76f), z - back - 0.02f), new Vector3(w * 0.8f, 0.035f, 0.012f), Swatch.Iron);
+                body.Blob(new Vector3(x + w * 0.36f, y + h * 0.46f, z - back - 0.03f), new Vector3(0.018f, 0.018f, 0.018f), 6, 4, Swatch.Brass);
+                body.Block(new Vector3(x, y - 0.05f, z - 0.06f), new Vector3(w + 0.12f, 0.05f, 0.16f), Swatch.Stone);
+                return;
+            }
+            body.Quad(new Vector3(x - w * 0.5f, y, z - back), new Vector3(x - w * 0.5f, y + h, z - back), new Vector3(x + w * 0.5f, y + h, z - back), new Vector3(x + w * 0.5f, y, z - back), pane);
+            lit.Quad(new Vector3(x - w * 0.5f, y, z - back - 0.003f), new Vector3(x - w * 0.5f, y + h, z - back - 0.003f), new Vector3(x + w * 0.5f, y + h, z - back - 0.003f), new Vector3(x + w * 0.5f, y, z - back - 0.003f), Swatch.Hay);
+            life.Lamps.Add(new Vector3(x, y + h * 0.5f, z - 0.1f));
+            // The sash: its rails and stiles, and the bars between the panes.
+            float f = z - back - 0.01f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                body.Block(new Vector3(x + s * (w * 0.5f - 0.012f), y, f), new Vector3(0.026f, h, 0.022f), frame);
+                body.Block(new Vector3(x, s < 0 ? y : y + h - 0.026f, f), new Vector3(w, 0.026f, 0.022f), frame);
+            }
+            body.Block(new Vector3(x, y, f), new Vector3(0.02f, h, 0.02f), frame);
+            body.Block(new Vector3(x, y + h * 0.5f - 0.012f, f - 0.004f), new Vector3(w, 0.026f, 0.026f), frame);
+            body.Block(new Vector3(x, y - 0.055f, z - 0.055f), new Vector3(w + casing * 2f + 0.05f, 0.04f, 0.13f), frame);
+        }
+
         static void Barrel(Vector3 at, float scale = 1f)
         {
             float r = 0.12f * scale, h = 0.32f * scale;
+            if (body.Fine)
+            {
+                // Staves that swell to the middle, under four hoops, the lid let in below the rim.
+                var up = Vector3.up * h;
+                float[] ys = { 0f, 0.28f, 0.72f, 1f }, rs = { 0.82f, 0.99f, 0.99f, 0.82f };
+                for (int i = 0; i < 3; i++) body.Cylinder(at + up * ys[i], r * rs[i], r * rs[i + 1], h * (ys[i + 1] - ys[i]), 14, Swatch.Timber, Swatch.Plank, false);
+                body.Cylinder(at + up * 0.9f, r * 0.84f, r * 0.8f, h * 0.02f, 14, Swatch.Plank, Swatch.Plank);
+                body.Cylinder(at + up * 0.04f, r * 0.88f, r * 0.91f, h * 0.08f, 14, Swatch.Iron, Swatch.Iron, false);
+                body.Cylinder(at + up * 0.25f, r * 1.01f, r * 1.03f, h * 0.07f, 14, Swatch.Iron, Swatch.Iron, false);
+                body.Cylinder(at + up * 0.68f, r * 1.03f, r * 1.01f, h * 0.07f, 14, Swatch.Iron, Swatch.Iron, false);
+                body.Cylinder(at + up * 0.88f, r * 0.91f, r * 0.88f, h * 0.08f, 14, Swatch.Iron, Swatch.Iron, false);
+                return;
+            }
             body.Cylinder(at, r * 0.92f, r * 0.92f, h, 8, Swatch.Timber, Swatch.Plank);
             body.Cylinder(at + Vector3.up * (h * 0.2f), r, r, h * 0.12f, 8, Swatch.Iron, Swatch.Iron, false);
             body.Cylinder(at + Vector3.up * (h * 0.68f), r, r, h * 0.12f, 8, Swatch.Iron, Swatch.Iron, false);
@@ -390,7 +442,7 @@ namespace AgeOfVillages.View
             int look = variant & 3;
             float m = (look & 1) == 1 ? -1f : 1f, x0 = -0.12f * m, w = look == 3 ? 1.04f : 1.14f, wall = look == 3 ? 1.36f : 0.88f;
             var walls = look == 1 ? Swatch.Timber : look == 3 ? Swatch.Plank : Swatch.Weathered;
-            var roof = look == 1 ? Swatch.Cedar : look == 3 ? Swatch.Tin : Swatch.Shingle; var low = look == 1 ? Swatch.Tin : look == 2 ? Swatch.Shingle : Swatch.Cedar;
+            var roof = look == 1 ? Swatch.Cedar : look == 3 ? Swatch.Tin : Swatch.Shingle; var low = look == 1 || look == 2 ? Swatch.Tin : look == 3 ? Swatch.Shingle : Swatch.Cedar;
             body.Block(new Vector3(0.06f * m, 0, 0.2f), new Vector3(1.66f, b, 1.3f), Swatch.Stone, Swatch.Stone);
             body.Block(new Vector3(x0, b, zc), new Vector3(w, wall, d), walls);
             Frame(new Vector3(x0, b, zc), w, wall, d, Swatch.TimberDark);
@@ -892,7 +944,7 @@ namespace AgeOfVillages.View
             Fence(new Vector3(0.95f, 0, -0.5f), new Vector3(0.95f, 0, 0.94f));
             body.Block(new Vector3(-0.52f, 0, 0.36f), new Vector3(0.78f, 0.74f, 0.9f), Swatch.Weathered);
             Frame(new Vector3(-0.52f, 0, 0.36f), 0.78f, 0.74f, 0.9f, Swatch.TimberDark);
-            Roof(new Vector3(-0.52f, 0.74f, 0.36f), 0.78f, 0.9f, 0.4f, 0.12f, Swatch.Cedar, Swatch.Weathered, true, Swatch.TimberDark, 14);
+            Roof(new Vector3(-0.52f, 0.74f, 0.36f), 0.78f, 0.9f, 0.4f, 0.12f, Swatch.Tin, Swatch.Weathered, true, Swatch.TimberDark, 14);
             Opening(-0.66f, 0.03f, -0.1f, 0.26f, 0.52f, Swatch.TimberDark, Swatch.Timber);
             Opening(-0.32f, 0.3f, -0.1f, 0.2f, 0.2f);
             // Its porch, and a painted target on a board over it: the trade, from across the street.

@@ -153,7 +153,7 @@ namespace AgeOfVillages.View
         /// <summary>The Wheelhouse's great wheel, centred on its axle, its face to -z: six wedges and twelve paddles round the rim.</summary>
         public static Mesh GreatWheel(float r)
         {
-            var k = new MeshKit();
+            var k = new MeshKit { Fine = DrawsCloseUp };
             WheelFace(k, r, WheelColors.Length);
             for (int i = 0; i < 12; i++)
             {
@@ -170,7 +170,7 @@ namespace AgeOfVillages.View
         /// <summary>The engine, built along +z with its wheels on the rails at y 0: long black boiler, red lamp, iron plough.</summary>
         public static Mesh NightEngine()
         {
-            var k = new MeshKit();
+            var k = new MeshKit { Fine = DrawsCloseUp };
             k.Block(new Vector3(0, 0.3f, -0.1f), new Vector3(1.1f, 0.16f, 3.3f), Swatch.Iron);
             k.Push(Matrix4x4.TRS(new Vector3(0, 0.98f, 0.35f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
             k.Cylinder(new Vector3(0, -1.0f, 0), 0.5f, 0.5f, 2.1f, 10, Swatch.FeltBlack, Swatch.Iron);
@@ -202,7 +202,7 @@ namespace AgeOfVillages.View
         /// <summary>A freight car of one of three kinds (boxcar, coal hopper, strongroom car), built along +z.</summary>
         public static Mesh NightCar(int kind)
         {
-            var k = new MeshKit();
+            var k = new MeshKit { Fine = DrawsCloseUp };
             k.Block(new Vector3(0, 0.34f, 0), new Vector3(1.1f, 0.13f, 2.2f), Swatch.Iron, Swatch.TimberDark);
             for (int side = -1; side <= 1; side += 2)
                 for (int w = -1; w <= 1; w += 2)

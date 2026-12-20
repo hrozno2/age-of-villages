@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
         /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
         public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
-        public static readonly Color Cedar = Hex(0xB3A793);
+        public static readonly Color Cedar = Hex(0x989289);
         /// <summary>The body colours, one to a kind of building: faded, and never a side's colour. Tin is bare; its rust is painted on.</summary>
         public static readonly Color Tin = Hex(0x9C9A92);
         public static readonly Color BarnRed = Hex(0x944E3C);

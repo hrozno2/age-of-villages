@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         static LifeSpec life = new LifeSpec();
         static readonly Dictionary<string, LifeSpec> lifeSpecs = new Dictionary<string, LifeSpec>();
         static readonly Dictionary<Vector3, Mesh> frameMeshes = new Dictionary<Vector3, Mesh>();
-        static readonly Dictionary<Vector2, Mesh> rubbleMeshes = new Dictionary<Vector2, Mesh>(), boardMeshes = new Dictionary<Vector2, Mesh>();
+        static readonly Dictionary<Vector3, Mesh> rubbleMeshes = new Dictionary<Vector3, Mesh>(), boardMeshes = new Dictionary<Vector3, Mesh>();
 
         /// <summary>The four faction buildings (any skin may show them; each is drawn in its own faction's look).</summary>
         public static readonly string[] UniqueIds = { "courthouse", "reliquary", "waystation", "boilerhouse" };
@@ -82,16 +82,16 @@ namespace AgeOfVillages.View
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
             look = Looks(id) > 1 ? look % Looks(id) : 0;
             string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
-            var spec = SpecFor(key, () =>
+            var spec = BuildingSpec(key, id, owner, () =>
             {
                 variant = look;
                 var sp = BuildBuilding(id, owner, skin);
                 variant = 0;
-                lifeSpecs[key] = life;
+                lifeSpecs[body.Fine ? CloseKey(key) : key] = life;
                 return sp;
             });
             var go = Assemble(spec, "Building " + id, owner, true);
-            lifeSpecs.TryGetValue(key, out var ls);
+            lifeSpecs.TryGetValue(CloseKey(key), out var ls);
             Dress(go, spec, ls, skin);
             return go;
         }
@@ -729,7 +729,13 @@ namespace AgeOfVillages.View
         // Boards knocked loose on a damaged building: hanging askew from the front wall and fallen at its foot.
         static Mesh BoardsMesh(Vector2 footprint, float height)
         {
-            if (boardMeshes.TryGetValue(footprint, out var mesh) && mesh != null) return mesh;
+            var key = new Vector3(footprint.x, footprint.y, DrawsCloseUp ? 1f : 0f);
+            if (boardMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            return boardMeshes[key] = CloseUp(() => MakeBoards(footprint, height));
+        }
+
+        static Mesh MakeBoards(Vector2 footprint, float height)
+        {
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.2f, hz = footprint.y * 0.5f - 0.2f;
             float y = Mathf.Clamp(height * 0.35f, 0.4f, 1.2f);
@@ -746,15 +752,20 @@ namespace AgeOfVillages.View
                 k.Block(Vector3.zero, new Vector3(0.55f, 0.03f, 0.1f), i % 2 == 0 ? Swatch.Weathered : Swatch.Plank, Swatch.Plank);
                 k.Pop();
             }
-            mesh = k.ToMesh("Loose boards");
-            boardMeshes[footprint] = mesh;
+            var mesh = k.ToMesh("Loose boards");
             return mesh;
         }
 
         // What a building leaves: a scorched heap of beams, boards, stones and ash on its footprint.
         static Mesh RubbleMesh(Vector2 footprint)
         {
-            if (rubbleMeshes.TryGetValue(footprint, out var mesh) && mesh != null) return mesh;
+            var key = new Vector3(footprint.x, footprint.y, DrawsCloseUp ? 1f : 0f);
+            if (rubbleMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            return rubbleMeshes[key] = CloseUp(() => MakeRubble(footprint));
+        }
+
+        static Mesh MakeRubble(Vector2 footprint)
+        {
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.1f, hz = footprint.y * 0.5f - 0.1f;
             int seed = (int)(footprint.x * 7 + footprint.y * 13);
@@ -796,8 +807,7 @@ namespace AgeOfVillages.View
                 else k.Block(Vector3.zero, new Vector3(0.3f + 0.3f * Noise.Hash(i, 15, seed), 0.03f, 0.08f), i % 3 == 0 ? Swatch.Weathered : Swatch.Timber);
                 k.Pop();
             }
-            mesh = k.ToMesh("Rubble");
-            rubbleMeshes[footprint] = mesh;
+            var mesh = k.ToMesh("Rubble");
             return mesh;
         }
     }

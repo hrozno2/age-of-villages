@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
         public static GameObject WallSection(bool gate, int owner, int links, int gateLinks, int level)
         {
             string id = gate ? "gate" : "wall";
-            var spec = SpecFor("w:" + id + ":" + owner + ":" + links + ":" + gateLinks + ":" + level, () => BuildSection(gate, owner, links, gateLinks, level));
+            var spec = SpecFor(CloseKey("w:" + id + ":" + owner + ":" + links + ":" + gateLinks + ":" + level), () => CloseUp(() => BuildSection(gate, owner, links, gateLinks, level)));
             return Assemble(spec, "Building " + id, owner, true);
         }
 

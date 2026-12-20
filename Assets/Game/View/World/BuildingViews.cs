@@ -102,8 +102,16 @@ namespace AgeOfVillages.View
             return ids;
         }
 
+        // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
+        bool closeUp;
+
         void Sync()
         {
+            if (closeUp != PlaceholderModels.DrawsCloseUp)
+            {
+                closeUp = PlaceholderModels.DrawsCloseUp;
+                if (views.Count > 0) { Rebuild(); return; }
+            }
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;

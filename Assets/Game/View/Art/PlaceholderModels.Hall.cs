@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             Opening(0.56f, b + wall + 0.08f, fz - 0.01f, 0.26f, 0.3f);
             // The veranda.
             Deck(0, -0.88f, 2.3f, 0.72f, b, 9);
-            Lean(-1.2f, 1.2f, -1.3f, b + 0.9f, fz, b + 1.14f, Swatch.Cedar);
+            Lean(-1.2f, 1.2f, -1.3f, b + 0.9f, fz, b + 1.14f, Swatch.Shingle);
             for (int i = 0; i < 4; i++) Post(-1.08f + i * 0.72f, -1.18f, b, b + 0.92f, 0.085f, Swatch.Paint);
             Rail(new Vector3(-1.08f, b, -1.18f), new Vector3(-0.4f, b, -1.18f), 0.26f, 4, Swatch.Paint);
             Rail(new Vector3(0.4f, b, -1.18f), new Vector3(1.08f, b, -1.18f), 0.26f, 4, Swatch.Paint);
