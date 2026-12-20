@@ -84,6 +84,7 @@ namespace AgeOfVillages.View
             var parts = root.AddComponent<ModelParts>();
             parts.Height = spec.Height;
             parts.Footprint = spec.Footprint;
+            parts.Door = spec.Door;
 
             var bodyGo = NewMeshObject("Body", root.transform, spec.Body, models, true);
             parts.Body = bodyGo.transform;
@@ -304,7 +305,7 @@ namespace AgeOfVillages.View
             main.playOnAwake = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3.2f, 4.2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.24f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             var smoke = Palette.Smoke;
             main.startColor = new ParticleSystem.MinMaxGradient(smoke, smoke * 0.85f);
@@ -331,7 +332,7 @@ namespace AgeOfVillages.View
             col.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.15f), new GradientAlphaKey(0.3f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.15f), new GradientAlphaKey(0.2f, 0.6f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = soft;

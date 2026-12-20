@@ -278,7 +278,7 @@ namespace AgeOfVillages.View
         }
 
         // The Town Walls' preset lines, kept clear like the map view keeps them clear of trees.
-        static HashSet<long> WallLine(Match m)
+        internal static HashSet<long> WallLine(Match m)
         {
             var set = new HashSet<long>();
             var s = m.State;
