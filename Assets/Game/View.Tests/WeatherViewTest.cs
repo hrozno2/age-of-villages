@@ -128,6 +128,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0f, view.Level, "faded all the way out");
             Assert.AreEqual(0, view.ParticleCount);
             Assert.IsTrue(Neutral(view.Tint));
+            // The two strikes' scorch marks fade a few seconds later; then nothing is left to draw.
+            yield return Until(() => view.ScorchCount == 0 && !view.Root.GetComponent<Renderer>().enabled, 20f);
+            Assert.AreEqual(0, view.ScorchCount, "the scorch marks have faded");
             Assert.IsFalse(view.Root.GetComponent<Renderer>().enabled, "nothing drawn after the rain");
             Assert.AreEqual(0f, atmosphere.WeatherWeight);
             Assert.AreEqual(fogEnd, RenderSettings.fogEndDistance, 0.01f, "the haze is back where it was");

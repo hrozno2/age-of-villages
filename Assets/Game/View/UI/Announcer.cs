@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The wanted-poster banner under the score header (Hud.uxml "announce"): one at a time, 3 seconds each, the rest
     /// queue; the queue waits while the scoreboard is held. Kinds: Tower destroyed / Tower lost, the Thunderbird has
-    /// risen / is taken, High noon, Sundown, Town under attack. The ink follows who the news is good for (your side,
+    /// risen / is taken, High noon, Sundown, Town under attack, the weather coming on and passing. The ink follows who the news is good for (your side,
     /// theirs, neutral, or the noon tint). Takes over v1's town-alert label and hero toast, which stay in the
     /// document (hidden) for the code and tests that read them. Fed by <see cref="MatchEvents"/>.
     /// </summary>
@@ -58,7 +58,8 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: // loop-town: a sidequest done
                 case MatchEventKind.Supplies: // loop-shop round
                 case MatchEventKind.Signature: // hero paths round
-                    if (queue.Count < MaxQueue) queue.Enqueue(e);
+                case WeatherHud.WeatherEvent: // weather maps round: the weather comes on or passes (never dropped: it changes the rules)
+                    if (queue.Count < MaxQueue || e.Kind == WeatherHud.WeatherEvent) queue.Enqueue(e);
                     break;
             }
         }
@@ -99,8 +100,11 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-town
                 case MatchEventKind.Supplies: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-shop round
                 case MatchEventKind.Signature: ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-lead"; break; // hero paths round
+                case WeatherHud.WeatherEvent: ink = "poster--noon"; glyph = "icon-i-sun"; break; // weather maps round
                 default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
             }
+            // The weather's line is its whole list of effects: that poster grows and wraps instead of running wide.
+            poster.EnableInClassList("poster--long", e.Kind == WeatherHud.WeatherEvent);
             poster.RemoveFromClassList("poster--ally"); poster.RemoveFromClassList("poster--enemy");
             poster.RemoveFromClassList("poster--neutral"); poster.RemoveFromClassList("poster--noon");
             poster.AddToClassList(ink);

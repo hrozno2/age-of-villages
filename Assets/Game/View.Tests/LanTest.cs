@@ -40,7 +40,7 @@ namespace AgeOfVillages.View.Tests
                 hands = new BotController(sides[index], 500 + index);
             }
 
-            static MatchSession LanGameSetup(LanSetup lan)
+            public static MatchSession LanGameSetup(LanSetup lan)
             {
                 return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, DefsLoader.Load(), null, factions: lan.FactionsOrNull,
                     botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
@@ -89,6 +89,7 @@ namespace AgeOfVillages.View.Tests
         {
             LanGame.Clear();
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); // the weather picked for the hosted game is not the next test's
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
             LanGame.LoadScene = true;
             LanGame.Port = LanLink.Port;
             foreach (var o in others) if (o.Link != null) o.Link.Dispose();
@@ -198,6 +199,76 @@ namespace AgeOfVillages.View.Tests
             bob.Link.Dispose();
             yield return Until(() => runner.Match.State.Tick >= at + 100, 60f, "the host plays on alone");
             Assert.GreaterOrEqual(CountBuildings(runner.Match, 0), before);
+        }
+
+        // Weather maps round: a LAN game on a map with a weather of its own starts with it unless the host picked
+        // another (the skirmish's rule, MapCatalog.StartWeather), and the id every machine plays is the one in the
+        // host's line, whatever that machine's own menu last picked.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ALanGameStartsWithTheMapsOwnWeatherUnlessTheHostPickedAnother()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey);
+            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
+            LanGame.Port = TestPort; // the stand-in joiner dials this port
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null;
+            yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            var defs = DefsLoader.Load();
+            menu.NewGame();
+            yield return null;
+
+            // No pick: every map hosts with its own weather (clear where it has none).
+            foreach (var layout in MapCatalog.Menu)
+            {
+                menu.PickMap(layout);
+                menu.HostLan();
+                Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
+                Assert.AreEqual(MapCatalog.StartWeather(defs, layout, "", ""), LanGame.Setup.Weather, layout + " hosts with its own weather");
+                LanGame.Clear();
+                yield return null;
+            }
+            Assert.AreEqual("thunder", MapCatalog.DefaultWeather(MapLayout.ThunderheadStrand));
+
+            // The joiner's machine learns the weather from the host's line, and builds the same match from it.
+            menu.PickMap(MapLayout.ThunderheadStrand);
+            menu.HostLan();
+            Assert.AreEqual("thunder", LanGame.Setup.Weather);
+            var bob = Joiner("Bob");
+            yield return Until(() => { bob.Pump(0); return bob.LobbyLine != null; }, 5f, "Bob sees the lobby");
+            var heard = LanSetup.Parse(bob.LobbyLine.Split('|')[1]);
+            Assert.AreEqual("thunder", heard.Weather, "the weather id is in the host's line");
+            LanGame.LoadScene = false; // the lines and the matches built from them are the test; the scene stays the menu
+            LanGame.StartMatch();
+            yield return Until(() => { bob.Pump(0); return bob.StartLine != null; }, 5f, "Bob is told to start");
+            var started = LanSetup.Parse(bob.StartLine.Split('|')[1]);
+            Assert.AreEqual("thunder", started.Weather, "and in the start line");
+            var mine = LanGame.NewSession(defs); // the match this machine plays
+            var theirs = Other.LanGameSetup(started);
+            Assert.IsNotNull(mine.Match.State.Weather, "the host's match has weather");
+            Assert.AreEqual("thunder", mine.Match.State.Weather.id);
+            Assert.AreEqual("thunder", theirs.Match.State.Weather.id, "the joiner's match has the same weather");
+            Assert.AreEqual(mine.Match.Checksum(), theirs.Match.Checksum(), "the same match on both");
+            bob.Link.Dispose();
+            LanGame.Clear();
+            yield return null;
+            yield return null;
+
+            // The host's own pick for this map wins over the map's weather: clear skies, then another weather.
+            menu.PickMap(MapLayout.ThunderheadStrand);
+            menu.PickWeather("");
+            menu.HostLan();
+            Assert.AreEqual("", LanGame.Setup.Weather, "the host picked clear skies for this map");
+            LanGame.Clear();
+            menu.PickWeather("fog");
+            menu.HostLan();
+            Assert.AreEqual("fog", LanGame.Setup.Weather, "the host picked fog for this map");
+            LanGame.Clear();
+            // A pick made for one map is not carried to another: that one hosts with its own.
+            menu.PickMap(MapLayout.AshfallCaldera);
+            menu.HostLan();
+            Assert.AreEqual("ash", LanGame.Setup.Weather, "a pick for another map does not follow");
         }
 
         static int CountBuildings(Match m, int owner)
