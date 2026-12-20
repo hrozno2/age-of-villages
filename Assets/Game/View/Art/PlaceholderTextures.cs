@@ -226,8 +226,7 @@ namespace AgeOfVillages.View
                     ws[at] += w;
                 }
             Color c;
-            float openW, zoneW = 0f;
-            int owner = -1;
+            float openW;
             if (kinds == 1)
             {
                 c = CornerColor(map, keys[0], fx, fy, px, py);
@@ -238,7 +237,6 @@ namespace AgeOfVillages.View
                 float total = 0f;
                 for (int i = 0; i < kinds; i++)
                 {
-                    if ((keys[i] >> 8) != 0) { zoneW += ws[i]; owner = (keys[i] >> 8) - 1; }
                     float w = ws[i] * ws[i];
                     ws[i] = w * w;
                     total += ws[i];
@@ -254,13 +252,7 @@ namespace AgeOfVillages.View
                 }
             }
 
-            // The towns: a thin team-coloured edge where the zone meets the wild, along the blend's own contour.
-            if (owner >= 0 && zoneW > 0.2f && zoneW < 0.8f)
-            {
-                float band = 1f - DesertZones.Step(0.05f, 0.17f, Mathf.Abs(zoneW - 0.5f));
-                if (band > 0f) c = Color.Lerp(c, Color.Lerp(Palette.Team(owner), Palette.TownGround, 0.45f), band * 0.4f);
-            }
-
+            // A town shows by its packed ground alone; its exact border is OverlayView's rope, drawn while building.
             // The lanes: worn roads (their own file), on every graphics level alike.
             c = roads.Paint(c, fx, fy, px, py, openW);
 

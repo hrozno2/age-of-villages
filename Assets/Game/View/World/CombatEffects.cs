@@ -283,9 +283,22 @@ namespace AgeOfVillages.View
             Puff(to, 0.45f, 4, new Color(0.6f, 0.85f, 0.55f), flight);
         }
 
-        /// <summary>A dark burnt patch on the ground that fades after a few seconds.</summary>
+        /// <summary>
+        /// A dark burnt patch on the ground that fades after a few seconds. Hits on ground that is already burnt keep
+        /// that patch fresh instead of laying another over it: a dozen on one spot added up to a black hole.
+        /// </summary>
         public void Scorch(Vector3 at, float radius, float delay = 0f)
         {
+            float now = ViewClock.Time;
+            for (int i = 0; i < usedScorch; i++)
+            {
+                ref var old = ref scorch[i];
+                float near = Mathf.Max(old.Radius, radius) * 0.8f;
+                if (now - old.Born >= ScorchLife || (old.At - at).sqrMagnitude > near * near) continue;
+                if (now > old.Born) old.Born = Mathf.Max(old.Born, now - 0.2f); // past its fade-in, so it does not blink
+                old.Radius = Mathf.Max(old.Radius, radius);
+                return;
+            }
             ref var m = ref scorch[nextScorch];
             m.At = at; m.Radius = radius; m.Born = ViewClock.Time + delay; m.Seed = nextScorch * 7 + Time.frameCount;
             nextScorch = (nextScorch + 1) % ScorchCapacity;

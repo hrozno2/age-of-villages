@@ -256,14 +256,28 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("fight-always");
             GroundMarks.SetAlways(false);
 
-            // A wave on its way through town: quiet marks, and the way to the target for a moment.
-            s.Players[0].WaveCountdown = 2;
+            // A wave on its way through town: quiet marks, and only worn chalk on the road.
             rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(3f, 0f, 3f), 24f);
+            yield return Until(() => needs.Way == 0f, "the way goes again");
+            s.Players[0].WaveCountdown = 2;
             yield return SimWait.Ticks(runner, 4);
-            yield return Until(() => needs.Way == 1f, "a wave setting out shows the way");
-            yield return Shot("wave-sets-out");
-            yield return Until(() => needs.Way == 0f, "for a few seconds");
+            yield return Until(() => needs.Chalk == MarkNeeds.ChalkOfWave, "a wave setting out makes the chalk clearer");
+            Assert.AreEqual(0f, needs.Way, "but does not show the whole way");
             yield return Shot("wave-marching");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator HitsOnOneSpotLeaveOneScorchNotABlackHole()
+        {
+            yield return Open(MapLayout.Badlands);
+            var effects = runner.GetComponent<CombatEffects>();
+            var at = TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(0f, 0f, -4f);
+            int before = effects.Scorches;
+            for (int i = 0; i < 20; i++) effects.Scorch(at, 0.45f);
+            effects.Scorch(at + Vector3.right * 3f, 0.45f);
+            yield return null; yield return null;
+            Assert.LessOrEqual(effects.Scorches - before, 2);
+            Assert.Greater(effects.Scorches, 0);
         }
 
         [Test]
