@@ -12,13 +12,42 @@
     "takenPenalty": 15, "leaderMinTerritories": 10, "leaderPercent": 150, "gangUpPenalty": 6, "weakTerritories": 3, "offerTurns": 1,
     "leaseTurns": 5, "peaceTurns": 3, "foodValuePercent": 100,
     "warMinTurns": 2, "peaceNeed": -25, "peaceNeedWeak": -60, "aiMinChance": 375,
-    "winNeedsFinalSpine": 1, "spineTargetBonus": 120
+    "winNeedsFinalSpine": 1, "spineTargetBonus": 120,
+    "treasureTargetBonus": 40, "maxTreasureBuildings": 2,
+    "dreadPerTurn": 3, "dreadPerTaken": 2, "dreadCap": 100, "dreadStrengthPercent": 30, "unrestFood": 15, "swornRelation": 20,
+    "elderStrikeChance": 30, "elderStrikePerDread": 40, "elderMinChance": 300, "elderFortifyChance": 35, "elderStartFort": 1
   },
   "factions": [
-    {"id": "dominion", "capital": "t11", "start": ["t10"], "temperament": "calculating"},
-    {"id": "saints", "capital": "t16", "start": ["t15"], "temperament": "zealous"},
-    {"id": "compact", "capital": "t01", "start": ["t03"], "temperament": "steady"},
-    {"id": "kin", "capital": "t05", "start": ["t04"], "temperament": "fickle"}
+    {"id": "dominion", "capital": "t11", "start": ["t10"], "temperament": "calculating",
+      "demand": {"gold": 300, "treasures": 1},
+      "banner": {"sworn": {"startGold": 150}, "taken": {"startGold": 100, "freeBuildings": ["smithy"]}}},
+    {"id": "saints", "capital": "t16", "start": ["t15"], "temperament": "zealous",
+      "demand": {"unfortified": "ruin"},
+      "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["smithy"]}, "taken": {"startGold": 150}}},
+    {"id": "compact", "capital": "t01", "start": ["t03"], "temperament": "steady",
+      "demand": {"regions": 1, "noBrokenFaith": true},
+      "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["watchtower"]}, "taken": {"startGold": 100, "freeBuildings": ["watchtower"]}}},
+    {"id": "kin", "capital": "t05", "start": ["t04"], "temperament": "fickle",
+      "demand": {"food": 150, "peaceTurns": 6},
+      "banner": {"sworn": {"wavePercent": 15}, "taken": {"startGold": 75, "wavePercent": 5}}},
+    {"id": "elder", "capital": "t32", "start": ["t29", "t30", "t31"], "temperament": "steady", "elder": true,
+      "final": {"startGold": 300, "wavePercent": 30, "freeBuildings": ["watchtower", "watchtower", "smithy"]}}
+  ],
+  "story": {"elves": "t29", "hags": "t30", "glacians": "t31"},
+  "treasures": [
+    {"id": "cairn_compass", "territory": "t20", "startGold": 40},
+    {"id": "hundred_link_chain", "territory": "t21", "wavePercent": 4},
+    {"id": "drivers_lantern", "territory": "t22", "startGold": 40},
+    {"id": "three_valley_glass", "territory": "t23", "freeBuilding": "watchtower"},
+    {"id": "ledger_seal", "territory": "t24", "startGold": 60},
+    {"id": "salt_clock", "territory": "t25", "wavePercent": 4},
+    {"id": "true_level", "territory": "t26", "startGold": 50},
+    {"id": "cold_wick", "territory": "t27", "wavePercent": 5},
+    {"id": "harbour_key", "territory": "t28", "startGold": 75},
+    {"id": "evergold_leaf", "territory": "t29", "wavePercent": 6},
+    {"id": "cold_hammer", "territory": "t30", "freeBuilding": "smithy"},
+    {"id": "sleepers_key", "territory": "t31", "wavePercent": 6},
+    {"id": "master_pin", "territory": "t32", "startGold": 100}
   ],
   "temperaments": [
     {"id": "steady", "greed": 110, "pactNeed": 10, "weakPactDiscount": 25, "aggression": 75, "peacefulAttack": 10, "betray": 3, "grudge": 100, "grudgePerBetrayal": 20, "helpful": 60, "reserve": 100, "fortifyChance": 35},

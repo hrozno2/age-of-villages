@@ -31,6 +31,23 @@ namespace AgeOfVillages.View
             if (d.shop != null && d.shop.families != null)
                 foreach (var f in d.shop.families)
                     if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
+            // Peoples round: what the Depot's roads give, and the thrown post's terms.
+            if (d.peoples != null && d.peoples.supply != null && d.peoples.supply.building != null && bd.id == d.peoples.supply.building.id)
+            {
+                var k = d.peoples.supply;
+                c.Effects.Add("Lays roads to training and hero buildings within " + k.roadReach + " tiles");
+                c.Effects.Add("Supplied: fighters +" + k.fighterPercent + "% health and damage, heroes back " + k.respawnPercent + "% sooner");
+                c.Effects.Add("An enemy on a road cuts it for " + HudArt.Seconds(k.cutTicks) + " seconds");
+                if (k.freight != null) c.Effects.Add("Lets you call the " + k.freight.name + " (" + k.freight.costGold + " gold) down a lane");
+            }
+            if (d.peoples != null && d.peoples.ruckus != null && d.peoples.ruckus.sling != null && d.peoples.ruckus.sling.building != null && bd.id == d.peoples.ruckus.sling.building.id)
+            {
+                var k = d.peoples.ruckus.sling;
+                c.Effects.Add(k.name + ": lands ready-built within " + k.campReach + " tiles of a camp your fighters can see");
+                c.Effects.Add("Falls apart after " + HudArt.Clock(HudArt.Seconds(k.lifeTicks)) + "; one throw every " + HudArt.Clock(HudArt.Seconds(k.cooldownTicks)));
+                int wait = RuckusSystem.SlingWait(s, player);
+                if (wait > 0) c.Blocked = "The sling is ready in " + HudArt.Clock(HudArt.Seconds(wait));
+            }
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));

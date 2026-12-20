@@ -2642,6 +2642,29 @@
       { "id": "newplayer", "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
     ]
   },
+  "peoples": {
+    "ruckus": {
+      "race": "orc", "name": "The Ruckus", "cardText": "Every blow your side lands or takes fills the Ruckus meter. Half full, the builder works faster; full, the whole town roars: fighters hit faster and heroes do not back off. The Scrap-Sling throws a ready-made post beside a wild camp.",
+      "max": 100, "gainPerHit": 500, "gainPerHurt": 250, "decayPerTick": 150,
+      "buildAt": 50, "buildPercent": 15,
+      "roarAt": 100, "roarEndsBelow": 75, "attackSpeedPercent": 15, "roarRetreatPercent": 0,
+      "sling": {
+        "name": "Scrap-Sling",
+        "building": {"id": "scrappost", "name": "Scrap post", "category": "Defence", "width": 1, "height": 1, "costWood": 80, "costGold": 0, "buildTicks": 1, "hp": 450, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 4000, "towerDamage": 10, "towerCooldownTicks": 10, "modifiers": []},
+        "cooldownTicks": 900, "lifeTicks": 600, "campReach": 4, "sightRange": 9000
+      },
+      "bot": { "slingContestRange": 7000, "slingAboveWood": 150 }
+    },
+    "supply": {
+      "race": "human", "name": "Supply Line", "cardText": "A Freight Depot lays free roads to the buildings round it. Supplied training buildings send tougher fighters, and heroes come back sooner. Enemies on a road cut it. Armoured Freight runs a train down one lane over anyone in the way.",
+      "building": {"id": "freightdepot", "name": "Freight Depot", "category": "Town", "width": 2, "height": 2, "costWood": 120, "costGold": 60, "buildTicks": 150, "hp": 600, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+      "roadReach": 8, "fighterPercent": 10, "respawnPercent": 10,
+      "heroCategory": "Support", "heroBuildings": ["saloon", "heroshop", "meetinghouse"],
+      "cutCheckTicks": 10, "cutTicks": 100,
+      "freight": { "name": "Armoured Freight", "costGold": 150, "cooldownTicks": 2400, "warningTicks": 30, "speed": 600, "length": 6000, "halfWidth": 2500, "trainDamagePercent": 50 },
+      "bot": { "depotFromTicks": 1500, "depotMinTraining": 1, "siteScore": 25, "freightLead": 3 }
+    }
+  },
   "races": {
     "races": [
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
@@ -2666,5 +2689,62 @@
     "rangedMinRange": 2000,
     "lightningBuildingFloorPercent": 50,
     "lightningScatterTiles": 3
+  },
+  "groves": {
+    "race": "elf",
+    "name": "The Standing Groves",
+    "cardText": "A sawmill or lumber camp with nobody working it rests, and every forest tile near it pays wood for as long as it stands. Regrow plants new forest that slows your enemies; support buildings can strike camp and roll to a new site.",
+    "groveRadius": 5,
+    "woodPerTilePerMinute": 2,
+    "maxTiles": 40,
+    "waterRadius": 8,
+    "foodPerWaterTilePerMinute": 2,
+    "maxWaterTiles": 20,
+    "payEveryTicks": 50,
+    "regrowName": "Regrow",
+    "regrowCooldownTicks": 1500,
+    "regrowRadius": 1,
+    "regrowReachTiles": 14,
+    "thicketSpeedPercent": 70,
+    "strikeName": "Strike camp",
+    "strikeCategories": [ "Support" ],
+    "strikeCostWood": 20,
+    "strikePackTicks": 30,
+    "strikeTicksPerTile": 4,
+    "strikeHealthPercent": 50,
+    "botRestPercent": 80,
+    "botWorkedWoodPerMinute": 60,
+    "botRegrowEnemyTiles": 9,
+    "botStrikeHpPercent": 50,
+    "botStrikeEnemyTiles": 7
+  },
+  "galleries": {
+    "race": "glacian",
+    "name": "The Ice Galleries",
+    "cardText": "Dig Gallery Mouths in town and wherever your heroes have held their ground. All your mouths are joined under the ice: retreating heroes and haulers go in at one and come up at another. Sinkhole collapses the ground near a mouth; Deep Winter snows the enemy in.",
+    "mouth": { "id": "gallerymouth", "name": "Gallery Mouth", "category": "Town", "width": 1, "height": 1, "costWood": 30, "costGold": 20, "buildTicks": 60, "hp": 350, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "prebuilt": true },
+    "maxMouths": 6,
+    "surveyTicks": 100,
+    "surveyRadius": 3,
+    "maxSurveys": 12,
+    "travelTicks": 20,
+    "enterReachTiles": 3,
+    "minGainTiles": 8,
+    "sinkholeName": "Sinkhole",
+    "sinkholeReachTiles": 6,
+    "sinkholeRadius": 2,
+    "sinkholeTicks": 1200,
+    "sinkholeSpeedPercent": 50,
+    "sinkholeCooldownTicks": 1800,
+    "sinkholeCostGold": 60,
+    "deepWinterName": "Deep Winter",
+    "deepWinterWeather": "snowfall",
+    "deepWinterTicks": 400,
+    "deepWinterCooldownTicks": 2400,
+    "deepWinterCostGold": 120,
+    "botMouths": 3,
+    "botBehindTiles": 4,
+    "botSinkholeEnemies": 4,
+    "botReserveGold": 150
   }
 }

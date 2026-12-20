@@ -32,6 +32,24 @@ namespace AgeOfVillages.View
         public string UnlocksRace = "";
     }
 
+    /// <summary>One story beat: the act it belongs to, its title and text, and the race it unlocks for skirmishes (or empty).</summary>
+    public sealed class CampaignStoryText
+    {
+        public string Act = "", Title = "", Text = "", UnlocksRace = "", UnlocksRaceName = "";
+    }
+
+    /// <summary>A relic's name and its line in the journal.</summary>
+    public sealed class CampaignTreasureText
+    {
+        public string Name = "", Text = "";
+    }
+
+    /// <summary>An ending's title and text.</summary>
+    public sealed class CampaignEndingText
+    {
+        public string Title = "", Text = "";
+    }
+
     /// <summary>
     /// Reads Resources/campaign-text.json once. Its sections are objects keyed by id (factions, territories,
     /// terrains, discoveries), which JsonUtility cannot read, so this uses the keyed-object reader in CineJson.
@@ -46,6 +64,14 @@ namespace AgeOfVillages.View
         public readonly Dictionary<string, CampaignTerritoryText> Territories = new Dictionary<string, CampaignTerritoryText>();
         public readonly Dictionary<string, CampaignTerrainText> Terrains = new Dictionary<string, CampaignTerrainText>();
         public readonly Dictionary<string, CampaignDiscoveryText> Discoveries = new Dictionary<string, CampaignDiscoveryText>();
+        /// <summary>Story beats by key ("race", "elves", "hags", "glacians", "pact", "truth", "banner").</summary>
+        public readonly Dictionary<string, CampaignStoryText> Story = new Dictionary<string, CampaignStoryText>();
+        /// <summary>Endings by key ("openHand", "ironRoad", "longTable", "dread", "fallen").</summary>
+        public readonly Dictionary<string, CampaignEndingText> Endings = new Dictionary<string, CampaignEndingText>();
+        /// <summary>Relics by treasure id.</summary>
+        public readonly Dictionary<string, CampaignTreasureText> Treasures = new Dictionary<string, CampaignTreasureText>();
+        /// <summary>By faction id: the leader's demand before swearing to the Banner, in a sentence.</summary>
+        public readonly Dictionary<string, string> Demands = new Dictionary<string, string>();
 
         static CampaignText cached;
 
@@ -120,8 +146,54 @@ namespace AgeOfVillages.View
                         UnlocksRace = CineJson.Str(kv.Value, "unlocksRace") ?? "",
                     };
 
+            var ss = CineJson.Obj(root, "story");
+            if (ss != null)
+                foreach (var kv in ss)
+                    t.Story[kv.Key] = new CampaignStoryText
+                    {
+                        Act = CineJson.Str(kv.Value, "act") ?? "",
+                        Title = CineJson.Str(kv.Value, "title") ?? "",
+                        Text = CineJson.Str(kv.Value, "text") ?? "",
+                        UnlocksRace = CineJson.Str(kv.Value, "unlocksRace") ?? "",
+                        UnlocksRaceName = CineJson.Str(kv.Value, "unlocksRaceName") ?? "",
+                    };
+
+            var es = CineJson.Obj(root, "endings");
+            if (es != null)
+                foreach (var kv in es)
+                    t.Endings[kv.Key] = new CampaignEndingText { Title = CineJson.Str(kv.Value, "title") ?? "", Text = CineJson.Str(kv.Value, "text") ?? "" };
+
+            var rs = CineJson.Obj(root, "treasures");
+            if (rs != null)
+                foreach (var kv in rs)
+                    t.Treasures[kv.Key] = new CampaignTreasureText { Name = CineJson.Str(kv.Value, "name") ?? "", Text = CineJson.Str(kv.Value, "text") ?? "" };
+
+            var dm = CineJson.Obj(root, "demands");
+            if (dm != null)
+                foreach (var kv in dm) if (kv.Value is string line) t.Demands[kv.Key] = line;
+
             return t;
         }
+
+        public CampaignStoryText StoryBeat(string key)
+        {
+            if (key != null && Story.TryGetValue(key, out var b)) return b;
+            return new CampaignStoryText { Title = Pretty(key) };
+        }
+
+        public CampaignEndingText Ending(string key)
+        {
+            if (key != null && Endings.TryGetValue(key, out var e)) return e;
+            return new CampaignEndingText { Title = Pretty(key).ToUpperInvariant() };
+        }
+
+        public CampaignTreasureText Treasure(string id)
+        {
+            if (id != null && Treasures.TryGetValue(id, out var r) && r.Name.Length > 0) return r;
+            return new CampaignTreasureText { Name = Pretty(id) };
+        }
+
+        public string Demand(string factionId) { return factionId != null && Demands.TryGetValue(factionId, out var d) ? d : ""; }
 
         public static void Reload() { cached = null; }
 

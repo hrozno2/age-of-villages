@@ -612,7 +612,7 @@ namespace AgeOfVillages.View
                     float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(x, Box.x - x), Mathf.Min(z, Box.z - z)) * 0.2f);
                     var p = new Vector3(ox + x, 0.4f + h3 * 0.35f, oz + z);
                     float dx = p.x - focus.x, dz = p.z - focus.z;
-                    float far = Mathf.SmoothStep(0.25f, 1f, Mathf.Sqrt(dx * dx + dz * dz) / reach);
+                    float far = DesertZones.Step(0.25f, 1f, Mathf.Sqrt(dx * dx + dz * dz) / reach);
                     float r = 6f + h3 * 4.5f;
                     var c = new Color32(228, 232, 236, (byte)(Level * edge * Mathf.Lerp(40f, 135f, far)));
                     Put(p + new Vector3(-r, 0f, -r), p + new Vector3(-r, 0f, r), p + new Vector3(r, 0f, r), p + new Vector3(r, 0f, -r), c);

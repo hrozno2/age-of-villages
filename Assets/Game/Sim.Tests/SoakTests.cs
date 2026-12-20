@@ -126,6 +126,42 @@ namespace AgeOfVillages.Sim.Tests
             Soak("badlands", specs);
         }
 
+        // Overnight: every layout but the two old ones, the peoples, factions and weathers rotated over the seeds, with
+        // some player-like orders mixed in on every third match. New layouts, races and weathers join by themselves.
+        // SOAK_LAYOUT names one layout; SOAK_SEEDS is matches per layout.
+        [Test]
+        public void EveryMapMatrix()
+        {
+            var d = SoakHarness.Defs();
+            var only = Environment.GetEnvironmentVariable("SOAK_LAYOUT");
+            var races = d.races.races.ConvertAll(r => r.id);
+            var weathers = new List<string> { null };
+            foreach (var w in d.weather.weather) if (w.onTicks > 0) weathers.Add(w.id);
+            var factions = new List<string> { null };
+            if (d.factions != null && d.factions.factions != null) foreach (var f in d.factions.factions) factions.Add(f.id);
+            var specs = new List<SoakHarness.Spec>();
+            int n = 0;
+            foreach (MapLayout layout in Enum.GetValues(typeof(MapLayout)))
+            {
+                if (layout == MapLayout.OneLane || layout == MapLayout.ThreeLanes) continue;
+                if (!string.IsNullOrEmpty(only) && layout.ToString() != only) continue;
+                n++;
+                for (int i = 0; i < Seeds; i++)
+                {
+                    int seed = From + i, k = seed + n * 5;
+                    specs.Add(new SoakHarness.Spec
+                    {
+                        Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
+                        Races = new[] { races[k % races.Count], races[(k / races.Count + k + 1) % races.Count] },
+                        Factions = new[] { factions[k % factions.Count], factions[(k * 3 + 1) % factions.Count] },
+                        Weather = weathers[k % weathers.Count],
+                        Fuzzer = seed % 3 == 0 ? SoakHarness.Fuzz.Plausible : SoakHarness.Fuzz.None,
+                    });
+                }
+            }
+            Soak("matrix", specs);
+        }
+
         // The two old maps with the menu's team of one, played to 30000 ticks (they have no sundown).
         [Test]
         public void OldMapBotMatches()

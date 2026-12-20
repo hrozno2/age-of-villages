@@ -56,8 +56,10 @@ namespace AgeOfVillages.Sim
         [NonSerialized] public FactionRules factions;
         /// <summary>Races round: the races and their one trait each (see <see cref="RaceSystem"/>); a missing block means everyone is human.</summary>
         public RaceRules races;
+        public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>
         public WeatherRules weather;
+        public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
         /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
         public QaRules qa;
     }

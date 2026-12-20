@@ -98,6 +98,8 @@ namespace AgeOfVillages.View
                 if (s != null && FortSystem.Active(s, d) && Walls.IsPieceDef(s, i)) continue;
                 // Meeting House round: on Badlands the six support buildings are boons of the one Meeting House.
                 if (s != null && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, i)) continue;
+                // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
+                if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
                 AddButton(bd, i, t, perTab[t]++);
             }
             if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, IndexOf(categories, "Defence"));
@@ -395,6 +397,9 @@ namespace AgeOfVillages.View
                 case "wall": return "Blocks both sides; drag a line";
                 case "gate": return "Your side passes; needs a keeper";
                 case "meetinghouse": return "One hall: pick a boon per level, up to 3";
+                // peoples round
+                case "freightdepot": return "Roads supply training and hero buildings";
+                case "scrappost": return "Scrap-Sling: thrown ready-built by a camp";
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

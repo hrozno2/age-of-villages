@@ -48,6 +48,9 @@ namespace AgeOfVillages.Sim
         public FactionState Faction = new FactionState();
         /// <summary>Races round: per player, the index of its race in the race rules, or -1; empty when no player's race has a trait (see <see cref="RaceSystem"/>).</summary>
         public int[] Races = new int[0];
+        /// <summary>Peoples round: each people's signature mechanic (see <see cref="PeoplesSystem"/>): the Ruckus meter and the Supply Line's roads and freights.</summary>
+        public PeoplesState Peoples = new PeoplesState();
+        public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>
         [NotSaved] public WeatherDef Weather;
         /// <summary>Weather mechanics round: the gust blowing and the lightning strikes so far; untouched unless the weather has wind or lightning.</summary>

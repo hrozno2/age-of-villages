@@ -37,6 +37,7 @@ namespace AgeOfVillages.Sim
             own.UnitId = 0;
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
+            SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
             MatchStats.HeroDied(s, own); // loss-feedback round
             KillCredit.Credit(s, d, own); // wiring
             TeamSystem.HeroDied(s, own);

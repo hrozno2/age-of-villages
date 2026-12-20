@@ -1,0 +1,336 @@
+{
+  "comment": "The campaign's spoken scenes. A line is 'speaker|words'. 'me' is the player's own leader. 'speaker@nation|words' is said only when the player leads that nation; 'speaker!nation|words' only when the player does not. Places: harbour, camp, peaks, ice, tree, wall, spire, table, waste, beacon.",
+  "cast": {
+    "quill": { "name": "Barnaby Quill", "role": "Expedition chronicler, human", "look": "human_spectacles" },
+    "grusha": { "name": "Grusha Two-Knuckle", "role": "Foreman of the road gang, orc", "look": "orc" },
+    "sorrel": { "name": "Sorrel of Ingen", "role": "Pathfinder, elf", "look": "elf" },
+    "cobb": { "name": "Old Cobb", "role": "Freight driver, deceased, Dustbound", "look": "dustbound" },
+    "ilvane": { "name": "Ilvane", "role": "Last archivist of the ancient elves", "look": "ancient_elf" },
+    "skarn": { "name": "Warden Skarn", "role": "Keeper of the gallery, Glacian", "look": "glacian" },
+    "sedge": { "name": "Mother Sedge", "role": "Eldest of the three covens, hag", "look": "hag" },
+    "nettle": { "name": "Aunt Nettle", "role": "Second of the three, hag", "look": "hag_thin" },
+    "wick": { "name": "Little Wick", "role": "Youngest of the three, only nine hundred, hag", "look": "hag_lantern" },
+    "compact": { "name": "Tamsin Hollis", "role": "Marshal-General, the Frontier Compact", "look": "leader_compact" },
+    "saints": { "name": "Ottoline Spar", "role": "Keeper of the Ninth Engine, the Rust Saints", "look": "leader_saints" },
+    "kin": { "name": "Mags Tallow", "role": "Trail Boss, the Dune Kin", "look": "leader_kin" },
+    "dominion": { "name": "Augustin Felk", "role": "Director, the Brass Dominion", "look": "leader_dominion" }
+  },
+  "scenes": {
+    "prologue": {
+      "place": "harbour",
+      "title": "The Race for Kade",
+      "lines": [
+        "quill|Day one. Wind from the east, forty wagons on the quay, and I have already lost my good pencil.",
+        "quill|I am Barnaby Quill. I write down what happens. People tell me that is the safe job.",
+        "me@compact|The charts stop at Kade, Mister Quill. Past that line nobody holds a deed. I mean to be first with the paper and fair with the land.",
+        "me@saints|There are engines out there, Mister Quill. Old ones, lying in the cold with nobody to turn them. I mean to sit with them.",
+        "me@kin|Every fool with a wagon is going to Kade, Mister Quill. Fools get thirsty. I mean to be there first, with the cups.",
+        "me@dominion|Four nations have bought the same map, Mister Quill. The Board dislikes sharing. I mean to arrive before the ink dries.",
+        "grusha|Grusha Two-Knuckle, road gang, best in Bomyardia's dry south. We build it, we haul it, we punch it. In that order if there's time.",
+        "sorrel|Sorrel, of Ingen. I find the way. You will all try not to step on it.",
+        "quill|They say there are relics out there. Things from the Age of Advancement, just lying where they fell.",
+        "sorrel|They say other things as well. My grandmother would not point at that part of the map.",
+        "grusha|Then we bring a bigger fist. Load up!"
+      ]
+    },
+    "find.t20": {
+      "place": "beacon",
+      "title": "Driftwood Cairns",
+      "lines": [
+        "quill|Three cairns, all facing the sea. Somebody stood here and waited for a ship.",
+        "sorrel|Or stood here and watched for one. See how the stones are stacked? They are a warning. Turn back.",
+        "grusha|There's ham under this one.",
+        "quill|A warning with ham under it."
+      ]
+    },
+    "find.t21": {
+      "place": "camp",
+      "title": "Old Pine Survey",
+      "lines": [
+        "sorrel|Survey pegs. Ten winters old, and good work. They measured the whole island and then left their chains behind.",
+        "grusha|Nobody leaves brass behind. Not walking, anyhow.",
+        "me|What made them run?",
+        "sorrel|There are no tracks but theirs. Whatever it was, it only had to talk to them."
+      ]
+    },
+    "find.t22": {
+      "place": "peaks",
+      "title": "The Driver",
+      "lines": [
+        "quill|The wagon is frozen solid. The driver walked north without his coat, poor soul.",
+        "cobb|Didn't need it. Shut the door, you're letting the weather in.",
+        "grusha|Quill. The dead man is talking.",
+        "cobb|Cobb. Freight. I was late with a load the day the dust came down, and I have been late ever since. Fifty-one years.",
+        "me|You are one of the Dustbound.",
+        "cobb|We don't care for a fuss. We get up, we finish the job. Mine was to bring this lantern to whoever got this far. Sign here.",
+        "quill|And now your job is done. Do you, er, rest?",
+        "cobb|Thought I might see how it ends. I've nowhere to be."
+      ]
+    },
+    "find.t24": {
+      "place": "peaks",
+      "title": "The Stamped Ledger",
+      "lines": [
+        "quill|It's a freight ledger. Coal, rope, lamp glass, all booked for a harbour on the far side of the southern sea.",
+        "me!dominion|There is no harbour on the far side of the southern sea.",
+        "me@dominion|There is no such harbour. I own all the harbours. I would have noticed.",
+        "cobb|Is now. I hauled for it. Never met the customer. Three old ladies, the paymaster said. Always paid in advance.",
+        "quill|Paid with what?",
+        "cobb|He never would say. He stopped sleeping, though."
+      ]
+    },
+    "find.t27": {
+      "place": "beacon",
+      "title": "The Blue Beacon",
+      "lines": [
+        "sorrel|No oil, no wick, and it burns. This is Advancement work. My people made this, before they forgot how.",
+        "grusha|Lights go on a coast to bring ships in.",
+        "sorrel|Not this one. Look at the shutters. It points out to sea, and it is closed on the landward side. It was never meant to call anyone here.",
+        "quill|Then what was it for?",
+        "sorrel|To keep an eye on something."
+      ]
+    },
+    "find.t28": {
+      "place": "harbour",
+      "title": "Landing Past the Mist",
+      "lines": [
+        "quill|The Outer Cabals! Nobody has set foot here and written about it afterwards. I shall be the first. I find I don't like that sentence.",
+        "grusha|Harbour's swept. Ropes are coiled. Somebody keeps house.",
+        "cobb|This is the place. I'd know that quay anywhere. I never saw it, but I know it.",
+        "me|Post a watch. Nobody goes up that trail alone.",
+        "wick|Oh, visitors! Sister said there would be visitors. Do mind the red spiral, it bites.",
+        "quill|Who said that?",
+        "sorrel|There is no one there. There is a lantern on the path, and no one there."
+      ]
+    },
+    "story.elves": {
+      "place": "tree",
+      "title": "Thawed Under the Great Tree",
+      "lines": [
+        "sorrel|These are my people. Not my cousins, not my neighbours. The ones in the songs. They are standing here like coats in a cupboard.",
+        "me|Are they alive?",
+        "grusha|That one blinked at me. Get blankets. Get all the blankets!",
+        "ilvane|You are very loud. And you have let the heat in. What year is it?",
+        "quill|Madam, I'm not sure our years would mean anything to you.",
+        "ilvane|Then it has been a long time. There were nine cities. How many are left?",
+        "sorrel|There are some villages. In the woods. We are good with trees.",
+        "ilvane|Trees. Well. I suppose someone had to be.",
+        "ilvane|I am Ilvane. I kept the archive. We lay down for one winter, because three kind old women promised to wake us in the spring."
+      ]
+    },
+    "story.hags": {
+      "place": "wall",
+      "title": "The Knot on the Gate",
+      "lines": [
+        "grusha|I know that mark. Every orc in the dry south knows that mark. You see it on a gate, you find another road.",
+        "quill|The hag covens. I thought they were a story to get children to bed.",
+        "grusha|They are. It's a true one.",
+        "ilvane|Three sisters. They brought soup. They said the world was getting warm and noisy, and would we not like a rest.",
+        "sorrel|They put you to sleep and hung a notice on the door.",
+        "sedge|Now, now. They were tired, dear. Everybody is tired. We only ever offer.",
+        "me|Show yourself.",
+        "sedge|In good time. You have opened my cupboard, and tracked mud all through my quiet. I shall have to come and tidy."
+      ]
+    },
+    "story.glacians": {
+      "place": "ice",
+      "title": "The Voice in the Cold",
+      "lines": [
+        "skarn|Halt. You are warm. We were told the warm ones would come with fire.",
+        "grusha|It's a lamp, big fella. It's dark in here.",
+        "skarn|The voice said: first a lamp. Then a torch. Then the galleries burn.",
+        "quill|What voice?",
+        "skarn|A grandmother's voice. She spoke through the ice for nine hundred years. She was very kind. She said the black tower would keep us safe.",
+        "ilvane|Warden, the same voice sang me to sleep. Ask yourself who was served by that.",
+        "skarn|This hold will lower its spears, because you knocked. I cannot speak for the others. They are already marching.",
+        "me|Marching where?",
+        "skarn|To the tower. She has called in what we owe."
+      ]
+    },
+    "story.pact": {
+      "place": "spire",
+      "title": "The Elder Pact",
+      "lines": [
+        "nettle|They have woken the elves. They have woken the ice. Sister, they have written it in a little book.",
+        "wick|Can I have the book?",
+        "sedge|You may have whatever is left, dear. Are the galleries open?",
+        "nettle|Every one. The wardens march south. They think they are defending their homes.",
+        "sedge|And so they are, in a way. Nothing is safer than a thing that never wakes up.",
+        "sedge|We kept these lands quiet for nine hundred years. One winter, over everything, and then we shall all have some peace.",
+        "wick|What about the four loud ones?",
+        "sedge|They hate one another, dear. Leave them to it. That is the best spell there is, and they cast it themselves."
+      ]
+    },
+    "story.truth": {
+      "place": "ice",
+      "title": "The Lie in the Ice",
+      "lines": [
+        "skarn|My captured brothers asked me a question today. They asked why you have not burned the galleries.",
+        "me|Because we never meant to.",
+        "skarn|I told them that. They looked at their hands for a long while.",
+        "skarn|We are a slow people. We do not like to be wrong, so we take care. We took nine hundred years of care over a lie.",
+        "cobb|If it helps, I hauled the coal for it.",
+        "skarn|It does not help. But sit down.",
+        "skarn|I will walk to the passes and tell them. Some will hear me. Ice carries sound a long way, when it is true."
+      ]
+    },
+    "story.banner": {
+      "place": "camp",
+      "title": "The Banner Flies",
+      "lines": [
+        "quill|Nobody had sewn a flag for this. The quartermasters have stitched four together. It is the ugliest thing I ever saw.",
+        "grusha|I did the orc corner.",
+        "quill|There isn't an orc corner.",
+        "grusha|There is now.",
+        "sorrel|Elves, orcs, ice folk, the dead and four nations who cannot agree on the price of water. My grandmother would not believe it.",
+        "ilvane|We had nine cities and never managed it once.",
+        "me|Take a good look at it. Then get some sleep. The road to the Black Spire is open, and we walk it together."
+      ]
+    },
+    "sworn.compact": {
+      "place": "table",
+      "title": "The Compact Swears",
+      "lines": [
+        "compact|I have read your terms. I have read them four times, and had them read to me by someone who dislikes you.",
+        "compact|They hold. You gave back land when you did not have to. I can count on one hand the people who ever did.",
+        "me|Then you will march?",
+        "compact|My name is on it. I have never once taken my name off a thing. Forty towns, on the road by sunrise."
+      ]
+    },
+    "sworn.saints": {
+      "place": "table",
+      "title": "The Saints Swear",
+      "lines": [
+        "saints|You left the old places open. My fitters walked in with their oil cans, and nobody stopped them.",
+        "saints|An engine in the sand turned over last night. Once. First time in all my life. I cried like a kettle.",
+        "me|We need you at the Spire, Mother Spar.",
+        "saints|Child, you have us. We know a thing or two about waking sleepers gently. Those poor folk in the ice were never shown how."
+      ]
+    },
+    "sworn.kin": {
+      "place": "table",
+      "title": "The Kin Swear",
+      "lines": [
+        "kin|Six turns and not one of yours set foot on my grass. I had money on five. You cost me a saddle.",
+        "me|Was that a yes?",
+        "kin|It's a yes, neighbour. I'd say the herd fights for whoever feeds it, but that's not it. Those old women made the wells freeze. Nobody freezes a well.",
+        "kin|First cup's free. Don't tell anyone I said that."
+      ]
+    },
+    "sworn.dominion": {
+      "place": "table",
+      "title": "The Dominion Signs",
+      "lines": [
+        "dominion|The gold has cleared. The relic is in the vault. The Board is satisfied, which I have not seen before and found unsettling.",
+        "me|This is not a purchase, Director. People will die up there.",
+        "dominion|I am aware. I have seen the forecast. There is no column in it for next year.",
+        "dominion|Eleven trains, fully crewed. There is an invoice. I have not decided whether to send it."
+      ]
+    },
+    "taken.compact": {
+      "place": "waste",
+      "title": "Hollis Lays Down Her Sword",
+      "lines": [
+        "compact|My sword. My seal. The ledger of every town you have just taken. I expect a receipt.",
+        "me|You will march with us, Marshal-General.",
+        "compact|I will march because the winter is real, and my people live under it. Do not mistake that for forgiveness. I have written down the date."
+      ]
+    },
+    "taken.saints": {
+      "place": "waste",
+      "title": "The Ninth Engine Stops",
+      "lines": [
+        "saints|The Ninth Engine has stopped. Two hundred years of hands on that wheel. Yours was the boot that did it.",
+        "me|It can be started again. Help me end this, and it will be.",
+        "saints|Then we will come. Not for you, child. Somebody has to carry the oil."
+      ]
+    },
+    "taken.kin": {
+      "place": "waste",
+      "title": "The Herd Is Penned",
+      "lines": [
+        "kin|You put a fence round my herd. I have been robbed, shot at and married twice, and nobody ever did that.",
+        "me|Ride with us and the fence comes down.",
+        "kin|Oh, I'll ride. And when it's over, neighbour, you and I will have a talk about the bill."
+      ]
+    },
+    "taken.dominion": {
+      "place": "waste",
+      "title": "Under New Management",
+      "lines": [
+        "dominion|So this is a hostile takeover from the other side. The chair is less comfortable.",
+        "me|Your trains carry our troops now.",
+        "dominion|They will run on time. I am defeated, not a savage. I note only that you have proved my charter's main point: it belongs to whoever can hold it."
+      ]
+    },
+    "final": {
+      "place": "spire",
+      "title": "The Night Before",
+      "lines": [
+        "quill|There it is. A whole city, lit from the inside, and not one sound coming out of it.",
+        "cobb|I'm told I delivered most of that.",
+        "skarn|My brothers hold the outer wall. Those who believed me will stand aside. Those who did not, I will speak to myself.",
+        "sedge|Last chance, dears. Lie down. It is so much easier than the morning.",
+        "grusha|Grandma! Two-Knuckle family says no!",
+        "sorrel|I would like it written down that I was not afraid.",
+        "quill|I shall write that you said so.",
+        "me|They have walls, towers and nine hundred years. We have each other, and we are very, very loud. Move out."
+      ]
+    },
+    "end.openHand": {
+      "place": "tree",
+      "title": "The Open Hand",
+      "lines": [
+        "sedge|So noisy. So very... oh. Is that music?",
+        "grusha|That's the road gang, Grandma. We only know the one song.",
+        "skarn|The galleries are open. The doors will stay open. You may visit. Bring a lamp.",
+        "ilvane|Nine cities. I thought I would want them back. I believe I would rather see what you build.",
+        "sorrel|You could help us. We are good with trees. You could be good with the rest.",
+        "quill|Last entry. Four nations came to take Kade from one another, and gave it to everyone. I have found my good pencil. It was behind my ear.",
+        "cobb|Well. That's the job done. Anybody need a load moved?"
+      ]
+    },
+    "end.ironRoad": {
+      "place": "spire",
+      "title": "The Iron Road",
+      "lines": [
+        "sedge|You made them all march in one line. All one flag, all one voice, nobody arguing. Why, dear, you are just like me.",
+        "me|The tower is ours. Put out the lights.",
+        "quill|We won. I have written it down. We won. It looks right on the page.",
+        "skarn|You freed us from a kind voice that gave orders. I will watch you, warm one. Politely.",
+        "grusha|Cheer up. It's done. ...It is done, isn't it?"
+      ]
+    },
+    "end.longTable": {
+      "place": "table",
+      "title": "The Long Table",
+      "lines": [
+        "quill|They have put out a table. Nobody can agree on who sits at the end of it, so the carpenters are making it round.",
+        "grusha|Some of you came because you were asked, and some because you were made to. Sit down anyway. There's ham.",
+        "ilvane|In my day such a table would have lasted one evening.",
+        "cobb|Then it's an evening up on what we had.",
+        "me|The covens waited for us to fall out. Let them go on waiting. Who wants to start?",
+        "quill|They are all talking at once. It is a dreadful noise. I hope it never stops."
+      ]
+    },
+    "end.dread": {
+      "place": "ice",
+      "title": "The Cold Comes Down",
+      "lines": [
+        "sedge|There now. They were still arguing when the snow came. I told you, Wick. They cast it themselves.",
+        "wick|Can I have the little book now?",
+        "sedge|Of course, dear. Read it to me. We have all the time there is.",
+        "wick|It says, day one. Wind from the east. And he's lost his pencil."
+      ]
+    },
+    "end.fallen": {
+      "place": "waste",
+      "title": "The Campaign Is Lost",
+      "lines": [
+        "quill|The last wagon is loaded. There were forty when we started.",
+        "grusha|We'll go again. Roads don't care who lost.",
+        "cobb|Take it from a man who knows. You can always get back up."
+      ]
+    }
+  }
+}

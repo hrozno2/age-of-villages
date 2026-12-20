@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Campaign
     /// </summary>
     public sealed partial class CampaignGame
     {
-        public const int SaveVersion = 1;
+        public const int SaveVersion = 2;
 
         public string Save()
         {
@@ -34,7 +34,8 @@ namespace AgeOfVillages.Sim.Campaign
             for (int f = 0; f < s.Factions.Length; f++)
             {
                 var x = s.Factions[f];
-                Line(sb, "faction", f, x.Gold, x.Food, x.Alive ? 1 : 0, x.BuyGold, x.BuyWave, x.BuyBuilding, x.Helper, x.LostLately, x.Attacks, x.DealtTurn);
+                Line(sb, "faction", f, x.Gold, x.Food, x.Alive ? 1 : 0, x.BuyGold, x.BuyWave, x.BuyBuilding, x.Helper, x.LostLately, x.Attacks, x.DealtTurn,
+                    x.Sworn ? 1 : 0, x.Unity, x.AttackedTurn);
             }
             Line(sb, "relation", s.Relation);
             var st = new int[s.Stances.Length];
@@ -49,6 +50,10 @@ namespace AgeOfVillages.Sim.Campaign
                 else Line(sb, "offer", (int)o.Kind, o.From, o.Expires, 1, d.GiveGold, d.GiveFood, d.AskGold, d.AskFood, d.GiveSpecial, d.AskSpecial);
             }
             foreach (var l in s.Leases) Line(sb, "lease", l.Territory, l.Faction, l.Until);
+            if (s.Treasure != null) Line(sb, "treasure", s.Treasure);
+            Line(sb, "story", s.ElderEntered ? 1 : 0, s.Dread, s.BannerUp ? 1 : 0, (int)s.Ending);
+            Line(sb, "beats", s.Beats.ToArray());
+            if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
             if (s.Pending != null)
             {
                 var b = s.Pending;
@@ -57,6 +62,13 @@ namespace AgeOfVillages.Sim.Campaign
                 BonusLine(sb, "battleDefender", b.DefenderBonus);
                 sb.Append("battleModifiers=").Append(string.Join(",", b.Modifiers)).Append('\n');
                 sb.Append("battleLayout=").Append(b.Layout).Append('\n');
+                if (b.Final) Line(sb, "battleFinal", 1);
+                if (b.Joined.Count > 0)
+                {
+                    sb.Append("battleJoined=");
+                    for (int i = 0; i < b.Joined.Count; i++) sb.Append(i > 0 ? "," : "").Append(b.Joined[i]).Append(b.JoinedSworn[i] ? ":1" : ":0");
+                    sb.Append('\n');
+                }
             }
             foreach (var e in s.Events)
             {
@@ -95,6 +107,12 @@ namespace AgeOfVillages.Sim.Campaign
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
             for (int i = 0; i < t; i++) s.DiscoveredBy[i] = -1;
+            // A save from before the Elder Pact has fewer factions: its pair tables are read at their own size (sn)
+            // and spread into this build's; the factions it lacks start as the data says they do.
+            int sn = n;
+            int[] relation = null, stances = null, stanceTurn = null;
+            var memoryList = new List<Memory>();
+            bool hasTreasure = false, hasStory = false;
             int memories = 0;
             BattleSetup battle = null;
             foreach (var raw in text.Split('\n'))
@@ -107,7 +125,7 @@ namespace AgeOfVillages.Sim.Campaign
                 {
                     case "campaign": if (Ints(val)[0] > SaveVersion) throw new FormatException("campaign save: newer version"); break;
                     case "territories": if (Ints(val)[0] != t) throw new FormatException("campaign save: territory count differs"); break;
-                    case "factions": if (Ints(val)[0] != n) throw new FormatException("campaign save: faction count differs"); break;
+                    case "factions": sn = Ints(val)[0]; if (sn > n || sn < 1) throw new FormatException("campaign save: faction count differs"); break;
                     case "turn": s.Turn = Ints(val)[0]; break;
                     case "phase": s.Phase = (CampaignPhase)Ints(val)[0]; break;
                     case "player": s.Player = Ints(val)[0]; break;
@@ -125,19 +143,41 @@ namespace AgeOfVillages.Sim.Campaign
                         {
                             Gold = v[1], Food = v[2], Alive = v[3] != 0, BuyGold = v[4], BuyWave = v[5], BuyBuilding = v[6],
                             Helper = v[7], LostLately = v[8], Attacks = v[9], DealtTurn = v[10],
+                            Sworn = v.Length > 11 && v[11] != 0, Unity = v.Length > 12 ? v[12] : 0, AttackedTurn = v.Length > 13 ? v[13] : 0,
                         };
                         break;
                     }
-                    case "relation": Fill(s.Relation, Ints(val)); break;
-                    case "stance": { var v = Ints(val); Need(v, s.Stances.Length); for (int i = 0; i < v.Length; i++) s.Stances[i] = (Stance)v[i]; break; }
-                    case "stanceTurn": Fill(s.StanceTurn, Ints(val)); break;
+                    case "relation": relation = Ints(val); Need(relation, sn * sn); break;
+                    case "stance": stances = Ints(val); Need(stances, sn * sn); break;
+                    case "stanceTurn": stanceTurn = Ints(val); Need(stanceTurn, sn * sn); break;
+                    case "treasure": s.Treasure = new int[t]; Fill(s.Treasure, Ints(val)); hasTreasure = true; break;
+                    case "story":
+                    {
+                        var v = Ints(val);
+                        s.ElderEntered = v[0] != 0; s.Dread = v[1]; s.BannerUp = v[2] != 0; s.Ending = (Ending)v[3];
+                        hasStory = true;
+                        break;
+                    }
+                    case "beats": s.Beats.Clear(); foreach (int b in Ints(val)) s.Beats.Add(b); break;
+                    case "contests": s.Contests.Clear(); foreach (int c in Ints(val)) s.Contests.Add(c); break;
+                    case "battleFinal": if (battle != null) battle.Final = Ints(val)[0] != 0; break;
+                    case "battleJoined":
+                        if (battle != null && val.Length > 0)
+                            foreach (var part in val.Split(','))
+                            {
+                                int colon = part.LastIndexOf(':');
+                                battle.Joined.Add(colon < 0 ? part : part.Substring(0, colon));
+                                battle.JoinedSworn.Add(colon < 0 || part.Substring(colon + 1) == "1");
+                            }
+                        break;
                     case "memory":
                     {
                         var v = Ints(val);
-                        s.Memories[memories++] = new Memory
+                        memories++;
+                        memoryList.Add(new Memory
                         {
                             Betrayals = v[0], Broken = v[1], WarsDeclared = v[2], Taken = v[3], Trades = v[4], Helped = v[5], Refused = v[6], LastBetrayal = v[7],
-                        };
+                        });
                         break;
                     }
                     case "offer":
@@ -180,9 +220,36 @@ namespace AgeOfVillages.Sim.Campaign
                     default: break; // a key from a later version
                 }
             }
-            if (memories != n * n) throw new FormatException("campaign save: memories missing");
-            for (int f = 0; f < n; f++) if (s.Factions[f] == null) throw new FormatException("campaign save: faction " + f + " missing");
-            return new CampaignGame(defs, s);
+            if (memories != sn * sn) throw new FormatException("campaign save: memories missing");
+            if (relation == null || stances == null || stanceTurn == null) throw new FormatException("campaign save: relations missing");
+            for (int i = 0; i < n * n; i++) s.Memories[i] = new Memory();
+            for (int a = 0; a < sn; a++)
+                for (int b = 0; b < sn; b++)
+                {
+                    s.Relation[a * n + b] = relation[a * sn + b];
+                    s.Stances[a * n + b] = (Stance)stances[a * sn + b];
+                    s.StanceTurn[a * n + b] = stanceTurn[a * sn + b];
+                    s.Memories[a * n + b] = memoryList[a * sn + b];
+                }
+            for (int f = 0; f < sn; f++) if (s.Factions[f] == null) throw new FormatException("campaign save: faction " + f + " missing");
+            for (int f = sn; f < n; f++)
+                s.Factions[f] = new FactionState { Gold = defs.Rules.StartGold, Food = defs.Rules.StartFood, Alive = !defs.Factions[f].Elder };
+            // A save from before the story: relics go to whoever found their regions, and the beats already passed are on record.
+            if (!hasTreasure)
+            {
+                s.Treasure = new int[t];
+                for (int i = 0; i < t; i++) s.Treasure[i] = defs.TreasureAt(i) != null ? s.DiscoveredBy[i] : -1;
+            }
+            var g = new CampaignGame(defs, s);
+            if (!hasStory && g.Story)
+            {
+                s.Beats.Clear();
+                s.Beats.Add((int)StoryBeat.Race);
+                if (defs.StoryElves >= 0 && s.DiscoveredBy[defs.StoryElves] >= 0) s.Beats.Add((int)StoryBeat.Elves);
+                if (defs.StoryHags >= 0 && s.DiscoveredBy[defs.StoryHags] >= 0) s.Beats.Add((int)StoryBeat.Hags);
+                if (defs.StoryGlacians >= 0 && s.DiscoveredBy[defs.StoryGlacians] >= 0) s.Beats.Add((int)StoryBeat.Glacians);
+            }
+            return g;
         }
 
         static void ReadBonus(BattleSetup battle, string val, BattleBonus b)

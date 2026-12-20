@@ -61,6 +61,7 @@ namespace AgeOfVillages.View
                 // Meeting House round: the one support building, a white clapboard hall with a bell tower.
                 case "meetinghouse": MeetingHouse(s, team, roof); fp = new Vector2(3, 3); h = 3.9f; break;
                 case "depot": Depot(s, team, roof); fp = new Vector2(2, 2); h = 1.9f; break;
+                case "gallerymouth": GalleryMouth(team); fp = new Vector2(1, 1); h = 0.9f; break; // peoples round, Glacians
                 default:
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.

@@ -43,6 +43,16 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly BattleBonus AttackerBonus = new BattleBonus(), DefenderBonus = new BattleBonus();
         /// <summary>Ids of the match modifiers in play there (terrain and territory).</summary>
         public readonly List<string> Modifiers = new List<string>();
+        /// <summary>
+        /// The final battle: the player's Banner against the hags' city at The Black Spire. Until the five-seat map
+        /// exists it is fought on this setup (the Spire's own layout, with the city's bonus on the defender's side);
+        /// the lane that builds that map swaps it in through the view's CampaignBattle.FinalBattleLauncher.
+        /// </summary>
+        public bool Final;
+        /// <summary>Faction ids of the rival nations that march with the player in this battle (sworn or taken), in faction order.</summary>
+        public readonly List<string> Joined = new List<string>();
+        /// <summary>For each of <see cref="Joined"/>: true when it came by oath (sworn), false when by force (taken).</summary>
+        public readonly List<bool> JoinedSworn = new List<bool>();
 
         public BattleBonus PlayerBonus { get { return PlayerAttacks ? AttackerBonus : DefenderBonus; } }
         public BattleBonus EnemyBonus { get { return PlayerAttacks ? DefenderBonus : AttackerBonus; } }

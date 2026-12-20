@@ -16,6 +16,15 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>The shipped data with the flat attack price, for tests that walk several attacks in one turn.</summary>
         static CampaignDefs FlatDefs() { var d = Defs(); d.Rules.AttackFoodPerTerritory = 0; return d; }
 
+        /// <summary>The shipped data without the Elder Pact: the conquest rules alone, as they were before the story.</summary>
+        static CampaignDefs NoStoryDefs(bool flat = false)
+        {
+            var d = flat ? FlatDefs() : Defs();
+            d.Factions.RemoveAt(d.Elder);
+            d.Elder = -1;
+            return d;
+        }
+
         static int T(CampaignDefs d, string id) { return d.Territory(id); }
 
         [Test] public void TheMapHasVitroseauTerritoriesConnectedAndValid()
@@ -49,10 +58,12 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void FourFactionsStartInHomeNationsWithFourTemperaments()
         {
             var d = Defs();
-            CollectionAssert.AreEqual(new[] { "dominion", "saints", "compact", "kin" }, d.Factions.ConvertAll(f => f.Id));
+            CollectionAssert.AreEqual(new[] { "dominion", "saints", "compact", "kin", "elder" }, d.Factions.ConvertAll(f => f.Id));
+            Assert.AreEqual(4, d.Elder, "the Elder Pact is listed last, so older saves keep their faction numbers");
             var temps = new HashSet<string>();
             foreach (var f in d.Factions)
             {
+                if (f.Elder) continue;
                 var cap = d.Territories[d.Territory(f.Capital)];
                 Assert.IsTrue(cap.Capital, f.Id);
                 foreach (var sid in f.Start) Assert.GreaterOrEqual(d.Territory(sid), 0, f.Id + " start " + sid);
@@ -63,6 +74,8 @@ namespace AgeOfVillages.Sim.Tests
             var g = CampaignGame.New(d, 1, "compact");
             Assert.AreEqual(2, g.Player);
             for (int f = 0; f < 4; f++) Assert.AreEqual(2, g.Held(f));
+            Assert.AreEqual(0, g.Held(d.Elder), "the Elder Pact holds nothing until the story wakes it");
+            Assert.IsFalse(g.Alive(d.Elder));
             Assert.AreEqual(d.Territories.Count - 8, g.Held(-1), "settled outsiders and unknown lands start neutral");
             Assert.AreEqual(3, CountEvents(g, EventKind.Greet), "every rival leader greets the player");
         }
@@ -200,7 +213,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void HoldingEveryRivalCapitalWins()
         {
-            var d = FlatDefs();
+            var d = NoStoryDefs(true);
             var g = CampaignGame.New(d, 13, "compact");
             g.State.Owner[T(d, "t11")] = 2; g.State.Owner[T(d, "t16")] = 2;
             Assert.IsFalse(g.Wins(2));
@@ -213,7 +226,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void Holding18TerritoriesWinsAndLosingAllLoses()
         {
-            var d = Defs();
+            var d = NoStoryDefs();
             var g = CampaignGame.New(d, 13, "kin");
             for (int i = 6; i < 24; i++) g.State.Owner[i] = 3;
             Assert.GreaterOrEqual(g.Held(3), d.Rules.WinTerritories);
@@ -448,7 +461,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void HoldingEnoughTerritoriesWithoutFinalSpineDoesNotWin()
         {
-            var d = Defs();
+            var d = NoStoryDefs();
             Assert.AreNotEqual(0, d.Rules.WinNeedsFinalSpine, "the rule is on in campaign.json");
             var g = CampaignGame.New(d, 29, "kin");
             // 18 extra regions, avoiding the rival capitals t01/t11/t16 so only the count condition is in play.
@@ -616,31 +629,82 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // The soak: 100 seeded campaigns, the player rotating through the factions, played to an end by the auto-player.
+        // The soak: 100 seeded campaigns of "The Race for Kade", the player rotating through the nations, played to an
+        // end by the auto-player. Every one ends; each of the three ways to win turns up.
         [Test] public void OneHundredCampaignsPlayToAnEnd()
         {
             var d = Defs();
-            var wins = new int[4];
-            int playerWins = 0, timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, total = 0;
+            var endings = new int[6];
+            int act3 = 0, banner = 0, timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, total = 0, relics = 0, strikes = 0;
             for (int seed = 1; seed <= 100; seed++)
             {
-                string faction = d.Factions[seed % 4].Id;
-                var g = CampaignGame.New(d, seed, faction);
-                CampaignAutoPlayer.PlayToEnd(g, d.Rules.MaxTurns + 5);
+                var g = CampaignGame.New(d, seed, d.Factions[seed % 4].Id);
+                int guard = 0;
+                while (!g.Over && guard++ < 700)
+                {
+                    CampaignAutoPlayer.PlayTurn(g);
+                    foreach (var e in g.Events) if (e.Kind == EventKind.Attack && e.Faction == d.Elder) strikes++;
+                }
                 Assert.IsTrue(g.Over, "seed " + seed + " ended");
+                Assert.AreNotEqual(Ending.None, g.Ending, "seed " + seed + " has an ending");
+                Assert.AreEqual(g.PlayerWon, g.Ending == Ending.OpenHand || g.Ending == Ending.IronRoad || g.Ending == Ending.LongTable, "seed " + seed);
+                if (g.PlayerWon) { Assert.IsTrue(g.BannerFlying, "seed " + seed); Assert.AreEqual(g.Player, g.Owner(g.Spire), "seed " + seed); }
                 int turns = g.State.Turn;
+                endings[(int)g.Ending]++;
                 if (turns > d.Rules.MaxTurns) timeUps++;
-                if (g.State.Winner >= 0) wins[g.State.Winner]++;
-                if (g.PlayerWon) playerWins++;
+                if (g.ElderEntered) act3++;
+                if (g.HasBeat(StoryBeat.Banner)) banner++;
+                relics += g.Treasures(g.Player);
                 minTurns = turns < minTurns ? turns : minTurns;
                 maxTurns = turns > maxTurns ? turns : maxTurns;
                 total += turns;
             }
-            TestContext.Out.WriteLine("campaign soak: wins dominion " + wins[0] + ", saints " + wins[1] + ", compact " + wins[2] + ", kin " + wins[3]
-                + "; player won " + playerWins + "/100; turns min " + minTurns + ", mean " + total / 100 + ", max " + maxTurns + "; time-ups " + timeUps);
-            for (int f = 0; f < 4; f++) Assert.Greater(wins[f], 0, d.Factions[f].Id + " wins some");
+            TestContext.Out.WriteLine("campaign soak: The Open Hand " + endings[(int)Ending.OpenHand] + ", The Iron Road " + endings[(int)Ending.IronRoad]
+                + ", The Long Table " + endings[(int)Ending.LongTable] + ", lost to the Dread " + endings[(int)Ending.Dread] + ", fallen " + endings[(int)Ending.Fallen]
+                + "; reached Act III " + act3 + "; Banner raised " + banner + "; Elder Pact strikes " + strikes + "; relics carried, mean " + relics / 100
+                + "; turns min " + minTurns + ", mean " + total / 100 + ", max " + maxTurns + "; time-ups " + timeUps);
+            Assert.Greater(endings[(int)Ending.OpenHand], 0, "some campaigns end with every nation sworn");
+            Assert.Greater(endings[(int)Ending.IronRoad], 0, "some end with every nation taken");
+            Assert.Greater(endings[(int)Ending.LongTable], 0, "some end mixed");
+            Assert.Greater(strikes, 0, "the Elder Pact strikes outward");
+            Assert.GreaterOrEqual(act3, 90, "nearly every campaign reaches Act III");
             Assert.That(total / 100, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
             Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
+        }
+
+        // Overnight (Tools/overnight.sh): CAMPAIGN_SEEDS campaigns a nation, each played beside a copy that is saved and
+        // loaded every fifth turn. Both must reach the same state every turn, and every campaign must end.
+        [Test, Explicit("long: run by Tools/overnight.sh")]
+        public void CampaignSoak()
+        {
+            int seeds = int.TryParse(System.Environment.GetEnvironmentVariable("CAMPAIGN_SEEDS"), out var n) ? n : 25;
+            var d = Defs();
+            var bad = new List<string>();
+            var endings = new SortedDictionary<string, int>();
+            for (int seed = 1001; seed < 1001 + seeds; seed++)
+                for (int f = 0; f < 4; f++)
+                {
+                    string who = d.Factions[f].Id + " seed " + seed;
+                    try
+                    {
+                        var g = CampaignGame.New(d, seed, d.Factions[f].Id);
+                        var h = CampaignGame.New(d, seed, d.Factions[f].Id);
+                        int guard = 0;
+                        while (!g.Over && guard++ < 700)
+                        {
+                            CampaignAutoPlayer.PlayTurn(g);
+                            if (guard % 5 == 0) h = CampaignGame.Load(d, h.Save());
+                            CampaignAutoPlayer.PlayTurn(h);
+                            if (g.Checksum() != h.Checksum()) { bad.Add(who + ": the loaded copy went its own way by turn " + g.State.Turn); break; }
+                        }
+                        if (!g.Over && guard >= 700) bad.Add(who + ": no ending by turn " + g.State.Turn);
+                        string key = d.Factions[f].Id + " " + g.Ending;
+                        endings.TryGetValue(key, out int c); endings[key] = c + 1;
+                    }
+                    catch (System.Exception e) { bad.Add(who + " threw: " + e); }
+                }
+            foreach (var k in endings) TestContext.Out.WriteLine("campaign soak: " + k.Key + " " + k.Value);
+            Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
         // Balance report over 200 seeded campaigns.

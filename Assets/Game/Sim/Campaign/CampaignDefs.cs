@@ -17,6 +17,14 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly List<SpecialDef> Specials = new List<SpecialDef>();
         public readonly List<ModifierDef> Modifiers = new List<ModifierDef>();
         public readonly List<TerritoryDef> Territories = new List<TerritoryDef>();
+        /// <summary>The relics hidden in the unknown lands, one per region at most.</summary>
+        public readonly List<TreasureDef> Treasures = new List<TreasureDef>();
+        /// <summary>Index of the Elder Pact (the faction marked "elder"), or -1: without one the story rules are off.</summary>
+        public int Elder = -1;
+        /// <summary>Territory indexes of the story's midpoint finds (the ancient elves, the hags' mark, the Glacians), or -1.</summary>
+        public int StoryElves = -1, StoryHags = -1, StoryGlacians = -1;
+
+        public TreasureDef TreasureAt(int territory) { foreach (var t in Treasures) if (t.Index == territory) return t; return null; }
 
         /// <summary>Index of the faction with this id, or -1.</summary>
         public int Faction(string id) { for (int i = 0; i < Factions.Count; i++) if (Factions[i].Id == id) return i; return -1; }
@@ -44,8 +52,11 @@ namespace AgeOfVillages.Sim.Campaign
             Each(root, "factions", n => d.Factions.Add(new FactionDef
             {
                 Id = n.StringOr("id", ""), Capital = n.StringOr("capital", ""), Temperament = n.StringOr("temperament", ""),
-                Start = n.Strings("start"),
+                Start = n.Strings("start"), Elder = n.BoolOr("elder", false),
+                Demand = DemandDef.From(n["demand"]), Sworn = BonusDef.From(Sub(n["banner"], "sworn")), Taken = BonusDef.From(Sub(n["banner"], "taken")),
+                Final = BonusDef.From(n["final"]),
             }));
+            for (int i = 0; i < d.Factions.Count; i++) if (d.Factions[i].Elder) d.Elder = i;
             Each(root, "temperaments", n => d.Temperaments.Add(TemperamentDef.From(n)));
             Each(root, "terrains", n => d.Terrains.Add(new TerrainDef
             {
@@ -90,10 +101,30 @@ namespace AgeOfVillages.Sim.Campaign
             for (int i = 0; i < sets.Length; i++) { sets[i].Sort(); d.Territories[i].Links = sets[i].ToArray(); }
             for (int i = 0; i < d.Territories.Count; i++)
                 if (string.IsNullOrEmpty(d.Territories[i].Layout)) d.Territories[i].Layout = d.Terrain(d.Territories[i].Terrain).Layout;
+            Each(root, "treasures", n =>
+            {
+                var tr = new TreasureDef
+                {
+                    Id = n.StringOr("id", ""), Territory = n.StringOr("territory", ""), StartGold = n.IntOr("startGold", 0),
+                    WavePercent = n.IntOr("wavePercent", 0), FreeBuilding = n.StringOr("freeBuilding", ""),
+                };
+                tr.Index = d.Territory(tr.Territory);
+                if (tr.Index < 0 || d.TreasureAt(tr.Index) != null) throw new FormatException("campaign json: treasure " + tr.Id + " has an unknown or doubled territory " + tr.Territory);
+                d.Treasures.Add(tr);
+            });
+            var story = root["story"];
+            if (story != null)
+            {
+                d.StoryElves = d.Territory(story.StringOr("elves", ""));
+                d.StoryHags = d.Territory(story.StringOr("hags", ""));
+                d.StoryGlacians = d.Territory(story.StringOr("glacians", ""));
+            }
             foreach (var f in d.Factions)
                 if (d.Territory(f.Capital) < 0) throw new FormatException("campaign json: faction " + f.Id + " has unknown capital " + f.Capital);
             return d;
         }
+
+        static JsonNode Sub(JsonNode n, string key) { return n == null ? null : n[key]; }
 
         static void Each(JsonNode root, string key, Action<JsonNode> add)
         {
@@ -144,6 +175,21 @@ namespace AgeOfVillages.Sim.Campaign
         public int WinNeedsFinalSpine = 1;
         /// <summary>Extra AI score for attacking an unlocked spine territory.</summary>
         public int SpineTargetBonus = 120;
+        /// <summary>Extra AI score for attacking an unknown region whose relic is still in the ground.</summary>
+        public int TreasureTargetBonus = 40;
+        /// <summary>Free buildings relics may add to one battle at most (on top of MaxFreeBuildings).</summary>
+        public int MaxTreasureBuildings = 2;
+        /// <summary>Act III. Dread rises by DreadPerTurn each round, plus DreadPerTaken for each rival held by force; at
+        /// DreadCap with no Banner flying the campaign is lost. The Elder Pact's strength in a rule-resolved battle
+        /// grows by DreadStrengthPercent of the Dread.</summary>
+        public int DreadPerTurn = 3, DreadPerTaken = 2, DreadCap = 100, DreadStrengthPercent = 30;
+        /// <summary>Food each home region of a taken rival costs its holder a round.</summary>
+        public int UnrestFood = 15;
+        /// <summary>Relation a rival needs with the player before it swears to the Banner.</summary>
+        public int SwornRelation = 20;
+        /// <summary>The Elder Pact's turn: chance to strike (plus ElderStrikePerDread percent of the Dread), the least
+        /// chance to win it strikes at (tenths of a percent), chance to raise a fort, the fort its lands start with.</summary>
+        public int ElderStrikeChance = 30, ElderStrikePerDread = 40, ElderMinChance = 300, ElderFortifyChance = 35, ElderStartFort = 1;
 
         public static CampaignRules From(JsonNode n)
         {
@@ -165,6 +211,60 @@ namespace AgeOfVillages.Sim.Campaign
         public string Id, Capital, Temperament;
         /// <summary>Territories held at the start besides the capital.</summary>
         public string[] Start;
+        /// <summary>The Elder Pact: no land at the start, no diplomacy; it enters the map when the story wakes it.</summary>
+        public bool Elder;
+        /// <summary>What this nation asks before it swears to the player's Banner.</summary>
+        public DemandDef Demand = new DemandDef();
+        /// <summary>What it brings to the player's battles against the Elder Pact (the final battle among them) once sworn, or once taken.</summary>
+        public BonusDef Sworn = new BonusDef(), Taken = new BonusDef();
+        /// <summary>The Elder Pact only: what its city has standing in the final battle.</summary>
+        public BonusDef Final = new BonusDef();
+    }
+
+    /// <summary>
+    /// A nation's price for swearing to the Banner. Gold, food, relics and regions are handed over when the oath is
+    /// taken; the rest are conditions: no betrayal or broken pact of the player's on its record, no attack on it for
+    /// PeaceTurns turns, and no fort on any region of the player's with the Unfortified special.
+    /// </summary>
+    public sealed class DemandDef
+    {
+        public int Gold, Food, Treasures, Regions, PeaceTurns;
+        public bool NoBrokenFaith;
+        public string Unfortified = "";
+
+        public static DemandDef From(JsonNode n)
+        {
+            var d = new DemandDef();
+            if (n == null) return d;
+            d.Gold = n.IntOr("gold", 0); d.Food = n.IntOr("food", 0); d.Treasures = n.IntOr("treasures", 0);
+            d.Regions = n.IntOr("regions", 0); d.PeaceTurns = n.IntOr("peaceTurns", 0);
+            d.NoBrokenFaith = n.BoolOr("noBrokenFaith", false); d.Unfortified = n.StringOr("unfortified", "");
+            return d;
+        }
+    }
+
+    /// <summary>A battle bonus written in the data: gold, a first-wave percent, buildings standing ready.</summary>
+    public sealed class BonusDef
+    {
+        public int StartGold, WavePercent;
+        public string[] FreeBuildings = new string[0];
+        public bool Empty { get { return StartGold == 0 && WavePercent == 0 && FreeBuildings.Length == 0; } }
+
+        public static BonusDef From(JsonNode n)
+        {
+            var b = new BonusDef();
+            if (n == null) return b;
+            b.StartGold = n.IntOr("startGold", 0); b.WavePercent = n.IntOr("wavePercent", 0);
+            b.FreeBuildings = n.Strings("freeBuildings");
+            return b;
+        }
+    }
+
+    /// <summary>A relic of the unknown lands: whoever first holds its region carries its small boon into every battle.</summary>
+    public sealed class TreasureDef
+    {
+        public string Id = "", Territory = "", FreeBuilding = "";
+        public int Index = -1, StartGold, WavePercent;
     }
 
     /// <summary>How a leader weighs deals and war; four distinct ones in campaign.json. Percents unless said.</summary>

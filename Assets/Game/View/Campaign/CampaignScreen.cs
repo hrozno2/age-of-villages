@@ -80,8 +80,8 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", words);
-            MenuUi.Text("Campaign  -  the war for Vitroseau's one frontier", "fe-heading__sub", words);
+            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
+            MenuUi.Text("Campaign  -  four nations, one blank on the map", "fe-heading__sub", words);
 
             if (savedGame != null)
             {
@@ -98,7 +98,12 @@ namespace AgeOfVillages.View
 
             MenuUi.Text("Choose a faction to lead into the unknown lands.", "fe-body", card, "campaign-pick-hint");
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
-            foreach (var fd in defs.Factions) grid.Add(FactionCard(fd));
+            foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
+            if (defs.Elder >= 0)
+                MenuUi.Text(CampaignUnlocks.LongWinter
+                    ? "Bonus campaign  -  The Long Winter: unlocked. The same war from the Elder Pact's side; it opens in a coming update."
+                    : "Bonus campaign  -  The Long Winter: locked. Win The Race for Kade, by any of its three endings, to unlock it.",
+                    "fe-sub campaign-bonus", card, "campaign-long-winter");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
@@ -127,7 +132,7 @@ namespace AgeOfVillages.View
         /// <summary>Picks a faction: starts at once, or asks before replacing an existing save.</summary>
         public void PickFaction(string id)
         {
-            if (defs == null || defs.Faction(id) < 0) return;
+            if (defs == null || defs.Faction(id) < 0 || defs.Factions[defs.Faction(id)].Elder) return;
             if (savedGame != null || CampaignSaveSystem.HasSave)
             {
                 pendingFaction = id;
@@ -178,6 +183,7 @@ namespace AgeOfVillages.View
             game = CampaignGame.New(defs, seed, factionId);
             savedGame = null;
             ShowMap();
+            Scene("prologue");
         }
 
         /// <summary>Loads the saved campaign and opens the map.</summary>
@@ -206,7 +212,7 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE LONG DRY", "fe-heading", words);
+            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
             MenuUi.Text(message, "fe-body", card, "campaign-error-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
@@ -221,6 +227,7 @@ namespace AgeOfVillages.View
 
         public void Hide()
         {
+            StopScenes();
             if (root != null) root.RemoveFromHierarchy();
             root = null;
             game = null;

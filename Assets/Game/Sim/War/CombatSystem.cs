@@ -25,6 +25,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
+            RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -92,7 +93,7 @@ namespace AgeOfVillages.Sim
             else { var b = s.Buildings[targetBuilding]; aim = MovementSystem.NearestPoint(d, b, u.Pos); u.TargetEntityId = b.Id; }
 
             if (u.Cooldown > 0 || Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) return;
-            u.Cooldown = u.CooldownTicks;
+            u.Cooldown = RuckusSystem.Struck(s, d, u, u.CooldownTicks); // peoples round: the Ruckus rises; a roaring town's fighters are ready sooner
             int damage = u.Damage;
             // Stream A: High noon scales damage here
             damage = LaneSystem.CreepDamage(s, d, u, damage);

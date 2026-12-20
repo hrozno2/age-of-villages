@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim.Campaign
     public enum ActionResult : byte
     {
         Ok, NotYourTurn, Unknown, NotNeighbour, OwnTerritory, NotYours, CannotAfford, AtMax, AlreadyActed, Refused,
-        WrongStance, NoPact, Locked,
+        WrongStance, NoPact, Locked, NeedsBanner,
     }
 
     public enum BuyKind : byte { StartGold, FirstWave, FreeBuilding }
@@ -46,17 +46,21 @@ namespace AgeOfVillages.Sim.Campaign
                 Factions = new FactionState[n],
                 Relation = new int[n * n], Stances = new Stance[n * n], StanceTurn = new int[n * n], Memories = new Memory[n * n],
             };
-            for (int i = 0; i < t; i++) { s.Owner[i] = -1; s.DiscoveredBy[i] = -1; }
+            s.Treasure = new int[t];
+            for (int i = 0; i < t; i++) { s.Owner[i] = -1; s.DiscoveredBy[i] = -1; s.Treasure[i] = -1; }
             for (int i = 0; i < n * n; i++) s.Memories[i] = new Memory();
             for (int f = 0; f < n; f++)
             {
                 s.Factions[f] = new FactionState { Gold = d.Rules.StartGold, Food = d.Rules.StartFood };
+                if (d.Factions[f].Elder) { s.Factions[f].Alive = false; continue; } // the Elder Pact sleeps until the story wakes it
                 s.Owner[d.Territory(d.Factions[f].Capital)] = f;
                 foreach (var id in d.Factions[f].Start) { int k = d.Territory(id); if (k >= 0) s.Owner[k] = f; }
             }
+            if (d.Factions[s.Player].Elder) s.Player = 0;
             var g = new CampaignGame(d, s);
             for (int f = 0; f < n; f++)
-                if (f != s.Player) g.Add(EventKind.Greet, f, s.Player, -1, 0, CampaignEvents.Greet, f);
+                if (f != s.Player && !d.Factions[f].Elder) g.Add(EventKind.Greet, f, s.Player, -1, 0, CampaignEvents.Greet, f);
+            if (g.Story) g.Beat(StoryBeat.Race);
             g.Add(EventKind.TurnStart, s.Player, -1, -1, s.Turn, "", -1);
             return g;
         }
@@ -143,7 +147,7 @@ namespace AgeOfVillages.Sim.Campaign
         {
             var r = new List<int>();
             for (int i = 0; i < State.Owner.Length; i++)
-                if (State.Owner[i] != faction && Borders(faction, i) && !SpineLocked(i, out _)) r.Add(i);
+                if (State.Owner[i] != faction && Borders(faction, i) && !SpineLocked(i, out _) && !SpireBarred(faction, i)) r.Add(i);
             return r;
         }
 
@@ -180,6 +184,7 @@ namespace AgeOfVillages.Sim.Campaign
             int best = -1, bestN = 0, second = 0;
             for (int f = 0; f < FactionCount; f++)
             {
+                if (IsElder(f)) continue;
                 int h = Held(f);
                 if (h > bestN) { second = bestN; bestN = h; best = f; }
                 else if (h > second) second = h;
@@ -226,6 +231,7 @@ namespace AgeOfVillages.Sim.Campaign
                 b.StartGold += fs.BuyGold * Rules.BuyGoldAmount;
                 b.WavePercent += fs.BuyWave * Rules.BuyWavePercent;
                 for (int i = 0; i < fs.BuyBuilding; i++) b.FreeBuildings.Add(Rules.BuyBuilding);
+                AddTreasures(b, faction);
                 if (State.DiscoveredBy != null)
                     for (int i = 0; i < State.DiscoveredBy.Length && i < Defs.Territories.Count; i++)
                         if (State.DiscoveredBy[i] == faction && !string.IsNullOrEmpty(Defs.Territories[i].DiscoveryModifier))
@@ -278,6 +284,7 @@ namespace AgeOfVillages.Sim.Campaign
             Copy(BonusFor(defender, territory, false, defenderAlly), b.DefenderBonus);
             foreach (var id in Defs.Terrain(t.Terrain).Modifiers) b.Modifiers.Add(id);
             foreach (var id in t.Modifiers) b.Modifiers.Add(id);
+            AddBanner(b);
             return b;
         }
 
@@ -300,6 +307,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (t.Capital && b.Defender >= 0) defend += r.CapitalDefence;
             if (b.DefenderAlly >= 0) defend += r.AllyStrength;
             if (b.Defender >= 0 && b.Defender == State.Player) defend += r.HumanEdge;
+            if (IsElder(b.Attacker)) attack += State.Dread * r.DreadStrengthPercent / 100;
+            if (IsElder(b.Defender)) defend += State.Dread * r.DreadStrengthPercent / 100;
         }
 
         static int Cap(int v, int cap) { return v > cap ? cap : v; }
@@ -344,6 +353,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (State.Owner[territory] == p) return ActionResult.OwnTerritory;
             if (!Borders(p, territory)) return ActionResult.NotNeighbour;
             if (SpineLocked(territory, out _)) return ActionResult.Locked;
+            if (SpireBarred(p, territory)) return ActionResult.NeedsBanner;
             var fs = State.Factions[p];
             if (fs.Attacks >= 1) return ActionResult.AlreadyActed;
             if (fs.Food < AttackFoodCost(p) || fs.Gold < Rules.AttackGold) return ActionResult.CannotAfford;
@@ -400,7 +410,7 @@ namespace AgeOfVillages.Sim.Campaign
         ActionResult CanTalk(int f)
         {
             if (!PlayerTurn) return ActionResult.NotYourTurn;
-            if (f < 0 || f >= FactionCount || f == State.Player || !State.Factions[f].Alive) return ActionResult.Unknown;
+            if (f < 0 || f >= FactionCount || f == State.Player || IsElder(f) || !State.Factions[f].Alive) return ActionResult.Unknown;
             if (State.Factions[f].DealtTurn == State.Turn) return ActionResult.AlreadyActed;
             return ActionResult.Ok;
         }
@@ -458,7 +468,7 @@ namespace AgeOfVillages.Sim.Campaign
         public ActionResult BreakPact(int faction)
         {
             if (!PlayerTurn) return ActionResult.NotYourTurn;
-            if (faction < 0 || faction >= FactionCount || faction == State.Player) return ActionResult.Unknown;
+            if (faction < 0 || faction >= FactionCount || faction == State.Player || IsElder(faction)) return ActionResult.Unknown;
             if (StanceOf(State.Player, faction) != Stance.Pact) return ActionResult.NoPact;
             DoBreakPact(State.Player, faction);
             return ActionResult.Ok;
@@ -534,6 +544,7 @@ namespace AgeOfVillages.Sim.Campaign
             bool attackerWon = result.PlayerWon == b.PlayerAttacks;
             Settle(b, attackerWon);
             if (CheckEnd()) return ActionResult.Ok;
+            if (StartContest()) return ActionResult.Ok; // the Elder Pact's next claim on the player's land
             if (State.AiCursor >= 0) RunAi();
             return ActionResult.Ok;
         }
@@ -551,6 +562,7 @@ namespace AgeOfVillages.Sim.Campaign
             fs.Gold -= Rules.AttackGold;
             if (d >= 0)
             {
+                if (f == State.Player) State.Factions[d].AttackedTurn = State.Turn;
                 var st = StanceOf(f, d);
                 if (st == Stance.Pact) Betray(f, d);
                 else if (st == Stance.Peace) DeclareWar(f, d);
@@ -593,6 +605,8 @@ namespace AgeOfVillages.Sim.Campaign
             int f = b.Attacker, d = b.Defender;
             ClearBattleBonus(f);
             if (d >= 0) ClearBattleBonus(d);
+            // The first field won from the Elder Pact: its Glacian prisoners learn who lied to them.
+            if (Story && (IsElder(f) || IsElder(d)) && (f == State.Player ? attackerWon : d == State.Player && !attackerWon)) Beat(StoryBeat.Truth);
             if (attackerWon) Capture(b.Territory, f);
             else if (d < 0) Add(EventKind.Defended, d, f, b.Territory, 0, "", -1);
             else Add(EventKind.Defended, d, f, b.Territory, 0, Voice(d, f, CampaignEvents.Win, CampaignEvents.Lose), Speaker(d, f));
@@ -639,14 +653,25 @@ namespace AgeOfVillages.Sim.Campaign
                 if (t.DiscoveryGold > 0) State.Factions[f].Gold += t.DiscoveryGold;
                 if (t.DiscoveryFood > 0) State.Factions[f].Food += t.DiscoveryFood;
                 Add(EventKind.Discovered, f, -1, territory, t.Spine, t.Id, -1);
+                Found(territory, f);
             }
-            if (o < 0) return;
-            MemoryOf(o, f).Taken++;
-            Shift(o, f, -Rules.TakenPenalty);
+            if (o >= 0)
+            {
+                MemoryOf(o, f).Taken++;
+                Shift(o, f, -Rules.TakenPenalty);
+                Lost(o, f, territory);
+            }
+            RefreshUnity();
+        }
+
+        // Faction o has lost a territory to f: it knows it is under pressure, and with nothing left it is gone.
+        void Lost(int o, int f, int territory)
+        {
             State.Factions[o].LostLately++;
             if (Held(o) == 0)
             {
                 State.Factions[o].Alive = false;
+                State.Factions[o].Sworn = false;
                 ClearBattleBonus(o);
                 for (int g = 0; g < FactionCount; g++)
                     if (g != o) { SetStance(o, g, Stance.Peace); }
@@ -716,6 +741,12 @@ namespace AgeOfVillages.Sim.Campaign
         {
             State.Stances[State.Pair(a, b)] = State.Stances[State.Pair(b, a)] = st;
             State.StanceTurn[State.Pair(a, b)] = State.StanceTurn[State.Pair(b, a)] = State.Turn;
+            if (st != Stance.Pact && (a == State.Player || b == State.Player))
+            {
+                // An oath to the Banner stands on the pact under it.
+                var other = State.Factions[a == State.Player ? b : a];
+                if (other.Sworn) { other.Sworn = false; RefreshUnity(); }
+            }
         }
 
         void Shift(int a, int b, int by)
@@ -762,6 +793,7 @@ namespace AgeOfVillages.Sim.Campaign
 
         public bool AcceptsPact(int a, int b)
         {
+            if (IsElder(a) || IsElder(b)) return false;
             if (StanceOf(a, b) != Stance.Peace || FarAhead() == b) return false;
             var t = Temper(a);
             int need = t.PactNeed - (Weak(a) ? t.WeakPactDiscount : 0);
@@ -770,6 +802,7 @@ namespace AgeOfVillages.Sim.Campaign
 
         public bool AcceptsPeace(int a, int b)
         {
+            if (IsElder(a) || IsElder(b)) return false;
             if (StanceOf(a, b) != Stance.War) return false;
             if (State.Turn - State.StanceTurn[State.Pair(a, b)] < Rules.WarMinTurns) return false;
             if (FarAhead() == b && !Weak(a)) return false;
@@ -840,15 +873,30 @@ namespace AgeOfVillages.Sim.Campaign
             for (int i = State.Leases.Count - 1; i >= 0; i--)
                 if (State.Leases[i].Until <= State.Turn) State.Leases.RemoveAt(i);
             for (int f = 0; f < FactionCount; f++) { State.Factions[f].LostLately = 0; State.Factions[f].Attacks = 0; }
+            StoryRound();
             State.Turn++;
             if (CheckEnd()) return;
             Add(EventKind.TurnStart, State.Player, -1, -1, State.Turn, "", -1);
+            StartContest();
         }
 
-        /// <summary>Whether this faction meets a win condition: every rival capital held, or WinTerritories held (plus final spine when required).</summary>
+        /// <summary>
+        /// Whether this faction has won. With the story on (an Elder Pact in the data): the player wins by taking The
+        /// Black Spire under the Banner; a rival nation by holding every other nation's capital; the Elder Pact only by
+        /// Dread (see CheckEnd). Without it, the old rule: every rival capital, or WinTerritories held (plus the final
+        /// spine when required).
+        /// </summary>
         public bool Wins(int f)
         {
             if (!State.Factions[f].Alive) return false;
+            if (Story)
+            {
+                if (IsElder(f)) return false;
+                if (f == State.Player) return BannerFlying && State.Owner[Spire] == f;
+                for (int g = 0; g < FactionCount; g++)
+                    if (g != f && !IsElder(g) && State.Owner[Capital(g)] != f) return false;
+                return true;
+            }
             if (Held(f) >= Rules.WinTerritories && (Rules.WinNeedsFinalSpine == 0 || FinalSpineDiscovered())) return true;
             for (int g = 0; g < FactionCount; g++)
                 if (g != f && State.Owner[Capital(g)] != f) return false;
@@ -861,11 +909,19 @@ namespace AgeOfVillages.Sim.Campaign
             int p = State.Player;
             int winner = -1;
             for (int f = 0; f < FactionCount && winner < 0; f++) if (Wins(f)) winner = f;
+            if (winner < 0 && Story && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying)
+            {
+                // The nations were still apart when the Dread was full: the hags' winter takes the map.
+                State.Ending = Ending.Dread;
+                Finish(Elder);
+                return true;
+            }
             if (winner < 0 && State.Turn > Rules.MaxTurns)
             {
-                int best = 0;
-                for (int f = 1; f < FactionCount; f++) if (Held(f) > Held(best)) best = f;
+                int best = -1;
+                for (int f = 0; f < FactionCount; f++) if (!IsElder(f) && (best < 0 || Held(f) > Held(best))) best = f;
                 winner = best;
+                if (Story && winner == p) { State.Ending = Ending.Fallen; winner = -1; Finish(-1); return true; } // out of time is not the Banner's win
             }
             if (winner >= 0)
             {
@@ -887,6 +943,7 @@ namespace AgeOfVillages.Sim.Campaign
             State.AiCursor = -1;
             State.Winner = winner;
             int p = State.Player;
+            if (State.Ending == Ending.None) State.Ending = winner == p ? EndingNow : Ending.Fallen;
             if (winner == p)
             {
                 for (int f = 0; f < FactionCount; f++)

@@ -44,6 +44,7 @@ namespace AgeOfVillages.View.Tests
             for (int guard = 0; guard < 40; guard++)
             {
                 if (s.CardShown == CampaignScreen.Card.Discovery) s.ReadDiscovery();
+                else if (s.CardShown == CampaignScreen.Card.Story) s.ReadStory();
                 else if (s.CardShown == CampaignScreen.Card.Battle) s.SettleBattle();
                 else return;
             }
@@ -353,6 +354,141 @@ namespace AgeOfVillages.View.Tests
             System.IO.Directory.CreateDirectory(folder);
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, name + ".png"), t.EncodeToPNG());
             Object.Destroy(t);
+        }
+
+        // "The Race for Kade" on the screen: relics, the Banner card and the oath, the Dread meter, the Elder Pact on the
+        // legend, a story popup with its unlock, the gate on the Spire, the final battle and an ending with its unlock.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheStoryShowsOnTheScreen()
+        {
+            bool hadElves = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace), hadWinter = CampaignUnlocks.LongWinter;
+            RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignUnlocks.ForgetLongWinter();
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            yield return null;
+            StringAssert.Contains("locked", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, locked");
+            screen.StartNew("compact", 5);
+            yield return null;
+            var game = screen.Game;
+            var d = game.Defs;
+            int p = game.Player, elder = game.Elder;
+            int Ter(string id) { return d.Territory(id); }
+            int F(string id) { return d.Faction(id); }
+
+            // Act I: the relic count, no Dread, no Elder Pact on the legend.
+            Assert.AreEqual(CampaignScreen.Card.None, screen.CardShown, "the opening is in the journal, not in the way");
+            StringAssert.Contains("Act I", root.Q<Label>("campaign-map-sub").text);
+            Assert.AreEqual("0 of 13", root.Q<Label>("campaign-relics-count").text);
+            Assert.AreEqual("not yet called", root.Q<Label>("campaign-banner-state").text);
+            Assert.IsNull(root.Q("campaign-dread-row"));
+            Assert.AreEqual(DisplayStyle.None, root.Q("campaign-legend-elder").style.display.value, "the Pact is not on the legend yet");
+            Click(root.Q<Button>("campaign-journal"));
+            Assert.IsNotNull(root.Q("campaign-beat-race"), "the journal opens with the first act");
+            screen.CloseCard();
+
+            // A relic carried shows in Supplies and on its region.
+            game.State.Treasure[Ter("t20")] = p; game.State.DiscoveredBy[Ter("t20")] = p; game.State.DiscoveredOrder.Add(Ter("t20"));
+            screen.Refresh();
+            if (screen.CardShown == CampaignScreen.Card.Discovery) screen.ReadDiscovery();
+            Assert.AreEqual("1 of 13", root.Q<Label>("campaign-relics-count").text);
+            Click(root.Q<Button>("campaign-supplies"));
+            Assert.IsNotNull(root.Q("campaign-relic-cairn_compass"));
+            StringAssert.Contains("Compass", root.Q("campaign-relic-cairn_compass").Q<Label>(className: "campaign-leader__name").text);
+            screen.CloseCard();
+            screen.SelectRegion(Ter("t20"));
+            StringAssert.Contains("carried by you", root.Q<Label>("campaign-region-relic").text);
+
+            // A story popup: the thawing of the ancient elves unlocks them (a flag for the skirmish menu, still to come).
+            screen.ShowStory(StoryBeat.Elves);
+            yield return null;
+            Assert.AreEqual(CampaignScreen.Card.Story, screen.CardShown);
+            StringAssert.Contains("Ancient Elves unlocked", root.Q<Label>("campaign-story-unlock").text);
+            Assert.IsTrue(RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace));
+            Click(root.Q<Button>("campaign-story-ok"));
+            Assert.AreEqual(CampaignScreen.Card.None, screen.CardShown);
+
+            // Act III, set down by hand: the Elder Pact on its four regions, some Dread.
+            for (int s = 1; s < game.MaxSpine; s++) if (game.State.DiscoveredBy[game.SpineTerritory(s)] < 0) game.State.DiscoveredBy[game.SpineTerritory(s)] = F("saints");
+            game.State.ElderEntered = true;
+            game.State.Factions[elder].Alive = true;
+            foreach (int h in game.Homes(elder)) game.State.Owner[h] = elder;
+            game.State.Owner[Ter("t31")] = p;
+            game.State.Dread = 40;
+            game.State.Factions[p].Food = 5000; game.State.Factions[p].Gold = 5000;
+            int kin = F("kin");
+            game.State.Stances[game.State.Pair(p, kin)] = game.State.Stances[game.State.Pair(kin, p)] = Stance.Pact;
+            game.State.Relation[game.State.Pair(p, kin)] = game.State.Relation[game.State.Pair(kin, p)] = 60;
+            screen.Refresh();
+            yield return null;
+            Clear(screen);
+            StringAssert.Contains("Act III", root.Q<Label>("campaign-map-sub").text);
+            Assert.AreEqual("40 of 100", root.Q<Label>("campaign-dread").text);
+            Assert.AreEqual(0.4f, root.Q<CampaignMeter>("campaign-dread-meter").Value, 0.001f);
+            Assert.AreEqual("0 of 3 nations", root.Q<Label>("campaign-banner-state").text);
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("campaign-legend-elder").style.display.value, "the Pact is on the legend now");
+            StringAssert.Contains("Elder Pact", root.Q<Label>("campaign-legend-count-elder").text);
+
+            // The Spire is barred, and says why.
+            screen.SelectRegion(game.Spire);
+            Assert.IsFalse(root.Q<Button>("campaign-attack").enabledSelf);
+            StringAssert.Contains("Banner", root.Q<Label>("campaign-region-reason").text);
+
+            // The Banner card: each rival's standing and demand; the oath when it can be sworn.
+            Click(root.Q<Button>("campaign-banner"));
+            Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown);
+            foreach (var id in new[] { "dominion", "saints", "kin" }) Assert.AreEqual("APART", root.Q<Label>("campaign-unity-state-" + id).text, id);
+            Assert.IsNull(root.Q("campaign-unity-elder"), "the Pact is no nation");
+            StringAssert.Contains("food", root.Q<Label>("campaign-unity-asks-kin").text);
+            Assert.IsFalse(root.Q<Button>("campaign-swear-" + F("dominion")).enabledSelf);
+            StringAssert.Contains("no pact", root.Q<Label>("campaign-unity-reason-dominion").text);
+            Assert.IsTrue(root.Q<Button>("campaign-swear-" + kin).enabledSelf);
+            Click(root.Q<Button>("campaign-swear-" + kin));
+            Assert.AreEqual(UnityState.Sworn, game.UnityOf(kin));
+            Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown, "the card stays open and shows the oath");
+            Assert.AreEqual("SWORN", root.Q<Label>("campaign-unity-state-kin").text);
+            Assert.IsNull(root.Q<Button>("campaign-swear-" + kin));
+
+            // The other two by force: the Banner flies, the story says so, and the Spire opens as the final battle.
+            game.State.Owner[game.Capital(F("dominion"))] = p;
+            game.State.Owner[game.Capital(F("saints"))] = p;
+            screen.CloseCard();
+            screen.Refresh();
+            Clear(screen);
+            Assert.IsTrue(game.BannerFlying);
+            Assert.AreEqual("flying", root.Q<Label>("campaign-banner-state").text);
+            screen.SelectRegion(game.Spire);
+            StringAssert.Contains("final battle", root.Q<Button>("campaign-attack").text);
+            Assert.IsTrue(root.Q<Button>("campaign-attack").enabledSelf);
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Spire));
+            Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
+            Assert.AreEqual("THE FINAL BATTLE", root.Q<Label>("campaign-card-title").text);
+            StringAssert.Contains("(sworn)", root.Q<Label>("campaign-battle-joined").text);
+            StringAssert.Contains("(taken)", root.Q<Label>("campaign-battle-joined").text);
+
+            // Won: the last find, then the ending by how the nations were united, and the bonus campaign's flag.
+            game.Resolve(new BattleResult { PlayerWon = true });
+            screen.Refresh();
+            yield return null;
+            Assert.AreEqual(CampaignScreen.Card.Discovery, screen.CardShown);
+            screen.ReadDiscovery();
+            Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
+            Assert.AreEqual(CampaignScreen.View.Victory, screen.Showing);
+            Assert.AreEqual("THE LONG TABLE", root.Q<Label>("campaign-card-title").text);
+            StringAssert.Contains("Long Winter", root.Q<Label>("campaign-end-unlock").text);
+            Assert.IsTrue(CampaignUnlocks.LongWinter);
+            Assert.IsFalse(CampaignSaveSystem.HasSave);
+            menu.ShowTitle();
+            screen = Open();
+            yield return null;
+            StringAssert.Contains("unlocked", root.Q<Label>("campaign-long-winter").text);
+
+            LogAssert.NoUnexpectedReceived();
+            if (!hadElves) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            if (!hadWinter) CampaignUnlocks.ForgetLongWinter();
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
         }
 
         [UnityTest, Timeout(240000)]
