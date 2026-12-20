@@ -351,8 +351,9 @@
 .fe .campaign-region__crest { width: 38px; height: 38px; margin-right: 10px; padding: 5px; border-width: 1px; border-color: var(--w-edge); border-radius: 4px; flex-shrink: 0; }
 .fe .campaign-region__crest .faction-emblem { width: 26px; height: 26px; }
 .fe .campaign-region__names { flex-shrink: 1; }
-.fe .campaign-odds { align-items: center; margin-top: 6px; }
-.fe .campaign-odds__dial { width: 170px; height: 88px; }
+.fe .campaign-odds { flex-direction: row; align-items: center; justify-content: space-between; margin: 12px 0 6px 0; }
+.fe .campaign-odds__hand { width: 104px; height: 26px; flex-shrink: 0; }
+.fe .campaign-more-news { align-self: flex-start; margin: 6px 0 0 0; min-height: 0; padding: 2px 6px; font-size: 14px; }
 .fe .campaign-odds__value { font-size: 16px; -unity-font-style: bold; color: var(--w-text); margin: 2px 0 2px 0; padding: 0; }
 .fe .campaign-region__buttons .fe-button { flex-grow: 1; }
 .fe .campaign-map-card .fe-button.campaign-cta { font-size: 18px; padding: 10px 18px; border-width: 2px 1px 4px 1px; transition-property: background-color, border-color; transition-duration: 0.18s; }
@@ -360,7 +361,7 @@
 .fe .campaign-map-card .fe-button.campaign-cta--attack:hover, .fe .campaign-map-card .fe-button.campaign-cta--attack.fe-focus { color: #FFFFFF; background-color: #D2523A; border-color: #FFE3C4; border-bottom-color: #7A2A18; }
 .fe .campaign-map-card .fe-button.campaign-cta--end:hover, .fe .campaign-map-card .fe-button.campaign-cta--end.fe-focus { background-color: #F0CC7C; border-color: #FFF6DC; border-bottom-color: var(--w-gold-foot); }
 .fe .campaign-region { padding: 4px 4px 10px 4px; flex-shrink: 0; }
-.fe .campaign-ledger { padding: 6px 4px; flex-shrink: 0; border-top-width: 1px; border-color: var(--w-line); }
+.fe .campaign-ledger { margin-top: 12px; padding: 8px 4px 6px 4px; flex-shrink: 0; border-top-width: 1px; border-color: var(--w-line); }
 .fe .campaign-region__blurb { font-size: 14px; color: #E4D5B4; white-space: normal; margin: 4px 0; padding: 0; }
 .fe .campaign-row { flex-direction: row; align-items: center; margin-top: 2px; }
 .fe .campaign-row__label { font-size: 14px; color: var(--w-dim); margin: 0; padding: 1px 0; flex-shrink: 0; }
@@ -370,7 +371,7 @@
 .fe .campaign-region__buttons { margin-top: 4px; }
 .fe .campaign-region__buttons .fe-button { margin-left: 0; }
 .fe .campaign-reason { font-size: 13px; color: var(--w-bad); white-space: normal; margin: 2px 0 0 0; padding: 0; }
-.fe .campaign-news__title { margin: 0 0 2px 4px; padding-top: 6px; border-top-width: 1px; border-color: var(--w-line); }
+.fe .campaign-news__title { margin: 16px 0 2px 4px; padding-top: 8px; border-top-width: 1px; border-color: var(--w-line); }
 .fe .campaign-news { flex-grow: 1; flex-basis: 0; min-height: 60px; padding: 0 4px; }
 .fe .campaign-news__line { font-size: 14px; color: #EBDDBD; white-space: normal; margin: 0; padding: 4px 0; border-bottom-width: 1px; border-color: rgba(107, 71, 38, 0.45); }
 .fe .campaign-news__turn { font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-brass-light); background-color: rgba(217, 173, 82, 0.14); border-radius: 3px; margin: 5px 0 2px 0; padding: 2px 0; }

@@ -266,8 +266,10 @@ namespace AgeOfVillages.View
                     var odds = new VisualElement { name = "campaign-odds" };
                     odds.AddToClassList("campaign-odds");
                     regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
-                    odds.Add(new OddsDial(chance / 1000f) { name = "campaign-odds-meter" });
-                    MenuUi.Text("Odds: " + (chance + 5) / 10 + " in 100", "campaign-odds__value", odds, "campaign-region-odds");
+                    int pct = (chance + 5) / 10;
+                    string word = pct < 25 ? "Long shot" : pct < 45 ? "Poor" : pct < 60 ? "Even" : pct < 80 ? "Good" : "Sure";
+                    MenuUi.Text("Odds: " + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");
+                    odds.Add(new OddsHand(chance / 1000f) { name = "campaign-odds-meter" });
                     string note = owner >= 0 && game.StanceOf(p, owner) == Stance.Pact ? "This breaks your pact." : owner >= 0 && game.StanceOf(p, owner) == Stance.Peace ? "This starts a war." : null;
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
                 }
@@ -456,13 +458,15 @@ namespace AgeOfVillages.View
         void ShowNews()
         {
             newsList.Clear();
-            for (int i = 0; i < news.Count; i++)
+            // The newest three, newest first; the Journal keeps the rest.
+            int shown = 0;
+            for (int i = news.Count - 1; i >= 0 && shown < 3; i--)
             {
-                // A new turn is a marker across the list, everything else a row of its own with the peoples in their colours.
-                bool turn = news[i].StartsWith("-  Turn", System.StringComparison.Ordinal);
-                MenuUi.Text(turn ? news[i].Trim('-', ' ') : Coloured(news[i]), turn ? "campaign-news__turn" : "campaign-news__line", newsList);
+                if (news[i].StartsWith("-  Turn", System.StringComparison.Ordinal)) continue;
+                MenuUi.Text(Coloured(news[i]), "campaign-news__line", newsList);
+                shown++;
             }
-            newsScroll.schedule.Execute(() => newsScroll.scrollOffset = new Vector2(0f, float.MaxValue)).StartingIn(30);
+            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
         }
 
         // The peoples' names in a light shade of their colour, and bold, so that they are found by shape too.

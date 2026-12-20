@@ -109,7 +109,7 @@ Shader "AgeOfVillages/WarProp"
                 a *= 1 + ((g.z - 0.5) * 0.5 + (g2.z - 0.5) * 0.5) * (leaf ? 0.95 : 0.45) * see;
                 float lum = dot(a, float3(0.3, 0.59, 0.11));
                 if (leaf) a = lerp(a, float3(0.07, 0.06, 0.045) + lum * 0.2, saturate(i.more.z * 1.4));
-                a = lerp(a, lum.xxx, i.info.x * 0.85);
+                a = lerp(a, float3(0.48, 0.40, 0.29) * (0.8 + lum * 0.4), i.info.x * 0.9); // under the fog
                 float3 c = Lit(a, n, 1, leaf ? lerp(0.62, 1, saturate(n.y * 0.5 + 0.6)) : 1);
                 if (leaf) c += a * SunColour() * 0.16 * saturate(0.4 - dot(n, _WtSun.xyz)); // light through the leaves
                 c += a * i.info.w * 0.45;

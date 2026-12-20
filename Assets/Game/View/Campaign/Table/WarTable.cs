@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
     public sealed partial class WarTable : IDisposable
     {
         public const float MaxZoom = 4f;
-        const float Fov = 30f, FarPitch = 53f, NearPitch = 41f;
+        const float Fov = 30f, FarPitch = 74f, NearPitch = 58f;
 
         static WarLand land;
         static readonly object landLock = new object();
@@ -229,7 +229,7 @@ namespace AgeOfVillages.View
         Vector4 Wear(WarRegion r)
         {
             if (r.Holder >= 0) { Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear; return new Vector4(c.r, c.g, c.b, r.Holder == player ? 2f : 1f); }
-            return r.Unknown ? new Vector4(0.42f, 0.44f, 0.46f, 3f) : new Vector4(0.80f, 0.72f, 0.54f, 0f);
+            return r.Unknown ? new Vector4(0.42f, 0.36f, 0.26f, 3f) : new Vector4(0.62f, 0.48f, 0.30f, 0f);
         }
 
         /// <summary>Where a region's town stands on the table.</summary>
@@ -272,7 +272,7 @@ namespace AgeOfVillages.View
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
             tv *= 1f - coverBottom;
             // The whole chart with its paper edge.
-            const float hx = 61f, zn = -45.5f, zf = 44.5f;
+            const float hx = 57.2f, zn = -41.6f, zf = 41f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
@@ -484,7 +484,6 @@ namespace AgeOfVillages.View
             cmd.DrawMesh(sea, here, seaMat, 0, 0);
             cmd.DrawMesh(trails, here, propMat, 0, 3, block);
             cmd.DrawMesh(mist, here, propMat, 0, 2, block);
-            cmd.DrawMesh(clouds, here, propMat, 0, 1, block);
             if (arrowMesh != null) cmd.DrawMesh(arrowMesh, here, propMat, 0, 3, block);
             DrawLife(time, true);
             Graphics.ExecuteCommandBuffer(cmd);

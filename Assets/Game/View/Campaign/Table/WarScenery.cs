@@ -498,7 +498,7 @@ namespace AgeOfVillages.View
 
         void Plants()
         {
-            float step = rich ? 4.2f : 6f;
+            float step = rich ? 6f : 8.4f;
             int seed = 5000;
             for (float b = 2f; b < Land.H; b += step)
                 for (float a = 2f; a < Land.W; a += step)
@@ -508,7 +508,7 @@ namespace AgeOfVillages.View
                     if (Land.CoastAt(x, y) < 3.2f || Busy(x, y)) continue;
                     int region = RegionNear(x, y);
                     if (region == TableMesh.NoRegion || Land.BorderAt(x, y) < 3.4f) continue;
-                    float roll = Hash(i, j, 13), clump = WarLand.Fbm(x * 0.05f, y * 0.05f, 2, 60), s = 0.75f + 0.5f * Hash(i, j, 14);
+                    float roll = Hash(i, j, 13), clump = WarLand.Fbm(x * 0.05f, y * 0.05f, 2, 60), s = 0.55f + 0.35f * Hash(i, j, 14);
                     Props.Region = region; Props.Glow = 0f;
                     Props.At(On(x, y, -0.03f), Hash(i, j, 15) * 360f, s);
                     float tint = 0.88f + 0.26f * Hash(i, j, 16);

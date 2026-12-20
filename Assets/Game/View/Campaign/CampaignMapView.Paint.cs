@@ -77,26 +77,13 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), me = game.Player;
             var c = box.center;
 
-            if (i == selected) PaintRing(p, c);
-
-            // One small mark a region: a dot in the holder's colour, a star for a capital; a padlock beside it when the
-            // way is sealed, a brass ring round it when it can be attacked. Unknown land shows only a faint speck.
-            if (hiddenOf(i)) { Disc(p, c, 3.2f, new Color(0.10f, 0.08f, 0.07f, 0.55f)); Disc(p, c, 2.2f, new Color(0.92f, 0.90f, 0.86f, 0.7f)); return; }
+            // Marks only where they say something: a small star on a capital, a small ring where you can attack.
+            // A plain held region needs none (its colour says it); unknown land has none at all.
+            if (hiddenOf(i)) return;
             Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.88f, 0.83f, 0.70f);
             bool shut = owner != me && game.SpineLocked(i, out _);
-            if (canAttack[i] && !shut) { Ring(p, c, 10.5f, InkColour, 3.6f); Ring(p, c, 10.5f, BrassLight, 1.8f); }
-            if (t.Capital) Shape(p, PaintKit.Star(c, 8.4f, 3.7f, 5, -90f), col, owner == me ? BrassLight : InkColour, 1.6f);
-            else { Disc(p, c, 5.4f, owner == me ? BrassLight : InkColour); Disc(p, c, 4.0f, col); }
-            if (shut)
-            {
-                var at = c + new Vector2(10f, -8f);
-                Disc(p, at, 5.2f, InkColour);
-                p.strokeColor = Cream; p.lineWidth = 1.1f;
-                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.6f), 1.8f, 180f, 360f); p.Stroke();
-                p.fillColor = Cream;
-                p.BeginPath(); p.MoveTo(at + new Vector2(-2.5f, -0.6f)); p.LineTo(at + new Vector2(2.5f, -0.6f));
-                p.LineTo(at + new Vector2(2.5f, 2.8f)); p.LineTo(at + new Vector2(-2.5f, 2.8f)); p.ClosePath(); p.Fill();
-            }
+            if (canAttack[i] && !shut) { Ring(p, c, 7.5f, InkColour, 3.4f); Ring(p, c, 7.5f, BrassLight, 1.7f); }
+            if (t.Capital) Shape(p, PaintKit.Star(c, 7.2f, 3.1f, 5, -90f), col, owner == me ? BrassLight : InkColour, 1.4f);
         }
 
         // The legend's key: a small plate in the faction's colours, or the dashed blank of unheld land.

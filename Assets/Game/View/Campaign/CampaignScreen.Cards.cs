@@ -353,6 +353,16 @@ namespace AgeOfVillages.View
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-journal" };
             scroll.AddToClassList("campaign-journal");
             card.Add(scroll);
+            if (news.Count > 0)
+            {
+                var all = MenuUi.Box("campaign-leader", scroll.contentContainer, "campaign-journal-news");
+                MenuUi.Text("The news", "campaign-leader__name", all);
+                for (int i = news.Count - 1, n = 0; i >= 0 && n < 60; i--, n++)
+                {
+                    bool turn = news[i].StartsWith("-  Turn", System.StringComparison.Ordinal);
+                    MenuUi.Text(turn ? news[i].Trim('-', ' ') : Coloured(news[i]), turn ? "campaign-news__turn" : "campaign-news__line", all);
+                }
+            }
             foreach (int beat in game.Beats)
             {
                 var words = text.StoryBeat(BeatKey(beat));

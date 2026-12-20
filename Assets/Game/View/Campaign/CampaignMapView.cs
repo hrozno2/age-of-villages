@@ -461,7 +461,7 @@ namespace AgeOfVillages.View
             if (float.IsNaN(k) || k <= 0f) k = 1f;
             legend.style.left = caption.style.left = Free * 0.5f;
             legend.style.maxWidth = Free - 24f;
-            table.Inset(covered / vw, 22f / vh);
+            table.Inset(covered / vw, 14f / vh);
             table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
             if (Instant) table.Frame(ViewClock.Time, 0f, true);
             PlaceMarks();
@@ -601,7 +601,7 @@ namespace AgeOfVillages.View
                 float w = labelWidth[i] * size / 14f + (i == selected ? 18f : 8f), h = size + 6f, cx = PlateX(i), cy = PlateY(i);
                 float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
-                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 3000L); side++)
+                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 2000L); side++)
                 {
                     // Under the town first, then under it to one side, then beside it, then further down.
                     float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;

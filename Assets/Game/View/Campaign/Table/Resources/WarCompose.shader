@@ -36,7 +36,7 @@ Shader "AgeOfVillages/WarCompose"
             int r = Id(p);
             if (r > 254) return s;
             s.land = 1;
-            if (r > 250) { s.tint = float3(0.80, 0.86, 0.88); s.kind = 4; return s; }
+            if (r > 250) { s.tint = float3(0.52, 0.64, 0.76); s.kind = 4; return s; }
             p = clamp(p, 0, (int2)_WtSize.zw - 1);
             float4 now = _WtNow[r], was = _WtWas[r], turn = _WtTurn[r];
             float flow = _WtFlow.Load(int3(p, 0)), holder = turn.x, front = 0;
