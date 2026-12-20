@@ -52,6 +52,9 @@ namespace AgeOfVillages.Sim.Tests
             public int[,] ItemsAt = new int[2, Minutes.Length];
             public long[] BankSum = new long[2]; // town gold, whole units, summed over minute samples
             public int BankSamples;
+            /// <summary>Land round: whole units taken from the ground per side (p * 3 + resource), at home and outside, by minute 12 and by the end.</summary>
+            public int[] Home12 = new int[6], Away12 = new int[6], HomeEnd = new int[6], AwayEnd = new int[6];
+            public int Felled;
             public int[] PurseEnd = new int[2], GoldEnd = new int[2];
             public int FirstTower = -1;
             public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
@@ -171,6 +174,12 @@ namespace AgeOfVillages.Sim.Tests
                         r.Lead.Add(w0 - w1); r.Total.Add(w0 + w1);
                         for (int p = 0; p < 2; p++) r.BankSum[p] += s.Players[p].Gold / 1000;
                         r.BankSamples++;
+                        if (Land.On(s))
+                            for (int q = 0; q < 6; q++)
+                            {
+                                if (s.Tick <= 7200) { r.Home12[q] = s.Land.Home[q] / 1000; r.Away12[q] = s.Land.Away[q] / 1000; }
+                                r.HomeEnd[q] = s.Land.Home[q] / 1000; r.AwayEnd[q] = s.Land.Away[q] / 1000; r.Felled = s.Land.Felled;
+                            }
                         int k = Array.IndexOf(Minutes, minute);
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                     }
@@ -382,6 +391,26 @@ namespace AgeOfVillages.Sim.Tests
                         .Append(ok.Sum(r => r.RuckusPeak[p]) / ok.Count).Append(", roars ").Append(ok.Sum(r => r.Roars[p]) * 10 / ok.Count / 10.0)
                         .Append(", slings ").Append(ok.Sum(r => r.Slings[p]) * 10 / ok.Count / 10.0).Append("; Depot standing at the end ").Append(ok.Sum(r => r.Depots[p])).Append(" of ").Append(ok.Count)
                         .Append(", freights ").Append(ok.Sum(r => r.Freights[p]) * 10 / ok.Count / 10.0).Append(" |\n");
+            if (ok.Any(r => r.Felled > 0))
+            {
+                string[] kinds = { "food", "wood", "gold" };
+                for (int k = 0; k < 3; k++)
+                {
+                    int kk = k;
+                    System.Func<Func<Match1, int[]>, long> both = f => ok.Sum(r => (long)f(r)[kk] + f(r)[kk + 3]) / (2 * ok.Count);
+                    long h = both(r => r.HomeEnd) - both(r => r.Home12), a = both(r => r.AwayEnd) - both(r => r.Away12);
+                    sb.Append("| ").Append(kinds[k]).Append(" from the ground per side: home / outside to minute 12, then home / outside to the end | ")
+                        .Append(both(r => r.Home12)).Append(" / ").Append(both(r => r.Away12)).Append(", ").Append(h).Append(" / ").Append(a)
+                        .Append(" (").Append(h + a > 0 ? a * 100 / (h + a) : 0).Append("% outside) |\n");
+                }
+                for (int p = 0; p < 2; p++)
+                {
+                    int pp = p;
+                    sb.Append("| seat ").Append(p).Append(": food / wood / gold from the ground to minute 12 | ")
+                        .Append(string.Join(" / ", Enumerable.Range(0, 3).Select(k => ok.Sum(r => r.Home12[pp * 3 + k] + r.Away12[pp * 3 + k]) / ok.Count))).Append(" |\n");
+                }
+                sb.Append("| trees felled a match | ").Append(ok.Sum(r => r.Felled) / ok.Count).Append(" |\n");
+            }
             sb.Append("| items per side at minute ").Append(string.Join("/", Minutes)).Append(" | ");
             for (int k = 0; k < Minutes.Length; k++) sb.Append(k > 0 ? " / " : "").Append((ok.Sum(r => r.ItemsAt[0, k] + r.ItemsAt[1, k]) * 5 / ok.Count) / 10.0);
             sb.Append(" |\n");

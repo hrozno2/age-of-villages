@@ -22,6 +22,8 @@ namespace AgeOfVillages.View
         /// <summary>wiring: a request to the viewer's own town, and what it names (-1 for none): the shop item, the
         /// building, the unit for the board; Tier asks name the item that needs the next hall tier.</summary>
         public bool Ask, AskTier;
+        /// <summary>Land round: a click on the line moves the view to At.</summary>
+        public bool Jump;
         public int AskItem, AskBuilding, AskUnit;
     }
 

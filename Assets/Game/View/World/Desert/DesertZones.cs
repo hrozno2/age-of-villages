@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             arroyo = Map.Arroyo != null && Map.Arroyo.Length >= 2;
             halls = new Vector2[Map.TownHalls.Length];
             for (int i = 0; i < halls.Length; i++) halls[i] = new Vector2(Map.TownHalls[i].X + 1.5f, Map.TownHalls[i].Y + 1.5f);
-            zoneR = m.Defs.rules.buildZoneRadius + 1.5f;
+            zoneR = TownGrowth.MaxRadius(s, m.Defs) + 1.5f; // land round: kept clear out to the town's last edge
             float pointR = m.Defs.rules.capturePointRadius + 1.5f;
             for (int i = 0; i < Map.Points.Length; i++) keepClear.Add(new Vector3(Map.Points[i].X + 0.5f, Map.Points[i].Y + 0.5f, pointR));
             for (int i = 0; i < Map.LaneTowers.Length; i++) keepClear.Add(new Vector3(Map.LaneTowers[i].Origin.X + 1f, Map.LaneTowers[i].Origin.Y + 1f, 3.2f));

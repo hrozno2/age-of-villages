@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
         VisualElement layer;
         Label info;
         int shownTick = int.MinValue;
+        readonly LandHud land = new LandHud(); // land round: what is left in a site
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -43,12 +44,14 @@ namespace AgeOfVillages.View
                 int at = after != null ? card.IndexOf(after) : -1;
                 if (at >= 0) card.Insert(at + 1, info); else card.Add(info);
             }
+            land.Build(root, runner);
             shownTick = int.MinValue;
         }
 
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
+            land.Refresh(m, hud);
             if (m == null || !Gathering.Active(m.State, m.Defs)) { if (info != null) info.AddToClassList("hidden"); return; }
             if (m.State.Tick == shownTick) return;
             shownTick = m.State.Tick;
@@ -62,7 +65,7 @@ namespace AgeOfVillages.View
             int id = placement != null ? placement.SelectedBuildingId : 0;
             Building b = null;
             if (id != 0) foreach (var x in m.State.Buildings) if (x.Id == id) { b = x; break; }
-            bool show = b != null && Gathering.IsGatherBuilding(m.Defs, b.Def);
+            bool show = b != null && (Gathering.IsGatherBuilding(m.Defs, b.Def) || Outworks.Of(m.Defs, b.Def) != null);
             info.EnableInClassList("hidden", !show);
             if (!show) return;
             info.text = Text(m.State, m.Defs, b);
@@ -71,10 +74,13 @@ namespace AgeOfVillages.View
         /// <summary>The info card line for a camp or Depot.</summary>
         public static string Text(MatchState s, GameDefs d, Building b)
         {
+            var outwork = Outworks.Of(d, b.Def); // land round
+            if (outwork != null) return outwork.text + "." + (Outworks.Stopped(s, d, b) ? "\nStopped: its Outpost is gone. Build another within " + d.land.outworks.reachTiles + " tiles." : "");
             if (Gathering.IsDepot(d, b.Def)) return "Drop-off: haulers of nearby camps hand their loads in here." + EconSystem.DepotLine(s, d, b);
             var kind = Gathering.CampResource(d, b.Def);
             int point = Gathering.PointOf(s, d, b);
-            string rich = point >= 0 ? "richness " + Gathering.Richness(d, s.Map.ResourcePoints[point]) + "%" : "no point";
+            string rich = point >= 0 ? "richness " + Gathering.Richness(d, s.Map.ResourcePoints[point]) + "%" : Land.On(s) && kind == Resource.Wood ? "free forest" : "no point";
+            if (Land.On(s)) rich += "\n" + LandHud.CampLeft(s, d, b);
             if (!b.Complete) return kind.ToString() + " camp, " + rich + ".";
             Gathering.Haulers(s, b.Id, out int count, out int down);
             int trip = Gathering.TripTicks(s, d, b);
@@ -99,7 +105,9 @@ namespace AgeOfVillages.View
             {
                 var at = hud.Minimap.ToMinimap(WorldSpace.TileCenter(list[i].Pos));
                 var camp = Gathering.ClaimedBy(s, m.Defs, i);
-                p.fillColor = Swatches.ColorOf(GatherView.ResourceSwatch(list[i].Kind));
+                var fill = Swatches.ColorOf(GatherView.ResourceSwatch(list[i].Kind));
+                if (Land.On(s) && LandHud.Left(m, i) <= 0) fill = Color.Lerp(fill, new Color(0.25f, 0.22f, 0.2f), 0.75f); // land round: worked out
+                p.fillColor = fill;
                 p.strokeColor = camp != null ? Palette.Team(camp.Owner) : new Color(0.1f, 0.07f, 0.04f, 0.9f);
                 p.lineWidth = camp != null ? 2f : 1f;
                 p.BeginPath();

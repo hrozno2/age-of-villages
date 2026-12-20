@@ -34,6 +34,10 @@ namespace AgeOfVillages.View
         readonly VisualElement[] hallMarks = new VisualElement[2];
         Texture2D terrain;
         MapDef terrainFor;
+        // Land round: the terrain picture's own pixels, and the state of the woods drawn on it.
+        Color32[] terrainPixels;
+        int landVersion;
+        int zoneKey; // land round: the towns' sizes drawn on it
         float marksAt = -1f;
         Camera cam;
         RtsCamera rts;
@@ -234,7 +238,8 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             if (camera != cam) { cam = camera; rts = cam != null ? cam.GetComponent<RtsCamera>() : null; }
-            if (terrainFor != s.Map) BuildTerrain(m);
+            if (terrainFor != s.Map || zoneKey != TownGrowth.Key(s, m.Defs)) BuildTerrain(m);
+            else if (landVersion != s.Land.Version) DrawFelled(s);
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
             if (alertsLive > 0) PulseAlerts();
@@ -322,13 +327,14 @@ namespace AgeOfVillages.View
         {
             var mapDef = m.State.Map;
             terrainFor = mapDef;
+            zoneKey = TownGrowth.Key(m.State, m.Defs);
             DestroyTerrain();
             int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[w * h];
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
-                    pixels[py * w + px] = TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
+                    pixels[py * w + px] = Land.Stump(m.State, px / PixelsPerTile, py / PixelsPerTile) ? TileColour(Sim.Terrain.Grass) : TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
 
             var roads = MapView.RoadLines(mapDef);
             var road = (Color32)Palette.Road;
@@ -356,8 +362,36 @@ namespace AgeOfVillages.View
                     }
             }
             terrain.SetPixels32(pixels);
-            terrain.Apply(false, true);
+            terrain.Apply(false, !Land.On(m.State));
+            terrainPixels = pixels; landVersion = m.State.Land.Version;
             map.style.backgroundImage = new StyleBackground(terrain);
+        }
+
+        // Land round: felled forest turns from pine to open ground; roads and zone edges drawn over it stay.
+        void DrawFelled(MatchState s)
+        {
+            landVersion = s.Land.Version;
+            if (terrain == null || terrainPixels == null || !Land.On(s)) return;
+            int w = s.Map.Width * PixelsPerTile;
+            Color32 pine = Palette.Pine, open = TileColour(Sim.Terrain.Grass);
+            bool changed = false;
+            foreach (int tile in s.Land.Cut)
+            {
+                int tx = tile % s.Map.Width, ty = tile / s.Map.Width;
+                bool stump = Land.Stump(s, tx, ty);
+                Color32 from = stump ? pine : open, to = stump ? open : pine;
+                for (int k = 0; k < PixelsPerTile * PixelsPerTile; k++)
+                {
+                    int i = (ty * PixelsPerTile + k / PixelsPerTile) * w + tx * PixelsPerTile + k % PixelsPerTile;
+                    var c = terrainPixels[i];
+                    if (c.r != from.r || c.g != from.g || c.b != from.b) continue;
+                    terrainPixels[i] = to;
+                    changed = true;
+                }
+            }
+            if (!changed) return;
+            terrain.SetPixels32(terrainPixels);
+            terrain.Apply(false, false);
         }
 
         void DestroyTerrain()

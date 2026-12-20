@@ -67,6 +67,7 @@ namespace AgeOfVillages.Sim
         public HandRules hand; // the Sheriff's Hand: the four powers aimed with the mouse (see SheriffsHand)
         /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
         public QaRules qa;
+        public LandRules land; // land round: growing towns, woods and veins that run out, outposts' buildings
     }
 
     [Serializable]

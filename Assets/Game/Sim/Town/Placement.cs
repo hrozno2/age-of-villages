@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -33,6 +33,8 @@ namespace AgeOfVillages.Sim
             if (people != PlacementResult.Ok) return people;
             var frontier = FrontierSystem.CheckPlace(s, d, player, def, origin); // content wave: the Switch House by a rail bed, rods and braziers by a lane tower
             if (frontier != PlacementResult.Ok) return frontier;
+            var outwork = Outworks.CheckPlace(s, d, player, def, origin); // land round: round an Outpost
+            if (outwork != PlacementResult.Ok) return outwork;
             var gather = Gathering.CheckSite(s, d, player, def, origin);
             if (gather != PlacementResult.Ok) return gather;
             var mill = Mills.CheckSite(s, d, player, def, origin);
@@ -43,7 +45,7 @@ namespace AgeOfVillages.Sim
             if (fort != PlacementResult.Ok) return fort;
             var house = SupportSystem.CheckPlace(s, d, player, def); // Meeting House round
             if (house != PlacementResult.Ok) return house;
-            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def) && !PeoplesSystem.SkipsZone(s, d, def) && !FrontierSystem.SkipsZone(s, d, def); y++)
+            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def) && !PeoplesSystem.SkipsZone(s, d, def) && !FrontierSystem.SkipsZone(s, d, def) && !Outworks.SkipsZone(d, def); y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (!zone.Contains(x, y)) return PlacementResult.OutOfZone;
 
@@ -79,7 +81,7 @@ namespace AgeOfVillages.Sim
             return PlacementResult.Ok;
         }
 
-        /// <summary>True when the tile's centre is within buildZoneRadius of the centre of the player's town hall.</summary>
+        /// <summary>True when the tile's centre is within the build zone's radius (<see cref="TownGrowth"/>) of the centre of the player's town hall.</summary>
         public static bool InZone(MatchState s, GameDefs d, int player, TilePos t)
         {
             if (player < 0 || player >= s.Players.Length) return false;
@@ -210,7 +212,7 @@ namespace AgeOfVillages.Sim
             {
                 var hall = d.buildings[DefIndex.Building(d, TownHallId)];
                 var origin = s.Map.TownHalls[player];
-                long r = d.rules.buildZoneRadius * 2L;
+                long r = TownGrowth.Radius(s, d, player) * 2L;
                 return new Zone
                 {
                     Hall = new Rect(origin, hall),

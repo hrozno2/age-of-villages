@@ -206,7 +206,8 @@ namespace AgeOfVillages.View
         static Vector3 push;
         static Vector3[] halls = new Vector3[0];
         static int hallCount;
-        static float zoneSq;
+        static float[] zoneSq = new float[0];
+        int zoneKey;
 
         /// <summary>Whether the match's weather is on right now (its look may still be fading in).</summary>
         public bool Active { get; private set; }
@@ -271,7 +272,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < hallCount; i++)
             {
                 float dx = pos.x - halls[i].x, dz = pos.z - halls[i].z;
-                if (dx * dx + dz * dz <= zoneSq) return Vector3.zero;
+                if (dx * dx + dz * dz <= zoneSq[i]) return Vector3.zero;
             }
             return push;
         }
@@ -388,8 +389,15 @@ namespace AgeOfVillages.View
             if (halls.Length < n) halls = new Vector3[n];
             for (int i = 0; i < n; i++) halls[i] = WorldSpace.FromMilli(Defence.HallCentre(s, m.Defs, i));
             hallCount = n;
-            float r = m.Defs.rules.buildZoneRadius;
-            zoneSq = r * r;
+            Zones(m);
+        }
+
+        // Land round: each town's shelter grows with its hall.
+        void Zones(Match m)
+        {
+            zoneKey = TownGrowth.Key(m.State, m.Defs);
+            if (zoneSq.Length < hallCount) zoneSq = new float[hallCount];
+            for (int i = 0; i < hallCount; i++) { float r = TownGrowth.Radius(m.State, m.Defs, i); zoneSq[i] = r * r; }
         }
 
         void Update()
@@ -401,6 +409,7 @@ namespace AgeOfVillages.View
             float dt = ViewClock.Delta;
             clock += dt;
             if (!ReferenceEquals(m, bound)) Bind(m);
+            else if (zoneKey != TownGrowth.Key(m.State, m.Defs)) Zones(m);
 
             var s = m.State;
             var def = s.Weather;

@@ -34,15 +34,15 @@ namespace AgeOfVillages.Sim
                 var camp = s.Buildings[b];
                 var kind = Gathering.CampResource(d, camp.Def);
                 if (kind == Resource.None || !camp.Complete || camp.Hp <= 0) continue;
-                int have = 0;
+                int have = 0, crew = camp.Workers + Outworks.ExtraCrew(s, d, camp); // land round: a Bunkhouse's people
                 for (int i = 0; i < list.Count; i++) if (list[i].CampId == camp.Id) have++;
-                for (int i = list.Count - 1; i >= 0 && have > camp.Workers; i--)
+                for (int i = list.Count - 1; i >= 0 && have > crew; i--)
                     if (list[i].CampId == camp.Id) { list.RemoveAt(i); have--; }
-                for (; have < camp.Workers; have++)
+                for (; have < crew; have++)
                     list.Add(new Hauler
                     {
                         Id = g.NextHaulerId++, Owner = camp.Owner, CampId = camp.Id, Kind = kind,
-                        Pos = Gathering.Centre(d, camp), State = HaulerState.Loading, Timer = d.gather.loadTicks,
+                        Pos = Gathering.Centre(d, camp), State = kind == Resource.Wood && Land.On(s) ? HaulerState.ToCamp : HaulerState.Loading, Timer = d.gather.loadTicks,
                     });
             }
         }
@@ -69,6 +69,7 @@ namespace AgeOfVillages.Sim
                     u.Cooldown = u.CooldownTicks;
                     h.Carry = 0;
                     h.DropId = 0;
+                    h.Tree = 0;
                     h.State = HaulerState.Down;
                     h.Timer = FortSystem.EscortHit(s, d, h.Owner, u, d.gather.downTicks); // town-wall round: the deputy shoots back
                     if (h.Owner >= 0 && h.Owner < g.Drops.Length) g.Drops[h.Owner]++;
@@ -92,10 +93,19 @@ namespace AgeOfVillages.Sim
                 {
                     if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s, d, h.Pos)); // weather mechanics round: heat and snow
                     if (h.Timer > 0) return;
+                    if (h.Tree > 0 && Land.WoodAt(s, (h.Tree - 1) % s.Map.Width, (h.Tree - 1) / s.Map.Width) <= 0) { h.Tree = 0; h.State = HaulerState.ToCamp; return; } // land round: somebody else felled it
                     var drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
                     if (drop == null) return;
                     if (!EconSystem.TakeLoad(s, d, h, camp)) return; // economy catch-up round: storage full, or the point is worked out for now
                     h.Carry = Gathering.Load(s, d, camp);
+                    if (Land.On(s))
+                    {
+                        // Land round: the load leaves the ground; a tree's last load may be a small one.
+                        int point = Gathering.PointOf(s, d, camp), need = EconSystem.BaseLoad(s, d, camp, point);
+                        int got = Land.TakeLoad(s, d, h, camp, point, need);
+                        if (got < need && need > 0) h.Carry = (int)((long)h.Carry * got / need);
+                        h.Tree = 0;
+                    }
                     h.DropId = drop.Id;
                     h.State = HaulerState.ToDrop;
                     return;
@@ -115,11 +125,49 @@ namespace AgeOfVillages.Sim
                     return;
                 }
                 case HaulerState.ToCamp:
+                    if (h.Kind == Resource.Wood && Land.On(s) && ToTree(s, d, h, camp, r)) return; // land round
                     if (!Walk(s, d, h, camp, camp, r)) return;
                     h.State = HaulerState.Loading;
                     h.Timer = r.loadTicks;
                     return;
             }
+        }
+
+        // Land round: a Lumber camp's hauler walks to the tree nearest its camp with wood for it, and cuts there. False when
+        // no tree is in reach: then it gathers what brush there is at the camp, as before.
+        static bool ToTree(MatchState s, GameDefs d, Hauler h, Building camp, GatherRules r)
+        {
+            int w = s.Map.Width;
+            if (h.Tree > 0 && Land.WoodAt(s, (h.Tree - 1) % w, (h.Tree - 1) / w) <= 0) h.Tree = 0;
+            if (h.Tree == 0)
+            {
+                int need = EconSystem.BaseLoad(s, d, camp, Gathering.PointOf(s, d, camp));
+                int tree = Land.NearestTree(s, d, h.Owner, Gathering.Centre(d, camp), d.land.chopReach, need, h);
+                if (tree < 0) tree = Land.NearestTree(s, d, h.Owner, Gathering.Centre(d, camp), d.land.chopReach, 0, h); // the last tree: share it
+                if (tree < 0) return false;
+                h.Tree = tree + 1;
+            }
+            var aim = Geo.TileCenter(new TilePos((h.Tree - 1) % w, (h.Tree - 1) / w));
+            // Round buildings by way of the camp, whose path all its people share.
+            bool there = Geo.DistSq(h.Pos, aim) <= (long)TreeReach * TreeReach;
+            if (!there)
+            {
+                bool clear = Clear(s, h, h.Pos, aim, 0, camp.Id);
+                if (!clear && !Near(d, h, camp, r)) { Walk(s, d, h, camp, camp, r); return true; }
+                there = WalkTo(s, d, h, null, aim, TreeReach, camp.Id);
+            }
+            if (!there) return true;
+            h.State = HaulerState.Loading;
+            h.Timer = r.loadTicks;
+            return true;
+        }
+
+        const int TreeReach = 700;
+
+        static bool Near(GameDefs d, Hauler h, Building camp, GatherRules r)
+        {
+            long reach = r.deliverReach + 1;
+            return Geo.DistSq(h.Pos, MovementSystem.NearestPoint(d, camp, h.Pos)) <= reach * reach;
         }
 
         // The load goes into the owner's stock now.
@@ -250,6 +298,7 @@ namespace AgeOfVillages.Sim
             {
                 h.Add(x.Id); h.Add(x.Owner); h.Add(x.CampId); h.Add(x.DropId); h.Add(x.Carry); h.Add(x.Timer);
                 h.Add((int)x.Kind); h.Add(x.Pos.X); h.Add(x.Pos.Y); h.Add((int)x.State);
+                if (Land.On(s)) h.Add(x.Tree);
             }
             for (int i = 0; i < g.Delivered.Length; i++) h.Add(g.Delivered[i]);
             for (int i = 0; i < g.Loads.Length; i++) { h.Add(g.Loads[i]); h.Add(g.Drops[i]); }

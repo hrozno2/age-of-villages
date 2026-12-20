@@ -91,12 +91,15 @@ namespace AgeOfVillages.View
             BuildPoints(m);
         }
 
+        int zoneKey; // land round: the towns' sizes the rope was laid for
+
         void BuildZone(Match m, int player)
         {
             // The outline follows the zone's tile edges exactly: a rope line where an inside tile meets an outside one,
             // with a survey stake at every few corners.
             var s = m.State;
             var map = s.Map;
+            zoneKey = TownGrowth.Key(s, m.Defs);
             var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.42f);
             zone.Begin();
             const float y = 0.035f, w = 0.075f;
@@ -152,6 +155,7 @@ namespace AgeOfVillages.View
             if (cam == null) return;
             var s = m.State;
             var d = m.Defs;
+            if (zoneKey != TownGrowth.Key(s, d)) BuildZone(m, runner.HumanPlayer);
             var right = cam.transform.right;
             var up = cam.transform.up;
             overlay.Begin();
@@ -272,7 +276,9 @@ namespace AgeOfVillages.View
                 var f = FortSystem.Side(s, me);
                 var ok = (Color32)WithAlpha(Palette.GhostOk, 0.5f);
                 var gate = (Color32)WithAlpha(Palette.GoldFleck, 0.75f);
-                if (f != null && f.Level > 0)
+                if (f != null && f.Level > 0 && f.NextTier != 0) // land round: the wall on its way out
+                    for (int i = 0; i < f.NextRing.Count; i++) TileQuad(f.NextRing[i], 0.08f, f.NextGate[i] ? gate : ok);
+                else if (f != null && f.Level > 0 && f.RingTier >= TownGrowth.Step(s, d, me))
                     for (int i = 0; i < f.Ring.Count; i++) TileQuad(f.Ring[i], 0.08f, f.Gate[i] ? gate : ok);
                 else
                     foreach (var kv in BotWalls.TownWallOutline(s, d, me)) TileQuad(kv.Key, 0.08f, kv.Value ? gate : ok);

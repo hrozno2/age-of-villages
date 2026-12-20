@@ -301,7 +301,7 @@ namespace AgeOfVillages.View
         {
             if (result != PlacementResult.Ok) return "";
             int point = Gathering.PointAt(s, d, def, origin);
-            if (point >= 0)
+            if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {
                 int cap = Gathering.Capacity(s, d, runner.HumanPlayer, point);
                 if (cap <= 1) return "";
@@ -431,7 +431,7 @@ namespace AgeOfVillages.View
             int key = DefIndex.Building(runner.Match.Defs, bd.id);
             if (ghosts.TryGetValue(key, out var go) && go != null) return go;
             var art = ViewArt.Require();
-            go = PlaceholderModels.Building(bd.id, runner.HumanPlayer);
+            go = PlaceholderModels.Building(LandView.Look(runner.Match.Defs, bd.id), runner.HumanPlayer);
             go.name = "Ghost " + bd.id;
             go.transform.SetParent(transform, false);
             var parts = go.GetComponent<ModelParts>();

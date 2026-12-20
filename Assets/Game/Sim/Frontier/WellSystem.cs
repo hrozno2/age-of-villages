@@ -245,9 +245,10 @@ namespace AgeOfVillages.Sim
                     g.MountTicks = g.DamageTicks = g.SeekTicks = g.LastHp = 0;
                     continue;
                 }
-                if (g.MountTicks > 0) g.MountTicks--;
+                bool road = g.MountTicks > 0 && Outworks.OnRoad(s, d, s.Heroes[i].Owner, hero.Pos); // land round: the Relay station keeps horses fresh
+                if (g.MountTicks > 0 && !road) g.MountTicks--;
                 if (g.DamageTicks > 0) g.DamageTicks--;
-                if (hero.Hp < g.LastHp || s.Heroes[i].Mode == HeroMode.Fight) g.MountTicks = 0;
+                if (!road && (hero.Hp < g.LastHp || s.Heroes[i].Mode == HeroMode.Fight)) g.MountTicks = 0;
                 if (g.Bottle > 0 && (long)hero.Hp * 100 < (long)hero.MaxHp * Rules(d).drinkHpPercent)
                 {
                     Heal(hero, g.Bottle);

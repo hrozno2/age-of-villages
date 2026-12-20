@@ -124,6 +124,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = NewBadlands();
             var s = m.State;
             var d = m.Defs;
+            d.land.townRadius.RemoveRange(1, d.land.townRadius.Count - 1); // land round: a town that does not grow, so the wall stays put
             var f = RaiseWall(m);
             var gate = f.Ring[0];
             var inside = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(gate.X, gate.Y - 1));
