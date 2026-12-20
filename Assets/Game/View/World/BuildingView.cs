@@ -18,6 +18,9 @@ namespace AgeOfVillages.View
         public int Links, GateLinks, WallLevel;
         /// <summary>The town hall's tier this model was built for; 0 for any other building.</summary>
         public int Tier;
+        /// <summary>Whether a camp's site is used up (<see cref="LandView.Worn"/>), and the tick it is asked again.</summary>
+        public bool Worn;
+        public int WornAt;
 
         public ModelParts Parts { get; private set; }
         /// <summary>Buildings lane: the model's live parts (signs, turret, lamps, frame, rubble), or null.</summary>

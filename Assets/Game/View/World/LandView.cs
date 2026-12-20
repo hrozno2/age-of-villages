@@ -54,12 +54,34 @@ namespace AgeOfVillages.View
             foreach (var f in new[] { heaps, light }) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
         }
 
-        /// <summary>The model a building wears: an Outpost's building borrows another's until it has one of its own.</summary>
+        /// <summary>The model a building wears: an Outpost's building may borrow another's (the data's look).</summary>
         public static string Look(GameDefs d, string id)
         {
             if (d.land != null && d.land.outworks != null)
                 foreach (var k in d.land.outworks.kinds) if (k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
             return id;
+        }
+
+        /// <summary>The model of a camp whose site is used up (<see cref="Worn"/>): a boarded pit, a field of stumps, or the
+        /// homestead's ploughed field; any other building looks as ever.</summary>
+        public static string Look(GameDefs d, int def, bool worn)
+        {
+            if (worn)
+                switch (Gathering.CampResource(d, def))
+                {
+                    case Resource.Gold: return PlaceholderModels.MineSpentId;
+                    case Resource.Wood: return PlaceholderModels.LumberSpentId;
+                    case Resource.Food: return PlaceholderModels.FieldId;
+                }
+            return Look(d, d.buildings[def].id);
+        }
+
+        /// <summary>Whether a finished camp's site holds nothing any more. A mine beside a working Deep shaft digs on.</summary>
+        public static bool Worn(MatchState s, GameDefs d, Building b)
+        {
+            if (!Land.On(s) || !b.Complete || Gathering.CampResource(d, b.Def) == Resource.None || Land.YieldPercent(s, d, b) >= 100) return false;
+            int point = Gathering.PointOf(s, d, b);
+            return Gathering.CampResource(d, b.Def) != Resource.Gold || point < 0 || Outworks.ShaftPercent(s, d, b.Owner, point) == 0;
         }
 
         static int Look(MatchState s, int tile)
@@ -97,6 +119,7 @@ namespace AgeOfVillages.View
                 int n = Standing(m, i);
                 for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) != 0) key = key * 31 + i * Heaps + k;
                 key = key * 31 + n;
+                if (n == 0 && Bare(s, points[i].Pos)) key = key * 31 + 7;
             }
             if (key == heapKey) return;
             heapKey = key;
@@ -105,6 +128,12 @@ namespace AgeOfVillages.View
             {
                 if (points[i].Kind == Resource.Wood) continue;
                 int n = Standing(m, i);
+                if (n == 0 && Bare(s, points[i].Pos))
+                {
+                    var mid = new Vector3(points[i].Pos.X + 0.5f, 0f, points[i].Pos.Y + 0.5f);
+                    mid.y = WorldGround.Height(mid.x, mid.z);
+                    PlaceholderModels.SpentSite(kit, mid, points[i].Kind == Resource.Gold, i);
+                }
                 for (int k = 0; k < n; k++)
                 {
                     if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) != 0) continue;
@@ -129,6 +158,15 @@ namespace AgeOfVillages.View
         }
 
         static int Standing(Match m, int point) { return (LandHud.Left(m, point) * Heaps + 99) / 100; }
+
+        // Nothing stands on the middle of the site, so what is left of it shows.
+        static bool Bare(MatchState s, TilePos p)
+        {
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                    if (s.Occupancy.BuildingAt(new TilePos(p.X + x, p.Y + y)) != 0) return false;
+            return true;
+        }
 
         // Just outside the ground camps claim, so they are seen beside them.
         static Vector3 Spot(TilePos p, int k)
