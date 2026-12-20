@@ -4,7 +4,7 @@
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
-                                         two rules runs may go on beside it
+                                         one rules run may go on beside it
 
 First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
 
@@ -42,7 +42,7 @@ try:
         ahead = any(name.strip() and "/" + name.strip() + "/" in os.getcwd() + "/ " + " ".join(sys.argv) + "/" for name in names)
 except FileNotFoundError:
     ahead = False
-ticket_path = os.path.join(tickets, ("!" if ahead else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
+ticket_path = os.path.join(tickets, ("!!" if os.environ.get("AOV_FIRST") else "!" if ahead else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
 ticket = open(ticket_path, "a")
 fcntl.flock(ticket, fcntl.LOCK_EX)
 
@@ -78,7 +78,7 @@ def playing():
 
 
 def unity_runs():
-    """A Unity run is going: it leaves room for two rules runs beside it."""
+    """A Unity run is going: it leaves room for one rules run beside it."""
     out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, errors="replace").stdout
     return any("/Unity.app/Contents/MacOS/Unity -batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
 
@@ -94,14 +94,14 @@ while True:
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
-        if take(locks[0]) or (os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and take(locks[4])):
+        if take(locks[0]) or (os.getloadavg()[0] < 1.4 * (os.cpu_count() or 8) and take(locks[4])):
             if not playing():
                 break
             release()
         reason = "other tests are running"
     elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
-    elif os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
+    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and not unity_runs() and not unity_waits() and (take(locks[2]) or take(locks[3])):
         break
     else:
         reason = "other tests are running"
