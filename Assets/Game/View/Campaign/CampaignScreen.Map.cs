@@ -113,6 +113,7 @@ namespace AgeOfVillages.View
             }
             for (; storySeen < game.Beats.Count; storySeen++)
                 if (game.Beats[storySeen] != (int)StoryBeat.Race) storyQueue.Enqueue(game.Beats[storySeen]); // the opening is in the journal from the start
+            GrantUnlocks();
             if (game.Over) CampaignSaveSystem.Delete();
             else CampaignSaveSystem.Save(game);
             RefreshMap();

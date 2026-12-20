@@ -123,11 +123,29 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-story-ok", "Ride on", ReadStory, true));
         }
 
-        // Unlocks a people the story has woken, and says so. A people whose rules are not in this build yet is
-        // unlocked all the same (the flag is kept), and the line says it is still to come.
-        static string UnlockLine(string raceId, string name)
+        readonly HashSet<string> newlyUnlocked = new HashSet<string>();
+        bool winterNew;
+
+        // Everything the campaign has earned so far is unlocked after every action, before any card is drawn: a card
+        // that is never read (Esc, a closed game) takes nothing away, and a campaign loaded later catches up.
+        void GrantUnlocks()
         {
-            bool first = RaceUnlocks.Unlock(raceId);
+            foreach (int beat in game.Beats) Grant(text.StoryBeat(BeatKey(beat)).UnlocksRace);
+            foreach (int t in game.Discoveries) if (game.DiscoveredBy(t) == game.Player) Grant(text.Discovery(defs.Territories[t].Id).UnlocksRace);
+            if (game.Story && game.PlayerWon && CampaignUnlocks.UnlockLongWinter()) winterNew = true;
+        }
+
+        void Grant(string raceId)
+        {
+            if (!string.IsNullOrEmpty(raceId) && RaceUnlocks.Unlock(raceId)) newlyUnlocked.Add(raceId);
+        }
+
+        // Says what GrantUnlocks has opened. A people whose rules are not in this build yet is
+        // unlocked all the same (the flag is kept), and the line says it is still to come.
+        string UnlockLine(string raceId, string name)
+        {
+            Grant(raceId);
+            bool first = newlyUnlocked.Contains(raceId);
             AgeOfVillages.Sim.RaceDef race = null;
             try { race = RaceUnlocks.Find(DefsLoader.Load(), raceId); } catch (System.Exception) { }
             if (string.IsNullOrEmpty(name)) name = race != null ? race.name : raceId;
@@ -145,7 +163,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown story beat away and opens whatever waits next.</summary>
         public void ReadStory()
         {
-            if (storyQueue.Count > 0) storyQueue.Dequeue();
+            if (storyQueue.Count > 0) newlyUnlocked.Remove(text.StoryBeat(BeatKey(storyQueue.Dequeue())).UnlocksRace ?? "");
             CardShown = Card.None;
             NextCard();
         }

@@ -491,6 +491,33 @@ namespace AgeOfVillages.View.Tests
             menu.ShowTitle();
         }
 
+        // Esc on the story card, or closing the game behind it, must not cost the player the people they woke.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnUnlockIsGivenBeforeItsCardIsRead()
+        {
+            bool had = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace);
+            RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.StartNew("compact", 5);
+            yield return null;
+            Clear(screen);
+            int glade = screen.Game.Defs.Territory("t29"), p = screen.Game.Player;
+            screen.Game.State.DiscoveredBy[glade] = p;
+            screen.Game.State.DiscoveredOrder.Add(glade);
+            screen.Game.State.Beats.Add((int)StoryBeat.Elves);
+            CampaignSaveSystem.Save(screen.Game);
+            menu.ShowTitle();
+            screen = Open();
+            screen.ContinueGame();
+            screen.Refresh();
+            Assert.IsTrue(RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace), "unlocked though no card was read");
+            if (!had) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator ABattleFoughtAsAMatchComesBackToTheMap()
         {

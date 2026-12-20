@@ -741,6 +741,12 @@ namespace AgeOfVillages.Sim.Campaign
         {
             State.Stances[State.Pair(a, b)] = State.Stances[State.Pair(b, a)] = st;
             State.StanceTurn[State.Pair(a, b)] = State.StanceTurn[State.Pair(b, a)] = State.Turn;
+            if (st != Stance.Pact)
+            {
+                // Help promised under a pact goes with it: nobody marches against its own side.
+                if (State.Factions[a].Helper == b) State.Factions[a].Helper = -1;
+                if (State.Factions[b].Helper == a) State.Factions[b].Helper = -1;
+            }
             if (st != Stance.Pact && (a == State.Player || b == State.Player))
             {
                 // An oath to the Banner stands on the pact under it.

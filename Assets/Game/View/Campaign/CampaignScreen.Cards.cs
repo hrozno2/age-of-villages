@@ -142,7 +142,8 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(d.UnlocksRace))
             {
                 // Races round: the story wakes a people; from now on they can be played in a skirmish.
-                bool first = RaceUnlocks.Unlock(d.UnlocksRace);
+                Grant(d.UnlocksRace);
+                bool first = newlyUnlocked.Contains(d.UnlocksRace);
                 MenuUi.Text(RaceUnlocks.Name(d.UnlocksRace) + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish."),
                     "fe-faction__bonus", card, "campaign-discovery-unlock");
             }
@@ -166,7 +167,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>
         public void ReadDiscovery()
         {
-            if (discoveryQueue.Count > 0) discoveryQueue.Dequeue();
+            if (discoveryQueue.Count > 0) newlyUnlocked.Remove(text.Discovery(defs.Territories[discoveryQueue.Dequeue()].Id).UnlocksRace ?? "");
             CardShown = Card.None;
             NextCard();
         }
@@ -205,7 +206,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
                 if (won)
                 {
-                    bool first = CampaignUnlocks.UnlockLongWinter();
+                    bool first = winterNew;
                     MenuUi.Text((first ? "Unlocked: The Long Winter" : "The Long Winter is unlocked") + ", the same war from the Elder Pact's side. It opens in a coming update.",
                         "fe-faction__bonus", card, "campaign-end-unlock");
                 }

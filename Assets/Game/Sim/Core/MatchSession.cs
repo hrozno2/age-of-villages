@@ -38,6 +38,8 @@ namespace AgeOfVillages.Sim
         public string Weather { get; }
         /// <summary>House rules: the match's rules as text (see <see cref="AgeOfVillages.Sim.HouseRules"/>), or null for none.</summary>
         public string HouseRules { get; }
+        /// <summary>campaign-sim: what each town started with from the campaign (see <see cref="MatchSetup.Bonuses"/>), or null.</summary>
+        public MatchBonus[] Bonuses { get; }
         /// <summary>QA round: the enemy bot's level (see <see cref="MatchSetup.BotLevel"/>); null plays as today.</summary>
         public string BotLevel { get; }
         /// <summary>The map objective this match was started with, or null; kept so a save loads it back.</summary>
@@ -68,7 +70,7 @@ namespace AgeOfVillages.Sim
 
         public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string objective = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null)
         {
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective;
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; Objective = objective; Bonuses = bonuses;
             Match = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Objective = objective, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel }, defs); // campaign-sim: bonuses; objectives lane: objective; factions round; QA round
             bot = new BotController(1 - humanPlayer, seed) { Level = botLevel };
             humanBot = new BotController(humanPlayer, seed + 7919);
@@ -191,6 +193,8 @@ namespace AgeOfVillages.Sim
         public string Weather;
         /// <summary>House rules: the match's rules as text, or null when none.</summary>
         public string HouseRules;
+        /// <summary>campaign-sim: each town's campaign bonus, or null; without it a replay would start from the wrong town.</summary>
+        public MatchBonus[] Bonuses;
         /// <summary>QA round: the enemy bot's level, or null (today's bot).</summary>
         public string BotLevel;
         /// <summary>The map objective id, or null for none.</summary>
@@ -210,7 +214,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, Objective = s.Objective,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, Bonuses = s.Bonuses, BotLevel = s.BotLevel, Objective = s.Objective,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -235,6 +239,7 @@ namespace AgeOfVillages.Sim
             if (Races != null) Line(sb, "races", string.Join(",", Array.ConvertAll(Races, c => c ?? "*"))); // races round
             if (Weather != null) Line(sb, "weather", Weather); // weather round
             if (HouseRules != null) Line(sb, "houseRules", HouseRules);
+            if (Bonuses != null) Line(sb, "bonuses", string.Join(",", Array.ConvertAll(Bonuses, b => b != null ? b.Write() : "*")));
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
             if (Objective != null) Line(sb, "objective", Objective);
             Line(sb, "tick", Num(Tick));
@@ -332,6 +337,7 @@ namespace AgeOfVillages.Sim
                     case "races": f.Races = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // races round
                     case "weather": f.Weather = value.Length > 0 ? value : null; break; // weather round
                     case "houseRules": f.HouseRules = value.Length > 0 ? value : null; break;
+                    case "bonuses": f.Bonuses = Array.ConvertAll(value.Split(','), MatchBonus.Read); break;
                     case "botLevel": f.BotLevel = value; break;
                     case "objective": f.Objective = value; break;
                     case "tick": f.Tick = Int(value); break;
@@ -501,7 +507,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules);
         }
 
         public bool Done { get; private set; }

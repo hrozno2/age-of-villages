@@ -96,9 +96,13 @@ namespace AgeOfVillages.Sim.Campaign
     {
         public bool PlayerWon;
 
-        /// <summary>The result from a finished match's winner, the human playing as humanPlayer.</summary>
-        public static BattleResult From(Winner w, int humanPlayer = 0)
+        /// <summary>
+        /// The result from a finished match's winner, the human playing as humanPlayer. A draw leaves the land with
+        /// whoever held it: the defender's win, so playerAttacks must say which side the player was on.
+        /// </summary>
+        public static BattleResult From(Winner w, int humanPlayer, bool playerAttacks)
         {
+            if (w == AgeOfVillages.Sim.Winner.Draw) return new BattleResult { PlayerWon = !playerAttacks };
             return new BattleResult { PlayerWon = w == (humanPlayer == 0 ? AgeOfVillages.Sim.Winner.Player0 : AgeOfVillages.Sim.Winner.Player1) };
         }
     }
