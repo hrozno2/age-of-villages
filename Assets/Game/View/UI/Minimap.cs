@@ -16,6 +16,11 @@ namespace AgeOfVillages.View
     /// points as rings in their owner's colour, the human's march target, alert pings, and the camera's view as a
     /// white outline (redrawn when the camera moves). A press or drag on it moves the camera there; it takes the
     /// pointer, so the click never reaches the world. Read-only over the match.
+    /// Playtest ("on minimap my heroes should always be visible", "towers fall and I did not notice"): the viewing
+    /// side's hero heads are the last glyphs drawn (over the enemy's heads, the towers, the camps and the pins) and a
+    /// little larger, and a hero of yours that is down stays on the map, dimmed, where it fell; over everything, heads
+    /// included, sits the alert layer: a red dot with a pulsing ring where one of your buildings is under attack
+    /// (<see cref="Alert"/>, fed by <see cref="TownAlert"/>).
     /// </summary>
     public sealed class Minimap
     {
@@ -50,8 +55,26 @@ namespace AgeOfVillages.View
         readonly System.Collections.Generic.List<string> headFace = new System.Collections.Generic.List<string>();
         readonly System.Collections.Generic.List<VisualElement> towerMarks = new System.Collections.Generic.List<VisualElement>();
         readonly System.Collections.Generic.List<VisualElement> campMarks = new System.Collections.Generic.List<VisualElement>();
+        readonly System.Collections.Generic.List<Vector3> headAt = new System.Collections.Generic.List<Vector3>();
+        readonly System.Collections.Generic.List<bool> headSeen = new System.Collections.Generic.List<bool>();
         Label bossTime;
         VisualElement glyphs;
+
+        /// <summary>How many under-attack markers can show at once (the oldest gives way).</summary>
+        public const int MaxAlerts = 6;
+        /// <summary>How long a marker pulses for a building under attack, and for one that fell.</summary>
+        public const float AlertSeconds = 5f, FellSeconds = 8f;
+        const float AlertPulseSeconds = 0.9f, AlertSide = 20f;
+        VisualElement alertLayer;
+        readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
+        readonly VisualElement[] alertRings = new VisualElement[MaxAlerts];
+        readonly Vector3[] alertAt = new Vector3[MaxAlerts];
+        readonly float[] alertTime = new float[MaxAlerts], alertFor = new float[MaxAlerts];
+        readonly bool[] alertLive = new bool[MaxAlerts];
+        int alertsLive;
+
+        /// <summary>How many under-attack markers are showing.</summary>
+        public int LiveAlerts { get { return alertsLive; } }
 
         /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
         public event System.Action<Vector3> AltClicked;
@@ -92,6 +115,25 @@ namespace AgeOfVillages.View
                 glyphs.Add(pin);
                 callPins[i] = pin;
             }
+            // The alert layer: the last child, so it draws over the heads and everything else.
+            alertLayer = new VisualElement { name = "minimap-alerts", pickingMode = PickingMode.Ignore };
+            alertLayer.AddToClassList("minimap__layer");
+            map.Add(alertLayer);
+            for (int i = 0; i < MaxAlerts; i++)
+            {
+                var mark = new VisualElement { name = "minimap-alert-" + i, pickingMode = PickingMode.Ignore };
+                mark.AddToClassList("minimap__alert");
+                mark.AddToClassList("hidden");
+                var ring = new VisualElement { pickingMode = PickingMode.Ignore };
+                ring.AddToClassList("minimap__alert-ring");
+                mark.Add(ring);
+                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                dot.AddToClassList("minimap__alert-dot");
+                mark.Add(dot);
+                alertLayer.Add(mark);
+                alertMarks[i] = mark;
+                alertRings[i] = ring;
+            }
 
             map.RegisterCallback<PointerDownEvent>(OnDown);
             map.RegisterCallback<PointerMoveEvent>(OnMove);
@@ -117,6 +159,63 @@ namespace AgeOfVillages.View
             pingNext = (pingNext + 1) % MaxPings;
         }
 
+        /// <summary>
+        /// One of the viewer's buildings is under attack there (fell: it has just fallen): a red dot with a pulsing
+        /// ring, over everything else on the map, for <see cref="AlertSeconds"/> (<see cref="FellSeconds"/> for a
+        /// fall). A spot already marked is marked afresh instead of twice; with every marker in use the oldest gives
+        /// way. How often a building may raise one is <see cref="Sim.AttackAlerts"/>'s business.
+        /// </summary>
+        public void Alert(Vector3 world, bool fell = false)
+        {
+            int slot = -1;
+            float oldest = float.MaxValue;
+            for (int i = 0; i < MaxAlerts; i++)
+            {
+                if (alertLive[i] && (alertAt[i] - world).sqrMagnitude < 0.25f) { slot = i; break; }
+                float t = alertLive[i] ? alertTime[i] : float.MinValue;
+                if (t < oldest) { oldest = t; slot = i; }
+            }
+            if (!alertLive[slot]) { alertLive[slot] = true; alertsLive++; }
+            alertAt[slot] = world;
+            alertTime[slot] = Time.unscaledTime;
+            alertFor[slot] = fell ? FellSeconds : AlertSeconds;
+            alertMarks[slot].EnableInClassList("fell", fell);
+            alertMarks[slot].RemoveFromClassList("hidden");
+            float size = map.contentRect.width;
+            if (!float.IsNaN(size) && size > 0f && runner.Match != null) Put(alertMarks[slot], ToMinimap(world), AlertSide);
+        }
+
+        /// <summary>Whether a marker is showing within a tile of this spot (for tests).</summary>
+        public bool AlertShownAt(Vector3 world)
+        {
+            for (int i = 0; i < MaxAlerts; i++)
+                if (alertLive[i] && (alertAt[i] - world).sqrMagnitude < 1f) return true;
+            return false;
+        }
+
+        // Per frame, and only while a marker shows: the ring grows and fades once every AlertPulseSeconds. Scale and
+        // opacity only (no layout, nothing allocated); a marker past its time is hidden.
+        void PulseAlerts()
+        {
+            float now = Time.unscaledTime;
+            for (int i = 0; i < MaxAlerts; i++)
+            {
+                if (!alertLive[i]) continue;
+                float age = now - alertTime[i];
+                if (age < 0f || age > alertFor[i])
+                {
+                    alertLive[i] = false;
+                    alertsLive--;
+                    alertMarks[i].AddToClassList("hidden");
+                    continue;
+                }
+                float f = Mathf.Repeat(age, AlertPulseSeconds) / AlertPulseSeconds;
+                float k = 0.5f + f * 1.5f;
+                alertRings[i].style.scale = new Scale(new Vector3(k, k, 1f));
+                alertRings[i].style.opacity = 1f - f * f;
+            }
+        }
+
         /// <summary>A team call: a pin with the call's glyph and one expanding ring, for 4 s.</summary>
         public void PingCall(Vector3 world, string glyphClass)
         {
@@ -138,6 +237,7 @@ namespace AgeOfVillages.View
             if (terrainFor != s.Map) BuildTerrain(m);
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
+            if (alertsLive > 0) PulseAlerts();
 
             if (Time.unscaledTime >= marksAt + MarksEverySeconds || size != shownSize)
             {
@@ -323,22 +423,34 @@ namespace AgeOfVillages.View
             var s = m.State;
             var d = m.Defs;
             int me = runner.HumanPlayer;
-            // Heroes: one head per hero, the silhouette in a ring (yours) or a square (theirs); hidden while dead.
+            // Heroes: one head per hero, the silhouette in a ring (yours) or a square (theirs). An enemy's head hides
+            // while it is dead; yours stays, dimmed, where it fell. Yours are restacked to the front of the glyphs
+            // whenever heads are made, so nothing but an alert ever covers them.
+            bool made = heads.Count < s.Heroes.Length;
             while (heads.Count < s.Heroes.Length)
             {
-                var head = new VisualElement { pickingMode = PickingMode.Ignore };
+                var head = new VisualElement { name = "minimap-head-" + heads.Count, pickingMode = PickingMode.Ignore };
                 head.AddToClassList("minimap__head");
                 head.Add(HudArt.Icon(null, "minimap__face"));
                 glyphs.Add(head);
                 heads.Add(head);
                 headFace.Add(null);
+                headAt.Add(Vector3.zero);
+                headSeen.Add(false);
             }
+            if (made)
+                for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
+                    if (s.Heroes[i].Owner == me) heads[i].BringToFront();
             for (int i = 0; i < heads.Count; i++)
             {
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
-                heads[i].EnableInClassList("hidden", u == null);
-                if (u == null) continue;
+                bool mine = h != null && h.Owner == me;
+                if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
+                bool down = u == null && mine && headSeen[i];
+                heads[i].EnableInClassList("hidden", u == null && !down);
+                heads[i].EnableInClassList("down", down);
+                if (u == null && !down) continue;
                 string face = HudArt.Portrait(d, h.Def);
                 if (face != headFace[i])
                 {
@@ -347,9 +459,9 @@ namespace AgeOfVillages.View
                     f.AddToClassList(face);
                     headFace[i] = face;
                 }
-                heads[i].EnableInClassList("ally", h.Owner == me);
-                heads[i].EnableInClassList("enemy", h.Owner != me);
-                Put(heads[i], ToMinimap(WorldSpace.FromMilli(u.Pos)), 14f);
+                heads[i].EnableInClassList("ally", mine);
+                heads[i].EnableInClassList("enemy", !mine);
+                Put(heads[i], ToMinimap(headAt[i]), mine ? 16f : 14f);
             }
 
             // Lane towers, standing or fallen (a fallen tower stays on the map, grey with a cross).
@@ -400,7 +512,7 @@ namespace AgeOfVillages.View
                 {
                     bossTime = new Label { name = "minimap-boss-time", pickingMode = PickingMode.Ignore };
                     bossTime.AddToClassList("minimap__boss-time");
-                    glyphs.Add(bossTime);
+                    glyphs.Insert(glyphs.IndexOf(callPins[0]), bossTime); // under the pins and the heads
                 }
                 // wiring: the timer needs a working Telegraph Office (where the match has support buildings).
                 bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Has(s, d, me, SupportSystem.Telegraph);
@@ -422,6 +534,11 @@ namespace AgeOfVillages.View
                 callPins[i].EnableInClassList("hidden", !live);
                 if (live) Put(callPins[i], ToMinimap(callAt[i]) + new Vector2(0f, -8f), 16f);
             }
+
+            // Alert markers follow the map's size.
+            if (alertsLive > 0)
+                for (int i = 0; i < MaxAlerts; i++)
+                    if (alertLive[i]) Put(alertMarks[i], ToMinimap(alertAt[i]), AlertSide);
         }
 
         static void Put(VisualElement e, Vector2 at, float side)

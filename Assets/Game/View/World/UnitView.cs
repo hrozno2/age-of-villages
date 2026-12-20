@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
 
         float yaw, yawVel, phase, speed, seed;
         float attackAt = -10f, hitAt = -10f, dyingSince = -1f, nextAttackAt = -1f, combatUntil = -10f, aim;
-        bool attackMelee, landed;
+        bool attackMelee, landed, hasFace;
         int shots;
         Vector3 faceTarget, lastPos;
         float fallPitch, fallRoll;
@@ -126,10 +126,24 @@ namespace AgeOfVillages.View
 
         public void Attacked(Vector3 target) { Attacked(target, false); }
 
+        /// <summary>
+        /// Called per tick while the unit holds a target, with where that target is now: what the figure turns to while
+        /// it stands and fights (before this it only knew where its last shot went, or nothing before its first).
+        /// </summary>
+        public void Aim(Vector3 target)
+        {
+            faceTarget = target;
+            hasFace = true;
+        }
+
+        /// <summary>The heading the figure is turned to, in degrees round the up axis (0 is +z).</summary>
+        public float Yaw { get { return yaw; } }
+
         /// <summary>Turns to the target and strikes (melee) or fires (ranged): the motion depends on the weapon.</summary>
         public void Attacked(Vector3 target, bool melee)
         {
             faceTarget = target;
+            hasFace = true;
             attackAt = Time.time;
             combatUntil = Time.time + 1.6f;
             attackMelee = melee;
@@ -181,17 +195,19 @@ namespace AgeOfVillages.View
             move.y = 0f;
             bool moving = move.sqrMagnitude > 1e-6f;
 
+            // Playtest ("sometimes heroes walk backwards"): a figure that covers a stride this tick faces the way it
+            // walks, whatever it fights; only one that stands (or is merely shoved by its neighbours) turns to its
+            // target. Before, a fighting figure faced the point of its last shot unless it walked straight away from
+            // it, so a hero closing on a new enemy or rounding a fight walked up to a quarter turn off its heading
+            // (and toward the map's corner before its first shot). The rule itself is Sim's Facing, tested there.
             float want = yaw;
             bool engaged = now < combatUntil;
-            if (engaged)
+            var toward = faceTarget - pos;
+            switch (Sim.Facing.Choose(Milli(move.x), Milli(move.z), engaged && hasFace, Milli(toward.x), Milli(toward.z)))
             {
-                var toward = faceTarget - pos;
-                if (toward.x * toward.x + toward.z * toward.z > 1e-4f) want = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg;
-                // Playtest 5: a figure walking away from what it last fought (a retreat) turns to where it is going
-                // instead of walking backwards until the fight is forgotten.
-                if (moving && move.x * toward.x + move.z * toward.z < 0f) want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
+                case Sim.FacingLook.Move: want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg; break;
+                case Sim.FacingLook.Target: want = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg; break;
             }
-            else if (moving) want = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
             if (dt > 1e-5f) yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.1f, 1000f, dt);
             transform.localPosition = pos;
             transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -213,6 +229,9 @@ namespace AgeOfVillages.View
                 default: Biped(now, walk, run); break;
             }
         }
+
+        // World units to the sim's milli-tiles, for Facing.
+        static long Milli(float v) { return (long)System.Math.Round(v * 1000.0); }
 
         // The one-mesh path (Low, off screen, the Thunderbird): bob, lean, rock with the blow.
         void Simple(float now, float walk, bool moving, float dt)

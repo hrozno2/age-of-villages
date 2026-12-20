@@ -8,7 +8,8 @@ namespace AgeOfVillages.View
     /// The red "TOWN UNDER ATTACK" banner (Hud.uxml "town-alert"), worked out by the view alone: shown while an
     /// enemy unit stands in the human's build zone or the human's town hall lost health in the last 5 seconds of
     /// match time. While it shows it flashes, and every few seconds it pings the minimap where the nearest attacker is
-    /// (or the hall). TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
+    /// (or the hall). Whether the banner shows or not, any of the human's buildings under attack is marked on the
+    /// minimap. TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
     /// </summary>
     public sealed class TownAlert
     {
@@ -36,13 +37,12 @@ namespace AgeOfVillages.View
         public void Update(Match m, int player, Minimap minimap)
         {
             var s = m.State;
+            PingHitBuildings(m, player, minimap);
             var hall = Hall(m, player);
             if (hall == null) { hallHp = -1; Show(false); return; }
             if (hall.Id != hallId) { hallId = hall.Id; hallHp = hall.Hp; hitAt = int.MinValue; }
             if (hall.Hp < hallHp) hitAt = s.Tick;
             hallHp = hall.Hp;
-
-            PingHitBuildings(m, player, minimap);
 
             bool enemy = Defence.EnemyInZone(s, m.Defs, player, out var at);
             bool hit = hitAt != int.MinValue && s.Tick - hitAt <= HallHitTicks;
@@ -58,32 +58,27 @@ namespace AgeOfVillages.View
             }
         }
 
-        // Playtest 5: any of the player's buildings that lost health since the last look is pinged on the minimap,
-        // towers out on the lanes included, at most once every BuildingPingSeconds.
-        const float BuildingPingSeconds = 1.5f;
-        readonly System.Collections.Generic.Dictionary<int, int> lastHp = new System.Collections.Generic.Dictionary<int, int>();
-        float buildingPingAt = -100f;
+        // Playtest 5, then "towers fall and I did not notice": each of the player's buildings that loses health gets
+        // the minimap's under-attack marker (Minimap.Alert, drawn over everything), towers out on the lanes
+        // included, each building at most once in 8 s, and once more when it falls. Which and how often is
+        // Sim.AttackAlerts (tested without Unity); before, one thin ring for the first hurt building, at most once in
+        // 1.5 s for the whole town, was drawn under the tower's own glyph.
+        readonly AttackAlerts attacks = new AttackAlerts();
 
-        /// <summary>How many times a damaged building has been pinged (for tests).</summary>
+        /// <summary>How many times a damaged (or fallen) building has been marked (for tests).</summary>
         public int BuildingPings { get; private set; }
 
         void PingHitBuildings(Match m, int player, Minimap minimap)
         {
-            var s = m.State;
-            Building hurt = null;
-            for (int i = 0; i < s.Buildings.Count; i++)
+            int n = attacks.Scan(m.State, player);
+            for (int i = 0; i < n; i++)
             {
-                var b = s.Buildings[i];
-                if (b.Owner != player) continue;
-                if (lastHp.TryGetValue(b.Id, out int was) && b.Hp < was && hurt == null) hurt = b;
-                lastHp[b.Id] = b.Hp;
+                var a = attacks[i];
+                BuildingPings++;
+                if (minimap == null || a.Def < 0 || a.Def >= m.Defs.buildings.Count) continue;
+                var def = m.Defs.buildings[a.Def];
+                minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), a.Fell);
             }
-            if (hurt == null || Time.unscaledTime < buildingPingAt + BuildingPingSeconds) return;
-            buildingPingAt = Time.unscaledTime;
-            BuildingPings++;
-            if (minimap == null) return;
-            var def = m.Defs.buildings[hurt.Def];
-            minimap.Ping(WorldSpace.FootprintCenter(hurt.Origin, def.width, def.height));
         }
 
         void Show(bool on)
