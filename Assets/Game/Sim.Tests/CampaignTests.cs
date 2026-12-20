@@ -13,6 +13,8 @@ namespace AgeOfVillages.Sim.Tests
         const string CampaignPath = "Assets/Game/Data/Resources/campaign.json";
 
         static CampaignDefs Defs() { return CampaignDefs.Parse(File.ReadAllText(CampaignPath)); }
+        /// <summary>The shipped data with the flat attack price, for tests that walk several attacks in one turn.</summary>
+        static CampaignDefs FlatDefs() { var d = Defs(); d.Rules.AttackFoodPerTerritory = 0; return d; }
 
         static int T(CampaignDefs d, string id) { return d.Territory(id); }
 
@@ -79,9 +81,11 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(T(d, "t15")));
             Assert.AreEqual(ActionResult.OwnTerritory, g.Attack(T(d, "t03")));
             int food = g.Food(2);
+            int price = g.AttackFoodCost(2);
+            Assert.AreEqual(d.Rules.AttackFood + d.Rules.AttackFoodPerTerritory * 2, price, "an attack costs more food the more land is held");
             Assert.AreEqual(ActionResult.Ok, g.Attack(T(d, "t02")));
             Assert.AreEqual(CampaignPhase.Battle, g.State.Phase);
-            Assert.AreEqual(food - d.Rules.AttackFood, g.Food(2));
+            Assert.AreEqual(food - price, g.Food(2));
             var b = g.State.Pending;
             Assert.AreEqual("t02", b.TerritoryId);
             Assert.AreEqual("compact", b.AttackerId);
@@ -196,7 +200,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void HoldingEveryRivalCapitalWins()
         {
-            var d = Defs();
+            var d = FlatDefs();
             var g = CampaignGame.New(d, 13, "compact");
             g.State.Owner[T(d, "t11")] = 2; g.State.Owner[T(d, "t16")] = 2;
             Assert.IsFalse(g.Wins(2));
@@ -233,7 +237,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void SpineOpensInOrderAndDiscoveriesTriggerOnceAndSave()
         {
-            var d = Defs();
+            var d = FlatDefs();
             int unknown = 0, spine = 0;
             foreach (var t in d.Territories)
             {
@@ -303,7 +307,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void NonSpineDiscoveryAlsoFiresOnceAndStaysStableWhenRegionChangesHands()
         {
-            var d = Defs();
+            var d = FlatDefs();
             // Manually set up a game where faction 2 owns t01, t03 (compact start)
             // and borders t21. Then capture t20 (non-spine, +60 food) which
             // is adjacent to t21.
@@ -349,7 +353,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void SpineOpensForAnyoneOnceTheEarlierSpineIsDiscovered()
         {
-            var d = Defs();
+            var d = FlatDefs();
             var g = CampaignGame.New(d, 21, "compact");
             int t21 = T(d, "t21"), t24 = T(d, "t24"), t27 = T(d, "t27"), t25 = T(d, "t25"), t26 = T(d, "t26");
             g.State.Owner[t25] = 2;
@@ -379,7 +383,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void DiscoveringIronpassPaysItsGoldOnce()
         {
-            var d = Defs();
+            var d = FlatDefs();
             var g = CampaignGame.New(d, 3, "compact");
             int t21 = T(d, "t21"), t24 = T(d, "t24"), t25 = T(d, "t25");
             Assert.AreEqual(120, d.Territories[t24].DiscoveryGold, "Ironpass discovery gold");
@@ -410,7 +414,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void SaveAndLoadPreservesDiscoveryOrder()
         {
-            var d = Defs();
+            var d = FlatDefs();
             var g = CampaignGame.New(d, 7, "compact");
             int t20 = T(d, "t20"), t21 = T(d, "t21"), t25 = T(d, "t25");
             // Order is deliberately not territory-index order: t21, then t20, then t25.

@@ -2,7 +2,7 @@
   "version": 1,
   "rules": {
     "startGold": 200, "startFood": 100, "baseGold": 20, "baseFood": 15, "winTerritories": 18, "maxTurns": 150,
-    "attackFood": 30, "attackGold": 0, "fortifyGold": 120, "fortifyMax": 3, "fortifyDefence": 12, "fortifyWavePercent": 10,
+    "attackFood": 30, "attackFoodPerTerritory": 25, "attackGold": 0, "fortifyGold": 120, "fortifyMax": 3, "fortifyDefence": 12, "fortifyWavePercent": 10,
     "fortifyStartGold": 50, "buyGoldPrice": 100, "buyGoldAmount": 150, "buyWavePrice": 120, "buyWavePercent": 10, "buyBuildingPrice": 150,
     "buyMaxSteps": 2, "buyBuilding": "watchtower", "maxStartGold": 600, "maxWavePercent": 40, "maxFreeBuildings": 3, "attackBase": 50,
     "defendBase": 40, "neutralDefence": 30, "capitalDefence": 20, "perTerritory": 4, "perTerritoryCap": 80, "strengthPerBonusGold": 1,
