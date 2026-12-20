@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace AgeOfVillages.View.Cine
 {
-    /// <summary>One big moment the player can click to see: who made it (Ours), what it was, where, and the trail
-    /// of the heroes who made it over the seconds before. Pooled: records are reused, never made per frame.</summary>
+    /// <summary>One big moment the player can click to see: who made it (Side; Ours when that is the viewer), what it
+    /// was, where, the hero it is about (the one who fell, or who did it) and the trail of the heroes who made it
+    /// over the seconds before. Pooled: records are reused, never made per frame.</summary>
     public sealed class CineAlert
     {
         public const int TrailCapacity = 64;
@@ -13,7 +14,21 @@ namespace AgeOfVillages.View.Cine
         public int Serial;
         public string Kind;
         public bool Ours;
+        /// <summary>The side that made the moment (0 or 1; -1 for neither: High noon).</summary>
+        public int Side;
         public string Chip, Title, Meaning;
+        /// <summary>The hero the card shows (its def, -1 for none, and its name): the one who did it when known,
+        /// else the one it happened to.</summary>
+        public int HeroDef = -1;
+        public string Hero;
+        /// <summary>The side of the hero the card shows.</summary>
+        public int HeroSide;
+        /// <summary>The unit it happened to (the hero that fell, the Thunderbird), 0 for a place.</summary>
+        public int SubjectUnit;
+        /// <summary>The unit that did it, when the rules say which hero (a hero's killer), else 0.</summary>
+        public int ActorUnit;
+        /// <summary>The replay clip kept for this moment (<see cref="CineReplay.Keep"/>): its index and serial; 0 none.</summary>
+        public int Clip = -1, ClipSerial;
         public Vector3 At;
         public int Tick;
         public float Born;
@@ -22,7 +37,8 @@ namespace AgeOfVillages.View.Cine
     }
 
     /// <summary>
-    /// Watches the match for the big advances of either side (a lane tower taken, a key building finished, a hero's
+    /// Watches the match for the big advances of either side (a hero killed: first blood, a streak, or any kill after
+    /// a quiet spell; the Thunderbird taken; High noon declared; a lane tower taken, a key building finished, a hero's
     /// full signature, an objective won, a town broken into) and keeps a ring buffer of every hero's recent position,
     /// sampled every few ticks, so each moment carries the route its heroes took to it. Read-only over the match;
     /// all storage is made when a match is bound. Signatures come from the HUD's events (<see cref="CineAlertChips"/>
@@ -50,6 +66,17 @@ namespace AgeOfVillages.View.Cine
         bool[] keyDef = new bool[0];
         readonly bool[] inZone = new bool[2];
         readonly int[] zoneQuietUntil = new int[2];
+        // Hero kills: who was alive last tick, the unit and place each hero was last seen at, and each side's run.
+        bool[] heroUp = new bool[0];
+        int[] heroUnit = new int[0];
+        Vector3[] heroAt = new Vector3[0];
+        readonly int[] lastKillTick = new int[2], run = new int[2], bossKills = new int[2];
+        int killQuietUntil, kills;
+        bool noon;
+        static readonly string[] RunNames = { "", "", "Double kill", "Triple kill", "Rampage" };
+
+        /// <summary>The unit a hero was last seen as (its living unit, or the one it had when it fell); 0 if never.</summary>
+        public int HeroUnitSeen(int hero) { return hero >= 0 && hero < heroUnit.Length ? heroUnit[hero] : 0; }
 
         public CineMoments(MatchRunner runner)
         {
@@ -69,7 +96,7 @@ namespace AgeOfVillages.View.Cine
         public void Objective(int side, Vector3 at, string name)
         {
             if (runner == null || runner.Match == null) return;
-            Record("objective", side, at, name, null);
+            Record("objective", side, at, name, null, null);
         }
 
         /// <summary>A hero's full signature (from the HUD's Signature event).</summary>
@@ -86,7 +113,8 @@ namespace AgeOfVillages.View.Cine
                 var u = HeroSystem.HeroUnit(s, h);
                 if (u != null) at = WorldSpace.FromMilli(u.Pos);
             }
-            Record("signature", side, at, signatureName, MatchEvents.HeroName(m.Defs, heroDef));
+            var a = Record("signature", side, at, signatureName, MatchEvents.HeroName(m.Defs, heroDef), null);
+            if (a != null) { a.HeroDef = heroDef; a.HeroSide = side; }
         }
 
         public void Tick()
@@ -97,8 +125,26 @@ namespace AgeOfVillages.View.Cine
             if (bound != m || s.Heroes.Length != heroes) { Bind(m); return; }
             var set = CineData.File.settings;
             if (s.Tick % Mathf.Max(1, set.trailSampleTicks) == 0) Sample(s);
-            if (s.Tick % 5 != 0) return;
             var d = m.Defs;
+            Heroes(s, d, set);
+            if (s.Tick % 5 != 0) return;
+            // The Thunderbird taken; High noon declared.
+            if (s.Lane != null)
+            {
+                for (int side = 0; side < 2 && s.Lane.BossKills != null && side < s.Lane.BossKills.Length; side++)
+                {
+                    if (s.Lane.BossKills[side] > bossKills[side])
+                    {
+                        int camp = MatchEvents.BossCamp(s, d);
+                        var at = camp >= 0 ? WorldSpace.TileCenter(s.Lane.Camps[camp].Pos) : new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f);
+                        Record("boss", side, at, null, null, null);
+                    }
+                    bossKills[side] = s.Lane.BossKills[side];
+                }
+                bool now = LaneSystem.HighNoonSteps(s, d) > 0;
+                if (now && !noon) Record("noon", -1, new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f), null, null, null);
+                noon = now;
+            }
             // Lane towers taken.
             for (int i = 0; i < towers.Count; i++)
             {
@@ -108,7 +154,7 @@ namespace AgeOfVillages.View.Cine
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
                 towers[i] = t;
-                Record("tower", 1 - t.Owner, t.At, HeroNames.Lane(s.Map, t.Lane, false), null);
+                Record("tower", 1 - t.Owner, t.At, HeroNames.Lane(s.Map, t.Lane, false), null, HeroNames.Lane(s.Map, t.Lane, false));
             }
             // Key buildings finished.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -117,7 +163,7 @@ namespace AgeOfVillages.View.Cine
                 if (b.Def < 0 || b.Def >= keyDef.Length || !keyDef[b.Def] || !b.Complete || b.Hp <= 0) continue;
                 if (!finished.Add(b.Id)) continue;
                 var def = d.buildings[b.Def];
-                Record("building", b.Owner, WorldSpace.FootprintCenter(b.Origin, def.width, def.height), def.name, null);
+                Record("building", b.Owner, WorldSpace.FootprintCenter(b.Origin, def.width, def.height), def.name, null, null);
             }
             // A town broken into: the first enemy in its build zone after a quiet spell.
             if (s.Tick % 10 == 0)
@@ -126,11 +172,49 @@ namespace AgeOfVillages.View.Cine
                     bool now = Defence.EnemyInZone(s, d, p, out var at);
                     if (now && !inZone[p] && s.Tick >= zoneQuietUntil[p])
                     {
-                        Record("breakin", 1 - p, WorldSpace.FromMilli(at), null, null);
+                        Record("breakin", 1 - p, WorldSpace.FromMilli(at), null, null, null);
                         zoneQuietUntil[p] = s.Tick + Mathf.RoundToInt(set.breakInCooldownSeconds * 10f);
                     }
                     inZone[p] = now;
                 }
+        }
+
+        // Every tick: a hero that was up and is not any more has fallen. First blood and a run of kills (two or more
+        // by one side inside the streak window) are always offered; any other kill only after a quiet spell, so a
+        // long fight does not rain cards.
+        void Heroes(MatchState s, GameDefs d, CineSettingsData set)
+        {
+            for (int i = 0; i < heroes && i < s.Heroes.Length; i++)
+            {
+                var h = s.Heroes[i];
+                var u = HeroSystem.HeroUnit(s, h);
+                if (u != null) { heroUnit[i] = u.Id; heroAt[i] = WorldSpace.FromMilli(u.Pos); heroUp[i] = true; continue; }
+                if (!heroUp[i]) continue;
+                heroUp[i] = false;
+                int by = 1 - h.Owner;
+                if (by < 0 || by > 1) continue;
+                var team = TeamSystem.Of(s, h);
+                int killer = team != null ? team.LastKiller : -1;
+                if (killer < 0 || killer >= s.Heroes.Length || s.Heroes[killer].Owner != by) killer = -1;
+                int window = Mathf.RoundToInt(set.streakWindowSeconds * 10f);
+                run[by] = kills > 0 && s.Tick - lastKillTick[by] <= window ? run[by] + 1 : 1;
+                lastKillTick[by] = s.Tick;
+                bool first = kills == 0;
+                kills++;
+                string kind = run[by] >= 2 ? "streak" : first ? "firstblood" : "herokill";
+                if (kind == "herokill" && s.Tick < killQuietUntil) continue;
+                killQuietUntil = s.Tick + Mathf.RoundToInt(set.killCooldownSeconds * 10f);
+                string victim = MatchEvents.HeroName(d, h.Def);
+                string who = killer >= 0 ? MatchEvents.HeroName(d, s.Heroes[killer].Def) : by == runner.HumanPlayer ? "Your side" : "Their side";
+                var a = Record(kind, by, heroAt[i], HudArt.ShortName(victim), killer >= 0 ? HudArt.ShortName(who) : who, RunNames[Mathf.Min(run[by], RunNames.Length - 1)]);
+                if (a == null) continue;
+                a.SubjectUnit = heroUnit[i];
+                a.ActorUnit = killer >= 0 ? heroUnit[killer] : 0;
+                // The card shows the hero who did it; the one who fell when nobody is credited.
+                a.HeroDef = killer >= 0 ? s.Heroes[killer].Def : h.Def;
+                a.HeroSide = killer >= 0 ? by : h.Owner;
+                a.Hero = killer >= 0 ? who : victim;
+            }
         }
 
         void Bind(Match m)
@@ -161,6 +245,23 @@ namespace AgeOfVillages.View.Cine
                 zoneQuietUntil[p] = 0;
             }
             for (int i = 0; i < pool.Length; i++) pool[i].Live = false;
+            heroUp = new bool[heroes]; heroUnit = new int[heroes]; heroAt = new Vector3[heroes];
+            kills = 0;
+            for (int i = 0; i < heroes; i++)
+            {
+                var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                heroUp[i] = u != null;
+                if (u != null) { heroUnit[i] = u.Id; heroAt[i] = WorldSpace.FromMilli(u.Pos); }
+                // A loaded match: first blood is long gone.
+                kills += KillCredit.Deaths(s, s.Heroes[i]);
+            }
+            for (int p = 0; p < 2; p++)
+            {
+                lastKillTick[p] = -100000; run[p] = 0;
+                bossKills[p] = s.Lane != null && s.Lane.BossKills != null && p < s.Lane.BossKills.Length ? s.Lane.BossKills[p] : 0;
+            }
+            killQuietUntil = 0;
+            noon = LaneSystem.HighNoonSteps(s, d) > 0;
             Sample(s);
         }
 
@@ -221,11 +322,12 @@ namespace AgeOfVillages.View.Cine
             return new Vector3(h.X + 1.5f, 0f, h.Y + 1.5f);
         }
 
-        void Record(string kind, int side, Vector3 at, string name, string hero)
+        CineAlert Record(string kind, int side, Vector3 at, string name, string hero, string extra)
         {
             var text = CineData.File.Alert(kind);
-            if (text == null || runner == null || runner.Match == null) return;
-            bool ours = side == runner.HumanPlayer;
+            if (text == null || runner == null || runner.Match == null) return null;
+            // High noon is nobody's: it reads as the viewer's own news.
+            bool ours = side == runner.HumanPlayer || side < 0;
             // The oldest record goes when all are in use.
             CineAlert a = null;
             for (int i = 0; i < pool.Length; i++) if (!pool[i].Live) { a = pool[i]; break; }
@@ -238,15 +340,20 @@ namespace AgeOfVillages.View.Cine
             a.Serial = ++serial;
             a.Kind = kind;
             a.Ours = ours;
+            a.Side = side;
+            a.HeroDef = -1; a.Hero = hero; a.HeroSide = side;
+            a.SubjectUnit = a.ActorUnit = 0;
+            a.Clip = -1; a.ClipSerial = 0;
             a.At = at;
             a.Tick = runner.Match.State.Tick;
             a.Born = Time.unscaledTime;
-            string lane = kind == "tower" ? name ?? "" : "";
+            string lane = extra ?? "";
             a.Chip = Fill(ours ? text.ownChip : text.enemyChip, name, hero, lane);
             a.Title = Fill(ours ? text.ownTitle : text.enemyTitle, name, hero, lane);
             a.Meaning = Fill(ours ? text.ownMeaning : text.enemyMeaning, name, hero, lane);
-            FillTrail(a, side);
+            FillTrail(a, side < 0 ? runner.HumanPlayer : side);
             Raised?.Invoke(a);
+            return a;
         }
 
         static string Fill(string s, string name, string hero, string lane)

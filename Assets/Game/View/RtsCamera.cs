@@ -75,16 +75,42 @@ namespace AgeOfVillages.View
             Apply();
         }
 
-        /// <summary>Centres the view just in front of the human's town hall, at the default height.</summary>
+        /// <summary>The height of the home view (a new match, and where the opening scene hands the camera back).</summary>
+        public const float HomeHeight = 24f;
+
+        /// <summary>Centres the view just in front of the viewer's town hall, at the default height.</summary>
         public void FocusOnHome()
         {
-            if (runner == null || runner.Match == null) return;
+            if (!HomeFocus(out var focus)) return;
             var map = runner.Match.State.Map;
             area = new Rect(0f, 0f, map.Width, map.Height);
-            var hall = map.TownHalls[runner.HumanPlayer];
+            LookAt(focus, HomeHeight);
+        }
+
+        /// <summary>The ground point of the home view: just in front of the viewer's own town hall (the side
+        /// <see cref="MatchRunner.HumanPlayer"/> says now, on the map the match has now). False without a match.</summary>
+        public bool HomeFocus(out Vector3 focus)
+        {
+            focus = Focus;
+            if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
+            if (runner == null || runner.Match == null) return false;
+            var map = runner.Match.State.Map;
+            int side = Mathf.Clamp(runner.HumanPlayer, 0, map.TownHalls.Length - 1);
+            var hall = map.TownHalls[side];
             var center = new Vector3(hall.X + 1.5f, 0f, hall.Y + 1.5f);
             var toMiddle = (new Vector3(map.Width * 0.5f, 0f, map.Height * 0.5f) - center).normalized;
-            LookAt(center + toMiddle * 3f, 24f);
+            focus = center + toMiddle * 3f;
+            focus.x = Mathf.Clamp(focus.x, 0f, map.Width);
+            focus.z = Mathf.Clamp(focus.z, 0f, map.Height);
+            return true;
+        }
+
+        /// <summary>Where the camera stands and looks for a focus and height (what <see cref="LookAt"/> would set).</summary>
+        public void PoseFor(Vector3 focus, float height, out Vector3 position, out Quaternion rotation)
+        {
+            rotation = Quaternion.Euler(Pitch, 0f, 0f);
+            float dist = Mathf.Clamp(height, MinHeight, MaxHeight) / Mathf.Sin(Pitch * Mathf.Deg2Rad);
+            position = new Vector3(focus.x, 0f, focus.z) - rotation * Vector3.forward * dist;
         }
 
         public void LookAt(Vector3 ground, float height)
@@ -100,7 +126,9 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
-            float dt = Time.unscaledDeltaTime;
+            // Capped: the frame after a scene load can be seconds long, and one such frame of panning (a key still
+            // held from the menu, the pointer resting on a screen edge) threw the view tens of tiles from the town.
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
             if (EdgePan && Application.isFocused)
             {

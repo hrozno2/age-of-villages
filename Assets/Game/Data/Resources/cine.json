@@ -7,7 +7,7 @@
     "shortScale": 0.6,
     "cardFadeSeconds": 0.35,
     "typeCharsPerSecond": 30,
-    "alertSeconds": 25,
+    "alertSeconds": 12,
     "alertMax": 3,
     "trailSampleTicks": 5,
     "trailSamples": 32,
@@ -15,6 +15,8 @@
     "duelCooldownSeconds": 240,
     "duelMax": 3,
     "breakInCooldownSeconds": 90,
+    "killCooldownSeconds": 30,
+    "streakWindowSeconds": 10,
     "groundClearance": 0.8,
     "keyBuildings": ["smithy", "teslaworkshop", "bank", "telegraph", "stagecoach", "trainingyard", "chapel", "docsoffice"]
   },
@@ -29,7 +31,7 @@
     "lowVignette": true
   },
   "text": {
-    "skipHint": "ESC  SKIP",
+    "skipHint": "CLICK OR ESC  SKIP",
     "ownFallback": "The Posse",
     "enemyFallback": "The Ambush",
     "mapName": "The Badlands",
@@ -49,7 +51,15 @@
     "duelTitle": "High noon",
     "duelDraw": "Draw.",
     "ago": "{n} seconds ago",
-    "justNow": "Just now"
+    "justNow": "Just now",
+    "watch": "Watch",
+    "showdownButton": "Watch the showdown",
+    "noonLine": "Creeps hit harder by the step. Somebody ends this.",
+    "showdownKicker": "The last stand",
+    "showdownKickerPair": "The showdown",
+    "showdownHall": "{hero} at the falling town hall",
+    "showdownHallAlone": "The town hall falls",
+    "showdownPair": "{heroA} faces {heroB}"
   },
   "alerts": [
     { "kind": "tower", "enemyChip": "They took a tower", "enemyTitle": "Your {lane} tower falls", "enemyMeaning": "Their creeps walk on to your inner tower. Send a hero to hold the lane.",
@@ -61,7 +71,17 @@
     { "kind": "objective", "enemyChip": "They won {name}", "enemyTitle": "The enemy wins {name}", "enemyMeaning": "They carry its reward. Win the next one.",
       "ownChip": "You won {name}", "ownTitle": "You win {name}", "ownMeaning": "Your side carries its reward." },
     { "kind": "breakin", "enemyChip": "They broke in", "enemyTitle": "The enemy is in your town", "enemyMeaning": "Your buildings are under the gun. Call the heroes home or wall the gap.",
-      "ownChip": "We broke in", "ownTitle": "Your riders are in their town", "ownMeaning": "Their buildings are open. Hit the hall while you can." }
+      "ownChip": "We broke in", "ownTitle": "Your riders are in their town", "ownMeaning": "Their buildings are open. Hit the hall while you can." },
+    { "kind": "herokill", "enemyChip": "{name} is down", "enemyTitle": "{hero} drops {name}", "enemyMeaning": "You are a gun short until the ride back. Hold the towers.",
+      "ownChip": "{name} is down", "ownTitle": "{hero} drops {name}", "ownMeaning": "One gun fewer on their side. Push while they wait to ride back." },
+    { "kind": "firstblood", "enemyChip": "First blood: {name}", "enemyTitle": "First blood: {hero} drops {name}", "enemyMeaning": "They drew first. Make the next one yours.",
+      "ownChip": "First blood: {name}", "ownTitle": "First blood: {hero} drops {name}", "ownMeaning": "First blood is yours. Keep them on the back foot." },
+    { "kind": "streak", "enemyChip": "{lane}: {hero}", "enemyTitle": "{lane}: {hero} drops {name}", "enemyMeaning": "Their guns are hot. Do not meet them in ones and twos.",
+      "ownChip": "{lane}: {hero}", "ownTitle": "{lane}: {hero} drops {name}", "ownMeaning": "Your posse is on a run. Take a tower while they are down." },
+    { "kind": "boss", "enemyChip": "They took the Thunderbird", "enemyTitle": "The Thunderbird falls to them", "enemyMeaning": "They carry its storm. Fight them where your towers stand.",
+      "ownChip": "Thunderbird taken", "ownTitle": "The Thunderbird falls to you", "ownMeaning": "Your posse carries its storm. Use it before it fades." },
+    { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Creeps hit harder by the step. Somebody ends this.",
+      "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Creeps hit harder by the step. Somebody ends this." }
   ],
   "scenes": [
     { "id": "intro", "pause": true, "shots": [
@@ -144,6 +164,37 @@
         "from": { "at": "event", "dist": 15, "pitch": 34, "yawMode": "trail", "yaw": 0, "fov": 38, "oy": 0.6 },
         "to":   { "at": "event", "dist": 11, "pitch": 28, "yawMode": "trail", "yaw": 32, "fov": 36, "oy": 0.6 },
         "card": { "kicker": "What it means", "title": "{meaning}", "style": "line", "at": 0.2 } }
+    ] },
+
+    { "id": "replay", "pause": true, "shots": [
+      { "dur": 3.4, "cut": true, "ease": "inout",
+        "from": { "at": "pair", "dist": 12, "sep": 0.9, "maxDist": 28, "pitch": 32, "yawMode": "side", "yaw": -30, "fov": 38, "oy": 0.8 },
+        "to":   { "at": "pair", "dist": 8.5, "sep": 0.8, "maxDist": 22, "pitch": 22, "yawMode": "side", "yaw": -8, "fov": 36, "oy": 0.8 },
+        "card": { "kicker": "Replay  ·  {ago}", "title": "{title}", "sub": "{meaning}", "style": "lower", "at": 0.3 } },
+      { "dur": 3.0, "cut": false, "ease": "out", "slow": 0.35,
+        "from": { "at": "pair", "dist": 8.5, "sep": 0.8, "maxDist": 22, "pitch": 22, "yawMode": "side", "yaw": -8, "fov": 36, "oy": 0.8 },
+        "to":   { "at": "heroB", "dist": 6, "sep": 0.35, "maxDist": 12, "pitch": 13, "yawMode": "side", "yaw": 16, "fov": 32, "oy": 0.9 },
+        "card": { "kicker": "{hero}", "title": "{title}", "style": "name", "at": 0.2 } },
+      { "dur": 1.3, "cut": false, "ease": "inout",
+        "from": { "at": "heroB", "dist": 6, "pitch": 13, "yawMode": "side", "yaw": 16, "fov": 32, "oy": 0.9 },
+        "to":   { "at": "heroB", "dist": 9.5, "sep": 0.2, "pitch": 24, "yawMode": "side", "yaw": 28, "fov": 34, "oy": 0.8 } }
+    ] },
+
+    { "id": "showdown", "pause": false, "shots": [
+      { "dur": 2.6, "cut": true, "ease": "inout",
+        "from": { "at": "pair", "dist": 10, "sep": 1.0, "maxDist": 32, "pitch": 10, "yawMode": "side", "yaw": -10, "fov": 30, "oy": 0.9 },
+        "to":   { "at": "pair", "dist": 8.5, "sep": 1.0, "maxDist": 30, "pitch": 8, "yawMode": "side", "yaw": -3, "fov": 30, "oy": 0.9 },
+        "card": { "kicker": "{showKicker}", "title": "{showTitle}", "style": "lower", "at": 0.3 } },
+      { "dur": 1.4, "cut": false, "ease": "linear", "hold": true, "slow": 0.2, "fx": "silence",
+        "from": { "at": "pair", "dist": 8.5, "sep": 1.0, "maxDist": 30, "pitch": 8, "yawMode": "side", "yaw": -3, "fov": 30, "oy": 0.9 },
+        "to":   { "at": "pair", "dist": 8, "sep": 1.0, "maxDist": 29, "pitch": 7, "yawMode": "side", "yaw": 0, "fov": 29, "oy": 0.9 } },
+      { "dur": 3.2, "cut": false, "ease": "out", "slow": 0.3,
+        "from": { "at": "pair", "dist": 8, "sep": 1.0, "maxDist": 29, "pitch": 7, "yawMode": "side", "yaw": 0, "fov": 29, "oy": 0.9 },
+        "to":   { "at": "heroB", "dist": 9, "sep": 0.5, "maxDist": 18, "pitch": 12, "yawMode": "side", "yaw": 20, "fov": 32, "oy": 1.2 } },
+      { "dur": 2.6, "cut": false, "ease": "inout",
+        "from": { "at": "heroB", "dist": 9, "pitch": 12, "yawMode": "side", "yaw": 20, "fov": 32, "oy": 1.2 },
+        "to":   { "at": "heroB", "dist": 22, "sep": 0.5, "pitch": 34, "yawMode": "side", "yaw": 34, "fov": 38, "oy": 1 },
+        "card": { "title": "{result}", "sub": "{resultLine}", "style": "title", "at": 0.3 } }
     ] },
 
     { "id": "outro", "pause": false, "shots": [

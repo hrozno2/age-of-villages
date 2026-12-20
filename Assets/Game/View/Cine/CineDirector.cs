@@ -12,15 +12,17 @@ namespace AgeOfVillages.View.Cine
     /// Plays the scenes of cine.json. It takes the camera from the player (the RTS camera is switched off, so its keys
     /// do nothing meanwhile), runs the shots (eased camera moves and hard cuts, letterbox, cards, slow motion, the
     /// warm grade and vignette), and gives the camera back exactly where the player had it: after a short glide when
-    /// a scene ends, at once when it is skipped (Esc). View only: the match's outcome never changes. In this single
-    /// player game a scene may hold the match through <see cref="MatchRunner.Paused"/> (the intro, the duel's held
-    /// beat and alert replays do) and slows it with <c>Time.timeScale</c>, which the runner's tick clock follows, so
-    /// slow motion only spaces the same ticks out in time. Costs nothing while no scene plays.
+    /// a scene ends, at once when it is skipped (Esc, Space, Enter or a click). View only: the match's outcome never
+    /// changes. In a single player match a scene may hold the match through <see cref="MatchRunner.Paused"/> and
+    /// slow it with <c>Time.timeScale</c>, which the runner's tick clock follows, so slow motion only spaces the same
+    /// ticks out in time; in a match shared with another machine (<see cref="SharedMatch"/>) it does neither.
+    /// Costs nothing while no scene plays.
     ///
-    /// Scenes: the match intro (on a new match from the menu), the High noon duel (first High noon, then when
-    /// opposing heroes meet in it), the end scenes (the hall falls, the camera pulls back, then the end screen),
-    /// short replays of big moments (clicked from <see cref="CineAlertChips"/>), and the campaign's leader card and
-    /// territory scenes (<see cref="CineCampaign"/>). Attached by itself to the match scene's runner.
+    /// Only the opening scene starts by itself (on a new match from the menu, by the Cinematics setting). Every
+    /// other scene is optional: the match's moments (a hero kill, a tower, the Thunderbird, High noon's stand-off)
+    /// come up as Watch cards (<see cref="CineAlertChips"/>) the player may click or ignore, and the end of the
+    /// match is the end screen's Watch the showdown button. The campaign's leader card and territory scenes
+    /// (<see cref="CineCampaign"/>) are started by the campaign screen. Attached by itself to the match scene's runner.
     /// </summary>
     [DefaultExecutionOrder(125)]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -36,6 +38,7 @@ namespace AgeOfVillages.View.Cine
         static void ResetStatics()
         {
             Current = null;
+            SharedMatch = null;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -108,6 +111,23 @@ namespace AgeOfVillages.View.Cine
         CineGrade grade;
         AudioSource audioSource;
         CineMoments moments;
+        CineReplay replay;
+        BuildingViews buildings;
+        CombatEffects effects;
+        // A replay plays: the scene's heroA and heroB are the replay's two framed figures, and its pace is the shots'.
+        bool replayOn;
+        float replayRate = 1f;
+        // The showdown: the clip kept on the tick the match ended, who stood where, and the first card's words.
+        bool ended, blowShown;
+        int showSerial, showClip = -1, showSubject, showActor, showSide;
+        Vector3 showHome;
+        string showKicker = "", showTitle = "";
+
+        /// <summary>True when the end of this match was recorded, so the showdown is a replay (else the staged ending).</summary>
+        public bool HasShowdown { get { return replay != null && replay.Has(showClip, showSerial); } }
+
+        /// <summary>The replays' recorder and player (null on a screen with no match).</summary>
+        public CineReplay Replay { get { return replay; } }
 
         // ---------------- the scene playing ----------------
 
@@ -122,6 +142,8 @@ namespace AgeOfVillages.View.Cine
         int count, cur, framesPlaying;
         float shotT, returnT, bars, flashT = -1f, shakeT = -1f, stampT = -1f;
         bool returning, overlayOnly, cardCarried;
+        // The opening scene hands the camera back at the viewer's own town, not at a pose remembered from before it.
+        bool landHome;
 
         struct Pose { public Vector3 Target; public float Dist, Pitch, Yaw, Fov, Lat; }
         Pose frozen, last;
@@ -145,15 +167,43 @@ namespace AgeOfVillages.View.Cine
         // Triggers.
         bool introPending; int introWait;
         Match seenMatch;
-        bool noonSeen, wasOver;
-        int duels;
-        float nextDuelAt;
+
+        /// <summary>The LAN lane (and tests): true while the match is shared with another machine. A scene then never
+        /// holds the match and never slows time (the tick clock follows the time scale): it only moves the camera and
+        /// draws over the live match. Unset, the runner's own <c>Lan</c> flag is read if it has one.</summary>
+        public static Func<bool> SharedMatch;
+        static System.Reflection.MemberInfo lanMember;
+        static bool lanLooked;
+        bool shared;
+
+        bool IsShared()
+        {
+            if (SharedMatch != null) return SharedMatch();
+            if (runner == null) return false;
+            if (!lanLooked)
+            {
+                lanLooked = true;
+                const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
+                lanMember = (System.Reflection.MemberInfo)typeof(MatchRunner).GetField("Lan", f) ?? typeof(MatchRunner).GetProperty("Lan", f);
+            }
+            object v = lanMember is System.Reflection.FieldInfo fi ? fi.GetValue(runner)
+                : lanMember is System.Reflection.PropertyInfo pi ? pi.GetValue(runner) : null;
+            return v is bool on && on;
+        }
 
         void Awake()
         {
             Current = this;
             runner = GetComponent<MatchRunner>();
-            if (runner != null) moments = new CineMoments(runner);
+            if (runner != null)
+            {
+                moments = new CineMoments(runner);
+                moments.Raised += OnMoment;
+                replay = new CineReplay(transform);
+                units = runner.GetComponent<UnitViews>();
+                buildings = runner.GetComponent<BuildingViews>();
+                effects = runner.GetComponent<CombatEffects>();
+            }
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f;
@@ -180,7 +230,8 @@ namespace AgeOfVillages.View.Cine
         void OnDestroy()
         {
             if (Current == this) Current = null;
-            if (moments != null) moments.Release();
+            if (moments != null) { moments.Raised -= OnMoment; moments.Release(); }
+            if (replay != null) replay.Destroy();
             if (overlay != null) overlay.Destroy();
             if (grade != null) grade.Destroy();
         }
@@ -190,6 +241,13 @@ namespace AgeOfVillages.View.Cine
             bool was = Playing;
             if (was) Finish(true);
             var m = runner.Match;
+            if (replay != null && m != seenMatch)
+            {
+                replay.Reset();
+                showSerial = 0; showClip = -1;
+                // A loaded match that is already over has no recording of its end.
+                ended = m != null && m.State.Winner != Winner.None;
+            }
             if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
             // A scene was cut short by a new match: the camera missed its own move home.
             if (was && rts != null && m != null && m.State.Tick == 0) rts.FocusOnHome();
@@ -202,44 +260,89 @@ namespace AgeOfVillages.View.Cine
             }
             seenMatch = m;
             bool fresh = m != null && m.State.Tick == 0 && !runner.IsLoading && MatchLaunch.PendingLoad == null;
-            noonSeen = m != null && LaneSystem.HighNoonSteps(m.State, m.Defs) > 0;
-            wasOver = m != null && m.State.Winner != Winner.None;
-            duels = 0;
-            nextDuelAt = 0f;
             introPending = fresh && CineSettings.Auto && !MatchLaunch.Tutorial;
             introWait = 2;
         }
 
+        // Nothing but the opening scene starts by itself: the match's moments are only recorded here, and the Watch
+        // cards (CineAlertChips) and the end screen's button offer them.
         void OnTicked()
         {
-            var m = runner.Match;
-            if (m == null) return;
+            if (runner.Match == null) return;
+            // The tick goes into the replay ring first, so a moment found in it keeps a clip that ends on it.
+            if (replay != null) replay.Record(runner.Match.State, units, buildings);
             if (moments != null) moments.Tick();
+            if (runner.Match.State.Winner == Winner.None) ended = false;
+            else if (!ended) { ended = true; KeepShowdown(runner.Match); }
+        }
+
+        // The tick the match ended on: the last seconds at the deciding place are kept for the end screen's button.
+        // The hall fell: the falling hall and the winner's hero nearest it (the replay finds one of that side when
+        // no hero is near). No hall fell (sundown, a resignation): the two closest opposing heroes.
+        void KeepShowdown(Match m)
+        {
+            if (replay == null) return;
             var s = m.State;
-            if (s.Winner != Winner.None)
+            var text = CineData.File.text;
+            int me = runner.HumanPlayer;
+            bool draw = s.Winner == Winner.Draw;
+            int winner = draw ? 1 - me : s.Winner == Winner.Player0 ? 0 : 1;
+            int loser = 1 - winner;
+            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
+            Vector3 focus;
+            showSubject = showActor = 0;
+            if (!sundown && !resigned)
             {
-                if (!wasOver)
+                focus = Hall(s, loser);
+                showSide = winner;
+                showHome = Hall(s, winner);
+                showKicker = text.showdownKicker;
+                showTitle = text.showdownHallAlone;
+                long best = (long)CineReplay.ClipRadius * Geo.Tile; best *= best;
+                var hallAt = s.Map.TownHalls[loser];
+                var centre = new Vec2i(hallAt.X * Geo.Tile + Geo.Tile * 3 / 2, hallAt.Y * Geo.Tile + Geo.Tile * 3 / 2);
+                for (int i = 0; i < s.Heroes.Length; i++)
                 {
-                    wasOver = true;
-                    if (CineSettings.Auto) PlayOutro();
+                    if (s.Heroes[i].Owner != winner) continue;
+                    var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
+                    if (u == null) continue;
+                    long d2 = Geo.DistSq(u.Pos, centre);
+                    if (d2 >= best) continue;
+                    best = d2;
+                    showActor = u.Id;
+                    showTitle = text.showdownHall.Replace("{hero}", MatchEvents.HeroName(m.Defs, s.Heroes[i].Def));
                 }
-                return;
             }
-            wasOver = false;
-            if (Playing || !CineSettings.Auto || s.Lane == null) return;
-            int steps = LaneSystem.HighNoonSteps(s, m.Defs);
-            if (steps <= 0) { noonSeen = false; return; }
-            var set = CineData.File.settings;
-            if (!noonSeen)
+            else if (NearestPair(s, out int a, out int b, out _))
             {
-                // The first High noon: a duel, with the nearest pair if no pair is close. Playtest 4: with one side's
-                // heroes all down at that moment it waits for the first pair instead of skipping the duel for good.
-                if (duels > 0) noonSeen = true;
-                else if (NearestPair(s, out int a, out int b, out _)) { noonSeen = true; PlayDuel(a, b); }
-                return;
+                var ua = HeroSystem.HeroUnit(s, s.Heroes[a]);
+                var ub = HeroSystem.HeroUnit(s, s.Heroes[b]);
+                // The winner's hero is the one who does it; the other the one it happens to.
+                bool mine = winner == me;
+                showActor = (mine ? ua : ub).Id;
+                showSubject = (mine ? ub : ua).Id;
+                showSide = winner;
+                showHome = Hall(s, winner);
+                focus = (WorldSpace.FromMilli(ua.Pos) + WorldSpace.FromMilli(ub.Pos)) * 0.5f;
+                showKicker = text.showdownKickerPair;
+                showTitle = text.showdownPair.Replace("{heroA}", MatchEvents.HeroName(m.Defs, s.Heroes[mine ? a : b].Def))
+                    .Replace("{heroB}", MatchEvents.HeroName(m.Defs, s.Heroes[mine ? b : a].Def));
             }
-            if (s.Tick % 5 != 0 || duels >= set.duelMax || Time.unscaledTime < nextDuelAt) return;
-            if (NearestPair(s, out int a2, out int b2, out float dist) && dist <= set.duelRange) PlayDuel(a2, b2);
+            else { showSerial = 0; showClip = -1; return; }
+            showSerial = replay.Keep(focus, true, out showClip);
+        }
+
+        // A moment with something to show again keeps the last seconds around its place (a finished building, a
+        // signature and High noon have no fight to replay: they keep their staged scenes).
+        void OnMoment(CineAlert a)
+        {
+            if (replay == null || a == null) return;
+            switch (a.Kind)
+            {
+                case "building": case "signature": case "noon": return;
+            }
+            a.ClipSerial = replay.Keep(a.At, false, out a.Clip);
         }
 
         /// <summary>The closest living pair of a human hero and an enemy hero (indices into the match's heroes).</summary>
@@ -306,16 +409,17 @@ namespace AgeOfVillages.View.Cine
             Token("duelTitle", text.duelTitle);
             Token("duelDraw", text.duelDraw);
             lastA = SimPos(s, heroA); lastB = SimPos(s, heroB);
-            if (!Play("duel", null)) return false;
-            duels++;
-            nextDuelAt = Time.unscaledTime + CineData.File.settings.duelCooldownSeconds;
-            return true;
+            return Play("duel", null);
         }
 
         public bool PlayAlert(CineAlert a)
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || a == null || Playing) return false;
+            // High noon's card: the stand-off of the nearest opposing pair (the staged duel), when there is a pair.
+            if (a.Kind == "noon" && NearestPair(m.State, out int pa, out int pb, out _)) return PlayDuel(pa, pb);
+            // What happened, played again from the clip kept for it; the staged scene when there is none.
+            if (PlayReplay(a)) return true;
             BeginTokens(a.Serial * 977 + runner.Seed);
             MatchTokens(m);
             ctxAlert = a;
@@ -335,10 +439,88 @@ namespace AgeOfVillages.View.Cine
             var m = runner != null ? runner.Match : null;
             if (m == null || m.State.Winner == Winner.None) return false;
             if (Playing) Finish(true);
-            var s = m.State;
-            var text = CineData.File.text;
             BeginTokens(runner.Seed);
             MatchTokens(m);
+            ResultTokens(m);
+            return Play("outro", null);
+        }
+
+        /// <summary>
+        /// A moment's replay: the clip kept for it is played back by stand-in figures (the live ones are hidden), the
+        /// camera frames the one who did it (heroA) and the one it happened to (heroB) with cine.json's "replay"
+        /// shots, and the blow comes in that scene's slow shot. A single player match is held meanwhile; a shared
+        /// match goes on underneath, unheld and at its own speed (the replay's slow motion is then only the clip's
+        /// frames spaced out). False if the clip is gone or has nobody in it.
+        /// </summary>
+        public bool PlayReplay(CineAlert a)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || a == null || replay == null || Playing) return false;
+            bool fallen = a.Kind == "herokill" || a.Kind == "firstblood" || a.Kind == "streak" || a.Kind == "boss";
+            int side = a.Side;
+            var home = side >= 0 ? Hall(m.State, side) : a.At + Vector3.back;
+            if (!replay.Begin(a.Clip, a.ClipSerial, a.SubjectUnit, a.ActorUnit, side, fallen, home, effects)) return false;
+            BeginTokens(a.Serial * 977 + runner.Seed);
+            MatchTokens(m);
+            ctxAlert = a;
+            ctxEvent = a.At;
+            Token("title", a.Title);
+            Token("meaning", a.Meaning);
+            Token("hero", string.IsNullOrEmpty(a.Hero) ? a.Chip : a.Hero);
+            int ago = Mathf.Max(0, (m.State.Tick - a.Tick) / 10);
+            var text = CineData.File.text;
+            Token("ago", ago < 3 ? text.justNow : text.ago.Replace("{n}", ago.ToString()));
+            return StartReplay("replay");
+        }
+
+        // Plays a replay scene over the clip the replay has begun: the scene's shots are timed first, then the clip
+        // is started so its moment falls just before the end of the scene's last slow shot, and the first shot is
+        // set up again from where the figures stand then.
+        bool StartReplay(string sceneId)
+        {
+            replayOn = true;
+            blowShown = false;
+            int loser = ctxLoser;
+            ctxA = 0; ctxB = 1;
+            ctxLoser = loser;
+            if (!Play(sceneId, null)) { replayOn = false; replay.End(); return false; }
+            int slowShot = -1;
+            for (int i = 0; i < count; i++) if (scene.shots[plan[i]].slow < 0.9f && !scene.shots[plan[i]].hold) slowShot = i;
+            if (slowShot < 0) slowShot = count - 1;
+            float lead = 0f;
+            for (int i = 0; i <= slowShot; i++) lead += planDur[i] * Rate(scene.shots[plan[i]]);
+            replay.Start(Mathf.Max(0f, lead - 0.25f));
+            replayRate = Rate(scene.shots[plan[0]]);
+            StartShot(0);
+            Evaluate(0f);
+            return true;
+        }
+
+        // How fast a replay's clip runs during a shot: the shot's slow motion; not at all in a held beat.
+        static float Rate(CineShot sh) { return sh.hold ? 0f : Mathf.Clamp(sh.slow, 0.05f, 1f); }
+
+        /// <summary>The end screen's Watch the showdown button: how the match ended, then the end screen again.
+        /// It is the showdown replay when the match's end was recorded: the two it came down to in a wide two-shot (the
+        /// hero and the falling hall, or the two closest opposing heroes), a held beat, the deciding blow in slow
+        /// motion with a flash, then the result. Else the staged ending (a loaded match that was already over).</summary>
+        public bool PlayShowdown()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null || m.State.Winner == Winner.None) return false;
+            if (Playing) Finish(true);
+            if (!HasShowdown || !replay.Begin(showClip, showSerial, showSubject, showActor, showSide, false, showHome, effects)) return PlayOutro();
+            BeginTokens(runner.Seed);
+            MatchTokens(m);
+            ResultTokens(m);
+            Token("showKicker", showKicker);
+            Token("showTitle", showTitle);
+            return StartReplay("showdown") || PlayOutro();
+        }
+
+        void ResultTokens(Match m)
+        {
+            var s = m.State;
+            var text = CineData.File.text;
             int me = runner.HumanPlayer;
             bool draw = s.Winner == Winner.Draw;
             bool won = !draw && ((s.Winner == Winner.Player0 && me == 0) || (s.Winner == Winner.Player1 && me == 1));
@@ -349,7 +531,6 @@ namespace AgeOfVillages.View.Cine
             Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
                 : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
                 : won ? text.victoryLine : text.defeatLine);
-            return Play("outro", null);
         }
 
         /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
@@ -443,6 +624,7 @@ namespace AgeOfVillages.View.Cine
             var data = CineData.File.Scene(id);
             if (data == null || data.shots == null || data.shots.Count == 0) return false;
             if (Playing) Finish(true);
+            landHome = id == "intro" && runner != null;
             bool shorter = CineSettings.Current == CineSettings.Mode.Short;
             var set = CineData.File.settings;
             count = 0;
@@ -536,7 +718,11 @@ namespace AgeOfVillages.View.Cine
             cam = rts != null ? rts.GetComponent<Camera>() : null;
             if (cam == null) cam = Camera.main;
             if (units == null && runner != null) units = runner.GetComponent<UnitViews>();
+            if (replayOn && units != null) units.Hidden = true;
             if (endScreen == null) endScreen = FindAnyObjectByType<EndScreen>();
+            // The opening scene: the camera is put on the viewer's town first, so what is remembered is the home view
+            // whatever the camera did in the frames before the scene (a pan during the load hitch, a parked view).
+            if (landHome && rts != null) { rts.SetWatching(false); rts.FocusOnHome(); }
             if (cam != null)
             {
                 savedPos = cam.transform.position; savedRot = cam.transform.rotation; savedFov = cam.fieldOfView;
@@ -547,6 +733,7 @@ namespace AgeOfVillages.View.Cine
                 savedRtsEnabled = rts.enabled; savedFocus = rts.Focus; savedHeight = rts.Height; savedWatching = rts.Watching;
                 rts.enabled = false;
             }
+            shared = IsShared();
             savedTimeScale = Time.timeScale;
             timeTaken = true;
             savedPaused = runner != null && runner.Paused;
@@ -606,9 +793,11 @@ namespace AgeOfVillages.View.Cine
 
         void ApplyHold(CineShot sh)
         {
-            if (runner == null || runner.Match == null || overlayOnly) return;
+            if (runner == null || runner.Match == null || overlayOnly || shared) return;
             if (runner.Match.State.Winner != Winner.None) return;
             bool hold = sh.hold || (scene.pause && !sh.run);
+            // A replay shows the past: after the match is over there is nothing to hold (checked above), and before
+            // it the whole replay holds a single player match, its held beat included.
             if (hold)
             {
                 if (!runner.Paused) { runner.Paused = true; pausedByMe = true; }
@@ -627,15 +816,26 @@ namespace AgeOfVillages.View.Cine
 
         void SetScale(float slow, bool now)
         {
-            if (runner == null || overlayOnly) return;
+            if (runner == null || overlayOnly || shared) return;
             float target = Mathf.Clamp(slow, 0.05f, 1f) * savedTimeScale;
             Time.timeScale = now ? target : Mathf.Lerp(Time.timeScale, target, 1f - Mathf.Exp(-Dt * 5f));
         }
 
         float Dt { get { return StepOverride > 0f ? StepOverride : Time.unscaledDeltaTime; } }
 
-        /// <summary>Ends the scene now and gives everything back (the Esc key does this).</summary>
+        /// <summary>Ends the scene now and gives everything back (Esc does this at once; Space, Enter or a click
+        /// after the scene's first half second, so the click that started it is not also the click that ends it).</summary>
         public void Skip() { if (Playing) Finish(true); }
+
+        bool SkipPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+            if (SceneTime < 0.5f) return false;
+            if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) return true;
+            var mouse = Mouse.current;
+            return mouse != null && mouse.leftButton.wasPressedThisFrame;
+        }
 
         void LateUpdate()
         {
@@ -650,8 +850,7 @@ namespace AgeOfVillages.View.Cine
             }
             long a0 = GC.GetAllocatedBytesForCurrentThread();
             framesPlaying++;
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame && framesPlaying > 1) { Finish(true); return; }
+            if (framesPlaying > 1 && SkipPressed()) { Finish(true); return; }
             float dt = Mathf.Min(Dt, 0.25f);
             if (StepOverride > 0f) dt = StepOverride;
             SceneTime += dt;
@@ -668,6 +867,19 @@ namespace AgeOfVillages.View.Cine
                     shotT = over;
                 }
             }
+            if (replayOn && replay != null)
+            {
+                // The clip's pace eases to the shot's (at once on a cut); it runs on at full speed under the glide back.
+                float want = returning ? 1f : Rate(scene.shots[plan[cur]]);
+                replayRate = !returning && scene.shots[plan[cur]].cut ? want : Mathf.MoveTowards(replayRate, want, dt * 4f);
+                replay.Advance(dt, replayRate, shared ? dt * replayRate : Time.deltaTime);
+                // The showdown's deciding blow: a flash and a shake on the frame it lands.
+                if (!blowShown && !returning && replay.FrameNow >= replay.MomentFrame)
+                {
+                    blowShown = true;
+                    if (scene.id == "showdown") { flashT = 0f; shakeT = 0f; }
+                }
+            }
             if (returning)
             {
                 returnT += dt;
@@ -682,15 +894,38 @@ namespace AgeOfVillages.View.Cine
             if (framesPlaying > 2) AllocatedWhilePlaying += AllocatedLastFrame;
         }
 
+        // The replay's stand-ins go back to their pool and the live figures show again.
+        void EndReplay()
+        {
+            if (!replayOn) return;
+            replayOn = false;
+            if (replay != null) replay.End();
+            if (units != null) units.Hidden = false;
+        }
+
         void BeginReturn()
         {
             returning = true;
             returnT = 0f;
             overlay.SetCard(CineOverlay.Style.None);
+            // A replay is over when its last shot is: the glide back is over the live match again.
+            EndReplay();
+            HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
             if (ducked) { AudioListener.volume = savedListener; ducked = false; }
             SetScale(1f, true);
             ReleasePause();
+        }
+
+        // The opening scene's landing place, worked out again when it is needed: the viewer's side and the map as
+        // they are now (a restart or a load during the scene, a side set after the match began).
+        void HomeNow()
+        {
+            if (!landHome || overlayOnly || rts == null || !rts.HomeFocus(out var focus)) return;
+            savedFocus = focus;
+            savedHeight = RtsCamera.HomeHeight;
+            savedWatching = false;
+            rts.PoseFor(savedFocus, savedHeight, out savedPos, out savedRot);
         }
 
         void GlideBack(float u)
@@ -899,6 +1134,8 @@ namespace AgeOfVillages.View.Cine
         // A duelling hero's place; where it was last seen if it has fallen since.
         Vector3 HeroAt(int hero, ref Vector3 lastSeen)
         {
+            // A replay: heroA is the one who did it, heroB the one it happened to, as the replay's figures stand.
+            if (replayOn && replay != null) { lastSeen = hero == ctxA ? replay.PosA : replay.PosB; return lastSeen; }
             var s = runner != null && runner.Match != null ? runner.Match.State : null;
             if (s == null || hero < 0 || hero >= s.Heroes.Length) return lastSeen;
             var u = HeroSystem.HeroUnit(s, s.Heroes[hero]);
@@ -953,7 +1190,7 @@ namespace AgeOfVillages.View.Cine
         void FaceOff()
         {
             var s = runner != null && runner.Match != null ? runner.Match.State : null;
-            if (s == null || units == null || ctxA < 0 || ctxB < 0) return;
+            if (s == null || units == null || ctxA < 0 || ctxB < 0 || replayOn) return;
             var ua = HeroSystem.HeroUnit(s, s.Heroes[ctxA]);
             var ub = HeroSystem.HeroUnit(s, s.Heroes[ctxB]);
             if (ua == null || ub == null) return;
@@ -988,6 +1225,8 @@ namespace AgeOfVillages.View.Cine
             scene = null;
             onDone = null;
             returning = false;
+            EndReplay();
+            HomeNow();
             if (!overlayOnly && cam != null)
             {
                 cam.transform.SetPositionAndRotation(savedPos, savedRot);
@@ -1000,7 +1239,10 @@ namespace AgeOfVillages.View.Cine
                 rts.SetWatching(savedWatching);
                 // LookAt places the camera from the same focus and height: the very pose the player had.
                 if (cam != null) cam.transform.SetPositionAndRotation(savedPos, savedRot);
+                // The opening scene ends on the viewer's town at the default height, played out or skipped.
+                if (landHome) rts.FocusOnHome();
             }
+            landHome = false;
             if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
             if (ducked) { AudioListener.volume = savedListener; ducked = false; }
             // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.

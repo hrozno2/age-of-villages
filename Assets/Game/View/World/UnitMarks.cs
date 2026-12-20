@@ -44,7 +44,8 @@ namespace AgeOfVillages.View
             flat.Begin();
             glow.Begin();
             var m = runner != null ? runner.Match : null;
-            if (m != null && units != null)
+            // cine: no marks while a replay has the live figures out of sight.
+            if (m != null && units != null && !units.Hidden)
             {
                 if (panel == null && Time.frameCount - lookedFrame > 60)
                 {

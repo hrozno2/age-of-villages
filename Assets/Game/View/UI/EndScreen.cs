@@ -144,6 +144,8 @@ namespace AgeOfVillages.View
                 buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
                 buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
             }
+            // cine: how the match ended, to watch if the player likes (never forced).
+            buttons.Add(MenuButton("end-watch", Cine.CineData.File.text.showdownButton, WatchShowdown, false));
             buttons.Add(MenuButton("end-sendlog", "Send match log", SendLog, false));
             buttons.Add(MenuButton("end-quit", "Quit", Quit, false));
 
@@ -284,6 +286,12 @@ namespace AgeOfVillages.View
         void BackToCampaign()
         {
             CampaignBattle.Finish(runner.Match.State.Winner, runner.HumanPlayer, runner.Session.Seed);
+        }
+
+        static void WatchShowdown()
+        {
+            var d = Cine.CineDirector.Current;
+            if (d != null) d.PlayShowdown();
         }
 
         void PlayAgain()

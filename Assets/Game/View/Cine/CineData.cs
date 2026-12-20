@@ -55,6 +55,9 @@ namespace AgeOfVillages.View.Cine
         public float duelCooldownSeconds = 240f;
         public int duelMax = 3;
         public float breakInCooldownSeconds = 90f;
+        /// <summary>Hero kills: a plain kill is offered only this long after the last offered one; two or more kills
+        /// by one side inside the streak window are a run (Double kill, Triple kill, Rampage) and always offered.</summary>
+        public float killCooldownSeconds = 30f, streakWindowSeconds = 10f;
         /// <summary>The camera never goes lower than this above the ground under it.</summary>
         public float groundClearance = 0.8f;
         public List<string> keyBuildings = new List<string>();
@@ -72,13 +75,21 @@ namespace AgeOfVillages.View.Cine
     [Serializable]
     public sealed class CineTextData
     {
-        public string skipHint = "ESC  SKIP", ownFallback = "The Posse", enemyFallback = "The Ambush";
+        public string skipHint = "CLICK OR ESC  SKIP", ownFallback = "The Posse", enemyFallback = "The Ambush";
         public string mapName = "The Badlands", mapNameOld = "The Frontier";
         public string objective = "Burn down their town hall", objectiveSub = "or hold the stronger town when the sun goes down";
         public string victory = "Victory", defeat = "Defeat", draw = "A Draw";
         public string victoryLine = "", defeatLine = "", drawLine = "", sundownVictoryLine = "", sundownDefeatLine = "", resignLine = "";
         public string duelKicker = "The clock strikes twelve", duelTitle = "High noon", duelDraw = "Draw.";
         public string ago = "{n} seconds ago", justNow = "Just now";
+        /// <summary>The Watch card's small line, and the end screen's button.</summary>
+        public string watch = "Watch", showdownButton = "Watch the showdown";
+        /// <summary>The High noon banner's line under the big words.</summary>
+        public string noonLine = "Creeps hit harder by the step. Somebody ends this.";
+        /// <summary>The showdown replay's first card: its small line (the hall fell; or not), and its words when a
+        /// hero stood at the falling hall ({hero}), when nobody did, and when two heroes faced each other.</summary>
+        public string showdownKicker = "The last stand", showdownKickerPair = "The showdown";
+        public string showdownHall = "{hero} at the falling town hall", showdownHallAlone = "The town hall falls", showdownPair = "{heroA} faces {heroB}";
     }
 
     [Serializable]

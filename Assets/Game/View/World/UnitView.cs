@@ -158,6 +158,30 @@ namespace AgeOfVillages.View
 
         public bool Dying { get { return dyingSince >= 0f; } }
 
+        /// <summary>cine: a stand-in figure of a replay. It is pooled, so when it has fallen it lies there instead of
+        /// sinking away and destroying itself, and <see cref="Revive"/> stands it up again for the next replay.</summary>
+        public bool Ghost;
+
+        /// <summary>cine: stands a replay's figure at a place as if new: alive, at rest, not mid-blow.</summary>
+        public void Revive(Vector3 at)
+        {
+            dyingSince = -1f;
+            landed = false;
+            attackAt = hitAt = combatUntil = -10f;
+            nextAttackAt = -1f;
+            aim = 0f; speed = 0f; yawVel = 0f;
+            Stunned = false;
+            at = WorldGround.On(at);
+            Previous = Current = lastPos = at;
+            transform.localPosition = at;
+            Parts.Body.localPosition = Vector3.zero;
+            Parts.Body.localRotation = Quaternion.identity;
+            Parts.Body.localScale = Vector3.one;
+            if (Bars != null) Bars.gameObject.SetActive(true);
+            var marker = transform.Find("Marker");
+            if (marker != null) marker.gameObject.SetActive(true);
+        }
+
         public void Die()
         {
             dyingSince = ViewClock.Time;
@@ -442,6 +466,7 @@ namespace AgeOfVillages.View
         void RenderDeath(float now)
         {
             float t = now - dyingSince;
+            if (Ghost) t = Mathf.Min(t, 2.1f); // a replay's figure lies where it fell
             if (t > 3f) { Destroy(gameObject); return; }
             // Over it goes, as if under its own weight, a small bounce on the ground, a while lying there, then down
             // into the dust.
