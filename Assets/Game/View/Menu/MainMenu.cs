@@ -28,6 +28,7 @@ namespace AgeOfVillages.View
         MenuText text;
         FrontendText fe;
         MenuNav nav;
+        MenuTip tip;
         ICampaignScreen campaign;
         /// <summary>The campaign screen while it is open (tests read it).</summary>
         public ICampaignScreen Campaign { get { return campaign; } }
@@ -37,6 +38,9 @@ namespace AgeOfVillages.View
 
         /// <summary>The focus ring (tests drive it).</summary>
         public MenuNav Nav { get { return nav; } }
+
+        /// <summary>The hover card (tests and pictures open it).</summary>
+        public MenuTip Tip { get { return tip; } }
 
         void Awake()
         {
@@ -59,6 +63,7 @@ namespace AgeOfVillages.View
             ClearPreviews();
             UnhookLan();
             if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
+            if (MenuTip.Current == tip) MenuTip.Current = null;
         }
 
         void Bind()
@@ -73,10 +78,13 @@ namespace AgeOfVillages.View
             side = MenuUi.Box("menu-side fe-title fe-shade", root, "menu-side");
             center = MenuUi.Box("menu-center hidden", root, "menu-center");
             caption = MenuUi.Text("", "menu-caption", root, "menu-caption");
+            tip = new MenuTip(root);
+            MenuTip.Current = tip;
             fader = MenuUi.Box("fe-fader", root, "fe-fader");
             fader.pickingMode = PickingMode.Ignore;
             FrontendArt.Skin(root);
             nav = new MenuNav(root);
+            nav.Moved = tip.Follow;
             FrontendUi.Nav = nav;
             ShowTitle();
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
@@ -139,9 +147,11 @@ namespace AgeOfVillages.View
             center.AddToClassList("hidden");
             caption.RemoveFromClassList("hidden");
             side.Clear();
-            side.Add(new Wordmark("Age of", "Villages", "Build the town  -  back the posse"));
+            side.Add(new Wordmark("Age of", "Villages", "Build the town, back the posse"));
 
-            var list = MenuUi.Box("fe-items", side, "fe-items");
+            var board = MenuUi.Box("fe-board", side, "menu-board");
+            Wood.Nail(board, false); // planks only: the buttons are the content
+            var list = MenuUi.Box("fe-items", board, "fe-items");
             string newest = MatchLaunch.Newest(out string reason);
             var cont = FrontendUi.Button("menu-continue", "Continue", ContinueSave, newest != null, "fe-item");
             cont.SetEnabled(newest != null);
@@ -155,18 +165,18 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-new", "Skirmish", NewGame, newest == null, "fe-item"));
             list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
-            var links = MenuUi.Box("fe-links", side);
+            // The smaller things, two a row under the board's rule.
+            var links = MenuUi.Box("fe-links", board);
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);
-            MenuUi.Text("Vitroseau  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
+            // The foot: the version, with room beside it for one small line about updates.
+            var foot = MenuUi.Box("fe-versionrow", side, "menu-version-row");
+            foot.pickingMode = PickingMode.Ignore;
+            MenuUi.Text("Version " + Application.version, "fe-version", foot, "menu-version");
             FrontendUi.FadeIn(side);
             nav.Reset();
         }
@@ -219,9 +229,9 @@ namespace AgeOfVillages.View
         public void ShowLoad()
         {
             Showing = Screen.Load;
-            var card = OpenCenter("fe-sheet fe-leather fe-load", "menu-load-card");
+            var card = OpenCenter("fe-sheet fe-load", "menu-load-card");
             FrontendArt.Trim(card);
-            Head(card, "LOAD A SAVE", "Every save keeps the whole match: pick up where you left it.");
+            Head(card, "Load a save", null);
             var list = MenuUi.Box("fe-load__list", card);
             foreach (var slot in SaveSlots.All)
             {
@@ -243,9 +253,9 @@ namespace AgeOfVillages.View
         public void ShowSettings()
         {
             Showing = Screen.Settings;
-            var card = OpenCenter("fe-sheet fe-leather fe-settings", "menu-settings-card");
+            var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
-            Head(card, "SETTINGS", "Changes take hold at once and are kept.");
+            Head(card, "Settings", null);
             SettingsPanel.BuildGrouped(card, () => { MenuSounds.Back(); ShowTitle(); });
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
@@ -267,7 +277,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             SkirmishSetup.Last = null;
             Leave(() => MatchLaunch.StartNew(MapLayout.Badlands, MatchLaunch.TutorialSeed, true),
-                LoadingScreen.ForMatch(this, MapLayout.Badlands, MatchLaunch.TutorialSeed, "", "", "The tutorial: one guided match on the Badlands."));
+                LoadingScreen.ForMatch(this, MapLayout.Badlands, MatchLaunch.TutorialSeed, "", "", "One guided match on the Badlands"));
         }
 
         /// <summary>The title's Skirmish: the tutorial offer the first time, then the skirmish screen.</summary>
@@ -281,10 +291,10 @@ namespace AgeOfVillages.View
         {
             Showing = Screen.Offer;
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            var card = OpenCenter("fe-sheet fe-paper menu-offer", "menu-offer");
-            FrontendArt.Trim(card, false);
-            MenuUi.Text("First time in town?", "menu-heading menu-heading--ink fe-offer__title", card);
-            MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
+            var card = OpenCenter("fe-sheet menu-offer", "menu-offer");
+            FrontendArt.Trim(card);
+            Head(card, "First time in town?", null);
+            MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps. You can leave it at any point.", "fe-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
             row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));

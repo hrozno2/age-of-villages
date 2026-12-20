@@ -295,19 +295,30 @@ namespace AgeOfVillages.View
             return ps;
         }
 
-        // A pennant in three folds, so it reads as cloth; its pivot is the pole edge.
+        // A flag in three folds, so it reads as cloth; its pivot is the pole edge. Player 0 flies a long pennant that runs
+        // out to a point; player 1 a square flag with a pale bar across it, so the two read apart without their colours.
         static Mesh FlagMesh(int owner)
         {
             if (flagMeshes.TryGetValue(owner, out var mesh) && mesh != null) return mesh;
             var k = part.Clear();
             var s = Swatches.Team(owner);
+            bool square = owner == 1;
             const float h = 0.36f;
-            var p0 = new Vector3(0, 0, 0); var p1 = new Vector3(0.22f, 0.02f, 0.05f);
-            var p2 = new Vector3(0.44f, 0.0f, -0.03f); var p3 = new Vector3(0.62f, 0.03f, 0.03f);
-            var up = new Vector3(0, h, 0);
-            k.Quad(p0, p0 + up, p1 + up, p1, s, 0.2f, 1f, true);
-            k.Quad(p1, p1 + up, p2 + up * 0.97f, p2, s, 0.2f, 1f, true);
-            k.Quad(p2, p2 + up * 0.97f, p3 + up * 0.9f + Vector3.up * 0.02f, p3 + Vector3.up * 0.06f, s, 0.2f, 1f, true);
+            float long_ = square ? 0.52f : 0.74f;
+            float[] wave = { 0f, 0.05f, -0.03f, 0.03f };
+            for (int i = 0; i < 3; i++)
+            {
+                float u0 = i / 3f, u1 = (i + 1) / 3f;
+                float lo0 = square ? 0f : h * 0.5f * u0, hi0 = h - lo0, lo1 = square ? 0f : h * 0.5f * Mathf.Min(u1, 0.96f), hi1 = h - lo1;
+                int bars = square ? 3 : 1;
+                for (int b = 0; b < bars; b++)
+                {
+                    float f0 = b / (float)bars, f1 = (b + 1f) / bars;
+                    k.Quad(new Vector3(u0 * long_, Mathf.Lerp(lo0, hi0, f0), wave[i]), new Vector3(u0 * long_, Mathf.Lerp(lo0, hi0, f1), wave[i]),
+                        new Vector3(u1 * long_, Mathf.Lerp(lo1, hi1, f1), wave[i + 1]), new Vector3(u1 * long_, Mathf.Lerp(lo1, hi1, f0), wave[i + 1]),
+                        bars == 3 && b == 1 ? Swatch.Canvas : s, 0.2f, 1f, true);
+                }
+            }
             mesh = k.ToMesh("Flag " + owner);
             flagMeshes[owner] = mesh;
             return mesh;

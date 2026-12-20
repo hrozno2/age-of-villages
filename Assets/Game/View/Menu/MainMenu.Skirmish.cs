@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
-    // The skirmish setup, one step on screen at a time: the ground (a ticket per map beside the picked map's poster and
-    // its weather), the people (a poster per race), the flags (the faction's deed, the rival, the posse). A strip under
+    // The skirmish setup, one step on screen at a time: the ground (a ticket per map beside the picked map and
+    // its weather), the people (a card per race), the flags (the faction's deed, the rival, the posse). A strip under
     // the heading keeps the picks so far in sight; the foot has the seed and the one button that moves on.
     public sealed partial class MainMenu
     {
@@ -29,7 +29,6 @@ namespace AgeOfVillages.View
         // Weather mechanics round: the player's own weather pick and the map it was made for; any other map starts on its own weather.
         string pickedWeather = "", pickedWeatherFor = "";
         string houseRules = ""; // house rules: ids joined by "+", empty for none
-        string toldRule = ""; // the rule switched on last: the line under the switches tells what it does
 
         /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
         public int Step { get; private set; }
@@ -37,7 +36,7 @@ namespace AgeOfVillages.View
         public string RivalRace { get { return rivalRace; } }
         /// <summary>The picked weather id; empty for clear skies.</summary>
         public string Weather { get { return weather; } }
-        static readonly string[] StepNames = { "THE GROUND", "THE PEOPLE", "THE FLAGS" };
+        static readonly string[] StepNames = { "Map", "People", "Flag" };
         IVisualElementScheduledItem pendingRefresh;
 
         /// <summary>The map and seed picked (for tests).</summary>
@@ -202,10 +201,10 @@ namespace AgeOfVillages.View
 
         void BuildSkirmish()
         {
-            var card = OpenCenter("fe-sheet fe-leather fe-skirmish menu-maps", "menu-maps");
+            var card = OpenCenter("fe-sheet fe-skirmish menu-maps", "menu-maps");
             skirmish = card;
             FrontendArt.Trim(card);
-            var head = Head(card, "SKIRMISH", "One battle on Kade, the New World of Vitroseau: choose the ground, your people and your flag.");
+            var head = Head(card, "Skirmish", null);
             var grow = MenuUi.Box("menu-grow", head);
             grow.pickingMode = PickingMode.Ignore;
             stepStrip = MenuUi.Box("fe-steps", head, "skirmish-steps");
@@ -222,54 +221,54 @@ namespace AgeOfVillages.View
             // The picks so far, in sight on every step.
             summaryBox = MenuUi.Box("sk-summary", card, "skirmish-summary");
             summaryBox.pickingMode = PickingMode.Ignore;
-            sumMap = SummaryCell("GROUND", "summary-map");
-            sumWeather = SummaryCell("WEATHER", "summary-weather");
-            sumRules = SummaryCell("RULES", "summary-rules");
-            sumPeople = SummaryCell("PEOPLE", "summary-people");
-            sumFlag = SummaryCell("FLAG", "summary-flag");
-            sumRival = SummaryCell("AGAINST", "summary-rival");
+            sumMap = SummaryCell("Map", "summary-map");
+            sumWeather = SummaryCell("Weather", "summary-weather");
+            sumRules = SummaryCell("Rules", "summary-rules");
+            sumPeople = SummaryCell("People", "summary-people");
+            sumFlag = SummaryCell("Flag", "summary-flag");
+            sumRival = SummaryCell("Against", "summary-rival");
 
             var body = MenuUi.Box("fe-skirmish__body", card);
 
-            // Step 1, the ground: a ticket per map on the left, the picked map's poster and its weather on the right.
+            // Step 1, the ground: a ticket per map on the left, the picked map and its weather on the right.
             colMap = MenuUi.Box("sk-step sk-step--map", body);
-            var list = Column(colMap, "THE GROUND", "sk-list");
+            var list = Column(colMap, null, "sk-list");
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "map-scroll" };
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.AddToClassList("sk-scroll");
             list.Add(scroll);
             var tabs = MenuUi.Box("sk-tickets", scroll, "map-row");
             foreach (var l in Layouts()) tabs.Add(MapTab(l));
-            var detail = Column(colMap, "THE LIE OF THE LAND", "sk-detail");
+            var detail = Column(colMap, null, "sk-detail");
             mapInfo = MenuUi.Box("fe-map-info sk-map", detail, "map-info");
             weatherBox = MenuUi.Box("fe-weather sk-weather", detail, "weather-row");
             rulesBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
 
-            // Step 2, the people: a poster per race, and who the rival is.
+            // Step 2, the people: a card per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
             raceBox = MenuUi.Box("sk-posters", colRace, "race-grid");
             var rivalPeople = MenuUi.Box("sk-rivalpeople", colRace);
-            MenuUi.Text("THE RIVAL'S PEOPLE", "fe-key-label", rivalPeople);
+            MenuUi.Text("The rival's people", "fe-key-label", rivalPeople);
             rivalRaceBox = MenuUi.Box("fe-rivals sk-rivals", rivalPeople, "rival-race-row");
 
             // Step 3, the flags: the factions, the picked one's deed, the rival and how hard it plays; the posse beside.
-            colFlags = Column(body, "THE FLAGS", "fe-col--flags");
+            colFlags = Column(body, "Your flag", "fe-col--flags");
             factionBox = MenuUi.Box("sk-flags", colFlags, "faction-grid");
             factionDetail = MenuUi.Box("sk-deed", colFlags, "faction-detail");
             var versus = MenuUi.Box("sk-versus", colFlags);
             var rivalCol = MenuUi.Box("sk-versus__col sk-versus__col--rival", versus);
-            MenuUi.Text("THE RIVAL", "fe-key-label", rivalCol);
+            MenuUi.Text("The rival's flag", "fe-key-label", rivalCol);
             rivalBox = MenuUi.Box("fe-rivals", rivalCol, "rival-row");
             var diffCol = MenuUi.Box("sk-versus__col", versus);
-            MenuUi.Text("DIFFICULTY", "fe-key-label", diffCol);
+            MenuUi.Text("Difficulty", "fe-key-label", diffCol);
             diffBox = MenuUi.Box("fe-difficulty", diffCol, "difficulty-row");
 
-            colPosse = Column(body, "THE POSSE", "fe-col--posse");
+            colPosse = Column(body, "Your posse", "fe-col--posse");
             compBox = MenuUi.Box("fe-comps", colPosse, "comp-row");
             posseBox = MenuUi.Box("fe-posse", colPosse, "posse");
 
             var foot = MenuUi.Box("fe-foot", card);
-            MenuUi.Text("SEED", "fe-key-label fe-foot__key", foot);
+            MenuUi.Text("Seed", "fe-key-label fe-foot__key", foot);
             seedField = new TextField { name = "map-seed", value = seed.ToString(), isDelayed = false, maxLength = SeedDigits };
             seedField.AddToClassList("menu-seed");
             seedField.AddToClassList("fe-seed");
@@ -283,12 +282,13 @@ namespace AgeOfVillages.View
             });
             seedField.RegisterCallback<FocusOutEvent>(_ => ShowSeed());
             foot.Add(seedField);
+            MenuTip.On(seedField, "Seed", "The same seed draws the same map and the same heroes. Type one, or roll.");
             var die = FrontendUi.Card("map-random", "menu-button fe-button fe-die", RollSeed);
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             foot.Add(die);
             foot.Add(AudiologStrip.Slot());
-            foot.Add(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"));
+            foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
 
@@ -311,10 +311,7 @@ namespace AgeOfVillages.View
         static VisualElement Column(VisualElement body, string title, string cls)
         {
             var col = MenuUi.Box("fe-col " + cls, body);
-            var t = MenuUi.Box("fe-col__title", col);
-            MenuUi.Text(title, "fe-col__name", t);
-            var rule = MenuUi.Box("fe-col__rule", t);
-            rule.pickingMode = PickingMode.Ignore;
+            if (title != null) MenuUi.Text(title, "fe-col__name", col);
             return col;
         }
 
@@ -335,6 +332,12 @@ namespace AgeOfVillages.View
             var row = MenuUi.Box("sk-ticket__row", words);
             row.Add(new WeatherGlyph(usual));
             MenuUi.Text(usual != null ? usual.name : "Clear", "sk-ticket__line", row);
+            MenuTip.On(tab, () =>
+            {
+                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description);
+                if (blurb.special != null) foreach (var c in blurb.special) t.Fact(c, SetupFacts.Hazard(c) ? -1 : 0);
+                return t;
+            });
             return tab;
         }
 
@@ -428,8 +431,8 @@ namespace AgeOfVillages.View
             var blurb = text.Map(layout);
             var brief = fe.Map(layout, text);
             var words = MenuUi.Box("sk-map__words", mapInfo);
-            MenuUi.Text(FrontendText.Title(layout, text).ToUpperInvariant(), "fe-map-title sk-stamp", words, "map-title");
-            MenuUi.Text(brief.description, "fe-body", words, "map-description");
+            MenuUi.Text(FrontendText.Title(layout, text), "fe-map-title", words, "map-title");
+            MenuUi.Text(brief.objective, "fe-body fe-objective__line", words, "map-objective");
             var chips = MenuUi.Box("map-card__chips fe-chips", words, "map-chips");
             chips.pickingMode = PickingMode.Ignore;
             var said = new List<string>();
@@ -440,9 +443,6 @@ namespace AgeOfVillages.View
             bool heroesSaid = false;
             foreach (var c in said) if (c.IndexOf("hero", StringComparison.OrdinalIgnoreCase) >= 0) heroesSaid = true;
             if (!heroesSaid) SetupFacts.Chip(new SetupChip(team == 1 ? "1 hero a side" : team + " heroes a side", 0), chips).AddToClassList("sk-chip--map");
-            var obj = MenuUi.Box("fe-objective", words);
-            MenuUi.Text("OBJECTIVE", "fe-key-label", obj);
-            MenuUi.Text(brief.objective, "fe-body fe-objective__line", obj, "map-objective");
             UpdateSummary();
         }
 
@@ -476,9 +476,8 @@ namespace AgeOfVillages.View
                 var line = fe.Difficulty(d);
                 var b = FrontendUi.Button("difficulty-" + d.ToString().ToLowerInvariant(), line.name, () => PickDifficulty(pick), false, "fe-seg");
                 b.EnableInClassList("fe-seg--on", d == difficulty);
-                row.Add(b);
+                row.Add(MenuTip.On(b, line.name, line.line));
             }
-            MenuUi.Text(fe.Difficulty(difficulty).line, "fe-body fe-body--small", diffBox, "difficulty-line");
             FrontendArt.Skin(colFlags);
             UpdateSummary();
         }
@@ -502,24 +501,16 @@ namespace AgeOfVillages.View
             emblem.AddToClassList("sk-deed__emblem");
             top.Add(emblem);
             var who = MenuUi.Box("sk-deed__who", top);
-            MenuUi.Text(f.name.ToUpperInvariant(), "sk-deed__name sk-stamp", who, "faction-name");
-            MenuUi.Text(f.idea, "fe-body fe-body--small fe-faction-idea", who, "faction-idea");
-
-            string style = !string.IsNullOrEmpty(f.style) ? f.style : f.bonus;
-            if (!string.IsNullOrEmpty(style))
+            MenuUi.Text(f.name, "sk-deed__name", who, "faction-name");
+            string level = fe.Level(f.level);
+            if (level.Length > 0)
             {
-                var play = MenuUi.Box("sk-deed__play", factionDetail);
-                var head = MenuUi.Box("sk-deed__playhead", play);
-                MenuUi.Text("PLAY STYLE", "fe-key-label", head);
-                string level = fe.Level(f.level);
-                if (level.Length > 0)
-                {
-                    var pips = MenuUi.Box("sk-pips", head, "faction-level");
-                    for (int i = 1; i <= 3; i++) MenuUi.Box(i <= f.level ? "sk-pip sk-pip--on" : "sk-pip", pips);
-                    MenuUi.Text(level, "sk-pips__text", pips);
-                }
-                MenuUi.Text(style, "fe-body sk-deed__style", play, "faction-style");
+                var pips = MenuUi.Box("sk-pips", who, "faction-level");
+                for (int i = 1; i <= 3; i++) MenuUi.Box(i <= f.level ? "sk-pip sk-pip--on" : "sk-pip", pips);
+                MenuUi.Text(level, "sk-pips__text", pips);
             }
+            string style = !string.IsNullOrEmpty(f.style) ? f.style : f.bonus;
+            if (!string.IsNullOrEmpty(style)) MenuUi.Text(style, "fe-body sk-deed__style", factionDetail, "faction-style");
 
             var chips = MenuUi.Box("fe-chips sk-deed__chips", factionDetail, "faction-chips");
             var list = SetupFacts.FactionChips(rules, defs);
@@ -528,8 +519,8 @@ namespace AgeOfVillages.View
 
             if (rules != null)
             {
-                if (rules.unique != null && !string.IsNullOrEmpty(rules.uniqueText)) Ledger("ONLY THEIRS", rules.unique.name, rules.uniqueText, "faction-unique");
-                if (!string.IsNullOrEmpty(rules.passiveName)) Ledger("ALWAYS ON", rules.passiveName, rules.passiveText, "faction-passive");
+                if (rules.unique != null && !string.IsNullOrEmpty(rules.uniqueText)) Ledger("Only theirs", rules.unique.name, rules.uniqueText, "faction-unique");
+                if (!string.IsNullOrEmpty(rules.passiveName)) Ledger("Always on", rules.passiveName, rules.passiveText, "faction-passive");
             }
 
             var favoured = rules != null && rules.favoured != null && rules.favoured.Count > 0 ? rules.favoured : f.favoured;
@@ -540,16 +531,19 @@ namespace AgeOfVillages.View
                 var perks = new List<string>();
                 if (rules != null && rules.favouredXpPercent != 0) perks.Add((rules.favouredXpPercent > 0 ? "+" : "") + rules.favouredXpPercent + "% experience");
                 if (rules != null && rules.favouredPurse != 0) perks.Add(rules.favouredPurse + " gold in the purse at the start");
-                Ledger("FAVOURED HEROES", string.Join(" and ", names), perks.Count > 0 ? string.Join(", ", perks) + "." : "", "faction-favoured");
+                Ledger("Favoured heroes", string.Join(" and ", names), perks.Count > 0 ? string.Join(", ", perks) + "." : "", "faction-favoured");
             }
         }
 
-        // One line of the deed: a brass key, the thing's name, and what it does.
+        // One line of the deed: what kind of thing, and its name; what it does is in its hover text.
         void Ledger(string key, string name, string what, string id)
         {
-            var row = MenuUi.Box("sk-ledger", factionDetail, id);
+            Button row = null;
+            row = FrontendUi.Card(id, "sk-ledger", () => { if (tip != null) tip.Show(row); });
+            factionDetail.Add(row);
             MenuUi.Text(key, "sk-ledger__key", row);
-            MenuUi.Text(name + (string.IsNullOrEmpty(what) ? "" : ":  " + what), "sk-ledger__line", row);
+            MenuUi.Text(name, "sk-ledger__line", row);
+            MenuTip.On(row, name, what);
         }
 
         public void PickWeather(string id)
@@ -570,16 +564,16 @@ namespace AgeOfVillages.View
             var usualDef = WeatherOf(usual);
 
             var head = MenuUi.Box("sk-weather__head", weatherBox);
-            MenuUi.Text("THE WEATHER", "fe-key-label", head);
+            MenuUi.Text("Weather", "fe-key-label", head);
             head.Add(new WeatherGlyph(picked));
             MenuUi.Text(picked != null ? picked.name : "Clear skies", "sk-weather__name", head, "weather-name");
-            MenuUi.Text(weather == usual ? "this map's own" : "your pick", "sk-weather__tag", head, "weather-tag");
+            MenuUi.Text(weather == usual ? "This map's own weather." : "Your pick. This map's own is " + (usualDef != null ? usualDef.name : "clear skies") + ".", "sk-weather__tag", head, "weather-line");
 
             var row = MenuUi.Box("fe-segment fe-segment--wrap", weatherBox);
             var clear = FrontendUi.Button("weather-clear", "Clear", () => PickWeather(""), false, "fe-seg fe-seg--small");
             clear.EnableInClassList("fe-seg--on", weather == "");
             clear.EnableInClassList("sk-seg--usual", usual == "");
-            row.Add(clear);
+            row.Add(MenuTip.On(clear, "Clear skies", "Fine weather all match."));
             if (defs != null && defs.weather != null && defs.weather.weather != null)
                 foreach (var w in defs.weather.weather)
                 {
@@ -588,24 +582,23 @@ namespace AgeOfVillages.View
                     var b = FrontendUi.Button("weather-" + id, w.name, () => PickWeather(id), false, "fe-seg fe-seg--small");
                     b.EnableInClassList("fe-seg--on", id == weather);
                     b.EnableInClassList("sk-seg--usual", id == usual);
+                    var def = w;
+                    MenuTip.On(b, () => new TipText(def.name, def.blurb).Fact(WeatherWhen(def)));
                     row.Add(b);
                 }
 
-            string note = weather == usual && usual != "" ? "This map's own weather. " : "";
-            string other = weather != usual ? "  This map's own weather is " + (usualDef != null ? usualDef.name : "clear skies") + "." : "";
-            MenuUi.Text(picked == null ? "Fine weather all match." + other : note + picked.blurb + other, "fe-body fe-body--small", weatherBox, "weather-line");
-
-            // What it does while it is on, in the rules' own words and numbers, a chip a change; then when it comes.
+            // What it does while it is on, in the rules' own words and numbers, a chip a change; when it comes is in the hover text.
             var chips = MenuUi.Box("fe-chips sk-weather__chips", weatherBox, "weather-effects");
             if (picked != null)
-            {
                 foreach (var part in WeatherHud.Effects(picked, defs).Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
                     SetupFacts.Chip(new SetupChip(part, 0), chips).AddToClassList("sk-chip--effect");
-                string when = "Comes at " + SetupFacts.Clock(picked.startTick) + " for " + SetupFacts.Clock(picked.onTicks)
-                    + (picked.offTicks > 0 ? ", then every " + SetupFacts.Clock(picked.offTicks) : "") + ", on both towns";
-                SetupFacts.Chip(new SetupChip(when, 0), chips).AddToClassList("sk-chip--when");
-            }
             UpdateSummary();
+        }
+
+        static string WeatherWhen(WeatherDef w)
+        {
+            return "Comes at " + SetupFacts.Clock(w.startTick) + " for " + SetupFacts.Clock(w.onTicks)
+                + (w.offTicks > 0 ? ", then every " + SetupFacts.Clock(w.offTicks) : "") + ", on both towns";
         }
 
         /// <summary>The picked house rules' ids joined by "+"; empty for none.</summary>
@@ -616,12 +609,11 @@ namespace AgeOfVillages.View
         {
             var on = string.IsNullOrEmpty(id) ? HouseRule.None : HouseRules.Read(defs, houseRules) ^ HouseRules.Parse(id);
             houseRules = HouseRules.Canonical(defs, HouseRules.Write(on)) ?? "";
-            toldRule = id ?? "";
             SaveChoices();
             RefreshRules();
         }
 
-        // House rules: a switch per rule, any mix of them, none to start with; under them what one of those that are on does.
+        // House rules: a switch per rule, any mix of them, none to start with; what each does is in its hover text.
         void RefreshRules()
         {
             if (rulesBox == null) return;
@@ -632,24 +624,21 @@ namespace AgeOfVillages.View
             FightsSwitch();
             if (!any) return;
             var head = MenuUi.Box("sk-weather__head", rulesBox);
-            MenuUi.Text("HOUSE RULES", "fe-key-label", head);
+            MenuUi.Text("House rules", "fe-key-label", head);
             var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
             var none = FrontendUi.Button("rule-none", "None", () => ToggleHouseRule(""), false, "fe-seg fe-seg--small");
             none.EnableInClassList("fe-seg--on", houseRules == "");
-            row.Add(none);
+            row.Add(MenuTip.On(none, "No house rules", "The plain game."));
             var on = HouseRules.Read(defs, houseRules);
             foreach (var r in defs.houseRules.rules)
             {
                 string id = r.id;
                 var b = FrontendUi.Button("rule-" + id, r.name, () => ToggleHouseRule(id), false, "fe-seg fe-seg--small");
                 b.EnableInClassList("fe-seg--on", (on & HouseRules.Parse(id)) != 0);
+                string ruleName = r.name;
+                MenuTip.On(b, () => new TipText(ruleName, HouseRules.Effects(defs, HouseRules.Parse(id)) + ".").Fact("Holds for both towns"));
                 row.Add(b);
             }
-            // One line, so the column holds at any window: the rule switched on last, or the first that is on.
-            var told = (on & HouseRules.Parse(toldRule)) != 0 ? HouseRules.Parse(toldRule) : HouseRule.None;
-            foreach (var r in defs.houseRules.rules) if (told == HouseRule.None) told = on & HouseRules.Parse(r.id);
-            MenuUi.Text(told == HouseRule.None ? "The plain game. Switch on any mix; they hold for both towns."
-                : HouseRules.Def(defs, told).shortName + ": " + HouseRules.Effects(defs, told) + ".", "fe-body fe-body--small", rulesBox, "rules-line");
             UpdateSummary();
         }
 
@@ -697,6 +686,7 @@ namespace AgeOfVillages.View
                     if (!playable) continue; // a people still asleep cannot be the rival either
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
                     chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
+                    chip.Add(new RaceBust(race.id));
                     MenuUi.Text(race.name, "fe-rival__name", chip);
                     rivalRaceBox.Add(chip);
                 }
@@ -704,43 +694,36 @@ namespace AgeOfVillages.View
             UpdateSummary();
         }
 
-        // A people's poster: the bust and the name, who they are, the trait and any mechanic the data gives them, how
-        // they play, and the numbers as chips. A locked people is stamped and says how to wake it.
+        // A people's card: the bust, the name and the numbers as chips; the picked one also tells its own mechanic. Who
+        // they are, their trait and how they play are in the hover text. A locked people says how to wake it.
         VisualElement RacePoster(RaceDef race, bool playable)
         {
             bool on = race.id == playerRace;
-            var card = FrontendUi.Card("race-" + race.id, "fe-race sk-poster fe-paper", () => PickRace(race.id));
-            card.EnableInClassList("sk-poster--on", on);
+            var card = FrontendUi.Card("race-" + race.id, "fe-race sk-people", () => PickRace(race.id));
+            card.EnableInClassList("sk-people--on", on);
             card.EnableInClassList("fe-race--locked", !playable);
-            var nail = MenuUi.Box("sk-nail", card);
-            nail.pickingMode = PickingMode.Ignore;
-            var top = MenuUi.Box("sk-poster__top", card);
-            top.pickingMode = PickingMode.Ignore;
-            top.Add(new RaceBust(race.id));
-            var names = MenuUi.Box("sk-poster__names", top);
-            MenuUi.Text(race.name.ToUpperInvariant(), "sk-poster__name", names);
-            MenuUi.Text(playable ? (on ? "YOUR PEOPLE" : "RIDE WITH THEM") : "LOCKED", "sk-poster__state" + (on ? " sk-poster__state--on" : ""), names);
-            MenuUi.Text(race.blurb, "sk-poster__blurb", card);
-
-            if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-poster__locked", card, "race-locked-" + race.id);
-            if (!string.IsNullOrEmpty(race.traitName)) PosterLine(card, "TRAIT  -  " + race.traitName.ToUpperInvariant(), race.traitText);
-            foreach (var m in SetupFacts.Mechanics(race.id))
-                PosterLine(card, m.name.ToUpperInvariant(), m.text, "race-mechanic-" + race.id);
-            string plays = fe.Plays(race.id);
-            if (plays.Length > 0) PosterLine(card, "PLAYS LIKE", plays);
-            var grow = MenuUi.Box("menu-grow", card);
-            grow.pickingMode = PickingMode.Ignore;
-            var chips = MenuUi.Box("fe-chips sk-poster__chips", card);
+            card.Add(new RaceBust(race.id));
+            MenuUi.Text(race.name, "sk-people__name", card);
+            if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
+            var chips = MenuUi.Box("fe-chips sk-people__chips", card);
             chips.pickingMode = PickingMode.Ignore;
-            foreach (var c in SetupFacts.RaceChips(race)) SetupFacts.Chip(c, chips);
-            if (on) MenuUi.Text("CHOSEN", "sk-rubber", card); // a rubber stamp across the corner of the picked poster
+            var mechanics = SetupFacts.Mechanics(race.id);
+            foreach (var c in SetupFacts.RaceChips(race)) if (!mechanics.Exists(m => m.name == c.Text)) SetupFacts.Chip(c, chips);
+            foreach (var m in mechanics)
+            {
+                MenuUi.Text(m.name, "sk-people__key", card);
+                if (!string.IsNullOrEmpty(m.text)) MenuUi.Text(m.text, "sk-people__line", card, "race-mechanic-" + race.id);
+            }
+            MenuTip.On(card, () =>
+            {
+                string body = race.blurb;
+                if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
+                if (!on) foreach (var m in mechanics) body += "\n\n" + m.name + ": " + m.text;
+                string plays = fe.Plays(race.id);
+                if (plays.Length > 0) body += "\n\n" + plays;
+                return new TipText(race.name, body);
+            });
             return card;
-        }
-
-        static void PosterLine(VisualElement card, string key, string line, string name = null)
-        {
-            MenuUi.Text(key, "sk-poster__key", card);
-            if (!string.IsNullOrEmpty(line)) MenuUi.Text(line, "sk-poster__line", card, name);
         }
 
         static string ShortName(string full)
@@ -763,6 +746,7 @@ namespace AgeOfVillages.View
             emblem.AddToClassList("fe-faction__emblem");
             card.Add(emblem);
             MenuUi.Text(f.name, "fe-faction__name", card);
+            MenuTip.On(card, () => new TipText(f.name, f.idea + (string.IsNullOrEmpty(f.style) ? "" : "\n\n" + f.style)).Fact(fe.Level(f.level)));
             return card;
         }
 
@@ -774,6 +758,9 @@ namespace AgeOfVillages.View
             emblem.AddToClassList("fe-rival__emblem");
             chip.Add(emblem);
             MenuUi.Text(label, "fe-rival__name", chip);
+            var f = FactionCatalog.Find(id);
+            if (f != null) MenuTip.On(chip, f.name, f.style);
+            else MenuTip.On(chip, "Any flag", "Drawn when the match starts.");
             return chip;
         }
 
@@ -787,13 +774,16 @@ namespace AgeOfVillages.View
             if (CompsApply)
             {
                 var row = MenuUi.Box("fe-segment fe-segment--wrap", compBox);
-                row.Add(CompChip(null, "Drawn"));
-                foreach (var c in defs.comps.comps) row.Add(CompChip(c.id, c.name.StartsWith("The ") ? c.name.Substring(4) : c.name));
-                row.Add(CompChip(TeamComps.Classic, "Classic"));
+                row.Add(MenuTip.On(CompChip(null, "Drawn"), "Drawn", "The seed picks the five heroes."));
+                foreach (var c in defs.comps.comps)
+                {
+                    var pick = c;
+                    row.Add(MenuTip.On(CompChip(c.id, c.name.StartsWith("The ") ? c.name.Substring(4) : c.name), () => new TipText(pick.name, pick.line + "\n\n" + Wants(pick)).Fact("Good at " + pick.good, 1).Fact("Lacks " + pick.lacks, -1)));
+                }
+                row.Add(MenuTip.On(CompChip(TeamComps.Classic, "Classic"), "The classic five", "Today's roster, no comp bonuses."));
             }
             posseBox.Clear();
-            string sub = FrontendText.Title(layout, text) + "  -  seed " + seed + "  -  the heroes fight on their own; the town is your job.";
-            if (layout == MapLayout.Badlands) sub += "  Mind the train on the arroyo.";
+            string sub = FrontendText.Title(layout, text) + ", seed " + seed + "." + (layout == MapLayout.Badlands ? "  Mind the train." : "");
 
             List<int> ours = new List<int>(), theirs = new List<int>();
             CompDef ourComp, theirComp;
@@ -802,7 +792,7 @@ namespace AgeOfVillages.View
             else if (comp == TeamComps.Classic && CompsApply)
             {
                 var box = MenuUi.Box("team-comp", posseBox, "team-comp");
-                MenuUi.Text("The classic five: today's roster, no comp bonuses.", "team-comp__line", box, "team-comp-line");
+                MenuUi.Text("The classic five: no comp bonuses.", "team-comp__line", box, "team-comp-line");
             }
             var grid = MenuUi.Box("team-grid fe-heroes", posseBox, "team-grid");
             var fav = FactionCatalog.Find(playerFaction);
@@ -813,10 +803,10 @@ namespace AgeOfVillages.View
                 var names = new List<string>();
                 foreach (var d in theirs) names.Add(HudArt.ShortName(defs.heroes[d].name));
                 var enemy = MenuUi.Box("team-enemy", posseBox);
-                MenuUi.Text("FACING YOU", "team-enemy__key", enemy);
-                var tip = text.Tip(defs.heroes[theirs[0]].id, defs.heroes[theirs[0]].role);
+                MenuUi.Text("Facing you", "team-enemy__key", enemy);
+                var foe = text.Tip(defs.heroes[theirs[0]].id, defs.heroes[theirs[0]].role);
                 string who = theirComp != null ? theirComp.name + ": " + string.Join(", ", names) + ".  Weak at " + theirComp.lacks + "."
-                    : string.Join(", ", names) + ".  " + tip.enemy;
+                    : string.Join(", ", names) + ".  " + foe.enemy;
                 MenuUi.Text(who, "team-enemy__line", enemy, "team-enemy-line");
             }
             MenuUi.Text(sub, "menu-sub fe-sub", posseBox, "team-sub");
@@ -841,14 +831,19 @@ namespace AgeOfVillages.View
         {
             var box = MenuUi.Box("team-comp", parent, "team-comp");
             var left = MenuUi.Box("team-comp__who", box);
-            MenuUi.Text(comp == null ? "DRAWN COMP" : "YOUR COMP", "team-enemy__key team-comp__key", left);
             MenuUi.Text(c.name, "team-comp__name", left, "team-comp-name");
-            MenuUi.Text(c.line + "  Good at " + c.good + "; lacks " + c.lacks + ".", "team-comp__line", box, "team-comp-line");
+            MenuUi.Text("Good at " + c.good + "; lacks " + c.lacks + ".", "team-comp__line", box, "team-comp-line");
+            string wants = Wants(c);
+            if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
+        }
+
+        string Wants(CompDef c)
+        {
             var best = Focus(c.best);
             var worst = Focus(c.worst);
             string wants = best != null ? "Build " + A(best.name, false) + " town: " + Parts(best) + "." : "";
             if (worst != null) wants += "  " + A(worst.name, true) + " town lets it down.";
-            if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
+            return wants;
         }
 
         FocusDef Focus(string id)
@@ -894,17 +889,27 @@ namespace AgeOfVillages.View
         VisualElement HeroCard(int def, int index, FactionInfo faction)
         {
             var h = defs.heroes[def];
-            var tip = text.Tip(h.id, h.role);
-            var card = MenuUi.Box("hero-card fe-hero", null, "hero-card-" + index);
+            var words0 = text.Tip(h.id, h.role);
+            Button card = null;
+            card = FrontendUi.Card("hero-card-" + index, "hero-card fe-hero", () => { if (tip != null) tip.Show(card); });
             var portrait = MenuUi.Box("portrait portrait--menu portrait--ally fe-hero__portrait", card);
             portrait.Add(HudArt.Icon(HudArt.Portrait(defs, def), "portrait__face"));
             var words = MenuUi.Box("fe-hero__words", card);
             var names = MenuUi.Box("fe-hero__names", words);
             MenuUi.Text(h.name, "hero-card__name fe-hero__name", names);
-            MenuUi.Text(tip.role, "hero-card__role fe-hero__role", names);
+            MenuUi.Text(words0.role, "hero-card__role fe-hero__role", names);
             if (faction != null && faction.favoured != null && faction.favoured.Contains(h.id)) MenuUi.Text("★ Favoured", "fe-hero__fav", names);
-            MenuUi.Text(tip.town, "hero-card__tip fe-hero__tip", words, "hero-tip-" + index);
+            MenuUi.Text(Short(words0.town), "hero-card__tip fe-hero__tip", words, "hero-tip-" + index);
+            MenuTip.On(card, h.name, words0.fights + "\n\n" + words0.town);
             return card;
+        }
+
+        // A town tip's opening words: up to the first colon or full stop ("Build a Tesla Workshop early").
+        static string Short(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            int at = s.IndexOfAny(new[] { ':', '.', ',', ';' });
+            return at > 0 ? s.Substring(0, at) : s;
         }
 
         void UpdateSummary()
@@ -921,7 +926,7 @@ namespace AgeOfVillages.View
             if (!bigFights && BadlandsFamily.IsFamily(layout)) sumRules.text += ", no big fights";
             sumPeople.text = pr != null ? pr.name : "Humans";
             sumFlag.text = f != null ? f.name : "No faction";
-            sumRival.text = (rr != null ? rr.name + " of " : "") + (r != null ? r.name : rr != null ? "any flag" : "Any rival") + "  -  " + fe.Difficulty(difficulty).name;
+            sumRival.text = (rr != null ? rr.name + " of " : "") + (r != null ? r.name : rr != null ? "any flag" : "Any rival") + ", " + fe.Difficulty(difficulty).name;
         }
 
         /// <summary>Ride out: starts the match on the picked map, seed and comp, after the loading screen.</summary>
