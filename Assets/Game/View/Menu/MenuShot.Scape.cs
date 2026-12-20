@@ -14,12 +14,12 @@ namespace AgeOfVillages.View
 
         // The ground: one flat sheet in the desert ground shader; its paint (earth, grass, the trodden street) is drawn
         // here in code, the shader lays the photographed earth, sand, grass and gravel over it by colour.
-        const float GroundX0 = -180f, GroundZ0 = -130f, GroundW = 320f, GroundD = 300f;
+        const float GroundX0 = -200f, GroundZ0 = -130f, GroundW = 440f, GroundD = 440f;
 
         void DesertSheet(ViewArt art, System.Func<float, float, float> trodden)
         {
             var look = Look;
-            int n = Low ? 256 : 512;
+            int n = Low ? 512 : 1024;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Menu ground paint", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[n * n];
             var trail = look.Trail; var rut = look.TrailRut;
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
                     if (r > 0.55f) c = Color.Lerp(c, rut, (r - 0.55f) * 1.6f);
                     float stone = Mathf.SmoothStep(0.62f, 0.8f, Mathf.PerlinNoise(x * 0.07f + 40f, z * 0.07f + 9f)) * (1f - t);
                     c = Color.Lerp(c, look.VergeStone, stone * 0.7f);
-                    px[j * n + i] = new Color(c.r, c.g * 0.84f, c.b * 0.72f); // the red desert floor
+                    px[j * n + i] = Color.Lerp(c, Red(c), 0.85f); // the red desert floor of the badlands
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);
@@ -77,6 +77,12 @@ namespace AgeOfVillages.View
             go.GetComponent<MeshRenderer>().receiveShadows = true;
         }
 
+        static Color Red(Color c)
+        {
+            float v = (c.r + c.g + c.b) / 3f;
+            return new Color(Mathf.Min(1f, v * 1.28f), v * 0.7f, v * 0.5f);
+        }
+
         /// <summary>How much grass grows here (0 bare earth, 1 a thick patch), the same for the paint and the tufts.</summary>
         static float Grassy(float x, float z)
         {
@@ -99,7 +105,7 @@ namespace AgeOfVillages.View
                 if (g > 0.3f || roll < 0.25f)
                 {
                     if (roll < 0.12f) M.Bush(k, at, yaw, 0.9f + 0.7f * (float)rng.NextDouble(), i, roll < 0.06f ? M.JuniperGrey : M.SageGrey);
-                    else M.GrassTuft(k, at, yaw, 1.4f + 1.2f * (float)rng.NextDouble(), i, roll < 0.55f ? M.Straw : M.GreenGrass, roll > 0.75f);
+                    else M.GrassTuft(k, at, yaw, 0.7f + 0.6f * (float)rng.NextDouble(), i, roll < 0.6f ? M.SageGrey : M.Straw, roll > 0.85f);
                     placed++;
                 }
                 else if (roll > 0.9f && roll < 0.93f)

@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         static bool Low { get { return GraphicsQuality.Current == GraphicsQuality.Level.Low; } }
 
         // Buildings along the north side of the street face the camera; the south side shows its backs.
-        static readonly string[] NorthRow = { "house", "saloon", "sheriff", "bank", "smithy", "market", "chapel", "house", "docsoffice" };
+        static readonly string[] NorthRow = { "house", "saloon", "sheriff", "bank", "smithy", "market", "chapel", "house", "docsoffice", "house", "market", "smithy", "house" };
         static readonly string[] SouthRow = { "house", "stable", "telegraph", "house", "generator", "range" };
 
         Vector3 townCam, townLook;
@@ -82,9 +82,9 @@ namespace AgeOfVillages.View
             DesertSheet(art, Trodden);
             var k = new MeshKit();
             // Boardwalks in front of the north row.
-            k.Block(new Vector3(1f, 0f, 2.75f), new Vector3(38f, 0.12f, 1.1f), Swatch.Plank, Swatch.Plank);
+            k.Block(new Vector3(7f, 0f, 2.75f), new Vector3(50f, 0.12f, 1.1f), Swatch.Plank, Swatch.Plank);
             Add(k, "Boardwalk", art);
-            Grass(art, rng, new Vector2(-10f, -30f), new Vector2(40f, 35f), Low ? 300 : 1100, Built);
+            Grass(art, rng, new Vector2(-10f, -30f), new Vector2(45f, 40f), Low ? 400 : 1800, Built);
             Grass(art, rng, new Vector2(-80f, -50f), new Vector2(60f, 70f), Low ? 120 : 400, InTown);
             // Woods behind the town and across the railway, a few in the yards, two big trees framing the right.
             Woods(art, rng, new Vector2(-90f, 26f), new Vector2(40f, 75f), Low ? 8 : 22, 1.6f, InTown, 3);
@@ -96,15 +96,16 @@ namespace AgeOfVillages.View
             Tree(art, new Vector3(12f, 0f, 9.4f), 1.6f, 53, 0.3f);
             // Red cliffs round the far side, a nearer butte, boulders at the town's edge.
             Escarpment(art, rng, new Vector3(-150f, 0f, -80f), new Vector3(-135f, 0f, 90f), Low ? 6 : 10, 26f, 100);
-            Escarpment(art, rng, new Vector3(-110f, 0f, 95f), new Vector3(40f, 0f, 120f), Low ? 5 : 9, 22f, 300);
+            Escarpment(art, rng, new Vector3(-120f, 0f, 230f), new Vector3(200f, 0f, 280f), Low ? 5 : 9, 40f, 300);
             Escarpment(art, rng, new Vector3(-80f, 0f, 40f), new Vector3(-62f, 0f, 58f), 2, 15f, 500);
             // Great layered buttes behind the town, nearer ones tall, farther ones paler in the haze.
             var buttes = new RockMesh();
-            Butte(buttes, new Vector3(18f, 0f, 78f), 16f, 48f, rng, 900);
-            Butte(buttes, new Vector3(-22f, 0f, 92f), 18f, 52f, rng, 920);
-            Butte(buttes, new Vector3(62f, 0f, 70f), 14f, 40f, rng, 940);
-            Butte(buttes, new Vector3(100f, 0f, 120f), 20f, 46f, rng, 960);
-            Butte(buttes, new Vector3(-60f, 0f, 70f), 12f, 34f, rng, 980);
+            Butte(buttes, new Vector3(30f, 0f, 175f), 26f, 80f, rng, 900);
+            Butte(buttes, new Vector3(-40f, 0f, 200f), 30f, 90f, rng, 920);
+            Butte(buttes, new Vector3(110f, 0f, 165f), 22f, 66f, rng, 940);
+            Butte(buttes, new Vector3(170f, 0f, 240f), 30f, 75f, rng, 960);
+            Butte(buttes, new Vector3(-110f, 0f, 150f), 22f, 60f, rng, 980);
+            Butte(buttes, new Vector3(60f, 0f, 260f), 34f, 95f, rng, 990);
             RockObject(buttes, "Buttes", art, !Low);
             Boulders(art, rng, new Vector3(-36f, 0f, -14f), 2.2f, 600);
             Boulders(art, rng, new Vector3(-44f, 0f, 14f), 3f, 620);
@@ -151,10 +152,10 @@ namespace AgeOfVillages.View
             // The line across the middle ground on its gravel bank, running off both sides of the shot.
             k.Taper(new Vector3(0f, -0.02f, 21f), new Vector2(150f, 2.6f), new Vector2(150f, 1.7f), 0.14f, Swatch.Stone, Swatch.Stone, Vector2.zero);
             Railway(k, 21f, 80f, 0.14f);
-            Locomotive(k, new Vector3(-2f, 0.14f, 21f));
+            Locomotive(k, new Vector3(24f, 0.14f, 21f));
             for (int i = 0; i < 3; i++)
             {
-                var car = new Vector3(-6.2f - i * 2.7f, 0.14f, 21f);
+                var car = new Vector3(19.8f - i * 2.7f, 0.14f, 21f);
                 k.Block(car + new Vector3(0f, 0.3f, 0f), new Vector3(2.4f, 1.1f, 1.05f), i == 1 ? Swatch.TeamRedDark : Swatch.Plank, Swatch.Shingle);
                 k.Block(car + new Vector3(0f, 1.4f, 0f), new Vector3(2.5f, 0.08f, 1.2f), Swatch.TimberDark);
                 k.Block(car + new Vector3(0f, 0.12f, 0f), new Vector3(2.3f, 0.2f, 0.9f), Swatch.Iron);
@@ -268,8 +269,8 @@ namespace AgeOfVillages.View
                 sun.color = dusk ? new Color(1f, 0.66f, 0.42f) : new Color(1f, 0.8f, 0.56f);
                 sun.intensity = dusk ? 2.0f : 2.4f;
                 sun.shadows = LightShadows.Soft;
-                sun.shadowStrength = 0.8f;
-                sun.transform.rotation = Quaternion.Euler(dusk ? 13f : 17f, 238f, 0f);
+                sun.shadowStrength = 0.92f;
+                sun.transform.rotation = Quaternion.Euler(dusk ? 9f : 12f, 238f, 0f);
             }
             if (fill != null)
             {
@@ -306,14 +307,61 @@ namespace AgeOfVillages.View
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.5f;
             cam.farClipPlane = 600f;
-            RenderSettings.fogStartDistance = 70f;
-            RenderSettings.fogEndDistance = 520f;
+            RenderSettings.fogStartDistance = 110f;
+            RenderSettings.fogEndDistance = 460f;
             // From the south-west, high, looking down about 32 degrees: the main street on a diagonal from the bottom
             // left toward the hall's square, the railway at the town's far edge, the buttes beyond.
-            townCam = new Vector3(-11f + (float)rng.NextDouble(), 14f, -27f);
-            townLook = new Vector3(9f, 0f, 13f);
+            townCam = new Vector3(-3.5f + (float)rng.NextDouble(), 9.6f, -14f);
+            townLook = new Vector3(10f, 4f, 13f);
             TownPlace(0f);
             Grade(-1f);
+            // The sun's glow low over the buttes on the right, and the engine's smoke.
+            var art = ViewArt.Require();
+            var glow = new GameObject("Low sun glow");
+            glow.transform.SetParent(stage.transform, false);
+            var toSun = new Vector3(0.86f, 0.09f, 0.5f).normalized;
+            glow.transform.position = townCam + toSun * 380f;
+            glow.transform.rotation = Quaternion.LookRotation(-toSun);
+            var q = Quad(170f, new Color(1f, 0.78f, 0.5f) * 0.9f);
+            owned.Add(q);
+            glow.AddComponent<MeshFilter>().sharedMesh = q;
+            var gr = glow.AddComponent<MeshRenderer>();
+            gr.sharedMaterial = art.SoftGlow;
+            gr.shadowCastingMode = ShadowCastingMode.Off;
+            if (!Low) Smoke(art, new Vector3(25.2f, 1.7f, 21f));
+        }
+
+        void Smoke(ViewArt art, Vector3 at)
+        {
+            var go = new GameObject("Engine smoke");
+            go.transform.SetParent(stage.transform, false);
+            go.transform.position = at;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = false; main.prewarm = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 7f;
+            main.startSpeed = 1.2f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
+            main.startColor = new Color(0.86f, 0.82f, 0.78f, 0.5f);
+            main.maxParticles = 120;
+            var em = ps.emission; em.rateOverTime = 14f;
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 8f; shape.radius = 0.1f;
+            go.transform.rotation = Quaternion.LookRotation(Vector3.up);
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-1.6f, -1.0f); vel.y = new ParticleSystem.MinMaxCurve(0.2f, 0.5f); vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.4f);
+            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 3.2f));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.9f, 0.85f, 0.8f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.8f, 0.1f), new GradientAlphaKey(0.4f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = art.Soft;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            ps.Play();
         }
 
         // A few soft shafts of light falling from the sun's gap in the cliffs through the dust over the far street.
