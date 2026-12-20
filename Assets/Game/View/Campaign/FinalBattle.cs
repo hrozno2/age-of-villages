@@ -26,6 +26,14 @@ namespace AgeOfVillages.View
             var plan = campaign
                 ? SiegeTowns.Plan(defs, battle.PlayerFaction, battle.PlayerBonus.ToMatch(), battle.Joined, battle.JoinedSworn, battle.EnemyFaction, battle.EnemyBonus.ToMatch())
                 : SiegeTowns.Plan(defs, null, null, null, null, null, null);
+            if (humanPlayer == BlackSpire.City) humanPlayer = 0; // nobody at a screen plays the city
+            if (campaign)
+            {
+                // The peoples of a campaign battle come from one place. It knows the two sides of an ordinary battle:
+                // what it gives the side against the player is the city's; the nations keep their own.
+                var peoples = CampaignRaces.For(battle, defs, 0);
+                if (peoples != null && peoples[1] != null) plan.Races[BlackSpire.City] = peoples[1];
+            }
             var r = defs.siege;
             string level = r == null || string.IsNullOrEmpty(r.cityBotLevel) ? null : r.cityBotLevel;
             return new MatchSession(layout, seed, r == null ? MatchSession.DefaultTeamSize(layout) : r.teamSize, humanPlayer, defs, MatchRunner.PinComps,
