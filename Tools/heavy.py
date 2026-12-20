@@ -3,6 +3,8 @@
 
     Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
                                          up to four while nobody plays and the Mac has processors to spare
+                                         a compile (dotnet build, view-compile.sh) takes seconds, so compiles have a
+                                         lane of their own, one at a time, and never wait for a long test
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          one rules run may go on beside it
 
@@ -16,9 +18,11 @@ import fcntl, glob, os, subprocess, sys, time
 kind, command = sys.argv[1], sys.argv[2:]
 if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
+if kind == "sim" and (" ".join(command).startswith("dotnet build ") or any(p.endswith("view-compile.sh") for p in command)):
+    kind = "build"
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock", "heavy4.lock", "unity2.lock", "build.lock")]
 
 
 def take(which):
@@ -86,11 +90,15 @@ def unity_runs():
 said = ""
 while True:
     reason = ""
-    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and not (kind == "unity" and os.environ.get("AOV_FIRST")):
+    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8) and kind != "build" and not (kind == "unity" and os.environ.get("AOV_FIRST")):
         reason = "the Mac is busy"
     elif kind == "unity" and playing():
         reason = "the game is being played"
     elif not my_turn():
+        reason = "other tests are running"
+    elif kind == "build":
+        if take(locks[5]):
+            break
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
@@ -113,7 +121,7 @@ while True:
 os.unlink(ticket_path)
 ticket.close()
 env = dict(os.environ, AOV_HEAVY="1")
-if kind == "sim":
+if kind in ("sim", "build"):
     env.update(DOTNET_PROCESSOR_COUNT="2", MSBUILDDISABLENODEREUSE="1")
 # One picture run took 8 of 10 cores (20 December 2026): four worker threads each, so two fit side by side.
 for i, part in enumerate(command):
