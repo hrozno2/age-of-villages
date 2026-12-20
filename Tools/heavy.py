@@ -6,7 +6,7 @@
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
                                          two rules runs may go on beside it
 
-First come, first served within each kind.
+First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
 froze for 40 s and the Mac had to be forced off. Two rules runs are four threads at most. The locks are the kernel's, so they free themselves if their holder dies.
@@ -37,7 +37,12 @@ def release():
 # A ticket is a file its owner keeps locked while it waits: a file nobody locks belongs to a job that is gone.
 tickets = os.path.join(folder, "queue-" + kind)
 os.makedirs(tickets, exist_ok=True)
-ticket_path = os.path.join(tickets, "%020d-%d" % (time.time_ns(), os.getpid()))
+try:
+    with open(os.path.join(folder, "first-in-queue")) as names:
+        ahead = any(name.strip() and "/" + name.strip() + "/" in os.getcwd() + "/ " + " ".join(sys.argv) + "/" for name in names)
+except FileNotFoundError:
+    ahead = False
+ticket_path = os.path.join(tickets, ("!" if ahead else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
 ticket = open(ticket_path, "a")
 fcntl.flock(ticket, fcntl.LOCK_EX)
 
@@ -89,14 +94,14 @@ while True:
         reason = "other tests are running"
     elif kind == "unity":
         # The first lane and a second of its own are Unity's; rules runs borrow it only while no Unity run waits.
-        if take(locks[0]) or (os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and take(locks[4])):
+        if take(locks[0]) or (os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and take(locks[4])):
             if not playing():
                 break
             release()
         reason = "other tests are running"
     elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
-    elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
+    elif os.getloadavg()[0] < 1.6 * (os.cpu_count() or 8) and not playing() and (take(locks[2]) or (not unity_runs() and take(locks[3]))):
         break
     else:
         reason = "other tests are running"
