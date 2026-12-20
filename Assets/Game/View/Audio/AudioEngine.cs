@@ -91,6 +91,11 @@ namespace AgeOfVillages.View
         readonly Vector3[] emitterTo = new Vector3[Emitters];
         readonly bool[] emitterOn = new bool[Emitters];
 
+        // Recorded music (Resources/Music). Where a list is empty the piece made in code (see Score) plays instead.
+        AudioClip recTitle, recDefeat;
+        AudioClip[] recTown, recFight;
+        int townAt = -1, fightAt = -1;
+
         // Music state.
         Mode mode;
         bool layersStarted;
@@ -162,6 +167,7 @@ namespace AgeOfVillages.View
             sfxData = new float[n][][];
             beds = new AudioClip[Beds.Count]; bedData = new float[Beds.Count][]; bedAsked = new bool[Beds.Count];
             cues = new AudioClip[Score.Count]; cueData = new float[Score.Count][]; cueAsked = new bool[Score.Count];
+            LoadRecorded();
             director = new SoundDirector(tuning, peaks, secs, SoundDirector.BedsPeak(tuning));
             director.Limiter.Cut = FadeOut;
 
@@ -401,7 +407,7 @@ namespace AgeOfVillages.View
             double now = Now;
             switch (c)
             {
-                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); break;
+                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); sting.Stop(); break;
                 case AgeOfVillages.View.Cue.Town: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = 0; break;
                 case AgeOfVillages.View.Cue.Tension: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = now + 20.0; break;
                 case AgeOfVillages.View.Cue.HighNoon:
@@ -445,6 +451,48 @@ namespace AgeOfVillages.View
 
         void StopLayers() { layersStarted = false; }
 
+        static readonly string[] TownTracks = { "Music/town1", "Music/town2", "Music/town3" }, FightTracks = { "Music/fight1", "Music/fight2" };
+
+        void LoadRecorded()
+        {
+            recTitle = Resources.Load<AudioClip>("Music/title");
+            recDefeat = Resources.Load<AudioClip>("Music/defeat");
+            recTown = LoadAll(TownTracks);
+            recFight = LoadAll(FightTracks);
+            if (recTitle != null) Take(AgeOfVillages.View.Cue.Title, recTitle);
+            if (recDefeat != null) Take(AgeOfVillages.View.Cue.Defeat, recDefeat);
+            if (Recorded) { Take(AgeOfVillages.View.Cue.Town, recTown[0]); Take(AgeOfVillages.View.Cue.Tension, recFight[0]); }
+        }
+
+        static AudioClip[] LoadAll(string[] paths)
+        {
+            var l = new List<AudioClip>();
+            foreach (var p in paths) { var c = Resources.Load<AudioClip>(p); if (c != null) l.Add(c); }
+            return l.ToArray();
+        }
+
+        void Take(Cue c, AudioClip clip) { cues[(int)c] = clip; cueAsked[(int)c] = true; } // never made in code
+
+        /// <summary>The match plays recordings: the town's and the fight's tracks share no bars, so they cross-fade whole.</summary>
+        bool Recorded { get { return recTown != null && recTown.Length > 0 && recFight.Length > 0; } }
+
+        /// <summary>The town's tracks follow one another; a fight takes the next of its own each time the music turns to it.</summary>
+        void UpdateRecorded(float wantTension)
+        {
+            if (!town.isPlaying)
+            {
+                townAt = (townAt + 1) % recTown.Length;
+                town.loop = false; town.clip = recTown[townAt]; town.Play();
+            }
+            if (wantTension > 0.5f && tensionLevel <= 0f)
+            {
+                fightAt = (fightAt + 1) % recFight.Length;
+                tension.loop = true; tension.clip = recFight[fightAt]; tension.Play();
+            }
+            else if (wantTension <= 0.5f && tensionLevel <= 0f && tension.isPlaying) tension.Stop();
+            layersStarted = true;
+        }
+
         void StartLayers()
         {
             var tc = cues[(int)AgeOfVillages.View.Cue.Town];
@@ -482,7 +530,16 @@ namespace AgeOfVillages.View
                 wantTown = 1f - (1f - mt.townUnderTension) * t;
                 if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
                 else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
-                if (!layersStarted) StartLayers();
+                if (Recorded)
+                {
+                    // Half a fight is no song: it is either the town's music or the fight's.
+                    wantTension = t > (tensionLevel > 0f ? 0.25f : 0.6f) ? 1f : 0f;
+                    wantTown = 1f - wantTension;
+                    if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
+                    else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
+                    if (!silent) UpdateRecorded(wantTension > 0f ? 1f : 0f);
+                }
+                else if (!layersStarted) StartLayers();
             }
             titleLevel = Toward(titleLevel, wantTitle, mt.fade, dt);
             float silenceFade = now < silenceUntil ? 0.6f : 0f;
@@ -498,9 +555,10 @@ namespace AgeOfVillages.View
             var tclip = cues[(int)AgeOfVillages.View.Cue.Title];
             if (mode == Mode.Title && tclip != null && !title.isPlaying) { title.clip = tclip; title.Play(); }
             if (titleLevel <= 0f && title.isPlaying) title.Stop();
-            title.volume = titleLevel * mt.cueGain * bus * duckLevel;
-            town.volume = townLevel * mt.gain * bus * duckLevel;
-            tension.volume = tensionLevel * mt.gain * bus * duckLevel;
+            title.volume = titleLevel * (recTitle != null ? mt.recordedGain : mt.cueGain) * bus * duckLevel;
+            float layer = Recorded ? mt.recordedGain : mt.gain;
+            town.volume = townLevel * layer * bus * duckLevel;
+            tension.volume = tensionLevel * layer * bus * duckLevel;
             if (mode != Mode.Match && townLevel <= 0f && tensionLevel <= 0f && (town.isPlaying || tension.isPlaying)) { town.Stop(); tension.Stop(); layersStarted = false; }
 
             if ((int)pendingSting < Score.Count)
@@ -514,7 +572,7 @@ namespace AgeOfVillages.View
                     pendingSting = (Cue)255;
                 }
             }
-            sting.volume = mt.cueGain * 1.4f * bus;
+            sting.volume = (sting.clip != null && sting.clip == recDefeat ? mt.recordedGain : mt.cueGain * 1.4f) * bus;
         }
 
         // ---------------- Ambience ----------------

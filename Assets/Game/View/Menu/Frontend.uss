@@ -370,3 +370,10 @@
 .fe .campaign-dread-row--card { margin: 0 0 4px 0; }
 .fe .campaign-meter { flex-grow: 1; flex-basis: 0; height: 14px; margin: 0 10px; }
 .fe .campaign-card .fe-heading, .fe .campaign-card .fe-heading__sub { white-space: normal; }
+
+/* ---- Credits and AI use ---- */
+.fe .fe-credits { width: 860px; max-width: 92%; max-height: 88%; }
+.fe .fe-credits__page { flex-shrink: 1; max-height: 620px; margin: 8px 0 14px 0; }
+.fe .fe-credits__head { font-size: 20px; -unity-font-style: bold; color: rgb(232, 190, 110); margin-top: 16px; margin-bottom: 4px; white-space: normal; }
+.fe .fe-credits__line { font-size: 17px; color: rgb(238, 226, 206); margin-bottom: 3px; white-space: normal; }
+.fe .fe-link--foot { margin-left: 14px; }

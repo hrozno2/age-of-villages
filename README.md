@@ -149,3 +149,9 @@ The match scene is generated. To rebuild it, use the menu **Age of Villages > Re
 
 `.blend` files live under `Art/Blender`; `Tools/blender/unity_fbx_export.py` exports each one as an FBX into the
 matching folder under `Assets/Art/Models`. Run `Tools/blender/export-all.sh` to re-export all of them headless.
+
+## Credits and AI use
+
+Whose work is in the game: [credits](Assets/Game/View/Menu/Resources/Credits/credits.md). In what ways AI was used to
+make it: [how AI was used](Assets/Game/View/Menu/Resources/Credits/ai-use.md). The title screen shows the same two texts.
+Anything added to the game from outside gets a line in the credits in the same commit.
