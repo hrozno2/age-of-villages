@@ -13,6 +13,9 @@ Modular Wood Structures by loafbrr
 loafbrr.itch.io/modular-wood-structures
 Public domain (CC0). Used as parts of the town's wooden houses.
 
+# Surfaces
+Photo textures from Poly Haven (polyhaven.com), public domain (CC0), by the Poly Haven team and contributors: weathered planks, corrugated iron, rusty metal, roofs, stone and brick walls, plaster, red earth, mud, dirt, sand, grass, rock faces and cliffs, sandstone, burlap and clay.
+
 # Engine
 Made with Unity, with Unity's own packages and its built-in font.
 
