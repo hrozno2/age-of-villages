@@ -459,6 +459,8 @@ mission 1.
 Wood as the frame, dark leather as the page, brass for what you can click. No paper. As dense as Warcraft III and League, and as calm.
 **Building**
 
+- **As in your target picture:** one dark console along the bottom, with pictures on the building cards, the powers as square buttons, the team
+  calls beside the minimap, and under each hero two words on what it is doing: "Fighting North", "Heading to Well".
 - **Always there:** minimap and building at the bottom, your powers, the next wave by lane, resources, score with the next big fight, five
   hero faces.
 - **Only when asked:** hero card, shop, army board, town plan, statistics. One at a time; Escape closes it.
@@ -475,6 +477,11 @@ Wood as the frame, dark leather as the page, brass for what you can click. No pa
 
 **Goal:** as rich as your Desperados pictures, with our own buildings, people and places. Every building and figure is our own and made in
 code.
+
+**The main target** is the town picture you sent on 20 December. What we take from it: rust-orange earth with cart tracks from door to door;
+grey, sun-bleached wood and patched tin roofs; very little side colour; signs with real letters; a wall of pointed logs with open gates; red
+layered cliffs beside the town; smoke, sparks and people on every street; wide streets that let the town breathe. We leave out the flag of a
+real country and anything that costs the 60 frames on Low.
 
 **How we work:** after every graphics pass the game renders the same fights and streets, puts them next to your pictures, and scores 13 points
 from 0 to 10. The three lowest are fixed first. The finish line has two heights, because a fight's light is quick to improve and a cliff is
@@ -543,7 +550,7 @@ You have the last word on both.
 | **2** | You play; we fix what annoys you first. Playtest release for your friends | after the morning build |
 | **2b** | Measure before adding: 60 matches each on comebacks, hero gold and openings, then fix what they show. Write tutorial missions 6 and 7 | alongside step 3 |
 | **3** | Finish the graphics loop to its two finish lines (section 17) | next |
-| **4** | Crops on any ground, woods without rectangles | after the graphics pass **and** step 2b, because it changes the economy |
+| **4** | Crops on any ground, woods without rectangles, wider streets in town | after the graphics pass **and** step 2b, because it changes the economy |
 | **5** | Fights worth watching: showstoppers, level choices, teamwork, prices on heads, announcer, folding panels | then |
 | **6** | Campaign complete: The Long Winter, voices, the hags' homeland on the map | then |
 | **7** | More to come back for: Gnomon Basin, Ropewalk Mesas, changing ground, the Dustbound, new posses, records | then |
