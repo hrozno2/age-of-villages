@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
                 for (int x = 0; x < w; x++)
                 {
                     int tx = Mathf.Min(map.Width - 1, (int)(x * sx)), ty = Mathf.Min(map.Height - 1, (int)(y * sy));
-                    px[y * w + x] = Tile(map.At(tx, ty));
+                    px[y * w + x] = Tile(layout, map.At(tx, ty));
                 }
 
             var roads = MapView.RoadLines(map);
@@ -64,14 +64,14 @@ namespace AgeOfVillages.View
 
         static Vector2 Center(TilePos t, float scale) { return new Vector2((t.X + 0.5f) * scale, (t.Y + 0.5f) * scale); }
 
-        static Color32 Tile(Sim.Terrain t)
+        static Color32 Tile(MapLayout layout, Sim.Terrain t)
         {
             switch (t)
             {
                 case Sim.Terrain.Forest: return Palette.Pine;
                 case Sim.Terrain.GoldVein: return Palette.GoldFleck;
                 case Sim.Terrain.Fertile: return Palette.FertileSoil;
-                default: return MapTerrainView.PreviewColor(t, Palette.Terrain(t));
+                default: return MapTerrainView.PreviewColor(layout, t, Palette.Terrain(t));
             }
         }
 

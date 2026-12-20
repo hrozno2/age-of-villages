@@ -95,8 +95,8 @@ namespace AgeOfVillages.View
                     float rest = Mathf.Clamp01(1f - mix.x - mix.y - mix.z - mix.w);
                     // How busy this ground is: rock and scrub the most, salt and dunes the least.
                     float busy = rest * 0.6f + mix.x * 0.35f + mix.y * 0.22f + mix.z * 1.25f + mix.w * 1f;
-                    float chance = (inside ? 0.06f : 0.07f) * busy * t.propDensity;
-                    float smallChance = (inside ? 0.045f : 0.035f) * t.propDensity;
+                    float chance = (inside ? 0.06f : 0.07f) * busy * t.propDensity * z.PropDensity;
+                    float smallChance = (inside ? 0.045f : 0.035f) * t.propDensity * z.PropDensity;
                     var p = new Vector2(tx + 0.15f + Noise.Hash(tx, ty, seed + 6302) * 0.7f, ty + 0.15f + Noise.Hash(tx, ty, seed + 6303) * 0.7f);
                     float yaw = Noise.Hash(tx, ty, seed + 6304) * 360f;
                     float sc = 0.8f + Noise.Hash(tx, ty, seed + 6305) * 0.5f;

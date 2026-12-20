@@ -115,6 +115,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Texture2D Ground(MapDef map, int border, int size, GroundMarks marks)
         {
+            look = MapLook.Of(map); // weather maps round: the layout's own ground colours (read-only while the rows are drawn)
             var px = new Color32[size * size];
             float span = map.Width + 2f * border;
             Parallel.For(0, size, row =>
@@ -156,6 +157,11 @@ namespace AgeOfVillages.View
         {
             return Mathf.Clamp01((fx - 6f) / 3f) * Mathf.Clamp01((122f - fx) / 3f);
         }
+
+        // The look the ground being drawn uses; set by Ground before its rows are drawn.
+        static MapLook look = MapLook.Default;
+
+        static Color Washed(Color c, float share) { return share <= 0f ? c : Color.Lerp(c, look.Wash, share); }
 
         static Color32 GroundPixel(MapDef map, float fx, float fy, int px, int py, GroundMarks marks)
         {
@@ -303,7 +309,7 @@ namespace AgeOfVillages.View
             float fine = Noise.Hash(px, py, 4703);
             if (fine > 0.975f) c *= 0.86f;
             else if (fine < 0.02f) c = Color.Lerp(c, Palette.Tuft, 0.5f);
-            return c;
+            return Washed(c, look.WashDirt * 0.6f);
         }
 
         static Color DesertColor(float fx, float fy, int px, int py)
@@ -313,7 +319,7 @@ namespace AgeOfVillages.View
             float fine = Noise.Hash(px, py, 910);
             if (fine > 0.965f) c = Palette.RockDark;
             else if (fine < 0.03f) c *= 1.08f;
-            return c * (0.94f + Noise.Value(fx * 3f, fy * 3f, 911) * 0.1f);
+            return Washed(c * (0.94f + Noise.Value(fx * 3f, fy * 3f, 911) * 0.1f), look.WashBorder);
         }
 
         static Color TerrainColor(Terrain t, float fx, float fy, int px, int py)
@@ -328,6 +334,24 @@ namespace AgeOfVillages.View
                     var c = Color.Lerp(Palette.DirtDark, Palette.DirtDust, 0.45f + large * 0.35f + mid * 0.2f);
                     if (fine > 0.972f) c = Palette.Rock * 1.05f;
                     else if (fine < 0.025f) c = Palette.DirtDark * 0.85f;
+                    return Washed(c, look.WashDirt);
+                }
+                case Terrain.Salt:
+                {
+                    // A salt pan: pale and mottled, split into plates by thin cracks.
+                    var c = look.Salt * (0.93f + large * 0.06f + mid * 0.05f);
+                    float crack = Mathf.Abs(Noise.Value(fx * 0.9f, fy * 0.9f, 17) - 0.5f);
+                    if (crack < 0.022f) c = Color.Lerp(look.SaltCrack, c, crack / 0.022f);
+                    if (fine > 0.985f) c = look.SaltCrack;
+                    return c;
+                }
+                case Terrain.Dune:
+                {
+                    if (!look.DriftInGround) goto default;
+                    // Drifted sand, snow or ash: soft bands across the wind, a little grain.
+                    float band = Mathf.Sin((fx * 0.8f + fy * 0.55f) * 2.2f + (mid - 0.5f) * 2.4f) * 0.5f + 0.5f;
+                    var c = Color.Lerp(look.DriftDark, look.Drift, 0.25f + band * 0.5f + large * 0.25f);
+                    if (fine > 0.97f) c *= 0.93f;
                     return c;
                 }
                 case Terrain.Fertile:
@@ -355,15 +379,15 @@ namespace AgeOfVillages.View
                     if (fine > 0.93f) c = Palette.Bark;
                     else if (fine < 0.08f) c = Palette.Pine * 0.9f;
                     else if (fine < 0.11f) c = Palette.Mesa * 0.7f;
-                    return c;
+                    return Washed(c, look.WashForest);
                 }
                 default:
                 {
-                    var c = Color.Lerp(Palette.GrassDark, Palette.GrassDry, 0.35f + large * 0.4f + mid * 0.25f);
+                    var c = Color.Lerp(look.GrassDark, look.Grass, 0.35f + large * 0.4f + mid * 0.25f);
                     float patch = Noise.Value(fx * 0.8f, fy * 0.8f, 16);
-                    if (patch > 0.72f) c = Color.Lerp(c, Palette.DirtDust, (patch - 0.72f) * 2.4f);
+                    if (patch > 0.72f) c = Color.Lerp(c, look.GrassPatch, (patch - 0.72f) * 2.4f);
                     if (fine > 0.94f) c *= 0.8f;
-                    else if (fine < 0.05f) c = Color.Lerp(c, Palette.Tuft, 0.6f) * 1.06f;
+                    else if (fine < 0.05f) c = Color.Lerp(c, look.GrassFleck, 0.6f) * 1.06f;
                     return c;
                 }
             }

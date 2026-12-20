@@ -102,6 +102,7 @@ namespace AgeOfVillages.View
                     groundMat.SetTexture("_BaseMap", baseTex);
                     groundMat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
                     groundMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
+                    MapLook.Of(m.State.Map).Apply(groundMat); // weather maps round: the layout's zone colours
                     Bake(new Vector2(wind.x, wind.z));
                     Swap(r, groundMat);
                     GroundDressed = true;
@@ -116,6 +117,7 @@ namespace AgeOfVillages.View
                     hillsMat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
                     hillsMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     hillsMat.SetFloat("_MaskMode", 1f);
+                    MapLook.Of(m.State.Map).Apply(hillsMat);
                     Swap(r, hillsMat);
                 }
             }

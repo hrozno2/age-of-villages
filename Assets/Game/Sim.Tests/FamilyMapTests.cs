@@ -4,15 +4,17 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Maps round: the Badlands-family layouts (Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa) as maps.
+    // Maps round: the Badlands-family layouts (Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa) as maps, and the
+    // weather maps round's four (Hoarfrost Pass, Thunderhead Strand, Windscour Prairie, Ashfall Caldera).
     public class FamilyMapTests
     {
         static IEnumerable<MapLayout> Family() { return BadlandsFamily.Layouts; }
 
         [Test]
-        public void TheFamilyIsFourLayoutsAndBadlandsIsNotOne()
+        public void TheFamilyIsEightLayoutsAndBadlandsIsNotOne()
         {
-            Assert.AreEqual(4, BadlandsFamily.Layouts.Length);
+            Assert.AreEqual(8, BadlandsFamily.Layouts.Length);
+            foreach (var l in Family()) Assert.IsTrue(BadlandsFamily.Owns(l), l + " is the family's");
             Assert.IsFalse(BadlandsFamily.Owns(MapLayout.Badlands));
             Assert.IsFalse(BadlandsFamily.Owns(MapLayout.OneLane));
             Assert.IsFalse(BadlandsFamily.Owns(MapLayout.ThreeLanes));
