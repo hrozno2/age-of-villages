@@ -59,6 +59,7 @@ namespace AgeOfVillages.View
                 case FactionArt.Saints: return new Color32(0xC0, 0x58, 0x1E, 255);
                 case FactionArt.Kin: return new Color32(0xE0, 0xA8, 0x30, 255);
                 case FactionArt.Dominion: return new Color32(0x6E, 0x16, 0x34, 255);
+                case FactionArt.Elder: return new Color32(0x5B, 0x3F, 0x8C, 255);
                 default: return FactionArt.Of(faction).Primary;
             }
         }
