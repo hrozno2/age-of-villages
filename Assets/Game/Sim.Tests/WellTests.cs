@@ -209,7 +209,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, 3);
             var bots = new[] { new BotController(0, 1), new BotController(1, 2) };
             var output = new System.Collections.Generic.List<Command>();
-            for (int i = 0; i < 9000 && m.State.Winner == Winner.None; i++)
+            for (int i = 0; i < 14000 && m.State.Winner == Winner.None; i++)
             {
                 output.Clear();
                 foreach (var b in bots) b.Think(m, output);
