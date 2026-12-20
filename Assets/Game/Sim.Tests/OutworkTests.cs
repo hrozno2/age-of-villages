@@ -107,7 +107,7 @@ namespace AgeOfVillages.Sim.Tests
             var post = Put(m, "outpost", mine.Origin, 3);
             int load = Gathering.Load(s, m.Defs, mine);
             Put(m, "stampmill", post.Origin, 2);
-            Assert.AreEqual(load * 125 / 100, Gathering.Load(s, m.Defs, mine));
+            Assert.AreEqual(load * (100 + m.Defs.land.outworks.boostPercent) / 100, Gathering.Load(s, m.Defs, mine));
             var bunk = Put(m, "bunkhouse", post.Origin, 2);
             TestWorld.Run(m, 5);
             Gathering.Haulers(s, mine.Id, out int count, out _);
