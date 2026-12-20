@@ -57,7 +57,7 @@ Shader "AgeOfVillages/WarCompose"
             if (held)
             {
                 s.edge = max(saturate(w + 0.5 - outer), saturate(w * 0.62 + 0.5 - shore));
-                s.glow = max(exp(-outer / (mine ? 5.5 : 4.0)), 0.75 * exp(-shore / (mine ? 4.5 : 3.0)));
+                s.glow = max(exp(-outer / (mine ? 8.5 : 6.5)), 0.85 * exp(-shore / (mine ? 7.0 : 5.5)));
                 s.inner = saturate(1.1 - inner);
             }
             else s.inner = max(saturate(1.2 - outer) * 0.8, saturate(1.1 - inner));

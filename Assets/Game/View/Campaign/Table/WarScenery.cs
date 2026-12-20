@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
         public readonly TableMesh Ground = new TableMesh { Grounding = 0f }, Props = new TableMesh(), Trails = new TableMesh { Grounding = 0f };
         public readonly TableMesh Table = new TableMesh { Grounding = 0f }, Clouds = new TableMesh { Grounding = 0f }, Mist = new TableMesh { Grounding = 0f };
         public readonly byte[] Shade, SeaDepth;
+        /// <summary>Four bytes a map point. Skin: the country's colour, and how open to the sky it lies. Slope: the lie of the land (its normal's x and z), how bare the rock is, and fire.</summary>
+        public readonly byte[] Skin, Slope;
         /// <summary>Each pair of joined regions once, and the line its trail takes (over land and, dashed, over water).</summary>
         public readonly List<Trail> Roads = new List<Trail>();
 
@@ -38,12 +40,18 @@ namespace AgeOfVillages.View
             Shade = new byte[land.W * land.H];
             SeaDepth = new byte[land.W * land.H];
             for (int i = 0; i < Shade.Length; i++) { Shade[i] = 255; SeaDepth[i] = (byte)Mathf.Clamp(128 - land.Coast[i] * 2, 0, 255); }
+            Skin = new byte[land.W * land.H * 4]; Slope = new byte[land.W * land.H * 4];
+            relief = new float[land.W * land.H]; mass = new float[land.W * land.H];
+            for (int j = 0, p = 0; j < land.H; j++) for (int i = 0; i < land.W; i++, p++) relief[p] = land.Coast[p] < -18 ? -1.4f : land.HeightAt(i, j);
             MakeRoads(links);
             for (int i = 0; i < land.Count; i++) Keep(land.Sites[i].x, land.Sites[i].y, land.Room[i] * WarLand.PerUnit + 1f);
-            MakeGround();
-            HillShadows();
-            Rivers();
             Landmarks(spire);
+            RaiseMountains();
+            LayRoads();
+            Rivers();
+            MakeGround();
+            Paint();
+            HillShadows();
             Plants();
             Soften();
             MakeClouds();
@@ -60,7 +68,17 @@ namespace AgeOfVillages.View
 
         bool Busy(float x, float y) { int i = (int)x, j = (int)y; return i < 0 || j < 0 || i >= Land.W || j >= Land.H || busy[j * Land.W + i]; }
 
-        Vector3 On(float x, float y, float lift = 0f) { var p = Land.World(x, y); p.y = Land.HeightAt(x, y) + lift; return p; }
+        // Every point's height, and how much mountain stands on it before its ridges are cut.
+        readonly float[] relief, mass;
+
+        float Height(float x, float y)
+        {
+            x = Mathf.Clamp(x, 0f, Land.W - 1.001f); y = Mathf.Clamp(y, 0f, Land.H - 1.001f);
+            int i = (int)x, j = (int)y, p = j * Land.W + i; float fx = x - i, fy = y - j;
+            return Mathf.Lerp(Mathf.Lerp(relief[p], relief[p + 1], fx), Mathf.Lerp(relief[p + Land.W], relief[p + Land.W + 1], fx), fy);
+        }
+
+        Vector3 On(float x, float y, float lift = 0f) { var p = Land.World(x, y); p.y = Height(x, y) + lift; return p; }
 
         int RegionNear(float x, float y)
         {
@@ -81,54 +99,111 @@ namespace AgeOfVillages.View
 
         // ---------------- The ground ----------------
 
-        const int Step = 3;
-
         void MakeGround()
         {
-            int gw = (Land.W - 1) / Step + 1, gh = (Land.H - 1) / Step + 1;
-            var h = new float[gw * gh]; var id = new int[gw * gh];
-            for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) { h[j * gw + i] = Land.HeightAt(i * Step, j * Step); id[j * gw + i] = -1; }
+            int step = rich ? 2 : 3, gw = (Land.W - 1) / step + 1, gh = (Land.H - 1) / step + 1;
+            var id = new int[gw * gh];
+            for (int i = 0; i < id.Length; i++) id[i] = -1;
             for (int j = 0; j < gh - 1; j++)
                 for (int i = 0; i < gw - 1; i++)
                 {
-                    int a = j * gw + i;
-                    if (Mathf.Max(Mathf.Max(h[a], h[a + 1]), Mathf.Max(h[a + gw], h[a + gw + 1])) < -0.75f) continue;
-                    int p = GroundVert(h, id, gw, gh, i, j), q = GroundVert(h, id, gw, gh, i, j + 1), r = GroundVert(h, id, gw, gh, i + 1, j + 1), s = GroundVert(h, id, gw, gh, i + 1, j);
+                    int a = j * step * Land.W + i * step, up = step * Land.W;
+                    if (Mathf.Max(Mathf.Max(relief[a], relief[a + step]), Mathf.Max(relief[a + up], relief[a + up + step])) < -0.75f) continue;
+                    int p = GroundVert(id, gw, step, i, j), q = GroundVert(id, gw, step, i, j + 1), r = GroundVert(id, gw, step, i + 1, j + 1), s = GroundVert(id, gw, step, i + 1, j);
                     Ground.Link(p, q, r); Ground.Link(p, r, s);
                 }
         }
 
-        int GroundVert(float[] h, int[] id, int gw, int gh, int i, int j)
+        int GroundVert(int[] id, int gw, int step, int i, int j)
         {
             int a = j * gw + i;
             if (id[a] >= 0) return id[a];
-            float l = h[j * gw + Mathf.Max(0, i - 1)], r = h[j * gw + Mathf.Min(gw - 1, i + 1)], d = h[Mathf.Max(0, j - 1) * gw + i], u = h[Mathf.Min(gh - 1, j + 1) * gw + i];
-            float run = Step * 2f / WarLand.PerUnit;
-            var normal = new Vector3((l - r) / run, 1f, (d - u) / run).normalized;
-            float x = i * Step, y = j * Step;
-            var p = Land.World(x, y); p.y = h[a];
+            int x = i * step, y = j * step;
+            var p = Land.World(x, y); p.y = relief[y * Land.W + x];
             Ground.Region = RegionNear(x, y);
-            return id[a] = Ground.Point(p, normal, GroundColour(x, y, normal));
+            return id[a] = Ground.Point(p, Vector3.up, new Color32(255, 255, 255, 255)); // its colour and its lie come from Skin and Slope
         }
 
-        Color32 GroundColour(float x, float y, Vector3 normal)
+        // Colour, openness, slope, rock and fire of every point: the detail the mesh is too coarse for.
+        void Paint()
         {
-            // Countries run into each other over a few points.
+            int w = Land.W, h = Land.H;
+            var wide = Blurred(6);
+            for (int y = 1; y < h - 1; y++)
+                for (int x = 1; x < w - 1; x++)
+                {
+                    int p = y * w + x;
+                    Slope[p * 4] = Slope[p * 4 + 1] = 128;
+                    if (Land.Coast[p] < -6) continue;
+                    float l = relief[p - 1], r = relief[p + 1], d = relief[p - w], u = relief[p + w], run = 2f / WarLand.PerUnit;
+                    var n = new Vector3((l - r) / run, 1f, (d - u) / run).normalized;
+                    float bare;
+                    Color c = GroundColour(x, y, p, n, out bare);
+                    float open = 1f - Mathf.Clamp((wide[p] - relief[p]) * 1.5f, -0.12f, 0.6f);
+                    Skin[p * 4] = B(c.r); Skin[p * 4 + 1] = B(c.g); Skin[p * 4 + 2] = B(c.b); Skin[p * 4 + 3] = B(open * 0.85f);
+                    Slope[p * 4] = B(n.x * 0.5f + 0.5f); Slope[p * 4 + 1] = B(n.z * 0.5f + 0.5f); Slope[p * 4 + 2] = B(bare); Slope[p * 4 + 3] = fire != null ? fire[p] : (byte)0;
+                }
+        }
+
+        static byte B(float v) { return (byte)(Mathf.Clamp01(v) * 255f + 0.5f); }
+
+        // The land's height averaged over a square, sea counted as level.
+        float[] Blurred(int r)
+        {
+            int w = Land.W, h = Land.H; var a = new float[w * h]; var b = new float[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float sum = 0f;
+                for (int x = -r; x < w; x++)
+                {
+                    if (x + r < w) sum += Mathf.Max(0f, relief[y * w + x + r]);
+                    if (x - r - 1 >= 0) sum -= Mathf.Max(0f, relief[y * w + x - r - 1]);
+                    if (x >= 0) a[y * w + x] = sum / (2 * r + 1);
+                }
+            }
+            for (int x = 0; x < w; x++)
+            {
+                float sum = 0f;
+                for (int y = -r; y < h; y++)
+                {
+                    if (y + r < h) sum += a[(y + r) * w + x];
+                    if (y - r - 1 >= 0) sum -= a[(y - r - 1) * w + x];
+                    if (y >= 0) b[y * w + x] = sum / (2 * r + 1);
+                }
+            }
+            return b;
+        }
+
+        Color GroundColour(float x, float y, int p, Vector3 normal, out float bare)
+        {
+            // Countries run into each other over a few points, along a ragged line.
+            float n = Mathf.Clamp01(WarLand.Fbm(x * 0.06f, y * 0.06f, 3, 40) * 1.6f - 0.3f), fine = WarLand.Fbm(x * 0.34f, y * 0.34f, 2, 47);
+            float sx = (WarLand.Noise(x * 0.13f, y * 0.13f, 71) - 0.5f) * 9f, sy = (WarLand.Noise(x * 0.13f, y * 0.13f, 73) - 0.5f) * 9f;
             Color sum = Color.clear;
             for (int k = 0; k < 5; k++)
             {
                 float ox = k == 1 ? 4f : k == 2 ? -4f : 0f, oy = k == 3 ? 4f : k == 4 ? -4f : 0f;
-                int c = (int)Land.CountryAt(x + ox, y + oy);
-                float n = Mathf.Clamp01(WarLand.Fbm(x * 0.06f, y * 0.06f, 3, 40 + c) * 1.6f - 0.3f);
+                int c = (int)Land.CountryAt(x + ox + sx, y + oy + sy);
                 sum += Color.Lerp(TableMesh.Rgb(Dark[c]), TableMesh.Rgb(Light[c]), n);
             }
             sum /= 5f;
+            sum *= 0.80f + 0.40f * fine;
             var land = Land.CountryAt(x, y);
-            float coast = Land.CoastAt(x, y);
-            // Beaches, and bare rock on the steeps.
-            if (land != Country.Ice && coast < 4f) sum = Color.Lerp(sum, TableMesh.Rgb(land == Country.Snow || land == Country.IceMountains ? 0xD5E0E6 : land == Country.Volcano ? 0x3A3331 : 0xD8C49A), Mathf.Clamp01((4f - coast) / 4f) * 0.75f);
-            float steep = Mathf.Clamp01((0.9f - normal.y) * 5f);
-            sum = Color.Lerp(sum, TableMesh.Rgb(land == Country.IceMountains || land == Country.Ice ? 0x8FA6B8 : land == Country.RedDesert || land == Country.Badlands || land == Country.RedPeaks ? 0x74382A : 0x6E6253), steep * 0.6f);
+            float coast = Land.CoastAt(x, y), high = relief[p];
+            bool cold = land == Country.IceMountains || land == Country.Ice || land == Country.Snow || land == Country.SnowForest;
+            bool red = land == Country.RedDesert || land == Country.Badlands || land == Country.RedPeaks;
+            if (land != Country.Ice && coast < 4f) sum = Color.Lerp(sum, TableMesh.Rgb(cold ? 0xC9D3D6 : land == Country.Volcano ? 0x3A3331 : 0xCDB583), Mathf.Clamp01((4f - coast) / 4f) * 0.75f);
+            // Bare rock on the steeps: banded clay in the red lands, blue-grey stone under the snow.
+            bare = Mathf.Clamp01((0.86f - normal.y) * 4f + (fine - 0.5f) * 0.6f);
+            Color rock = TableMesh.Rgb(cold ? 0x5E6A78 : land == Country.RedPeaks ? 0x7A3F2E : land == Country.RedDesert ? 0x96422A : land == Country.Badlands ? 0xA0643A : land == Country.Volcano || land == Country.GreyRock ? 0x453E3D : 0x6B5F52);
+            rock *= 0.72f + 0.56f * fine;
+            if (red) { float band = Mathf.Sin(high * 24f + fine * 3f + n * 2f); rock = Color.Lerp(rock, rock * (band > 0f ? 1.28f : 0.74f), Mathf.Abs(band) * 0.7f); }
+            sum = Color.Lerp(sum, rock, bare * 0.9f);
+            // Snow lies where it can hold.
+            if (cold && mass[p] > 0.05f) sum = Color.Lerp(sum, new Color(0.94f, 0.97f, 1f), Mathf.Clamp01((normal.y - 0.42f) * 3.2f + (fine - 0.5f) * 0.9f) * Mathf.Clamp01(mass[p] * 2.2f));
+            if (fire != null && land == Country.Volcano) sum *= 0.85f;
+            float grey = sum.r * 0.3f + sum.g * 0.59f + sum.b * 0.11f;
+            sum = Color.Lerp(new Color(grey, grey, grey), sum, 0.88f);
             sum.a = 1f;
             return sum;
         }
@@ -137,23 +212,25 @@ namespace AgeOfVillages.View
 
         void HillShadows()
         {
-            // Half the size each way is plenty: step towards the sun and see whether the land rises above the ray.
+            // Half the size each way is plenty: step towards the sun and see how far the land rises above the ray; the
+            // further off it stands, the softer its shadow's edge.
             int w = Land.W / 2, hh = Land.H / 2;
             var h = new float[w * hh];
-            for (int j = 0; j < hh; j++) for (int i = 0; i < w; i++) h[j * w + i] = Land.Coast[j * 2 * Land.W + i * 2] > 0 ? Land.HeightAt(i * 2, j * 2) : 0f;
+            for (int j = 0; j < hh; j++) for (int i = 0; i < w; i++) h[j * w + i] = Mathf.Max(0f, relief[j * 2 * Land.W + i * 2]);
             var dir = new Vector2(Sun.x, Sun.z).normalized; float climb = Sun.y / new Vector2(Sun.x, Sun.z).magnitude * 2f / WarLand.PerUnit;
             for (int j = 0; j < hh; j++)
                 for (int i = 0; i < w; i++)
                 {
+                    if (Land.Coast[j * 2 * Land.W + i * 2] < -40) continue;
                     float from = h[j * w + i], dark = 0f;
-                    for (int s = 1; s < 12; s++)
+                    for (int s = 1; s < 22; s++)
                     {
-                        int x = (int)(i + dir.x * s), y = (int)(j + dir.y * s);
+                        int x = (int)(i + dir.x * s + 0.5f), y = (int)(j + dir.y * s + 0.5f);
                         if (x < 0 || y < 0 || x >= w || y >= hh) break;
-                        dark = Mathf.Max(dark, h[y * w + x] - from - climb * s);
+                        dark = Mathf.Max(dark, (h[y * w + x] - from - climb * s) / (0.10f + 0.035f * s));
                     }
                     if (dark <= 0f) continue;
-                    byte k = (byte)(255f * (1f - Mathf.Clamp01(dark * 5f) * 0.5f));
+                    byte k = (byte)(255f * (1f - Mathf.Clamp01(dark) * 0.62f));
                     for (int q = 0; q < 4; q++) { int at = (j * 2 + (q >> 1)) * Land.W + i * 2 + (q & 1); if (k < Shade[at]) Shade[at] = k; }
                 }
         }
@@ -210,25 +287,37 @@ namespace AgeOfVillages.View
                         float c = Land.CoastAt(p.x, p.y);
                         if (c <= 0f) wet++;
                         var w = Land.World(p.x, p.y);
-                        w.y = Mathf.Max(0f, Land.HeightAt(p.x, p.y)) + 0.05f;
                         road.Line.Add(w);
                         if (c > 0f) Keep(p.x, p.y, 2.6f);
                     }
                     road.ByWater = wet * 4 > n;
                     Roads.Add(road);
-                    // Wagon ruts on land, pale lanes over water.
-                    var run = new List<Vector3>();
-                    bool water = false;
-                    for (int i = 0; i <= n; i++)
-                    {
-                        var p = Land.Point(road.Line[i]);
-                        bool w = Land.CoastAt(p.x, p.y) <= 0f;
-                        if (run.Count > 0 && w != water) { run.Add(road.Line[i]); Lay(run, water); run.Clear(); }
-                        water = w; run.Add(road.Line[i]);
-                    }
-                    Lay(run, water);
                 }
         }
+
+        // The trails drawn on the finished land: wagon ruts ashore, dotted lanes over water.
+        void LayRoads()
+        {
+            foreach (var road in Roads)
+            {
+                var fine = new List<Vector3>();
+                for (int i = 0; i + 1 < road.Line.Count; i++) for (int k = 0; k < 3; k++) fine.Add(Vector3.Lerp(road.Line[i], road.Line[i + 1], k / 3f));
+                fine.Add(road.Line[road.Line.Count - 1]);
+                for (int i = 0; i < road.Line.Count; i++) road.Line[i] = OnLand(road.Line[i]);
+                var run = new List<Vector3>();
+                bool water = false;
+                for (int i = 0; i < fine.Count; i++)
+                {
+                    var at = OnLand(fine[i]); var p = Land.Point(at);
+                    bool w = Land.CoastAt(p.x, p.y) <= 0f;
+                    if (run.Count > 0 && w != water) { run.Add(at); Lay(run, water); run.Clear(); }
+                    water = w; run.Add(at);
+                }
+                Lay(run, water);
+            }
+        }
+
+        Vector3 OnLand(Vector3 w) { var p = Land.Point(w); w.y = Mathf.Max(0f, Height(p.x, p.y)) + 0.07f; return w; }
 
         void Lay(List<Vector3> run, bool water)
         {
@@ -274,50 +363,72 @@ namespace AgeOfVillages.View
 
         // ---------------- Peaks, mesas, craters, woods ----------------
 
-        void Peak(float x, float y, float r, float h, int rock, int snow, int seed, float snowLine = 0.45f)
+        delegate void Point(int p, float x, float y, float away);
+
+        // Visits every land point within a reach of a spot; away is 0 at the spot and 1 at the reach, on a ragged ring.
+        void Stamp(float x, float y, float reach, float ragged, Point each)
         {
-            Props.Region = RegionNear(x, y); Props.Kind = TableMesh.Solid; Props.Glow = 0f; Props.Grounding = 0f;
-            Props.At(On(x, y, -0.12f), Hash(seed, 1, 3) * 360f);
-            // A lumpy pyramid: two rings of uneven points and a tip.
-            const int sides = 7;
-            var low = new Vector3[sides]; var mid = new Vector3[sides];
-            var tip = new Vector3((Hash(seed, 2, 3) - 0.5f) * r * 0.3f, h, (Hash(seed, 3, 3) - 0.5f) * r * 0.3f);
-            for (int i = 0; i < sides; i++)
-            {
-                float a = i * Mathf.PI * 2f / sides, k = 0.8f + 0.4f * Hash(seed, i, 4), m = 0.52f + 0.2f * Hash(seed, i, 6);
-                low[i] = new Vector3(Mathf.Cos(a) * r * k, 0, Mathf.Sin(a) * r * k);
-                mid[i] = Vector3.Lerp(tip, low[i], m); mid[i].y = h * (1f - snowLine) * (0.85f + 0.3f * Hash(seed, i, 7));
-            }
-            for (int i = 0; i < sides; i++)
-            {
-                int j = (i + 1) % sides;
-                float k = 0.86f + 0.28f * Hash(seed, i, 8);
-                Props.Quad(low[i], mid[i], mid[j], low[j], TableMesh.Rgb(rock, k));
-                Props.Face(mid[i], tip, mid[j], TableMesh.Rgb(snow, 0.94f + 0.1f * Hash(seed, i, 9)));
-            }
-            Props.Grounding = 0.5f;
-            Cast(x, y, r * 0.75f, h * 0.9f, 0.55f);
-            Keep(x, y, r * WarLand.PerUnit * 0.8f);
+            int x0 = Mathf.Max(1, (int)(x - reach)), x1 = Mathf.Min(Land.W - 2, (int)(x + reach + 1f)), y0 = Mathf.Max(1, (int)(y - reach)), y1 = Mathf.Min(Land.H - 2, (int)(y + reach + 1f));
+            for (int j = y0; j <= y1; j++)
+                for (int i = x0; i <= x1; i++)
+                {
+                    int p = j * Land.W + i;
+                    if (Land.Coast[p] <= 0) continue;
+                    float d = Mathf.Sqrt((i - x) * (i - x) + (j - y) * (j - y)) / reach + (WarLand.Noise(i * 0.21f, j * 0.21f, 81) - 0.5f) * ragged;
+                    if (d < 1f) each(p, i, j, Mathf.Max(0f, d));
+                }
         }
 
-        void Mesa(float x, float y, float r, float h, int seed, bool red)
+        // A mountain's mass; neighbours grow together into a range, and RaiseMountains cuts the ridges.
+        void Peak(float x, float y, float r, float h)
         {
-            Props.Region = RegionNear(x, y); Props.Kind = TableMesh.Solid; Props.At(On(x, y, -0.06f), Hash(seed, 1, 3) * 360f);
-            int a = red ? 0xA8472B : 0xB5713F, b = red ? 0xC9683C : 0xD29558, top = red ? 0xD98A55 : 0xE0B57C;
-            Props.Cone(Vector3.zero, r * 1.25f, r * 1.02f, h * 0.3f, 8, TableMesh.Rgb(a, 0.9f), true, 0f, false);
-            Props.Cone(new Vector3(0, h * 0.3f, 0), r * 0.9f, r * 0.84f, h * 0.4f, 8, TableMesh.Rgb(b), true, 0.03f, false);
-            Props.Cone(new Vector3(0, h * 0.7f, 0), r * 0.8f, r * 0.72f, h * 0.3f, 8, TableMesh.Rgb(top), true, 0.05f, false);
-            Cast(x, y, r, h, 0.5f);
-            Keep(x, y, r * WarLand.PerUnit + 1f);
+            Stamp(x, y, r * 19f, 0.12f, (p, i, j, d) => { float m = 1f - d; mass[p] = Mathf.Max(mass[p], h * (m * 0.6f + m * m * (3f - 2f * m) * 0.4f)); });
+            Keep(x, y, r * 10f);
         }
 
-        void Crater(float x, float y, float r, int seed)
+        static readonly float[] Hills = { 0.16f, 0.16f, 0.5f, 0.03f, 0.16f, 0.2f, 0.45f, 0.2f, 0.42f, 0.4f, 0.10f, 0.22f, 0.16f, 0.24f, 0.4f, 0.25f, 0.5f };
+
+        void RaiseMountains()
         {
-            Props.Region = RegionNear(x, y); Props.Kind = TableMesh.Solid; Props.At(On(x, y, -0.02f), Hash(seed, 1, 3) * 360f);
-            Props.Cone(Vector3.zero, r * 1.35f, r, r * 0.42f, 12, TableMesh.Rgb(0x8A7D6D));
-            Props.Cone(new Vector3(0, r * 0.1f, 0), r * 0.55f, r, r * 0.32f, 12, TableMesh.Rgb(0x5B5046));
-            Props.Cone(new Vector3(0, r * 0.1f, 0), r * 0.55f, 0f, 0.02f, 12, TableMesh.Rgb(0x3A322B));
-            Cast(x, y, r, r * 0.5f, 0.4f);
+            for (int j = 1, p; j < Land.H - 1; j++)
+                for (int i = 1; i < Land.W - 1; i++)
+                {
+                    p = j * Land.W + i;
+                    if (Land.Coast[p] <= 0) continue;
+                    // Towns keep their level ground, but its rim runs ragged, not round.
+                    float wx = (WarLand.Noise(i * 0.09f, j * 0.09f, 91) - 0.5f) * 20f + (WarLand.Noise(i * 0.25f, j * 0.25f, 93) - 0.5f) * 6f;
+                    float wy = (WarLand.Noise(i * 0.09f, j * 0.09f, 92) - 0.5f) * 20f + (WarLand.Noise(i * 0.25f, j * 0.25f, 94) - 0.5f) * 6f;
+                    float calm = (1f - Land.Level(i + wx, j + wy)) * (1f - Mathf.Clamp01(Land.Level(i, j) * 1.6f - 0.5f)), bend = WarLand.Noise(i * 0.05f, j * 0.05f, 83) * 1.6f;
+                    if (mass[p] > 0f)
+                    {
+                        mass[p] *= calm * Mathf.Clamp01(Land.Coast[p] / 9f);
+                        relief[p] += mass[p] * (0.42f + WarLand.Ridged(i * 0.040f + bend * 0.7f, j * 0.040f - bend * 0.7f, 4, 85) + 0.10f * (WarLand.Fbm(i * 0.2f, j * 0.2f, 2, 86) - 0.5f));
+                    }
+                    // Hills and gullies everywhere else, each country after its kind.
+                    float hill = 0f;
+                    for (int k = 0; k < 5; k++) hill += Hills[(int)Land.CountryAt(i + (k == 1 ? 7f : k == 2 ? -7f : 0f), j + (k == 3 ? 7f : k == 4 ? -7f : 0f))];
+                    relief[p] += hill * 0.2f * calm * Mathf.Clamp01(Land.Coast[p] / 12f) * (WarLand.Ridged(i * 0.085f - bend * 0.6f, j * 0.085f + bend * 0.6f, 4, 95) * 1.2f - 0.15f);
+                }
+        }
+
+        // Table rock: a flat top, a cliff, a ledge, and scree round its foot.
+        void Mesa(float x, float y, float r, float h)
+        {
+            Stamp(x, y, r * 15f, 0.22f, (p, i, j, d) =>
+            {
+                float up = d < 0.46f ? 1f : d < 0.58f ? Mathf.Lerp(1f, 0.55f, (d - 0.46f) / 0.12f) : d < 0.70f ? 0.55f - (d - 0.58f) * 0.4f : d < 0.80f ? Mathf.Lerp(0.50f, 0.16f, (d - 0.70f) / 0.10f) : 0.16f * (1f - d) / 0.20f;
+                relief[p] = Mathf.Max(relief[p], 0.28f + h * up * (1f - Land.Level(i, j)));
+            });
+            Keep(x, y, r * 12f);
+        }
+
+        void Crater(float x, float y, float r)
+        {
+            Stamp(x, y, r * 16f, 0.10f, (p, i, j, d) =>
+            {
+                float up = d < 0.52f ? Mathf.Lerp(-0.42f, 0.62f, (d / 0.52f) * (d / 0.52f) * (d / 0.52f)) : d < 0.62f ? 0.62f : 0.62f * Mathf.Pow((1f - d) / 0.38f, 1.6f);
+                relief[p] = Mathf.Max(0.06f, relief[p] + r * up * (1f - Land.Level(i, j)));
+            });
             Keep(x, y, r * 13f);
         }
 
@@ -336,17 +447,19 @@ namespace AgeOfVillages.View
                     if (!clear) continue;
                     var land = Land.CountryAt(x, y);
                     float roll = Hash(i, j, 3), big = Mathf.Clamp01((coast - 8f) / 22f), r4 = Hash(i, j, 4);
-                    if (land == Country.IceMountains && roll < 0.82f) Peak(x, y, 0.75f + 0.55f * big, 1.0f + 1.5f * big * (0.6f + 0.6f * r4), 0x7C8FA3, 0xF3F8FB, seed, 0.62f);
-                    else if (land == Country.RedPeaks && roll < 0.75f) Peak(x, y, 0.7f + 0.3f * big, 0.9f + 0.7f * r4, 0x8A4634, 0xC98B6B, seed, 0.34f);
-                    else if (land == Country.Snow && roll < 0.07f) Peak(x, y, 0.6f, 0.8f, 0x8595A3, 0xF4F8FA, seed, 0.6f);
-                    else if (land == Country.GreyRock && roll < 0.5f) Peak(x, y, 0.7f, 0.9f, 0x5F5350, 0x85756E, seed, 0.3f);
-                    else if (land == Country.Volcano && roll < 0.4f) Peak(x, y, 0.5f, 0.8f, 0x2E2928, 0x4B4341, seed, 0.3f);
-                    else if (land == Country.Badlands && roll < 0.22f) Mesa(x, y, 0.42f + 0.3f * r4, 0.55f + 0.5f * Hash(i, j, 6), seed, false);
-                    else if (land == Country.RedDesert && roll < 0.22f) Mesa(x, y, 0.45f + 0.35f * r4, 0.6f + 0.7f * Hash(i, j, 6), seed, true);
-                    else if (land == Country.Craters && roll < 0.34f) Crater(x, y, 0.5f + 0.35f * r4, seed);
-                    else if (land == Country.Ice && roll < 0.35f) Peak(x, y, 0.8f, 0.7f + 0.7f * r4, 0x9CC5DC, 0xEAF6FB, seed, 0.5f);
+                    if (land == Country.IceMountains && roll < 0.82f) Peak(x, y, 0.8f + 0.5f * big, 1.1f + 1.9f * big * (0.6f + 0.6f * r4));
+                    else if (land == Country.RedPeaks && roll < 0.75f) Peak(x, y, 0.8f + 0.3f * big, 1.0f + 1.0f * r4);
+                    else if (land == Country.Snow && roll < 0.07f) Peak(x, y, 0.7f, 0.8f);
+                    else if (land == Country.GreyRock && roll < 0.5f) Peak(x, y, 0.8f, 1.1f);
+                    else if (land == Country.Volcano && roll < 0.4f) Peak(x, y, 0.7f, 1.0f);
+                    else if (land == Country.Badlands && roll < 0.22f) Mesa(x, y, 0.5f + 0.35f * r4, 0.55f + 0.5f * Hash(i, j, 6));
+                    else if (land == Country.RedDesert && roll < 0.22f) Mesa(x, y, 0.55f + 0.4f * r4, 0.6f + 0.7f * Hash(i, j, 6));
+                    else if (land == Country.Craters && roll < 0.34f) Crater(x, y, 0.5f + 0.35f * r4);
+                    else if (land == Country.Ice && roll < 0.35f) Peak(x, y, 0.8f, 0.6f + 0.6f * r4);
                 }
         }
+
+        byte[] fire;
 
         /// <summary>Where the smoking mountain stands (its foot), or zero without one.</summary>
         public Vector3 Volcano { get; private set; }
@@ -360,20 +473,25 @@ namespace AgeOfVillages.View
                     float a = k * Mathf.PI / 6f + 1.2f;
                     float x = Land.Sites[spire].x + Mathf.Cos(a) * r, y = Land.Sites[spire].y + Mathf.Sin(a) * r;
                     if (Land.CoastAt(x, y) < 6f) continue;
-                    Volcano = On(x, y);
-                    var foot = Volcano - Vector3.up * 0.1f;
-                    Props.Region = spire; Props.Kind = TableMesh.Solid; Props.At(foot);
-                    Props.Cone(Vector3.zero, 1.35f, 0.42f, 1.7f, 11, TableMesh.Rgb(0x3A302E), false, 0f, false);
-                    Props.Glow = 1.6f;
-                    Props.Cone(new Vector3(0, 1.62f, 0), 0.42f, 0f, 0.02f, 11, TableMesh.Rgb(0xFF7A2A));
-                    for (int s = 0; s < 4; s++)
+                    const float tall = 2.3f;
+                    if (fire == null) fire = new byte[Land.W * Land.H];
+                    Stamp(x, y, 21f, 0.05f, (p, i, j, d) =>
                     {
-                        Props.At(foot, 40f + s * 95f);
-                        Props.Quad(new Vector3(0.43f, 1.69f, -0.07f), new Vector3(0.43f, 1.69f, 0.07f), new Vector3(1.22f, 0.28f, 0.05f), new Vector3(1.22f, 0.28f, -0.04f), TableMesh.Rgb(0xF2551C));
-                    }
-                    Props.Glow = 0f;
-                    Cast(x, y, 1.1f, 1.5f, 0.55f);
-                    Keep(x, y, 14f);
+                        float turnRound = Mathf.Atan2(j - y, i - x), ridge = WarLand.Noise(turnRound * 4f + 20f, d * 3f, 87);
+                        float up = Mathf.Pow(1f - d, 1.75f) * (0.86f + 0.28f * ridge);
+                        if (d < 0.13f) up = Mathf.Lerp(0.60f, 0.80f, (d / 0.13f) * (d / 0.13f));
+                        relief[p] = Mathf.Max(relief[p], 0.2f + tall * up * (1f - Land.Level(i, j)));
+                        // Fire in the crater, and three streams of it down the side.
+                        float hot = d < 0.10f ? 1f : 0f;
+                        for (int s = 0; s < 3; s++)
+                        {
+                            float off = Mathf.Abs(Mathf.DeltaAngle(turnRound * Mathf.Rad2Deg, 205f + s * 62f + Mathf.Sin(d * 9f + s) * 13f)) * Mathf.Deg2Rad * d * 21f;
+                            hot = Mathf.Max(hot, Mathf.Clamp01(1.5f - off) * Mathf.Clamp01((0.78f - s * 0.12f - d) * 5f));
+                        }
+                        fire[p] = B(hot);
+                    });
+                    Volcano = Land.World(x, y) + Vector3.up * 0.1f;
+                    Keep(x, y, 15f);
                     return;
                 }
         }
@@ -422,8 +540,10 @@ namespace AgeOfVillages.View
         {
             Trunk(0x4B3626, 0.035f, 0.14f);
             Props.Kind = TableMesh.Leaf;
-            Props.Cone(new Vector3(0, 0.1f, 0), 0.22f, 0.03f, 0.34f, 6, TableMesh.Rgb(low, tint));
-            Props.Cone(new Vector3(0, 0.3f, 0), 0.16f, 0f, 0.36f, 6, TableMesh.Rgb(snowy ? high : low, snowy ? 1f : tint * 1.12f));
+            int sides = rich ? 8 : 5;
+            Props.Cone(new Vector3(0, 0.08f, 0), 0.21f, 0.06f, 0.24f, sides, TableMesh.Rgb(low, tint * 0.9f));
+            Props.Cone(new Vector3(0, 0.23f, 0), 0.17f, 0.04f, 0.24f, sides, TableMesh.Rgb(low, tint), false, 0.2f);
+            Props.Cone(new Vector3(0, 0.39f, 0), 0.12f, 0f, 0.29f, sides, TableMesh.Rgb(snowy ? high : low, snowy ? 1f : tint * 1.12f), false, 0.1f);
             Cast(x, y, 0.15f * s, 0.6f * s, 0.42f);
         }
 
@@ -431,7 +551,8 @@ namespace AgeOfVillages.View
         {
             Trunk(bark, 0.03f, 0.24f);
             Props.Kind = TableMesh.Leaf;
-            Props.Blob(new Vector3(0, 0.38f, 0), new Vector3(0.21f, 0.22f, 0.21f), TableMesh.Rgb(leaf, tint), 0.16f, seed);
+            Props.Blob(new Vector3(0, 0.38f, 0), new Vector3(0.20f, 0.21f, 0.20f), TableMesh.Rgb(leaf, tint), 0.16f, seed, rich);
+            if (rich) Props.Blob(new Vector3(0.11f, 0.29f, 0.07f), new Vector3(0.13f, 0.12f, 0.13f), TableMesh.Rgb(leaf, tint * 0.88f), 0.2f, seed + 1);
             Cast(x, y, 0.18f * s, 0.5f * s, 0.42f);
         }
 
@@ -493,52 +614,58 @@ namespace AgeOfVillages.View
                     int a = Mathf.Clamp((int)x, 0, Land.W - 1), b = Mathf.Clamp((int)y, 0, Land.H - 1), r = Land.Region[b * Land.W + a];
                     if (r >= Land.Count) continue;
                     float k = 0.8f + 0.5f * Hash(i, j, 23), up = 1.0f + 0.5f * Hash(i, j, 24);
-                    Clouds.Region = Mist.Region = r; Clouds.Kind = Mist.Kind = TableMesh.Puff;
-                    Clouds.At(On(x, y, up), Hash(i, j, 25) * 360f, k);
-                    Clouds.Blob(Vector3.zero, new Vector3(1.15f, 0.42f, 0.95f), new Color32(236, 232, 222, 255), 0.14f, seed, true, 0.08f);
-                    if (Hash(i, j, 26) < 0.55f)
-                    {
-                        Clouds.At(On(x + 4f, y + 2f, up + 0.28f), 0f, k * 0.6f);
-                        Clouds.Blob(Vector3.zero, new Vector3(1f, 0.5f, 0.9f), new Color32(246, 243, 236, 255), 0.14f, seed + 3, true, 0.08f);
-                    }
-                    if (Hash(i, j, 28) < 0.65f)
-                    {
-                        Mist.At(On(x, y, 0.16f), Hash(i, j, 27) * 360f, k * 0.85f);
-                        Mist.Blob(Vector3.zero, new Vector3(1.1f, 0.24f, 0.8f), new Color32(122, 168, 74, 255), 0.16f, seed + 7, true, 0.1f);
-                    }
+                    Clouds.Region = Mist.Region = r; Clouds.Kind = Mist.Kind = TableMesh.Puff; Clouds.Glow = 0f;
+                    Clouds.Sprite(On(x, y, up), 2.3f * k, 1.6f * k, new Color32(238, 236, 230, 255), Hash(i, j, 25) * 40f);
+                    if (Hash(i, j, 28) < 0.65f) Mist.Sprite(On(x, y, 0.35f), 1.9f * k, 1.0f * k, new Color32(122, 168, 74, 255), Hash(i, j, 27) * 40f);
                 }
+            // Clouds that belong to no land: they drift over the chart's rim.
+            Clouds.Region = TableMesh.NoRegion; Clouds.Glow = 1f;
+            for (int c = 0; c < (rich ? 11 : 6); c++)
+            {
+                float a = c * 2.4f + Hash(c, 1, 33), rx = Land.Width * (0.46f + 0.07f * Hash(c, 2, 33)), rz = Land.Depth * (0.47f + 0.08f * Hash(c, 3, 33));
+                var mid = new Vector3(Mathf.Cos(a) * rx, 3.2f, Mathf.Sin(a) * rz);
+                for (int k = 0; k < 6; k++)
+                    Clouds.Sprite(mid + new Vector3((Hash(c, k, 34) - 0.5f) * 11f, Hash(c, k, 35), (Hash(c, k, 36) - 0.5f) * 4f), 3.4f + 3f * Hash(c, k, 37), 2.0f + 1.4f * Hash(c, k, 38), new Color32(240, 238, 232, 255), Hash(c, k, 39) * 40f);
+            }
+            Clouds.Glow = 0f;
         }
 
         // ---------------- The table ----------------
 
-        /// <summary>The sea's edge: how far it runs past the map on every side.</summary>
-        public const float Margin = 2.2f;
+        /// <summary>The chart's paper: how far it runs past the map on every side.</summary>
+        public const float Margin = 5f;
+
+        /// <summary>Wood and brass: the shader gives them their grain and their shine.</summary>
+        const float Wood = 4f, Brass = 5f;
 
         void MakeTable()
         {
-            float w = Land.Width * 0.5f + Margin, d = Land.Depth * 0.5f + Margin;
+            float w = Land.Width * 0.5f + Margin + 1.2f, d = Land.Depth * 0.5f + Margin + 1.2f;
             var t = Table;
             // Boards of the table top under everything.
-            for (int i = -9; i <= 9; i++) t.Box(new Vector3(0, -2.1f, i * 7.2f), new Vector3(240f, 0.5f, 7.1f), TableMesh.Rgb(0x4A3020, 0.82f + 0.3f * Hash(i + 20, 1, 50)));
-            // The tray's frame: a dark outer rail and a lit inner lip.
-            int wood = 0x7A4C2A;
+            t.Kind = Wood;
+            for (int i = -12; i <= 12; i++) t.Box(new Vector3(0, -0.85f, i * 7.2f), new Vector3(280f, 0.5f, 7.12f), TableMesh.Rgb(0x4E3322, 0.80f + 0.32f * Hash(i + 20, 1, 50)));
+            // The frame the chart lies in: a rail with a lit inner lip.
+            const float rail = 2.5f;
             for (int s = -1; s <= 1; s += 2)
             {
-                t.Box(new Vector3(0, -1.7f, s * (d + 1.1f)), new Vector3(w * 2f + 4.4f, 2.5f, 2.2f), TableMesh.Rgb(wood), 0.985f);
-                t.Box(new Vector3(0, -1.2f, s * (d + 0.15f)), new Vector3(w * 2f + 0.3f, 1.5f, 0.5f), TableMesh.Rgb(0xA87A45));
-                t.Box(new Vector3(s * (w + 1.1f), -1.7f, 0), new Vector3(2.2f, 2.5f, d * 2f), TableMesh.Rgb(wood, 0.92f), 0.985f);
-                t.Box(new Vector3(s * (w + 0.15f), -1.2f, 0), new Vector3(0.5f, 1.5f, d * 2f), TableMesh.Rgb(0xA87A45, 0.95f));
+                t.Box(new Vector3(0, -0.6f, s * (d + rail * 0.5f)), new Vector3(w * 2f + rail * 2f, 1.35f, rail), TableMesh.Rgb(0x7C4E2C), 0.988f);
+                t.Box(new Vector3(0, -0.6f, s * (d + 0.02f)), new Vector3(w * 2f, 1.0f, 0.42f), TableMesh.Rgb(0x9C6B3C));
+                t.Box(new Vector3(s * (w + rail * 0.5f), -0.6f, 0), new Vector3(rail, 1.34f, d * 2f), TableMesh.Rgb(0x744728), 0.988f);
+                t.Box(new Vector3(s * (w + 0.02f), -0.6f, 0), new Vector3(0.42f, 1.0f, d * 2f), TableMesh.Rgb(0x946438));
             }
-            // Brass corners and studs.
+            // A brass plate round each corner, held by three studs.
+            t.Kind = Brass;
             for (int sx = -1; sx <= 1; sx += 2)
                 for (int sz = -1; sz <= 1; sz += 2)
                 {
-                    var at = new Vector3(sx * (w + 1.1f), -1.6f, sz * (d + 1.1f));
-                    t.Box(at, new Vector3(3f, 2.62f, 3f), TableMesh.Rgb(0xB98B3E), 0.97f);
-                    t.Cone(at + Vector3.up * 2.6f, 0.5f, 0.2f, 0.3f, 10, TableMesh.Rgb(0xE0B868), true);
+                    float cx = sx * (w + rail * 0.5f), cz = sz * (d + rail * 0.5f);
+                    var plate = TableMesh.Rgb(0xB58A45);
+                    t.Box(new Vector3(cx - sx * 2.4f, 0.70f, cz), new Vector3(rail + 5.1f, 0.16f, rail + 0.3f), plate, 0.985f);
+                    t.Box(new Vector3(cx, 0.69f, cz - sz * 2.4f), new Vector3(rail + 0.3f, 0.16f, rail + 5.1f), plate, 0.985f);
+                    for (int k = 0; k < 3; k++)
+                        t.Cone(new Vector3(cx - (k == 1 ? sx * 4.2f : 0f), 0.85f, cz - (k == 2 ? sz * 4.2f : 0f)), 0.42f, 0.18f, 0.2f, 12, TableMesh.Rgb(0xE2BE72), true);
                 }
-            for (int i = -6; i <= 6; i++)
-                for (int s = -1; s <= 1; s += 2) t.Cone(new Vector3(i * w / 7f, 0.78f, s * (d + 1.2f)), 0.22f, 0.1f, 0.12f, 8, TableMesh.Rgb(0xD3A654), true);
         }
     }
 }

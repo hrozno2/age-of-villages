@@ -254,7 +254,8 @@ namespace AgeOfVillages.View
         {
             float c = CoastAt(x, y);
             if (c <= 0f) return Mathf.Max(-1.4f, -0.05f + c * 0.09f);
-            float edge = Mathf.Clamp01(c / 10f);
+            // The land sinks into the sea at the chart's edge too.
+            float edge = Mathf.Clamp01(Mathf.Min(c / 10f, (Mathf.Min(Mathf.Min(x, W - 1 - x), Mathf.Min(y, H - 1 - y)) - 1f) / 7f));
             edge = 1f - (1f - edge) * (1f - edge);
             var land = CountryAt(x, y);
             float rise = 0f, sum = 0f;
@@ -269,14 +270,20 @@ namespace AgeOfVillages.View
                 n = Mathf.Lerp(n, Mathf.Round(n * 5f) / 5f, 0.7f); // stepped clay
             float h = 0.26f + rise * n * 1.25f;
             // Towns stand on level ground.
+            h = Mathf.Lerp(h, 0.34f, Level(x, y));
+            return h * edge - (1f - Mathf.Clamp01(edge * 6f)) * 0.06f;
+        }
+
+        /// <summary>How close to a town's level ground a point lies: 1 on it, 0 in open country.</summary>
+        public float Level(float x, float y)
+        {
             float flat = 0f;
             for (int i = 0; i < Count; i++)
             {
                 float dx = Sites[i].x - x, dy = Sites[i].y - y, d = dx * dx + dy * dy, r = Room[i] * PerUnit + 5f;
                 if (d < r * r) flat = Mathf.Max(flat, Mathf.SmoothStep(0f, 1f, (1f - Mathf.Sqrt(d) / r) * 2.2f));
             }
-            h = Mathf.Lerp(h, 0.34f, flat);
-            return h * edge;
+            return flat;
         }
 
         // ---------------- Noise ----------------
@@ -297,6 +304,18 @@ namespace AgeOfVillages.View
             float fx = x - x0, fy = y - y0;
             fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
             return Mathf.Lerp(Mathf.Lerp(Hash(x0, y0, seed), Hash(x0 + 1, y0, seed), fx), Mathf.Lerp(Hash(x0, y0 + 1, seed), Hash(x0 + 1, y0 + 1, seed), fx), fy);
+        }
+
+        /// <summary>Noise folded into sharp crests, 0 to 1: the ridges of mountains.</summary>
+        public static float Ridged(float x, float y, int octaves, int seed)
+        {
+            float sum = 0f, amp = 0.5f, norm = 0f, over = 1f;
+            for (int o = 0; o < octaves; o++)
+            {
+                float n = 1f - Mathf.Abs(Noise(x, y, seed + o * 31) * 2f - 1f); n *= n;
+                sum += n * amp * over; norm += amp; over = Mathf.Clamp01(n * 1.6f); amp *= 0.5f; x *= 2.07f; y *= 2.07f;
+            }
+            return sum / norm;
         }
 
         public static float Fbm(float x, float y, int octaves, int seed)

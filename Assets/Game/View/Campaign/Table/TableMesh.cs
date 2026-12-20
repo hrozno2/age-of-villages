@@ -183,6 +183,15 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>A soft puff that always faces the viewer: the shader spreads it round <paramref name="at"/> by half its width and height.</summary>
+        public void Sprite(Vector3 at, float halfWidth, float halfHeight, Color32 col, float seed)
+        {
+            At(at);
+            var size = new Vector3(halfWidth, halfHeight, seed);
+            int i = Vert(Vector3.zero, size, col, new Vector2(-1, -1)), j = Vert(Vector3.zero, size, col, new Vector2(-1, 1)), k = Vert(Vector3.zero, size, col, new Vector2(1, 1)), l = Vert(Vector3.zero, size, col, new Vector2(1, -1));
+            Tri(i, j, k); Tri(i, k, l);
+        }
+
         /// <summary>An arrow's head: a flat point whose strip carries on from the shaft's.</summary>
         public void Pointer(Vector3 left, Vector3 tip, Vector3 right, Color32 col, float run)
         {

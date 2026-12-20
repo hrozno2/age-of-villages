@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
         Mesh ground, props, trails, table, clouds, mist, sea, flag, stones, arrowMesh;
         readonly Dictionary<int, Mesh> towns = new Dictionary<int, Mesh>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
-        Texture2D idTex, borderTex, flowTex, shadeTex, seaTex;
+        Texture2D idTex, borderTex, flowTex, shadeTex, seaTex, skinTex, slopeTex;
         Texture2D[] emblems;
         RenderTexture tintRt, edgeRt, picture;
         Material compose, landMat, seaMat, propMat;
@@ -111,6 +111,15 @@ namespace AgeOfVillages.View
             return t;
         }
 
+        // A picture of the land that is seen at every distance: with its smaller copies.
+        Texture2D Fine(byte[] data, bool colour)
+        {
+            var t = Own(new Texture2D(land.W, land.H, TextureFormat.RGBA32, true, !colour) { filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp, name = "War table land detail" });
+            t.SetPixelData(data, 0);
+            t.Apply(true, true);
+            return t;
+        }
+
         // One slice of the hand-over; false when there is nothing to hand over yet.
         bool Upload()
         {
@@ -131,6 +140,8 @@ namespace AgeOfVillages.View
                     shadeTex = Data(scenery.Shade, TextureFormat.R8, FilterMode.Bilinear);
                     seaTex = Data(scenery.SeaDepth, TextureFormat.R8, FilterMode.Bilinear);
                     MakeEmblems();
+                    skinTex = Fine(scenery.Skin, true); slopeTex = Fine(scenery.Slope, false);
+                    rose = RoseSpot();
                     break;
                 case 2: ground = Own(scenery.Ground.ToMesh("War table land")); break;
                 case 3: props = Own(scenery.Props.ToMesh("War table scenery")); break;
@@ -153,6 +164,24 @@ namespace AgeOfVillages.View
                 t.Apply(true, true);
                 emblems[i] = t;
             }
+        }
+
+        Vector4 rose;
+
+        // The compass rose goes where the open sea leaves it room, as far south as it can.
+        static Vector4 RoseSpot()
+        {
+            const int need = 54; float best = float.MinValue; var at = new Vector2(land.W * 0.4f, 90f);
+            for (int y = 70; y < land.H - 70; y += 6)
+                for (int x = 80; x < land.W - 80; x += 6)
+                {
+                    int c = land.Coast[y * land.W + x];
+                    if (c > -need) continue;
+                    float score = -y * 1.0f - Mathf.Abs(x - land.W * 0.42f) * 0.5f;
+                    if (score > best) { best = score; at = new Vector2(x, y); }
+                }
+            var w = land.World(at.x, at.y);
+            return new Vector4(w.x, w.z, 5.2f, 0f);
         }
 
         static Mesh SeaMesh()
@@ -243,7 +272,7 @@ namespace AgeOfVillages.View
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
             tv *= 1f - coverBottom;
             // The whole chart with its paper edge.
-            const float hx = 56.5f, zn = -41f, zf = 40f;
+            const float hx = 57.6f, zn = -42.4f, zf = 42.4f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
@@ -373,7 +402,8 @@ namespace AgeOfVillages.View
         static readonly int VpId = Shader.PropertyToID("_WtVP"), EyeId = Shader.PropertyToID("_WtEye"), SunId = Shader.PropertyToID("_WtSun"), TimeId = Shader.PropertyToID("_WtTime"),
             RegionId = Shader.PropertyToID("_WtRegion"), SizeId = Shader.PropertyToID("_WtSize"), NowId = Shader.PropertyToID("_WtNow"), WasId = Shader.PropertyToID("_WtWas"), TurnId = Shader.PropertyToID("_WtTurn"),
             IdId = Shader.PropertyToID("_WtId"), BorderId = Shader.PropertyToID("_WtBorder"), FlowId = Shader.PropertyToID("_WtFlow"), TintId = Shader.PropertyToID("_WtTint"), EdgeId = Shader.PropertyToID("_WtEdge"),
-            ShadeId = Shader.PropertyToID("_WtShade"), SeaId = Shader.PropertyToID("_WtSea"), ColourId = Shader.PropertyToID("_WtColour"), ExtraId = Shader.PropertyToID("_WtExtra"), EmblemId = Shader.PropertyToID("_Emblem");
+            ShadeId = Shader.PropertyToID("_WtShade"), SeaId = Shader.PropertyToID("_WtSea"), ColourId = Shader.PropertyToID("_WtColour"), ExtraId = Shader.PropertyToID("_WtExtra"), EmblemId = Shader.PropertyToID("_Emblem"),
+            SkinId = Shader.PropertyToID("_WtSkin"), SlopeId = Shader.PropertyToID("_WtSlope"), RoseId = Shader.PropertyToID("_WtRose"), UpId = Shader.PropertyToID("_WtUp");
 
         /// <summary>Moves everything on by <paramref name="dt"/> and draws the picture when it changed (always, above Low graphics).</summary>
         public void Frame(float time, float dt, bool atOnce)
@@ -427,6 +457,8 @@ namespace AgeOfVillages.View
             cmd.SetGlobalVector(SizeId, new Vector4(land.Width, land.Depth, land.W, land.H));
             cmd.SetGlobalVectorArray(RegionId, look);
             cmd.SetGlobalTexture(IdId, idTex); cmd.SetGlobalTexture(ShadeId, shadeTex); cmd.SetGlobalTexture(SeaId, seaTex);
+            cmd.SetGlobalTexture(SkinId, skinTex); cmd.SetGlobalTexture(SlopeId, slopeTex); cmd.SetGlobalVector(RoseId, rose);
+            float tilt = pose.Pitch * Mathf.Deg2Rad; cmd.SetGlobalVector(UpId, new Vector4(0f, Mathf.Cos(tilt), Mathf.Sin(tilt), 0f));
             if (colours || tintRt == null || !tintRt.IsCreated())
             {
                 if (tintRt == null || !tintRt.IsCreated()) { Drop(ref tintRt); Drop(ref edgeRt); tintRt = ComposeTarget(true); edgeRt = ComposeTarget(false); }

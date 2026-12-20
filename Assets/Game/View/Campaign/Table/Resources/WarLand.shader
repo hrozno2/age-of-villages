@@ -13,7 +13,7 @@ Shader "AgeOfVillages/WarLand"
             #pragma fragment Frag
             #pragma target 4.5
             #include "WarCommon.hlsl"
-            TEXTURE2D(_WtTint); TEXTURE2D(_WtEdge); TEXTURE2D(_WtShade); SAMPLER(sampler_linear_clamp); SAMPLER(sampler_trilinear_clamp);
+            TEXTURE2D(_WtTint); TEXTURE2D(_WtEdge); TEXTURE2D(_WtShade); TEXTURE2D(_WtSkin); TEXTURE2D(_WtSlope); SAMPLER(sampler_linear_clamp); SAMPLER(sampler_trilinear_clamp);
             Texture2D<float> _WtId;
             struct A { float3 pos : POSITION; float3 n : NORMAL; float4 c : COLOR; float4 info : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float3 c : TEXCOORD2; };
@@ -29,14 +29,21 @@ Shader "AgeOfVillages/WarLand"
                 float shade = SAMPLE_TEXTURE2D_LOD(_WtShade, sampler_linear_clamp, uv, 0).r;
                 int id = (int)round(_WtId.Load(int3(uv * _WtSize.zw, 0)) * 255);
                 float4 region = _WtRegion[min(id, 39)];
-                float grain = Noise2(i.w.xz * 9) * 0.5 + Noise2(i.w.xz * 23) * 0.5;
-                float3 base = i.c * (0.82 + 0.36 * grain);
+                float4 skin = SAMPLE_TEXTURE2D(_WtSkin, sampler_trilinear_clamp, uv), slope = SAMPLE_TEXTURE2D(_WtSlope, sampler_trilinear_clamp, uv);
+                float3 n0; n0.xz = slope.rg * 2 - 1.00392; n0.y = sqrt(max(0.06, 1 - dot(n0.xz, n0.xz)));
+                // Detail finer than the map's own points: turf and pebbles on the flat, cracks in the rock; it fades with distance.
+                float2 p = i.w.xz; float rough = slope.b;
+                float s1 = Seen(p, 6), s2 = Seen(p, 15), s3 = Seen(p, 37);
+                float3 d1 = NoiseD(p * 6 + 3.1), d2 = NoiseD(p * 15 + 11.7), d3 = NoiseD(p * 37);
+                float2 bump = d1.xy * s1 * 0.30 + d2.xy * s2 * 0.26 + d3.xy * s3 * 0.16;
+                n0 = normalize(n0 - float3(bump.x, 0, bump.y) * lerp(0.55, 1.5, rough));
+                float grain = (d1.z - 0.5) * 0.30 * s1 + (d2.z - 0.5) * 0.34 * s2 + (d3.z - 0.5) * 0.30 * s3;
+                float3 base = skin.rgb * (1 + grain * lerp(0.9, 1.3, rough));
                 float lum = dot(base, float3(0.3, 0.59, 0.11));
-                // The tint keeps the country's lights and darks, so a red desert under a blue flag is still a desert.
-                float3 worn = tint.rgb * (0.38 + 1.25 * min(lum, 0.5)) + 0.10 * max(lum - 0.5, 0);
-                // Land nobody holds keeps only a pale wash.
-                float held = saturate(edge.r + edge.g * 4) ; base = lerp(base, worn, lerp(0.62, 0.74, held));
-                base = lerp(base, (0.12 + lum * 0.75).xxx * float3(0.92, 0.97, 1.05), edge.a * 0.85);
+                // The land keeps its own look; the holder's colour lies over it as a thin glaze that deepens to the border.
+                float3 worn = tint.rgb * (0.30 + 1.35 * min(lum, 0.6));
+                base = lerp(base, worn, saturate(0.13 + 0.50 * edge.g) * (1 - edge.a));
+                base = lerp(base, (0.10 + lum * 0.62).xxx * float3(0.90, 0.97, 1.06), edge.a * 0.88);
                 base *= 1 - 0.42 * edge.b;
                 // The hags' rot: dark veins first, then the whole skin of the land.
                 float b = tint.a;
@@ -51,15 +58,20 @@ Shader "AgeOfVillages/WarLand"
                 float2 px = 0.6 / _WtSize.zw;
                 float gx = SAMPLE_TEXTURE2D_LOD(_WtEdge, sampler_linear_clamp, uv + float2(px.x, 0), 0).r - SAMPLE_TEXTURE2D_LOD(_WtEdge, sampler_linear_clamp, uv - float2(px.x, 0), 0).r;
                 float gy = SAMPLE_TEXTURE2D_LOD(_WtEdge, sampler_linear_clamp, uv + float2(0, px.y), 0).r - SAMPLE_TEXTURE2D_LOD(_WtEdge, sampler_linear_clamp, uv - float2(0, px.y), 0).r;
-                float3 n = normalize(i.n - float3(gx, 0, gy) * 1.3);
-                float3 cord = saturate(tint.rgb * 1.9 + 0.10);
-                float3 albedo = lerp(base, cord, edge.r);
-                float3 c = Lit(albedo, n, lerp(shade, 1, edge.r * 0.6));
-                c += tint.rgb * (edge.g * 0.55 + edge.r * 0.75) * (1 - edge.a);
-                c += (tint.rgb * 0.5 + 0.12) * region.w * (0.55 + edge.g);
-                // Under water's edge the skirts of the land go dark.
+                float3 n = normalize(n0 - float3(gx, 0, gy) * 1.3);
+                float3 cord = saturate(tint.rgb * 1.7 + 0.08);
+                float3 albedo = lerp(base, cord, edge.r * 0.9);
+                float3 c = Lit(albedo, n, lerp(shade, 1, edge.r * 0.6), saturate(skin.a / 0.85));
+                c += tint.rgb * (edge.g * edge.g * 0.42 + edge.r * 0.98) * (1 - edge.a);
+                c += (tint.rgb * 0.5 + 0.12) * region.w * (0.45 + edge.g);
+                // Wet sand at the water's edge, snow that sparkles, fire in the mountain.
+                c *= lerp(0.62, 1, smoothstep(0.0, 0.16, i.w.y - region.x));
+                float3 h = normalize(_WtSun.xyz + normalize(_WtEye.xyz - i.w));
+                c += SunColour() * pow(saturate(dot(n, h)), 34) * 0.22 * smoothstep(0.45, 0.85, lum) * shade;
+                float crust = Noise2(p * 9 + float2(0, _WtTime * 0.12)) * 0.6 + d2.z * 0.4, hot = slope.a * smoothstep(0.15, 0.62, slope.a * 0.65 + crust * 0.5);
+                c = lerp(c, lerp(float3(1.5, 0.16, 0.02), float3(4.2, 1.7, 0.35), saturate(hot * 1.5 - 0.5)) * (0.85 + 0.15 * sin(_WtTime * 1.3 + p.x)), saturate(hot * 1.4));
                 c *= smoothstep(-0.5, 0.05, i.w.y - region.x) * 0.75 + 0.25;
-                return float4(c * Vignette(i.w), 1);
+                return float4(Finish(c, i.w), 1);
             }
             ENDHLSL
         }
