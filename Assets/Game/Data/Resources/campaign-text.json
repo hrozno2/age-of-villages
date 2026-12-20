@@ -783,7 +783,7 @@
     },
     "t06": {
       "reason": "The pits hold enough gold to pay for the whole race.",
-      "goal": "Carry in 1200 gold before the other side does.",
+      "goal": "Carry in 3000 gold before the other side does.",
       "twist": "Gold Rush: gold pours in, and fallen heroes drop some of theirs."
     },
     "t07": {
@@ -793,14 +793,14 @@
     },
     "t08": {
       "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
-      "goal": "Bring down four enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "You land under fire. Your own towers start damaged.",
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
     "t09": {
       "reason": "The stone storehouses are full. Hold the landing and they are yours.",
       "goal": "Hold the three flags. The first side to 20 minutes of flag time wins.",
-      "twist": "One road and one hero a side. There is no way round."
+      "twist": "One hero a side, and three flags to watch."
     },
     "t10": {
       "reason": "The guild ships turn at the great wheel. Take the wheel and you take the channel.",
@@ -819,7 +819,7 @@
     },
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
-      "goal": "Carry in 1600 wood before the other side does.",
+      "goal": "Carry in 3200 wood before the other side does.",
       "twist": "A wrecked crew joins you after five minutes.",
       "defendTwist": "A wrecked crew joins the attackers after five minutes."
     },
@@ -840,7 +840,7 @@
     },
     "t17": {
       "reason": "The spur tracks feed the eastern front. Cut them.",
-      "goal": "Bring down five enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "Gold Rush: the whole payroll is lying in the open."
     },
     "t18": {
@@ -851,7 +851,7 @@
     "t19": {
       "reason": "In Boria, a claim is settled the old way.",
       "goal": "Win the duel: be first to bring down the enemy hero three times.",
-      "twist": "One hero a side."
+      "twist": "One road and one hero a side. There is no way round."
     },
     "t20": {
       "reason": "The isle has one owner, and it has claws.",
@@ -870,7 +870,7 @@
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys.",
-      "goal": "Bring down five enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },
@@ -881,7 +881,7 @@
     },
     "t25": {
       "reason": "Salt keeps meat, and meat keeps an expedition alive.",
-      "goal": "Carry in 1600 food before the other side does.",
+      "goal": "Carry in 4000 food before the other side does.",
       "twist": "A herd wanders the flats, and the side that wins it eats well."
     },
     "t26": {
@@ -891,7 +891,7 @@
     },
     "t27": {
       "reason": "The jetties point at a blue light across the channel. Somebody built guns to stop you following it.",
-      "goal": "Bring down six enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "Two barges of your gunslingers land, at five and at ten minutes.",
       "defendTwist": "Two barges of gunslingers land to help the attackers, at five and at ten minutes."
     },
@@ -908,7 +908,7 @@
     },
     "t30": {
       "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
-      "goal": "Bring down six enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "Eclipse: the sun does not rise here. The towers on the broken wall are damaged."
     },
     "t31": {

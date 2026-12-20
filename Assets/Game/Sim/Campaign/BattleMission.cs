@@ -149,12 +149,15 @@ namespace AgeOfVillages.Sim
             st.Spec = m;
             foreach (var b in s.Buildings)
             {
-                if (b.Owner < 0 || b.Owner > 1 || d.buildings[b.Def].laneTier <= 0) continue;
+                if (b.Owner < 0 || b.Owner > 1 || !Tower(d, b)) continue;
                 st.StartTowers[b.Owner]++;
                 int percent = m.TowerPercent[b.Owner];
                 if (percent > 0 && percent < 100) b.Hp = Math.Max(1, (int)((long)b.Hp * percent / 100));
             }
         }
+
+        // The outer and inner lane towers; the hall counts as a third tier in defs.json and is not one of them.
+        static bool Tower(GameDefs d, Building b) { int tier = d.buildings[b.Def].laneTier; return tier == 1 || tier == 2; }
 
         public static bool On(MatchState s) { return s.Mission != null && s.Mission.Spec != null; }
 
@@ -168,7 +171,7 @@ namespace AgeOfVillages.Sim
                 case MissionGoal.Towers:
                 {
                     int rival = Sides.Rival(s, player), standing = 0;
-                    foreach (var b in s.Buildings) if (b.Owner == rival && b.Hp > 0 && d.buildings[b.Def].laneTier > 0) standing++;
+                    foreach (var b in s.Buildings) if (b.Owner == rival && b.Hp > 0 && Tower(d, b)) standing++;
                     return Math.Max(0, s.Mission.StartTowers[rival] - standing);
                 }
                 case MissionGoal.Rounds: return s.Objective.Wins != null && player < s.Objective.Wins.Length ? s.Objective.Wins[player] : 0;
