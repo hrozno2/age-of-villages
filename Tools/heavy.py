@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Runs one heavy command at a time on this Mac, whatever folder or agent asks for it.
+"""Limits the heavy commands on this Mac, whatever folder or agent asks for them.
 
-    Tools/heavy.py sim   <command...>    rules tests and compiles: two threads, lowered priority
-    Tools/heavy.py unity <command...>    Unity runs: lowered priority, and only while nobody plays the game
+    Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority
+    Tools/heavy.py unity <command...>    Unity runs: alone, lowered priority, and only while nobody plays the game
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
-froze for 40 s and the Mac had to be forced off. The lock is the kernel's, so it frees itself if its holder dies.
+froze for 40 s and the Mac had to be forced off. Two rules runs are four threads at most. The locks are the kernel's, so they free themselves if their holder dies.
 """
 import fcntl, os, subprocess, sys, time
 
@@ -14,7 +14,20 @@ if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-lock = open(os.path.join(folder, "heavy.lock"), "a")
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock")]
+
+
+def take(which):
+    try:
+        fcntl.flock(which, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def release():
+    for one in locks:
+        fcntl.flock(one, fcntl.LOCK_UN)
 
 
 def playing():
@@ -28,14 +41,29 @@ def playing():
                and "-batchmode" not in c.lower() for c in ps("command"))
 
 
+said = ""
 while True:
-    fcntl.flock(lock, fcntl.LOCK_EX)
-    calm = os.getloadavg()[0] < 3 * (os.cpu_count() or 8)
-    if calm and not (kind == "unity" and playing()):
+    reason = ""
+    if os.getloadavg()[0] >= 3 * (os.cpu_count() or 8):
+        reason = "the Mac is busy"
+    elif kind == "unity" and playing():
+        reason = "the game is being played"
+    elif kind == "unity":
+        # Unity takes both lanes: it holds the first while the second empties, so a stream of small jobs cannot starve it.
+        if take(locks[0]):
+            fcntl.flock(locks[1], fcntl.LOCK_EX)
+            if not playing():
+                break
+            release()
+        reason = "other tests are running"
+    elif take(locks[0]) or take(locks[1]):
         break
-    fcntl.flock(lock, fcntl.LOCK_UN)
-    print("waiting: " + ("the game is being played" if calm else "the Mac is busy"), file=sys.stderr, flush=True)
-    time.sleep(20)
+    else:
+        reason = "other tests are running"
+    if reason != said:
+        print("waiting: " + reason, file=sys.stderr, flush=True)
+        said = reason
+    time.sleep(3 if reason == "other tests are running" else 20)
 
 env = dict(os.environ, AOV_HEAVY="1")
 if kind == "sim":
