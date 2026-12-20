@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
             panel = HudArt.Box("region town-plan panel-wood hidden", dock != null ? dock.parent : root, PanelName);
             panel.pickingMode = PickingMode.Position;
             var head = HudArt.Box("town-plan__head", panel);
-            HudArt.Text("TOWN PLAN", "caption town-plan__caption", head);
+            HudArt.Text("Town plan", "caption town-plan__caption", head);
             var close = new Button(() => SetOpen(false)) { name = "town-plan-close", focusable = false, text = "x" };
             close.ClearClassList();
             close.AddToClassList("town-plan__close");

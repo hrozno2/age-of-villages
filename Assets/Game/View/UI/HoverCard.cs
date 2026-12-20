@@ -118,15 +118,35 @@ namespace AgeOfVillages.View
         /// <summary>Gives the element a hover card filled by the provider each time it shows.</summary>
         public static void Attach(VisualElement target, Func<CardInfo> info)
         {
-            target.RegisterCallback<PointerEnterEvent>(_ => Show(target, info));
-            target.RegisterCallback<PointerLeaveEvent>(_ => { if (anchor == target) Hide(); });
-            target.RegisterCallback<DetachFromPanelEvent>(_ => { if (anchor == target) Hide(); });
+            target.RegisterCallback<PointerEnterEvent>(_ => Wait(target, info));
+            target.RegisterCallback<PointerLeaveEvent>(_ => Leave(target));
+            target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));
         }
 
-        /// <summary>Shows the card for this element now (the pointer's enter does the same).</summary>
+        /// <summary>The pointer rests on something this long before its card opens, so a pointer passing by opens none.</summary>
+        public const float WaitSeconds = 0.15f;
+
+        static VisualElement waiting;
+        static Func<CardInfo> waitingInfo;
+        static float waitingSince;
+
+        /// <summary>The pointer is on this element: its card opens once the pointer has rested there.</summary>
+        public static void Wait(VisualElement target, Func<CardInfo> info)
+        {
+            waiting = target; waitingInfo = info; waitingSince = UnityEngine.Time.unscaledTime;
+        }
+
+        static void Leave(VisualElement target)
+        {
+            if (waiting == target) { waiting = null; waitingInfo = null; }
+            if (anchor == target) Hide();
+        }
+
+        /// <summary>Shows the card for this element now (without the wait).</summary>
         public static void Show(VisualElement target, Func<CardInfo> info)
         {
             if (card == null || info == null) return;
+            waiting = null; waitingInfo = null;
             var i = info();
             if (i == null) { Hide(); return; }
             anchor = target; provider = info;
@@ -139,12 +159,18 @@ namespace AgeOfVillages.View
         public static void Hide()
         {
             anchor = null; provider = null;
+            waiting = null; waitingInfo = null;
             if (card != null) card.AddToClassList("hidden");
         }
 
         /// <summary>Refills the open card (numbers change as the match runs).</summary>
         public static void Refresh()
         {
+            if (waiting != null && UnityEngine.Time.unscaledTime - waitingSince >= WaitSeconds)
+            {
+                if (waiting.panel != null && Visible(waiting)) Show(waiting, waitingInfo);
+                else { waiting = null; waitingInfo = null; }
+            }
             if (!Open || provider == null) return;
             if (anchor == null || anchor.panel == null || !Visible(anchor)) { Hide(); return; }
             var i = provider();
@@ -188,12 +214,23 @@ namespace AgeOfVillages.View
             box.EnableInClassList("hidden", lines.Count == 0);
         }
 
+        // What the card must not lie on: its thing, and the buttons that hang under it while it is hovered (a stock's
+        // Buy and Sell). Pictures get a card beside them, never over them.
+        static UnityEngine.Rect Covered(VisualElement target)
+        {
+            var r = target.worldBound;
+            var hung = target.Q(className: "hangs-below");
+            if (hung == null || hung.resolvedStyle.display == DisplayStyle.None || !(hung.worldBound.height > 0f)) return r;
+            var h = hung.worldBound;
+            return UnityEngine.Rect.MinMaxRect(Mathf.Min(r.xMin, h.xMin), Mathf.Min(r.yMin, h.yMin), Mathf.Max(r.xMax, h.xMax), Mathf.Max(r.yMax, h.yMax));
+        }
+
         // Beside the anchor: above it when it sits low on the screen, else below; then clamped inside the panel.
         static void Place()
         {
             if (anchor == null || card == null || card.parent == null || card.ClassListContains("hidden")) return;
             var screen = card.parent.layout;
-            var a = card.parent.WorldToLocal(anchor.worldBound);
+            var a = card.parent.WorldToLocal(Covered(anchor));
             float w = card.layout.width, h = card.layout.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w < 1f) return;
             float x = a.center.x - w * 0.5f;

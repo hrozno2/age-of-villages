@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             root = container;
             root.Clear();
 
-            var caption = new Label("WORKERS");
+            var caption = new Label("Workers");
             caption.AddToClassList("caption");
             caption.AddToClassList("info-card__caption");
             root.Add(caption);

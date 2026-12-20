@@ -192,7 +192,12 @@ namespace AgeOfVillages.View
             if (mouse == null || cam == null) return;
 
             Pointer = mouse.position.ReadValue();
-            PointerOverUi = IsOverUi(Pointer);
+            // A press the HUD took must not reach the world under it. The HUD acts on its own event, which may close the
+            // panel that was pressed (a boon is picked, a card goes) before this runs: what was under the pointer a frame
+            // ago counts too.
+            bool over = IsOverUi(Pointer);
+            PointerOverUi = over || wasOverUi;
+            wasOverUi = over;
             bool leftDown = mouse.leftButton.isPressed, rightDown = mouse.rightButton.isPressed;
             leftPressed = leftDown && !leftWasDown;
             bool rightPressed = rightDown && !rightWasDown;
@@ -334,6 +339,31 @@ namespace AgeOfVillages.View
             return false;
         }
 
+        // The panels that cover the world whole, gaps and all.
+        static readonly string[] SolidPanels =
+        {
+            "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "team-calls", "score-header", "resource-strip",
+            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName,
+        };
+        readonly List<VisualElement> solid = new List<VisualElement>();
+        VisualElement solidRoot;
+        bool wasOverUi;
+        float solidAgain;
+
+        void FindSolid(VisualElement root)
+        {
+            solid.Clear();
+            foreach (var n in SolidPanels) { var e = root.Q(n); if (e != null) solid.Add(e); }
+            solidRoot = root;
+            solidAgain = Time.unscaledTime + 1f; // the HUD's parts may have been built anew
+        }
+
+        static bool Shows(VisualElement e)
+        {
+            for (var p = e.hierarchy.parent; p != null; p = p.hierarchy.parent) if (p.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
+
         /// <summary>True when the HUD takes a pointer at this screen position (Input System coordinates), so a click
         /// there never places, selects or reaches the world.</summary>
         public bool IsOverUi(Vector2 screen)
@@ -345,7 +375,15 @@ namespace AgeOfVillages.View
             // UI Toolkit's screen space has its origin top-left; the Input System's is bottom-left.
             var panelPos = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
             var picked = panel.Pick(panelPos);
-            return picked != null;
+            if (picked != null) return true;
+            // The gaps inside a panel are panel too, though nothing in them takes the pointer.
+            if (solidRoot != root || Time.unscaledTime >= solidAgain) FindSolid(root);
+            for (int i = 0; i < solid.Count; i++)
+            {
+                var e = solid[i];
+                if (e.panel != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.Contains(panelPos) && Shows(e)) return true;
+            }
+            return false;
         }
 
         /// <summary>The building under the pointer now (0: none), and the ground there (false: none), for what shows on hover.</summary>

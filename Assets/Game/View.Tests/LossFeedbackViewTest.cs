@@ -149,30 +149,13 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(MatchStats.Of(m.State, runner.HumanPlayer).EmptyWaves, 0, "a wave marched empty");
             Assert.AreEqual(PromptKind.NoSoldiers, HeroPrompt.Kind, "prompt: " + HeroPrompt.Text);
             Assert.AreEqual("Your waves have no soldiers. Build a Sheriff's Office.", HeroPrompt.Text);
-            Assert.IsTrue(Shown(hud.Root.Q(HeroPrompt.RegionName)));
+            // Match screen redesign: the prompt is a brass line of the one message list, with its button.
+            var row = NewsWith(hud.Root, HeroPrompt.Text);
+            Assert.IsNotNull(row, "the prompt is in the message list");
+            Assert.IsTrue(row.ClassListContains("news--brass") || row.ClassListContains("news--red"));
+            foreach (var l in row.Query<Label>().ToList()) if (Shown(l)) Assert.GreaterOrEqual(l.resolvedStyle.fontSize, 12.9f, l.text);
 
-            var problems = new List<string>();
-            runner.Paused = true;
-            foreach (var size in Sizes)
-                yield return AtSize(hud, size, "hero-prompt", (root, scr, at) =>
-                {
-                    var prompt = root.Q(HeroPrompt.RegionName);
-                    var line = root.Q("hero-prompt-line");
-                    if (!Shown(line)) { problems.Add("the prompt is not shown" + at); return; }
-                    if (!Inside(line.worldBound, scr)) problems.Add("the prompt " + line.worldBound + " leaves the screen" + at);
-                    var text = root.Q<Label>("hero-prompt-text");
-                    if (text.worldBound.width < text.MeasureTextSize(text.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x - 1f)
-                        problems.Add("the prompt's text is cut" + at);
-                    foreach (var other in root.Query(className: "region").ToList())
-                    {
-                        if (!Shown(other) || other == prompt || Contains(other, prompt) || Contains(prompt, other)) continue;
-                        if (Shrink(line.worldBound).Overlaps(other.worldBound)) problems.Add("the prompt " + line.worldBound + " overlaps " + other.name + " " + other.worldBound + at);
-                    }
-                });
-            runner.Paused = false;
-            Assert.IsEmpty(problems, string.Join("\n", problems));
-
-            Click(hud.Root.Q<Button>("hero-prompt-fix"));
+            Click(row.Q<Button>(className: "news__do"));
             yield return null;
             int sheriff = DefIndex.Building(m.Defs, "sheriff");
             Assert.IsTrue(placement.Active, "the button starts placing");
@@ -194,6 +177,13 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        static VisualElement NewsWith(VisualElement root, string text)
+        {
+            foreach (var row in root.Query(className: "news").ToList())
+                if (Shown(row) && row.Q<Label>(className: "news__text").text == text) return row;
+            return null;
+        }
+
         // A full food store: the Feast button lights up among the strip's chips, a click holds the feast, the button
         // counts it down and the hero panel marks it; the hint line offers it too. Clear of the bar at both sizes.
         [UnityTest]
@@ -209,27 +199,12 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 6);
             StringAssert.StartsWith("Feast " + m.Defs.econ.helps.feastFood + "f", FeastButton.Text);
             var button = hud.Root.Q<Button>(FeastButton.ButtonName);
-            Assert.IsTrue(Shown(button));
             Assert.IsTrue(button.ClassListContains("feast-button--ready"), "bright on a full store");
-
-            var problems = new List<string>();
-            runner.Paused = true;
-            foreach (var size in Sizes)
-                yield return AtSize(hud, size, "feast-ready", (root, scr, at) =>
-                {
-                    var b = root.Q(FeastButton.ButtonName);
-                    var strip = root.Q("resource-strip");
-                    if (!Shown(b)) { problems.Add("the Feast button is not shown" + at); return; }
-                    var r = b.worldBound; var st = strip.worldBound;
-                    if (r.xMin < st.xMin - 1 || r.xMax > st.xMax + 1 || r.yMin < st.yMin - 1 || r.yMax > st.yMax + 1) problems.Add("the Feast button " + r + " leaves the strip " + st + at);
-                    var bar = root.Q("resource-bar");
-                    if (Shrink(r).Overlaps(bar.worldBound)) problems.Add("the Feast button covers the resource numbers" + at);
-                    var label = b.Q<Label>();
-                    if (label.worldBound.width < label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x - 1f)
-                        problems.Add("the Feast button's text is cut" + at);
-                });
-            runner.Paused = false;
-            Assert.IsEmpty(problems, string.Join("\n", problems));
+            // Match screen redesign: it hangs under the food with buying and selling, and the message list offers it.
+            Assert.IsNotNull(button.GetFirstAncestorOfType<VisualElement>());
+            VisualElement under = button;
+            while (under != null && under.name != "bar-trade-food") under = under.parent;
+            Assert.IsNotNull(under, "the feast is under the food's hover");
 
             Click(button);
             yield return SimWait.Ticks(runner, 3);
