@@ -131,6 +131,7 @@ namespace AgeOfVillages.Sim
             HouseRules.Validate(defs, errors);
             PeoplesDefs.Validate(defs, errors); // peoples round
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
+            Lattice.Validate(defs, errors); // Ancient Elves
             TerrainRules.Validate(defs, errors); // hazards round
             MapEventSystem.Validate(defs, errors); // map events round
             return errors;

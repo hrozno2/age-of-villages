@@ -231,6 +231,7 @@ namespace AgeOfVillages.View
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
+                new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments

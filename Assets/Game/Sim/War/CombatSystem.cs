@@ -26,6 +26,7 @@ namespace AgeOfVillages.Sim
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
+            Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -86,6 +87,7 @@ namespace AgeOfVillages.Sim
             if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false);
             int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? def.range : reach, hallDef, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -298,7 +300,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
+            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
@@ -363,6 +365,7 @@ namespace AgeOfVillages.Sim
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
                 // Order: the hero's reward (the building still stands where it fell), the town's bounty, then removal.
                 HeroRewards.BuildingDestroyed(s, d, b);
+                Lattice.Fell(s, d, b); // Ancient Elves
                 if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
                 {
                     s.Players[Sides.Rival(s, b.Owner)].Gold += d.rules.towerBountyGold * 1000;

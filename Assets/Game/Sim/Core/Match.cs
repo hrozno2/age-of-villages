@@ -63,6 +63,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
+            Lattice.Step(s, Defs); // Ancient Elves
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             s.Tick++;
@@ -119,6 +120,7 @@ namespace AgeOfVillages.Sim
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
+                    if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
@@ -327,6 +329,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
+            Lattice.Init(s, defs); // Ancient Elves
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
@@ -468,6 +471,7 @@ namespace AgeOfVillages.Sim
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
+            Lattice.Checksum(s, ref h); // Ancient Elves
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
