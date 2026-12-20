@@ -326,9 +326,10 @@ namespace AgeOfVillages.View
             int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[w * h];
+            bool bog = MapTerrainView.LayoutOf(mapDef) == MapLayout.BlackSpire;
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
-                    pixels[py * w + px] = TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
+                    pixels[py * w + px] = TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile), bog);
 
             var roads = MapView.RoadLines(mapDef);
             var road = (Color32)Palette.Road;
@@ -371,8 +372,9 @@ namespace AgeOfVillages.View
             return m.State.Map.InBounds(x, y) && Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
         }
 
-        static Color32 TileColour(Sim.Terrain t)
+        static Color32 TileColour(Sim.Terrain t, bool bog)
         {
+            if (bog && t != Sim.Terrain.GoldVein && t != Sim.Terrain.Fertile && t != Sim.Terrain.Forest) return MapTerrainView.PreviewColor(MapLayout.BlackSpire, t, Palette.Terrain(t)); // the final battle: black water in a dark bog
             switch (t)
             {
                 case Sim.Terrain.Forest: return Palette.Pine;

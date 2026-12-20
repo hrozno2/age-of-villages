@@ -72,8 +72,8 @@ namespace AgeOfVillages.View
             string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : "the land's own people";
             Head(card, b.Final ? "THE FINAL BATTLE" : b.PlayerAttacks ? "YOUR ATTACK" : "UNDER ATTACK", T(b.Territory) + "  -  " + attacker + " against " + defender);
             if (b.Final) MenuUi.Text("The covens' city stands fully built. Everything the Banner gathered goes up the road with you.", "fe-sub", card, "campaign-battle-final");
-            string weather = WeatherName(b.Weather);
-            MenuUi.Text(text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + text.Terrain(t.Terrain).Blurb,
+            string weather = WeatherName(b.Final ? FinalBattle.Weather(MatchDefs(), b) : b.Weather);
+            MenuUi.Text((b.Final ? "Black bog" : text.TerrainName(t.Terrain)) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + (b.Final ? "One road for each town, over black water, to one city. Five towns, four of them yours." : text.Terrain(t.Terrain).Blurb),
                 "fe-body", card, "campaign-battle-ground");
             MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
             if (b.Joined.Count > 0)
@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
                 }
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
-            MenuUi.Text("They bring: " + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
+            MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);
             int yours = b.PlayerAttacks ? chance : 1000 - chance;
             MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");

@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim
                 }
         }
 
-        // The living enemy seat with the least structure health, the lowest seat on a tie; -1 when none is left.
+        // The living enemy seat with the least structure health, the last seat on a tie (so the player's town is not picked first); -1 when none is left.
         static int Weakest(MatchState s, GameDefs d, int player)
         {
             int best = -1, least = 0;
@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim
             {
                 if (s.Seats.Out[p] || !Sides.Hostile(s, player, p)) continue;
                 int hp = LaneSystem.StructureHealth(s, p, d);
-                if (best >= 0 && hp >= least) continue;
+                if (best >= 0 && hp > least) continue;
                 best = p; least = hp;
             }
             return best;

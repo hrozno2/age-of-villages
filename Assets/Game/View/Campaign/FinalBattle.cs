@@ -37,7 +37,19 @@ namespace AgeOfVillages.View
             var r = defs.siege;
             string level = r == null || string.IsNullOrEmpty(r.cityBotLevel) ? null : r.cityBotLevel;
             return new MatchSession(layout, seed, r == null ? MatchSession.DefaultTeamSize(layout) : r.teamSize, humanPlayer, defs, MatchRunner.PinComps,
-                plan.Bonuses, factions: plan.Factions, botLevel: level, races: plan.Races, weather: campaign ? battle.Weather : null);
+                plan.Bonuses, factions: plan.Factions, botLevel: level, races: plan.Races, weather: campaign ? Weather(defs, battle) : null);
+        }
+
+        /// <summary>The weather over the final battle: the siege data's, else the region's.</summary>
+        public static string Weather(GameDefs defs, BattleSetup battle)
+        {
+            return defs == null || defs.siege == null || string.IsNullOrEmpty(defs.siege.weather) ? battle.Weather : defs.siege.weather;
+        }
+
+        /// <summary>What the city brings, for the card.</summary>
+        public static string CityBrings(GameDefs defs)
+        {
+            return defs == null || defs.siege == null || defs.siege.city == null ? "" : defs.siege.city.text ?? "";
         }
 
         /// <summary>What a nation brings, for the campaign's card: "" for one the data does not know.</summary>

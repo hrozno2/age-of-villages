@@ -48,6 +48,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(battle.Final);
             int seed = battle.Seed;
             StringAssert.Contains("(sworn): ", menu.GetComponent<UIDocument>().rootVisualElement.Q<Label>("campaign-battle-joined").text, "the card says what each nation brings");
+            for (float until = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < until;) yield return null; // the card fades in
             yield return Shot(menu.GetComponent<UIDocument>(), "card");
             screen.FightBattle();
 
@@ -70,7 +71,7 @@ namespace AgeOfVillages.View.Tests
             var doc = hud.GetComponent<UIDocument>();
             var readout = hud.Root.Q("siege-readout");
             Assert.AreEqual(DisplayStyle.Flex, readout.resolvedStyle.display, "the towns' readout shows");
-            StringAssert.Contains("ward", hud.Root.Q<Label>("siege-ward").text);
+            StringAssert.Contains("5%", hud.Root.Q<Label>("siege-ward").text);
             Assert.IsNotNull(hud.Minimap, "the minimap is there");
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             var map = s.Map;
