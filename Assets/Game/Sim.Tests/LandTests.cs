@@ -141,7 +141,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void ASpentSiteOutsideTheTownLetsItsPeopleGoAndAFieldLastsForEver()
+        public void ASpentSiteOutsideTheTownKeepsItsShareAndAFieldLastsForEver()
         {
             var m = Calm();
             var s = m.State;
@@ -157,10 +157,11 @@ namespace AgeOfVillages.Sim.Tests
             var farm = Camp(m, "homestead", points[food].Pos);
             Assert.AreEqual(4000 * 1000, s.Land.PointFull[gold]);
             s.Land.PointLeft[gold] = 0; s.Land.PointLeft[food] = 0;
-            Assert.IsTrue(Land.Idle(s, m.Defs, mine));
+            // The owner's rule: a used-up site outside the town still gives land.spentYieldPercent for good, so its camp is never wasted.
+            Assert.IsFalse(Land.Idle(s, m.Defs, mine));
+            Assert.AreEqual(m.Defs.land.spentYieldPercent, Land.YieldPercent(s, m.Defs, mine));
             Assert.AreEqual(m.Defs.land.fieldPercent, Land.YieldPercent(s, m.Defs, farm));
             TestWorld.Run(m, 60);
-            Assert.AreEqual(0, mine.Assigned, "nobody works a spent vein out here");
             Assert.Greater(farm.Assigned, 0);
         }
 

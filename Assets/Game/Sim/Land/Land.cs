@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
     /// stands anywhere with trees in reach, its people walk to the nearest tree, cut a load and carry it to a drop-off,
     /// and an emptied tile becomes open ground that can be built on. A gold vein and a wild herd hold a stated amount. In
     /// a town a spent vein or wood still gives land.homeSpentPercent of a load, and any food site gives land.fieldPercent
-    /// as a field; outside, a spent vein or wood gives nothing and its people are free. Integers only; every choice is
+    /// as a field; outside, a spent vein or wood still gives land.spentYieldPercent, so a camp there is never wasted. Integers only; every choice is
     /// made in a stable order, mirrored for the far town.
     /// </summary>
     public static class Land
@@ -287,7 +287,7 @@ namespace AgeOfVillages.Sim
         static int SpentPercent(MatchState s, GameDefs d, Resource kind, int point, int player = -1)
         {
             if (kind == Resource.Food) return d.land.fieldPercent;
-            int home = point >= 0 && s.Map.ResourcePoints[point].Tier == 0 ? d.land.homeSpentPercent : 0;
+            int home = point >= 0 && s.Map.ResourcePoints[point].Tier == 0 ? d.land.homeSpentPercent : d.land.spentYieldPercent;
             return kind == Resource.Gold && point >= 0 && player >= 0 ? Math.Max(home, Outworks.ShaftPercent(s, d, player, point)) : home;
         }
 
@@ -458,6 +458,7 @@ namespace AgeOfVillages.Sim
             if (r.siteAmount == null || r.siteAmount.Count == 0) errors.Add("land.siteAmount needs at least one amount");
             if (r.chopReach < 2 || r.chopReach > 20) errors.Add("land.chopReach must be 2 to 20");
             if (r.siteRadius < 1 || r.clearEveryTicks < 1) errors.Add("land.siteRadius and land.clearEveryTicks must be 1 or more");
+            if (r.spentYieldPercent < 0 || r.spentYieldPercent > 100) errors.Add("land.spentYieldPercent must be 0 to 100");
             if (r.homeSpentPercent <= 0 || r.fieldPercent <= 0) errors.Add("land.homeSpentPercent and land.fieldPercent must be above 0: a town must always have something to come back with");
         }
     }

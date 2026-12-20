@@ -20,6 +20,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent of a load a spent site in a town still gives: its gold vein, its wood. And any food site once
         /// its herd is gone: a field, which lasts for ever.</summary>
         public int homeSpentPercent, fieldPercent;
+        /// <summary>What a used-up site outside the town still gives, in percent of a load, for good (the owner's rule: no camp is wasted).</summary>
+        public int spentYieldPercent;
         /// <summary>Whole food a minute a food site nobody works gains back, up to its full amount.</summary>
         public int wildFoodPerMinute;
         /// <summary>How far from a Lumber camp's centre its people go for a tree, in tiles.</summary>

@@ -116,7 +116,7 @@ namespace AgeOfVillages.Sim.Tests
 
             int point = Gathering.PointOf(s, m.Defs, mine);
             s.Land.PointLeft[point] = 0;
-            Assert.IsTrue(Land.Idle(s, m.Defs, mine));
+            Assert.AreEqual(m.Defs.land.spentYieldPercent, Land.YieldPercent(s, m.Defs, mine), "a spent vein out here keeps its share (land.spentYieldPercent)");
             var shaft = Put(m, "deepshaft", post.Origin, 2);
             Assert.AreEqual(50, Land.YieldPercent(s, m.Defs, mine));
             TestWorld.Run(m, 5);
