@@ -59,7 +59,7 @@ namespace AgeOfVillages.View
         /// <summary>A unit figure of this def id (or <see cref="BuilderId"/>) for this owner, standing at its root.</summary>
         public static GameObject Unit(string id, int owner)
         {
-            var spec = SpecFor("u:" + id + ":" + owner, () => BuildUnit(id, owner));
+            var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
             return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
         }
 
@@ -177,7 +177,7 @@ namespace AgeOfVillages.View
         /// </summary>
         static Mesh TeamMarker(int owner, float height, bool hero)
         {
-            int sizeKey = height > 2.2f ? 2 : hero || height > 1.25f ? 1 : 0;
+            int sizeKey = hero ? 1 : height > 2.2f ? 2 : height > 1.25f ? 1 : 0;
             int key = owner * 4 + sizeKey;
             if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
             float r = sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f;
