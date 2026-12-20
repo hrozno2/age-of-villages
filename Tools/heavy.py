@@ -6,7 +6,7 @@
                                          a compile (dotnet build, view-compile.sh) takes seconds, so compiles have a
                                          lane of their own, one at a time, and never wait for a long test
     Tools/heavy.py unity <command...>    Unity runs: two at a time, lowered priority, only while nobody plays the game;
-                                         one rules run may go on beside it
+                                         two rules runs may go on beside it
 
 While ~/.cache/age-of-villages/go-easy exists (the owner uses the Mac), one job of any kind runs at a time.
 
@@ -126,6 +126,8 @@ while True:
         reason = "other tests are running"
     elif take(locks[1]) or (not unity_waits() and take(locks[0])):
         break
+    elif os.getloadavg()[0] < 1.8 * (os.cpu_count() or 8) and not playing() and take(locks[2]):
+        break  # one Unity run (4 workers) and two rules runs (2 threads each) leave this Mac two processors
     elif os.getloadavg()[0] < 1.2 * (os.cpu_count() or 8) and not playing() and not unity_runs() and not unity_waits() and (take(locks[2]) or take(locks[3])):
         break
     else:
