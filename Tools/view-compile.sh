@@ -61,10 +61,10 @@ echo "view-compile: Unity engine: $UNITY_MANAGED"
 echo "view-compile: Unity packages: $UNITY_PACKAGES"
 if [ "$EXCLUDE_CAMPAIGN" = true ]; then
     echo "view-compile: compiling Assets/Game/Sim and Assets/Game/View without Assets/Game/View/Campaign (not the tests)"
-    exec dotnet build "$PROJ" --nologo -v minimal \
+    exec "$ROOT/Tools/heavy.py" sim dotnet build -maxcpucount:2 "$PROJ" --nologo -v minimal \
         -p:UnityManagedDir="$UNITY_MANAGED" -p:UnityPackageDir="$UNITY_PACKAGES" -p:ExcludeCampaign=true
 else
     echo "view-compile: compiling Assets/Game/Sim and Assets/Game/View (not the tests)"
-    exec dotnet build "$PROJ" --nologo -v minimal \
+    exec "$ROOT/Tools/heavy.py" sim dotnet build -maxcpucount:2 "$PROJ" --nologo -v minimal \
         -p:UnityManagedDir="$UNITY_MANAGED" -p:UnityPackageDir="$UNITY_PACKAGES"
 fi

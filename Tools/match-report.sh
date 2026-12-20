@@ -7,5 +7,5 @@ export PATH="$HOME/.dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 here="$(cd "$(dirname "$0")" && pwd)"
 args=()
 for a in "$@"; do args+=("$(cd "$(dirname "$a")" && pwd)/$(basename "$a")"); done
-dotnet build "$here/MatchReport" -c Release -v q --nologo -clp:ErrorsOnly >/dev/null
-exec dotnet "$here/MatchReport/bin/Release/net8.0/MatchReport.dll" "$(cd "$here/.." && pwd)" "${args[@]}"
+"$here/heavy.py" sim dotnet build -maxcpucount:2 "$here/MatchReport" -c Release -v q --nologo -clp:ErrorsOnly >/dev/null
+exec "$here/heavy.py" sim dotnet "$here/MatchReport/bin/Release/net8.0/MatchReport.dll" "$(cd "$here/.." && pwd)" "${args[@]}"

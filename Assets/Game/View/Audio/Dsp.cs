@@ -179,30 +179,52 @@ namespace AgeOfVillages.View
 
         // ---- Plucked string ----
 
+        const float StringHighHz = 2200f, StringHighSeconds = 0.55f;
+
+        /// <summary>The one-pole coefficient that takes 60 dB off StringHighHz in the given seconds, acting once per period.</summary>
+        static float StringLoss(float hz, int rate, float seconds)
+        {
+            double g = Math.Pow(0.001, 1.0 / Math.Max(1.0, hz * seconds)), g2 = g * g;
+            double a = 1.0 - g2, b = 1.0 - g2 * Math.Cos(TwoPi * StringHighHz / rate);
+            return a < 1e-9 ? 0f : (float)Math.Min(0.9, (b - Math.Sqrt(Math.Max(0.0, b * b - a * a))) / a);
+        }
+
         /// <summary>
         /// A plucked string (Karplus-Strong) added into the buffer at a sample offset. bright 0..1 shapes the pick's
         /// noise, decay is the seconds to fall by 60 dB (the same for every pitch), pick 0..0.5 the pick position (a
         /// comb on the excitation), stretch 0..1 more of the next sample in the loop's averaging (darker as it rings).
+        /// The averaging alone damps a low string far too little (it acts once per period), which left a metallic buzz
+        /// ringing for seconds; a second loss in the loop makes the overtones around <see cref="StringHighHz"/> fall by
+        /// 60 dB in about <see cref="StringHighSeconds"/> whatever the pitch.
         /// </summary>
         public static void Pluck(float[] into, int at, int rate, float hz, float seconds, float gain, float bright, float decay, float pick, ref Rng rng, float stretch = 0.5f)
         {
             // The loop averages the oldest sample with the one after it, which shortens the loop by stretch samples.
-            float period = rate / hz + stretch;
+            float loss = StringLoss(hz, rate, Math.Min(StringHighSeconds * (0.5f + bright), decay));
+            float period = rate / hz + stretch - loss / (1f - loss);
             int n = Math.Max(2, (int)period);
             float frac = period - n;
             var line = new float[n + 1];
             var lp = OnePole.Of(400f + 9000f * bright * bright, rate);
-            for (int i = 0; i < n; i++) line[i] = lp.Low(rng.Next());
+            // The string starts as it is pulled, a corner at the pick (so the note itself always leads), plus the pick's scrape.
+            float corner = Math.Max(0.05f, Math.Min(0.5f, pick));
+            for (int i = 0; i < n; i++)
+            {
+                float u = i / (float)n;
+                line[i] = 0.9f * ((u < corner ? u / corner : (1f - u) / (1f - corner)) * 2f - 1f) + lp.Low(rng.Next()) * (0.15f + 0.45f * bright);
+            }
             int pk = (int)(pick * n);
             if (pk > 0) { var copy = (float[])line.Clone(); for (int i = 0; i < n; i++) line[i] = copy[i] - copy[(i + pk) % n] * 0.8f; }
             // Remove the excitation's mean so the string carries no DC.
             float mean = 0f; for (int i = 0; i < n; i++) mean += line[i]; mean /= n;
-            for (int i = 0; i < n; i++) line[i] -= mean;
+            float top = 1e-6f; for (int i = 0; i < n; i++) { line[i] -= mean; top = Math.Max(top, Math.Abs(line[i])); }
+            // A soft pick pulls less far: the level follows the brightness, the same at every pitch.
+            for (int i = 0; i < n; i++) line[i] *= (0.35f + 0.6f * bright) / top;
             float damp = (float)Math.Pow(0.001, 1.0 / Math.Max(1.0, hz * decay));
             // First-order allpass for the fractional part of the period, so high notes stay in tune.
             float c = (1f - frac) / (1f + frac), apX = 0f, apY = 0f;
             int len = (int)(seconds * rate), idx = 0, rel = Math.Min(len, rate / 50);
-            float s1 = 1f - stretch;
+            float s1 = 1f - stretch, held = 0f;
             for (int i = 0; i < len; i++)
             {
                 int j = at + i;
@@ -210,7 +232,8 @@ namespace AgeOfVillages.View
                 int nx = idx + 1 == n ? 0 : idx + 1;
                 float v = line[idx];
                 float avg = (v * s1 + line[nx] * stretch) * damp;
-                float ap = c * avg + apX - c * apY; apX = avg; apY = ap;
+                held = avg * (1f - loss) + held * loss;
+                float ap = c * held + apX - c * apY; apX = held; apY = ap;
                 line[idx] = ap;
                 idx = nx;
                 float fade = i > len - rel ? (len - i) / (float)rel : 1f;
