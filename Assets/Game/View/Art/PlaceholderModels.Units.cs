@@ -21,15 +21,16 @@ namespace AgeOfVillages.View
         /// Base stays with the figure's root (a horse's barrel, a rider's legs), Upper is the torso from the hips up,
         /// Head, the arms and the legs hang off it, and four-legged figures have four legs and a neck.
         /// </summary>
-        public enum Limb { Base, Upper, Head, ArmL, ArmR, LegL, LegR, LegFL, LegFR, LegBL, LegBR, Neck }
+        public enum Limb { Base, Upper, Head, ArmL, ArmR, LegL, LegR, LegFL, LegFR, LegBL, LegBR, Neck, ShinL, ShinR, ShinFL, ShinFR, ShinBL, ShinBR }
 
-        const int LimbCount = 12;
+        const int LimbCount = 18;
 
         // The parent each limb hangs from (Base hangs from the model's Body).
         static readonly Limb[] LimbParent =
         {
             Limb.Base, Limb.Base, Limb.Upper, Limb.Upper, Limb.Upper, Limb.Base, Limb.Base,
             Limb.Base, Limb.Base, Limb.Base, Limb.Base, Limb.Base,
+            Limb.LegL, Limb.LegR, Limb.LegFL, Limb.LegFR, Limb.LegBL, Limb.LegBR,
         };
 
         /// <summary>
@@ -70,7 +71,7 @@ namespace AgeOfVillages.View
                 Whole.Clear(); WholeGlow.Clear();
                 Whole.Push(Vector3.zero, 0f, s);
                 WholeGlow.Push(Vector3.zero, 0f, s);
-                for (int i = 0; i < LimbCount; i++) { Used[i] = false; kits[i].Clear(); glows[i].Clear(); }
+                for (int i = 0; i < LimbCount; i++) { Used[i] = false; kits[i].Clear(); glows[i].Clear(); bends[i] = default; Pivot[i] = Vector3.zero; }
                 To(Limb.Base, Vector3.zero);
             }
 
@@ -100,6 +101,28 @@ namespace AgeOfVillages.View
                 Whole.Push(place); WholeGlow.Push(place);
             }
 
+            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin.</summary>
+            public void Bends(Limb shin, Vector3 at, float soft)
+            {
+                int i = (int)shin;
+                bool leg = cur == (int)Limb.LegL || cur == (int)Limb.LegR;
+                var size = new Vector3(1f, leg ? legStretch : 1f, 1f);
+                var away = Vector3.Scale(at - joint[cur], size);
+                bends[cur] = new MeshKit.Bend { Bone = i, At = away * scale, Soft = soft * size.y * scale };
+                Used[i] = true;
+                Pivot[i] = Pivot[cur] + away;
+            }
+
+            readonly MeshKit.Bend[] bends = new MeshKit.Bend[LimbCount];
+
+            /// <summary>The whole figure as one mesh that its limbs bend.</summary>
+            public Mesh SkinMesh(string name, bool outlined)
+            {
+                var pivots = new Vector3[LimbCount];
+                for (int i = 0; i < LimbCount; i++) pivots[i] = Pivot[i] * scale;
+                return MeshKit.Skinned(name, kits, pivots, bends, pivots, outlined);
+            }
+
             readonly Vector3[] joint = new Vector3[LimbCount];
             float legStretch = 1f, headScale = 1f;
             bool wrapped;
@@ -124,20 +147,98 @@ namespace AgeOfVillages.View
             public void Push(Vector3 p, float yaw = 0f, float s = 1f) { Push(Matrix4x4.TRS(p, Quaternion.Euler(0f, yaw, 0f), Vector3.one * s)); }
             public void Pop() { Whole.Pop(); WholeGlow.Pop(); K.Pop(); G.Pop(); }
 
-            public void Block(Vector3 c, Vector3 size, Swatch s) { if (Mute) return; Whole.Block(c, size, s); K.Block(c, size, s); }
-            public void Block(Vector3 c, Vector3 size, Swatch s, Swatch top) { if (Mute) return; Whole.Block(c, size, s, top); K.Block(c, size, s, top); }
+            /// <summary>A smooth surface (see <see cref="MeshKit.Sheet"/>).</summary>
+            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+            {
+                if (Mute) return;
+                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v);
+            }
+
+            readonly Vector3[] soft = new Vector3[8];
+
+            // A box with its edges taken off.
+            void SoftBox(Vector3 c, Vector2 b, Vector2 t, float h, Swatch s, Swatch top, Vector2 shift)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    var half = (i < 4 ? b : t) * 0.5f;
+                    float x = i % 4 == 1 || i % 4 == 2 ? half.x : -half.x, z = i % 4 >= 2 ? half.y : -half.y;
+                    soft[i] = c + new Vector3(x + (i < 4 ? 0f : shift.x), i < 4 ? 0f : h, z + (i < 4 ? 0f : shift.y));
+                }
+                float bevel = Mathf.Min(0.014f, Mathf.Min(h, Mathf.Min(Mathf.Max(b.x, t.x), Mathf.Max(b.y, t.y))) * 0.28f);
+                Whole.SoftHexa(soft, bevel, s, top); K.SoftHexa(soft, bevel, s, top);
+            }
+
+            static Vector3[] Ball(Vector3 c, Vector3 r, int cols, int rows)
+            {
+                var p = new Vector3[cols * rows];
+                for (int row = 0; row < rows; row++)
+                    for (int i = 0; i < cols; i++)
+                    {
+                        float b = Mathf.PI * (row / (rows - 1f) - 0.5f), a = i * Mathf.PI * 2f / cols;
+                        p[row * cols + i] = c + new Vector3(Mathf.Cos(a) * Mathf.Cos(b) * r.x, Mathf.Sin(b) * r.y, Mathf.Sin(a) * Mathf.Cos(b) * r.z);
+                    }
+                return p;
+            }
+
+            // A turned post or drum, its rims rounded over.
+            void Turned(Vector3 c, float r0, float r1, float h, int sides, Swatch s, Swatch cap, bool closed)
+            {
+                int cols = Detail(Mathf.Max(10, sides * 3 / 2));
+                float soften = Mathf.Min(0.016f, Mathf.Min(h * 0.25f, Mathf.Max(r0, r1) * 0.3f));
+                int rows = closed ? 6 : 4, at = 0;
+                var p = new Vector3[cols * rows]; var bands = new Swatch[rows - 1];
+                for (int i = 0; i < bands.Length; i++) bands[i] = closed && i == rows - 2 ? cap : s;
+                void Add(float r, float y)
+                {
+                    for (int i = 0; i < cols; i++) { float a = i * Mathf.PI * 2f / cols; p[at * cols + i] = c + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); }
+                    at++;
+                }
+                if (closed) Add(0f, 0f);
+                Add(Mathf.Max(0f, r0 - soften * (closed ? 1f : 0.4f)), 0f); Add(r0, soften); Add(r1, h - soften); Add(Mathf.Max(0f, r1 - soften * (closed ? 1f : 0.4f)), h);
+                if (closed) Add(0f, h);
+                Whole.Smooth(p, cols, rows, true, false, bands, 0.1f, 0.95f); K.Smooth(p, cols, rows, true, false, bands, 0.1f, 0.95f);
+            }
+
+            public void Block(Vector3 c, Vector3 size, Swatch s) { if (Mute) return; if (fine) { SoftBox(c, new Vector2(size.x, size.z), new Vector2(size.x, size.z), size.y, s, s, Vector2.zero); return; } Whole.Block(c, size, s); K.Block(c, size, s); }
+            public void Block(Vector3 c, Vector3 size, Swatch s, Swatch top) { if (Mute) return; if (fine) { SoftBox(c, new Vector2(size.x, size.z), new Vector2(size.x, size.z), size.y, s, top, Vector2.zero); return; } Whole.Block(c, size, s, top); K.Block(c, size, s, top); }
             public void Taper(Vector3 c, Vector2 b, Vector2 t, float h, Swatch s, Swatch top, Vector2 shift = default)
             {
                 if (Mute) return;
+                if (fine) { SoftBox(c, b, t, h, s, top, shift); return; }
                 Whole.Taper(c, b, t, h, s, top, shift); K.Taper(c, b, t, h, s, top, shift);
             }
-            public void Beam(Vector3 a, Vector3 b, float t, Swatch s) { if (Mute) return; Whole.Beam(a, b, t, s); K.Beam(a, b, t, s); }
+            public void Beam(Vector3 a, Vector3 b, float t, Swatch s)
+            {
+                if (Mute) return;
+                if (fine)
+                {
+                    var axis = b - a; float len = axis.magnitude;
+                    if (len < 1e-5f) return;
+                    Push(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, axis / len), Vector3.one));
+                    SoftBox(Vector3.zero, new Vector2(t, t), new Vector2(t, t), len, s, s, Vector2.zero);
+                    Pop();
+                    return;
+                }
+                Whole.Beam(a, b, t, s); K.Beam(a, b, t, s); }
             public void Cylinder(Vector3 c, float r0, float r1, float h, int sides, Swatch s, Swatch cap, bool capTop = true)
             {
                 if (Mute) return;
+                if (fine) { Turned(c, r0, r1, h, sides, s, cap, capTop); return; }
                 Whole.Cylinder(c, r0, r1, h, sides, s, cap, capTop); K.Cylinder(c, r0, r1, h, sides, s, cap, capTop);
             }
-            public void Blob(Vector3 c, Vector3 r, int sides, int rings, Swatch s) { if (Mute) return; Whole.Blob(c, r, sides, rings, s); K.Blob(c, r, sides, rings, s); }
+            public void Blob(Vector3 c, Vector3 r, int sides, int rings, Swatch s)
+            {
+                if (Mute) return;
+                if (fine)
+                {
+                    bool small = Mathf.Max(r.x, Mathf.Max(r.y, r.z)) < 0.05f;
+                    int cols = small ? 7 : Detail(13), rows = small ? 5 : Detail(9);
+                    var p = Ball(c, r, cols, rows);
+                    Whole.Smooth(p, cols, rows, true, false, One(s), 0.15f, 0.95f); K.Smooth(p, cols, rows, true, false, One(s), 0.15f, 0.95f);
+                    return;
+                }
+                Whole.Blob(c, r, sides, rings, s); K.Blob(c, r, sides, rings, s); }
             public void Ring(Vector3 c, float inner, float outer, int sides, Swatch s) { if (Mute) return; Whole.Ring(c, inner, outer, sides, s); K.Ring(c, inner, outer, sides, s); }
             public void Tri(Vector3 a, Vector3 b, Vector3 c, Swatch s) { if (Mute) return; Whole.Tri(a, b, c, s); K.Tri(a, b, c, s); }
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Swatch s, bool twoSided = false) { if (Mute) return; Whole.Quad(a, b, c, d, s, 0f, 1f, twoSided); K.Quad(a, b, c, d, s, 0f, 1f, twoSided); }
@@ -168,6 +269,9 @@ namespace AgeOfVillages.View
         {
             public readonly Mesh[] Body = new Mesh[LimbCount], Glow = new Mesh[LimbCount];
             public readonly Vector3[] Pivot = new Vector3[LimbCount];
+            public readonly bool[] Used = new bool[LimbCount];
+            /// <summary>The rounded figures: one mesh for the whole body, bent by the limbs.</summary>
+            public Mesh Skin;
         }
 
         static readonly Fig f = new Fig();
@@ -239,6 +343,8 @@ namespace AgeOfVillages.View
 
         static Swatch SkinOf(string race) { return race == "orc" ? Swatch.SkinOrc : race == "elf" || race == LatticeRace ? Swatch.SkinElf : race == "glacian" ? Swatch.SkinGlacian : Swatch.Skin; }
 
+        const float HeroLegStretch = 1.15f, HeroHead = 0.78f, HeroTrim = 0.93f;
+
         static Spec BuildUnit(string id, int owner)
         {
             glow.Clear();
@@ -246,7 +352,9 @@ namespace AgeOfVillages.View
             var team = Swatches.Team(owner);
             var dark = Swatches.TeamDark(owner);
             var level = LevelKey(id);
-            lite = level != "";
+            lite = level == ":light" && IsHeroId(id);
+            SetFine(IsHeroId(id));
+            if (Animal(id)) fine = false; // the camps' creatures keep their simple shapes
             raceNow = Animal(id) ? "" : RaceOf(owner);
             skinNow = SkinOf(raceNow);
             Clothe(raceNow);
@@ -254,9 +362,22 @@ namespace AgeOfVillages.View
             bool hero = IsHeroId(id);
             id = OnFoot(id);
             mounted = id != model;
+            sideNow = team;
+            if (fine && hero)
+            {
+                // A rounded hero dresses in worn, natural cloth; the side's colour is left to the hat band, the
+                // neckerchief and the ring.
+                team = HeroCloth(OnFoot(id)); dark = Swatch.TimberDark;
+            }
             teamNow = team; teamDarkNow = dark;
             if (Animal(id)) f.Begin(ScaleOf(id));
-            else f.Begin(ScaleOf(id) * RaceScale(raceNow), LegStretch(raceNow), hero ? 0.88f : 0.8f);
+            else if (fine && hero && !mounted)
+            {
+                // A rounded hero has a grown-up's build: longer legs and a smaller head, the whole a little smaller so
+                // that it stands as tall on the map as before.
+                f.Begin(ScaleOf(id) * RaceScale(raceNow) * HeroTrim, LegStretch(raceNow) * HeroLegStretch, HeroHead);
+            }
+            else f.Begin(ScaleOf(id) * RaceScale(raceNow), LegStretch(raceNow), hero ? 0.88f : fine ? 0.7f : 0.8f);
             float height;
             switch (id)
             {
@@ -289,10 +410,12 @@ namespace AgeOfVillages.View
                 var rig = new RigSpec();
                 for (int i = 0; i < LimbCount; i++)
                 {
-                    rig.Body[i] = f.PartMesh(i, model + " " + (Limb)i, hero);
+                    rig.Used[i] = f.Used[i];
+                    if (!fine) rig.Body[i] = f.PartMesh(i, model + " " + (Limb)i, hero);
                     rig.Glow[i] = f.PartGlow(i, id + " " + (Limb)i + " glow");
                     rig.Pivot[i] = f.Pivot[i] * f.Scale;
                 }
+                if (fine) rig.Skin = f.SkinMesh(model + " skin", hero);
                 rigSpecs[model + ":" + owner + level] = rig;
             }
             return s;
@@ -306,7 +429,9 @@ namespace AgeOfVillages.View
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
             // The graphics level may have changed since the figure was made; either level's pieces fit it.
-            if (!rigSpecs.TryGetValue(id + ":" + owner + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(id + ":" + owner, out rig) && !rigSpecs.TryGetValue(id + ":" + owner + ":light", out rig)) return null;
+            string key = id + ":" + owner;
+            if (!rigSpecs.TryGetValue(key + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(key, out rig) && !rigSpecs.TryGetValue(key + ":high", out rig) && !rigSpecs.TryGetValue(key + ":light", out rig)) return null;
+            if (rig.Skin != null) return RigSkin(go, rig);
             if (rig.Body[(int)Limb.Base] == null && rig.Body[(int)Limb.Upper] == null) return null;
             var parts = go.GetComponent<ModelParts>();
             var art = ViewArt.Require();
@@ -359,6 +484,54 @@ namespace AgeOfVillages.View
             return limbs;
         }
 
+        // The rounded figure: limbs without a renderer of their own move one skinned mesh.
+        static Transform[] RigSkin(GameObject go, RigSpec rig)
+        {
+            var parts = go.GetComponent<ModelParts>();
+            var art = ViewArt.Require();
+            var body = parts.Body;
+            body.GetComponent<MeshRenderer>().enabled = false;
+            if (parts.Glow != null)
+            {
+                var baseGlow = rig.Glow[(int)Limb.Base];
+                if (baseGlow != null) parts.Glow.GetComponent<MeshFilter>().sharedMesh = baseGlow;
+                else parts.Glow.SetActive(false);
+            }
+            var limbs = new Transform[LimbCount];
+            var bones = new Transform[LimbCount];
+            limbs[(int)Limb.Base] = body;
+            for (int i = 1; i < LimbCount; i++)
+            {
+                if (!rig.Used[i]) continue;
+                int up = (int)LimbParent[i];
+                var parent = limbs[up] != null ? limbs[up] : body;
+                var t = new GameObject(((Limb)i).ToString()).transform;
+                t.SetParent(parent, false);
+                t.localPosition = rig.Pivot[i] - (limbs[up] != null ? rig.Pivot[up] : Vector3.zero);
+                limbs[i] = t;
+                if (rig.Glow[i] != null) NewMeshObject("Glow", t, rig.Glow[i], art.Glow, false);
+            }
+            for (int i = 0; i < LimbCount; i++) bones[i] = limbs[i] != null ? limbs[i] : body;
+            var skin = new GameObject("Skin");
+            skin.transform.SetParent(body, false);
+            var r = skin.AddComponent<SkinnedMeshRenderer>();
+            r.sharedMesh = rig.Skin;
+            r.bones = bones;
+            r.rootBone = body;
+            r.quality = SkinQuality.Bone2;
+            r.updateWhenOffscreen = false;
+            var box = rig.Skin.bounds;
+            box.Expand(box.size.y * 0.5f); // a raised arm, a stride
+            r.localBounds = box;
+            r.sharedMaterial = art.TravelMaterial;
+            r.shadowCastingMode = ShadowCastingMode.On;
+            r.receiveShadows = true;
+            r.skinnedMotionVectors = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return limbs;
+        }
+
         // ---------------------------------------------------------------- figure pieces (facing +z, figure space)
 
         static void Legs(float spread, float hip, float thick, Swatch trousers, Swatch boots)
@@ -367,6 +540,7 @@ namespace AgeOfVillages.View
             {
                 float x = side * spread;
                 f.To(side < 0 ? Limb.LegL : Limb.LegR, new Vector3(x, hip, 0f));
+                if (fine) { FineLeg(side < 0 ? Limb.LegL : Limb.LegR, side < 0 ? Limb.ShinL : Limb.ShinR, x, hip, thick * 1.15f, 0.3f, trousers, boots, boots, false); continue; }
                 float boot = hip * 0.24f;
                 f.Taper(new Vector3(x, 0f, 0.012f), new Vector2(thick * 1.15f, thick * 1.75f), new Vector2(thick * 1.08f, thick * 1.25f), boot, boots, boots, new Vector2(0f, -0.012f));
                 f.Taper(new Vector3(x, boot, 0f), new Vector2(thick, thick), new Vector2(thick * 1.22f, thick * 1.15f), hip - boot + 0.012f, trousers, trousers);
@@ -380,6 +554,7 @@ namespace AgeOfVillages.View
         /// <summary>A standing horse facing +z with its back at about 0.63, in a blanket: the one the riders sit.</summary>
         static void HorseShape(MeshKit k, Swatch blanket, bool saddled)
         {
+            SetFine(true);
             f.Begin(1f);
             RiggedHorse(blanket, blanket, saddled);
             k.Add(f.Whole);

@@ -63,11 +63,15 @@ namespace AgeOfVillages.View
         // broad piece that the camera sees: cape, ribbon and pennon, shirt, blanket, cap and keg band, tippet.
 
         /// <summary>The most vertices a hero's whole figure (body and glow) may have; HeroLookTest holds every hero to it.</summary>
-        public const int HeroVertexBudget = 2400;
+        // Rounded, the props are cut to a person's size.
+        static float Prop { get { return fine ? 0.72f : 1f; } }
+
+        public const int HeroVertexBudget = 6200;
 
         /// <summary>A neckerchief with its knot hanging in front.</summary>
         static void Scarf(float y, float r, Swatch s)
         {
+            if (fine) { FineKerchief(y + 0.03f, r * 1.05f, 0.1f, r * 1.3f, r * 1.2f, s); return; }
             f.Cylinder(new Vector3(0, y - 0.01f, 0), r * 1.15f, r * 0.92f, 0.06f, 7, s, s, false);
             f.Tri(new Vector3(r * 0.9f, y + 0.012f, r * 0.8f), new Vector3(-r * 0.9f, y + 0.012f, r * 0.8f), new Vector3(0f, y - 0.095f, r * 1.12f), s);
         }
@@ -168,7 +172,7 @@ namespace AgeOfVillages.View
             const float sx = -0.285f, sy = 1.06f, sz = 0.16f;
             f.Beam(new Vector3(sx, mounted ? 0f : -f.Lift, sz + 0.02f), new Vector3(sx, sy - 0.125f, sz), 0.034f, Swatch.Timber);
             if (!lite) f.Beam(new Vector3(sx, 0.4f, sz + 0.012f), new Vector3(sx, 0.52f, sz + 0.009f), 0.046f, Swatch.Leather);
-            Hoop(At(sx, sy, sz, 90f), 0.125f, 0.02f, 10, Swatch.Brass);
+            Hoop(At(sx, sy, sz, 90f), 0.125f * Prop, 0.02f, 10, Swatch.Brass);
             for (int i = -2; i <= 2; i++)
             {
                 float a = i * 45f * Mathf.Deg2Rad;
@@ -218,9 +222,9 @@ namespace AgeOfVillages.View
             f.Cylinder(new Vector3(0, 0.17f, z), 0.125f, 0.115f, 0.27f, lite ? 6 : 8, Swatch.Brass, Swatch.Copper);
             if (!lite) f.Block(new Vector3(0f, 0.27f, z - 0.118f), new Vector3(0.08f, 0.08f, 0.02f), Swatch.Paint);
             f.Beam(new Vector3(0, 0.44f, z), new Vector3(0, 0.97f, z), 0.036f, Swatch.Copper);
-            Hoop(At(0, 0.58f, z), 0.072f, 0.022f, 6, Swatch.Copper);
-            Hoop(At(0, 0.72f, z), 0.105f, 0.024f, 8, Swatch.Copper);
-            Hoop(At(0, 0.88f, z), 0.15f, 0.032f, 9, Swatch.Brass);
+            Hoop(At(0, 0.58f, z), 0.072f * Prop, 0.022f, 6, Swatch.Copper);
+            Hoop(At(0, 0.72f, z), 0.105f * Prop, 0.024f, 8, Swatch.Copper);
+            Hoop(At(0, 0.88f, z), 0.15f * Prop, 0.032f, 9, Swatch.Brass);
             f.GlowGem(new Vector3(0, 1.03f, z), 0.095f, Swatch.Electric);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -302,7 +306,8 @@ namespace AgeOfVillages.View
             Head(0.59f, 0.67f, 0.1f);
             // The beard, in two falls, and the moustache over it.
             f.Taper(new Vector3(0, 0.36f, 0.165f), new Vector2(0.05f, 0.03f), new Vector2(0.2f, 0.09f), 0.17f, Swatch.Paint, Swatch.Paint, new Vector2(0f, -0.03f));
-            f.Blob(new Vector3(0, 0.595f, 0.07f), new Vector3(0.12f, 0.085f, 0.085f), lite ? 5 : 7, 3, Swatch.Paint);
+            if (fine) f.Blob(new Vector3(0, 0.575f, 0.068f), new Vector3(0.1f, 0.085f, 0.06f), 7, 3, Swatch.Paint);
+            else f.Blob(new Vector3(0, 0.595f, 0.07f), new Vector3(0.12f, 0.085f, 0.085f), lite ? 5 : 7, 3, Swatch.Paint);
             Moustache(0.642f, 0.115f, 0.075f, 0.03f, Swatch.Weathered);
             // The miner's dome: a short rolled rim, a ridge over the top, ear flaps, and the lamp on the front.
             Brim(0.735f, 0.145f, 0.16f, 10, Swatch.Leather);
