@@ -93,7 +93,9 @@ namespace AgeOfVillages.View
                     }
                 }
 
-            if (mesa) relief.BuildRock(map, perTile, low, solid);
+            var capShader = mesa && relief.GroundCaps && TerrainDetail.Tuning.groundShader ? Resources.Load<Shader>("DesertGround") : null;
+            var caps = capShader != null && capShader.isSupported ? new ReliefMesh() : solid; // the tops, as open country
+            if (mesa) relief.BuildRock(map, perTile, low, solid, caps);
             if (dune) Patch(solid, map, t => t == Sim.Terrain.Dune, perTile, 0.012f, MapRelief.DuneV);
             if (ruins) Patch(solid, map, t => t == Sim.Terrain.Ruins, perTile, 0.016f, MapRelief.FloorV);
             if (water)
@@ -137,6 +139,21 @@ namespace AgeOfVillages.View
                 var mesh = solid.ToMesh("Mesas and ruins");
                 owned.Add(tex); owned.Add(mat); owned.Add(mesh);
                 built.Add(Object(parent, mesh.name, mesh, mat, !low));
+                if (caps != solid && caps.VertexCount > 0)
+                {
+                    // Sand, worn rock, scrub and loose stones from world noise, the same country as the ground below.
+                    var top = new Material(capShader) { name = "Mesa tops (runtime)" };
+                    var wind = TerrainTuning.Current.Wind;
+                    top.SetTexture("_BaseMap", tex);
+                    top.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
+                    top.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
+                    top.SetFloat("_MaskMode", 1f);
+                    top.SetFloat("_HillWild", 0.72f);
+                    look.Apply(top);
+                    var capMesh = caps.ToMesh("Mesa tops");
+                    owned.Add(top); owned.Add(capMesh);
+                    built.Add(Object(parent, capMesh.name, capMesh, top, !low));
+                }
             }
         }
 
