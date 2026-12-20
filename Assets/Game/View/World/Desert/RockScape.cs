@@ -46,8 +46,8 @@ namespace AgeOfVillages.View
 
         RockMesh At(Vector2 p)
         {
-            int cx = Mathf.FloorToInt((p.x - z.MinX) / Chunk), cz = Mathf.FloorToInt((p.y - z.MinX) / Chunk), key = cz * 64 + cx;
-            if (!Chunks.TryGetValue(key, out var m)) { m = new RockMesh(); Chunks[key] = m; }
+            int cx = Mathf.FloorToInt((p.x - z.MinX) / Chunk), cz = Mathf.FloorToInt((p.y - z.MinX) / Chunk), key = (cz + 8) * 64 + cx + 8;
+            if (!Chunks.TryGetValue(key, out var m)) { m = new RockMesh { Far = low ? null : new RockMesh() }; Chunks[key] = m; }
             return m;
         }
 
@@ -69,6 +69,65 @@ namespace AgeOfVillages.View
             Mesas();
             Wilds();
             Cliffs();
+            for (int i = 0; i < RockLook.FarStands.Count; i++) { var b = RockLook.FarStands[i]; Stand(new Vector2(b.x, b.y), b.z * 0.62f, b.w, 9000 + i * 17); }
+            for (int i = 0; i < Asked.Count; i++) Loose(Asked[i]);
+            for (int i = 0; i < RockLook.OnMap.Count; i++) Loose(RockLook.OnMap[i]);
+        }
+
+        /// <summary>Rocks the desert's dressing asks for (its kits note them here).</summary>
+        public readonly List<LooseRock> Asked = new List<LooseRock>();
+
+        // A rock the map or the dressing asked for, in this map's stone.
+        void Loose(LooseRock r)
+        {
+            var p = new Vector2(r.At.x, r.At.z);
+            var m = At(p);
+            float f = Noise.Hash(r.Seed, 1, 8931);
+            switch (r.Kind)
+            {
+                case RockKind.Stone:
+                    m.Stone(r.At, r.Scale * (0.17f + 0.13f * f), r.Seed, f > 0.6f);
+                    break;
+                case RockKind.Boulder:
+                    if (r.Scale < 0.9f) m.Stone(r.At, r.Scale * (0.3f + 0.12f * f), r.Seed, f > 0.7f, 9);
+                    else m.Body(r.At, f * 6.28f, Shape(r.Scale * (0.36f + 0.14f * f), r.Scale * (0.3f + 0.14f * f), r.Seed), r.Seed);
+                    Crumbs(m, r, 0.45f, 4);
+                    break;
+                case RockKind.Big:
+                    m.Body(r.At, f * 6.28f, Shape(r.Scale * (0.5f + 0.2f * f), r.Scale * (0.42f + 0.14f * f), r.Seed), r.Seed);
+                    Crumbs(m, r, 0.75f, 7);
+                    break;
+                case RockKind.Pile:
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a = i * 2.3f + f * 6f, d = i == 0 ? 0f : 0.28f;
+                        m.Stone(r.At + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d) * r.Scale, r.Scale * (i == 0 ? 0.34f : 0.16f + 0.1f * Noise.Hash(r.Seed, i, 8932)), r.Seed + i, i == 2, 8);
+                    }
+                    Crumbs(m, r, 0.5f, 4);
+                    break;
+                case RockKind.Hoodoo:
+                    // A thin column under a hard cap.
+                    float h = r.Scale * (1.25f + 0.4f * f), w = r.Scale * 0.3f;
+                    var stem = Shape(w, h, r.Seed);
+                    stem.Square = 7f; stem.Block = 0.2f; stem.Sides = low ? 9 : 16; stem.Layers = low ? 2 : 5; stem.Ledge = 0.12f; stem.Lean = Vector2.zero;
+                    m.Body(r.At, f * 6.28f, stem, r.Seed);
+                    var cap = Shape(w * 1.45f, r.Scale * 0.34f, r.Seed + 1);
+                    cap.Sides = low ? 9 : 14; cap.Layers = 1; cap.Lean = Vector2.zero;
+                    m.Body(r.At + Vector3.up * (h * 0.93f), f * 9f, cap, r.Seed + 1);
+                    Crumbs(m, r, 0.4f, 5);
+                    break;
+            }
+        }
+
+        void Crumbs(RockMesh m, LooseRock r, float reach, int n)
+        {
+            if (low) return;
+            float side = Noise.Hash(r.Seed, 2, 8933) * 6.28f;
+            for (int i = 0; i < n; i++)
+            {
+                float a = side + (Noise.Hash(r.Seed, i, 8934) - 0.5f) * 2.6f, u = Noise.Hash(r.Seed, i, 8935);
+                m.Stone(r.At + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (r.Scale * (reach + u * u * 0.7f)), r.Scale * (0.04f + 0.08f * Noise.Hash(r.Seed, i, 8936)), r.Seed + 20 + i, i % 3 == 0, 5);
+            }
         }
 
         // ---------------------------------------------------------------- One group
@@ -118,9 +177,9 @@ namespace AgeOfVillages.View
             return new RockShape
             {
                 Radius = radius, Depth = 0.72f + 0.26f * f, Height = height,
-                Sides = low ? (big ? 12 : 9) : tiny ? 10 : big ? 20 : 15,
-                Layers = low ? (big ? 3 : 1) : tiny ? 1 : Mathf.Clamp(Mathf.RoundToInt(height / 0.6f), 2, 6),
-                Crease = (ash ? 0.34f : 0.28f) + 0.12f * g, Ledge = ash ? 0.06f : 0.045f + 0.05f * f, Square = 2.7f + 2.2f * g,
+                Sides = low ? (big ? 14 : 10) : tiny ? 12 : big ? 30 : 22,
+                Layers = low ? (big ? 3 : 1) : tiny ? 1 : Mathf.Clamp(Mathf.RoundToInt(height / 0.5f), 2, 7),
+                Crease = (ash ? 0.28f : 0.21f) + 0.09f * g, Ledge = ash ? 0.06f : 0.045f + 0.05f * f, Square = 2.7f + 2.2f * g,
                 Lean = Dir(g * 20f) * height * 0.05f,
                 Block = look.Biome == MapBiome.Snow || ash ? 0.8f : 0.45f + 0.4f * f,
             };
@@ -220,7 +279,7 @@ namespace AgeOfVillages.View
                 for (float s = -8f; s < length + 8f;)
                 {
                     int id = side * 100003 + Mathf.RoundToInt(s * 7f) * 31 + seed * 13;
-                    float r = 1.15f + 0.95f * Noise.Hash(id, 1, 8901), step = r * (low ? 1.7f : 1.4f);
+                    float r = 1.15f + 0.95f * Noise.Hash(id, 1, 8901), step = r * (low ? 1.45f : 1.15f);
                     float run = Noise.Value(s * 0.055f + side * 17.3f, 3.1f, seed + 8902);
                     var edge = Edge(side, s, 0f, w, h);
                     float town = float.MaxValue;
@@ -233,6 +292,8 @@ namespace AgeOfVillages.View
                         float back = 3.1f + r * 0.6f + 2.6f * Noise.Value(s * 0.17f + side * 9.1f, 7.7f, seed + 8903);
                         float tall = (1.5f + 2.1f * Noise.Value(s * 0.21f + side * 5.3f, 1.3f, seed + 8904)) * (0.45f + 0.55f * strong) * (side == 0 ? 1.35f : 1f);
                         Cliff(Edge(side, s, back, w, h), side, r, tall, id, true);
+                        // A broken lower step before it here and there.
+                        if (Noise.Hash(id, 9, 8901) < 0.45f) Cliff(Edge(side, s + r * 0.4f, back - r * 0.75f, w, h), side, r * 0.62f, tall * (0.3f + 0.25f * Noise.Hash(id, 10, 8901)), id + 2, true);
                         if (strong > 0.4f) Cliff(Edge(side, s + r * 0.5f, back + r * 1.15f, w, h), side, r * 1.1f, tall * (1.3f + 0.35f * Noise.Hash(id, 2, 8901)), id + 1, false);
                     }
                     s += step;
@@ -250,7 +311,7 @@ namespace AgeOfVillages.View
         {
             float beyond = z.Outside(p);
             // Its foot stays off the map, the roads' ends stay open, and it never reaches over the edge as the camera sees it.
-            if (beyond < r + 0.6f || z.RoadDistance(p) < r + 2.4f) return;
+            if (beyond < r * 1.15f + 0.4f || z.RoadDistance(p) < r + 2.4f) return;
             if (side == 2) tall = Mathf.Min(tall, (beyond - r * 0.5f) * 0.9f);
             var m = At(p);
             var shape = Shape(r, tall, id);
@@ -258,7 +319,8 @@ namespace AgeOfVillages.View
             shape.Crease *= 1.15f;
             shape.Depth = 0.85f + 0.15f * Noise.Hash(id, 4, 8905);
             shape.Block = Mathf.Max(shape.Block, 0.75f);
-            m.Body(On(p, 0.1f), Noise.Hash(id, 5, 8905) * 6.28f, shape, id);
+            // Its blocks line up with the cliff, a little askew.
+            m.Body(On(p, 0.1f), (Noise.Hash(id, 5, 8905) - 0.5f) * 0.7f + (side % 2) * Mathf.PI * 0.5f, shape, id);
             CliffBodies++;
             if (!front) { if (Noise.Hash(id, 6, 8905) < 0.3f && !low) Plant(p, On(p, -(tall * 0.93f)), 1.1f, id); return; }
             var toMap = side == 0 ? new Vector2(0f, -1f) : side == 1 ? new Vector2(-1f, 0f) : side == 2 ? new Vector2(0f, 1f) : new Vector2(1f, 0f);
@@ -292,7 +354,8 @@ namespace AgeOfVillages.View
                 float h = tall * (i == 0 ? 1f : 0.3f + 0.55f * Noise.Hash(id, 20 + i, 8881));
                 var s = Shape(r, h, id + i);
                 s.Square = 3.2f + 1.5f * Noise.Hash(id, 30 + i, 8881);
-                if (!low && i == 0) { s.Sides = 26; s.Layers = 7; }
+                s.Block = Mathf.Max(s.Block, 0.7f);
+                if (!low && i == 0) { s.Sides = 36; s.Layers = 7; }
                 m.Body(On(p + Dir(a) * d, 0.2f), a, s, id + i);
             }
             int stones = low ? 8 : 26;
@@ -329,6 +392,7 @@ namespace AgeOfVillages.View
             });
             Face(rim);
             Buttress(f, rim);
+            Crags();
         }
 
         // The rows of the worn face: share of the rim's height, how far out it stands, how open, how far it leans back.
@@ -403,30 +467,32 @@ namespace AgeOfVillages.View
                 int id = Mathf.RoundToInt(mid.x * 13f) * 7919 + Mathf.RoundToInt(mid.z * 13f) * 104729;
                 // They crowd in some stretches and leave the plain face in others.
                 float crowd = Noise.Value(mid.x * 0.13f + 1.9f, mid.z * 0.13f + 5.3f, 8893);
-                if (crowd < 0.3f) continue;
-                float r = 0.55f + 0.95f * Noise.Hash(id, 1, 8894) * Mathf.Clamp01(crowd * 1.6f);
+                if (crowd < 0.36f || n.y > 0.35f) continue;
+                float r = 0.85f + 1.15f * Noise.Hash(id, 1, 8894) * Mathf.Clamp01(crowd * 1.6f);
                 Vector2 c = default;
                 bool fits = false;
                 for (int tries = 0; tries < 3; tries++, r *= 0.72f)
                 {
                     c = new Vector2(mid.x, mid.z) - n * (r * 0.9f - 0.24f);
-                    fits = r >= 0.42f && Clear(taken, c, r * (low ? 1.25f : 0.86f)) && Within(f, c, r);
+                    fits = r >= 0.42f && Clear(taken, c, r * (low ? 1.1f : 0.62f)) && Within(f, c, r);
                     if (fits) break;
                 }
                 if (!fits) continue;
                 float top = Top(c.x, c.y);
                 if (top <= 0f) top = RimHeight(mid, n);
                 if (top <= 0f) continue;
-                // Toward the camera they may stand over the rim; on a far side never, so they hide no ground behind.
-                float rise = n.y > 0.25f ? 0.9f + 0.1f * Noise.Hash(id, 2, 8894) : 0.82f + 0.42f * Noise.Hash(id, 2, 8894);
+                // They stand over the rim as broken blocks; never on a far side, where they would hide the ground behind.
+                float rise = 1.04f + 0.2f * Noise.Hash(id, 2, 8894);
                 var s = Shape(r, top * rise, id);
-                s.Square = 2.8f + 2f * Noise.Hash(id, 3, 8894);
+                s.Square = 6f + 3f * Noise.Hash(id, 3, 8894);
+                s.Block = 0.85f;
                 s.Depth = 0.85f + 0.13f * Noise.Hash(id, 4, 8894);
                 s.Lean = -n * r * 0.12f;
                 var m = At(new Vector2(mid.x, mid.z));
                 m.Buried = buried;
-                m.Body(On(c), Noise.Hash(id, 5, 8894) * 6.28f, s, id);
+                m.Body(On(c), -Mathf.Atan2(n.y, n.x) + (Noise.Hash(id, 5, 8894) - 0.5f) * 0.5f, s, id);
                 m.Buried = null;
+                if (m.Far != null) m.Far.Buried = null;
                 Put(taken, c, r);
                 Buttresses++;
                 Foot(mid, n, r, id);
@@ -438,6 +504,48 @@ namespace AgeOfVillages.View
                     if (t > 0f) Plant(q, new Vector3(q.x, WorldGround.Height(q.x, q.y) + t - 0.02f, q.y), 0.9f, id);
                 }
             }
+        }
+
+        bool NearLandmark(Vector2 p, float within)
+        {
+            var spots = MapLandmarks.Plan(z.Map);
+            for (int i = 0; i < spots.Count; i++)
+                if ((spots[i].At - p).magnitude < Mathf.Max(within, spots[i].Radius)) return true;
+            return false;
+        }
+
+        // Broken rock standing out of the mesas' tops, in stretches: most where the top is steep (the mountain maps), and
+        // only where more of the same top lies behind, so it hides no ground.
+        void Crags()
+        {
+            const int cell = 4;
+            Func<Vector3, bool> buried = v => v.y < Top(v.x, v.z) - 0.08f;
+            for (int cy = 0; cy < z.Map.Height; cy += cell)
+                for (int cx = 0; cx < z.Map.Width; cx += cell)
+                {
+                    var p = new Vector2(cx + H(cx, cy, 8941) * cell, cy + H(cx, cy, 8942) * cell);
+                    float top = Top(p.x, p.y), r = 0.7f + 0.9f * H(cx, cy, 8943);
+                    if (top <= 0f || Top(p.x, p.y + r + 1.8f) <= 0f || Top(p.x - r, p.y) <= 0f || Top(p.x + r, p.y) <= 0f || Top(p.x, p.y - r) <= 0f) continue;
+                    float slope = Mathf.Abs(Top(p.x + r, p.y) - Top(p.x - r, p.y)) + Mathf.Abs(Top(p.x, p.y + r) - Top(p.x, p.y - r));
+                    float want = 0.5f * Noise.Value(p.x * 0.11f + 2.7f, p.y * 0.11f, 8944) - 0.12f + slope / r * 0.28f;
+                    if (H(cx, cy, 8945) > want || NearLandmark(p, 4.5f)) continue;
+                    int id = cx * 911 + cy * 5003 + 77;
+                    float rise = r * (0.35f + 0.4f * H(cx, cy, 8946)), deep = 0.5f + slope * 0.5f;
+                    var s = Shape(r, deep + rise, id);
+                    s.Square = 5f;
+                    var m = At(p);
+                    m.Buried = buried;
+                    m.Body(On(p, -(top - deep)), H(cx, cy, 8947) * 6.28f, s, id);
+                    m.Buried = null;
+                    if (m.Far != null) m.Far.Buried = null;
+                    for (int i = 0; i < (low ? 0 : 6); i++)
+                    {
+                        float a = Noise.Hash(id, i, 8948) * 6.28f;
+                        var q = p + Dir(a) * r * (1.05f + 0.6f * Noise.Hash(id, i, 8949));
+                        float t = Top(q.x, q.y);
+                        if (t > 0f) m.Stone(On(q, -t), 0.06f + 0.16f * Noise.Hash(id, i, 8950), id + i, i % 2 == 0, 6);
+                    }
+                }
         }
 
         // Fallen blocks and rubble under a buttress: the bigger ones tight against the rock, the rest thinning out.

@@ -11,6 +11,12 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public static partial class RockLook
     {
+        /// <summary>Rocks the map view asked for when it built the map (camps' rings, banks, scatter).</summary>
+        public static readonly System.Collections.Generic.List<LooseRock> OnMap = new System.Collections.Generic.List<LooseRock>();
+
+        /// <summary>The buttes out on the hills: map x, z, half width, height.</summary>
+        public static readonly System.Collections.Generic.List<Vector4> FarStands = new System.Collections.Generic.List<Vector4>();
+
         /// <summary>The colours of one map's stone.</summary>
         public struct Stone
         {
@@ -35,15 +41,14 @@ namespace AgeOfVillages.View
             if (red)
             {
                 // Sandstone: rust in the creases, brick red beds, rose and cream where the sun has bleached it.
-                h = Mathf.Clamp(h, 0.028f, 0.06f);
-                s = Mathf.Max(s, 0.48f);
-                st.Mid = Hsv(h + 0.002f, s * 1.5f, Mathf.Clamp(v * 1.1f, 0.68f, 0.78f));
-                st.Dark = Hsv(h - 0.008f, s * 1.6f, Mathf.Clamp(v * 0.74f, 0.46f, 0.54f));
-                st.Deep = Hsv(h - 0.004f, s * 1.6f, 0.2f);
-                st.Light = Hsv(h + 0.02f, s * 1.22f, 0.86f);
-                st.Cap = Hsv(h + 0.03f, s * 1.02f, 0.88f);
+                float dim = Mathf.Clamp(v / 0.66f, 0.82f, 1.08f);
+                st.Mid = Hsv(0.016f, 0.68f, 0.56f * dim);
+                st.Dark = Hsv(0.006f, 0.74f, 0.37f * dim);
+                st.Deep = Hsv(0.005f, 0.72f, 0.15f * dim);
+                st.Light = Hsv(0.042f, 0.42f, 0.78f * dim);
+                st.Cap = Hsv(0.045f, 0.42f, 0.71f * dim);
                 st.CapRange = new Vector4(0.5f, 1f, 0.6f, 0.7f);
-                st.Beds = new Vector4(0.24f, 0.13f, 0.6f, 1.4f);
+                st.Beds = new Vector4(0.24f, 0.13f, 0.6f, 1.2f);
                 return st;
             }
             st.Mid = Hsv(h, s * 1.15f, v * 1.02f);
@@ -103,6 +108,17 @@ namespace AgeOfVillages.View
             }
             var mat = new Material(shader) { name = "Rock (runtime)" };
             mat.SetTexture("_Strata", Beds);
+            mat.SetTexture("_Grain", Grain);
+            // Photographed stone (Poly Haven, CC0), but for Low graphics.
+            var side = Resources.Load<Texture2D>("RockPhoto/rock_face_03_diff_1k");
+            if (side != null && GameSettings.Quality > 0)
+            {
+                mat.SetTexture("_SideDiff", side);
+                mat.SetTexture("_SideNor", Resources.Load<Texture2D>("RockPhoto/rock_face_03_nor_gl_1k"));
+                mat.SetTexture("_TopDiff", Resources.Load<Texture2D>("RockPhoto/sandstone_cracks_diff_1k"));
+                mat.SetTexture("_TopNor", Resources.Load<Texture2D>("RockPhoto/sandstone_cracks_nor_gl_1k"));
+                mat.EnableKeyword("_ROCK_PHOTO");
+            }
             mat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
             mat.SetColor("_Deep", st.Deep); mat.SetColor("_Dark", st.Dark); mat.SetColor("_Mid", st.Mid); mat.SetColor("_Light", st.Light);
             mat.SetColor("_Cap", st.Cap); mat.SetColor("_Foot", st.Foot);
@@ -166,6 +182,66 @@ namespace AgeOfVillages.View
                 }
             return px;
         }
+
+        static Texture2D grain;
+
+        static Texture2D Grain
+        {
+            get
+            {
+                if (grain == null)
+                {
+                    grain = new Texture2D(GrainSize, GrainSize, TextureFormat.RGBA32, true, true)
+                    {
+                        name = "Rock grain (runtime)", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+                    };
+                    grain.SetPixels32(GrainPixels());
+                    grain.Apply(true, true);
+                }
+                return grain;
+            }
+        }
+
+        public const int GrainSize = 512;
+
+        /// <summary>
+        /// The broken surface of stone, tiling both ways: red and green the slope across and up (a half is level), blue how
+        /// deep in a crack, alpha how high. Lumps at every size, chipped plates, and cracks that run mostly upright.
+        /// </summary>
+        public static Color32[] GrainPixels()
+        {
+            var high = new float[GrainSize * GrainSize];
+            var crack = new float[GrainSize * GrainSize];
+            System.Threading.Tasks.Parallel.For(0, GrainSize, y =>
+            {
+                for (int x = 0; x < GrainSize; x++)
+                {
+                    float u = x / (float)GrainSize, v = y / (float)GrainSize, sum = 0f, amp = 0.5f;
+                    for (int o = 0, period = 5; o < 5; o++, period *= 2, amp *= 0.55f) sum += Noise.Value(u * period, v * period, 8861 + o, period) * amp;
+                    // Plates: the noise cut into steps, each with a broken lip.
+                    float plate = Noise.Value(u * 9f, v * 13f, 8871, 9) * 4f, step = plate - Mathf.Floor(plate);
+                    float lip = (Mathf.Floor(plate) + DesertZones.Step(0.0f, 0.22f, step)) * 0.035f * Fade(v);
+                    float bend = Noise.Value(u * 8f, v * 8f, 8872, 8) * 0.9f;
+                    float a = Line(Noise.Value(u * 6f + bend * Fade(v), v * 2f, 8873, 0), 26f), b = Line(Noise.Value(u * 11f, v * 7f, 8874, 0), 34f);
+                    float c = Mathf.Max(a, b * 0.35f) * Fade(v) * Fade(u);
+                    crack[y * GrainSize + x] = c;
+                    high[y * GrainSize + x] = sum * 0.62f + lip - c * 0.2f;
+                }
+            });
+            var px = new Color32[GrainSize * GrainSize];
+            for (int y = 0; y < GrainSize; y++)
+                for (int x = 0; x < GrainSize; x++)
+                {
+                    float dx = high[y * GrainSize + (x + 1) % GrainSize] - high[y * GrainSize + (x + GrainSize - 1) % GrainSize];
+                    float dy = high[(y + 1) % GrainSize * GrainSize + x] - high[(y + GrainSize - 1) % GrainSize * GrainSize + x];
+                    px[y * GrainSize + x] = new Color32(B(0.5f + dx * 7f), B(0.5f + dy * 7f), B(crack[y * GrainSize + x]), B(high[y * GrainSize + x]));
+                }
+            return px;
+        }
+
+        // Dies away at the sheet's edges, where a pattern that does not repeat would show a seam.
+        static float Fade(float t) { return DesertZones.Step(0f, 0.08f, t) * DesertZones.Step(0f, 0.08f, 1f - t); }
+        static float Line(float noise, float thin) { return Mathf.Clamp01(1f - Mathf.Abs(noise - 0.5f) * thin); }
 
         static float[] Edges(int n, int seed)
         {

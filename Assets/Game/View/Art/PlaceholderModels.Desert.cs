@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
         /// <summary>A pile of three to six rocks leaning on one another.</summary>
         public static void RockPile(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (k.TakeRock(RockKind.Pile, at, scale, seed)) return;
             k.Push(at, yaw, scale);
             int n = 3 + (int)(Noise.Hash(seed, 1, 57) * 4f);
             for (int i = 0; i < n; i++)
@@ -48,6 +49,7 @@ namespace AgeOfVillages.View
         /// <summary>A big weathered boulder, cracked, with a few chips at its foot.</summary>
         public static void Boulder(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (k.TakeRock(RockKind.Big, at, scale, seed)) return;
             k.Push(at, yaw, scale);
             bool red = Noise.Hash(seed, 1, 61) > 0.5f;
             float w = 0.5f + Noise.Hash(seed, 2, 61) * 0.3f;
@@ -64,6 +66,7 @@ namespace AgeOfVillages.View
         /// <summary>A hoodoo: a thin column of soft red rock wearing a hard pale cap.</summary>
         public static void Hoodoo(MeshKit k, Vector3 at, float yaw, float scale, int seed)
         {
+            if (k.TakeRock(RockKind.Hoodoo, at, scale, seed)) return;
             k.Push(at, yaw, scale);
             float h = 1.4f + Noise.Hash(seed, 1, 63) * 1.4f;
             k.Cylinder(Vector3.zero, 0.42f, 0.3f, h * 0.3f, 7, Swatch.Mesa, Swatch.Mesa, false);

@@ -62,6 +62,7 @@ namespace AgeOfVillages.View
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = RoadLines(map);
             WorldGround.Use(map);
+            RockLook.OnMap.Clear();
             var art = ViewArt.Require();
             BuildGround(m, art);
             BuildStream(map, art);
@@ -233,7 +234,7 @@ namespace AgeOfVillages.View
         void BuildLandmarks(Match m, ViewArt art)
         {
             var map = m.State.Map;
-            var k = new MeshKit();
+            var k = new MeshKit { Rocks = RockLook.OnMap };
             if (map.Camps != null)
                 for (int i = 0; i < map.Camps.Length; i++)
                 {
@@ -357,8 +358,7 @@ namespace AgeOfVillages.View
             owned.Add(mesh);
             MeshObject("Hills", mesh, art.Hills, ShadowCastingMode.Off);
 
-            var k = new MeshKit();
-            k.Remap = MapLook.Of(map).Scenery; // map looks round: the ring of mesas in the layout's own rock
+            RockLook.FarStands.Clear();
             for (int i = 0; i < 18; i++)
             {
                 float a = i * (360f / 18f) + Noise.Hash(i, 1, 77) * 14f;
@@ -372,11 +372,9 @@ namespace AgeOfVillages.View
                 float dx = Mathf.Max(0f, Mathf.Max(-inner - c.x, c.x - (map.Width + inner)));
                 float dz = Mathf.Max(0f, Mathf.Max(-inner - c.z, c.z - (map.Height + inner)));
                 if (dx + dz > 0f) y = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dz * dz) - 2f) / 40f)) * 2f;
-                PlaceholderModels.Mesa(k, c + Vector3.up * y, Noise.Hash(i, 3, 77) * 360f, 5f + Noise.Hash(i, 4, 77) * 7f, 6f + Noise.Hash(i, 5, 77) * 9f, i);
+                // Rock round: the buttes themselves are the rock scape's (RockScape.FarStands).
+                RockLook.FarStands.Add(new Vector4(c.x, c.z, 4f + Noise.Hash(i, 4, 77) * 5f, y + 6f + Noise.Hash(i, 5, 77) * 8f));
             }
-            var mesas = k.ToMesh("Mesas");
-            owned.Add(mesas);
-            MeshObject("Mesas", mesas, art.ModelMaterial, ShadowCastingMode.On);
         }
 
         readonly System.Collections.Generic.HashSet<long> wallLine = new System.Collections.Generic.HashSet<long>();
@@ -406,7 +404,7 @@ namespace AgeOfVillages.View
             var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed trees");
             int chunksX = Mathf.CeilToInt((map.Width + 2f * Border) / ChunkTiles);
             var trees = new MeshKit();
-            var props = new MeshKit { StonesAt = RockScape.Stony }; // rock round: loose stones lie in drifts, never alone
+            var props = new MeshKit { StonesAt = RockScape.Stony, Rocks = RockLook.OnMap }; // rock round: loose stones lie in drifts, never alone
             for (int cz = 0; cz < chunksX; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
                 {
