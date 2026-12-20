@@ -192,6 +192,28 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Delete();
         }
 
+        // No name on the map covers another name, the price, or anyone's flag.
+        void NamesAreClear(CampaignMapView map, int regions, string when)
+        {
+            var seen = root.Query<Label>(className: "campaign-plate-name").Where(l => !l.ClassListContains("hidden")).ToList();
+            Assert.Greater(seen.Count, 5, when + ": names are shown");
+            var price = root.Q<Label>("campaign-price");
+            var frame = root.Q("campaign-map-viewport").worldBound;
+            for (int i = 0; i < seen.Count; i++)
+            {
+                var a = seen[i].worldBound;
+                if (!price.ClassListContains("hidden")) Assert.IsFalse(price.worldBound.Overlaps(a), when + ": the price covers " + seen[i].text);
+                for (int j = i + 1; j < seen.Count; j++) Assert.IsFalse(a.Overlaps(seen[j].worldBound), when + ": " + seen[i].text + " covers " + seen[j].text);
+                for (int k = 0; k < regions; k++)
+                {
+                    var f = map.FlagOnMap(k);
+                    if (f.width <= 0f) continue;
+                    f.position += frame.position;
+                    Assert.IsFalse(a.Overlaps(f), when + ": " + seen[i].text + " covers the flag of region " + k);
+                }
+            }
+        }
+
         // The war table: who holds what is on the plates, the legend and the tooltip; what can be attacked is marked;
         // the map zooms; a rival's march is drawn. With AOV_TEXT_SHOTS=<folder> the map is written there at three sizes.
         [UnityTest, Timeout(240000)]
@@ -218,7 +240,8 @@ namespace AgeOfVillages.View.Tests
             int unheld = 0;
             for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) < 0) unheld++;
             Assert.AreEqual("Unclaimed  " + unheld, root.Q<Label>("campaign-legend-count-none").text);
-            StringAssert.Contains(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-legend-reach").text, "the attack's price is on the map");
+            StringAssert.Contains("in reach", root.Q<Label>("campaign-legend-reach").text);
+            Assert.IsTrue(root.Q<Label>("campaign-price").ClassListContains("hidden"), "the price waits until a region is picked");
 
             // Plates carry names, not numbers; the player's own are marked, far land is dimmed, land in reach is not.
             int capital = game.Capital(p);
@@ -248,7 +271,7 @@ namespace AgeOfVillages.View.Tests
             map.HideTip();
             Assert.IsTrue(root.Q("campaign-map-tip").ClassListContains("hidden"));
 
-            // Picking a region in reach shows the price on the trail into it.
+            // Picking a region in reach shows the price under its name.
             screen.SelectRegion(target);
             yield return null;
             Assert.IsTrue(root.Q<Button>("campaign-marker-" + game.Defs.Territories[target].Id).ClassListContains("campaign-plate--selected"));
@@ -256,6 +279,13 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
 
             yield return null; // the map's size follows its frame by one layout
+            NamesAreClear(map, game.TerritoryCount, "the whole map");
+            map.ZoomBy(2.4f); map.Table.LookAt(capital);
+            yield return null; yield return null;
+            NamesAreClear(map, game.TerritoryCount, "zoomed in");
+            map.ZoomBy(0.01f);
+            yield return null;
+
             // Zoom: in, and back out to the whole table; its picture fills the frame all the while.
             Assert.Greater(root.Q("campaign-map-content").resolvedStyle.width, 300f);
             Assert.IsTrue(map.Table.Ready, "the land is there");

@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         public static bool Instant = Application.isBatchMode;
 
         const float PlateBox = 44f, MovesShown = 4f;
-        const int LabelHeight = 20;
+        const float PriceHeight = 22f, PriceWidth = 84f, LesserNamesAt = 1.35f;
 
         readonly CampaignDefs defs;
         readonly CampaignGame game;
@@ -40,7 +40,8 @@ namespace AgeOfVillages.View
         readonly List<Move> moveList = new List<Move>();
         readonly List<Rect> placed = new List<Rect>();
         readonly List<WarTable.Arrow> arrows = new List<WarTable.Arrow>();
-        readonly float[] labelWidth;
+        readonly float[] labelWidth, labelSize;
+        readonly Rect[] flags;
         readonly int[] order, state;
         readonly long[] orderKeys;
         readonly bool[] canAttack, borders;
@@ -55,8 +56,7 @@ namespace AgeOfVillages.View
         bool tipFromNav, movesGone = true, pressed, dragged, labelsMeasured, tableReady;
         float width, height, movesAt, lastFrame = -1f;
         Vector2 pressedAt;
-        Rect priceRect;
-        bool priceOn, still;
+        bool still;
         VisualElement lastNav;
 
         public CampaignMapView(CampaignDefs defs, CampaignGame game, Action<int> onPick, Func<int, string> nameOf = null,
@@ -70,7 +70,7 @@ namespace AgeOfVillages.View
             this.blockOf = blockOf;
             hiddenOf = i => game.Owner(i) < 0 && defs.Territories[i].Unknown && !game.IsDiscovered(i);
             int n = defs.Territories.Count;
-            labelWidth = new float[n]; spots = new Vector2[n];
+            labelWidth = new float[n]; labelSize = new float[n]; flags = new Rect[n]; spots = new Vector2[n];
             order = new int[n]; orderKeys = new long[n]; state = new int[n];
             canAttack = new bool[n]; borders = new bool[n];
             for (int i = 0; i < n; i++) state[i] = int.MinValue;
@@ -87,6 +87,8 @@ namespace AgeOfVillages.View
             labelLayer.pickingMode = PickingMode.Ignore;
             BuildPlates();
             price = MenuUi.Text("", "campaign-price fe-bleed hidden", labelLayer, "campaign-price");
+
+            viewport.Add(new InnerShade());
 
             // Over the table, fixed to the frame: the compass, the zoom buttons, the legend and the tooltip.
             var compass = new Layer(PaintCompass) { name = "campaign-compass" };
@@ -244,7 +246,7 @@ namespace AgeOfVillages.View
             }
             string line;
             if (game.Over) line = "";
-            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach  -  an attack costs " + game.AttackFoodCost(p) + " food";
+            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach";
             else
             {
                 // Nothing can be attacked: say why, in the words the region panel uses.
@@ -471,7 +473,6 @@ namespace AgeOfVillages.View
                 spots[i] = new Vector2(at.x * width, at.y * height);
                 plates[i].style.translate = new Translate(spots[i].x - PlateBox * 0.5f, spots[i].y - PlateBox * 0.5f);
             }
-            PlacePrice();
             PlaceLabels();
             if (tipFor >= 0) PlaceTip();
         }
@@ -550,12 +551,13 @@ namespace AgeOfVillages.View
 
         // ---------------- Name tags ----------------
 
-        // One paper tag a region, beside its plate where there is room: the picked region first, then the player's
-        // land, what can be attacked, capitals, and the rest. A tag that would cover a plate or another tag is left
-        // out until the map is zoomed in far enough to fit it.
+        // One name a region, lettered under its town where there is room: the picked region first, then the player's
+        // capital and land, what can be attacked, capitals, and the rest; the greater the region, the larger the letters.
+        // A name that would cover a flag, a town, a mark or another name moves aside, and is left out if it cannot.
+        // Names of land that is neither held nor in reach wait until the map is zoomed in.
         void PlaceLabels()
         {
-            if (width <= 1f || panel == null) return;
+            if (width <= 1f || panel == null || table == null) return;
             int n = labels.Count, p = game.Player;
             if (!labelsMeasured)
             {
@@ -564,42 +566,57 @@ namespace AgeOfVillages.View
                     float w = labels[i].MeasureTextSize(labels[i].text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined).x;
                     if (float.IsNaN(w) || w < 4f) { w = labels[i].text.Length * 7.6f; }
                     else labelsMeasured = true;
-                    labelWidth[i] = w + 6f;
+                    labelWidth[i] = w; // at 14 points
                 }
             }
+            bool far = table.Zoom < LesserNamesAt;
             for (int i = 0; i < n; i++)
             {
-                int rank = i == selected ? 0 : game.Owner(i) == p ? 1 : canAttack[i] ? 2 : defs.Territories[i].Capital ? 3 : game.Owner(i) >= 0 ? 4 : 5;
+                bool mine = game.Owner(i) == p, capital = defs.Territories[i].Capital && !hiddenOf(i);
+                int rank = i == selected ? 0 : mine ? (capital ? 1 : 2) : canAttack[i] ? 3 : capital ? 4 : game.Owner(i) >= 0 ? 5 : 6;
                 orderKeys[i] = rank * 1000L + i;
                 order[i] = i;
+                float size = capital ? 17f : i == selected || mine ? 15f : 13f;
+                if (labelsMeasured && labelSize[i] != size) { labelSize[i] = size; labels[i].style.fontSize = size; labels[i].style.height = size + 6f; }
+                var f = table.FlagBox(i);
+                flags[i] = new Rect(f.x * width, f.y * height, f.width * width, f.height * height);
             }
             Array.Sort(orderKeys, order);
             placed.Clear();
-            if (priceOn) placed.Add(priceRect);
-            placed.Add(new Rect(0f, 0f, 86f, 48f)); // the zoom buttons
+            placed.Add(new Rect(0f, 0f, 90f, 54f)); // the zoom buttons
+            placed.Add(new Rect(width - 98f, 0f, 98f, 104f)); // the compass
+            var l = legend.layout;
+            if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
+            bool priced = false;
             const float r = 15f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
-                float w = labelWidth[i], h = LabelHeight, cx = PlateX(i), cy = PlateY(i);
+                // The food an attack costs stands under the name of the picked region, and nowhere else.
+                bool withPrice = i == selected && canAttack[i];
+                float size = labelSize[i] > 0f ? labelSize[i] : 14f;
+                float w = labelWidth[i] * size / 14f + 8f, h = size + 6f, cx = PlateX(i), cy = PlateY(i);
+                float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
-                for (int side = 0; side < 6 && !done; side++)
+                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 6000L); side++)
                 {
-                    // Under the town first, then under it to one side, then beside it; never over it, where the flag flies.
-                    float x = side == 0 ? cx - w * 0.5f : side == 1 ? cx - 8f : side == 2 ? cx - w + 8f : side == 3 ? cx + r + 6f : side == 4 ? cx - r - 6f - w : cx - w * 0.5f;
-                    float y = side < 3 ? cy + r - 2f : side < 5 ? cy - h * 0.5f + 4f : cy + r + h - 4f;
-                    if (x < -w || x > width || cy < -30f || cy > height + 30f) break;
-                    x = Mathf.Clamp(x, 3f, Mathf.Max(3f, width - w - 3f));
-                    if (y < 3f || y + h > height - 3f) continue;
-                    var rect = new Rect(x, y, w, h);
+                    // Under the town first, then under it to one side, then beside it, then further down.
+                    float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;
+                    float y = side < 3 ? cy + r - 1f : side < 5 ? cy - bh * 0.5f + 4f : side < 8 ? cy + r + 13f : cy + r + 26f;
+                    if (cx < -20f || cx > width + 20f || cy < -30f || cy > height + 30f) break;
+                    x = Mathf.Clamp(x, 6f, Mathf.Max(6f, width - bw - 6f));
+                    if (y < 6f || y + bh > height - 6f) continue;
+                    var rect = new Rect(x, y, bw, bh);
                     if (Blocked(rect, i)) continue;
                     placed.Add(rect);
-                    labels[i].style.translate = new Translate(x, y);
+                    labels[i].style.translate = new Translate(x + (bw - w) * 0.5f + 1f, y);
                     labels[i].RemoveFromClassList("hidden");
+                    if (withPrice) { priced = true; PlacePrice(x + bw * 0.5f, y + h + PriceHeight * 0.5f - 1f); }
                     done = true;
                 }
                 if (!done) labels[i].AddToClassList("hidden");
             }
+            if (!priced) price.AddToClassList("hidden");
         }
 
         bool Blocked(Rect rect, int self)
@@ -608,6 +625,7 @@ namespace AgeOfVillages.View
             const float half = 15f;
             for (int j = 0; j < plates.Count; j++)
             {
+                if (flags[j].width > 0f && flags[j].Overlaps(rect)) return true;
                 if (j == self) continue;
                 float x = PlateX(j), y = PlateY(j);
                 if (x + half > rect.xMin && x - half < rect.xMax && y + half > rect.yMin && y - half < rect.yMax) return true;
@@ -615,19 +633,16 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        // The food an attack costs, on the trail into the picked region when it can be attacked.
-        void PlacePrice()
+        void PlacePrice(float x, float y)
         {
-            int from = selected >= 0 && canAttack[selected] ? Gate(selected) : -1;
-            priceOn = from >= 0 && width > 1f;
-            if (!priceOn) { price.AddToClassList("hidden"); return; }
             string words = game.AttackFoodCost(game.Player) + " food";
             if (price.text != words) price.text = words;
-            float px = (PlateX(from) + PlateX(selected)) * 0.5f, py = (PlateY(from) + PlateY(selected)) * 0.5f;
-            price.style.left = px; price.style.top = py;
-            priceRect = new Rect(px - 44f, py - 12f, 88f, 24f);
+            price.style.left = x; price.style.top = y;
             price.RemoveFromClassList("hidden");
         }
+
+        /// <summary>A region's flag on the map, in the map's own points (empty when it flies none). Tests read it.</summary>
+        public Rect FlagOnMap(int i) { return flags[i]; }
 
         // The player's region an attack on this one would start from (the first that borders it), or -1.
         int Gate(int target)

@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             docked = home != host.rootVisualElement;
             Box = new VisualElement { name = "audiolog" };
             var s = Box.style;
-            if (docked) { s.flexGrow = 1; s.flexShrink = 1; s.flexBasis = 0; s.height = SlotHeight; s.justifyContent = Justify.Center; }
+            if (docked) { s.flexGrow = 1; s.flexShrink = 1; s.flexBasis = 0; s.height = Length.Percent(100); s.justifyContent = Justify.Center; }
             else
             {
                 s.position = Position.Absolute;
@@ -82,10 +82,10 @@ namespace AgeOfVillages.View
         const float SlotHeight = 62f;
 
         /// <summary>The place a menu sheet keeps free for the machine.</summary>
-        public static VisualElement Slot()
+        public static VisualElement Slot(float height = SlotHeight)
         {
             var e = new VisualElement { name = "audiolog-slot", pickingMode = PickingMode.Ignore };
-            e.style.flexGrow = 1; e.style.flexShrink = 1; e.style.flexBasis = 0; e.style.height = SlotHeight;
+            e.style.flexGrow = 1; e.style.flexShrink = 1; e.style.flexBasis = 0; e.style.height = height;
             e.style.flexDirection = FlexDirection.Row;
             e.style.marginLeft = 16; e.style.marginRight = 12;
             return e;

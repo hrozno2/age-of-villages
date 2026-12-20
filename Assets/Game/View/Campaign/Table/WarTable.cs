@@ -456,7 +456,7 @@ namespace AgeOfVillages.View
                 var at = Site(i);
                 block.SetVector(ExtraId, new Vector4(1f, 0f, 0f, 0f));
                 if (r.Holder < 0) { cmd.DrawMesh(stones, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (1.1f * grow)), propMat, 0, 0, block); continue; }
-                float s = Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.2f : 0.9f + 0.08f * r.Fort) * grow;
+                float s = TownSize(i);
                 cmd.DrawMesh(Town(r.Holder, r.Fort, r.Capital), Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * s), propMat, 0, 0, block);
                 Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear;
                 block.SetVector(ColourId, new Vector4(c.r, c.g, c.b, 1f)); block.SetTexture(EmblemId, emblems[r.Holder]);
@@ -467,6 +467,19 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The top of a region's flag, for marks that hang there.</summary>
+        /// <summary>The cloth of a region's flag in the picture, as shares of it; empty when the region flies none.</summary>
+        public Rect FlagBox(int i)
+        {
+            var r = regions[i];
+            if (r.Unknown || r.Holder < 0) return default;
+            float s = TownSize(i), f = FlagSize * (r.Capital ? 1.25f : 1f);
+            var foot = Site(i) + new Vector3(0.1f * s, 0f, 0.35f * s);
+            Vector2 a = Project(foot + new Vector3(0f, 2.46f * f, 0f)), b = Project(foot + new Vector3(1.82f * f, 2.46f * f, 0f)), c = Project(foot + new Vector3(0f, 1.26f * f, 0f));
+            return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, b.y), b.x, c.y);
+        }
+
+        float TownSize(int i) { var r = regions[i]; return Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.2f : 0.9f + 0.08f * r.Fort) * Mathf.Lerp(1.45f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
+
         public Vector3 FlagTop(int i) { return Site(i) + new Vector3(0f, 2.6f * FlagSize * (regions[i].Capital ? 1.25f : 1f), 0f); }
 
         // ---------------- Arrows ----------------
