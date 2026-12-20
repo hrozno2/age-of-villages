@@ -22,12 +22,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
             TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
+            StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
             Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
+            WheelSystem.Burst(s, d); // content wave: Powder Night
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
@@ -279,7 +281,7 @@ namespace AgeOfVillages.Sim
             var def = d.buildings[b.Def];
             if (def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) return;
             if (b.Cooldown > 0) b.Cooldown--;
-            if (b.Cooldown > 0) return;
+            if (b.Cooldown > 0 || WheelSystem.Is(s, WheelEvent.SnakeEyes)) return; // content wave: Snake Eyes, no tower fires
 
             int target = TowerTarget(s, d, b);
             if (target < 0) return;

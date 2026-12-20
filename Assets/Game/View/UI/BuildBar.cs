@@ -100,6 +100,7 @@ namespace AgeOfVillages.View
                 if (s != null && SupportSystem.HouseOn(s, d) && SupportSystem.IsSupport(d, i)) continue;
                 // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
                 if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
+                if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
             if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, IndexOf(categories, "Defence"));
@@ -400,6 +401,11 @@ namespace AgeOfVillages.View
                 // peoples round
                 case "freightdepot": return "Roads supply training and hero buildings";
                 case "scrappost": return "Scrap-Sling: thrown ready-built by a camp";
+                // content wave
+                case "switchhouse": return "By the rails: send the next freight down a lane";
+                case "croupierspost": return "Strike one event from the Wheel";
+                case "lightningrod": return "By a lane tower: takes the lightning, charges a wave";
+                case "brazier": return "By a lane tower: no cold near it";
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

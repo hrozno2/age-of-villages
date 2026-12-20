@@ -56,16 +56,18 @@ namespace AgeOfVillages.Sim
                 case MapLayout.AshfallCaldera: return Caldera();
                 case MapLayout.LongwinterHollow: return Longwinter();
                 case MapLayout.HangmossBayou: return Bayou();
+                case MapLayout.IronhorseCut: return FrontierLayouts.Ironhorse();
+                case MapLayout.Wheelhouse: return FrontierLayouts.Wheelhouse();
             }
             throw new ArgumentException("not a Badlands-family layout: " + layout);
         }
 
-        static ResourcePoint P(int x, int y, Resource kind, int tier) { return new ResourcePoint { Pos = new TilePos(x, y), Kind = kind, Tier = tier }; }
+        internal static ResourcePoint P(int x, int y, Resource kind, int tier) { return new ResourcePoint { Pos = new TilePos(x, y), Kind = kind, Tier = tier }; }
 
-        static TilePos T(int x, int y) { return new TilePos(x, y); }
+        internal static TilePos T(int x, int y) { return new TilePos(x, y); }
 
         /// <summary>Squared distance from the map's centre in half tiles (so it is the same for a tile and its mirror).</summary>
-        static int CentreSq(int x, int y) { int dx = 2 * x - B, dy = 2 * y - B; return dx * dx + dy * dy; }
+        internal static int CentreSq(int x, int y) { int dx = 2 * x - B, dy = 2 * y - B; return dx * dx + dy * dy; }
 
         /// <summary>True when (x, y) is more than r tiles from every one of the spots.</summary>
         static bool Far(TilePos[] spots, int x, int y, int r)
@@ -76,7 +78,7 @@ namespace AgeOfVillages.Sim
 
         /// <summary>Up to count rough blobs of one terrain on player 0's side (and their mirrors), on grass clear of lanes, towns,
         /// the middle line and every taken spot; where says which tiles may hold a centre. None on the plain map.</summary>
-        static void Patches(MapCanvas c, int count, Terrain t, int rLo, int rHi, int pct, int salt, string name, Func<int, int, bool> where)
+        internal static void Patches(MapCanvas c, int count, Terrain t, int rLo, int rHi, int pct, int salt, string name, Func<int, int, bool> where)
         {
             if (c.Plain) return;
             for (int k = 0, tries = 0; k < count && tries < count * 14; tries++)
@@ -94,7 +96,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The three points inside the base, as authored on Badlands (the fertile patch, the forest's edge, the gold veins).
-        static ResourcePoint[] WithBase(params ResourcePoint[] outer)
+        internal static ResourcePoint[] WithBase(params ResourcePoint[] outer)
         {
             var all = new ResourcePoint[outer.Length + 3];
             all[0] = P(6, 18, Resource.Food, 0); all[1] = P(21, 4, Resource.Wood, 0); all[2] = P(21, 17, Resource.Gold, 0);

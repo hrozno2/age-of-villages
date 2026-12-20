@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim
         {
             MapLayout.Badlands, MapLayout.Splitwater, MapLayout.SawtoothGorge, MapLayout.BitterFlats, MapLayout.CrownMesa,
             MapLayout.HoarfrostPass, MapLayout.ThunderheadStrand, MapLayout.WindscourPrairie, MapLayout.AshfallCaldera,
-            MapLayout.LongwinterHollow, MapLayout.HangmossBayou,
+            MapLayout.LongwinterHollow, MapLayout.HangmossBayou, MapLayout.IronhorseCut, MapLayout.Wheelhouse,
             MapLayout.OneLane, MapLayout.ThreeLanes,
         };
 
@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.ThunderheadStrand, Name = "Thunderhead Strand",
-                Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and the Thunderbird out on a tidal island you wade to.",
+                Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and the Thunderbird out on a tidal island you wade to. Plant Lightning Rods, and keep out of the fords while it storms.",
                 Chips = new[] { "3 wide lanes", "Open ground", "Two bays", "Shallows", "Boss on an island" },
                 Weather = "thunder", // open shore, nowhere to hide from lightning
             },
@@ -97,6 +97,20 @@ namespace AgeOfVillages.Sim
                 Line = "Night in the swamp. Two crooked roads between thickets nobody walks through, a black slough to ford before each town, and things in the trees that are worse than coyotes.",
                 Chips = new[] { "2 twisting lanes", "Night", "Thickets", "Fords", "Swamp monsters" },
                 Weather = "fog", // it never quite lifts down here
+            },
+            // Content wave: the railway canyon and the gambling hall.
+            new MapInfo
+            {
+                Layout = MapLayout.IronhorseCut, Name = "Ironhorse Cut",
+                Line = "Three rail beds down one canyon, and every one of them is a road. The night freight takes the middle line unless somebody throws the switch, so build a Switch House and send it where the enemy stands.",
+                Chips = new[] { "3 rail lanes", "Night freight", "Switch House", "Cuttings", "Trestles" },
+                Weather = "dust", // cinders and blown sand down the cut
+            },
+            new MapInfo
+            {
+                Layout = MapLayout.Wheelhouse, Name = "The Wheelhouse",
+                Line = "Two long roads round a gambling hall on a mill pond, with the Thunderbird in the middle of the floor. Every time it falls the great Wheel turns and one of six things happens to everyone.",
+                Chips = new[] { "2 long lanes", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
             },
         };
 

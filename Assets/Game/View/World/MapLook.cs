@@ -268,6 +268,50 @@ namespace AgeOfVillages.View
             Night = true, Thicket = true,
         };
 
+        // Content wave. The railway cut: rust-red iron ground, blue-grey slate walls, cinders along the beds, sage
+        // gone silver; sand only in the wash.
+        static readonly MapLook Ironhorse = new MapLook
+        {
+            Biome = MapBiome.Trail,
+            Scenery = Remap(Swatch.Mesa, Swatch.IceDark, Swatch.MesaLight, Swatch.RockDark, Swatch.Brick, Swatch.Iron, Swatch.Stone, Swatch.IceStone,
+                Swatch.Rock, Swatch.IceDark, Swatch.RockDark, Swatch.Iron),
+            HillColor = Hex(0x5E5A60),
+            Trail = Hex(0x7D6F66), TrailRut = Hex(0x453C38), TrailHoof = Hex(0x675B53),
+            ForestFloor = Hex(0x6E5A45), ForestLitter = Hex(0x4A3A30), ForestFleck = Hex(0x9AA083),
+            Detail = Hex(0x8E5136), DetailShare = 0.42f,
+            Grass = Hex(0xA9714C), GrassDark = Hex(0x865036), GrassFleck = Hex(0xA8A98A), GrassPatch = Hex(0x6F5A52),
+            DriftInGround = true, Drift = Hex(0xDDBB85), DriftDark = Hex(0xC69D66),
+            Wash = Hex(0x6A5F5C), WashDirt = 0.5f, WashForest = 0f, WashBorder = 0.5f,
+            Recolour = true,
+            Sand = Hex(0xA87350), Dune = Hex(0xC79A6C), SaltFlat = Hex(0x9A8C84), Rock = Hex(0x5C5A63),
+            Scrub = Hex(0x95805F), ScrubDark = Hex(0x6B6B55), Wet = Hex(0x4A3B34),
+            ZoneScale = new Vector4(1f, 0.4f, 1.2f, 0.6f), ZoneAdd = new Vector4(0f, 0f, 0.15f, 0f),
+            PropDensity = 0.85f,
+            MesaSide = Swatch.IceDark, MesaTop = Swatch.RockDark, RuinsTint = Swatch.TimberDark,
+        };
+
+        // Content wave. The mill bottoms: deep clover green, plum-dark roads, teal water, a floor of pale boards.
+        static readonly MapLook Wheelhouse = new MapLook
+        {
+            Biome = MapBiome.River,
+            Scenery = Remap(Swatch.Mesa, Swatch.Juniper, Swatch.MesaLight, Swatch.Pine, Swatch.Brick, Swatch.RockDark, Swatch.Stone, Swatch.Tuft,
+                Swatch.Rock, Swatch.Juniper, Swatch.RockDark, Swatch.Pine),
+            HillColor = Hex(0x5D7A4C),
+            Trail = Hex(0xA88C78), TrailRut = Hex(0x5C4540), TrailHoof = Hex(0x8C7265),
+            ForestFloor = Hex(0x3F5A34), ForestLitter = Hex(0x4A3B2A), ForestFleck = Hex(0xB65A4A),
+            Detail = Hex(0x8FAE5A), DetailShare = 0.5f,
+            Grass = Hex(0x6F9150), GrassDark = Hex(0x4F7340), GrassFleck = Hex(0xD9C36A), GrassPatch = Hex(0x8A8252),
+            Salt = Hex(0xB98F62), SaltCrack = Hex(0x8E6A45),
+            Wash = Hex(0x7C6A62), WashDirt = 0.3f, WashForest = 0f, WashBorder = 0.55f,
+            Recolour = true,
+            Sand = Hex(0x8C8A5C), Dune = Hex(0x9FA566), SaltFlat = Hex(0xB6B088), Rock = Hex(0x6F7560),
+            Scrub = Hex(0x64864A), ScrubDark = Hex(0x3F5F36), Wet = Hex(0x3C4A38),
+            ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.1f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.3f),
+            PropDensity = 0.9f,
+            MesaSide = Swatch.RockDark, MesaTop = Swatch.Juniper, RuinsTint = Swatch.Weathered,
+            Water = Hex(0x2F7A80),
+        };
+
         public static MapLook For(MapLayout layout)
         {
             switch (layout)
@@ -284,6 +328,8 @@ namespace AgeOfVillages.View
                 case MapLayout.AshfallCaldera: return Caldera;
                 case MapLayout.LongwinterHollow: return Longwinter;
                 case MapLayout.HangmossBayou: return Bayou;
+                case MapLayout.IronhorseCut: return Ironhorse;
+                case MapLayout.Wheelhouse: return Wheelhouse;
                 default: return Default;
             }
         }

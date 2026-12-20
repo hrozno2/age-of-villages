@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim
                     return;
                 case HaulerState.Loading:
                 {
-                    if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s)); // weather mechanics round: heat and snow
+                    if (h.Timer > 0) h.Timer = System.Math.Max(0, h.Timer - WeatherSystem.WorkSteps(s, d, h.Pos)); // weather mechanics round: heat and snow
                     if (h.Timer > 0) return;
                     var drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
                     if (drop == null) return;
@@ -157,7 +157,7 @@ namespace AgeOfVillages.Sim
         // To the aim: a point of building b, or of the open ground when b is null.
         static bool WalkTo(MatchState s, GameDefs d, Hauler h, Building b, Vec2i aim, int reach, int camp)
         {
-            int speed = WeatherSystem.WorkSpeed(s, d.gather.haulerSpeed); // weather mechanics round: heat and snow
+            int speed = WeatherSystem.WorkSpeed(s, d, h.Pos, d.gather.haulerSpeed); // weather mechanics round: heat and snow
             speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
             int goal = b != null ? b.Id : 0;
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));

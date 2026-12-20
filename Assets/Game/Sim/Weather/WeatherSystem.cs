@@ -41,6 +41,15 @@ namespace AgeOfVillages.Sim
         public int lightningRadius;
         /// <summary>Wind: milli-tiles a tick every fighter and hero outside both towns is pushed along the gust (each gust blows its own way).</summary>
         public int windPush;
+
+        // Content wave.
+
+        /// <summary>Damage a second to every fighter and hero standing in a ford while the weather is on (a hero is left at 1 health at least).</summary>
+        public int fordDamagePerSecond;
+        /// <summary>The slowing is the cold's, so a Brazier's warmth undoes it (see <see cref="StormAnswers"/>).</summary>
+        public bool cold;
+        /// <summary>Embers fall with it and singe wooden buildings (see <see cref="StormAnswers"/>).</summary>
+        public bool embers;
     }
 
     /// <summary>One lightning strike, for the log and the view. In the checksum by count only.</summary>
@@ -124,15 +133,18 @@ namespace AgeOfVillages.Sim
                 || HasLightning(w) || w.windPush > 0);
         }
 
-        static bool HasLightning(WeatherDef w) { return w.lightningEveryTicks > 0 && w.lightningRadius > 0 && (w.lightningDamage > 0 || w.lightningBuildingDamage > 0); }
+        internal static bool HasLightning(WeatherDef w) { return w.lightningEveryTicks > 0 && w.lightningRadius > 0 && (w.lightningDamage > 0 || w.lightningBuildingDamage > 0); }
 
         static bool HasStorm(WeatherDef w) { return w != null && (HasLightning(w) || w.windPush > 0); }
 
         /// <summary>Whether the current weather is "on" at the current tick (returns false for "clear", null, or no weather).</summary>
         public static bool Active(MatchState s)
         {
-            return ActiveAt(s.Weather, s.Tick);
+            return ActiveAt(s, s.Weather, s.Tick);
         }
+
+        // Content wave: the Wheel's Dead Calm holds any weather off.
+        static bool ActiveAt(MatchState s, WeatherDef w, int tick) { return ActiveAt(w, tick) && !WheelSystem.CalmAt(s, tick); }
 
         static bool ActiveAt(WeatherDef w, int tick)
         {
@@ -223,7 +235,7 @@ namespace AgeOfVillages.Sim
         {
             var w = s.Weather;
             if (w == null) return;
-            bool was = ActiveAt(w, s.Tick), now = ActiveAt(w, s.Tick + 1);
+            bool was = ActiveAt(s, w, s.Tick), now = ActiveAt(s, w, s.Tick + 1);
             if (was && HasLightning(w) && (SinceOn(w, s.Tick) + 1) % w.lightningEveryTicks == 0) Strike(s, d, w);
             if (now && !was && w.windPush > 0) Gust(s);
             if (was == now) return;
@@ -300,14 +312,17 @@ namespace AgeOfVillages.Sim
         /// when the weather is off or changes neither. A ranged unit stays ranged: its range never drops below the
         /// ranged line.
         /// </summary>
-        public static UnitDef Stats(MatchState s, GameDefs d, Unit u, UnitDef def)
+        public static UnitDef Stats(MatchState s, GameDefs d, Unit u, UnitDef def) { return Stats(s, d, def, u.Pos); }
+
+        /// <summary>The same for a unit of this def standing at this point: a Brazier melts the snow there, the Eclipse darkens it.</summary>
+        public static UnitDef Stats(MatchState s, GameDefs d, UnitDef def, Vec2i at)
         {
             if (def == null) return def;
             var w = s.Weather;
-            int speedPercent = 0, rangePercent = Eclipse.RangePercent(s, d, u.Pos); // house rules: the dark
+            int speedPercent = 0, rangePercent = Eclipse.RangePercent(s, d, at); // house rules: the dark
             if (w != null && (w.moveSpeedPercent != 0 || w.rangedRangePercent != 0) && Active(s)) { speedPercent = w.moveSpeedPercent; rangePercent += w.rangedRangePercent; }
             if (speedPercent == 0 && rangePercent == 0) return def;
-            int speed = speedPercent == 0 ? def.speed : Math.Max(1, Scale(def.speed, speedPercent));
+            int speed = speedPercent == 0 || Melted(s, d, w, speedPercent, at) ? def.speed : Math.Max(1, Scale(def.speed, speedPercent));
             int range = def.range;
             int line = RangedMinRange(d);
             if (rangePercent != 0 && def.range >= line) range = Math.Max(line, Scale(def.range, Math.Max(-90, rangePercent)));
@@ -367,6 +382,13 @@ namespace AgeOfVillages.Sim
             long rate = Math.Max(0, 100 + p), t = s.Tick;
             return (int)((t + 1) * rate / 100 - t * rate / 100);
         }
+
+        /// <summary>Content wave: <see cref="WorkSpeed(MatchState, int)"/> and <see cref="WorkSteps(MatchState)"/> for a worker at this point, whom a Brazier may keep warm.</summary>
+        public static int WorkSpeed(MatchState s, GameDefs d, Vec2i at, int speed) { return Melted(s, d, s.Weather, WorkSpeedPercent(s), at) ? speed : WorkSpeed(s, speed); }
+        public static int WorkSteps(MatchState s, GameDefs d, Vec2i at) { return Melted(s, d, s.Weather, WorkSpeedPercent(s), at) ? 1 : WorkSteps(s); }
+
+        // Content wave: a Brazier's warmth undoes the cold's slowing at this point.
+        static bool Melted(MatchState s, GameDefs d, WeatherDef w, int percent, Vec2i at) { return percent < 0 && w.cold && StormAnswers.Warm(s, d, at); }
 
         // Wind directions, about 1000 long, clockwise from east (y grows down the map).
         static readonly int[] DirX = { 1000, 707, 0, -707, -1000, -707, 0, 707 };
@@ -440,6 +462,11 @@ namespace AgeOfVillages.Sim
                 ty = Math.Max(0, Math.Min(s.Map.Height - 1, ty));
             }
             var at = Geo.TileCenter(new TilePos(tx, ty));
+            if (StormAnswers.Catch(s, d, ref at)) // content wave: a Lightning Rod takes it and nobody is hurt
+            {
+                s.Storm.Add(new StrikeEvent { Tick = s.Tick, X = at.X, Y = at.Y, Radius = w.lightningRadius });
+                return;
+            }
             long radiusSq = (long)w.lightningRadius * w.lightningRadius;
             var e = new StrikeEvent { Tick = s.Tick, X = at.X, Y = at.Y, Radius = w.lightningRadius };
             if (w.lightningDamage > 0)
@@ -500,6 +527,10 @@ namespace AgeOfVillages.Sim
             }
             if (w.windPush > 0)
                 Sep(sb).Append("gusts push fighters and heroes in the open ").Append(Tenths(w.windPush * TicksPerSecond / 100)).Append(" tiles a second");
+            if (w.fordDamagePerSecond > 0) Sep(sb).Append("fords are live: ").Append(w.fordDamagePerSecond).Append(" damage a second to anyone wading");
+            var answers = d != null && d.frontier != null ? d.frontier.storm : null;
+            if (w.embers && answers != null && answers.emberDamage > 0)
+                Sep(sb).Append("embers take ").Append(answers.emberDamage).Append(" health off wooden buildings every ").Append(Tenths(answers.emberEveryTicks * 10 / TicksPerSecond)).Append("s (never below ").Append(answers.emberFloorPercent).Append("%)");
             return sb.Length > 0 ? sb.ToString() : "no effect";
         }
 
@@ -534,7 +565,7 @@ namespace AgeOfVillages.Sim
                 if (w.moveSpeedPercent <= -90 || w.rangedRangePercent <= -90 || w.rangedDamagePercent <= -90 || w.workSpeedPercent <= -90
                     || w.fighterHpPercent <= -90 || w.buildingHpPercent <= -90 || w.heroXpPercent <= -100)
                     errors.Add("weather " + w.id + ": a percent takes away 90% or more");
-                if (w.lightningEveryTicks < 0 || w.lightningDamage < 0 || w.lightningBuildingDamage < 0 || w.lightningRadius < 0 || w.windPush < 0)
+                if (w.lightningEveryTicks < 0 || w.lightningDamage < 0 || w.lightningBuildingDamage < 0 || w.lightningRadius < 0 || w.windPush < 0 || w.fordDamagePerSecond < 0)
                     errors.Add("weather " + w.id + ": lightning and wind numbers must not be negative");
                 if (w.lightningEveryTicks > 0 && !HasLightning(w)) errors.Add("weather " + w.id + ": lightning needs a radius and a damage");
                 if (w.windPush > 60) errors.Add("weather " + w.id + ": windPush above 60 outruns the slowest fighters");

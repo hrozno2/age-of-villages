@@ -64,6 +64,11 @@ namespace AgeOfVillages.View
                 case "depot": Depot(s, team, roof); fp = new Vector2(2, 2); h = 1.9f; break;
                 case "gallerymouth": GalleryMouth(team); fp = new Vector2(1, 1); h = 0.9f; break; // peoples round, Glacians
                 case "latticespire": LatticeSpire(team); fp = new Vector2(1, 1); h = 2.2f; break; // Ancient Elves
+                // content wave: the Switch House, the Croupier's Post and the storm answers
+                case "switchhouse": SwitchHouse(team, roof); fp = new Vector2(2, 1); h = 1.9f; break;
+                case "croupierspost": CroupiersPost(s, team); fp = new Vector2(2, 2); h = 1.8f; break;
+                case "lightningrod": LightningRod(team); fp = new Vector2(1, 1); h = 3.1f; break;
+                case "brazier": Brazier(team); fp = new Vector2(1, 1); h = 1.0f; break;
                 default:
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.

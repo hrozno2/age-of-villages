@@ -65,6 +65,8 @@ namespace AgeOfVillages.Sim
                 case QueueCraft q: return d.shop != null && d.shop.items != null && q.Item >= 0 && q.Item < d.shop.items.Count ? d.shop.items[q.Item].costGold * 1000L : 0;
                 case UpgradeTower ut: return TownTech.UpgradePrice(d, ut.Into).Gold * 1000L;
                 case SendSupplyWagon _: return d.shopLoop != null && d.shopLoop.wagon != null ? d.shopLoop.wagon.costGold * 1000L : 0;
+                case ThrowSwitch _: return d.frontier != null && d.frontier.freight != null && d.frontier.freight.switchHouse != null ? d.frontier.freight.switchHouse.costGold * 1000L : 0; // content wave
+                case HireBrigade _: return d.frontier != null && d.frontier.storm != null && d.frontier.storm.brigade != null ? d.frontier.storm.brigade.costGold * 1000L : 0;
                 default: return 0;
             }
         }

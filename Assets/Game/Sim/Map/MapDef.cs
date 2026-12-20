@@ -20,6 +20,8 @@ namespace AgeOfVillages.Sim
         HoarfrostPass, ThunderheadStrand, WindscourPrairie, AshfallCaldera,
         // Hazards round: a snowed-in map and a night swamp, family layouts too.
         LongwinterHollow, HangmossBayou,
+        // Content wave: three rail beds down a canyon, and two long roads round a gambling hall on the water.
+        IronhorseCut, Wheelhouse,
     }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>

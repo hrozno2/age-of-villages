@@ -51,13 +51,15 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(10, (int)MapLayout.AshfallCaldera);
             Assert.AreEqual(11, (int)MapLayout.LongwinterHollow);
             Assert.AreEqual(12, (int)MapLayout.HangmossBayou);
+            Assert.AreEqual(13, (int)MapLayout.IronhorseCut);
+            Assert.AreEqual(14, (int)MapLayout.Wheelhouse);
             // Hazards round: the terrain kinds too (ice and lava after salt).
             Assert.AreEqual(11, (int)Terrain.Salt);
             Assert.AreEqual(12, (int)Terrain.Ice);
             Assert.AreEqual(13, (int)Terrain.Lava);
             foreach (var l in MapCatalog.Menu)
                 if (BadlandsFamily.Owns(l)) Assert.IsNotEmpty(MapCatalog.Info(l).Chips, l + " has its tags");
-            Assert.AreEqual(13, MapCatalog.Menu.Length, "every layout is in the picker");
+            Assert.AreEqual(15, MapCatalog.Menu.Length, "every layout is in the picker");
         }
 
         [Test]

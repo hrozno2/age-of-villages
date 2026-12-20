@@ -59,8 +59,9 @@ namespace AgeOfVillages.Sim
         // save (hazards round: a def with two copies, snow and ice, was the same def twice in a save, which it refuses).
         [NotSaved] internal readonly List<KeyValuePair<UnitDef, UnitDef>> Slow = new List<KeyValuePair<UnitDef, UnitDef>>();
         // Bridge holders, worked out once a tick for the state that asked last.
-        [NotSaved] internal object HolderState; // map events round: a save made after a hit on a held bridge threw on this (a field of a base type)
-        internal int HolderTick = -1;
+        // (Neither is saved: a save refused the state's own reference, so no match with a held bridge could be saved.)
+        [NotSaved] internal object HolderState;
+        [NotSaved] internal int HolderTick = -1;
         internal int[] Holders;
 
         /// <summary>Fills the lookups from the map's tiles; called once by the generator.</summary>

@@ -131,9 +131,11 @@ namespace AgeOfVillages.Sim
                 SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
                 Lattice.Spawned(s, d, u); // Ancient Elves
                 WeatherSystem.Spawned(s, u); // weather round
+                StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }
+            StormAnswers.AfterWave(s, p); // content wave
             CampaignMatchHook.AfterWave(s, p, s.NextEntityId != firstId); // campaign-sim
         }
 
