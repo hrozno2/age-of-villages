@@ -604,7 +604,7 @@ namespace AgeOfVillages.Sim
             for (int slot = 0; slot < board.Length; slot++)
             {
                 if (board[slot] < 0) continue;
-                if (!any && Lanes.OfSlot(d, s.Map, slot) != h.Lane) continue;
+                if (!any && Lanes.OfSlot(s, d, h.Owner, slot) != h.Lane) continue;
                 if (SlotBonded(d, hero, board[slot], slot)) return true;
             }
             return false;

@@ -9,6 +9,9 @@ namespace AgeOfVillages.Sim
         public int StartGold;
         public int FirstWavePercent;
         public string[] FreeBuildings;
+        /// <summary>The final battle's towns (see <see cref="SiegeTowns"/>): wood, food and people on top of the start, the
+        /// hall's tier, the Town Wall's level (standing), the heroes' level, and a lasting percent on fighters and heroes.</summary>
+        public int Wood, Food, People, HallTier, WallLevel, HeroLevel, GuardPercent;
     }
 
     /// <summary>campaign-sim: the first-wave boost still to come, per player. Empty (no array) in a match without bonuses.</summary>
@@ -40,8 +43,9 @@ namespace AgeOfVillages.Sim
                     s.Boost.WavePercent[p] = b.FirstWavePercent;
                     any = true;
                 }
+                SiegeTowns.Settle(s, d, p, b); // the final battle: nothing for a bonus without its fields
                 if (b.FreeBuildings != null)
-                    foreach (var id in b.FreeBuildings) PlaceFree(s, d, p, id);
+                    foreach (var id in b.FreeBuildings) if (SeatSystem.Active(s)) SiegeTowns.Place(s, d, p, id); else PlaceFree(s, d, p, id);
             }
             if (!any) s.Boost.WavePercent = null;
         }

@@ -164,7 +164,15 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the point lies in the enemy's build zone, where this player may not claim it.</summary>
         public static bool InEnemyBase(MatchState s, GameDefs d, int player, int point)
         {
-            return Placement.InZone(s, d, Sides.Rival(s, player), s.Map.ResourcePoints[point].Pos);
+            return InOthersZone(s, d, player, s.Map.ResourcePoints[point].Pos);
+        }
+
+        /// <summary>Whether the tile lies in another seat's build zone (an ally's land is not the player's either).</summary>
+        internal static bool InOthersZone(MatchState s, GameDefs d, int player, TilePos at)
+        {
+            for (int p = 0; p < s.Players.Length; p++)
+                if (p != player && Placement.InZone(s, d, p, at)) return true;
+            return false;
         }
 
         /// <summary>True for a camp or Depot on a map with points: it is placed by its claim area, not the build zone.</summary>
@@ -330,7 +338,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
         {
-            if (defending || !Active(s, d) || u.Owner < 0 || u.Owner > 1) return -1;
+            if (defending || !Active(s, d) || u.Owner < 0 || u.Owner >= s.Players.Length) return -1;
             if (Raider(s, u) && d.gather.raidReach > reach) reach = d.gather.raidReach;
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1;
@@ -338,7 +346,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != Sides.Rival(s, u.Owner) || b.Hp <= 0 || !IsGatherBuilding(d, b.Def)) continue;
+                if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0 || !IsGatherBuilding(d, b.Def)) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist > reachSq) continue;

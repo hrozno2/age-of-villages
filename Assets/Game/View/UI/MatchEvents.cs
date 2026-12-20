@@ -69,10 +69,11 @@ namespace AgeOfVillages.View
         /// <summary>The side's kills: the other side's hero deaths seen since the match started.</summary>
         public int Kills(int side) { return side == 0 || side == 1 ? kills[side] : 0; }
 
+        /// <summary>The side's standing towers (the player's side counts its allies').</summary>
         public int TowersStanding(int owner)
         {
             int n = 0;
-            for (int i = 0; i < towers.Count; i++) if (towers[i].Owner == owner && towers[i].Standing) n++;
+            for (int i = 0; i < towers.Count; i++) if (HudArt.Team(towers[i].Owner) == owner && towers[i].Standing) n++;
             return n;
         }
 
@@ -107,7 +108,7 @@ namespace AgeOfVillages.View
                 if (alive[i] && !now)
                 {
                     deaths[i]++;
-                    int other = 1 - h.Owner;
+                    int other = 1 - HudArt.Team(h.Owner);
                     if (other == 0 || other == 1) kills[other]++;
                     string name = HeroName(d, h.Def);
                     Raise(MatchEventKind.HeroDied, h.Owner, h.Def, name + " fell", "", Vector3.zero);
@@ -129,8 +130,8 @@ namespace AgeOfVillages.View
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
                 string lane = HeroNames.Lane(s.Map, t.Lane, false);
-                bool ours = t.Owner == runner.HumanPlayer;
-                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : ": their tower fell"), t.At);
+                bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
+                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
             }
 
             if (s.Lane != null)
@@ -181,7 +182,7 @@ namespace AgeOfVillages.View
                 level[i] = h.Level;
                 // QA 2 M5: deaths so far come from the sim, so a loaded match (or one joined late) counts on from them.
                 deaths[i] = KillCredit.Deaths(s, h);
-                int other = 1 - h.Owner;
+                int other = 1 - HudArt.Team(h.Owner);
                 if (other == 0 || other == 1) kills[other] += deaths[i];
             }
             towers.Clear();

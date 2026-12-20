@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
         public static bool ReturnToCampaign;
 
         /// <summary>
-        /// The final battle's hook. Null today: the final battle (a <see cref="BattleSetup"/> with Final set) is fought
+        /// The final battle's hook. Set by <see cref="FinalBattle"/>. When null, the final battle (a <see cref="BattleSetup"/> with Final set) is fought
         /// like any other, on the Spire's own layout with the hags' city bonus on the defender's side and every nation
         /// under the Banner's bonus on the player's. The lane that builds the five-seat map (four allied towns against
         /// the hags' city) sets this to launch that match instead; it gets the setup (Joined and JoinedSworn name the
@@ -48,6 +48,7 @@ namespace AgeOfVillages.View
                 SkirmishSetup.Last = null;
                 Fighting = b;
                 FinalBattleLauncher(b);
+                Fighting = b; // a launcher starts the match by MatchLaunch.StartNew, which clears it
                 return;
             }
             b.TryLayout(out var layout);

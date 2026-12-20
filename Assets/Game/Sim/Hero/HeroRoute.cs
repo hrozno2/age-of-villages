@@ -16,16 +16,17 @@ namespace AgeOfVillages.Sim
             if (lane < 0 || lane >= lanes.Length || lanes[lane].Waypoints.Length == 0) return aim;
             var wp = lanes[lane].Waypoints;
             int n = wp.Length;
-            long fromAlong = Along(wp, owner, from);
-            long targetAlong = hasTarget ? Along(wp, owner, aim) : long.MaxValue;
+            bool back = Lanes.Backwards(s, lane, owner);
+            long fromAlong = Along(wp, back, from);
+            long targetAlong = hasTarget ? Along(wp, back, aim) : long.MaxValue;
             long cum = 0;
             for (int i = 0; i < n; i++)
             {
-                if (i > 0) cum += Isqrt(Geo.DistSq(Point(wp, owner, i - 1), Point(wp, owner, i)));
+                if (i > 0) cum += Isqrt(Geo.DistSq(Point(wp, back, i - 1), Point(wp, back, i)));
                 if (cum <= fromAlong + Geo.Tile) continue;
-                return hasTarget && targetAlong <= cum ? aim : Point(wp, owner, i);
+                return hasTarget && targetAlong <= cum ? aim : Point(wp, back, i);
             }
-            return hasTarget ? aim : Point(wp, owner, n - 1);
+            return hasTarget ? aim : Point(wp, back, n - 1);
         }
 
         /// <summary>Targets.Home when `to` is in the owner's build zone, else Targets.EnemyTown.</summary>
@@ -78,21 +79,21 @@ namespace AgeOfVillages.Sim
             return Geo.TileCenter(Match.BuilderStart(s, o, hall));
         }
 
-        // The i-th waypoint's centre in the owner's walking order (player 1 walks the list backwards).
-        static Vec2i Point(TilePos[] wp, int owner, int i)
+        // The i-th waypoint's centre in the owner's walking order (see Lanes.Backwards).
+        static Vec2i Point(TilePos[] wp, bool back, int i)
         {
-            return Geo.TileCenter(owner == 1 ? wp[wp.Length - 1 - i] : wp[i]);
+            return Geo.TileCenter(back ? wp[wp.Length - 1 - i] : wp[i]);
         }
 
         // Distance along the polyline of the point's projection on its nearest segment (ties to the lower segment).
-        static long Along(TilePos[] wp, int owner, Vec2i p)
+        static long Along(TilePos[] wp, bool back, Vec2i p)
         {
             if (wp.Length < 2) return 0;
             long best = long.MaxValue, bestAlong = 0, cum = 0;
             for (int k = 0; k + 1 < wp.Length; k++)
             {
-                var a = Point(wp, owner, k);
-                var b = Point(wp, owner, k + 1);
+                var a = Point(wp, back, k);
+                var b = Point(wp, back, k + 1);
                 long dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy, len = Isqrt(len2);
                 long dot = (long)(p.X - a.X) * dx + (long)(p.Y - a.Y) * dy;
                 if (dot < 0) dot = 0;

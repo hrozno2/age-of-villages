@@ -213,7 +213,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == owner || e.Hp <= 0 || Off(sc, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, owner) || e.Hp <= 0 || Off(sc, e)) continue;
                 if (skipPicked && sc.Picked[i] == sc.Stamp) continue;
                 long dist = Geo.DistSq(from, e.Pos);
                 if (dist > maxSq) continue;
@@ -264,7 +264,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count && !hurt; i++)
             {
                 var u = s.Units[i];
-                hurt = u.Owner == hu.Owner && u.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= radiusSq
+                hurt = !Sides.Hostile(s, u.Owner, hu.Owner) && u.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= radiusSq
                     && (long)u.Hp * 100 < (long)u.MaxHp * a.belowPercent;
             }
             if (!hurt) return 0;
@@ -272,7 +272,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Owner == hu.Owner && u.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= radiusSq) sc.Heal[i] += heal;
+                if (!Sides.Hostile(s, u.Owner, hu.Owner) && u.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= radiusSq) sc.Heal[i] += heal;
             }
             sc.HealCast = true;
             return 0;
@@ -287,7 +287,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                if (!Sides.Hostile(s, b.Owner, hu.Owner) || b.Hp <= 0 || b.Owner < 0 || b.Owner >= s.Players.Length) continue;
                 if (d.buildings[b.Def].towerDamage <= 0 && b.Def != hallDef) continue;
                 var p = MovementSystem.NearestPoint(d, b, hu.Pos);
                 long dist = Geo.DistSq(hu.Pos, p);
@@ -305,14 +305,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == hu.Owner || e.Hp <= 0 || Off(sc, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e)) continue;
                 long dist = Geo.DistSq(hu.Pos, e.Pos);
                 if (dist > rangeSq) continue;
                 int count = 0;
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var o = s.Units[k];
-                    if (o.Owner != hu.Owner && o.Hp > 0 && !Off(sc, o) && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
+                    if (Sides.Hostile(s, o.Owner, hu.Owner) && o.Hp > 0 && !Off(sc, o) && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
                 }
                 bool better = centre < 0 || count > bestCount
                     || (count == bestCount && (dist < bestDist || (dist == bestDist && e.Id < s.Units[centre].Id)));
@@ -328,7 +328,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
                     var b = s.Buildings[i];
-                    if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                    if (!Sides.Hostile(s, b.Owner, hu.Owner) || b.Hp <= 0 || b.Owner < 0 || b.Owner >= s.Players.Length) continue;
                     if (Geo.DistSq(at, MovementSystem.NearestPoint(d, b, at)) > radiusSq) continue;
                     int hit = Powered(sc, (int)((long)damage * (100 + vsBuildings) / 100));
                     sc.BlastIndex.Add(i);
@@ -338,7 +338,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var o = s.Units[i];
-                if (o.Owner == hu.Owner || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
+                if (!Sides.Hostile(s, o.Owner, hu.Owner) || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
                 Queue(s, sc, i, damage);
                 dealt += damage;
                 if (stun > sc.Stun[i]) sc.Stun[i] = stun;
@@ -354,7 +354,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == hu.Owner || e.Hp <= 0 || Off(sc, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                 if (any < 0 || e.Hp < s.Units[any].Hp || (e.Hp == s.Units[any].Hp && e.Id < s.Units[any].Id)) any = i;
                 if (e.IsHero && (hero < 0 || e.Hp < s.Units[hero].Hp || (e.Hp == s.Units[hero].Hp && e.Id < s.Units[hero].Id))) hero = i;
             }
@@ -375,7 +375,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!e.IsHero || e.Owner == hu.Owner || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (!e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                 if (pick < 0 || e.Hp < s.Units[pick].Hp || (e.Hp == s.Units[pick].Hp && e.Id < s.Units[pick].Id)) pick = i;
             }
             if (pick < 0) return 0;
@@ -393,7 +393,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var e = s.Units[i];
-                    if (i == pick || !e.IsHero || e.Owner == hu.Owner || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                    if (i == pick || !e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                     if (second < 0 || e.Hp < s.Units[second].Hp || (e.Hp == s.Units[second].Hp && e.Id < s.Units[second].Id)) second = i;
                 }
                 if (second < 0)
@@ -445,7 +445,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner == hu.Owner || b.Hp <= 0 || (b.Owner != 0 && b.Owner != 1)) continue;
+                if (!Sides.Hostile(s, b.Owner, hu.Owner) || b.Hp <= 0 || b.Owner < 0 || b.Owner >= s.Players.Length) continue;
                 if (d.buildings[b.Def].towerDamage <= 0 && b.Def != hallDef) continue;
                 var p = MovementSystem.NearestPoint(d, b, hu.Pos);
                 long dist = Geo.DistSq(hu.Pos, p);
@@ -461,7 +461,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count && a.splashDamage > 0; i++)
             {
                 var o = s.Units[i];
-                if (o.Owner == hu.Owner || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
+                if (!Sides.Hostile(s, o.Owner, hu.Owner) || o.Hp <= 0 || Off(sc, o) || Geo.DistSq(at, o.Pos) > radiusSq) continue;
                 Queue(s, sc, i, a.splashDamage);
             }
             return damage;

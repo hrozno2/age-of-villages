@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim
 
         internal static void NoteHit(MatchState s, Unit attacker, Unit victim)
         {
-            if (!attacker.IsHero || !victim.IsHero || attacker.Owner == victim.Owner) return;
+            if (!attacker.IsHero || !victim.IsHero || !Sides.Hostile(s, attacker.Owner, victim.Owner)) return;
             var a = Teams.Of(s, attacker);
             var v = Teams.Of(s, victim);
             var t = v != null ? TeamSystem.Of(s, v) : null;

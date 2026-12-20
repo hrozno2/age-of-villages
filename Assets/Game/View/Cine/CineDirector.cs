@@ -349,7 +349,7 @@ namespace AgeOfVillages.View.Cine
                 if (ui == null) continue;
                 for (int j = 0; j < s.Heroes.Length; j++)
                 {
-                    if (s.Heroes[j].Owner == me) continue;
+                    if (HudArt.Friend(s.Heroes[j].Owner, me)) continue;
                     var uj = HeroSystem.HeroUnit(s, s.Heroes[j]);
                     if (uj == null) continue;
                     long dx = ui.Pos.X - uj.Pos.X, dy = ui.Pos.Y - uj.Pos.Y;

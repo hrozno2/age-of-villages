@@ -112,6 +112,13 @@ namespace AgeOfVillages.Sim
                 Line = "Two long roads round a gambling hall on a mill pond, with the Thunderbird in the middle of the floor. Every time it falls the great Wheel turns and one of six things happens to everyone.",
                 Chips = new[] { "2 long lanes", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
             },
+            // Not in Menu: only the campaign's final battle is fought here.
+            new MapInfo
+            {
+                Layout = MapLayout.BlackSpire, Name = "The Black Spire",
+                Line = "The covens' city on its island of black water. Four roads, four causeways, and no way in that one town can hold open alone.",
+                Chips = new[] { "5 towns", "4 against 1", "Black water", "Causeways", "Built city" },
+            },
         };
 
         /// <summary>The family layout's words, or null for Badlands and the old layouts (their words live in the menu text).</summary>

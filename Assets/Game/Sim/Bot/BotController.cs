@@ -236,7 +236,7 @@ namespace AgeOfVillages.Sim
                 int unit = m.AskSubject, from = -1, to = -1, toBusy = -1;
                 for (int i = 0; i < board.Length; i++)
                 {
-                    bool inLane = Lanes.OfSlot(d, s.Map, i) == m.AskLane;
+                    bool inLane = Lanes.OfSlot(s, d, player, i) == m.AskLane;
                     if (!inLane && from < 0 && board[i] == unit) from = i;
                     if (inLane && to < 0 && board[i] == -1) to = i;
                     if (inLane && toBusy < 0 && board[i] != -1 && board[i] != unit) toBusy = i;

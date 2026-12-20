@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
             BuildScenery(m, art);
             BuildLandmarks(m, art);
             MapTerrainView.Build(map, transform, built, owned, art); // maps round
+            BlackSpireView.Build(map, transform, built, owned, art); // the final battle's spires and lanterns
             HazardTerrainView.Build(map, transform, built, owned, art); // hazards round: ice, lava, thicket crowns
         }
 
@@ -170,7 +171,7 @@ namespace AgeOfVillages.View
                 ZoneOwner = new sbyte[map.Width * map.Height],
             };
             for (int i = 0; i < marks.ZoneOwner.Length; i++) marks.ZoneOwner[i] = -1;
-            for (int p = 0; p < s.Players.Length && p < 2; p++)
+            for (int p = 0; p < s.Players.Length; p++)
                 for (int y = 0; y < map.Height; y++)
                     for (int x = 0; x < map.Width; x++)
                         if (Placement.InZone(s, m.Defs, p, new TilePos(x, y))) marks.ZoneOwner[y * map.Width + x] = (sbyte)p;

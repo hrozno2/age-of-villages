@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim
             int purse = WheelSystem.Purse(s, d, dead.IsHero ? r.heroPurseHero : r.heroPurseCreep); // content wave: Double Stakes
             foreach (var h in s.Heroes)
             {
-                if (h.Owner == dead.Owner) continue;
+                if (!Sides.Hostile(s, h.Owner, dead.Owner)) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
                 h.Purse += purse * (1000 + 10 * EconSystem.BountyPercent(s, d, h.Owner)); // economy catch-up round: bounty posters
@@ -52,7 +52,7 @@ namespace AgeOfVillages.Sim
             if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
             {
-                if (h.Owner == b.Owner) continue;
+                if (!Sides.Hostile(s, h.Owner, b.Owner)) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null) continue;
                 if (!Near(d, hero.Pos, MovementSystem.NearestPoint(d, b, hero.Pos))) continue;
@@ -61,13 +61,12 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// A lane tower of `owner` fell: every hero of the other town's team gets heroPurseTower gold in its purse,
+        /// An enemy lane tower fell: every hero of the team of town p gets heroPurseTower gold in its purse,
         /// wherever it stands and even while dead.
         /// </summary>
-        public static void TowerFell(MatchState s, GameDefs d, int owner)
+        public static void TowerFell(MatchState s, GameDefs d, int p)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
-            int p = Sides.Rival(s, owner);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var h = Teams.At(s, p, slot);

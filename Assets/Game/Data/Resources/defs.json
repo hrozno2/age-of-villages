@@ -89,6 +89,38 @@
     "bossBuffDamagePercent": 40,
     "bossBuffStructurePercent": 50
   },
+  "siege": {
+    "sundownTeam": 1,
+    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 18, "tithesGold": 700, "tithesFood": 700,
+    "musterStartTicks": 3000, "musterEveryTicks": 1800, "musterTicks": 900,
+    "teamSize": 5, "cityBotLevel": "", "allyBotLevel": "",
+    "cityRaces": ["hag", "orc"],
+    "city": {
+      "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 50,
+      "buildings": [
+        { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "goldmine", "count": 2 }, { "id": "sawmill", "count": 1 },
+        { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
+        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "docsoffice", "count": 1 },
+        { "id": "trainingyard", "count": 1 }, { "id": "bank", "count": 1 }, { "id": "market", "count": 1 }, { "id": "gatlingtower", "count": 4 }
+      ],
+      "text": "A finished city behind black water: its wall stands, its streets are full and its champions are grown"
+    },
+    "volunteers": { "gold": 50, "wood": 0, "food": 0, "people": 2, "text": "Volunteers from the free towns: willing, and not much else" },
+    "nations": [
+      { "faction": "dominion", "race": "human",
+        "sworn": { "gold": 300, "wood": 100, "people": 4, "buildings": [ { "id": "smithy", "count": 1 } ], "text": "A full war chest and a smithy already lit" },
+        "taken": { "gold": 150, "text": "A war chest, half of it spent on the way" } },
+      { "faction": "saints", "race": "human",
+        "sworn": { "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "docsoffice", "count": 1 } ], "text": "A doctor's office and a first charge with heart in it" },
+        "taken": { "gold": 50, "wavePercent": 10, "text": "A first charge that does as it is told" } },
+      { "faction": "compact", "race": "human",
+        "sworn": { "gold": 100, "wood": 300, "people": 4, "buildings": [ { "id": "house", "count": 1 }, { "id": "watchtower", "count": 2 } ], "text": "Timber, a house and two watchtowers, built on the road" },
+        "taken": { "wood": 150, "buildings": [ { "id": "watchtower", "count": 1 } ], "text": "Timber and one watchtower" } },
+      { "faction": "kin", "race": "elf",
+        "sworn": { "gold": 100, "food": 100, "people": 2, "heroLevel": 3, "text": "Riders who have fought hags before: heroes of level 3" },
+        "taken": { "gold": 50, "heroLevel": 2, "text": "Heroes of level 2, watching the door" } }
+    ]
+  },
   "buildings": [
     {
       "id": "townhall",

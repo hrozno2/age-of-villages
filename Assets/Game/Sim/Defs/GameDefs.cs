@@ -17,6 +17,8 @@ namespace AgeOfVillages.Sim
         public List<HeroDef> heroes;
         /// <summary>One rules block per stream (lane, team, tech); a missing block loads as an empty object.</summary>
         public LaneRules lane;
+        /// <summary>The final battle's numbers (see <see cref="Siege"/>); a missing block means none of its extra rules.</summary>
+        public SiegeRules siege;
         public TeamRules team;
         public TechRules tech;
         /// <summary>The gathering round's numbers (resource points, camps, haulers, Depot); a missing block turns gathering off.</summary>

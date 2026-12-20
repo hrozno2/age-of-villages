@@ -77,6 +77,7 @@ namespace AgeOfVillages.View
             {
                 var h = s.Heroes[i];
                 if (ShopSystem.NextWanted(s, m.Defs, h, false) < 0) continue;
+                if (h.Owner != me && HudArt.Friend(h.Owner, me)) continue; // the final battle: your posse against the city's
                 if (h.Owner == me) mine += h.Purse / 1000;
                 else theirs += h.Purse / 1000;
             }

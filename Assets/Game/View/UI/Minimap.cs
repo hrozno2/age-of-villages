@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
 
         readonly MatchRunner runner;
         readonly VisualElement map, marks, view;
-        readonly VisualElement[] hallMarks = new VisualElement[2];
+        readonly VisualElement[] hallMarks = new VisualElement[Sides.MaxSeats];
         Texture2D terrain;
         MapDef terrainFor;
         float marksAt = -1f;
@@ -443,12 +443,12 @@ namespace AgeOfVillages.View
             }
             if (made)
                 for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
-                    if (s.Heroes[i].Owner == me) heads[i].BringToFront();
+                    if (HudArt.Friend(s.Heroes[i].Owner, me)) heads[i].BringToFront();
             for (int i = 0; i < heads.Count; i++)
             {
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
-                bool mine = h != null && h.Owner == me;
+                bool mine = h != null && HudArt.Friend(h.Owner, me);
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);
@@ -603,7 +603,7 @@ namespace AgeOfVillages.View
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
                 var team = HudArt.Side(u.Owner, runner.HumanPlayer);
-                if (u.Owner == runner.HumanPlayer)
+                if (HudArt.Friend(u.Owner, runner.HumanPlayer))
                 {
                     // Your creeps are round, theirs square (team never depends on hue alone).
                     p.BeginPath(); p.Arc(at, 2.4f, 0f, 360f); p.Fill();

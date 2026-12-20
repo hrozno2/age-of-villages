@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         GameObject points;
         Mesh pointMesh;
-        readonly Mesh[] figure = new Mesh[2];
+        readonly Mesh[] figure = new Mesh[Sides.MaxSeats];
         Mesh sackMesh, logsMesh, oreMesh;
         readonly Dictionary<int, Transform> haulers = new Dictionary<int, Transform>();
         readonly List<int> stale = new List<int>();
@@ -232,7 +232,7 @@ namespace AgeOfVillages.View
             root.SetParent(transform, false);
             var body = new GameObject("Body");
             body.transform.SetParent(root, false);
-            body.AddComponent<MeshFilter>().sharedMesh = Figure(owner == 1 ? 1 : 0);
+            body.AddComponent<MeshFilter>().sharedMesh = Figure(owner > 0 && owner < Sides.MaxSeats ? owner : 0);
             body.AddComponent<MeshRenderer>().sharedMaterial = mat;
             for (int c = 0; c < 3; c++)
             {

@@ -238,7 +238,7 @@ namespace AgeOfVillages.Sim
             var wp = s.Map.Lanes[lane].Waypoints;
             if (k < 0) k = 0;
             if (k >= wp.Length) k = wp.Length - 1;
-            return Geo.TileCenter(player == 1 ? wp[wp.Length - 1 - k] : wp[k]);
+            return Geo.TileCenter(Lanes.Backwards(s, lane, player) ? wp[wp.Length - 1 - k] : wp[k]);
         }
 
         // The lane whose polyline passes nearest the point (ties to the lower lane), and the index of its nearest
@@ -278,10 +278,15 @@ namespace AgeOfVillages.Sim
         /// <summary>Balance3: the enemy's wagon on the road within range of the point for a hero of this owner, or null.</summary>
         public static Wagon EnemyCartNear(MatchState s, int owner, Vec2i p, long range)
         {
-            if (owner < 0 || owner > 1) return null;
-            var w = Of(s, Sides.Rival(s, owner));
-            var c = w != null ? w.Cart : null;
-            return c != null && Geo.DistSq(c.Pos, p) <= range * range ? c : null;
+            if (owner < 0 || owner >= s.Players.Length) return null;
+            for (int q = 0; q < s.Players.Length; q++)
+            {
+                if (!Sides.Hostile(s, q, owner)) continue;
+                var w = Of(s, q);
+                var c = w != null ? w.Cart : null;
+                if (c != null && Geo.DistSq(c.Pos, p) <= range * range) return c;
+            }
+            return null;
         }
 
         // One tick's drive straight toward the point; true once within reach (a waypoint: within one step).
@@ -303,7 +308,7 @@ namespace AgeOfVillages.Sim
             for (int k = 0; k < s.Units.Count; k++)
             {
                 var u = s.Units[k];
-                if (u.Owner != Sides.Rival(s, player) || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
+                if (u.Owner == Camps.Neutral || !Sides.Hostile(s, u.Owner, player) || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
                 if (u.IsHero)
                 {
                     var hs = Teams.Of(s, u);

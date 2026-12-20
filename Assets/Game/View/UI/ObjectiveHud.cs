@@ -322,7 +322,7 @@ namespace AgeOfVillages.View
                 case ObjectiveEventKind.Won:
                     if (o == null) return;
                     kind = MatchEventKind.BossTaken; side = e.Player;
-                    text = e.Player < 0 ? o.name + ": nobody" : (e.Player == me ? "You" : "The enemy") + " won " + o.name;
+                    text = e.Player < 0 ? o.name + ": nobody" : (e.Player == me ? "You" : HudArt.Friend(e.Player, me) ? "Your allies" : "The enemy") + " won " + o.name;
                     sub = e.Player < 0 ? "No one takes the reward this time." : (e.Player == me ? "Your side " : "Their side ") + o.won;
                     break;
                 case ObjectiveEventKind.EventStart:

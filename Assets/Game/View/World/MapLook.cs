@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// record, with its biome (flora, props, landmarks), far-scenery rock and ground detail.
     /// </summary>
     /// <summary>Map looks round: the country a map lies in.</summary>
-    public enum MapBiome : byte { Badlands, Trail, Mission, River, Canyon, Salt, Mesa, Snow, Shore, Prairie, Ash }
+    public enum MapBiome : byte { Badlands, Trail, Mission, River, Canyon, Salt, Mesa, Snow, Shore, Prairie, Ash, Bog }
 
     public sealed class MapLook
     {
@@ -312,6 +312,26 @@ namespace AgeOfVillages.View
             Water = Hex(0x2F7A80),
         };
 
+        // The final battle. The hags' bog: peat and dead moss under a green-black sky, black water, grey roads.
+        static readonly MapLook Spire = new MapLook
+        {
+            Biome = MapBiome.Bog,
+            Scenery = Remap(Swatch.Mesa, Swatch.Iron, Swatch.MesaLight, Swatch.RockDark, Swatch.Brick, Swatch.FeltBlack, Swatch.Adobe, Swatch.RockDark),
+            HillColor = Hex(0x2C3226),
+            Trail = Hex(0x7A715E), TrailRut = Hex(0x453E33), TrailHoof = Hex(0x665D4D),
+            ForestFloor = Hex(0x363A28), ForestLitter = Hex(0x27261C), ForestFleck = Hex(0x5D6B3A),
+            Detail = Hex(0x2F3A2A), DetailShare = 0.35f,
+            Grass = Hex(0x566042), GrassDark = Hex(0x3D4732), GrassFleck = Hex(0x7A8A4E), GrassPatch = Hex(0x4A4233),
+            Wash = Hex(0x4A4437), WashDirt = 0.5f, WashForest = 0.5f, WashBorder = 0.8f,
+            Recolour = true,
+            Sand = Hex(0x4E4B39), Dune = Hex(0x565440), SaltFlat = Hex(0x5A6149), Rock = Hex(0x35342F),
+            Scrub = Hex(0x4C5A39), ScrubDark = Hex(0x2E3826), Wet = Hex(0x23271F),
+            ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.2f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.3f),
+            PropDensity = 0.55f,
+            MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Juniper, RuinsTint = Swatch.RockDark,
+            Water = Hex(0x10181A),
+        };
+
         public static MapLook For(MapLayout layout)
         {
             switch (layout)
@@ -330,6 +350,7 @@ namespace AgeOfVillages.View
                 case MapLayout.HangmossBayou: return Bayou;
                 case MapLayout.IronhorseCut: return Ironhorse;
                 case MapLayout.Wheelhouse: return Wheelhouse;
+                case MapLayout.BlackSpire: return Spire;
                 default: return Default;
             }
         }

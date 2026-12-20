@@ -112,7 +112,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The player's own gate stands on the tile: its units may stand on and walk through it.</summary>
         public static bool IsOwnGate(MatchState s, TilePos t, int owner)
         {
-            return owner >= 0 && KindAt(s, t.X, t.Y) == GatePiece && OwnerAt(s, t.X, t.Y) == owner;
+            return owner >= 0 && KindAt(s, t.X, t.Y) == GatePiece && !Sides.Hostile(s, OwnerAt(s, t.X, t.Y), owner);
         }
 
         /// <summary>A building blocks a unit of this owner on the tile: any building except the owner's own gate.</summary>

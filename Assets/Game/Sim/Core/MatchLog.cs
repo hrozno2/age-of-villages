@@ -397,7 +397,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).
-        readonly bool[] ringClosed = new bool[2];
+        readonly bool[] ringClosed = new bool[Sides.MaxSeats];
 
         void WallEvents(MatchState s, GameDefs d, int t)
         {

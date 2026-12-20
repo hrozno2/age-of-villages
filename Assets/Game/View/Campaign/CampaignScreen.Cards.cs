@@ -79,8 +79,12 @@ namespace AgeOfVillages.View
             if (b.Joined.Count > 0)
             {
                 var with = new List<string>();
-                for (int k = 0; k < b.Joined.Count; k++) with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)"));
-                MenuUi.Text("Under your Banner: " + string.Join(", ", with) + ".", "fe-body", card, "campaign-battle-joined");
+                for (int k = 0; k < b.Joined.Count; k++)
+                {
+                    string brings = b.Final ? FinalBattle.Brings(MatchDefs(), b.Joined[k], b.JoinedSworn[k]) : "";
+                    with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)") + (brings.Length > 0 ? ": " + char.ToLowerInvariant(brings[0]) + brings.Substring(1) : ""));
+                }
+                MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
             MenuUi.Text("They bring: " + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);

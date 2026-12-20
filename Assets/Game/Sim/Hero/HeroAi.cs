@@ -66,12 +66,12 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
-                if (b.Owner == player || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
+                if (!Sides.Hostile(s, b.Owner, player) || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
                 bool covered = false;
                 for (int k = 0; k < s.Units.Count && !covered; k++)
                 {
                     var c = s.Units[k];
-                    covered = c.Owner == player && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
+                    covered = !Sides.Hostile(s, c.Owner, player) && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
                 }
                 if (!covered && dive > 0) covered = HeroesNear(s, d, player, b) >= dive;
                 if (!covered) into.Add(i);
@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim
             for (int k = 0; k < s.Units.Count; k++)
             {
                 var c = s.Units[k];
-                if (c.Owner != player || !c.IsHero || c.Hp <= 0) continue;
+                if (Sides.Hostile(s, c.Owner, player) || !c.IsHero || c.Hp <= 0) continue;
                 if ((long)c.Hp * 100 < (long)d.team.diveHpPercent * c.MaxHp) continue;
                 if (Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos) <= reach * reach) n++;
             }
@@ -310,7 +310,7 @@ namespace AgeOfVillages.Sim
                 {
                     int lane = h.Lane;
                     if (t.Roams && NearestMate(s, h, hero, out _) == null)
-                        plan.Lane = lane = s.Map.Lanes.Length > 1 ? 1 : 0;
+                        plan.Lane = lane = Lanes.Nth(s, h.Owner, s.Map.Lanes.Length > 1 ? 1 : 0);
                     // With the Thunderbird's buff the whole side pushes one lane together.
                     if (Camps.Buffed(s, h.Owner)) { int push = Camps.PushLane(s, d, h.Owner); if (push >= 0) lane = push; }
                     else lane = WalkLane(s, d, h, lane);
@@ -324,7 +324,7 @@ namespace AgeOfVillages.Sim
                     if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && Behind(s, d, h.Owner)
                         && MatesNear(s, h, hero, d.team.dangerRange) + 1 < d.team.pressureRallyHeroes)
                     {
-                        var own = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, h.Owner), lane);
+                        var own = Lanes.Front(s, d, h.Owner, lane);
                         if (own != null) plan.To = MovementSystem.NearestPoint(d, own, hero.Pos);
                     }
                     return score;
@@ -381,7 +381,7 @@ namespace AgeOfVillages.Sim
                 var u = HeroSystem.HeroUnit(s, other);
                 if (u == null || u.Hp <= 0 || Geo.DistSq(u.Pos, hero.Pos) > rSq) continue;
                 long w = (long)u.Hp * (team.dangerLevelWeight + other.Level);
-                if (other.Owner == h.Owner) mine += w; else theirs += w;
+                if (!Sides.Hostile(s, other.Owner, h.Owner)) mine += w; else theirs += w;
             }
             return theirs * 100 > mine * team.dangerPercent;
         }
@@ -395,12 +395,12 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner != h.Owner && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
+                if (Sides.Hostile(s, e.Owner, h.Owner) && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
             }
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner == h.Owner || b.Hp <= 0 || !b.Complete || d.buildings[b.Def].towerDamage <= 0) continue;
+                if (!Sides.Hostile(s, b.Owner, h.Owner) || b.Hp <= 0 || !b.Complete || d.buildings[b.Def].towerDamage <= 0) continue;
                 if (InTowerRange(d, b, hero.Pos)) return false;
             }
             return true;
@@ -444,7 +444,7 @@ namespace AgeOfVillages.Sim
         // Whether LanePressure counts a hero of the owner at p on this lane (within threatRange of the lane's front).
         static bool Covers(MatchState s, GameDefs d, int owner, int lane, Vec2i p)
         {
-            var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, owner), lane);
+            var front = Lanes.Front(s, d, owner, lane);
             long r = d.team.threatRange;
             return front != null && Geo.DistSq(MovementSystem.NearestPoint(d, front, p), p) <= r * r;
         }
@@ -461,7 +461,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var e = s.Units[i];
-                    if (!e.IsHero || e.Owner == h.Owner || e.Hp <= 0) continue;
+                    if (!e.IsHero || !Sides.Hostile(s, e.Owner, h.Owner) || e.Hp <= 0) continue;
                     long dist = Geo.DistSq(e.Pos, hero.Pos);
                     if (dist > bestDist || (best != null && dist == bestDist && e.Id > best.Id)) continue;
                     if (unguarded != null && UnderTower(s, d, unguarded, e.Pos)) continue;
@@ -649,6 +649,8 @@ namespace AgeOfVillages.Sim
         // The lane the hero's lane walk follows: the siege lane while there is one, else its own.
         static int WalkLane(MatchState s, GameDefs d, HeroState h, int lane)
         {
+            int muster = Siege.MusterLane(s, d, h.Owner); // the final battle: the allies ride together
+            if (muster >= 0) return muster;
             int siege = SiegeLane(s, d, h.Owner);
             return siege >= 0 ? siege : lane;
         }
@@ -692,21 +694,21 @@ namespace AgeOfVillages.Sim
             long r = (long)team.pressureTownTiles * Geo.Tile, rSq = r * r, best = 0;
             int weight = 0, bestId = 0;
             // The hall and inner towers, at most a handful: their ids first, so each attacker is one short check.
-            int c0 = 0, c1 = 0, c2 = 0, c3 = 0, cores = 0;
-            for (int i = 0; i < s.Buildings.Count && cores < 4; i++)
+            int c0 = 0, c1 = 0, c2 = 0, c3 = 0, c4 = 0, cores = 0;
+            for (int i = 0; i < s.Buildings.Count && cores < 5; i++)
             {
                 var b = s.Buildings[i];
                 if (b.Owner != player || b.Hp <= 0 || !(d.buildings[b.Def].laneTier >= 2 || d.buildings[b.Def].id == Placement.TownHallId)) continue;
-                if (cores == 0) c0 = b.Id; else if (cores == 1) c1 = b.Id; else if (cores == 2) c2 = b.Id; else c3 = b.Id;
+                if (cores == 0) c0 = b.Id; else if (cores == 1) c1 = b.Id; else if (cores == 2) c2 = b.Id; else if (cores == 3) c3 = b.Id; else c4 = b.Id;
                 cores++;
             }
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Owner == player || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
                 long dist = Geo.DistSq(u.Pos, hall);
                 int tid = u.TargetEntityId;
-                bool hits = tid != 0 && (tid == c0 || tid == c1 || tid == c2 || tid == c3);
+                bool hits = tid != 0 && (tid == c0 || tid == c1 || tid == c2 || tid == c3 || tid == c4);
                 if (dist > rSq && !hits) continue;
                 weight += hits ? team.pressureTownWeight : u.IsHero ? team.pressureHeroWeight : team.pressureCreepWeight;
                 if (bestId != 0 && (dist > best || (dist == best && u.Id > bestId))) continue;
@@ -724,12 +726,18 @@ namespace AgeOfVillages.Sim
             var team = d.team;
             if (team == null || team.pressureLevelGap <= 0 || s.TeamSize <= 0) return false;
             int mine = 0, theirs = 0;
-            foreach (var h in s.Heroes) { if (h.Owner == player) mine += h.Level; else theirs += h.Level; }
-            if (theirs - mine >= team.pressureLevelGap * s.TeamSize) return true;
+            // Summed over each side's towns and compared per town (one each with two seats).
+            int ours = 0, others = 0;
+            for (int p = 0; p < s.Players.Length; p++)
+                if (!SeatSystem.IsOut(s, p)) { if (Sides.Hostile(s, p, player)) others++; else ours++; }
+            foreach (var h in s.Heroes)
+                if (!SeatSystem.IsOut(s, h.Owner)) { if (!Sides.Hostile(s, h.Owner, player)) mine += h.Level; else theirs += h.Level; }
+            if (theirs * ours - mine * others >= team.pressureLevelGap * s.TeamSize * ours * others) return true;
             int down = 0;
             for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
             {
-                var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, player), lane);
+                if (!Lanes.Ends(s, lane, player)) continue;
+                var front = Lanes.Front(s, d, player, lane);
                 if (front == null || d.buildings[front.Def].laneTier != 1) down++;
             }
             return team.pressureLanesDown > 0 && down >= team.pressureLanesDown;
@@ -753,7 +761,7 @@ namespace AgeOfVillages.Sim
             int enemies = 0;
             foreach (var e in s.Heroes)
             {
-                if (e.Owner == h.Owner) continue;
+                if (!Sides.Hostile(s, e.Owner, h.Owner)) continue;
                 var eu = HeroSystem.HeroUnit(s, e);
                 if (eu != null && eu.Hp > 0 && Geo.DistSq(eu.Pos, hall) <= town * town) enemies++;
             }
@@ -824,7 +832,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == h.Owner || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
+                if (!Sides.Hostile(s, e.Owner, h.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(e.Pos, hero.Pos);
                 if (dist > reachSq) continue;
                 if (e.IsHero)

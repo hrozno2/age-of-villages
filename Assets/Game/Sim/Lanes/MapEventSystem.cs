@@ -707,7 +707,7 @@ namespace AgeOfVillages.Sim
             h.Add(e.Events.Count);
             foreach (var x in e.Events)
             {
-                h.Add(x.Tick); h.Add((int)x.Kind); h.Add(x.Site); h.Add(x.UnitId); h.Add(x.Owner); h.Add(x.HeroIndex); h.Add(x.Damage);
+                h.Add(x.Tick); h.Add((int)x.Kind); h.Add(x.Site); h.Add(x.UnitId); h.Add(Camps.InSum(x.Owner)); h.Add(x.HeroIndex); h.Add(x.Damage);
                 h.Add(x.Killed); h.Add(x.At.X); h.Add(x.At.Y);
             }
         }

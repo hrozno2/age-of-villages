@@ -118,7 +118,7 @@ namespace AgeOfVillages.View
             {
                 var run = list[i];
                 var wp = s.Map.Lanes[run.Lane].Waypoints;
-                Color32 col = Tint(run.Owner == runner.HumanPlayer ? HudArt.Noon : HudArt.Enemy, 150);
+                Color32 col = Tint(HudArt.Friend(run.Owner, runner.HumanPlayer) ? HudArt.Noon : HudArt.Enemy, 150);
                 for (int k = 0; k + 1 < wp.Length; k++)
                 {
                     var a = WorldSpace.TileCenter(wp[k]); var b = WorldSpace.TileCenter(wp[k + 1]);
