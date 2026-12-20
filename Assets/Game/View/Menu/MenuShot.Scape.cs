@@ -231,7 +231,7 @@ namespace AgeOfVillages.View
         // A film grade over the shot: a little more contrast, warm white balance, a soft brown vignette and, but on Low,
         // a bloom for the low sun, the lamps and the windows. Low keeps the camera's post as it was (the menu's own
         // vignette texture still frames it).
-        void Grade()
+        void Grade(float focus = 8f)
         {
             if (cam == null || Low) return;
             var data = cam.GetUniversalAdditionalCameraData();
@@ -241,21 +241,36 @@ namespace AgeOfVillages.View
             owned.Add(profile);
             bool dusk = Time == TimeOfDay.Dusk;
             var grade = profile.Add<ColorAdjustments>(false);
-            grade.contrast.Override(14f);
-            grade.saturation.Override(-4f);
-            grade.postExposure.Override(dusk ? 0.3f : 0.2f);
-            grade.colorFilter.Override(new Color(1f, 0.95f, 0.88f));
+            grade.contrast.Override(24f);
+            grade.saturation.Override(2f);
+            grade.postExposure.Override(dusk ? 0.4f : 0.3f);
+            grade.colorFilter.Override(Color.white);
+            // Teal in the shade, warm in the light.
+            var split = profile.Add<SplitToning>(false);
+            split.shadows.Override(new Color(0.32f, 0.55f, 0.62f));
+            split.highlights.Override(new Color(0.85f, 0.6f, 0.38f));
+            split.balance.Override(-15f);
+            var smh = profile.Add<ShadowsMidtonesHighlights>(false);
+            smh.shadows.Override(new Vector4(0.92f, 0.98f, 1.04f, -0.12f));
+            if (GraphicsQuality.Current == GraphicsQuality.Level.High)
+            {
+                var dof = profile.Add<DepthOfField>(false);
+                dof.mode.Override(DepthOfFieldMode.Bokeh);
+                dof.focusDistance.Override(focus);
+                dof.focalLength.Override(70f);
+                dof.aperture.Override(4f);
+            }
             var balance = profile.Add<WhiteBalance>(false);
-            balance.temperature.Override(dusk ? 4f : 10f);
+            balance.temperature.Override(dusk ? 2f : 6f);
             balance.tint.Override(2f);
             var vignette = profile.Add<Vignette>(false);
             vignette.color.Override(new Color(0.09f, 0.04f, 0.02f));
-            vignette.intensity.Override(0.3f);
+            vignette.intensity.Override(0.34f);
             vignette.smoothness.Override(0.5f);
             var bloom = profile.Add<Bloom>(false);
-            bloom.intensity.Override(dusk ? 0.8f : 0.55f);
-            bloom.threshold.Override(0.95f);
-            bloom.scatter.Override(0.6f);
+            bloom.intensity.Override(dusk ? 0.35f : 0.25f);
+            bloom.threshold.Override(1.15f);
+            bloom.scatter.Override(0.5f);
             bloom.tint.Override(new Color(1f, 0.8f, 0.6f));
             var go = new GameObject("Menu grade");
             go.transform.SetParent(stage.transform, false);

@@ -243,7 +243,7 @@ namespace AgeOfVillages.View
                 glow.transform.SetParent(stage.transform, false);
                 glow.transform.position = dir * 250f;
                 glow.transform.rotation = Quaternion.LookRotation(-dir);
-                var q = Quad(Time == TimeOfDay.Noon ? 30f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
+                var q = Quad(Time == TimeOfDay.Noon ? 30f : Scene == Backdrop.Town ? 90f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
                 owned.Add(q);
                 glow.AddComponent<MeshFilter>().sharedMesh = q;
                 var r = glow.AddComponent<MeshRenderer>();
@@ -450,6 +450,9 @@ namespace AgeOfVillages.View
             // No team marker under a hero in a picture: it reads as a selection.
             var marker = go.transform.Find("Marker");
             if (marker != null) marker.gameObject.SetActive(false);
+            // Nor any glowing badge floating over one (the tinkerer's gem): a still has no markers.
+            var fparts = go.GetComponent<ModelParts>();
+            if (fparts != null && fparts.Glow != null) fparts.Glow.SetActive(false);
             figures.Add(go.transform);
         }
 

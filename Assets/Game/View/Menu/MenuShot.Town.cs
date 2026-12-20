@@ -106,14 +106,14 @@ namespace AgeOfVillages.View
             Locomotive(k, new Vector3(9f, 0f, 21f));
             Fence(k, new Vector3(-17f, 0f, 9f), 9);
             // The match's own clutter along the boardwalk and in the street: hitch posts, barrels, crates, a cart, a trough.
-            for (int i = 0; i < 6; i++) Goods(k, AgeOfVillages.View.Clutter.HitchPost, new Vector3(-13f + i * 6.2f, 0f, 1.95f), 0f, i);
+            for (int i = 0; i < 6; i++) if (Mathf.Abs(-13f + i * 6.2f - HeroX) > 2.5f) Goods(k, AgeOfVillages.View.Clutter.HitchPost, new Vector3(-13f + i * 6.2f, 0f, 1.95f), 0f, i);
             var goods = new[] { AgeOfVillages.View.Clutter.Barrels, AgeOfVillages.View.Clutter.Crates, AgeOfVillages.View.Clutter.Sacks, AgeOfVillages.View.Clutter.Barrel,
                 AgeOfVillages.View.Clutter.Trough, AgeOfVillages.View.Clutter.Crate, AgeOfVillages.View.Clutter.MilkCans, AgeOfVillages.View.Clutter.Bench, AgeOfVillages.View.Clutter.Barrow };
             for (int i = 0; i < goods.Length; i++)
                 Goods(k, goods[i], new Vector3(-15f + i * 4.6f + (float)rng.NextDouble(), 0f, 2.15f + (i % 2) * 0.25f), (float)rng.NextDouble() * 40f - 20f, 20 + i);
             for (int i = 0; i < 5; i++)
                 Goods(k, i % 2 == 0 ? AgeOfVillages.View.Clutter.Barrels : AgeOfVillages.View.Clutter.Crates, new Vector3(-12f + i * 5.3f, 0f, -2.3f), (float)rng.NextDouble() * 360f, 40 + i);
-            Goods(k, AgeOfVillages.View.Clutter.Cart, new Vector3(20.5f, 0f, -1.9f), 75f, 60);
+            Goods(k, AgeOfVillages.View.Clutter.Cart, new Vector3(4f, 0f, -1.9f), 75f, 60);
             Goods(k, AgeOfVillages.View.Clutter.Firewood, new Vector3(-4f, 0f, 9.5f), 10f, 61);
             Add(k, "Town props", art);
             Lamps(art);
@@ -161,6 +161,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 7; i++)
             {
                 var at = new Vector3(-14f + i * 6.2f, 0f, 1.7f);
+                if (Mathf.Abs(at.x - HeroX) < 2.5f) continue; // no post between the camera and the pair
                 k.Beam(at, at + Vector3.up * 2.3f, 0.07f, Swatch.TimberDark);
                 k.Beam(at + Vector3.up * 2.2f, at + new Vector3(0f, 2.2f, -0.35f), 0.05f, Swatch.TimberDark);
                 k.Block(at + new Vector3(0f, 1.95f, -0.35f), new Vector3(0.16f, 0.22f, 0.16f), Swatch.Brass);
@@ -195,73 +196,100 @@ namespace AgeOfVillages.View
         // raking across the street so every post and hero throws a long shadow toward the camera, cool blue fill in the
         // shade, a warm haze over the far third, so the lit windows and lamps read against it. Sundown is the same street
         // half an hour earlier.
+        // A film still of a standoff at the end of the day: the low sun just over the cliffs at the far end of the street,
+        // behind the heroes, so their edges glow and their shadows run long toward the camera; a cool teal fill from the
+        // camera's side keeps faces and hat brims readable; haze only in the far layer, so the near ones stay crisp.
+        const float HeroX = 12f, CamX = 19f;
+
         void TownMood()
         {
             bool dusk = Time == TimeOfDay.Dusk;
-            var sunRot = Quaternion.Euler(dusk ? 5f : 9f, 68f, 0f);
             if (sun != null)
             {
-                sun.color = dusk ? new Color(1f, 0.52f, 0.3f) : new Color(1f, 0.68f, 0.4f);
-                sun.intensity = dusk ? 1.6f : 2.3f;
+                sun.color = dusk ? new Color(1f, 0.55f, 0.3f) : new Color(1f, 0.7f, 0.42f);
+                sun.intensity = dusk ? 2.2f : 2.8f;
                 sun.shadows = LightShadows.Soft;
-                sun.shadowStrength = 0.85f;
-                sun.transform.rotation = sunRot;
+                sun.shadowStrength = 0.9f;
+                sun.transform.rotation = Quaternion.Euler(dusk ? 7f : 9f, 98f, 0f);
             }
             if (fill != null)
             {
-                fill.color = dusk ? new Color(0.62f, 0.66f, 0.9f) : new Color(0.78f, 0.76f, 0.85f);
-                fill.intensity = dusk ? 0.5f : 0.55f;
-                fill.transform.rotation = Quaternion.Euler(24f, 68f + 180f + 20f, 0f);
+                // From the camera's left, a little high: the side light on the faces, cool against the warm rim.
+                fill.color = dusk ? new Color(0.45f, 0.62f, 0.78f) : new Color(0.55f, 0.72f, 0.82f);
+                fill.intensity = dusk ? 0.75f : 0.85f;
+                fill.transform.rotation = Quaternion.Euler(22f, 98f + 180f + 38f, 0f);
             }
-            if (rim != null) rim.enabled = false;
-            RenderSettings.ambientSkyColor = dusk ? new Color(0.3f, 0.36f, 0.58f) : new Color(0.42f, 0.47f, 0.64f);
-            RenderSettings.ambientEquatorColor = dusk ? new Color(0.44f, 0.33f, 0.36f) : new Color(0.62f, 0.46f, 0.38f);
-            RenderSettings.ambientGroundColor = dusk ? new Color(0.14f, 0.1f, 0.1f) : new Color(0.22f, 0.16f, 0.12f);
-            RenderSettings.fogColor = dusk ? new Color(0.62f, 0.42f, 0.42f) : new Color(0.86f, 0.6f, 0.42f);
-            skyTop = dusk ? new Color(0.1f, 0.12f, 0.28f) : new Color(0.26f, 0.3f, 0.5f);
-            skyHorizon = dusk ? new Color(0.95f, 0.5f, 0.34f) : new Color(1f, 0.7f, 0.42f);
+            if (rim != null)
+            {
+                // A warm kicker behind the pair, low, for the glow on shoulders and hats.
+                rim.enabled = true;
+                rim.color = dusk ? new Color(1f, 0.6f, 0.35f) : new Color(1f, 0.75f, 0.5f);
+                rim.intensity = 14f;
+                rim.range = 9f;
+                rim.spotAngle = 60f;
+                rim.transform.position = new Vector3(HeroX - 4f, 2.2f, 0.9f);
+                rim.transform.LookAt(new Vector3(HeroX, 1f, 0.9f));
+            }
+            // A soft key from the camera's left for the faces and hat brims (no shadows), so they never go to silhouette.
+            var key = new GameObject("Key light").AddComponent<UnityEngine.Light>();
+            key.transform.SetParent(stage.transform, false);
+            key.type = LightType.Spot;
+            key.color = dusk ? new Color(0.8f, 0.82f, 0.95f) : new Color(1f, 0.9f, 0.8f);
+            key.intensity = 10f;
+            key.range = 14f;
+            key.spotAngle = 40f;
+            key.shadows = LightShadows.None;
+            key.transform.position = new Vector3(CamX - 1f, 2.6f, -3.2f);
+            key.transform.LookAt(new Vector3(HeroX, 1.1f, 1.2f));
+            RenderSettings.ambientSkyColor = dusk ? new Color(0.22f, 0.32f, 0.42f) : new Color(0.3f, 0.4f, 0.5f);
+            RenderSettings.ambientEquatorColor = dusk ? new Color(0.3f, 0.26f, 0.26f) : new Color(0.42f, 0.34f, 0.3f);
+            RenderSettings.ambientGroundColor = dusk ? new Color(0.06f, 0.05f, 0.05f) : new Color(0.09f, 0.07f, 0.06f);
+            RenderSettings.fogColor = dusk ? new Color(0.78f, 0.48f, 0.36f) : new Color(0.92f, 0.66f, 0.44f);
+            skyTop = dusk ? new Color(0.12f, 0.2f, 0.34f) : new Color(0.2f, 0.34f, 0.5f);
+            skyHorizon = dusk ? new Color(1f, 0.55f, 0.3f) : new Color(1f, 0.76f, 0.46f);
         }
 
         void TownFigures(System.Random rng)
         {
-            // In the street in the near third, right of centre, turned three-quarters to the camera (down the street, +x).
-            Figure(Heroes[0], 0, new Vector3(13.8f, 0f, 0.4f), 70f + (float)rng.NextDouble() * 30f, 0f);
-            if (Heroes.Count > 1)
+            // In the right two thirds, about a third of the frame high, turned three-quarters to the camera.
+            if (Stance == Pose.Standoff && Heroes.Count > 1)
             {
-                if (Stance == Pose.Standoff)
-                {
-                    // Across the street from each other, both seen side on.
-                    if (figures.Count > 0) figures[0].SetPositionAndRotation(new Vector3(14.2f, -0.04f, -1.0f), Quaternion.Euler(0f, 15f, 0f));
-                    Figure(Heroes[1], 1, new Vector3(12.2f, 0f, 1.9f), 195f, 0f);
-                }
-                else Figure(Heroes[1], 0, new Vector3(12.9f, 0f, 1.5f), 80f + (float)rng.NextDouble() * 25f, 0f);
+                Figure(Heroes[0], 0, new Vector3(HeroX, 0f, 0.1f), 40f, 0f);
+                Figure(Heroes[1], 1, new Vector3(HeroX - 0.3f, 0f, 2.35f), 140f, 0f);
+                return;
             }
+            Figure(Heroes[0], 0, new Vector3(HeroX, 0f, 1.1f), 70f + (float)rng.NextDouble() * 25f, 0f);
+            if (Heroes.Count > 1) Figure(Heroes[1], 0, new Vector3(HeroX - 1.2f, 0f, 2.3f), 85f + (float)rng.NextDouble() * 20f, 0f);
         }
 
         void TownFrame(System.Random rng)
         {
             lamps.RemoveAll(t => t == null);
             if (cam == null) return;
-            cam.fieldOfView = 36f;
-            cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 420f;
-            RenderSettings.fogStartDistance = 95f;
-            RenderSettings.fogEndDistance = 430f;
-            // Down the street from its east end, low: the street runs to the town hall at the far end, the lit north
-            // row on the right, the cliffs in the haze beyond; the title board covers the south row on the left.
-            townCam = new Vector3(25f + (float)rng.NextDouble() * 1.5f, 3.1f, -3.4f);
-            townLook = new Vector3(0f, 2.9f, 1.6f);
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.2f;
+            cam.farClipPlane = 450f;
+            RenderSettings.fogStartDistance = 70f;
+            RenderSettings.fogEndDistance = 400f;
+            // Low in the street, a long lens: the pair sharp, the false fronts and the water tower behind, the cliffs in
+            // the haze, and a cart at the bottom right edge for the near layer.
+            townCam = new Vector3(CamX, 1.6f, 0.15f);
+            townLook = new Vector3(HeroX, 1.05f, 0.05f);
             TownPlace(0f);
-            Grade();
+            var k = new MeshKit();
+            Goods(k, AgeOfVillages.View.Clutter.Cart, new Vector3(CamX - 2.6f, 0f, 1.55f), 80f, 90);
+            Goods(k, AgeOfVillages.View.Clutter.Barrels, new Vector3(CamX - 2.2f, 0f, 0.95f), 20f, 91);
+            Add(k, "Near layer", ViewArt.Require());
+            Grade(Vector3.Distance(townCam, townLook));
         }
 
         void TownPlace(float t)
         {
             // A slow dolly along the street and a gentle rise and fall: about four minutes for a full swing.
             float s = Mathf.Sin(t * 0.026f + phase), c = Mathf.Cos(t * 0.019f + phase * 0.7f);
-            var drift = new Vector3(s * 2.5f, Mathf.Sin(t * 0.04f + phase) * 0.4f, c * 1.4f);
+            var drift = new Vector3(s * 0.5f, Mathf.Sin(t * 0.04f + phase) * 0.06f, c * 0.25f);
             cam.transform.position = townCam + drift;
-            cam.transform.rotation = Quaternion.LookRotation(townLook + new Vector3(drift.x * 0.55f, 0f, drift.z * 0.3f) - cam.transform.position);
+            cam.transform.rotation = Quaternion.LookRotation(townLook + new Vector3(0f, 0f, drift.z * 0.5f) - cam.transform.position);
             var face = Quaternion.LookRotation(-cam.transform.forward);
             for (int i = 0; i < lamps.Count; i++) if (lamps[i] != null) lamps[i].rotation = face;
         }
