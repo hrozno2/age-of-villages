@@ -313,7 +313,7 @@ namespace AgeOfVillages.View
         {
             clock.Restart();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread();
-            float alpha = runner.TickAlpha, dt = Time.deltaTime;
+            float alpha = runner.TickAlpha, dt = ViewClock.Delta;
             for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].Render(alpha, dt);
             for (int i = 0; i < live.Count; i++) if (live[i] != null) live[i].Render(alpha, dt);
             for (int i = dying.Count - 1; i >= 0; i--)

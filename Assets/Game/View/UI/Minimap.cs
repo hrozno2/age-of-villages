@@ -155,7 +155,7 @@ namespace AgeOfVillages.View
         public void Ping(Vector3 world)
         {
             pingAt[pingNext] = world;
-            pingTime[pingNext] = Time.unscaledTime;
+            pingTime[pingNext] = ViewClock.Time;
             pingNext = (pingNext + 1) % MaxPings;
         }
 
@@ -222,7 +222,7 @@ namespace AgeOfVillages.View
             int i = callNext;
             callNext = (callNext + 1) % MaxPings;
             callAt[i] = world;
-            callTime[i] = Time.unscaledTime;
+            callTime[i] = ViewClock.Time;
             if (callGlyph[i] != null) callPins[i].RemoveFromClassList(callGlyph[i]);
             callGlyph[i] = glyphClass;
             callPins[i].AddToClassList(glyphClass);
@@ -527,7 +527,7 @@ namespace AgeOfVillages.View
             if (bossTime != null && nCamps == 0) bossTime.AddToClassList("hidden");
 
             // Call pins: up for 4 s.
-            float now = Time.unscaledTime;
+            float now = ViewClock.Time;
             for (int i = 0; i < MaxPings; i++)
             {
                 bool live = callTime[i] > 0f && now - callTime[i] <= CallSeconds;
@@ -690,7 +690,7 @@ namespace AgeOfVillages.View
 
         void DrawPings(Painter2D p, float px)
         {
-            float now = Time.unscaledTime;
+            float now = ViewClock.Time;
             for (int i = 0; i < MaxPings; i++)
             {
                 float age = now - pingTime[i];

@@ -43,6 +43,8 @@ Shader "AgeOfVillages/DesertWater"
                 half4 _Shallow, _Deep, _Sky, _Foam;
                 float _DepthScale, _Flow, _EdgeFoam, _Alpha;
             CBUFFER_END
+            // The view clock (ViewClock.cs): like _Time.y, but it stands still while the match is paused.
+            float _ViewTime;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
@@ -69,7 +71,7 @@ Shader "AgeOfVillages/DesertWater"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float t = _Time.y;
+                float t = _ViewTime;
                 float2 w = input.positionWS.xz;
                 // Two ripple layers drifting different ways make the surface normal.
                 half4 a = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, w * 0.31 + float2(t * _Flow * 0.21, t * _Flow * 0.13));

@@ -120,8 +120,8 @@ namespace AgeOfVillages.View
         /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
         public void WindUp(float seconds)
         {
-            nextAttackAt = seconds >= 0f ? Time.time + seconds : -1f;
-            if (seconds >= 0f && seconds < 0.5f) combatUntil = Mathf.Max(combatUntil, Time.time + 0.6f);
+            nextAttackAt = seconds >= 0f ? ViewClock.Time + seconds : -1f;
+            if (seconds >= 0f && seconds < 0.5f) combatUntil = Mathf.Max(combatUntil, ViewClock.Time + 0.6f);
         }
 
         public void Attacked(Vector3 target) { Attacked(target, false); }
@@ -144,23 +144,23 @@ namespace AgeOfVillages.View
         {
             faceTarget = target;
             hasFace = true;
-            attackAt = Time.time;
-            combatUntil = Time.time + 1.6f;
+            attackAt = ViewClock.Time;
+            combatUntil = ViewClock.Time + 1.6f;
             attackMelee = melee;
             shots++;
         }
 
         /// <summary>The unit was hurt this tick: a quick flinch.</summary>
-        public void Hit() { hitAt = Time.time; }
+        public void Hit() { hitAt = ViewClock.Time; }
 
         /// <summary>Seconds since the last hit (large when never hit).</summary>
-        public float SinceHit { get { return Time.time - hitAt; } }
+        public float SinceHit { get { return ViewClock.Time - hitAt; } }
 
         public bool Dying { get { return dyingSince >= 0f; } }
 
         public void Die()
         {
-            dyingSince = Time.time;
+            dyingSince = ViewClock.Time;
             if (Bars != null) Bars.gameObject.SetActive(false);
             var marker = transform.Find("Marker");
             if (marker != null) marker.gameObject.SetActive(false);
@@ -182,7 +182,7 @@ namespace AgeOfVillages.View
         /// <summary>Per frame: interpolate, turn, animate. alpha is the runner's TickAlpha.</summary>
         public void Render(float alpha, float dt)
         {
-            float now = Time.time;
+            float now = ViewClock.Time;
             if (Dying) { RenderDeath(now); return; }
 
             var pos = Vector3.Lerp(Previous, Current, alpha);

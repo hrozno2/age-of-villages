@@ -14,7 +14,13 @@ namespace AgeOfVillages.View.Tests
     // written there as a PNG, the menu's 3D backdrop under the UI.
     public class FrontendShotsTest
     {
-        static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(3456, 2234) };
+        // Scaling round: with 720p, a Steam Deck (1280 x 800), 1600 x 900, 1440p, 4K and two ultrawide screens.
+        static readonly Vector2Int[] Sizes =
+        {
+            new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(3456, 2234),
+            new Vector2Int(1280, 720), new Vector2Int(1280, 800), new Vector2Int(1600, 900), new Vector2Int(2560, 1440),
+            new Vector2Int(3840, 2160), new Vector2Int(2560, 1080), new Vector2Int(3440, 1440),
+        };
 
         PanelSettings settings;
         readonly Dictionary<string, int> savedInts = new Dictionary<string, int>();
@@ -84,7 +90,8 @@ namespace AgeOfVillages.View.Tests
                     s.Value();
                     float settle = Time.realtimeSinceStartup + 0.8f; // fades and transitions settle (they run in real time)
                     for (int f = 0; f < 10 || Time.realtimeSinceStartup < settle; f++) yield return null;
-                    Fits(root, s.Key + " at " + size.x, problems);
+                    Fits(root, s.Key + " at " + size.x + "x" + size.y, problems);
+                    Centred(root, s.Key + " at " + size.x + "x" + size.y, problems);
                     if (!string.IsNullOrEmpty(Folder)) Write(Shoot(rt), s.Key + "-" + size.x + "x" + size.y);
                 }
                 settings.targetTexture = null;
@@ -125,6 +132,30 @@ namespace AgeOfVillages.View.Tests
             for (var p = e; p != null; p = p.parent)
                 if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden) return false;
             return e.worldBound.width >= 1f && e.worldBound.height >= 1f;
+        }
+
+        // Scaling round: the panel is never smaller than the 1600 x 900 the screens are drawn for, and on a wider or
+        // taller screen every sheet (the card in the middle of a screen) keeps its size and stays in the middle while
+        // the backdrop fills the screen.
+        static void Centred(VisualElement root, string where, List<string> problems)
+        {
+            var screen = root.panel.visualTree.layout;
+            if (screen.width < 1599f || screen.height < 899f) problems.Add(where + ": the panel " + screen.size + " is smaller than 1600 x 900");
+            var menu = root.Q("menu") ?? root;
+            menu.Query<VisualElement>(className: "menu-center").ForEach(center =>
+            {
+                if (!Shown(center)) return;
+                var c = center.worldBound;
+                if (c.xMin > 1f || c.yMin > 1f || c.xMax < screen.width - 1f || c.yMax < screen.height - 1f)
+                    problems.Add(where + ": the backdrop " + c + " does not fill the screen " + screen.size);
+                foreach (var sheet in center.Children())
+                {
+                    if (!Shown(sheet) || sheet.resolvedStyle.position == Position.Absolute) continue;
+                    var r = sheet.worldBound;
+                    if (Mathf.Abs(r.center.x - screen.width * 0.5f) > 2f) problems.Add(where + ": " + Name(sheet) + " " + r + " is not in the middle of " + screen.size);
+                    if (r.width > 1540f) problems.Add(where + ": " + Name(sheet) + " is " + r.width + " wide: a sheet keeps its 16:9 width");
+                }
+            });
         }
 
         // Every shown element stays on screen; every label that does not wrap shows all of its text.

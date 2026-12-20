@@ -152,6 +152,7 @@ namespace AgeOfVillages.View
             minimap = new Minimap(root.Q("minimap"), runner);
 
             state.Bind(root);
+            WatchWidth(root.Q("hud"));
             HoverCard.Bind(root); // hero-first round: the one hover card, before the parts attach theirs
             if (parts.Length == 0) parts = CreateParts(); // created once; Build runs again on the same instances
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
@@ -164,6 +165,31 @@ namespace AgeOfVillages.View
             shownSelection = -1;
             shownPlacementVersion = -1;
             shownQueueCount = -1;
+        }
+
+        /// <summary>The panel width (reference pixels) from which the HUD counts as ultrawide: its centre parts
+        /// (resource strip, build bar, banner, boards, warning lines) then keep their 16:9 width (936) around the
+        /// screen's centre instead of stretching between the side columns. 936 centred clears the right column
+        /// (400) from 1736 on; a 16:9 or narrower screen is always 1600 wide.</summary>
+        public const float WideFrom = 1760f;
+        public const string WideClass = "hud--wide";
+
+        VisualElement watched;
+
+        // Once per size change (never per frame): the class HudLayout.uss hangs its ultrawide boxes on.
+        void WatchWidth(VisualElement hud)
+        {
+            if (hud == null || hud == watched) return;
+            if (watched != null) watched.UnregisterCallback<GeometryChangedEvent>(OnHudResized);
+            watched = hud;
+            hud.RegisterCallback<GeometryChangedEvent>(OnHudResized);
+            float w = hud.layout.width;
+            if (!float.IsNaN(w) && w > 0f) hud.EnableInClassList(WideClass, w >= WideFrom);
+        }
+
+        void OnHudResized(GeometryChangedEvent e)
+        {
+            if (watched != null && e.target == watched) watched.EnableInClassList(WideClass, e.newRect.width >= WideFrom);
         }
 
         // The one place the streams add their HUD parts, each on its own line.
@@ -241,7 +267,7 @@ namespace AgeOfVillages.View
 
             bool noFood = p.Food < 1000;
             starving.EnableInClassList("hidden", !noFood);
-            if (noFood) starving.EnableInClassList("flash-on", (int)(Time.unscaledTime * 2.5f) % 2 == 0);
+            if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
         // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the

@@ -22,6 +22,7 @@ namespace AgeOfVillages.View.Tests
             new Vector2Int(1280, 720), new Vector2Int(1280, 800), new Vector2Int(1366, 768), new Vector2Int(1440, 900),
             new Vector2Int(1512, 982), new Vector2Int(1728, 1117), new Vector2Int(1920, 1080), new Vector2Int(1920, 1200),
             new Vector2Int(2560, 1440), new Vector2Int(2560, 1600),
+            new Vector2Int(1600, 900), new Vector2Int(3456, 2234), // scaling round: the reference itself and a Retina laptop
         };
 
         PanelSettings settings;
@@ -77,7 +78,70 @@ namespace AgeOfVillages.View.Tests
         public static readonly Vector2Int[] OddSizes =
         {
             new Vector2Int(1024, 768), new Vector2Int(2560, 1080), new Vector2Int(3440, 1440), new Vector2Int(3840, 2160),
+            new Vector2Int(5120, 1440), // scaling round: 32:9
         };
+
+        // Scaling round (the owner: "scale well to different monitors and wide screen monitors and small screens
+        // too"). The panel scales by the tighter of width and height from 1600 x 900, so it is never smaller than
+        // that; the corner regions stay in their corners; on an ultrawide screen the centre regions keep their 16:9
+        // width around the screen's centre and stay clear of the side columns.
+        [UnityTest]
+        public IEnumerator TheHudKeepsItsCornersAndItsCentreWidthAtEverySize()
+        {
+            problems.Clear();
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            settings = hud.GetComponent<UIDocument>().panelSettings;
+            var root = hud.Root;
+            var sizes = new List<Vector2Int>(Sizes);
+            sizes.AddRange(OddSizes);
+            string[] centre = { "resource-dock", "build-dock", "announce" };
+            string[] sides = { "team-column", "event-feed", "minimap", "team-calls", "army-column", "selection-slot" };
+            foreach (var size in sizes)
+            {
+                into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+                settings.targetTexture = into;
+                string at = " at " + size.x + "x" + size.y;
+                for (int f = 0; f < 4; f++) yield return null;
+                var screen = root.panel.visualTree.layout;
+                float scale = Mathf.Min(size.x / 1600f, size.y / 900f);
+                Check(Mathf.Abs(screen.width - size.x / scale) < 1.5f && Mathf.Abs(screen.height - size.y / scale) < 1.5f,
+                    "the panel is " + screen.size + ", not " + (size.x / scale) + " x " + (size.y / scale) + at);
+                Check(screen.width >= 1599f && screen.height >= 899f, "the panel " + screen.size + " is smaller than 1600 x 900" + at);
+                bool wide = screen.width >= HudController.WideFrom;
+                Check(root.Q("hud").ClassListContains(HudController.WideClass) == wide, "hud--wide is " + !wide + " on a panel " + screen.width + " wide" + at);
+
+                // Corners: the left column 8 from the left edge, the right column 8 from the right, the minimap and the
+                // selection 8 from the bottom.
+                Check(Mathf.Abs(root.Q("team-column").worldBound.xMin - 8f) < 1f, "the posse column left its corner" + at);
+                Check(Mathf.Abs(root.Q("minimap").worldBound.xMin - 8f) < 1f && Mathf.Abs(root.Q("minimap").worldBound.yMax - (screen.height - 8f)) < 1f, "the minimap left its corner" + at);
+                Check(Mathf.Abs(root.Q("army-column").worldBound.xMax - (screen.width - 8f)) < 1f, "the army column left its corner" + at);
+                var sel = root.Q("selection-slot");
+                if (Shown(sel)) Check(Mathf.Abs(sel.worldBound.xMax - (screen.width - 8f)) < 1f && Mathf.Abs(sel.worldBound.yMax - (screen.height - 8f)) < 1f, "the selection left its corner" + at);
+                Check(Mathf.Abs(root.Q("score-header").worldBound.center.x - screen.width * 0.5f) < 1f, "the score header is not in the middle" + at);
+
+                foreach (var name in centre)
+                {
+                    var e = root.Q(name);
+                    if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
+                    var r = e.worldBound;
+                    Check(r.width <= 936.5f, name + " is " + r.width + " wide, over its 16:9 width (936)" + at);
+                    if (wide) Check(Mathf.Abs(r.center.x - screen.width * 0.5f) < 1f && Mathf.Abs(r.width - 936f) < 1f, name + " " + r + " is not 936 wide in the middle" + at);
+                    foreach (var o in sides)
+                    {
+                        var side = root.Q(o);
+                        if (side == null || !Shown(side)) continue;
+                        Check(!Shrink(r).Overlaps(Shrink(side.worldBound)), name + " " + r + " covers " + o + " " + side.worldBound + at);
+                    }
+                }
+                settings.targetTexture = null;
+                yield return null;
+                into.Release(); Object.Destroy(into); into = null;
+            }
+            Assert.IsEmpty(problems, string.Join("
+", problems));
+        }
 
         [UnityTest]
         public IEnumerator NoControlOverlapsOrLeavesItsPlaceAtAnySize() { return Run(Sizes); }

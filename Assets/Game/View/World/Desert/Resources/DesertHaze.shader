@@ -33,6 +33,8 @@ Shader "AgeOfVillages/DesertHaze"
             CBUFFER_START(UnityPerMaterial)
                 float _Strength, _Near, _Far;
             CBUFFER_END
+            // The view clock (ViewClock.cs): like _Time.y, but it stands still while the match is paused.
+            float _ViewTime;
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -55,7 +57,7 @@ Shader "AgeOfVillages/DesertHaze"
                 float eye = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams);
                 half k = smoothstep(_Near, _Far, eye) * _Strength;
                 if (k < 0.01) discard;
-                float t = _Time.y;
+                float t = _ViewTime;
                 half4 n = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, float2(suv.x * 7.0, suv.y * 2.2 - t * 0.35));
                 half4 m = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, float2(suv.x * 13.0 + 0.4, suv.y * 4.0 - t * 0.6));
                 float2 off = float2((n.r - 0.5) * 0.6, (m.a - 0.5)) * 0.0045 * k;

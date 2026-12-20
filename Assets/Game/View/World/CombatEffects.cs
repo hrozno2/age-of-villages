@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
         ref Fx Add(Kind kind, Vector3 from, Vector3 to, Color color, float life, float size, float delay = 0f)
         {
             ref var f = ref fx[next];
-            f.From = from; f.To = to; f.Color = color; f.Born = Time.time + delay; f.Kind = kind; f.Life = life; f.Size = size;
+            f.From = from; f.To = to; f.Color = color; f.Born = ViewClock.Time + delay; f.Kind = kind; f.Life = life; f.Size = size;
             f.Seed = next * 31 + Time.frameCount;
             next = (next + 1) % Capacity;
             if (used < Capacity) used++;
@@ -216,7 +216,7 @@ namespace AgeOfVillages.View
         public void Scorch(Vector3 at, float radius, float delay = 0f)
         {
             ref var m = ref scorch[nextScorch];
-            m.At = at; m.Radius = radius; m.Born = Time.time + delay; m.Seed = nextScorch * 7 + Time.frameCount;
+            m.At = at; m.Radius = radius; m.Born = ViewClock.Time + delay; m.Seed = nextScorch * 7 + Time.frameCount;
             nextScorch = (nextScorch + 1) % ScorchCapacity;
             if (usedScorch < ScorchCapacity) usedScorch++;
         }
@@ -243,7 +243,7 @@ namespace AgeOfVillages.View
                 return;
             }
             ref var p = ref pending[nextPending];
-            p.At = at; p.Size = size; p.Count = count; p.Color = color; p.Time = Time.time + delay; p.Debris = chunks;
+            p.At = at; p.Size = size; p.Count = count; p.Color = color; p.Time = ViewClock.Time + delay; p.Debris = chunks;
             nextPending = (nextPending + 1) % PendingCapacity;
         }
 
@@ -271,7 +271,7 @@ namespace AgeOfVillages.View
 
         void Draw()
         {
-            float now = Time.time;
+            float now = ViewClock.Time;
             for (int i = 0; i < PendingCapacity; i++)
             {
                 ref var p = ref pending[i];
@@ -355,7 +355,7 @@ namespace AgeOfVillages.View
                         // two short forks off the main bolt.
                         const int segs = 8;
                         var prev = f.From;
-                        int frame = Time.frameCount / 2;
+                        int frame = (int)(now * 30f); // on the view clock: the bolt holds its shape while the match is paused
                         var core = new Color32(235, 245, 255, col.a);
                         float len = (f.To - f.From).magnitude;
                         float wild = Mathf.Clamp(len * 0.08f, 0.15f, 0.45f);

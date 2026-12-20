@@ -261,3 +261,26 @@
 /* Scoreboard held (Tab): the banner queue pauses under it. */
 .hud--scoreboard #scoreboard { display: flex; }
 .hud--scoreboard #announce { display: none; }
+
+/* ---------- Ultrawide (HudController puts hud--wide on #hud from 1760 reference pixels of width) ----------
+   The corner regions stay in their corners. The centre regions stop stretching between the side columns: they keep
+   the width they have at 16:9 (1600 - 264 - 400 = 936) and sit around the screen's centre, like the score header.
+   936 centred needs 468 + 400 on the right, so this starts well clear of the right column. */
+.hud--wide .region.resource-dock,
+.hud--wide .region.build-dock,
+.hud--wide .region.announce,
+.hud--wide .region.stats-board,
+.hud--wide .region.scoreboard,
+.hud--wide .region.resource-warning,
+.hud--wide .region.hero-prompt {
+    left: 50%;
+    right: auto;
+    width: 936px;
+    margin-left: -468px;
+}
+
+/* The Town plan opens over the build bar's left end, wherever that is. */
+.hud--wide .region.town-plan {
+    left: 50%;
+    margin-left: -468px;
+}

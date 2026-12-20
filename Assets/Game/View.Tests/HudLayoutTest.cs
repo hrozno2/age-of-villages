@@ -91,7 +91,9 @@ namespace AgeOfVillages.View.Tests
             bool shots = System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1";
             // Meeting House round: a finished, staffed Meeting House with its first boon pick open (direct test write).
             var mh = MeetingHouse(runner.Match);
-            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768), new Vector2Int(3456, 2234) }) // HUD theme round: and a Retina laptop, taller than 16:9
+            // HUD theme round: and a Retina laptop, taller than 16:9. Scaling round: two ultrawide screens (the centre
+            // regions keep their 16:9 width there) and a small 16:10 one (a Steam Deck).
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1366, 768), new Vector2Int(3456, 2234), new Vector2Int(2560, 1080), new Vector2Int(3440, 1440), new Vector2Int(1280, 800) })
             {
                 shownInto = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = shownInto;

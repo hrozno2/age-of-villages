@@ -76,7 +76,7 @@ namespace AgeOfVillages.View
             if (chat) HudArt.Text(text, "tape__text tape__speech", box);
             else HudArt.Text(text.ToUpperInvariant(), "tape__text", box);
             feed.Insert(0, box);
-            lines.Insert(0, new Line { Box = box, Born = Time.unscaledTime, Height = chat ? ChatHeight : TapeHeight });
+            lines.Insert(0, new Line { Box = box, Born = ViewClock.Time, Height = chat ? ChatHeight : TapeHeight });
             float used = 0f;
             foreach (var l in lines) used += l.Height;
             while (lines.Count > MaxLines || used > FeedHeight + 0.5f)
@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
                 events = MatchEvents.Current;
                 if (events != null) events.Raised += OnEvent;
             }
-            float now = Time.unscaledTime;
+            float now = ViewClock.Time;
             bool changed = false;
             for (int i = lines.Count - 1; i >= 0; i--)
             {

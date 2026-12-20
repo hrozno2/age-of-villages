@@ -113,7 +113,7 @@ namespace AgeOfVillages.View
             }
             Fill = maxHp > 0 ? Mathf.Clamp01(hp / (float)maxHp) : 0f;
             if (Fill == lastFill) return;
-            if (Fill < lastFill) chipHold = Time.time + 0.35f;
+            if (Fill < lastFill) chipHold = ViewClock.Time + 0.35f;
             if (Fill > chipFill || lastFill < 0f) chipFill = Fill;
             lastFill = Fill;
             fill.localScale = new Vector3(Mathf.Max(Fill, 0.0001f), 1f, 1f);
@@ -149,9 +149,9 @@ namespace AgeOfVillages.View
             float grow = Mathf.Clamp(dist / 20f, 1f, 1.9f);
             float parent = transform.parent != null ? transform.parent.lossyScale.x : 1f;
             transform.localScale = Vector3.one * (grow / Mathf.Max(0.01f, parent));
-            if (Time.time > chipHold && chipFill > Fill)
+            if (ViewClock.Time > chipHold && chipFill > Fill)
             {
-                chipFill = Mathf.MoveTowards(chipFill, Fill, Time.deltaTime * 0.6f);
+                chipFill = Mathf.MoveTowards(chipFill, Fill, ViewClock.Delta * 0.6f);
                 chip.localScale = new Vector3(Mathf.Max(chipFill, 0.0001f), 1f, 1f);
             }
             else if (chipFill <= Fill) chip.localScale = new Vector3(Mathf.Max(Fill, 0.0001f), 1f, 1f);

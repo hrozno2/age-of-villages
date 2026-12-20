@@ -142,7 +142,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < MaxDevils; i++)
             {
                 devils[i].Life = -1f;
-                devils[i].Born = Time.time + 2f + i * 6f;
+                devils[i].Born = ViewClock.Time + 2f + i * 6f;
                 SetEmitting(devils[i].Ps, false);
                 if (i >= devilCount) devils[i].Ps.Clear(true);
             }
@@ -157,7 +157,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
             var focus = rts != null ? rts.Focus : new Vector3(64f, 0f, 64f);
-            float now = Time.time, dt = Time.deltaTime;
+            float now = ViewClock.Time, dt = ViewClock.Delta;
             var map = m.State.Map;
 
             // Cloud shadows drift with the wind (opposite in texture space, so the ground pattern moves downwind).
