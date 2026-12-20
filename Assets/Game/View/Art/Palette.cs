@@ -46,11 +46,11 @@ namespace AgeOfVillages.View
         public static readonly Color TimberDark = Hex(0x4A3020);
         public static readonly Color Weathered = Hex(0xA8987F);
         public static readonly Color Plank = Hex(0xBB9464);
-        public static readonly Color Shingle = Hex(0x634536);
+        public static readonly Color Shingle = Hex(0xAE8058);
         /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
         public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
-        public static readonly Color Cedar = Hex(0x9A8E7E);
+        public static readonly Color Cedar = Hex(0xB3A793);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
