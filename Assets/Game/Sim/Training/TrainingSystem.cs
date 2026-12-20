@@ -94,7 +94,8 @@ namespace AgeOfVillages.Sim
                 case QueueCraft _: case SetShopAuto _: return "order:craft";
                 case SetBuildPath _: return "order:path";
                 case BuyTownWall _: case UpgradeTownWall _: case RepairTownWall _: return "order:wall";
-                default: return null;
+                case null: return null;
+                default: return "order:" + c.GetType().Name; // an order newer than the missions: closed until one opens it by its name
             }
         }
 
@@ -298,7 +299,12 @@ namespace AgeOfVillages.Sim
                 case "stock": return (x.Text(0) == "Food" ? p.Food : x.Text(0) == "Wood" ? p.Wood : p.Gold) >= x.Int(1) * 1000;
                 case "marched": return t.Marched >= x.Int(0, 1) && (x.Args.Length < 2 || Fielded(s, d, x.Text(1), 1) >= x.Int(0, 1));
                 case "board": { int n = 0, def = DefIndex.Unit(d, x.Text(0)); foreach (int v in p.BoardSlots) if (v == def) n++; return n >= x.Int(1, 1); }
-                case "star": return Fielded(s, d, x.Text(0), x.Int(1, 2)) >= 1;
+                case "star": // on the board, and its forge is done
+                {
+                    int def = DefIndex.Unit(d, x.Text(0));
+                    for (int i = 0; i < p.BoardSlots.Length; i++) if (p.BoardSlots[i] == def && Board.Star(s, 0, i) >= x.Int(1, 2) && !Fusion.Forging(s, 0, i)) return true;
+                    return false;
+                }
                 case "wall": { var f = FortSystem.Side(s, 0); return f != null && f.Level >= x.Int(0, 1) && f.Ring.Count > 0 && f.Raise >= f.Ring.Count; }
                 case "towers": { int n = 0; foreach (var b in s.Buildings) if (b.Owner == 1 && d.buildings[b.Def].laneTier > 0 && b.Def != DefIndex.Building(d, Placement.TownHallId) && b.Hp > 0) n++; return n <= x.Int(0); }
                 case "ticks": return t.StepTicks >= x.Int(0);
@@ -363,7 +369,9 @@ namespace AgeOfVillages.Sim
                     break;
                 case "with": t.WithSoldiers = x.Text(0) != "off"; break;
                 case "hall": s.Tech.Players[0].HallTier = x.Int(0, 1); break;
-                case "mend": foreach (var b in s.Buildings) if (b.Owner == 0 && b.Complete) b.Hp = TownTech.MaxHp(s, d, b); break;
+                case "mend": foreach (var b in s.Buildings) if (b.Owner == 0 && b.Complete) b.Hp = TownTech.MaxHp(s, d, b);
+                    { var f = FortSystem.Side(s, 0); if (f != null && f.Level > 0) f.Raise = 0; } // lost sections go up again
+                    break;
                 case "shelf": ShopSystem.Shelve(s, d, 0, x.Text(0)); break;
                 case "give":
                     p.Food = Math.Max(p.Food, x.Int(0) * 1000); p.Wood = Math.Max(p.Wood, x.Int(1) * 1000); p.Gold = Math.Max(p.Gold, x.Int(2) * 1000);
@@ -401,6 +409,7 @@ namespace AgeOfVillages.Sim
                     {
                         u.Pos = Geo.TileCenter(new TilePos(16, 17)); u.TargetEntityId = 0;
                         s.Team.Heroes[0].AbilityCooldown = 0;
+                        if (s.Morale != null && s.Morale.Heroes.Length > 0) { s.Morale.Heroes[0].Morale = 0; s.Morale.Heroes[0].DecayRemainder = 0; } // a good mood hits harder
                     }
                     break;
                 }
