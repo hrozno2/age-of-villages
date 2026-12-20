@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
             if (words.Reason.Length > 0 && b.PlayerAttacks) MenuUi.Text(words.Reason, "fe-body", card, "campaign-battle-reason");
             MenuUi.Text("Goal: " + CampaignGoal.Goal(b), "fe-faction__bonus", card, "campaign-battle-goal");
             string twist = !b.PlayerAttacks && words.DefendTwist.Length > 0 ? words.DefendTwist : words.Twist;
-            if (twist.Length > 0 && !b.Final) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
+            if (twist.Length > 0) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
             string goal = b.Mission.Goal.ToString().ToLowerInvariant();
             // The one across the field speaks; with nobody there to speak, the player's own leader does.
             int foe = b.PlayerAttacks ? b.Defender : b.Attacker;

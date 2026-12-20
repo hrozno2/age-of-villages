@@ -28,12 +28,14 @@ namespace AgeOfVillages.Sim
             if (!PaceSystem.On(s)) return;
             var sorted = new List<string>();
             for (int tier = 1; tier <= TownTech.MaxTier(d); tier++)
+            {
                 if (tier == 2 && DefIndex.Building(d, MarketId) >= 0) sorted.Add(MarketId); // gold buys the wood the second act needs
                 foreach (var id in order)
                 {
                     int def = DefIndex.Building(d, id);
                     if (def >= 0 && Math.Max(1, d.buildings[def].hallTier) == tier && !(tier == 2 && id == MarketId)) sorted.Add(id);
                 }
+            }
             order = sorted.ToArray();
             if (Opening >= 0) return;
             var list = d.pace.openings.list;

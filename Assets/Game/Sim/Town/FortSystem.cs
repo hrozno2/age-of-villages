@@ -471,7 +471,7 @@ namespace AgeOfVillages.Sim
             var f = Side(s, player);
             if (f.Level == 0) return;
             f.Level = Math.Min(level, MaxLevel(d));
-            for (int i = 0; i <= f.Ring.Count && f.Raise < f.Ring.Count; i++) RaiseNext(s, d, player, f);
+            for (int i = 0; i <= f.Ring.Count && f.Raise < f.Ring.Count; i++) RaiseNext(s, d, player, f, f.Ring, f.Gate, ref f.Raise);
             s.Fort.Events.Clear();
         }
 
