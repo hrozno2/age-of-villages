@@ -279,7 +279,7 @@ namespace AgeOfVillages.Sim
         public static Wagon EnemyCartNear(MatchState s, int owner, Vec2i p, long range)
         {
             if (owner < 0 || owner > 1) return null;
-            var w = Of(s, 1 - owner);
+            var w = Of(s, Sides.Rival(s, owner));
             var c = w != null ? w.Cart : null;
             return c != null && Geo.DistSq(c.Pos, p) <= range * range ? c : null;
         }
@@ -303,7 +303,7 @@ namespace AgeOfVillages.Sim
             for (int k = 0; k < s.Units.Count; k++)
             {
                 var u = s.Units[k];
-                if (u.Owner != 1 - player || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
+                if (u.Owner != Sides.Rival(s, player) || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
                 if (u.IsHero)
                 {
                     var hs = Teams.Of(s, u);

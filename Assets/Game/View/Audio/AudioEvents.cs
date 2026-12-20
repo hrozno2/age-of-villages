@@ -315,7 +315,7 @@ namespace AgeOfVillages.View
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
-                bool won = (s.Winner == Winner.Player0 && HumanPlayer == 0) || (s.Winner == Winner.Player1 && HumanPlayer == 1);
+                bool won = Sides.Won(s, HumanPlayer);
                 EndedNow = won ? 1 : -1;
             }
 

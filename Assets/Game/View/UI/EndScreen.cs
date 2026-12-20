@@ -324,7 +324,7 @@ namespace AgeOfVillages.View
             if (board != null) board.CancelPick();
 
             int human = runner.HumanPlayer;
-            bool won = (s.Winner == Winner.Player0 && human == 0) || (s.Winner == Winner.Player1 && human == 1);
+            bool won = Sides.Won(s, human);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
             subtitle.text = s.Lane.Sundown

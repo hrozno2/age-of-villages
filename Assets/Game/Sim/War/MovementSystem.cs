@@ -41,7 +41,7 @@ namespace AgeOfVillages.Sim
         public static TilePos TargetTile(MatchState s, int player, int targetId)
         {
             if (targetId >= 0 && targetId < s.Points.Length) return s.Points[targetId].Pos;
-            int hallOf = targetId == Targets.Home(s) ? player : (player + 1) % s.Players.Length;
+            int hallOf = targetId == Targets.Home(s) ? player : Sides.Rival(s, player);
             var origin = s.Map.TownHalls[hallOf];
             int hall = s.Occupancy.BuildingAt(origin);
             if (hall == 0) return origin;

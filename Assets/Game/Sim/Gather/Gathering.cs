@@ -164,7 +164,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the point lies in the enemy's build zone, where this player may not claim it.</summary>
         public static bool InEnemyBase(MatchState s, GameDefs d, int player, int point)
         {
-            return Placement.InZone(s, d, 1 - player, s.Map.ResourcePoints[point].Pos);
+            return Placement.InZone(s, d, Sides.Rival(s, player), s.Map.ResourcePoints[point].Pos);
         }
 
         /// <summary>True for a camp or Depot on a map with points: it is placed by its claim area, not the build zone.</summary>
@@ -337,7 +337,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != 1 - u.Owner || b.Hp <= 0 || !IsGatherBuilding(d, b.Def)) continue;
+                if (b.Owner != Sides.Rival(s, u.Owner) || b.Hp <= 0 || !IsGatherBuilding(d, b.Def)) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist > reachSq) continue;

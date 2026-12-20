@@ -145,8 +145,8 @@ namespace AgeOfVillages.Sim
                     lv[side] += h.Level;
                     if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) val[side] += d.shop.items[it].price;
                 }
-            level = (lv[1 - p] - lv[p]) * 100 / s.TeamSize;
-            value = val[1 - p] - val[p];
+            level = (lv[Sides.Rival(s, p)] - lv[p]) * 100 / s.TeamSize;
+            value = val[Sides.Rival(s, p)] - val[p];
         }
 
         public static int StepPercent(GameDefs d, int step)

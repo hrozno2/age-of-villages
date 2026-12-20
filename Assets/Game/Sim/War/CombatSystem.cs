@@ -342,7 +342,7 @@ namespace AgeOfVillages.Sim
                 HeroRewards.BuildingDestroyed(s, d, b);
                 if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
                 {
-                    s.Players[1 - b.Owner].Gold += d.rules.towerBountyGold * 1000;
+                    s.Players[Sides.Rival(s, b.Owner)].Gold += d.rules.towerBountyGold * 1000;
                     HeroRewards.TowerFell(s, d, b.Owner);
                 }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);

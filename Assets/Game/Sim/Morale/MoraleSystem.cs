@@ -308,11 +308,11 @@ namespace AgeOfVillages.Sim
                 if (!died) continue;
                 Change(s, d, h, r.ownDeath);
                 ForSide(s, d, h.Owner, r.mateDeath, h);
-                ForSide(s, d, 1 - h.Owner, r.kill, null);
+                ForSide(s, d, Sides.Rival(s, h.Owner), r.kill, null);
                 Say(s, d, h, ChatEvent.Died, true, -1, -1, -1, h.Lane, -1, 0);
                 var mate = Speaker(s, h.Owner, h.Index, s.Tick + 1);
                 if (mate != null) Say(s, d, mate, ChatEvent.MateDied, false, -1, -1, -1, h.Lane, h.Index, 0);
-                var killer = Speaker(s, 1 - h.Owner, -1, s.Tick + i);
+                var killer = Speaker(s, Sides.Rival(s, h.Owner), -1, s.Tick + i);
                 if (killer != null) Say(s, d, killer, ChatEvent.Kill, true, -1, -1, -1, h.Lane, h.Index, 0);
             }
         }
@@ -330,10 +330,10 @@ namespace AgeOfVillages.Sim
                     if (now < st.Towers[k])
                     {
                         ForSide(s, d, p, r.towerLost, null);
-                        ForSide(s, d, 1 - p, r.towerTaken, null);
+                        ForSide(s, d, Sides.Rival(s, p), r.towerTaken, null);
                         var loser = Speaker(s, p, -1, s.Tick);
                         if (loser != null) Say(s, d, loser, ChatEvent.TowerLost, true, -1, -1, -1, lane, -1, 0);
-                        var taker = Speaker(s, 1 - p, -1, s.Tick + 3);
+                        var taker = Speaker(s, Sides.Rival(s, p), -1, s.Tick + 3);
                         if (taker != null) Say(s, d, taker, ChatEvent.TowerTaken, true, -1, -1, -1, lane, -1, 0);
                     }
                     st.Towers[k] = now;
@@ -342,10 +342,10 @@ namespace AgeOfVillages.Sim
                 if (bosses > st.Bosses[p])
                 {
                     ForSide(s, d, p, r.bossTaken, null);
-                    ForSide(s, d, 1 - p, r.bossLost, null);
+                    ForSide(s, d, Sides.Rival(s, p), r.bossLost, null);
                     var winner = Speaker(s, p, -1, s.Tick);
                     if (winner != null) Say(s, d, winner, ChatEvent.BossTaken, true, -1, -1, -1, -1, -1, 0);
-                    var other = Speaker(s, 1 - p, -1, s.Tick + 5);
+                    var other = Speaker(s, Sides.Rival(s, p), -1, s.Tick + 5);
                     if (other != null) Say(s, d, other, ChatEvent.BossLost, true, -1, -1, -1, -1, -1, 0);
                 }
                 st.Bosses[p] = bosses;

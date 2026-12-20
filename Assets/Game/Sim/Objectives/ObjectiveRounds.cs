@@ -207,7 +207,7 @@ namespace AgeOfVillages.Sim
                 case ObjectiveKind.Wagon:
                 {
                     var z = st.Zones[0];
-                    int escort = st.Escort, robbers = 1 - escort;
+                    int escort = st.Escort, robbers = Sides.Rival(s, escort);
                     int e = escort == 0 ? z.Present0 : z.Present1, r = escort == 0 ? z.Present1 : z.Present0;
                     if (r > e)
                     {

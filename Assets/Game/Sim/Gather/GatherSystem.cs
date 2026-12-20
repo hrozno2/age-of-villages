@@ -58,7 +58,7 @@ namespace AgeOfVillages.Sim
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var u = s.Units[k];
-                    if (u.Owner != 1 - h.Owner || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
+                    if (u.Owner != Sides.Rival(s, h.Owner) || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
                     if (u.IsHero)
                     {
                         var hs = Teams.Of(s, u);

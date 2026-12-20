@@ -292,7 +292,7 @@ namespace AgeOfVillages.Sim
             if (boss >= 0 && BossFit(s, d, h, hero, t, boss) && BossCalled(s, d, h.Owner, boss)) return boss;
             if (t == null || !t.Roams) return -1;
             var own = Defence.HallCentre(s, d, h.Owner);
-            var enemy = Defence.HallCentre(s, d, 1 - h.Owner);
+            var enemy = Defence.HallCentre(s, d, Sides.Rival(s, h.Owner));
             int pick = -1;
             long best = 0;
             for (int c = 0; c < s.Lane.Camps.Length; c++)

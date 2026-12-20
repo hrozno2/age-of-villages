@@ -323,7 +323,7 @@ namespace AgeOfVillages.Sim
                     if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && Behind(s, d, h.Owner)
                         && MatesNear(s, h, hero, d.team.dangerRange) + 1 < d.team.pressureRallyHeroes)
                     {
-                        var own = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, lane);
+                        var own = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, h.Owner), lane);
                         if (own != null) plan.To = MovementSystem.NearestPoint(d, own, hero.Pos);
                     }
                     return score;
@@ -443,7 +443,7 @@ namespace AgeOfVillages.Sim
         // Whether LanePressure counts a hero of the owner at p on this lane (within threatRange of the lane's front).
         static bool Covers(MatchState s, GameDefs d, int owner, int lane, Vec2i p)
         {
-            var front = Lanes.NextEnemyStructure(s, d, 1 - owner, lane);
+            var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, owner), lane);
             long r = d.team.threatRange;
             return front != null && Geo.DistSq(MovementSystem.NearestPoint(d, front, p), p) <= r * r;
         }
@@ -728,7 +728,7 @@ namespace AgeOfVillages.Sim
             int down = 0;
             for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
             {
-                var front = Lanes.NextEnemyStructure(s, d, 1 - player, lane);
+                var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, player), lane);
                 if (front == null || d.buildings[front.Def].laneTier != 1) down++;
             }
             return team.pressureLanesDown > 0 && down >= team.pressureLanesDown;
@@ -769,7 +769,7 @@ namespace AgeOfVillages.Sim
             }
             if (ahead >= answer) return false;
             // A hero over in the enemy's half keeps up its own push there (a counter-push), so only the near ones come.
-            if (Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, 1 - h.Owner)) < dist) return false;
+            if (Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, Sides.Rival(s, h.Owner))) < dist) return false;
             if (dist > far * far && Safe(s, d, h, hero, t))
             {
                 best = HeroMode.Recall;
