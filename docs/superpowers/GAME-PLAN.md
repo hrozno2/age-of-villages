@@ -475,8 +475,9 @@ Wood as the frame, dark leather as the page, brass for what you can click. No pa
 
 ## 17. The look
 
-**Goal:** as rich as your Desperados pictures, with our own buildings, people and places. Every building and figure is our own and made in
-code.
+**Goal:** cinematic and detailed, as rich as your Desperados pictures and the town you sent on 20 December. **The low poly look goes.** Smooth
+shapes, surfaces with real grain, rust and dust, light like a film. The buildings and people stay our own design; free photo textures and scanned rocks,
+shrubs and props (free for any use, kept in a list with their source) may be used on them.
 
 **The main target** is the town picture you sent on 20 December. What we take from it: rust-orange earth with cart tracks from door to door;
 grey, sun-bleached wood and patched tin roofs; very little side colour; signs with real letters; a wall of pointed logs with open gates; red
