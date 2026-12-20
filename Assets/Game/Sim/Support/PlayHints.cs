@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim
         // Notes each new call the enemy makes (its count goes up), with its kind and lane.
         void WatchTheirCalls(MatchState s, int player)
         {
-            var them = SupportSystem.Side(s, 1 - player);
+            var them = SupportSystem.Side(s, Sides.Rival(s, player));
             if (them == null) return;
             if (theirCalls >= 0 && them.CallsIssued > theirCalls && them.Call > 0)
             {
@@ -188,7 +188,7 @@ namespace AgeOfVillages.Sim
             int ours = 0, theirs = 0;
             foreach (var h in s.Heroes) { if (h.Owner == player) ours += KillCredit.Deaths(s, h); else theirs += KillCredit.Deaths(s, h); }
             int behind = d.hud != null && d.hud.callReminderDeathsBehind > 0 ? d.hud.callReminderDeathsBehind : 3;
-            bool losing = ours - theirs >= behind || (s.Lane != null && player < s.Lane.BossKills.Length && s.Lane.BossKills[1 - player] > 0);
+            bool losing = ours - theirs >= behind || (s.Lane != null && player < s.Lane.BossKills.Length && s.Lane.BossKills[Sides.Rival(s, player)] > 0);
             if (!losing) return "";
             nudge = PushBit | BackBit | BossBit;
             if (!CanCall(s, d, player)) return Fit("Your heroes group up only when called: take " + Telegraph(s, d), "Heroes group up only when called: take " + Telegraph(s, d));

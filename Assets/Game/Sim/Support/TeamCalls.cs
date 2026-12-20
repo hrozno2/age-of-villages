@@ -143,7 +143,7 @@ namespace AgeOfVillages.Sim
                     return true;
                 case TeamCallKind.BackOff:
                 {
-                    var front = Lanes.NextEnemyStructure(s, d, 1 - h.Owner, h.Lane);
+                    var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, h.Owner), h.Lane);
                     if (front == null) return false;
                     to = MovementSystem.NearestPoint(d, front, hero.Pos);
                     // QA 2 I1: a hero already backing off walks all the way in to the hold range; one holding there backs

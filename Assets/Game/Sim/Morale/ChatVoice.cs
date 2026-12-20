@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim
         static string Mood(MatchState s, GameDefs d, int player)
         {
             if (s.Players.Length < 2) return "";
-            int mine = LaneSystem.StructureHealth(s, player, d), theirs = LaneSystem.StructureHealth(s, 1 - player, d);
+            int mine = LaneSystem.StructureHealth(s, player, d), theirs = LaneSystem.StructureHealth(s, Sides.Rival(s, player), d);
             return mine > theirs ? "winning" : mine < theirs ? "losing" : "";
         }
 

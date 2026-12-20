@@ -237,7 +237,7 @@ namespace AgeOfVillages.Sim
             if (roadTier > 0 && map.ResourcePoints != null)
             {
                 var own = Defence.HallCentre(s, d, player);
-                var other = Defence.HallCentre(s, d, 1 - player);
+                var other = Defence.HallCentre(s, d, Sides.Rival(s, player));
                 foreach (var rp in map.ResourcePoints)
                 {
                     if (rp.Tier < 1 || rp.Tier > roadTier) continue;

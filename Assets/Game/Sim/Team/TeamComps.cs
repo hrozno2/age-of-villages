@@ -460,7 +460,7 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var u = HeroSystem.HeroUnit(s, h);
                 if (u == null || c.PinImmune[i] > 0) continue;
-                var side = Side(s, 1 - h.Owner);
+                var side = Side(s, Sides.Rival(s, h.Owner));
                 if (side == null) continue;
                 foreach (var a in side.Actives)
                 {

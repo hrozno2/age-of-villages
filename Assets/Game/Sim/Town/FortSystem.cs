@@ -314,7 +314,7 @@ namespace AgeOfVillages.Sim
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= d.fort.outpostCap) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
-            if (Placement.InZone(s, d, 1 - player, origin)) return PlacementResult.EnemyBase;
+            if (Placement.InZone(s, d, Sides.Rival(s, player), origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
                 if (Math.Abs(p.Pos.X - origin.X) <= r && Math.Abs(p.Pos.Y - origin.Y) <= r) return PlacementResult.Ok;

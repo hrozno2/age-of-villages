@@ -341,7 +341,7 @@ namespace AgeOfVillages.View.Cine
             MatchTokens(m);
             int me = runner.HumanPlayer;
             bool draw = s.Winner == Winner.Draw;
-            bool won = !draw && ((s.Winner == Winner.Player0 && me == 0) || (s.Winner == Winner.Player1 && me == 1));
+            bool won = Sides.Won(s, me);
             ctxLoser = draw ? me : won ? 1 - me : me;
             bool sundown = s.Lane != null && s.Lane.Sundown;
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);

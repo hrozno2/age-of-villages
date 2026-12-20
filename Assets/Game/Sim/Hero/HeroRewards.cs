@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
         public static void TowerFell(MatchState s, GameDefs d, int owner)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
-            int p = 1 - owner;
+            int p = Sides.Rival(s, owner);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var h = Teams.At(s, p, slot);

@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim
                 for (int lane = 0; lane < lanes; lane++)
                 {
                     int k = owner * lanes + lane;
-                    var front = Lanes.NextEnemyStructure(s, d, 1 - owner, lane);
+                    var front = Lanes.NextEnemyStructure(s, d, Sides.Rival(s, owner), lane);
                     if (front == null) continue;
                     int need = 0, nearest = -1;
                     long nearestDist = 0;

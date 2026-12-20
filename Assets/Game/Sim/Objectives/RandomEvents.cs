@@ -222,7 +222,7 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[e.Hero];
                 if (KillCredit.Deaths(s, h) > e.Progress || (KillCredit.Deaths(s, h) == 0 && ObjectiveSystem.HeroAt(s, e.Hero) == null))
                 {
-                    int other = 1 - h.Owner;
+                    int other = Sides.Rival(s, h.Owner);
                     s.Players[other].Gold += def.gold * 1000;
                     ObjectiveRewards.PayHeroes(s, d, other, default(Vec2i), 0, def.purse, 0);
                     End(s, e, other);
@@ -237,7 +237,7 @@ namespace AgeOfVillages.Sim
                 End(s, e, h.Owner);
                 return;
             }
-            End(s, e, kind == RandomEventKind.Drought ? 1 - e.Player : -1);
+            End(s, e, kind == RandomEventKind.Drought ? Sides.Rival(s, e.Player) : -1);
         }
 
         static void End(MatchState s, ObjectiveRandomEvent e, int player)
