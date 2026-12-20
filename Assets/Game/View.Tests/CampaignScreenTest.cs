@@ -115,6 +115,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(string.IsNullOrEmpty(root.Q<Label>("campaign-region-name").text));
             Assert.IsTrue(root.Q<Button>("campaign-attack").enabledSelf, "a neighbour can be attacked");
             int foodBefore = game.Food(p);
+            int foodPrice = game.AttackFoodCost(p);
             Assert.AreEqual(ActionResult.Ok, screen.Attack(target));
             Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
             Assert.IsNotNull(root.Q<Button>("campaign-fight"));
@@ -122,7 +123,7 @@ namespace AgeOfVillages.View.Tests
             screen.SettleBattle();
             Clear(screen);
             Assert.AreEqual(CampaignPhase.PlayerTurn, game.State.Phase, "the battle is settled");
-            Assert.AreEqual(foodBefore - game.Rules.AttackFood, game.Food(p), "the attack cost its food once");
+            Assert.AreEqual(foodBefore - foodPrice, game.Food(p), "the attack cost its food once");
             screen.SelectRegion(game.Owner(target) == p ? game.Targets(p)[0] : target);
             yield return null;
             Assert.IsFalse(root.Q<Button>("campaign-attack").enabledSelf, "one attack a turn");

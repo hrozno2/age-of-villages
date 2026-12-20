@@ -297,7 +297,7 @@
 .shop-tree { flex-direction: row; align-items: flex-start; }
 .shop-tree__col { width: 33.3%; flex-shrink: 1; min-width: 0; padding-right: 4px; }
 /* 47 high: a 13 px name, a 13 px cost and the 12 px wants row fit inside its content box. */
-.shop-item { flex-direction: row; align-items: center; height: 47px; margin-bottom: 3px; padding: 1px 2px; border-width: 1px; border-color: rgba(122, 90, 34, 0.4); border-radius: 3px; overflow: hidden; }
+.shop-item { flex-direction: row; align-items: center; height: 49px; margin-bottom: 3px; padding: 1px 2px; border-width: 1px; border-color: rgba(122, 90, 34, 0.4); border-radius: 3px; overflow: hidden; }
 .shop-item.lit { border-color: var(--brass-light); background-color: rgba(201, 160, 67, 0.25); }
 .shop-item.dim { opacity: 0.4; }
 .shop-item--shelf { border-color: var(--good); }
