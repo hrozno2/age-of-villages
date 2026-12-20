@@ -101,8 +101,8 @@ namespace AgeOfVillages.Sim.Tests
             { "soldiers.build", Ghost },
             { "soldiers.win", Push },
             { "soldiers.board", p => Slot(p, 3, "gunslinger") },
-            { "soldiers.star", p => p.Do(new FuseTokens { Player = 0, Slot = 0 }) },
-            { "soldiers.alone", p => { Slot(p, 3, "gunslinger"); Slot(p, 4, "gunslinger"); Slot(p, 5, "gunslinger"); Push(p); } },
+            { "soldiers.star", p => { for (int i = 0; i < 3; i++) Slot(p, i, "deputy"); p.Run(30); p.Do(new FuseTokens { Player = 0, Slot = 0 }); } },
+            { "soldiers.alone", p => { p.Run(30); Slot(p, 3, "gunslinger"); Slot(p, 4, "gunslinger"); Slot(p, 5, "gunslinger"); Push(p); } },
             { "workers.empty", p => Staff(p, "lumbercamp", 0, 3) },
             { "workers.near", p => { Staff(p, "lumbercamp", 1, 0); Staff(p, "lumbercamp", 0, 3); } },
             { "workers.house", Ghost },
@@ -133,7 +133,7 @@ namespace AgeOfVillages.Sim.Tests
             { "builds.alone", Push },
         };
 
-        static readonly string[] Missions = { "hero", "harbour" };
+        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
 
         static void PickBuild(Play p)
         {
@@ -200,6 +200,42 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        /// <summary>A player who presses everything the step offers, and wrongly: the mission still goes on, is never
+        /// lost, and the right order still finishes every step.</summary>
+        [TestCaseSource(nameof(Missions))]
+        public void AClumsyPlayerIsLedBackAndFinishes(string mission)
+        {
+            var p = new Play(mission);
+            int n = 0;
+            while (p.Id != "done")
+            {
+                string id = p.Id;
+                for (int k = 0; k < 24 && p.Id == id; k++)
+                {
+                    n++;
+                    p.Do(new SetHeroFocus { Player = 0, Hero = 0, Focus = (HeroFocus)(n % 4) });
+                    p.Do(new SetHeroStance { Player = 0, Hero = 0, Stance = (HeroStance)(n % 3) });
+                    p.Do(new SetBoardSlot { Player = 0, Slot = n % 6, UnitDef = -1 });
+                    p.Do(new FuseTokens { Player = 0, Slot = n % 6 });
+                    p.Do(new SetBuildPath { Player = 0, Hero = 0, Path = n % 3 });
+                    foreach (var b in p.State.Buildings.Where(b => b.Owner == 0).ToList()) p.Do(new SetWorkers { Player = 0, BuildingId = b.Id, Count = n % 2 });
+                    foreach (var b in new[] { "house", "sheriff", "mine", "homestead", "watchtower", "lumbercamp" }) Place(p, b, 8 + n * 7 % 18, 6 + n * 5 % 18);
+                    p.Run(25);
+                }
+                Assert.AreEqual(Winner.None, p.State.Winner, p.Story());
+                if (p.Id != id) continue;
+                if (TrainingSystem.Allows(p.State, p.D, new SetHeroStance { Player = 0 }) && !id.Equals("mood") && !id.Equals("tower")) p.Do(new SetHeroStance { Player = 0, Hero = 0, Stance = HeroStance.Steady });
+                bool done = false;
+                for (int tries = 0; tries < 4 && !done; tries++)
+                {
+                    Act(p, mission);
+                    for (int i = 0; i < StepLimit && !done; i++) { p.Run(1); done = p.Id != id; }
+                }
+                Assert.IsTrue(done, id + " never ended; " + p.Story());
+            }
+            TestContext.WriteLine(p.Story());
+        }
+
         /// <summary>A mission saved in the middle goes on as it was, from the snapshot and from a replay.</summary>
         [TestCaseSource(nameof(Missions))]
         public void AMissionSavedHalfwayGoesOnAsItWas(string mission)
@@ -255,6 +291,103 @@ namespace AgeOfVillages.Sim.Tests
             var bold = At("hero", "tower");
             Act(bold, "hero");
             bold.Finish("tower");
+        }
+
+        // ---------------- The shown difference is the thing taught: the same scene without it goes the old way ----------------
+
+        /// <summary>Lets a scene end one way or the other: true for its result, false for "went wrong".</summary>
+        static bool Won(Play p, int limit = StepLimit)
+        {
+            string id = p.Id;
+            int repeats = p.State.Training.Repeats;
+            for (int i = 0; i < limit; i++)
+            {
+                p.Run(1);
+                if (p.State.Training.Repeats > repeats) return false;
+                if (p.State.Training.LingerTicks > 0 || p.Id != id) return true;
+            }
+            return false;
+        }
+
+        // The mission with one action of one scene changed.
+        static Play Changed(string mission, string step, string from, string to)
+        {
+            var d = Defs();
+            var start = d.training.missions.First(m => m.id == mission).steps.First(s => s.id == step).start;
+            int i = start.IndexOf(from);
+            Assert.GreaterOrEqual(i, 0, from);
+            start.RemoveAt(i);
+            start.InsertRange(i, to.Split(';'));
+            var p = new Play(mission, d);
+            while (p.Id != step) { Act(p, mission); p.Finish(p.Id); }
+            return p;
+        }
+
+        [Test]
+        public void TheGangIsBeatenBecauseOfTheDeputies()
+        {
+            var with = At("soldiers", "win"); Act(with, "soldiers");
+            Assert.IsTrue(Won(with), with.Story());
+            var without = At("soldiers", "win");
+            without.State.Training.WithSoldiers = false;
+            without.State.Players[0].WaveCountdown = 99999;
+            Act(without, "soldiers");
+            Assert.IsFalse(Won(without), without.Story());
+        }
+
+        [Test]
+        public void AnEmptyCampMakesNothingAndTheNearOneMakesMore()
+        {
+            var idle = At("workers", "empty");
+            idle.Run(600);
+            Assert.AreEqual(0, idle.State.Players[0].Wood, idle.Story());
+            int[] wood = new int[2];
+            for (int far = 0; far < 2; far++)
+            {
+                var p = At("workers", "near");
+                if (far == 0) Act(p, "workers");
+                p.Run(300);
+                wood[far] = p.State.Players[0].Wood / 1000;
+            }
+            TestContext.WriteLine("wood in 30 s: near " + wood[0] + ", far " + wood[1]);
+            Assert.Greater(wood[0], wood[1] * 3 / 2);
+        }
+
+        [Test]
+        public void TheRivalIsBeatenBecauseOfTheKnifeAndTheCoat()
+        {
+            foreach (var scene in new[] { ("win", "trailknife"), ("alone", "buffalocoat") })
+            {
+                var with = At("items", scene.Item1); Act(with, "items");
+                Assert.IsTrue(Won(with), with.Story());
+                var without = scene.Item1 == "win" ? Changed("items", "win", "rest", "hero 0 bare;rest") : At("items", "alone");
+                if (scene.Item1 == "alone") without.Hero.Purse = 0;
+                Push(without);
+                Assert.IsFalse(Won(without), scene.Item1 + "; " + without.Story());
+            }
+        }
+
+        [Test]
+        public void TheRaidIsStoppedByTheWallAndTheTurretTogether()
+        {
+            var with = At("defence", "hold");
+            Assert.IsTrue(Won(with), with.Story());
+            var bare = At("defence", "hold");
+            foreach (var b in bare.State.Buildings) if (b.Owner == 0 && bare.D.buildings[b.Def].id == "watchtower") b.Complete = false;
+            Assert.IsFalse(Won(bare), bare.Story());
+        }
+
+        [Test]
+        public void EachPieceOfTheBuildDoesWhatItsLineSays()
+        {
+            foreach (var scene in new[] { ("start", "shelf trailknife", "hero 0 purse 0"), ("coat", "hero 0 build lawmansiron 2", "hero 0 build lawmansiron 1"), ("alive", "hero 0 build lawmansiron 3", "hero 0 build lawmansiron 1"), ("alone", "hero 0 build lawmansiron 6", "hero 0 build lawmansiron 0") })
+            {
+                var with = At("builds", scene.Item1); Act(with, "builds");
+                Assert.IsTrue(Won(with), with.Story());
+                var without = Changed("builds", scene.Item1, scene.Item2, scene.Item3);
+                Push(without);
+                Assert.IsFalse(Won(without), scene.Item1 + "; " + without.Story());
+            }
         }
     }
 }

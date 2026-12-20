@@ -127,7 +127,8 @@ namespace AgeOfVillages.View
         {
             bool again = s.Training.Step == step;
             step = s.Training.Step; repeats = s.Training.Repeats;
-            quiet = 0f; ordered = false; HintShown = false; lingering = false;
+            quiet = 0f; ordered = false; lingering = false;
+            HintShown = again; // a scene that went wrong comes back with its clearer line
             TrainingHud.Apply(hudRoot, s, d);
             sweep = 0.25f;
             count.text = (step + 1) + " OF " + TrainingSystem.MissionOf(s, d).steps.Count;
