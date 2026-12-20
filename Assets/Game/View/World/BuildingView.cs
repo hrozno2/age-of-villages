@@ -52,6 +52,10 @@ namespace AgeOfVillages.View
         /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
         public int Level = 1;
 
+        /// <summary>The boardwalk to the next building on its right, the gap it spans (-1 none), and the town it was laid out for.</summary>
+        public GameObject Walk;
+        public int WalkGap = -1, WalkSeen = -1;
+
         /// <summary>Degrees the model stands off the street's line.</summary>
         public float Turn;
 
@@ -64,7 +68,7 @@ namespace AgeOfVillages.View
         int collapseStep;
         bool shownComplete, shownPowered, initialised, smokeOn;
         int lastCooldown, lastOutput;
-        float collapseStart = -1f, ruinedAt;
+        float collapseStart = -1f, ruinedAt, nextWisp;
 
         public void Init(int id, int owner, int def, ModelParts parts)
         {
@@ -204,6 +208,7 @@ namespace AgeOfVillages.View
                 effects.Debris(transform.position + Vector3.up * Parts.Height * 0.5f, size, 10 + (int)(size * 8f));
                 effects.Ring(transform.position, size * 1.4f, Palette.Dust, 0.8f);
             }
+            if (Walk != null) { Destroy(Walk); Walk = null; }
             Parts.SetSmoking(false);
             Parts.Spinning = false;
             if (Parts.Glow != null) Parts.Glow.SetActive(false);
@@ -225,6 +230,12 @@ namespace AgeOfVillages.View
             {
                 // The rubble lies, then settles into the ground and is gone.
                 float left = ruinedAt + RubbleSeconds - ViewClock.Time;
+                // Thin smoke off the ashes for the first half minute.
+                if (effects != null && left > 15f && ViewClock.Time >= nextWisp && TownLife.Detail != GraphicsQuality.Level.Low)
+                {
+                    nextWisp = ViewClock.Time + 0.7f;
+                    effects.Puff(transform.position + new Vector3(Mathf.Sin(ViewClock.Time * 3f) * 0.3f, 0.4f, 0.1f), 0.2f, 1, Palette.Smoke);
+                }
                 if (left <= 0f) { Destroy(gameObject); return; }
                 if (left < 3f && Life != null && Life.Rubble != null) Life.Rubble.transform.localPosition = new Vector3(0f, -(3f - left) * 0.12f, 0f);
                 return;
