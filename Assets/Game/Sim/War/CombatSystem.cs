@@ -24,6 +24,7 @@ namespace AgeOfVillages.Sim
             TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
             StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
             SheriffsHand.Blast(s, d, scratch.UnitDamage); // the Sheriff's Hand: dynamite whose fuse has burnt down
+            Masterworks.Storms(s, d, scratch.UnitDamage); // pace
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
@@ -31,6 +32,8 @@ namespace AgeOfVillages.Sim
             Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             WheelSystem.Burst(s, d); // content wave: Powder Night
+            Masterworks.SecondWinds(s, d); // pace
+            TownLandmarks.Guard(s, d, scratch.BuildingDamage); // pace
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
@@ -112,6 +115,7 @@ namespace AgeOfVillages.Sim
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
+            damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
@@ -121,6 +125,7 @@ namespace AgeOfVillages.Sim
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
+            Masterworks.Cleave(s, d, u, targetUnit, damage, scratch.UnitDamage); // pace
         }
 
         // A neutral monster (see Camps): attacks the player unit its camp is angry with, never a building.
@@ -187,12 +192,13 @@ namespace AgeOfVillages.Sim
         // enemy under those towers; null for none) and, hunting, heroesOnly.
         static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
         {
+            if (SiegeTrain.Is(s, u)) return -1; // pace: the engine only breaks buildings
             bool backLine = def.targeting == "BackLine";
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1, bestRange = 0;
             long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
-            bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
+            bool jungle = u.IsHero ? Teams.Of(s, u).Mode == HeroMode.Jungle : Posse.Rides(s, u); // pace: so does the Sheriff's posse
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
@@ -236,7 +242,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Owner == u.Owner || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0, isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);

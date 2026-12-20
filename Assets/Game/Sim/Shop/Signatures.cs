@@ -379,7 +379,7 @@ namespace AgeOfVillages.Sim
                     if (BuildPaths.ChosenIndex(s, d, h) < 0)
                     {
                         int starter = Starter(s, d, h);
-                        if (sp.AskedAt[slot] < 0 && (s.Tick >= r.askTicks + slot * r.askStaggerTicks || (starter >= 0 && h.Items.Contains(starter))))
+                        if (sp.AskedAt[slot] < 0 && (PaceSystem.On(s) ? PaceSystem.MayAsk(s, d, sp) : s.Tick >= r.askTicks + slot * r.askStaggerTicks || (starter >= 0 && h.Items.Contains(starter))))
                         {
                             sp.AskedAt[slot] = s.Tick;
                             sh.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.PathAsked, Player = p, Hero = slot, Item = -1 });

@@ -426,6 +426,11 @@ namespace AgeOfVillages.View
                 case "waterwagon": return "By a lane tower: a drink for a hurt hero";
                 case "ammocrate": return "By a lane tower: heroes hit harder for a while";
                 case "hitchingpost": return "By a lane tower: a spare horse to ride on";
+                // pace: the landmarks, one a town
+                case "hospital": return "Landmark: heroes are back 40% sooner and heal anywhere";
+                case "ironworks": return "Landmark: a siege train leaves by itself, free";
+                case "trophylodge": return "Landmark: heroes and soldiers hit harder";
+                case "citadel": return "Landmark: the town's buildings and towers hold longer";
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more grit, refilled in town";

@@ -65,6 +65,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Step(s, Defs); // Ancient Elves
+            PaceSystem.Step(s, Defs); // pace: acts, openings, masterworks, siege trains, landmarks
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
             SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
@@ -78,6 +79,7 @@ namespace AgeOfVillages.Sim
             var s = State;
             if (c.Player < 0 || c.Player >= s.Players.Length) return;
             var p = s.Players[c.Player];
+            if (PaceSystem.Held(s, Defs, c)) return; // pace: the town's act has not opened this order yet
 
             switch (c)
             {
@@ -123,6 +125,7 @@ namespace AgeOfVillages.Sim
                     break;
                 default:
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
+                    if (PaceSystem.Apply(s, Defs, c)) break; // pace: buying food, masterworks, the siege train
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
                     if (SheriffsHand.Apply(s, Defs, c)) break; // the Sheriff's Hand
@@ -346,6 +349,7 @@ namespace AgeOfVillages.Sim
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
+            PaceSystem.Init(s, defs); // pace: last, once every building is known
             return s;
         }
 
@@ -493,6 +497,7 @@ namespace AgeOfVillages.Sim
             Land.Checksum(s, ref h); // land round: nothing unless the map's sites run out
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
+            PaceSystem.Checksum(s, ref h); // pace: nothing while off
             return h.Value;
         }
 

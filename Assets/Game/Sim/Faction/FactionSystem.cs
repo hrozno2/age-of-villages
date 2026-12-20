@@ -167,7 +167,7 @@ namespace AgeOfVillages.Sim
         public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold)
         {
             var b = d.buildings[def];
-            int percent = Percent(s, d, player, def, Cost);
+            int percent = Percent(s, d, player, def, Cost) + Openings.CostPercent(s, d, player);
             wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain
             gold = WheelSystem.Cost(s, d, Scale(b.costGold, percent));
         }

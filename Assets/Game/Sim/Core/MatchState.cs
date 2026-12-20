@@ -53,6 +53,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Content wave: the Night Freight, the Wheel and the storm answers (see <see cref="FrontierSystem"/>).</summary>
         public FrontierState Frontier = new FrontierState();
         public LandState Land = new LandState(); // land round: what is left in the ground; off on the old maps
+        /// <summary>The acts, the openings and the late things (see <see cref="PaceSystem"/>).</summary>
+        public PaceState Pace = new PaceState();
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         public LatticeState Lattice = new LatticeState(); // Ancient Elves
         public HandState Hand = new HandState(); // the Sheriff's Hand: off unless the setup asks for it (see SheriffsHand)

@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim
             if (b.PathIndex < b.Path.Count) { Walk(b, WeatherSystem.WorkSpeed(s, d, b.Pos, d.rules.builderSpeed)); return; } // weather mechanics round: heat and snow
 
             // Weather mechanics round: a tick counts for 0, 1 or 2 ticks of work in heat or snow; always 1 otherwise.
-            for (int n = WeatherSystem.WorkSteps(s, d, b.Pos) + RuckusSystem.ExtraWork(s, d, b.Owner); n > 0; n--) // peoples round: the Ruckus speeds the builder
+            for (int n = WeatherSystem.WorkSteps(s, d, b.Pos) + RuckusSystem.ExtraWork(s, d, b.Owner) + Openings.ExtraWork(s, d, b.Owner); n > 0; n--) // peoples round: the Ruckus speeds the builder
                 if (Build(s, d, b, site, def)) return;
         }
 
