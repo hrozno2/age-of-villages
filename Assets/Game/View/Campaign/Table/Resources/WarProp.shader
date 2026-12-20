@@ -130,7 +130,7 @@ Shader "AgeOfVillages/WarProp"
                 float seed = i.n.z;
                 float2 away = normalize(float2(sin(i.foot.x * 3.1 + i.foot.z), cos(i.foot.z * 2.7 - i.foot.x)) + 0.001);
                 float3 foot = i.foot + float3(away.x, 0.5, away.y) * (1 - k) * 2.6;
-                foot.x += loose ? sin(_WtTime * 0.021 + i.foot.z) * 7 : sin(_WtTime * 0.11 + i.foot.z * 0.6) * 0.35;
+                foot.x += loose ? sin(_WtTime * 0.021 + i.foot.z) * 2 : sin(_WtTime * 0.11 + i.foot.z * 0.6) * 0.35;
                 float3 p = Spread(foot, i.uv, i.n.xy * (0.45 + 0.55 * k)); p.y += r.x;
                 p += normalize(_WtEye.xyz - p) * 1.6; // clear of the land it lies on
                 o.w = p; o.n = float3(0, 1, 0); o.pos = mul(_WtVP, float4(p, 1)); o.c = float4(ToLinear(i.c.rgb), k * (loose ? 0.40 : 0.74)); o.info = float4(i.info.xyz, seed); o.more = float3(i.uv, r.w);

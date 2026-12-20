@@ -622,10 +622,10 @@ namespace AgeOfVillages.View
             Clouds.Region = TableMesh.NoRegion; Clouds.Glow = 1f;
             for (int c = 0; c < (rich ? 11 : 6); c++)
             {
-                float a = c * 2.4f + Hash(c, 1, 33), rx = Land.Width * (0.46f + 0.07f * Hash(c, 2, 33)), rz = Land.Depth * (0.47f + 0.08f * Hash(c, 3, 33));
+                float a = c * 2.4f + Hash(c, 1, 33), rx = Land.Width * (0.55f + 0.04f * Hash(c, 2, 33)), rz = Land.Depth * (0.57f + 0.05f * Hash(c, 3, 33));
                 var mid = new Vector3(Mathf.Cos(a) * rx, 3.2f, Mathf.Sin(a) * rz);
                 for (int k = 0; k < 6; k++)
-                    Clouds.Sprite(mid + new Vector3((Hash(c, k, 34) - 0.5f) * 11f, Hash(c, k, 35), (Hash(c, k, 36) - 0.5f) * 4f), 3.4f + 3f * Hash(c, k, 37), 2.0f + 1.4f * Hash(c, k, 38), new Color32(240, 238, 232, 255), Hash(c, k, 39) * 40f);
+                    Clouds.Sprite(mid + new Vector3((Hash(c, k, 34) - 0.5f) * 11f, Hash(c, k, 35), (Hash(c, k, 36) - 0.5f) * 4f), 2.2f + 1.8f * Hash(c, k, 37), 1.3f + 0.9f * Hash(c, k, 38), new Color32(240, 238, 232, 255), Hash(c, k, 39) * 40f);
             }
             Clouds.Glow = 0f;
         }
