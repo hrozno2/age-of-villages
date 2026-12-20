@@ -36,7 +36,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Runs every machine for a number of rounds; each round a machine tries one step. Lines arrive 0 to 4 rounds late.
-        static void Run(Machine[] all, int rounds, int leaver = -1, int leaveAtRound = -1)
+        static void Run(Machine[] all, int rounds, int leaver = -1, int leaveAtRound = -1, int resigner = -1, int resignAtRound = -1)
         {
             var wire = new List<Line>();
             var rng = new System.Random(7);
@@ -48,6 +48,7 @@ namespace AgeOfVillages.Sim.Tests
             }
             for (round = 0; round < rounds; round++)
             {
+                if (round == resignAtRound) all[resigner].Net.Add(new Resign { Player = 1 });
                 if (round == leaveAtRound)
                 {
                     all[leaver].Gone = true;
@@ -124,10 +125,8 @@ namespace AgeOfVillages.Sim.Tests
         public void AMatchOfFivesIsWonAndLostBySide(int[] sides)
         {
             var all = Start(sides, 16, MapLayout.Badlands);
-            Run(all, 900);
+            Run(all, 1000, resigner: 1, resignAtRound: 900); // one run: a second one would lose the lines under way
             AssertTogether(all, 600);
-            all[1].Net.Add(new Resign { Player = 1 });
-            Run(all, 60);
             for (int i = 0; i < all.Length; i++)
             {
                 var s = all[i].Session.Match.State;
