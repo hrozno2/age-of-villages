@@ -36,6 +36,10 @@ namespace AgeOfVillages.View
             panel.RemoveFromClassList("panel-paper");
             panel.AddToClassList(Panel);
             Wood.Nail(panel);
+            // Always behind what the panel holds, however often it was built again.
+            var nails = panel.Q<WoodTrim>();
+            if (nails != null && nails.parent == panel) nails.SendToBack();
+            foreach (var child in panel.Children()) if (child.name == "wood-inset") { child.SendToBack(); break; }
         }
 
         /// <summary>The one close button: a drawn cross on a small plate.</summary>
@@ -111,6 +115,12 @@ namespace AgeOfVillages.View
             word = HudArt.Text("", "pn-price__word hidden", this);
         }
 
+        /// <summary>An amount of one stock, with whether it can be paid.</summary>
+        public void SetOne(Resource what, int amount, bool ok)
+        {
+            Set(what == Resource.Wood ? amount : 0, what == Resource.Gold ? amount : 0, what == Resource.Food ? amount : 0, ok, ok, ok);
+        }
+
         /// <summary>What it costs, against the human's own stock.</summary>
         public void Set(int wood, int gold, int food = 0)
         {
@@ -121,6 +131,7 @@ namespace AgeOfVillages.View
         /// <summary>What it costs, with each stock's enough or not given (a hero's own gold).</summary>
         public void Set(int wood, int gold, int food, bool woodOk, bool goldOk, bool foodOk)
         {
+            shownShort = null;
             Word("");
             One(0, wood, woodOk); One(1, gold, goldOk); One(2, food, foodOk);
         }

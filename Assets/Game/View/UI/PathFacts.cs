@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
             if (p == null) return null;
             var c = new CardInfo { Title = p.name, IconClass = KindIcon(p.kind) };
             if (p.signature != null && !string.IsNullOrEmpty(p.signature.text)) c.Effects.Add(p.signature.text);
-            if (Signatures.Active(d)) c.Effects.Add("Half of it at " + Signatures.Rules(d).markItems + " items of this build, all of it at 6");
+            if (Signatures.Active(d)) c.Effects.Add("Half at " + Signatures.Rules(d).markItems + " items, full at 6");
             string home = PathPicker.HomeText(s, d, player, p, out bool has);
             if (home.Length > 0) c.Needs.Add(home);
             c.Needs.Add(NextLine(s, d, h, k));

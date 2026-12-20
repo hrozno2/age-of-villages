@@ -185,6 +185,7 @@ namespace AgeOfVillages.View
             shownAbilityClass = null; shownRole = shownNext = "";
             shownTicksMax = shownDamage = shownRange = shownDeaths = shownAbilityDef = -1;
 
+            foreach (var caption in doc.Query<Label>(className: "hero-panel__caption").ToList()) caption.text = Wood.Plain(caption.text);
             var stances = doc.Q("hero-stances"); stances.Clear();
             for (int i = 0; i < stanceButtons.Length; i++)
             {
