@@ -90,12 +90,12 @@
   },
   "siege": {
     "sundownTeam": 1,
-    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 18, "tithesGold": 700, "tithesFood": 700, "weather": "fog",
+    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 20, "tithesGold": 600, "tithesFood": 600, "weather": "fog",
     "musterStartTicks": 3000, "musterEveryTicks": 1800, "musterTicks": 900,
     "teamSize": 5, "cityBotLevel": "", "allyBotLevel": "",
     "cityRaces": ["hag", "orc"],
     "city": {
-      "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 50,
+      "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 35,
       "buildings": [
         { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "goldmine", "count": 2 }, { "id": "sawmill", "count": 1 },
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
