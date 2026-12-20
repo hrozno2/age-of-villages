@@ -47,6 +47,8 @@ namespace AgeOfVillages.View
         public static readonly Color Weathered = Hex(0xA8987F);
         public static readonly Color Plank = Hex(0xC49A6C);
         public static readonly Color Shingle = Hex(0x6E4C36);
+        /// <summary>Roof shakes the sun has silvered.</summary>
+        public static readonly Color Cedar = Hex(0x8F7F6C);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
@@ -175,11 +177,12 @@ namespace AgeOfVillages.View
         SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
         Lapis, // Ancient Elves; in the same row
+        Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.Lapis + 1;
+        public const int Count = (int)Swatch.Cedar + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -242,6 +245,8 @@ namespace AgeOfVillages.View
                 case Swatch.IceStone: return Palette.IceStone;
                 case Swatch.IceDark: return Palette.IceDark;
                 case Swatch.Lapis: return Palette.Lapis;
+                case Swatch.Dirt: return Palette.TrailHoof;
+                case Swatch.Cedar: return Palette.Cedar;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
@@ -259,6 +264,7 @@ namespace AgeOfVillages.View
                 case Swatch.Birch:
                     return SwatchPattern.Boards;
                 case Swatch.Shingle:
+                case Swatch.Cedar:
                 case Swatch.TeamRedDark:
                 case Swatch.TeamBlueDark:
                     return SwatchPattern.Shingles;
