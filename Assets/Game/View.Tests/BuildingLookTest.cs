@@ -9,7 +9,10 @@ namespace AgeOfVillages.View.Tests
 {
     // Races round: each people's town has its own building look (proportions, materials, a crown on the roof), built
     // into the one body mesh, so it costs no object, material or draw call; with no races the buildings are the human
-    // ones from before. With AOV_TOWN_SHOTS=<folder> it also saves a lineup of every building for each people
+    // ones from before. Each people's town must also read apart by its outline alone: an elf hall stands at least 1.3
+    // times as tall as the human one, a glacian building is wider (its walls slope out, its snow overhangs), and every
+    // people's house differs from every other's by 0.15 or more on some side of its bounds.
+    // With AOV_TOWN_SHOTS=<folder> it also saves a lineup of every building for each people
     // (lineup-race-<id>.png and a close-up of each), through TownLookViewTest's lineup.
     public class BuildingLookTest
     {
@@ -61,6 +64,13 @@ namespace AgeOfVillages.View.Tests
 
         static Look Skinned(string id, int owner) { return Measure(PlaceholderModels.Building(id, owner, FactionLook.Compact)); }
 
+        // The furthest any one side of the two boxes lies apart.
+        static float BoxGap(Bounds a, Bounds b)
+        {
+            var lo = a.min - b.min; var hi = a.max - b.max;
+            return Mathf.Max(Mathf.Max(Mathf.Abs(lo.x), Mathf.Abs(lo.y), Mathf.Abs(lo.z)), Mathf.Max(Mathf.Abs(hi.x), Mathf.Abs(hi.y), Mathf.Abs(hi.z)));
+        }
+
         static bool SameBox(Bounds a, Bounds b)
         {
             return (a.min - b.min).sqrMagnitude < 1e-8f && (a.max - b.max).sqrMagnitude < 1e-8f;
@@ -93,6 +103,7 @@ namespace AgeOfVillages.View.Tests
             }
             yield return null;
 
+            var houses = new Dictionary<string, Bounds> { { "human", human[1].Bounds } };
             foreach (var race in Races)
             {
                 // Side 0 is this people, side 1 stays human: a look follows the owner, not the viewer.
@@ -107,7 +118,8 @@ namespace AgeOfVillages.View.Tests
                     Assert.AreNotSame(h.Body, look.Body, what + ": its own mesh");
                     Assert.IsFalse(SameBox(h.Bounds, look.Bounds), what + ": a different shape from the human one (" + h.Bounds + " / " + look.Bounds + ")");
                     Assert.Greater(look.BodyVerts, h.BodyVerts, what + ": carries its crown");
-                    Assert.Less(look.BodyVerts, h.BodyVerts + 400, what + ": the crown is a few boxes, not a new model");
+                    Assert.Less(look.BodyVerts, h.BodyVerts + 600, what + ": the people's dressing is a few boxes and blobs, not a new model");
+                    if (Kinds[k] == "house") houses[race] = look.Bounds;
                     Assert.AreEqual(h.Renderers, look.Renderers, what + ": no renderer (draw call) added");
                     Assert.AreEqual(h.Materials, look.Materials, what + ": no material added");
                     Assert.AreEqual(h.Footprint, look.Footprint, what + ": the same footprint");
@@ -122,6 +134,14 @@ namespace AgeOfVillages.View.Tests
                         {
                             Assert.Less(look.Bounds.size.x, h.Bounds.size.x, what + ": slimmer");
                             Assert.Greater(look.Bounds.max.y, h.Bounds.max.y, what + ": taller");
+                            if (Kinds[k] == "townhall")
+                                Assert.GreaterOrEqual(look.Bounds.size.y, h.Bounds.size.y * 1.3f, what + ": its spire carries it at least 1.3 times as high as the human hall");
+                        }
+                        if (race == "glacian")
+                        {
+                            // The body mesh is not readable once uploaded, so the eaves are judged by its bounds.
+                            Assert.Greater(look.Bounds.size.x, h.Bounds.size.x + 0.05f, what + ": wider, by its sloped walls and overhanging snow");
+                            Assert.Greater(look.Bounds.max.y, h.Bounds.max.y, what + ": its ice shards stand over the human roof");
                         }
                     }
                     // The same model for the same side comes from the cache.
@@ -140,6 +160,14 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(wall.BodyVerts, raceWall.BodyVerts, race + ": a wall piece keeps the shared shape");
                 yield return null;
             }
+
+            // Every people's house has its own outline: no two alike within 0.15 on every side.
+            var peoples = new List<string>(houses.Keys);
+            Assert.AreEqual(4, peoples.Count, "a house measured for each people");
+            for (int m = 0; m < peoples.Count; m++)
+                for (int n = m + 1; n < peoples.Count; n++)
+                    Assert.GreaterOrEqual(BoxGap(houses[peoples[m]], houses[peoples[n]]), 0.15f,
+                        peoples[m] + " and " + peoples[n] + " houses differ in outline (" + houses[peoples[m]] + " / " + houses[peoples[n]] + ")");
 
             // A faction skin still applies on top (its own shapes take the people's look too), and clearing the races
             // brings the human town back.

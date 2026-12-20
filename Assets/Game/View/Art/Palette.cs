@@ -85,6 +85,11 @@ namespace AgeOfVillages.View
         public static readonly Color HorseDark = Hex(0x3E2A1C);
         public static readonly Color HardHat = Hex(0xD9A93A);
 
+        // Towns of the peoples: an elf town's birch-white boards and deep green trim; a glacian town's snow, its
+        // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
+        public static readonly Color Birch = Hex(0xEFE9DA), Leaf = Hex(0x2E6B45);
+        public static readonly Color Snow = Hex(0xF3F6FA), IceStone = Hex(0x8798AA), IceDark = Hex(0x5B6B7C);
+
         // Accents
         // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for player 0 and a
         // cavalry blue for player 1 differ in hue for red-green and blue-yellow deficiencies and in lightness for all;
@@ -165,12 +170,13 @@ namespace AgeOfVillages.View
         MesaLight, Tuft, Skin, Shirt, Denim, Leather, Felt, FeltBlack,
         Duster, Horse, HorseDark, HardHat, TeamRed, TeamRedDark, TeamBlue, TeamBlueDark,
         Soil, Furrow, GoldFleck, Neutral, Electric,
-        SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's last row, so no cell moved
+        SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
+        Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.SkinGlacian + 1;
+        public const int Count = (int)Swatch.IceDark + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -227,6 +233,11 @@ namespace AgeOfVillages.View
                 case Swatch.SkinOrc: return Palette.SkinOrc;
                 case Swatch.SkinElf: return Palette.SkinElf;
                 case Swatch.SkinGlacian: return Palette.SkinGlacian;
+                case Swatch.Birch: return Palette.Birch;
+                case Swatch.Leaf: return Palette.Leaf;
+                case Swatch.Snow: return Palette.Snow;
+                case Swatch.IceStone: return Palette.IceStone;
+                case Swatch.IceDark: return Palette.IceDark;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
@@ -241,6 +252,7 @@ namespace AgeOfVillages.View
                 case Swatch.TimberDark:
                 case Swatch.Weathered:
                 case Swatch.Plank:
+                case Swatch.Birch:
                     return SwatchPattern.Boards;
                 case Swatch.Shingle:
                 case Swatch.TeamRedDark:
@@ -254,6 +266,8 @@ namespace AgeOfVillages.View
                 case Swatch.Mesa:
                 case Swatch.MesaLight:
                 case Swatch.Adobe:
+                case Swatch.IceStone:
+                case Swatch.IceDark:
                     return SwatchPattern.Blotchy;
                 case Swatch.Crop:
                 case Swatch.Hay:

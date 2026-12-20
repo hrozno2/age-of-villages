@@ -12,8 +12,13 @@ namespace AgeOfVillages.View
     // draw calls are added, and a human (or no race at all) takes none of these steps.
     //   orc     squat, wide, walls leaning in; dark timber, rust fronts, hide roofs; horns and bone spikes on the ridge,
     //           hides thrown over the roof, a hide awning on poles at the front.
-    //   elf     tall and slim with steeper roofs; pale wood, green trim and roofs; a slender spire with a leaf finial.
-    //   glacian blocky stone with lowered roofs; ice-blue trim; stepped snow slabs on the roof and a frost crystal.
+    //   elf     tall and slim, the roofs drawn up steep; birch-white boards with deep green trim and fronts; a spire a
+    //           third of the building's height with a leaf blade on it, the eave corners swept out and up, greenery
+    //           climbing one side, a young tree at a front corner.
+    //   glacian blue-grey ice stone on thick walls sloping out to the ground; snow heaped round the ridge and rolled
+    //           along the eaves, past the roof's edge, icicles from the front, a cluster of tall ice shards on top and
+    //           a snowdrift against one side.
+    // The roofs, awnings and signs in a side's colour are never repainted, and the snow and greenery leave them showing.
     public static partial class PlaceholderModels
     {
         /// <summary>The people whose look this owner's buildings take: "orc", "elf", "glacian", or empty for the human town.</summary>
@@ -46,17 +51,17 @@ namespace AgeOfVillages.View
                         Swatch.Shingle, Swatch.Leather, Swatch.Stone, Swatch.RockDark, Swatch.Adobe, Swatch.Mesa,
                         Swatch.Brick, Swatch.Mesa, Swatch.Canvas, Swatch.Hay, Swatch.Brass, Swatch.Copper));
                 case "elf":
-                    // Pale wood, soft green trim and fronts, deep green roofs.
+                    // Birch-white boards, deep green trim, fronts and (where a roof is not the side's colour) roofs.
                     return elfRemap ?? (elfRemap = MakeRemap(
-                        Swatch.Timber, Swatch.Plank, Swatch.TimberDark, Swatch.Timber, Swatch.Plank, Swatch.Canvas,
-                        Swatch.Paint, Swatch.Juniper, Swatch.Shingle, Swatch.Pine, Swatch.Stone, Swatch.Rock,
-                        Swatch.Adobe, Swatch.Canvas, Swatch.Brick, Swatch.MesaLight));
+                        Swatch.Timber, Swatch.Birch, Swatch.Weathered, Swatch.Birch, Swatch.Adobe, Swatch.Birch,
+                        Swatch.Plank, Swatch.Canvas, Swatch.TimberDark, Swatch.Leaf, Swatch.Paint, Swatch.Leaf,
+                        Swatch.Shingle, Swatch.Leaf, Swatch.Stone, Swatch.Rock, Swatch.Brick, Swatch.MesaLight));
                 case "glacian":
-                    // Stone for every wall and board, ice-blue trim and fronts.
+                    // Blue-grey ice stone for every wall and board, darker stone for footings, beams and slates, snow-white fronts.
                     return glacianRemap ?? (glacianRemap = MakeRemap(
-                        Swatch.Weathered, Swatch.Stone, Swatch.Timber, Swatch.RockDark, Swatch.TimberDark, Swatch.RockDark,
-                        Swatch.Plank, Swatch.Rock, Swatch.Adobe, Swatch.Stone, Swatch.Brick, Swatch.Rock,
-                        Swatch.Shingle, Swatch.RockDark, Swatch.Paint, Swatch.SkinGlacian));
+                        Swatch.Weathered, Swatch.IceStone, Swatch.Timber, Swatch.IceStone, Swatch.Adobe, Swatch.IceStone,
+                        Swatch.TimberDark, Swatch.IceDark, Swatch.Stone, Swatch.IceDark, Swatch.Brick, Swatch.IceDark,
+                        Swatch.Shingle, Swatch.IceDark, Swatch.Plank, Swatch.SkinGlacian, Swatch.Paint, Swatch.Snow));
                 default:
                     return null;
             }
@@ -90,15 +95,15 @@ namespace AgeOfVillages.View
                 }
                 case "elf":
                 {
-                    // Slim and tall, and the upper half (the roofs, the towers) drawn out further: steeper points.
-                    float y = p.y * 1.06f + Mathf.Max(0f, p.y - warpHeight * 0.5f) * 0.24f;
-                    return new Vector3(p.x * 0.92f, y, p.z * 0.92f);
+                    // Slim and tall, and the upper half (the roofs, the towers) drawn out much further: steep points.
+                    float y = p.y * 1.08f + Mathf.Max(0f, p.y - warpHeight * 0.5f) * 0.34f;
+                    return new Vector3(p.x * 0.88f, y, p.z * 0.88f);
                 }
                 case "glacian":
                 {
-                    // Blocky: full-height walls under roofs pressed lower and flatter.
-                    float y0 = warpHeight * 0.65f;
-                    return new Vector3(p.x, p.y <= y0 ? p.y : y0 + (p.y - y0) * 0.75f, p.z);
+                    // Thick walls: the lower part slopes out to the ground, the roofs keep their height.
+                    float k = 1f + 0.09f * Mathf.Clamp01(1f - t / 0.4f);
+                    return new Vector3(p.x * k, p.y, p.z * k);
                 }
                 default:
                     return p;
@@ -123,6 +128,16 @@ namespace AgeOfVillages.View
         {
             body.Remap = null;
             if (string.IsNullOrEmpty(race)) return;
+            // An elf or glacian town reads its roof from the shared shape, before the walls move: where the highest broad
+            // point is, how far the roof runs from it, and how tall the building stood.
+            bool roofed = false;
+            var roof = new RoofBox();
+            float plainTop = 0f, plainWide;
+            if (race != "orc")
+            {
+                body.Extent(out plainTop, out plainWide);
+                roofed = FindRoof(s, fp, out roof);
+            }
             warpRace = race;
             warpHeight = h;
             System.Func<Vector3, Vector3> warp = WarpPoint;
@@ -142,8 +157,17 @@ namespace AgeOfVillages.View
             WarpList(life.Sparks);
             WarpList(life.Lamps);
             h = WarpPoint(new Vector3(0f, h, 0f)).y;
-            float top = RaceCrown(s, race, fp);
-            if (top - 0.15f > h) h = top - 0.15f;
+            if (race == "orc")
+            {
+                float top = RaceCrown(s, race, fp);
+                if (top - 0.15f > h) h = top - 0.15f;
+                return;
+            }
+            float k = Mathf.Clamp(Mathf.Min(fp.x, fp.y) * 0.5f, 0.75f, 1.3f);
+            if (roofed) roof = Warped(roof);
+            float tip = race == "elf" ? ElfTown(fp, k, roofed, roof, h, plainTop) : GlacianTown(fp, k, roofed, roof, h);
+            // A spire or a shard stands well over the building; its bars and scaffold rise only part of the way with it.
+            if (tip - 0.15f > h) h = Mathf.Min(tip - 0.15f, h * 1.2f);
         }
 
         // ---------------------------------------------------------------- the crown
@@ -241,20 +265,14 @@ namespace AgeOfVillages.View
             var at = new Vector3(x, y, z);
             switch (race)
             {
-                case "orc":
+                default:
                     body.Beam(at, at + Vector3.up * (0.85f * k), 0.09f * k, Swatch.TimberDark);
                     body.Block(at + Vector3.up * (0.5f * k), new Vector3(0.16f, 0.07f, 0.16f) * k, Swatch.Copper);
                     return at + Vector3.up * (0.85f * k);
-                case "elf":
-                    body.Cylinder(at, 0.05f * k, 0.035f * k, 0.8f * k, 5, Swatch.Canvas, Swatch.Canvas);
-                    return at + Vector3.up * (0.8f * k);
-                default:
-                    body.Block(at, new Vector3(0.26f * k, 0.42f * k, 0.26f * k), Swatch.Rock, Swatch.RockDark);
-                    return at + Vector3.up * (0.42f * k);
             }
         }
 
-        /// <summary>Sets the people's crown on the building in body; returns the height of its tip.</summary>
+        /// <summary>Sets the orc crown on the building in body; returns the height of its tip.</summary>
         static float RaceCrown(Spec s, string race, Vector2 fp)
         {
             float k = Mathf.Clamp(Mathf.Min(fp.x, fp.y) * 0.5f, 0.75f, 1.3f);
@@ -284,40 +302,8 @@ namespace AgeOfVillages.View
                     }
                     if (fp.x >= 2f) HideAwning(fp, k);
                     return p.y + 0.44f * k;
-                case "elf":
-                {
-                    float spire = 0.7f * k;
-                    body.Block(p + Vector3.down * 0.04f, new Vector3(0.16f, 0.1f, 0.16f) * k, Swatch.Canvas, Swatch.Canvas);
-                    body.Cylinder(p + Vector3.up * (0.04f * k), 0.065f * k, 0f, spire, 5, Swatch.Canvas, Swatch.Canvas, false);
-                    Leaf(p + Vector3.up * (spire - 0.04f * k), 0.32f * k);
-                    if (len > 0.9f)
-                    {
-                        // A lesser point at each end of a long ridge.
-                        body.Cylinder(p + dir * half + Vector3.down * 0.02f, 0.04f * k, 0f, 0.34f * k, 4, Swatch.Cactus, Swatch.Cactus, false, 45f);
-                        body.Cylinder(p - dir * half + Vector3.down * 0.02f, 0.04f * k, 0f, 0.34f * k, 4, Swatch.Cactus, Swatch.Cactus, false, 45f);
-                    }
-                    return p.y + spire + 0.28f * k;
-                }
                 default:
-                {
-                    // Snow in steps: a wide slab lying lower on the roof, a narrower one over the ridge, the crystal on top.
-                    float wx = Mathf.Clamp(lenX, 0.25f * k, fp.x * 0.8f) + 0.12f, wz = Mathf.Clamp(lenZ, 0.25f * k, fp.y * 0.8f) + 0.12f;
-                    if (roof)
-                    {
-                        float off = (alongX ? wz : wx) * 0.5f + 0.1f;
-                        var a = p + cross * off; var b = p - cross * off;
-                        float low = Mathf.Min(body.HeightAt(a.x, a.z), body.HeightAt(b.x, b.z));
-                        if (low > p.y - 0.5f && low < p.y - 0.03f)
-                            body.Block(new Vector3(p.x, low - 0.01f, p.z), new Vector3(wx + (alongX ? 0f : 0.44f), 0.07f, wz + (alongX ? 0.44f : 0f)), Swatch.Paint, Swatch.Paint);
-                        body.Block(new Vector3(p.x, p.y - 0.05f, p.z), new Vector3(wx, 0.08f, wz), Swatch.Paint, Swatch.Paint);
-                    }
-                    var foot = p + Vector3.up * 0.02f;
-                    float tall = 0.5f * k;
-                    Crystal(foot, tall, 0f);
-                    Crystal(foot + dir * (0.07f * k), tall * 0.55f, -38f);
-                    Crystal(foot - dir * (0.07f * k), tall * 0.45f, 34f);
-                    return foot.y + tall;
-                }
+                    return p.y;
             }
         }
 
@@ -370,25 +356,346 @@ namespace AgeOfVillages.View
             body.Beam(new Vector3(x1 - 0.03f, 0f, zf + 0.03f), new Vector3(x1 - 0.03f, low + 0.06f, zf + 0.03f), 0.045f, Swatch.TimberDark);
         }
 
-        // A leaf-shaped finial: two crossed green blades standing on a point.
-        static void Leaf(Vector3 at, float size)
+        // ---------------------------------------------------------------- the roof, read from the built faces
+
+        // The roof under a building's highest broad point. P is that point, mid-ridge; LenX and LenZ how far the roof
+        // stays level with it. C* is the roof P stands on (a cupola's cap, or the whole roof); X0..Z1 that roof and, where
+        // it steps down once onto a lower one (a cupola on a ridge), the lower one too.
+        struct RoofBox
         {
-            float w = size * 0.24f;
+            public Vector3 P;
+            public float LenX, LenZ;
+            public float X0, X1, Z0, Z1;
+            public float CX0, CX1, CZ0, CZ1;
+            public bool Stepped, AlongX, Pointed;
+        }
+
+        // How far the roof runs from p along (dx, dz) before it ends: it may slope down, and may once drop onto a lower
+        // roof (cap is where; fall how far that lower roof then sinks, or -1 with no drop), but ends where it falls to
+        // the walls or something taller than p stands on it.
+        static float Reach(Vector3 p, float dx, float dz, float limit, out float cap, out float fall)
+        {
+            const float step = 0.04f;
+            float d = 0f, y = p.y, low = Mathf.Max(0.9f, p.y * 0.5f), after = 0f;
+            cap = -1f;
+            fall = -1f;
+            while (d + step <= limit)
+            {
+                float nd = d + step, ny = body.HeightAt(p.x + dx * nd, p.z + dz * nd);
+                if (ny > y + 0.03f && ny > p.y + 0.06f) break;
+                if (y - ny > 0.16f)
+                {
+                    if (cap >= 0f || ny < low) break;
+                    cap = d;
+                    after = ny;
+                }
+                d = nd;
+                y = ny;
+            }
+            if (cap >= 0f) fall = Mathf.Max(0f, after - y);
+            else cap = d;
+            return d;
+        }
+
+        static bool FindRoof(Spec s, Vector2 fp, out RoofBox r)
+        {
+            r = new RoofBox();
+            Vector3 p;
+            if (!FindApex(s, fp, out p) || p.y < 0.9f) return false;
+            RidgeOf(ref p, fp, out r.LenX, out r.LenZ);
+            r.P = p;
+            float lx = fp.x * 0.5f + 0.12f, lz = fp.y * 0.5f + 0.12f;
+            float cx0, cx1, cz0, cz1, fx0, fx1, fz0, fz1;
+            r.X0 = p.x - Reach(p, -1f, 0f, lx + p.x, out cx0, out fx0);
+            r.X1 = p.x + Reach(p, 1f, 0f, lx - p.x, out cx1, out fx1);
+            r.Z0 = p.z - Reach(p, 0f, -1f, lz + p.z, out cz0, out fz0);
+            r.Z1 = p.z + Reach(p, 0f, 1f, lz - p.z, out cz1, out fz1);
+            r.CX0 = p.x - cx0; r.CX1 = p.x + cx1; r.CZ0 = p.z - cz0; r.CZ1 = p.z + cz1;
+            bool stepX = fx0 >= 0f || fx1 >= 0f, stepZ = fz0 >= 0f || fz1 >= 0f;
+            r.Stepped = stepX || stepZ;
+            r.Pointed = Mathf.Max(r.LenX, r.LenZ) < 0.3f;
+            r.AlongX = r.LenX >= r.LenZ;
+            // A pointed cap on a lower roof: that roof's ridge runs the way it stays level.
+            if (r.Pointed && r.Stepped)
+                r.AlongX = stepX && (!stepZ || Mathf.Max(fx0, fx1) < Mathf.Max(fz0, fz1));
+            return true;
+        }
+
+        // The roof read from the shared shape, where it sits once the people's proportions have moved the walls.
+        static RoofBox Warped(RoofBox r)
+        {
+            var k = WarpPoint(new Vector3(1f, r.P.y * 0.8f, 1f));
+            r.P = WarpPoint(r.P);
+            r.LenX *= k.x; r.X0 *= k.x; r.X1 *= k.x; r.CX0 *= k.x; r.CX1 *= k.x;
+            r.LenZ *= k.z; r.Z0 *= k.z; r.Z1 *= k.z; r.CZ0 *= k.z; r.CZ1 *= k.z;
+            return r;
+        }
+
+        // A free back corner of a building with no roof to crown (a field, a yard), on whatever lies there.
+        static Vector3 BackCorner(Vector2 fp, float keepX)
+        {
+            float x = Mathf.Min(fp.x * 0.36f, keepX), z = fp.y * 0.36f;
+            if (body.HeightAt(-x, z) <= 0.35f) x = -x;
+            return new Vector3(x, body.HeightAt(x, z), z);
+        }
+
+        // ---------------------------------------------------------------- the elf town
+
+        /// <summary>Dresses the building in body (already in elf proportions) as an elf one; returns the height of its tip.</summary>
+        static float ElfTown(Vector2 fp, float k, bool roofed, RoofBox r, float h, float plainTop)
+        {
+            // Nothing added may reach further sideways than the slim building itself does.
+            float reach, wide;
+            body.Extent(out reach, out wide);
+            wide -= 0.03f;
+            if (!roofed)
+            {
+                float tall = 1.3f * k;
+                return Sapling(BackCorner(fp, wide - 0.24f * tall), tall);
+            }
+            var p = r.P;
+            var dir = r.AlongX ? Vector3.right : Vector3.forward;
+            float len = r.AlongX ? r.LenX : r.LenZ;
+
+            // The spire: over a third of the building's height, a pale needle carrying a leaf blade.
+            float spire = Mathf.Min(Mathf.Max(Mathf.Max(0.38f * h, 1.36f * plainTop - p.y), 0.9f * k), 0.8f * h);
+            float foot = (r.Pointed ? 0.17f : 0.12f) * k;
+            body.Block(p + Vector3.down * 0.05f, new Vector3(foot * 2.4f, 0.12f * k, foot * 2.4f), Swatch.Leaf, Swatch.Leaf);
+            body.Cylinder(p + Vector3.up * 0.03f, foot, 0f, spire * 0.74f, 5, Swatch.Birch, Swatch.Birch, false);
+            LeafBlade(p + Vector3.up * (spire * 0.54f), spire * 0.46f);
+            if (!r.Pointed && len > 0.9f)
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    // A lesser point at each end of a long ridge, standing on the roof there.
+                    var at = p + dir * (e * (len * 0.5f - 0.04f));
+                    float on = body.HeightAt(at.x, at.z);
+                    if (on > p.y - 0.4f && on < p.y) at.y = on;
+                    body.Cylinder(at + Vector3.down * 0.02f, 0.07f * k, 0f, 0.5f * k, 4, Swatch.Leaf, Swatch.Leaf, false, 45f);
+                }
+
+            // Swept eaves: at each corner of the roof a green tip running on out and up.
+            for (int c = 0; c < 4; c++)
+            {
+                float sx = c == 0 || c == 3 ? -1f : 1f, sz = c < 2 ? -1f : 1f;
+                float x = (sx < 0f ? r.X0 : r.X1) - sx * 0.07f, z = (sz < 0f ? r.Z0 : r.Z1) - sz * 0.07f;
+                float y = body.HeightAt(x, z);
+                if (y < 0.5f || y > p.y) continue;
+                var a = new Vector3(x, y - 0.02f, z);
+                var b = a + new Vector3(sx, 0f, sz) * (0.07f + 0.19f * k) + Vector3.up * (0.3f * k);
+                float keep = wide - 0.06f * k;
+                a.x = Mathf.Clamp(a.x, -keep, keep);
+                b.x = Mathf.Clamp(b.x, -keep, keep);
+                body.Beam(a, b, 0.08f * k, Swatch.Leaf);
+            }
+
+            // Greenery climbing the left side of a walled building, from the ground to the eave and over it.
+            if (fp.x >= 2f)
+            {
+                float z = Mathf.Lerp(r.Z0, r.Z1, 0.62f);
+                float eave = body.HeightAt(r.X0 + 0.07f, z);
+                if (eave < 0.5f) eave = p.y * 0.5f;
+                float x = Mathf.Max(r.X0 + 0.08f, 0.26f * k - wide);
+                body.Blob(new Vector3(x, 0.2f * k, z), new Vector3(0.2f, 0.26f, 0.24f) * k, 5, 3, Swatch.Leaf, 0.1f, 11);
+                body.Blob(new Vector3(x + 0.03f, Mathf.Lerp(0.2f * k, eave, 0.5f), z + 0.1f * k), new Vector3(0.17f, 0.26f, 0.2f) * k, 5, 3, Swatch.Juniper, 0.1f, 12);
+                body.Blob(new Vector3(x + 0.06f, eave, z - 0.05f * k), new Vector3(0.2f, 0.15f, 0.26f) * k, 5, 3, Swatch.Leaf, 0.1f, 13);
+            }
+
+            // A young tree in a birch tub at a free front corner of a full-sized building.
+            if (fp.x >= 2f && fp.y >= 2f)
+            {
+                float tall = 0.95f * k;
+                float x = Mathf.Min(fp.x * 0.5f - 0.26f, wide - 0.24f * tall), z = 0.26f - fp.y * 0.5f;
+                if (body.HeightAt(x, z) > 0.3f) x = -x;
+                if (body.HeightAt(x, z) <= 0.3f)
+                {
+                    var at = new Vector3(x, 0f, z);
+                    body.Block(at, new Vector3(0.24f, 0.12f, 0.24f) * k, Swatch.Birch, Swatch.Leaf);
+                    Sapling(at, tall);
+                }
+            }
+            return p.y + spire;
+        }
+
+        // A leaf blade: two crossed green leaves standing on their point.
+        static void LeafBlade(Vector3 at, float size)
+        {
+            float w = size * 0.3f;
             for (int i = 0; i < 2; i++)
             {
                 body.Push(at, i * 90f);
-                body.Quad(Vector3.zero, new Vector3(-w, size * 0.42f, 0f), new Vector3(0f, size, 0f), new Vector3(w, size * 0.42f, 0f), Swatch.Cactus, 0f, 1f, true);
+                body.Quad(Vector3.zero, new Vector3(-w, size * 0.42f, 0f), new Vector3(0f, size, 0f), new Vector3(w, size * 0.42f, 0f), Swatch.Leaf, 0f, 1f, true);
                 body.Pop();
             }
         }
 
-        // A frost crystal: a four-sided shard pointed at both ends, leaning by tilt degrees.
-        static void Crystal(Vector3 at, float tall, float tilt)
+        // A young tree: a birch stem under two leafy masses. Returns the height of its top.
+        static float Sapling(Vector3 at, float tall)
         {
-            float r = tall * 0.2f;
-            body.Push(Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, tilt), Vector3.one));
-            body.Cylinder(Vector3.zero, r * 0.25f, r, tall * 0.32f, 4, Swatch.SkinGlacian, Swatch.SkinGlacian, false, 45f);
-            body.Cylinder(Vector3.up * (tall * 0.32f), r, 0f, tall * 0.68f, 4, Swatch.SkinGlacian, Swatch.SkinGlacian, false, 45f);
+            body.Beam(at, at + Vector3.up * (tall * 0.5f), 0.07f * tall, Swatch.Birch);
+            body.Blob(at + Vector3.up * (tall * 0.58f), new Vector3(0.24f, 0.26f, 0.24f) * tall, 5, 3, Swatch.Leaf, 0.12f, 5);
+            body.Blob(at + Vector3.up * (tall * 0.86f), new Vector3(0.15f, 0.18f, 0.15f) * tall, 5, 3, Swatch.Juniper, 0.12f, 6);
+            return at.y + tall * 1.04f;
+        }
+
+        // ---------------------------------------------------------------- the glacian town
+
+        static readonly float[] snowX = new float[5], snowZ = new float[5];
+        static readonly Vector3[] snowV = new Vector3[25];
+
+        /// <summary>Dresses the building in body (already in glacian proportions) as a glacian one; returns the height of its tip.</summary>
+        static float GlacianTown(Vector2 fp, float k, bool roofed, RoofBox r, float h)
+        {
+            float tall = Mathf.Max(0.3f * h, 0.5f * k);
+            if (!roofed)
+            {
+                // A heap of snow in a back corner with the shards standing in it.
+                var at = BackCorner(fp, fp.x * 0.36f);
+                tall = Mathf.Max(tall, 0.95f * k);
+                body.Blob(at, new Vector3(0.42f, 0.2f, 0.38f) * k, 6, 2, Swatch.Snow, 0.08f, 21);
+                Shards(at + Vector3.up * (0.08f * k), tall, Vector3.right, Vector3.forward);
+                return at.y + 0.08f * k + tall;
+            }
+            var p = r.P;
+            var dir = r.AlongX ? Vector3.right : Vector3.forward;
+            var cross = r.AlongX ? Vector3.forward : Vector3.right;
+            bool ridge = !r.Pointed;
+
+            // Snow heaped on the roof round its top: along a ridge and out past its ends, half-way down the slopes, so
+            // the roof's own colour still shows below it.
+            float cx = r.CX1 - r.CX0, cz = r.CZ1 - r.CZ0;
+            SnowSpan(snowX, p.x, r.CX0, r.CX1, ridge && r.AlongX, r.LenX >= cx * 0.6f);
+            SnowSpan(snowZ, p.z, r.CZ0, r.CZ1, ridge && !r.AlongX, r.LenZ >= cz * 0.6f);
+            for (int j = 0; j < 5; j++)
+                for (int i = 0; i < 5; i++)
+                {
+                    float x = snowX[i], z = snowZ[j];
+                    float ix = Mathf.Clamp(x, r.CX0 + 0.03f, r.CX1 - 0.03f), iz = Mathf.Clamp(z, r.CZ0 + 0.03f, r.CZ1 - 0.03f);
+                    float y = Mathf.Min(body.HeightAt(ix, iz), p.y + 0.02f);
+                    // A chimney through one slope: the snow lies as it does on the other.
+                    float my = r.AlongX ? body.HeightAt(ix, 2f * p.z - iz) : body.HeightAt(2f * p.x - ix, iz);
+                    if (my > 0.3f && my < y) y = my;
+                    if (y < 0.3f) y = p.y - 0.4f;
+                    if (ix != x || iz != z) y -= 0.05f;
+                    float a = i * 0.5f - 1f, b = j * 0.5f - 1f;
+                    snowV[j * 5 + i] = new Vector3(x, y + 0.04f + 0.17f * k * (1f - a * a) * (1f - b * b), z);
+                }
+            for (int j = 0; j < 4; j++)
+                for (int i = 0; i < 4; i++)
+                    body.Quad(snowV[j * 5 + i], snowV[(j + 1) * 5 + i], snowV[(j + 1) * 5 + i + 1], snowV[j * 5 + i + 1], Swatch.Snow);
+            // Its edge, turned down onto the roof: front, right, back, left.
+            for (int i = 0; i < 4; i++)
+            {
+                SnowEdge(snowV[i], snowV[i + 1]);
+                SnowEdge(snowV[i * 5 + 4], snowV[(i + 1) * 5 + 4]);
+                SnowEdge(snowV[20 + 4 - i], snowV[20 + 3 - i]);
+                SnowEdge(snowV[(4 - i) * 5], snowV[(3 - i) * 5]);
+            }
+
+            // Snow rolled along the eaves, hanging out past the roof's edge: both eaves of a ridge roof, all four of a cap.
+            if (r.AlongX || (r.Pointed && !r.Stepped))
+            {
+                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z0), Vector3.back, k);
+                EaveRoll(new Vector3(r.X0, 0f, r.Z1), new Vector3(r.X1, 0f, r.Z1), Vector3.forward, k);
+            }
+            if (!r.AlongX || (r.Pointed && !r.Stepped))
+            {
+                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X0, 0f, r.Z1), Vector3.left, k);
+                EaveRoll(new Vector3(r.X1, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z1), Vector3.right, k);
+            }
+            // Under a cupola, snow along the lower ridge either side of it.
+            if (r.Stepped)
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    float from = r.AlongX ? (e < 0 ? r.CX0 : r.CX1) : (e < 0 ? r.CZ0 : r.CZ1);
+                    float to = r.AlongX ? (e < 0 ? r.X0 : r.X1) : (e < 0 ? r.Z0 : r.Z1);
+                    if (Mathf.Abs(to - from) < 0.25f) continue;
+                    var a = r.AlongX ? new Vector3(from + e * 0.02f, 0f, p.z) : new Vector3(p.x, 0f, from + e * 0.02f);
+                    var b = r.AlongX ? new Vector3(to - e * 0.02f, 0f, p.z) : new Vector3(p.x, 0f, to - e * 0.02f);
+                    float y = body.HeightAt((a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f);
+                    if (y < 0.5f || y > p.y) continue;
+                    a.y = y - 0.04f; b.y = y - 0.04f;
+                    body.Beam(a, b, 0.2f * k, Swatch.Snow);
+                }
+
+            // Icicles from the front edge.
+            for (int i = 0; i < 4; i++)
+            {
+                float x = Mathf.Lerp(r.X0, r.X1, 0.16f + i * 0.23f);
+                float y = body.HeightAt(x, r.Z0 + 0.07f) - 0.02f;
+                if (y < 0.5f) continue;
+                float drop = Mathf.Min((i == 1 ? 0.46f : i == 3 ? 0.38f : i == 0 ? 0.3f : 0.26f) * k, y - 0.25f);
+                body.Cylinder(new Vector3(x, y - drop, r.Z0 - 0.02f), 0f, 0.06f * k, drop, 4, Swatch.SkinGlacian, Swatch.SkinGlacian, false, 45f);
+            }
+
+            // A snowdrift blown against the left side of a walled building, lying out from the wall to the ground.
+            if (fp.x >= 2f)
+            {
+                float inner = r.X0 + 0.18f, outer = Mathf.Max(r.X0 - 0.5f * k, -fp.x * 0.5f - 0.06f);
+                float za = Mathf.Lerp(r.Z0, r.Z1, 0.15f), zb = Mathf.Lerp(r.Z0, r.Z1, 0.85f);
+                if (inner - outer > 0.2f && zb - za > 0.5f)
+                {
+                    float up = 0.5f * k;
+                    var q = new Vector3[8];
+                    q[0] = new Vector3(outer, 0f, za); q[1] = new Vector3(inner, 0f, za);
+                    q[2] = new Vector3(inner, 0f, zb); q[3] = new Vector3(outer, 0f, zb);
+                    q[4] = new Vector3(outer, 0.03f, za + 0.12f); q[5] = new Vector3(inner, up, za + 0.18f);
+                    q[6] = new Vector3(inner, up, zb - 0.18f); q[7] = new Vector3(outer, 0.03f, zb - 0.12f);
+                    body.Hexa(q, Swatch.Snow, Swatch.Snow);
+                }
+            }
+
+            // The shards, standing in the snow on the roof's top.
+            var base0 = p + Vector3.up * (0.08f * k);
+            Shards(base0, tall, dir, cross);
+            return base0.y + tall;
+        }
+
+        // Five places across the snow on one axis of the roof (from lo to hi, the top at mid): the whole length of a
+        // ridge and a little past its ends, most of a flat top, the upper half of a slope.
+        static void SnowSpan(float[] at, float mid, float lo, float hi, bool alongRidge, bool flat)
+        {
+            float span = hi - lo, a, b;
+            if (alongRidge) { float over = Mathf.Max(0.05f, span * 0.04f); a = lo - over; b = hi + over; }
+            else if (flat) { a = lo + span * 0.07f; b = hi - span * 0.07f; }
+            else { a = Mathf.Max(lo, mid - span * 0.27f); b = Mathf.Min(hi, mid + span * 0.27f); }
+            for (int i = 0; i < 5; i++) at[i] = Mathf.Lerp(a, b, i * 0.25f);
+        }
+
+        // One piece of the snow's edge, from a to b going round the heap anticlockwise seen from above, facing outward.
+        static void SnowEdge(Vector3 a, Vector3 b)
+        {
+            body.Quad(a + Vector3.down * 0.09f, a, b, b + Vector3.down * 0.09f, Swatch.Snow, 0f, 0.4f);
+        }
+
+        // A roll of snow along one eave of the roof (from a to b, y unset), hanging outward past the edge.
+        static void EaveRoll(Vector3 a, Vector3 b, Vector3 outward, float k)
+        {
+            var mid = (a + b) * 0.5f - outward * 0.07f;
+            float y = body.HeightAt(mid.x, mid.z);
+            if (y < 0.5f || (b - a).sqrMagnitude < 0.09f) return;
+            var along = (b - a).normalized * 0.03f;
+            var lift = outward * 0.05f + Vector3.up * (y - 0.03f);
+            body.Beam(a - along + lift, b + along + lift, 0.14f * k, Swatch.Snow);
+        }
+
+        // A cluster of five ice shards: the tallest upright, four lesser ones leaning out along and across the ridge.
+        static void Shards(Vector3 at, float tall, Vector3 dir, Vector3 cross)
+        {
+            Crystal(at + Vector3.down * 0.05f, tall + 0.05f, dir, 0f);
+            Crystal(at + dir * (0.1f * tall) + Vector3.down * 0.06f, tall * 0.68f, dir, 28f);
+            Crystal(at - dir * (0.1f * tall) + Vector3.down * 0.06f, tall * 0.55f, -dir, 34f);
+            Crystal(at + cross * (0.09f * tall) + Vector3.down * 0.06f, tall * 0.6f, cross, 24f);
+            Crystal(at - cross * (0.09f * tall) + Vector3.down * 0.06f, tall * 0.42f, -cross, 40f);
+        }
+
+        // An ice shard: four-sided, pointed at both ends, leaning by tilt degrees towards lean.
+        static void Crystal(Vector3 at, float tall, Vector3 lean, float tilt)
+        {
+            float r = tall * 0.17f, rad = tilt * Mathf.Deg2Rad;
+            var axis = Vector3.up * Mathf.Cos(rad) + lean * Mathf.Sin(rad);
+            body.Push(Matrix4x4.TRS(at, Quaternion.FromToRotation(Vector3.up, axis), Vector3.one));
+            body.Cylinder(Vector3.zero, r * 0.3f, r, tall * 0.3f, 4, Swatch.SkinGlacian, Swatch.SkinGlacian, false, 45f);
+            body.Cylinder(Vector3.up * (tall * 0.3f), r, 0f, tall * 0.7f, 4, Swatch.SkinGlacian, Swatch.SkinGlacian, false, 45f);
             body.Pop();
         }
     }
