@@ -413,16 +413,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (best >= 0) { State.Fort[best]++; Add(EventKind.Fortified, e, -1, best, State.Fort[best], "", -1); }
             }
             if (Roll(100) >= Rules.ElderStrikeChance + State.Dread * Rules.ElderStrikePerDread / 100) return false;
-            var homes = Homes(e);
-            int target = -1, top = int.MinValue;
-            for (int i = 0; i < TerritoryCount; i++)
-            {
-                if (State.Owner[i] == e || !Borders(e, i)) continue;
-                int chance = AttackChance(MakeBattle(e, i, 0, -1, -1));
-                if (chance < Rules.ElderMinChance) continue;
-                int score = chance / 10 + Defs.Territories[i].Gold + (homes.Contains(i) ? 100 : 0);
-                if (score > top) { top = score; target = i; }
-            }
+            int target = KeepWord(e, ElderTarget(e), false); // what it announced (CampaignIntent.cs)
             return target >= 0 && StartAttack(e, target);
         }
     }

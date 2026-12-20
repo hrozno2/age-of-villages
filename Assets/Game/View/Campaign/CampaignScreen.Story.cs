@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         {
             int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
             if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
-            return "Act " + act.Substring(4, dash - 4) + ", " + Wood.Plain(act.Substring(dash + 3));
+            return "Act " + act.Substring(4, dash - 4).Trim() + ", " + Wood.Plain(act.Substring(dash + 3).Trim());
         }
 
         string ActName()
@@ -48,10 +48,11 @@ namespace AgeOfVillages.View
         {
             if (!game.Story) return;
             int p = game.Player;
-            Row(ledger, "Relics", game.Treasures(p) + " of " + defs.Treasures.Count, "campaign-relics-count");
-            Row(ledger, "The Banner", BannerWords(), "campaign-banner-state");
+            Stat("relics", "Relics", game.Treasures(p) + " of " + defs.Treasures.Count, "campaign-relics-count");
+            Row(ledger, "The Banner", BannerWords(), "campaign-banner-state", "banner");
             if (!game.ElderEntered) return;
             var row = MenuUi.Box("campaign-row campaign-dread-row", ledger, "campaign-dread-row");
+            row.Add(new CampaignIcon("dread"));
             MenuUi.Text("Dread", "campaign-row__label", row);
             var meter = new CampaignMeter { name = "campaign-dread-meter", Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f };
             row.Add(meter);
@@ -171,7 +172,8 @@ namespace AgeOfVillages.View
             if (game.ElderEntered)
             {
                 var row = MenuUi.Box("campaign-row campaign-dread-row campaign-dread-row--card", card, "campaign-banner-dread");
-                MenuUi.Text("Dread", "campaign-row__label", row);
+                row.Add(new CampaignIcon("dread"));
+            MenuUi.Text("Dread", "campaign-row__label", row);
                 row.Add(new CampaignMeter { Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f });
                 int taken = game.UnityCount(UnityState.Taken);
                 MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + (game.Rules.DreadPerTurn + game.Rules.DreadPerTaken * taken) + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");

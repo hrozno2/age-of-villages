@@ -190,6 +190,13 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The Elder Pact's turn: chance to strike (plus ElderStrikePerDread percent of the Dread), the least
         /// chance to win it strikes at (tenths of a percent), chance to raise a fort, the fort its lands start with.</summary>
         public int ElderStrikeChance = 30, ElderStrikePerDread = 40, ElderMinChance = 300, ElderFortifyChance = 35, ElderStartFort = 1;
+        /// <summary>A rival's announced march is shown only when it is at least this likely, in percent.</summary>
+        public int IntentMinChance = 15;
+        /// <summary>The hags' blight (CampaignBlight.cs), in points a round: in the Elder Pact's own land; into a region for
+        /// each such neighbour (BlightMaxSources at most), less BlightFortSlow a fort level; healed with none beside it.
+        /// The player is warned again at BlightDeepAt; a faction's last BlightSpare regions are never lost.</summary>
+        public int BlightHome = 20, BlightSpread = 5, BlightMaxSources = 2, BlightFortSlow = 2, BlightHeal = 10;
+        public int BlightDeepAt = 60, BlightSpare = 4, BlightAfterLoss = 50, BlightFreedPercent = 40, BlightStirCap = 50;
 
         public static CampaignRules From(JsonNode n)
         {

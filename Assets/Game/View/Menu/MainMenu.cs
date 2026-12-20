@@ -131,6 +131,7 @@ namespace AgeOfVillages.View
             {
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
+                case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): break; // Esc skips the marches on show
                 case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Credits:
                     MenuSounds.Back(); ShowTitle(); break;
             }
