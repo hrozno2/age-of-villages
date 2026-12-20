@@ -1,4 +1,4 @@
-# The tutorial: four small missions (proposal)
+# The tutorial: four small missions, and a training section in the campaign
 
 Owner, 2026-12-20: "i think the tutorial doesnt work at all. it should teach by showing, and ahve limited scenarios with
 only a few relevant things to teach."
@@ -64,3 +64,45 @@ Then a button starts a first skirmish on easy. Each mission can be picked, repla
 - A scripted player finishes all four; a player who does nothing is never stuck and never loses.
 - Nothing untaught is visible in any mission, at 1366x768 and 1920x1080.
 - One person who has never seen the game finishes mission 1 without help and can say why the second fight was won.
+
+---
+
+# The campaign's training section
+
+Owner, 2026-12-20: "the missions in campaign should also start with like a in training section with a few missions that show of
+all the campaign stuff, one thing at a time." Then: "build the tutorial that way too." Both are approved to build.
+
+Today a new campaign opens on 32 regions and five nations with gold, food, forts, purchases, trades, pacts, treasures and oaths
+all available on turn one. The only help is single lines such as "Pick a region on the map."
+
+## Boomtown Harbour: four chapters before the race
+
+A new campaign offers "Learn the ropes" (first choice for a player who has not done it) or "Straight to the race". Training runs
+on its own small map of the harbour country, new regions with their own names, never on the real map. Same rules, same screen,
+same drawing. Everything not yet taught is hidden. About 3 to 6 minutes a chapter. Barnaby Quill, the chronicler, says one short
+line at a time.
+
+| Chapter | Map | You see first | You do | You see it work |
+|---|---|---|---|---|
+| 1. New Ground | 3 regions | your one region and the white unknown beside it | ride into the unknown; food is the price; play one short battle | the region takes your colour, income goes up, a treasure is found |
+| 2. Hold It | 4 regions | a raid takes a region with no fort | win it back, fortify it, buy one thing for the next battle | the next raid breaks on the fort |
+| 3. A Handshake | 5 regions, one neighbour | a region too strong to take alone; the chance is shown low | trade, make a pact, ask for help | the neighbour rides along and the chance rises; you take it |
+| 4. Word and Iron | 6 regions, two neighbours | one neighbour likes you, the other does not | win one over by dealing, the other by force; end the turn and read what changed | both ways work, and the map is yours |
+
+Then the prologue scene plays and the real campaign starts, the same for a player who trained and one who did not.
+
+- Oaths, the Banner and the Dread are not in training: they would give away the middle of the story. Each gets one line and a
+  glow at the moment the story first brings it in.
+- Battles in training are short: one lane, a weak rival, and the tutorial's shown-then-done helpers for anything new. A player can
+  also let the battle be settled without playing it, once chapter 1 has shown a played one.
+- No chapter can be lost: a lost battle offers the same turn again. Progress is kept per chapter, apart from the campaign save.
+
+## One shared runner
+
+Both use the same small piece: a list of steps in data, each with a line, what to point at, what is unlocked, and the result in
+the game that ends it. The tutorial listens to a match; the campaign training listens to the campaign's own events.
+
+## Build order
+
+1. The runner, tutorial missions 1 and 2, and campaign chapters 1 to 4 (nothing else is needed for these).
+2. Tutorial mission 3 after stage 2 is merged, mission 4 after stage 1 is merged.
