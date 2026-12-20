@@ -117,6 +117,23 @@ namespace AgeOfVillages.View
             return sb.ToString();
         }
 
+        /// <summary>The hover card of one build path: what it does, what it needs, what comes next, and when it locks.</summary>
+        public static CardInfo Card(MatchState s, GameDefs d, int player, HeroState h, int k)
+        {
+            var p = BuildPaths.Get(d, h.Def, k);
+            if (p == null) return null;
+            var c = new CardInfo { Title = p.name, IconClass = KindIcon(p.kind) };
+            if (p.signature != null && !string.IsNullOrEmpty(p.signature.text)) c.Effects.Add(p.signature.text);
+            if (Signatures.Active(d)) c.Effects.Add("Half of it at " + Signatures.Rules(d).markItems + " items of this build, all of it at 6");
+            string home = PathPicker.HomeText(s, d, player, p, out bool has);
+            if (home.Length > 0) c.Needs.Add(home);
+            c.Needs.Add(NextLine(s, d, h, k));
+            bool mine = BuildPaths.ChosenIndex(s, d, h) == k;
+            if (Signatures.Active(d) && Signatures.Locked(s, d, h)) c.Blocked = mine ? "" : "This hero's build is locked";
+            else c.Hint = mine ? "This hero's build" : "Click to pick it. It locks at " + Signatures.Rules(d).lockItems + " items";
+            return c;
+        }
+
         /// <summary>A small kind tag: the kind's icon and its word, for a card or a shop row.</summary>
         public static VisualElement KindTag(string kind, VisualElement parent, string name = null)
         {

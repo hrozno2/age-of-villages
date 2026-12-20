@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
+            PanelKit.Runner = runner; // what every price in the panels is judged against
             placement = Object.FindAnyObjectByType<PlacementController>();
             var card = root.Q("info-card");
             var old = card.Q("buy-section");

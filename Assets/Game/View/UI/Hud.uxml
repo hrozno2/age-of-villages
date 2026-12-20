@@ -17,6 +17,7 @@
     <!-- The design system: every colour, size, gap and corner by name, and the buttons, tooltip and numbers both the
          HUD and the menus share. Last, so its names are the ones every sheet above resolves. -->
     <ui:Style src="Theme.uss" />
+    <ui:Style src="Panels.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <!-- Labels anchored to the world (synergy preview, placement reason, queue numbers), filled from code. -->
         <ui:VisualElement name="world-labels" class="world-labels" picking-mode="Ignore" />

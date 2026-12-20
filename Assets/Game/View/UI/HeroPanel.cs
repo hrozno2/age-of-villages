@@ -41,7 +41,7 @@ namespace AgeOfVillages.View
         float toastUntil;
         bool shownLaneWord;
         HeroPortrait portrait;
-        Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityText, abilityState;
+        Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityState;
         Label signatureLabel; // hero paths round
         string shownSignature = "";
         VisualElement hpTicks, abilityIcon;
@@ -125,6 +125,7 @@ namespace AgeOfVillages.View
             root = doc;
             panel = doc.Q("hero-panel");
             panel.pickingMode = PickingMode.Position;
+            PanelKit.Frame(panel);
             hpFill = doc.Q("hero-hp-fill");
             hpFill.pickingMode = PickingMode.Ignore;
             nameLabel = doc.Q<Label>("hero-name"); levelLabel = doc.Q<Label>("hero-level");
@@ -151,11 +152,36 @@ namespace AgeOfVillages.View
             var line = HudArt.Box("hero-ability__line", words);
             abilityName = HudArt.Text("", "hero-ability__name", line, "hero-ability-name");
             abilityState = HudArt.Text("", "hero-ability__state", line, "hero-ability-state");
-            abilityText = HudArt.Text("", "hero-ability__text", words);
+            ability.pickingMode = PickingMode.Position;
+            HoverCard.Attach(ability, AbilityCard); // what it does in numbers
             signatureLabel = HudArt.Text("", "hero-ability__signature hidden", words, "hero-signature"); // hero paths round
             shownSignature = "";
             var items = doc.Q("hero-items"); items.Clear();
-            for (int i = 0; i < itemSlots.Length; i++) { itemSlots[i] = HudArt.Box("item-slot", items, "hero-item-" + i); itemShown[i] = -2; }
+            for (int i = 0; i < itemSlots.Length; i++)
+            {
+                int at = i;
+                itemSlots[i] = HudArt.Box("item-slot", items, "hero-item-" + i);
+                itemSlots[i].pickingMode = PickingMode.Position;
+                HoverCard.Attach(itemSlots[i], () => ItemCard(at));
+                itemShown[i] = -2;
+            }
+            // The next item: its picture, its name, and the hero's gold filling up to its price.
+            var doing = nextLabel.parent;
+            var oldNext = panel.Q("hero-next");
+            if (oldNext != null) oldNext.RemoveFromHierarchy();
+            nextRow = HudArt.Box("hero-next", null, "hero-next");
+            nextRow.pickingMode = PickingMode.Position;
+            nextPicture = HudArt.Box("pn-slot hero-next__picture", nextRow);
+            var nextWords = HudArt.Box("hero-next__words", nextRow);
+            nextName = HudArt.Text("", "hero-next__name", nextWords, "hero-next-name");
+            var track = HudArt.Box("pn-bar", nextWords);
+            nextFill = HudArt.Box("pn-bar__fill pn-bar__fill--gold", track);
+            HudArt.Box("pn-price__coin pn-price__coin--gold icon-i-gold", nextRow);
+            nextGold = HudArt.Text("", "hero-next__gold num", nextRow, "hero-next-gold");
+            HoverCard.Attach(nextRow, () => shownNextItem >= 0 ? GameCards.ForItem(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, shownNextItem) : null);
+            var lower = doing.parent;
+            lower.parent.Insert(lower.parent.IndexOf(lower) + 1, nextRow);
+            shownNextItem = -2; shownNextGold = shownNextPrice = -1;
             shownAbilityClass = null; shownRole = shownNext = "";
             shownTicksMax = shownDamage = shownRange = shownDeaths = shownAbilityDef = -1;
 
@@ -164,12 +190,16 @@ namespace AgeOfVillages.View
             {
                 var stance = (HeroStance)i;
                 stanceButtons[i] = AddButton(stances, "hero-stance-" + StanceKeys[i], StanceNames[i], () => SetStance(stance));
+                int n = i;
+                HoverCard.Attach(stanceButtons[i], () => StanceCard(n));
             }
             var focuses = doc.Q("hero-focuses"); focuses.Clear();
             for (int i = 0; i < focusButtons.Length; i++)
             {
                 var focus = (HeroFocus)i;
                 focusButtons[i] = AddButton(focuses, "hero-focus-" + FocusKeys[i], FocusNames[i], () => SetFocus(focus));
+                int n = i;
+                HoverCard.Attach(focusButtons[i], () => PanelKit.Words(focusButtons[n].text, "plan", FocusWords[n]));
             }
             shownStance = shownFocus = shownLevel = shownMax = shownPurse = -1;
             shownHp = int.MinValue;
@@ -180,6 +210,44 @@ namespace AgeOfVillages.View
             // A new match (Play again, a load) starts on the first hero, not on the slot the last match had picked.
             Slot = 0;
         }
+
+        CardInfo AbilityCard()
+        {
+            var m = runner != null ? runner.Match : null;
+            var h = m != null ? Teams.At(m.State, runner.HumanPlayer, Slot) : null;
+            var ab = h != null ? m.Defs.heroes[h.Def].ability : null;
+            if (ab == null) return null;
+            var c = new CardInfo { Title = ab.name, IconClass = HudArt.Ability(m.Defs, h.Def) };
+            foreach (var part in AbilityText(ab).Split(new[] { "  ·  " }, System.StringSplitOptions.RemoveEmptyEntries)) c.Effects.Add(char.ToUpperInvariant(part[0]) + part.Substring(1));
+            c.Hint = "The hero uses it by itself";
+            return c;
+        }
+
+        CardInfo ItemCard(int at)
+        {
+            var m = runner != null ? runner.Match : null;
+            var h = m != null ? Teams.At(m.State, runner.HumanPlayer, Slot) : null;
+            if (h == null) return null;
+            if (at >= h.Items.Count) return PanelKit.Words("Empty slot", "craft", "The hero buys its next item when it has the gold and the shop has made it");
+            var c = GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, h.Items[at]);
+            c.Blocked = "";
+            c.Hint = "Carried";
+            return c;
+        }
+
+        // A stance is how hurt the hero may be before it goes home: the rules' own number.
+        CardInfo StanceCard(int stance)
+        {
+            var m = runner != null ? runner.Match : null;
+            var table = m != null ? m.Defs.rules.heroRetreatPercent : null;
+            int pct = table != null && stance < table.Count ? table[stance] : 0;
+            return PanelKit.Words(StanceNames[stance], "boon", pct > 0 ? "Goes home to heal below " + pct + "% health" : "Never goes home to heal");
+        }
+
+        static readonly string[] FocusWords =
+        {
+            "Marches with the soldiers and takes towers", "Goes after enemy heroes", "Takes and holds the points on the map", "Stays by your town",
+        };
 
         static Button AddButton(VisualElement row, string name, string text, System.Action click)
         {
@@ -303,7 +371,6 @@ namespace AgeOfVillages.View
                 shownAbilityClass = HudArt.Ability(d, h.Def);
                 abilityIcon.AddToClassList(shownAbilityClass);
                 abilityName.text = ab != null ? ab.name : "";
-                abilityText.text = ab != null ? AbilityText(ab) : "";
                 shownAbilityDef = h.Def;
             }
             ShowSignature(s, d, h);
@@ -323,6 +390,28 @@ namespace AgeOfVillages.View
             int off = EconSystem.DiscountPercent(s, d, h.Owner); // glue round: the price above is already the discounted one
             if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
             SetText(nextLabel, nextText, ref shownNext);
+            ShowNext(d, next, h.Purse / 1000, next >= 0 ? ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next) : 0);
+        }
+
+        VisualElement nextRow, nextPicture, nextFill;
+        Label nextName, nextGold;
+        int shownNextItem = -2, shownNextGold = -1, shownNextPrice = -1;
+
+        void ShowNext(GameDefs d, int item, int gold, int price)
+        {
+            if (item != shownNextItem)
+            {
+                shownNextItem = item;
+                nextPicture.Clear();
+                if (item >= 0) nextPicture.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                nextName.text = item >= 0 ? d.shop.items[item].name : "Wants nothing more";
+                nextRow.EnableInClassList("hero-next--none", item < 0);
+            }
+            if (gold == shownNextGold && price == shownNextPrice) return;
+            shownNextGold = gold; shownNextPrice = price;
+            nextGold.text = price > 0 ? gold + " / " + price : gold.ToString();
+            nextGold.EnableInClassList("hero-next__gold--ok", price > 0 && gold >= price);
+            nextFill.style.width = Length.Percent(price > 0 ? Mathf.Min(100f, 100f * gold / price) : 0f);
         }
 
         /// <summary>
