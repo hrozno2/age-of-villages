@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Limits the heavy commands on this Mac, whatever folder or agent asks for them.
 
-    Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority
+    Tools/heavy.py sim   <command...>    rules tests and compiles: two at a time, two threads each, lowered priority;
+                                         a third while nobody plays and the Mac has processors to spare
     Tools/heavy.py unity <command...>    Unity runs: alone, lowered priority, and only while nobody plays the game
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
@@ -14,7 +15,7 @@ if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
     sys.exit(subprocess.call(command))
 folder = os.path.expanduser("~/.cache/age-of-villages")
 os.makedirs(folder, exist_ok=True)
-locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock")]
+locks = [open(os.path.join(folder, name), "a") for name in ("heavy.lock", "heavy2.lock", "heavy3.lock")]
 
 
 def take(which):
@@ -41,6 +42,12 @@ def playing():
                and "-batchmode" not in c.lower() for c in ps("command"))
 
 
+def unity_runs():
+    """A Unity run is going (an older copy of this script does not hold the third lane for it)."""
+    out = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, errors="replace").stdout
+    return any("/Unity.app/Contents/MacOS/Unity -batchmode" in c and "heavy.py" not in c and "timeout " not in c for c in out.splitlines())
+
+
 said = ""
 while True:
     reason = ""
@@ -49,14 +56,17 @@ while True:
     elif kind == "unity" and playing():
         reason = "the game is being played"
     elif kind == "unity":
-        # Unity takes both lanes: it holds the first while the second empties, so a stream of small jobs cannot starve it.
+        # Unity takes every lane: it holds the first while the others empty, so a stream of small jobs cannot starve it.
         if take(locks[0]):
             fcntl.flock(locks[1], fcntl.LOCK_EX)
+            fcntl.flock(locks[2], fcntl.LOCK_EX)
             if not playing():
                 break
             release()
         reason = "other tests are running"
     elif take(locks[0]) or take(locks[1]):
+        break
+    elif os.getloadavg()[0] < 0.7 * (os.cpu_count() or 8) and not playing() and not unity_runs() and take(locks[2]):
         break
     else:
         reason = "other tests are running"
