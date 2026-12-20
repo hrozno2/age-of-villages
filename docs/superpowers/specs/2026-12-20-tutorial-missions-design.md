@@ -144,8 +144,10 @@ Each mission uses what came before without explaining it again. Missions 6 and 7
 **Briefly, one minute.** What a build is: six items, a home building and soldiers that all push one hero the same way. The same
 duel is shown twice with two different builds, so the difference is seen, not read. Every hero has three; none is wrong.
 
-**One build in detail: the Marshal's "Lawman's Iron", the all-rounder.** It mixes hitting and staying alive, and its home is the
-Sheriff's Office, which the player knows since mission 2. They play it from first item to finished, on quick time between beats:
+**One build in detail: the Marshal's "Lawman's Iron", the all-rounder.** The Marshal brings the damage, the
+items bring toughness (one weapon, five pieces for health, healing and speed), so together they do a bit of everything and forgive
+mistakes. No build in the game is balanced by its items alone; the lesson says it this way. Its home is the Sheriff's Office, which
+the player knows since mission 2. They play it from first item to finished, on quick time between beats:
 
 | Beat | The player does | What they see |
 |---|---|---|
