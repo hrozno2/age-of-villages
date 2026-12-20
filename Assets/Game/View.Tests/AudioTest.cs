@@ -119,6 +119,32 @@ namespace AgeOfVillages.View.Tests
             Flush(table, "beds");
         }
 
+        // The owner heard "a lot of strange noises" in the music: low strings buzzed for seconds (their overtones never
+        // died away) and every drum hit and bell was cut off while still sounding, which clicked.
+        [Test]
+        public void StringsDoNotBuzzAndDrumsAndBellsRingOut()
+        {
+            const int rate = 44100;
+            foreach (var ins in new[] { Instrument.Guitar, Instrument.Banjo, Instrument.Bass })
+                foreach (int midi in new[] { 38, 45, 50, 57 })
+                {
+                    var x = new float[rate * 3]; var rng = new Rng(5);
+                    float hz = Dsp.Hz(midi);
+                    Instruments.Note(ins, x, 0, rate, hz, 1f, 0.8f, 0f, ref rng);
+                    var later = new float[rate / 2]; Array.Copy(x, rate / 2, later, 0, later.Length);
+                    Assert.Less(ClipStats.SpectralCentroid(later, rate), hz * 5f, ins + " " + midi + " half a second on is the note, not a buzz above it");
+                    Assert.Less(ClipStats.Of(x, rate).Peak, 1f, ins + " " + midi + " level");
+                }
+            foreach (var c in new[] { (Instrument.Drum, 0.6f), (Instrument.Bell, 2.5f) })
+            {
+                var x = new float[rate * 3]; var rng = new Rng(5);
+                Instruments.Note(c.Item1, x, 0, rate, 293.66f, 0.3f, 1f, 0f, ref rng);
+                float last = 0f; int end = (int)(c.Item2 * rate);
+                for (int i = end - 100; i < end; i++) last = Mathf.Max(last, Mathf.Abs(x[i]));
+                Assert.Less(last, 0.002f, c.Item1 + " has rung out before it stops");
+            }
+        }
+
         [Test]
         public void EveryMusicCueRendersWithinBoundsAndTheLayersLoopInStep()
         {
@@ -186,6 +212,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(Synth.Count, t.sounds.Count, "every effect has its own line in audio.json");
             foreach (var m in t.maps) Assert.IsTrue(Beds.TryParse(m.wind, out _) && Enum.TryParse(m.layout, out MapLayout _), "map wind " + m.layout);
             Assert.AreNotEqual(t.WindFor("OneLane"), t.WindFor("Badlands"), "maps sound different");
+            foreach (var l in Enum.GetNames(typeof(MapLayout))) Assert.IsTrue(t.maps.Exists(m => m.layout == l), l + " has its own wind line");
 
             var d = DefsLoader.Load();
             var events = new AudioEvents(t);

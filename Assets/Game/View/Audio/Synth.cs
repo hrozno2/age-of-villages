@@ -729,13 +729,14 @@ namespace AgeOfVillages.View
         public static float[] Bell(int rate, float hz, float dur)
         {
             var x = Buf(rate, dur);
-            float[] r = { 0.5f, 1f, 1.19f, 1.56f, 2f, 2.66f, 3.01f };
+            // A founder's tuned bell: hum, prime, minor third, fifth, octave, twelfth, double octave.
+            float[] r = { 0.5f, 1f, 1.189f, 1.498f, 2f, 2.997f, 4f };
             float[] g = { 0.5f, 1f, 0.6f, 0.45f, 0.35f, 0.22f, 0.15f };
             for (int i = 0; i < x.Length; i++)
             {
                 float t = i / (float)rate, v = 0f;
                 for (int m = 0; m < r.Length; m++) v += g[m] * (float)Math.Sin(TwoPi * hz * r[m] * t) * Env(t, dur * 0.35f / (1 + m * 0.4f));
-                x[i] = v * Math.Min(1f, t / 0.002f);
+                x[i] = v * Math.Min(1f, t / 0.002f) * Math.Min(1f, (dur - t) / (0.4f * dur)); // rings out to nothing: cut off short it clicked
             }
             return x;
         }
