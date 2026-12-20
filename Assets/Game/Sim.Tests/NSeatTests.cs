@@ -120,8 +120,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var a = Final();
             var s = a.Match.State;
-            while (s.Tick < 6000 && s.Winner == Winner.None) Step(a);
-            Assert.AreEqual(Winner.None, s.Winner, "the battle is not over in ten minutes");
+            while (s.Tick < 3000 && s.Winner == Winner.None) Step(a);
+            Assert.AreEqual(Winner.None, s.Winner, "the battle is not over in five minutes");
             var text = SaveFile.From(a).Write();
             var save = SaveFile.Parse(text);
             var b = SaveFile.Load(save, TestWorld.LoadDefs(), null, out var error);

@@ -17,6 +17,10 @@ namespace AgeOfVillages.Sim
         /// of it left in the lane). One town alone cannot bring it down quickly; the allies must break several lanes.
         /// </summary>
         public List<int> wardPercent;
+        /// <summary>The percent of damage the city's lane towers take (0 or 100: all of it).</summary>
+        public int towerPercent;
+        /// <summary>What the covens' tithes bring the city every minute, on top of its own trade.</summary>
+        public int tithesGold, tithesFood;
         /// <summary>The muster: from start, every musterEvery ticks the allied heroes ride together for musterTicks
         /// down the city's weakest lane. 0 turns it off.</summary>
         public int musterStartTicks, musterEveryTicks, musterTicks;
@@ -78,11 +82,40 @@ namespace AgeOfVillages.Sim
     /// <summary>The rules only a match with more than two seats has: the ward over the city and the allies' muster.</summary>
     public static class Siege
     {
-        /// <summary>Damage to a hall after the ward; unchanged with two seats, or for a town with a single lane.</summary>
+        // The city's lane towers stand under the ward's edge; a town with one road has no ward.
+        static int TowerPercent(MatchState s, GameDefs d, Building b)
+        {
+            int tier = d.buildings[b.Def].laneTier;
+            if (d.siege == null || d.siege.towerPercent <= 0 || (tier != 1 && tier != 2) || LaneCount(s, b.Owner) < 2) return 100;
+            return d.siege.towerPercent;
+        }
+
+        /// <summary>The city's tithes, each tick; called only in a match with more than two seats.</summary>
+        internal static void Step(MatchState s, GameDefs d)
+        {
+            var r = d.siege;
+            if (r == null || (r.tithesGold <= 0 && r.tithesFood <= 0)) return;
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                if (s.Seats.Out[p] || LaneCount(s, p) < 2) continue;
+                s.Players[p].Gold += Share(r.tithesGold, s.Tick);
+                s.Players[p].Food += Share(r.tithesFood, s.Tick);
+            }
+        }
+
+        // This tick's part of a minute's sum, in thousandths, with nothing lost to rounding.
+        static int Share(int perMinute, int tick)
+        {
+            const int minute = 600;
+            long at = tick % minute, all = perMinute * 1000L;
+            return (int)(all * (at + 1) / minute - all * at / minute);
+        }
+
+        /// <summary>Damage to a hall after the ward, or to the city's towers; unchanged with two seats, or for a town with a single lane.</summary>
         internal static int Warded(MatchState s, GameDefs d, Building hall, int hallDef, int damage)
         {
-            if (hall.Def != hallDef || damage <= 0 || !SeatSystem.Active(s)) return damage;
-            int p = WardPercent(s, d, hall.Owner);
+            if (damage <= 0 || !SeatSystem.Active(s)) return damage;
+            int p = hall.Def == hallDef ? WardPercent(s, d, hall.Owner) : TowerPercent(s, d, hall);
             return p >= 100 ? damage : Math.Max(1, (int)((long)damage * p / 100));
         }
 
@@ -145,6 +178,8 @@ namespace AgeOfVillages.Sim
             if (r.wardPercent != null) foreach (int p in r.wardPercent) if (p < 1 || p > 100) { errors.Add("siege.wardPercent must be 1 to 100"); break; }
             if (r.musterStartTicks < 0 || r.musterEveryTicks < 0 || r.musterTicks < 0 || (r.musterEveryTicks > 0 && r.musterTicks >= r.musterEveryTicks))
                 errors.Add("siege.muster: start, every and ticks must be 0 or more, and ticks below every");
+            if (r.towerPercent < 0 || r.towerPercent > 100) errors.Add("siege.towerPercent must be 0 to 100");
+            if (r.tithesGold < 0 || r.tithesFood < 0) errors.Add("siege.tithes must be 0 or more");
             if (r.teamSize < 1 || r.teamSize > Teams.MaxSize) errors.Add("siege.teamSize must be 1 to " + Teams.MaxSize);
             if (r.sundownTeam < -1 || r.sundownTeam >= Sides.MaxSeats) errors.Add("siege.sundownTeam must be a team, or -1");
             Town(d, r.city, "siege.city", errors);

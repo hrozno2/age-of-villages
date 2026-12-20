@@ -68,6 +68,7 @@ namespace AgeOfVillages.Sim
         internal static void Step(MatchState s, GameDefs d)
         {
             if (!Active(s)) return;
+            Siege.Step(s, d);
             bool fell = false;
             for (int p = 0; p < s.Players.Length; p++)
             {

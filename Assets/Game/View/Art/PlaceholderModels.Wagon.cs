@@ -5,7 +5,7 @@ namespace AgeOfVillages.View
 {
     public static partial class PlaceholderModels
     {
-        static readonly Mesh[] wagonMesh = new Mesh[Sides.MaxSeats];
+        static readonly Mesh[] wagonMesh = new Mesh[Sim.Sides.MaxSeats];
 
         /// <summary>
         /// Loop-shop round: the supply wagon, about two tiles long, facing +z: a plank bed on four spoked wheels under a
@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonMesh(int owner)
         {
-            int k = owner > 0 && owner < Sides.MaxSeats ? owner : 0;
+            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0;
             if (wagonMesh[k] != null) return wagonMesh[k];
             var kit = new MeshKit();
             var team = Swatches.Team(k);
@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
             return wagonMesh[k];
         }
 
-        static readonly Mesh[] wagonBed = new Mesh[Sides.MaxSeats];
+        static readonly Mesh[] wagonBed = new Mesh[Sim.Sides.MaxSeats];
         static Mesh wagonWheelBig, wagonWheelSmall, wagonCrate, wagonCover, wagonMuleLeg;
 
         /// <summary>
@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonBed(int owner)
         {
-            int k = owner > 0 && owner < Sides.MaxSeats ? owner : 0;
+            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0;
             if (wagonBed[k] != null) return wagonBed[k];
             var kit = new MeshKit();
             var team = Swatches.Team(k);
