@@ -1625,6 +1625,58 @@
     max-height: 420px;
 }
 
+/* The Race for Kade: relics in the Supplies card, the Banner card's rows, the Dread meter. */
+.fe .campaign-relics {
+    max-height: 170px;
+}
+
+.fe .campaign-relic {
+    padding: 3px 10px;
+    margin-bottom: 4px;
+}
+
+.fe .campaign-beat {
+    border-color: var(--fe-brass);
+}
+
+.fe .campaign-bonus {
+    white-space: normal;
+    margin: 8px 0 2px 0;
+}
+
+.fe .campaign-unity__state {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.5px;
+    color: var(--fe-cream-dim);
+    margin: 0; padding: 0 0 0 8px;
+}
+
+.fe .campaign-unity--sworn { border-color: var(--fe-brass-light); }
+.fe .campaign-unity--sworn .campaign-unity__state { color: var(--fe-brass-light); }
+.fe .campaign-unity--taken { border-color: #B8402A; }
+.fe .campaign-unity--taken .campaign-unity__state { color: #E08A6A; }
+
+.fe .campaign-unity .fe-body--small, .fe .campaign-unity .fe-sub, .fe .campaign-beat .fe-body--small, .fe .campaign-relic .fe-sub {
+    white-space: normal;
+}
+
+.fe .campaign-dread-row {
+    align-items: center;
+    margin-top: 2px;
+}
+
+.fe .campaign-dread-row--card {
+    margin: 0 0 4px 0;
+}
+
+.fe .campaign-meter {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 14px;
+    margin: 0 10px;
+}
+
 .fe .campaign-card .fe-heading, .fe .campaign-card .fe-heading__sub {
     white-space: normal;
 }

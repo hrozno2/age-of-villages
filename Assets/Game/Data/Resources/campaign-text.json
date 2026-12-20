@@ -351,6 +351,38 @@
           "Every bullet you fire, somebody sold you. Guess who."
         ]
       }
+    },
+    "elder": {
+      "name": "The Elder Pact",
+      "leader": "",
+      "title": "The hag covens of southern Bomyardia, and the Glacians who believed them",
+      "blurb": "The covens kept the far lands empty for longer than the nations have had names. The Glacians march for them because of a lie told in the ice. There is no treating with the Pact.",
+      "quotes": {
+        "war": [
+          "You dug where you were told not to dig. We told you in every story your grandmothers knew.",
+          "The far lands were quiet. We liked them quiet. We will have them quiet again.",
+          "Come, then. The cold has been patient with you for a very long time.",
+          "Four little nations and not one of them can agree on a well. This will not take long."
+        ],
+        "win": [
+          "Hush now. There. That is how the far lands sounded before you came.",
+          "Leave the lamps. You will not need them where the winter is going.",
+          "One less fire on the map. We are counting them, dear.",
+          "The ice folk fight so well for us. It would be a shame to tell them why."
+        ],
+        "lose": [
+          "A field. Keep it. Fields freeze like anything else.",
+          "You have taken prisoners. Do not listen to them. They are confused by the warmth.",
+          "Well struck. We have had centuries to get ready, and you have had a good afternoon.",
+          "So you can win one. Bring your friends next time, if you have any left."
+        ],
+        "taunt": [
+          "How are the pacts holding, dear? We hear the ink is still wet and the knives are already out.",
+          "Every turn you spend arguing over tolls, the winter walks a mile.",
+          "We did not need to divide you. We only needed to wait.",
+          "Count your nations. Now count the ones that would come if you called."
+        ]
+      }
     }
   },
   "territories": {
@@ -457,5 +489,89 @@
       "title": "The Switch at the Crater",
       "text": "Inside the black iron tower beside the smoking crater, five copper levers sit under a frosted glass plate etched with the five borders. Pull the master pin and the blue walls across the Outer Cabals drop with a dull click, leaving nothing magic in the ground you hold. The strongboxes below the levers are still full."
     }
+  },
+  "story": {
+    "race": {
+      "act": "ACT I  -  THE RACE",
+      "title": "The Race for Kade",
+      "text": "Four nations, and one blank on the map. West and south of Kade the charts run out, and every survey office in Vitroseau has bought the same rumour: relics of the Age of Advancement, lying where they were dropped. Crates are nailed shut, mules cost twice what they did last month, and somebody's expedition is always one day ahead of yours. Find the relics. Follow the trail. Try to be the one who gets there first."
+    },
+    "elves": {
+      "act": "ACT II  -  WHAT SLEEPS",
+      "title": "Thawed Under the Great Tree",
+      "text": "Under the roots at Goldcrown the expedition broke a seal of blue glass and found a hall of people standing in frost: the last of the ancient elves, a few dozen where there were once whole cities. Lamps and blankets did the rest. They woke slowly, asked what year it was, and did not like the answer. They say they did not freeze themselves. One house of them will march with whoever brought the lamps.",
+      "unlocksRace": "ancient_elf",
+      "unlocksRaceName": "Ancient Elves"
+    },
+    "hags": {
+      "act": "ACT II  -  WHAT SLEEPS",
+      "title": "The Knot on the Gate",
+      "text": "The seawall at Redbough was broken from the sea side, and the forges behind it were put out on purpose. Cut into the gate is a mark every child in southern Bomyardia is taught to walk past quickly: the knot of the hag covens. The far lands were never lost. They were emptied and kept empty, and whoever slept here was meant to stay asleep."
+    },
+    "glacians": {
+      "act": "ACT II  -  WHAT SLEEPS",
+      "title": "The Voice in the Cold",
+      "text": "At Frostvault the ice folk opened their eyes. The Glacians remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower in the south would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching.",
+      "unlocksRace": "glacian",
+      "unlocksRaceName": "Glacians"
+    },
+    "pact": {
+      "act": "ACT III  -  ONE BANNER",
+      "title": "The Elder Pact",
+      "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at The Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and when it is full the map is theirs. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens."
+    },
+    "truth": {
+      "act": "ACT III  -  ONE BANNER",
+      "title": "The Lie in the Ice",
+      "text": "The first Glacian wardens taken on the field asked why the warm folk had not yet burned the galleries. Nobody had planned to. Shown the cold forges at Redbough and the knot cut into the gate, they went very quiet. Word is going back through the ice now, hold by hold: the covens lied. Not every hold believes it yet. The ones that do have stopped sharpening anything."
+    },
+    "banner": {
+      "act": "ACT III  -  ONE BANNER",
+      "title": "The Banner Flies",
+      "text": "Three nations stand with yours, some on their word and some because your garrison sits in their capital. Nobody had sewn a flag for this, so the quartermasters stitched four together. It will do. The Black Spire can be attacked now. The covens' city is fully built and has had centuries to get ready. Yours is whatever you can carry up the road."
+    }
+  },
+  "endings": {
+    "openHand": {
+      "title": "THE OPEN HAND",
+      "text": "The Spire fell to four nations that chose to be there. The covens' knot was struck off the gate at Redbough, the Glacians went home to galleries nobody burned, and the ancient elves were given the valley under the Great Tree and the time to count their dead. The pacts signed for the war are still on the books, and every signature on them was willing. Keeping them will be harder than winning was."
+    },
+    "ironRoad": {
+      "title": "THE IRON ROAD",
+      "text": "The Spire fell to one nation with three others marched up the road in front of it. It worked. The covens are broken, the Glacians went home to galleries nobody burned, and the ancient elves have the valley under the Great Tree. Your garrisons sit in three capitals and the roads between them are yours and well kept. Nobody has asked yet what happens when the garrisons leave."
+    },
+    "longTable": {
+      "title": "THE LONG TABLE",
+      "text": "The Spire fell to a Banner stitched from oaths and from garrisons, and on the day nobody could tell which regiments were which. The covens are broken, the Glacians went home, and the ancient elves have their valley. Now there is a long table, with allies down one side and the conquered down the other, and you at its head deciding who is served first."
+    },
+    "dread": {
+      "title": "THE COLD COMES DOWN",
+      "text": "The nations were still arguing over wells and tolls when the Dread was full. The cold came down from the Spire in a single night with the covens walking behind it. The frontier is quiet now, the way the far lands were quiet."
+    },
+    "fallen": {
+      "title": "THE CAMPAIGN IS LOST",
+      "text": "Your towns answer to another flag. The trail into the far lands goes on without you."
+    }
+  },
+  "demands": {
+    "compact": "Hollis wants land under deed and a clean record.",
+    "dominion": "Felk's signature has a price, and the Board wants a relic for its vault.",
+    "kin": "Tallow wants the herd fed and left alone.",
+    "saints": "Spar wants the old ruins left open for her fitters."
+  },
+  "treasures": {
+    "cairn_compass": { "name": "The Cairn-Builder's Compass", "text": "Brass, sealed in wax under the middle cairn. It does not point north. The paymaster swears it points at whoever owes you money." },
+    "hundred_link_chain": { "name": "The Hundred-Link Chain", "text": "A surveyor's chain that measures true on any slope. The drill sergeants borrowed it and have not given it back." },
+    "drivers_lantern": { "name": "The Driver's Lantern", "text": "Found under the wagon bench with the heavy coats. It lights without oil and gives no warmth, which may be why the driver left it." },
+    "three_valley_glass": { "name": "The Three-Valley Glass", "text": "A spyglass with three eyepieces, set in the slate windbreak. One watchman with it does the work of three." },
+    "ledger_seal": { "name": "The Ledger Seal", "text": "The stamp from the wax on the ledger. Any quartermaster shown its mark opens the stores first and asks questions later." },
+    "salt_clock": { "name": "The Salt Clock", "text": "A glass of white grains that runs the same in heat and frost. Columns timed by it arrive together, for once." },
+    "true_level": { "name": "The Level That Never Lies", "text": "A bubble in blue glass, left on the whitewashed grade. Guns bedded with it stay where they are put." },
+    "cold_wick": { "name": "The Cold Wick", "text": "The beacon's spare: a twist of blue salt that burns without smoke. Carried at the head of a night march, it is seen only from behind." },
+    "harbour_key": { "name": "The Harbourmaster's Key", "text": "It hung by the lighthouse door, and it opens every brass-bound crate on the quay. Somebody packed those crates to last." },
+    "evergold_leaf": { "name": "A Leaf of the Great Tree", "text": "It has not browned since it was picked up. The ancient elves say a company that carries one does not lose its way, and they would know." },
+    "cold_hammer": { "name": "The Cold Hammer", "text": "From the dead forge by the broken gate. It will not take heat, and whatever it strikes cold comes out harder than iron has a right to be." },
+    "sleepers_key": { "name": "The Sleeper's Key", "text": "A rod of clear ice that does not melt in the hand. The Glacian hold that woke for you says it opens galleries the covens never found." },
+    "master_pin": { "name": "The Master Pin", "text": "Drawn from under the frosted plate in the black tower. Five borders dropped when it came out. It is heavier than it looks, and you are not putting it back." }
   }
 }

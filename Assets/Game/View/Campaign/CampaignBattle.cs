@@ -22,6 +22,16 @@ namespace AgeOfVillages.View
         /// <summary>True when the main menu should open on the campaign (coming back from a battle).</summary>
         public static bool ReturnToCampaign;
 
+        /// <summary>
+        /// The final battle's hook. Null today: the final battle (a <see cref="BattleSetup"/> with Final set) is fought
+        /// like any other, on the Spire's own layout with the hags' city bonus on the defender's side and every nation
+        /// under the Banner's bonus on the player's. The lane that builds the five-seat map (four allied towns against
+        /// the hags' city) sets this to launch that match instead; it gets the setup (Joined and JoinedSworn name the
+        /// nations that march and how they came) and must end by calling <see cref="Finish"/> like any battle. Set it at
+        /// BeforeSceneLoad; it is not cleared when play mode restarts.
+        /// </summary>
+        public static System.Action<BattleSetup> FinalBattleLauncher;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; }
 
@@ -32,6 +42,14 @@ namespace AgeOfVillages.View
         public static void Start(BattleSetup b)
         {
             if (b == null) return;
+            if (b.Final && FinalBattleLauncher != null)
+            {
+                Result = null;
+                SkirmishSetup.Last = null;
+                Fighting = b;
+                FinalBattleLauncher(b);
+                return;
+            }
             b.TryLayout(out var layout);
             Result = null;
             MatchLaunch.StartNew(layout, b.Seed);
