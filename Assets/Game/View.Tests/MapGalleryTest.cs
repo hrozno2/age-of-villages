@@ -45,6 +45,23 @@ namespace AgeOfVillages.View.Tests
                 yield return Spot(rts, cam, rt, hall + new Vector3(4, 0, 4), 24f, layout + "-b-town");
                 yield return Spot(rts, cam, rt, middle, 30f, layout + "-c-middle");
                 yield return Spot(rts, cam, rt, lane, 22f, layout + "-d-lane");
+                // Map looks round: the north edge and the country beyond it, then the layout's landmark set pieces.
+                yield return Spot(rts, cam, rt, new Vector3(map.Width * 0.5f, 0, map.Height - 2f), 34f, layout + "-f-north");
+                var marks = MapLandmarks.Plan(map);
+                var listed = new System.Text.StringBuilder(layout + " landmarks:");
+                int shown = 0;
+                for (int i = 0; i < marks.Count; i++)
+                {
+                    listed.Append(' ').Append(marks[i].Kind).Append('@').Append(marks[i].At);
+                    if (marks[i].Kind == LandmarkKind.TelegraphPole || marks[i].Kind == LandmarkKind.SeaRock || shown >= 3) continue;
+                    yield return Spot(rts, cam, rt, new Vector3(marks[i].At.x, 0, marks[i].At.y), 17f, layout + "-e-landmark" + (++shown));
+                }
+                // What the scenery costs: every static mesh in the scene, counted.
+                long verts = 0; int meshes = 0;
+                foreach (var f in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+                    if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null) { verts += f.sharedMesh.vertexCount; meshes++; }
+                listed.Append(" | meshes ").Append(meshes).Append(" verts ").Append(verts);
+                Debug.Log(listed.ToString());
                 Above(map, layout + "-a-above");
                 rt.Release(); Object.Destroy(rt);
             }

@@ -55,6 +55,8 @@ namespace AgeOfVillages.View
         public float Span { get { return Map.Width + 2f * Border; } }
         /// <summary>The layout's prop density, on top of the graphics level's.</summary>
         public float PropDensity { get { return look.PropDensity; } }
+        /// <summary>The layout's look (its country, flora and far scenery).</summary>
+        public MapLook Look { get { return look; } }
 
         /// <summary>Distance to the nearest lane trail centre line.</summary>
         public float RoadDistance(Vector2 p)
@@ -249,17 +251,50 @@ namespace AgeOfVillages.View
                 for (int col = 0; col < n; col++)
                 {
                     var p = new Vector2(min + (col + 0.5f) * step, min + (row + 0.5f) * step);
-                    var t = TerrainAt(p, out bool inside);
                     float calm = Calm(p);
-                    float wild = Wildness(p, t, inside, calm);
-                    var mix = wild > 0f ? Mix(p, t, inside) : Vector4.zero;
+                    // Map looks round: the terrain under the texel is read through the ground texture's own noise
+                    // warp and a three-by-three bell over the tiles round it, so a lane's edge, a drift or a wood's
+                    // floor meets the wild ground in one soft line instead of the tile grid's steps and teeth.
+                    float gx = p.x + (Noise.Value(p.x * 1.1f, p.y * 1.1f, 101) - 0.5f) * 0.8f + (Noise.Value(p.x * 3.3f, p.y * 3.3f, 303) - 0.5f) * 0.3f;
+                    float gy = p.y + (Noise.Value(p.x * 1.1f, p.y * 1.1f, 202) - 0.5f) * 0.8f + (Noise.Value(p.x * 3.3f, p.y * 3.3f, 404) - 0.5f) * 0.3f;
+                    int ix = Mathf.FloorToInt(gx), iy = Mathf.FloorToInt(gy);
+                    float ox = gx - ix - 0.5f, oy = gy - iy - 0.5f;
+                    float bx0 = 0.5f * (0.5f - ox) * (0.5f - ox), bx1 = 0.75f - ox * ox, bx2 = 0.5f * (0.5f + ox) * (0.5f + ox);
+                    float by0 = 0.5f * (0.5f - oy) * (0.5f - oy), by1 = 0.75f - oy * oy, by2 = 0.5f * (0.5f + oy) * (0.5f + oy);
+                    System.Span<int> keys = stackalloc int[9];
+                    System.Span<float> ws = stackalloc float[9];
+                    int kinds = 0;
+                    for (int j = 0; j < 3; j++)
+                        for (int i = 0; i < 3; i++)
+                        {
+                            int tx = ix + i - 1, ty = iy + j - 1;
+                            int key = Map.InBounds(tx, ty) ? (int)Map.At(tx, ty) : 256 + (int)Terrain.Dirt;
+                            float w = (i == 0 ? bx0 : i == 1 ? bx1 : bx2) * (j == 0 ? by0 : j == 1 ? by1 : by2);
+                            int at = 0;
+                            while (at < kinds && keys[at] != key) at++;
+                            if (at == kinds) { keys[kinds] = key; ws[kinds] = 0f; kinds++; }
+                            ws[at] += w;
+                        }
+                    float wild = 0f, total = 0f;
+                    var mix = Vector4.zero;
+                    for (int i = 0; i < kinds; i++) { ws[i] *= ws[i]; total += ws[i]; }
+                    for (int i = 0; i < kinds; i++)
+                    {
+                        float w = ws[i] / total;
+                        if (w < 0.01f) continue;
+                        var t = (Terrain)(keys[i] & 255);
+                        bool within = keys[i] < 256;
+                        float wi = Wildness(p, t, within, calm);
+                        wild += wi * w;
+                        if (wi > 0f) mix += Mix(p, t, within) * w;
+                    }
                     float wet = WetAt(p, water);
                     float road = RoadDistance(p);
                     // Worn tracks: the trampled shoulders of each lane and the beaten ring around each town.
                     float wear = Mathf.Max(1f - DesertZones.Step(0.4f, 1.1f, Mathf.Abs(road - 2.3f)), 0f);
                     float town = TownDistance(p);
                     wear = Mathf.Max(wear, (1f - DesertZones.Step(0.2f, 2.2f, Mathf.Abs(town - 0.6f))) * 0.7f);
-                    if (!inside) wear *= 0.3f;
+                    if (!Map.InBounds(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))) wear *= 0.3f;
                     float relief = Relief(p, mix.x, wild, wind);
                     zpx[row * n + col] = new Color32(B(mix.x), B(mix.y), B(mix.z), B(mix.w));
                     upx[row * n + col] = new Color32(B(wild), B(wet), B(wear), B(relief));
