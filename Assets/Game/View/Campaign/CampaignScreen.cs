@@ -239,7 +239,8 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        // Before the first scene: the main menu builds its title in OnEnable and greys the Campaign row when this is unset.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() { CampaignScreens.Factory = () => new CampaignScreen(); }
     }
 }
