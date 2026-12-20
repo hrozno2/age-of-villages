@@ -186,7 +186,7 @@ namespace AgeOfVillages.View
             else
             {
                 string why = AttackBlock(i);
-                var b = FrontendUi.Button("campaign-attack", "Attack  (" + game.Rules.AttackFood + " food)", () => Attack(i), true);
+                var b = FrontendUi.Button("campaign-attack", "Attack  (" + game.AttackFoodCost(game.Player) + " food)", () => Attack(i), true);
                 b.SetEnabled(why == null);
                 row.Add(b);
                 if (why != null) MenuUi.Text(why, "campaign-reason", regionBox, "campaign-region-reason");
@@ -210,7 +210,7 @@ namespace AgeOfVillages.View
             if (game.SpineLocked(i, out int need)) return "Sealed until " + text.TerritoryName(defs.Territories[need].Id) + " is found.";
             var fs = game.State.Factions[p];
             if (fs.Attacks >= 1) return "You have attacked this turn.";
-            if (fs.Food < game.Rules.AttackFood) return "Needs " + game.Rules.AttackFood + " food.";
+            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food.";
             if (fs.Gold < game.Rules.AttackGold) return "Needs " + game.Rules.AttackGold + " gold.";
             return null;
         }

@@ -164,6 +164,15 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>
+        /// Food an attack costs this faction now: AttackFood, plus AttackFoodPerTerritory for each territory it holds
+        /// (longer supply lines; 0 in the rules leaves the flat price).
+        /// </summary>
+        public int AttackFoodCost(int faction)
+        {
+            return Rules.AttackFood + (Rules.AttackFoodPerTerritory > 0 ? Rules.AttackFoodPerTerritory * Held(faction) : 0);
+        }
+
+        /// <summary>
         /// The faction that is far ahead (holds at least LeaderMinTerritories and LeaderPercent of the next biggest), or -1.
         /// </summary>
         public int FarAhead()
@@ -337,7 +346,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (SpineLocked(territory, out _)) return ActionResult.Locked;
             var fs = State.Factions[p];
             if (fs.Attacks >= 1) return ActionResult.AlreadyActed;
-            if (fs.Food < Rules.AttackFood || fs.Gold < Rules.AttackGold) return ActionResult.CannotAfford;
+            if (fs.Food < AttackFoodCost(p) || fs.Gold < Rules.AttackGold) return ActionResult.CannotAfford;
             StartAttack(p, territory);
             return ActionResult.Ok;
         }
@@ -538,7 +547,7 @@ namespace AgeOfVillages.Sim.Campaign
             int d = State.Owner[territory];
             var fs = State.Factions[f];
             fs.Attacks++;
-            fs.Food -= Rules.AttackFood;
+            fs.Food -= AttackFoodCost(f);
             fs.Gold -= Rules.AttackGold;
             if (d >= 0)
             {

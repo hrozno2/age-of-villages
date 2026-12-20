@@ -53,12 +53,14 @@ namespace AgeOfVillages.Sim.Campaign
                     if (f != p && f != enemy && g.Alive(f) && g.StanceOf(p, f) == Stance.Pact && g.AskHelp(f) == ActionResult.Ok) break;
                 if (g.Attack(target) == ActionResult.Ok) ResolvePending(g);
             }
-            else if (g.Food(p) < g.Rules.AttackFood)
+            else if (g.Food(p) < g.AttackFoodCost(p))
             {
                 for (int f = 0; f < g.FactionCount; f++)
                 {
                     if (f == p || !g.Alive(f) || g.StanceOf(p, f) == Stance.War) continue;
-                    if (g.OfferTrade(f, new TradeDeal { GiveGold = g.Rules.AttackFood * 2, AskFood = g.Rules.AttackFood }) == ActionResult.Ok) break;
+                    // The flat price buys one attack's food; with a price that grows with land, the shortfall.
+                    int need = g.Rules.AttackFoodPerTerritory > 0 ? g.AttackFoodCost(p) - g.Food(p) : g.Rules.AttackFood;
+                    if (g.OfferTrade(f, new TradeDeal { GiveGold = need * 2, AskFood = need }) == ActionResult.Ok) break;
                 }
             }
             if (g.Over) return;

@@ -112,6 +112,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>A campaign still running after this many turns ends with the biggest holder as the winner.</summary>
         public int MaxTurns = 150;
         public int AttackFood = 30, AttackGold = 0;
+        /// <summary>Extra food an attack costs for each territory the attacker holds (0: the flat AttackFood).</summary>
+        public int AttackFoodPerTerritory = 0;
         public int FortifyGold = 120, FortifyMax = 3, FortifyDefence = 12;
         /// <summary>Per fort level, the defender's extra battle bonus in a match there.</summary>
         public int FortifyWavePercent = 10, FortifyStartGold = 50;
