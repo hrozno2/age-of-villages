@@ -181,7 +181,8 @@ namespace AgeOfVillages.View
             var s = new Spec();
             var team = Swatches.Team(owner);
             var dark = Swatches.TeamDark(owner);
-            bool hero = IsHeroId(id);
+            var level = LevelKey(id);
+            lite = level != "";
             raceNow = Animal(id) ? "" : RaceOf(owner);
             skinNow = raceNow == "orc" ? Swatch.SkinOrc : raceNow == "elf" ? Swatch.SkinElf : raceNow == "glacian" ? Swatch.SkinGlacian : Swatch.Skin;
             f.Begin(ScaleOf(id) * RaceScale(raceNow));
@@ -192,14 +193,14 @@ namespace AgeOfVillages.View
                 case "gunslinger": Gunslinger(team, dark); height = 0.88f; break;
                 case "rider": Rider(team, dark); height = 1.12f; break;
                 case "sparker": Sparker(team, dark); height = 0.88f; break;
-                case MarshalId: Marshal(team, dark); height = 1.02f; break;
-                case PreacherId: Preacher(team, dark); height = 1.02f; break;
-                case TinkererId: Tinkerer(team, dark); height = 1.02f; break;
-                case ProspectorId: Prospector(team, dark); height = 0.92f; break;
-                case OutlawId: Outlaw(team, dark); height = 0.9f; break;
-                case WranglerId: Wrangler(team, dark); height = 1.0f; break;
-                case SapperId: Sapper(team, dark); height = 0.86f; break;
-                case SawbonesId: Sawbones(team, dark); height = 1.04f; break;
+                case MarshalId: Marshal(team, dark); height = 1.06f; break;
+                case PreacherId: Preacher(team, dark); height = 1.1f; break;
+                case TinkererId: Tinkerer(team, dark); height = 1.06f; break;
+                case ProspectorId: Prospector(team, dark); height = 0.96f; break;
+                case OutlawId: Outlaw(team, dark); height = 0.94f; break;
+                case WranglerId: Wrangler(team, dark); height = 1.06f; break;
+                case SapperId: Sapper(team, dark); height = 0.9f; break;
+                case SawbonesId: Sawbones(team, dark); height = 1.1f; break;
                 case BuilderId: Builder(team, dark); height = 0.84f; break;
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
@@ -219,7 +220,7 @@ namespace AgeOfVillages.View
                     rig.Glow[i] = f.PartGlow(i, id + " " + (Limb)i + " glow");
                     rig.Pivot[i] = f.Pivot[i] * f.Scale;
                 }
-                rigSpecs[id + ":" + owner] = rig;
+                rigSpecs[id + ":" + owner + level] = rig;
             }
             return s;
         }
@@ -231,7 +232,9 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
-            if (!rigSpecs.TryGetValue(id + ":" + owner, out var rig) || rig.Body[(int)Limb.Base] == null && rig.Body[(int)Limb.Upper] == null) return null;
+            // The graphics level may have changed since the figure was made; either level's pieces fit it.
+            if (!rigSpecs.TryGetValue(id + ":" + owner + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(id + ":" + owner, out rig) && !rigSpecs.TryGetValue(id + ":" + owner + ":light", out rig)) return null;
+            if (rig.Body[(int)Limb.Base] == null && rig.Body[(int)Limb.Upper] == null) return null;
             var parts = go.GetComponent<ModelParts>();
             var art = ViewArt.Require();
             var body = parts.Body;
