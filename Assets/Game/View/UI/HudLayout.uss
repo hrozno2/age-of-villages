@@ -2,8 +2,9 @@
    nowhere else; the chunk sheets and HudMatchScreen.uss only style what is inside a region.
    Reference pixels (1600 x 900; a wider or taller screen only adds world).
 
-   Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (build, your hand,
-   the next wave); the stocks top right; the score and the next fight top centre; the five faces top left; one list of
+   Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (team calls,
+   build, your hand); the stocks top right; the score and the next fight top centre; the five faces top left, each with
+   what it is doing, and the next wave by trail under them; one list of
    messages over the minimap. Everything else opens when asked for, one at a time, in the space between. */
 
 /* ---------- Regions ---------- */
@@ -12,17 +13,17 @@
     position: absolute;
 }
 
-/* Top left: the five faces. */
+/* Top left: the five faces, and the next wave under them. */
 .region.team-column {
     left: 8px;
     top: 8px;
-    width: 64px;
+    width: 132px;
 }
 
 /* The messages: over the minimap, the newest at the bottom, at most three lines. */
 .region.event-feed {
     left: 8px;
-    bottom: 272px;
+    bottom: 270px;
     width: 420px;
     height: 114px;
     justify-content: flex-end;
@@ -48,7 +49,7 @@
     left: 264px;
     right: 0;
     bottom: 0;
-    height: 140px;
+    height: 164px;
     flex-direction: row;
     align-items: stretch;
 }
@@ -109,16 +110,16 @@
 
 /* A hero's full card, beside the faces. */
 .region.selection-slot {
-    left: 84px;
+    left: 148px;
     top: 8px;
     width: 384px;
     display: none;
 }
 
-/* The board, over the console's right end (next to the wave it sends). */
+/* The board, over the console's right end . */
 .region.army-column {
     right: 4px;
-    bottom: 144px;
+    bottom: 168px;
     width: 744px;
     display: none;
 }
@@ -126,7 +127,7 @@
 .region.shop-slot {
     right: 4px;
     top: 84px;
-    bottom: 144px;
+    bottom: 168px;
     width: 400px;
     display: none;
 }
@@ -136,13 +137,6 @@
     top: 84px;
     width: 420px;
     max-height: 640px;
-    display: none;
-}
-
-.region.team-calls {
-    right: 4px;
-    top: 84px;
-    width: 230px;
     display: none;
 }
 
@@ -203,7 +197,6 @@
 .hud--board #army-column { display: flex; }
 .hud--shop #shop-slot { display: flex; }
 .hud--town #town-drawer { display: flex; }
-.hud--calls #team-calls { display: flex; }
 
 /* Builder collapsed (`): the console folds away and the enemy five show. */
 .hud--collapsed #build-dock,
@@ -224,7 +217,7 @@
 
 /* ---------- Ultrawide (HudController puts hud--wide on #hud from 1760 reference pixels of width) ----------
    The corner regions stay in their corners; the console keeps its 16:9 width beside the minimap, and the board stays
-   over the console's wave. */
+   over the console's right end. */
 
 .hud--wide .region.build-dock {
     right: auto;

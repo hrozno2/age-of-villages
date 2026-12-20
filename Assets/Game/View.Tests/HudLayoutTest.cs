@@ -31,7 +31,7 @@ namespace AgeOfVillages.View.Tests
 
         static readonly string[] Regions =
         {
-            "team-column", "event-feed", "minimap", "team-calls", "score-header", "announce", "army-column",
+            "team-column", "event-feed", "minimap", "score-header", "announce", "army-column",
             "selection-slot", "shop-slot", "enemy-column", "build-dock", "scoreboard",
             // Hero-first round: the you-against-them strip and the one warning line.
             "compare-strip", "resource-warning",
@@ -104,7 +104,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     placement.Select(0);
                     board.SetOpen(false);
-                    hud.State.SetHero(false); hud.State.SetTown(false); hud.State.SetCalls(false);
+                    hud.State.SetHero(false); hud.State.SetTown(false);
                     AdvancedStats.Current.SetOpen(false); // UI declutter round
                     hud.BuildBar.SelectTab(0);
                     hud.State.SetCollapsed(false);

@@ -70,6 +70,8 @@ namespace AgeOfVillages.View.Tests
                 StringAssert.StartsWith(lanes[slot] + ", level 1", card.Effects[0]);
                 Assert.Greater(card.Effects.Count, 2, "what it does, what it has");
             }
+            // Under each face, what the hero is doing now.
+            for (int slot = 0; slot < 5; slot++) Assert.IsNotEmpty(root.Q<Label>("roster-doing-" + slot).text, "what hero " + slot + " is doing");
             Assert.AreEqual("Lane", root.Q<Button>("hero-focus-push").text);
             Assert.IsTrue(root.Q<Button>("hero-focus-points").ClassListContains("hidden"));
 
@@ -118,6 +120,7 @@ namespace AgeOfVillages.View.Tests
             for (int slot = 0; slot < 5; slot++) HeroSystem.HeroUnit(s, Teams.At(s, runner.HumanPlayer, slot)).Hp = 0;
             yield return SimWait.Ticks(runner, 2);
             var root = Root();
+            StringAssert.StartsWith("Down 0:", root.Q<Label>("roster-doing-0").text);
             for (int slot = 0; slot < 5; slot++)
                 Assert.IsTrue(root.Q("roster-tile-" + slot).ClassListContains("dead"), "tile " + slot);
             var before = cam.transform.position;

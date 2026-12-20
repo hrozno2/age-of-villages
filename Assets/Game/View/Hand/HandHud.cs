@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The Sheriff's Hand in the console: four round pictures, each with its key on its edge and its price or the time
-    /// until it is ready under it (the name and the rest are in its hover card). While Last Round is open the section
+    /// The Sheriff's Hand in the console: four square pictures, each with its key in its corner and its price or the time
+    /// until it is ready along its foot (the name and the rest are in its hover card). While Last Round is open the section
     /// offers the fallen heroes instead, each with its price. A line by the pointer says what the click will do, or why it cannot. Not
     /// there at all in a match without the powers. Texts are rebuilt only when they change.
     /// </summary>
@@ -56,7 +56,6 @@ namespace AgeOfVillages.View
 
             row = new VisualElement { name = RowName, pickingMode = PickingMode.Ignore };
             row.AddToClassList("hand-row");
-            HudArt.Text("Your hand", "caption console-section__title", row);
             list = HudArt.Box("hand-list", row);
             for (int i = 0; i < powers.Length; i++)
             {

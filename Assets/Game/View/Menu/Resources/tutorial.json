@@ -31,14 +31,14 @@
     {
       "id": "wave",
       "title": "The next wave",
-      "body": "This clock counts down to your next wave. There are three trails, North, Middle and South, each in its own colour, and the three small cards show who marches down each. Press B (or click a card) to say who goes where, or wait for the wave to march. Watch for the train on the arroyo: when its whistle blows, anything on the tracks gets hit.",
+      "body": "This clock counts down to your next wave. There are three trails, North, Middle and South, each in its own colour, and the three lines under the faces show how many march down each. Press B (or click a line) to say who goes where, or wait for the wave to march. Watch for the train on the arroyo: when its whistle blows, anything on the tracks gets hit.",
       "target": "wave-section|build-dock",
       "done": "wave|command:SetBoardSlot|command:SetTarget"
     },
     {
       "id": "hero",
       "title": "Read a hero",
-      "body": "Each face shows health and level. A brass mark means the hero wants something you can give now. Point at a face for the short version; click it for the whole card, with the one thing it needs from the town and a button that does it. Space goes to the next hero.",
+      "body": "Each face shows health, level and what the hero is doing now. A brass mark means the hero wants something you can give now. Point at a face for the short version; click it for the whole card, with the one thing it needs from the town and a button that does it. Space goes to the next hero.",
       "target": "roster-mount",
       "done": "click:roster-mount|hero"
     },
@@ -59,8 +59,8 @@
     {
       "id": "calls",
       "title": "Call the posse together",
-      "body": "Your heroes only fight as one when you call it. The calls button at the top right holds Push here, Fall back, Take the boss and Guard here; they need the Telegraph Desk boon at the Meeting House. The Thunderbird, the big bird over the arroyo, gives every hero of the side that kills it gold and xp: when it is up and your heroes are fit, call Take the boss. The line under the score says when the next big fight starts.",
-      "target": "tool-calls|tools-row",
+      "body": "Your heroes only fight as one when you call it. Beside the minimap stand Push here, Fall back, Take the boss and Guard here; they need the Telegraph Desk boon at the Meeting House. The Thunderbird, the big bird over the arroyo, gives every hero of the side that kills it gold and xp: when it is up and your heroes are fit, call Take the boss. The line under the score says when the next big fight starts.",
+      "target": "team-calls|build-dock",
       "done": "command:TeamCall|ack"
     },
     {

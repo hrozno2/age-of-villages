@@ -8,18 +8,18 @@ namespace AgeOfVillages.View
     /// <summary>
     /// What holds the match screen together (docs/superpowers/specs/2026-12-20-ui-redesign-design.md), built last of the
     /// HUD's parts: the small buttons under the stocks that open the rest; the town drawer, where the rows of single rules
-    /// and peoples stand; the next wave as one card per trail; the one-panel-at-a-time rule (opening one closes the one
+    /// and peoples stand; the next wave as one line per trail; the one-panel-at-a-time rule (opening one closes the one
     /// before, Escape closes the one that is open); the trails drawn while the board is open; the hover cards of the score,
     /// the people and the wave. It moves what other parts built and never writes their texts.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MatchScreen : IHudPart
     {
-        public const string ToolsName = "tools-row", DrawerName = "town-drawer", CallsButton = "tool-calls", TownButton = "tool-town", ShopButton = "tool-shop";
+        public const string ToolsName = "tools-row", DrawerName = "town-drawer", TownButton = "tool-town", ShopButton = "tool-shop";
 
         /// <summary>The panels that open when asked for, one at a time.</summary>
-        enum Panel { Hero, Board, Shop, Plan, Stats, Calls, Town }
-        const int Panels = 7;
+        enum Panel { Hero, Board, Shop, Plan, Stats, Town }
+        const int Panels = 6;
 
         // The rows that used to hang under the resource strip, each where its part put it; here they stand in one list.
         static readonly string[] DrawerRows =
@@ -34,7 +34,7 @@ namespace AgeOfVillages.View
         BoardPanel board;
         PlacementController placement;
         VisualElement root, hudElement, drawer, lanesBox;
-        Button calls, town, shop;
+        Button town, shop;
         readonly List<VisualElement> rows = new List<VisualElement>();
         readonly bool[] was = new bool[Panels];
         readonly LaneMarks marks = new LaneMarks();
@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
         int shownTick = -1;
         static int escapeFrame = -1;
 
-        sealed class LaneCard { public VisualElement Box; public Label Name; public VisualElement[] Pips; public int Shown = -1; }
+        sealed class LaneCard { public VisualElement Box; public Label Name, Count; public int Shown = -1; }
         readonly List<LaneCard> cards = new List<LaneCard>();
 
         /// <summary>Whether the trails are marked on the ground and the minimap now (for tests).</summary>
@@ -84,9 +84,6 @@ namespace AgeOfVillages.View
             if (dock != null) hudElement.Insert(hudElement.IndexOf(dock) + 1, tools); else hudElement.Add(tools);
             town = Tool(tools, TownButton, "set", null, () => hud.State.SetTown(!hud.State.TownOpen),
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
-            calls = Tool(tools, CallsButton, "escort", null, () => hud.State.SetCalls(!hud.State.CallsOpen),
-                () => new CardInfo { Title = "Team calls", Icon = "escort", Hint = "Push, fall back, take the boss or guard, all together. Alt+click the map calls the last one there." });
-            calls.AddToClassList("tool-button--calls");
             shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Items for your heroes, made in town and handed out by wagon.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
@@ -159,7 +156,7 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        // ---------------- The next wave, a card per trail ----------------
+        // ---------------- The next wave, a line per trail ----------------
 
         void BuildWave()
         {
@@ -168,18 +165,16 @@ namespace AgeOfVillages.View
             cards.Clear();
             var m = runner.Match;
             var map = m.State.Map;
-            int lanes = Lanes.Count(map), slots = 0;
-            for (int i = 0; i < m.Defs.rules.boardRows * m.Defs.rules.boardCols; i++) if (Lanes.OfSlot(m.Defs, map, i) == 0) slots++;
+            int lanes = Lanes.Count(map);
             for (int l = 0; l < lanes; l++)
             {
                 int lane = l;
-                var c = new LaneCard { Pips = new VisualElement[slots] };
+                var c = new LaneCard();
                 c.Box = HudArt.Box("wave-lane", lanesBox, "wave-lane-" + l);
                 c.Box.pickingMode = PickingMode.Position;
-                c.Box.style.borderTopColor = LaneColours.Of(l);
+                c.Box.style.borderLeftColor = LaneColours.Of(l);
                 c.Name = HudArt.Text(LaneColours.Name(map, l), "wave-lane__name", c.Box);
-                var pips = HudArt.Box("wave-lane__pips", c.Box);
-                for (int i = 0; i < slots; i++) c.Pips[i] = HudArt.Box("wave-pip", pips);
+                c.Count = HudArt.Text("", "wave-lane__count", c.Box, "wave-count-" + l);
                 c.Box.RegisterCallback<ClickEvent>(_ => { if (board != null) board.Toggle(); });
                 HoverCard.Attach(c.Box, () => LaneCardInfo(lane));
                 cards.Add(c);
@@ -224,15 +219,9 @@ namespace AgeOfVillages.View
                 int key = full * 100 + wait;
                 if (key == c.Shown) continue;
                 c.Shown = key;
-                var colour = LaneColours.Of(l);
-                for (int i = 0; i < c.Pips.Length; i++)
-                {
-                    var st = c.Pips[i].style;
-                    bool on = i < full, hollow = !on && i < full + wait;
-                    st.backgroundColor = on ? colour : new Color(0f, 0f, 0f, 0.35f);
-                    var edge = on ? Color.Lerp(colour, Color.white, 0.25f) : hollow ? colour : new Color(1f, 0.9f, 0.7f, 0.14f);
-                    st.borderTopColor = st.borderRightColor = st.borderBottomColor = st.borderLeftColor = edge;
-                }
+                // How many march there; "3 of 4" while places have no recruit.
+                c.Count.text = full + wait == 0 ? "none" : wait == 0 ? full.ToString() : full + " of " + (full + wait);
+                c.Box.EnableInClassList("wave-lane--short", wait > 0);
                 c.Box.EnableInClassList("wave-lane--empty", full + wait == 0);
             }
         }
@@ -334,7 +323,6 @@ namespace AgeOfVillages.View
                 case Panel.Shop: return hud.State.ShopOpen;
                 case Panel.Plan: return TownPlanPanel.Current != null && TownPlanPanel.Current.Open;
                 case Panel.Stats: return AdvancedStats.IsOpen;
-                case Panel.Calls: return hud.State.CallsOpen;
                 default: return hud.State.TownOpen;
             }
         }
@@ -348,12 +336,11 @@ namespace AgeOfVillages.View
                 case Panel.Shop: if (placement != null) placement.Select(0); break;
                 case Panel.Plan: TownPlanPanel.Current.SetOpen(false); break;
                 case Panel.Stats: AdvancedStats.Current.SetOpen(false); break;
-                case Panel.Calls: hud.State.SetCalls(false); break;
                 default: hud.State.SetTown(false); break;
             }
         }
 
-        /// <summary>Escape on this frame: closes the hero card, the team calls or the town drawer and says whether it did
+        /// <summary>Escape on this frame: closes the hero card or the town drawer and says whether it did
         /// (the board, the shop, the plan and the statistics close themselves).</summary>
         public static bool CloseOnEscape(int frame)
         {
@@ -361,8 +348,8 @@ namespace AgeOfVillages.View
             var c = Current;
             if (c == null || c.hud == null) return false;
             var st = c.hud.State;
-            if (!st.HeroOpen && !st.CallsOpen && !st.TownOpen) return false;
-            st.SetHero(false); st.SetCalls(false); st.SetTown(false);
+            if (!st.HeroOpen && !st.TownOpen) return false;
+            st.SetHero(false); st.SetTown(false);
             escapeFrame = frame;
             return true;
         }
@@ -397,9 +384,7 @@ namespace AgeOfVillages.View
             if (!rule && hud.State.TownOpen) hud.State.SetTown(false);
             shop.EnableInClassList("greyed", ShopSystem.BuildingOf(m.State, runner.HumanPlayer) == null);
             town.EnableInClassList("tool-button--open", hud.State.TownOpen);
-            calls.EnableInClassList("tool-button--open", hud.State.CallsOpen);
             shop.EnableInClassList("tool-button--open", hud.State.ShopOpen);
-            calls.EnableInClassList("hidden", m.State.TeamSize <= 1);
         }
     }
 }

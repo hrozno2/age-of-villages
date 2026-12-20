@@ -67,10 +67,10 @@ namespace AgeOfVillages.View
             return price.Length > 0 ? price : p == HandPower.LastRound ? "all up" : "ready";
         }
 
-        /// <summary>One fallen hero in the Last Round row: the name, the price, the time left to wait.</summary>
+        /// <summary>One fallen hero in the Last Round row: the name and the price (the wait is under its face).</summary>
         public static string Fallen(GameDefs d, HeroState h, bool first)
         {
-            return (first ? Keys[(int)HandPower.LastRound] + "   " : "") + HudArt.ShortName(HeroName(d, h)) + "   " + SheriffsHand.LastRoundPrice(d, h) + " gold   " + Clock(h.RespawnTicks);
+            return (first ? Keys[(int)HandPower.LastRound] + ": " : "") + HudArt.ShortName(HeroName(d, h)) + ", " + SheriffsHand.LastRoundPrice(d, h) + " gold";
         }
 
         public static CardInfo Card(MatchState s, GameDefs d, int me, HandPower p)

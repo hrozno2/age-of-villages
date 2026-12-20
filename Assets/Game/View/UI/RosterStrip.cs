@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The human's heroes as faces down the top left corner (Hud.uxml "roster-mount"), in slot order: the portrait in its
-    /// ring with the level and, while dead, the respawn seconds; its health bar; and a brass mark when the hero asks for
+    /// ring with the level; its health bar; what it is doing now in two or three words (<see cref="HeroDoing"/>); and a brass mark when the hero asks for
     /// something the player can give it now (a build to pick, an affordable item or building). The hover card says the
     /// rest. A click opens that hero's full card (<see cref="HeroPanel"/>), a second click closes it. While the Hero Shop
     /// is open the faces show the serving order. The hero's path and its one open need, with the button that answers it,
@@ -31,7 +31,10 @@ namespace AgeOfVillages.View
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
             public VisualElement Card;
-            public Label Order, Mark;
+            public Label Order, Mark, Doing;
+            public string DoingShown = "";
+            public int DoingAt = int.MinValue;
+            public bool DoingDead;
             public int Hp = int.MinValue, Max = -1, Order0 = -1;
             public bool Selected, Dead, Asks, NeedsYou, Marked, Fresh = true;
             // HUD theme round: the purse covers the next item of the hero's build (lit, and a pulse when it starts to).
@@ -154,6 +157,13 @@ namespace AgeOfVillages.View
                 bool mark = !dead && (t.Asks || t.NeedsYou);
                 if (mark != t.Marked || t.Fresh) { t.Marked = mark; t.Mark.EnableInClassList("hidden", !mark); }
                 if (t.Fresh || s.Tick % 5 == 0) ShowCanBuy(m, h, t);
+                // Twice a second at most: what it is doing now (a death and a return are told at once).
+                if (t.Fresh || s.Tick >= t.DoingAt + 5 || s.Tick < t.DoingAt || dead != t.DoingDead)
+                {
+                    t.DoingAt = s.Tick; t.DoingDead = dead;
+                    string doing = HeroDoing.Words(s, m.Defs, h);
+                    if (doing != t.DoingShown) { t.Doing.text = doing; t.DoingShown = doing; }
+                }
                 t.Fresh = false;
             }
         }
@@ -436,6 +446,7 @@ namespace AgeOfVillages.View
                 bar.Add(t.Fill);
                 t.Ticks = HudArt.Box("hp-ticks", bar);
                 t.Box.Add(bar);
+                t.Doing = HudArt.Text("", "roster-doing", t.Box, "roster-doing-" + slot);
                 t.Mark = HudArt.Text("!", "face-mark hidden", t.Box, "face-mark-" + slot);
                 strip.Add(t.Box);
                 var heroCard = t.Card = HudArt.Box("roster-card hidden", wants, "roster-card-" + slot);

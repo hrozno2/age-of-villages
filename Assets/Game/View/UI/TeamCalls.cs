@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The four call buttons beside the minimap (Hud.uxml "team-calls"): Push here, Fall back, Take the boss, Guard
+    /// The four calls beside the minimap, a glyph and its name each (Hud.uxml "team-calls"): Push here, Fall back, Take the boss, Guard
     /// here. A click pings the middle of the camera's view; Alt+click on the minimap pings that spot with the last
     /// call chosen. A ping is a pin with the call's glyph and one expanding ring on the minimap for 4 s, and a feed
     /// line ("You: take the boss").
@@ -48,6 +48,7 @@ namespace AgeOfVillages.View
                 b.ClearClassList();
                 b.AddToClassList("call-button");
                 b.Add(HudArt.Icon(Glyphs[i], "call-button__icon"));
+                HudArt.Text(Names[i], "call-button__name", b);
                 if (slot != null) column.Insert(column.IndexOf(slot), b); else column.Add(b);
                 buttons[i] = b;
                 shownResult[i] = CallResult.Ok;
@@ -103,6 +104,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || buttons[0] == null || m.State.Tick == shownTick) return;
             shownTick = m.State.Tick;
+            column.EnableInClassList("hidden", m.State.TeamSize <= 1);
             int player = runner.HumanPlayer;
             bool running = Sim.TeamCalls.Running(m.State, player, out var now);
             for (int i = 0; i < buttons.Length; i++)

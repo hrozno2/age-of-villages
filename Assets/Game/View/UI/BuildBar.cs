@@ -90,6 +90,8 @@ namespace AgeOfVillages.View
                 tabs.Add(b);
             }
 
+            int me = placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0;
+            BuildingPictures.Begin(me, FactionLook.Of(s, me));
             var perTab = new int[categories.Count];
             for (int i = 0; i < d.buildings.Count; i++)
             {
@@ -136,8 +138,8 @@ namespace AgeOfVillages.View
             ShowTab();
         }
 
-        // Which cards the open tab shows: its own, without those the hall's tier still keeps back. Past six the names go
-        // (the hover says them) and past ten the cards get narrower, so one row always holds them.
+        // Which cards the open tab shows: its own, without those the hall's tier still keeps back. Past ten the names go
+        // (the hover says them) and past twelve the cards get narrower, so one row always holds them.
         void ShowTab()
         {
             int count = 0;
@@ -154,8 +156,8 @@ namespace AgeOfVillages.View
                 fortButtons[i].EnableInClassList("hidden", !on);
                 if (on) count++;
             }
-            buttonRow.EnableInClassList("build-buttons--dense", count > 6);
-            buttonRow.EnableInClassList("build-buttons--packed", count > 10);
+            buttonRow.EnableInClassList("build-buttons--dense", count > 10);
+            buttonRow.EnableInClassList("build-buttons--packed", count > 12);
         }
 
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
@@ -297,6 +299,7 @@ namespace AgeOfVillages.View
             button.ClearClassList();
             button.AddToClassList("build-button");
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
+            BuildingPictures.Ask(bd.id, button);
 
             var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
             key.AddToClassList("build-button__key");
@@ -401,6 +404,7 @@ namespace AgeOfVillages.View
                 goldCosts[i].EnableInClassList("short", goldShort);
             }
             updated = true;
+            BuildingPictures.Step();
             UpdateFort();
             int placing = placement != null && placement.Active ? placement.Def : -1;
             if (placing == shownPlacingDef) return;

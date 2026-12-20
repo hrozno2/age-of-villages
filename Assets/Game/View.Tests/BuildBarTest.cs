@@ -73,6 +73,13 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, hud.BuildBar.Tab, "Town is open at the start");
             CollectionAssert.AreEqual(new[] { "build-house", "build-saloon", "build-market" }, Visible(root));
 
+            // Each card's building is photographed once, one a frame, in the match's first seconds.
+            for (int f = 0; f < 120 && BuildingPictures.Left > 0; f++) yield return null;
+            Assert.AreEqual(0, BuildingPictures.Left, "pictures still to take");
+            var house = root.Q<Button>("build-house").Q<Image>(className: BuildingPictures.PictureClass);
+            Assert.IsNotNull(house, "the House card shows the house");
+            Assert.IsNotNull(house.image);
+
             Submit(tabs[2]);
             yield return null;
             Assert.AreEqual(2, hud.BuildBar.Tab);

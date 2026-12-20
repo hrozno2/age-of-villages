@@ -116,15 +116,15 @@
     padding: 0;
     overflow: visible;
 }
-#roster-mount > .roster-strip { width: 60px; overflow: visible; }
+#roster-mount > .roster-strip { width: 132px; overflow: visible; }
 
 #roster-mount .roster-tile, #roster-mount .roster-tile.selected, #roster-mount .roster-tile.roster-tile--can-buy {
-    width: 60px;
-    height: 70px;
+    width: 132px;
+    height: 79px;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-start;
-    margin: 0 0 4px 0;
+    margin: 0 0 3px 0;
     padding: 0;
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
@@ -132,7 +132,7 @@
 }
 #roster-mount .roster-tile:hover { background-color: rgba(0, 0, 0, 0); }
 #roster-mount .roster-tile.dead { opacity: 1; }
-#roster-mount .roster-tile .portrait { width: 54px; height: 54px; border-width: 3px; background-color: #22160D; }
+#roster-mount .roster-tile .portrait { width: 46px; height: 46px; margin: 0; border-width: 3px; background-color: #22160D; }
 #roster-mount .roster-tile:hover .portrait { border-color: var(--brass-light); }
 #roster-mount .roster-tile--open .portrait { border-color: var(--brass-light); background-color: #4A2D1A; }
 #roster-mount .portrait__level {
@@ -145,9 +145,9 @@
     border-radius: 3px;
 }
 #roster-mount .roster-tile__bar {
-    width: 50px;
+    width: 46px;
     height: 7px;
-    margin: 4px 0 0 0;
+    margin: 3px 0 0 0;
     background-color: #120B06;
     border-width: 1px;
     border-color: #000000;
@@ -155,10 +155,29 @@
 }
 #roster-mount .roster-tile__fill { background-color: #7DBF55; height: 100%; }
 #roster-mount .roster-tile__fill.low { background-color: var(--danger); border-right-width: 0; }
-#roster-mount .roster-grit { width: 50px; margin: 1px 0 0 0; height: 4px; }
+#roster-mount .roster-grit { width: 46px; margin: 1px 0 0 0; height: 4px; }
+/* What it is doing now: light words on a dark plate, so they read on sand and on grass. */
+.roster-doing {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 18px;
+    max-width: 132px;
+    margin: 0;
+    padding: 0 5px;
+    border-radius: 3px;
+    background-color: rgba(30, 19, 11, 0.85);
+    color: var(--text-bright);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+#roster-mount .roster-tile.dead .roster-doing { color: var(--bad); }
 .face-mark {
     position: absolute;
-    right: 0;
+    left: 32px;
     top: -2px;
     width: 20px;
     height: 20px;
@@ -185,7 +204,7 @@
     color: var(--brass-light);
     font-size: 14px;
 }
-.roster-header__discount { font-size: 13px; width: 60px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
+.roster-header__discount { font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
 
 /* ================= The messages ================= */
 
@@ -349,7 +368,7 @@
 
 /* ---------- Build ---------- */
 
-#build-bar .build-tabs { height: 24px; margin: 0 0 3px 0; flex-shrink: 0; align-items: center; overflow: hidden; margin-right: 270px; }
+#build-bar .build-tabs { height: 24px; margin: 0 0 4px 0; flex-shrink: 0; align-items: center; overflow: hidden; margin-right: 270px; }
 #build-bar .build-tab, #build-bar .build-tab.current {
     height: 24px;
     margin: 0 4px 0 0;
@@ -368,14 +387,14 @@
 
 #build-bar .build-buttons { flex-grow: 1; overflow: hidden; align-items: stretch; }
 #build-bar .build-button {
-    width: 104px;
+    width: 108px;
     min-width: 0;
-    height: 84px;
+    height: auto;
     margin: 0 5px 0 0;
-    padding: 4px;
+    padding: 2px 2px 3px 2px;
     align-items: center;
     justify-content: space-between;
-    background-color: #3A2315;
+    background-color: #2A1A10;
     border-width: 1px;
     border-color: #120B06;
     border-top-color: #7A4E2C;
@@ -384,15 +403,18 @@
     border-radius: 3px;
     flex-shrink: 1;
 }
-#build-bar .build-buttons--dense .build-button { width: 82px; padding: 4px 2px; }
-#build-bar .build-buttons--packed .build-button { width: 64px; margin-right: 4px; }
-#build-bar .build-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
+#build-bar .build-buttons--packed .build-button { margin-right: 3px; }
+/* The building itself, photographed when the match loads (BuildingPictures): as wide as the card, its name and price under it. */
+.build-picture { width: 100%; height: 68px; flex-shrink: 0; border-radius: 2px; }
+#build-bar .build-buttons--dense .build-picture { height: 84px; }
+#build-bar .build-button--pictured > .drawn-icon { display: none; }
+#build-bar .build-button:hover { background-color: #4A2D1A; border-color: var(--brass-light); }
 #build-bar .build-button.selected { background-color: #6A4424; border-color: #F0D48A; }
-#build-bar .build-button:disabled { opacity: 0.5; background-color: #2A1A10; }
+#build-bar .build-button:disabled { opacity: 1; background-color: #22160D; }
+#build-bar .build-button:disabled > .build-picture { -unity-background-image-tint-color: #FFFFFF; opacity: 0.45; }
+#build-bar .build-button:disabled .build-button__name { color: var(--text-dim); }
 #build-bar .build-button.build-button--affordable { background-color: #4A2D1A; border-color: var(--brass); }
-#build-bar .build-button > .drawn-icon { width: 34px; height: 34px; margin: 2px 0 0 0; flex-shrink: 0; }
-#build-bar .build-buttons--dense .build-button > .drawn-icon { margin-top: 10px; }
-#build-bar .build-buttons--packed .build-button > .drawn-icon { width: 28px; height: 28px; margin-top: 14px; }
+#build-bar .build-button > .drawn-icon { width: 44px; height: 44px; margin: 14px 0 0 0; flex-shrink: 0; }
 #build-bar .build-button__name {
     font-size: 13px;
     margin: 0;
@@ -412,7 +434,7 @@
 #build-bar .cost--wood .cost__amount { color: var(--wood-c); }
 #build-bar .cost--gold .cost__amount { color: var(--gold-c); }
 #build-bar .cost--food .cost__amount { color: var(--food-c); }
-#build-bar .build-button__key { left: 3px; right: auto; top: 3px; min-width: 18px; height: 18px; }
+#build-bar .build-button__key { position: absolute; left: 3px; right: auto; top: 3px; min-width: 18px; height: 18px; }
 
 /* ---------- The wells ---------- */
 
@@ -448,35 +470,50 @@
     text-shadow: 0 1px 1px #000000;
 }
 
-/* ---------- Your hand ---------- */
+/* ---------- Your hand: four square pictures, two by two, the key in the corner, price or wait along the foot ---------- */
 
-#hand-section { display: none; width: 280px; flex-shrink: 0; }
+#hand-section { display: none; width: 158px; flex-shrink: 0; padding: 4px 4px 0 4px; }
 #hand-section.build-bar--hand { display: flex; }
 #hand-section .hand-row { flex-direction: column; height: auto; margin: 0; flex-grow: 1; }
-.hand-list { flex-direction: row; flex-wrap: wrap; justify-content: space-between; flex-grow: 1; align-content: flex-start; }
-.hand-power { width: 64px; align-items: center; margin-top: 4px; }
+.hand-list { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; }
+.hand-power { width: 72px; height: 68px; margin: 0 0 4px 0; }
 #hand-section .hand-button {
-    width: 58px;
-    height: 58px;
-    margin: 6px 0 0 0;
-    padding: 0;
-    border-width: 2px;
-    border-color: #7A4E2C;
-    border-radius: 29px;
+    width: 72px;
+    height: 68px;
+    margin: 0;
+    padding: 0 0 14px 0;
+    border-width: 1px;
+    border-color: #120B06;
+    border-top-color: #7A4E2C;
+    border-radius: 3px;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
 #hand-section .hand-button--ready { border-color: var(--brass); }
 #hand-section .hand-button:hover { border-color: var(--brass-light); }
-#hand-section .hand-button > .drawn-icon { width: 30px; height: 30px; }
-.hand-power__key { position: absolute; top: 0; left: 22px; width: 20px; height: 18px; margin: 0; padding: 0; }
-.hand-power__status { margin: 2px 0 0 0; padding: 0; font-size: 14px; -unity-font-style: bold; white-space: nowrap; -unity-text-align: middle-center; }
+#hand-section .hand-button > .drawn-icon { width: 38px; height: 38px; }
+.hand-power__key { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; margin: 0; padding: 0; }
+.hand-power__status {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border-radius: 0 0 2px 2px;
+    background-color: rgba(18, 11, 6, 0.8);
+    font-size: 13px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+}
 .hand-fallen {
-    width: 128px;
-    height: 30px;
-    margin: 2px 0;
-    padding: 0 6px;
+    width: 148px;
+    height: 26px;
+    margin: 0 0 2px 0;
+    padding: 0 3px;
     border-width: 1px;
     border-color: var(--brass);
     border-radius: 3px;
@@ -488,34 +525,57 @@
 }
 .hand-reason { font-size: 14px; border-width: 1px; border-color: var(--brass-dark); }
 
-/* ---------- The next wave ---------- */
+/* ---------- The team calls, beside the minimap ---------- */
 
-#wave-section { width: 292px; flex-shrink: 0; }
-#wave-section > .wave-timer { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; width: auto; flex-shrink: 0; }
-#wave-section .wave-timer__head { height: 22px; }
-#wave-section .wave-timer__seconds { font-size: 16px; -unity-font-style: bold; color: var(--text-bright); margin: 0 auto 0 8px; padding: 0; min-width: 0; -unity-text-align: middle-left; }
-#wave-section .wave-timer__seconds.short { color: var(--bad); }
-#wave-section .wave-timer__row { display: none; }
-#wave-section .wave-timer__track { margin: 2px 0 3px 0; height: 4px; }
-.wave-lanes { flex-direction: row; flex-grow: 1; }
-.wave-lane {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin: 0 5px 0 0;
-    padding: 2px 4px 4px 4px;
+#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: space-between; }
+#build-dock > #team-calls.hidden { display: none; }
+#team-calls > .call-button {
+    flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
+    width: auto;
+    height: 33px;
+    margin: 0;
+    padding: 0 6px;
     background-color: #3A2315;
     border-width: 1px;
     border-color: #120B06;
-    border-top-width: 3px;
+    border-top-color: #7A4E2C;
     border-radius: 3px;
 }
+#team-calls > .call-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
+#team-calls > .call-button.running { border-width: 1px; border-color: var(--brass-light); background-color: #6A4424; }
+.call-button__name { margin: 0 0 0 7px; padding: 0; font-size: 14px; color: var(--text); white-space: nowrap; }
+
+/* ---------- The next wave, a small list under the faces ---------- */
+
+#wave-section {
+    width: 132px;
+    margin: 4px 0 0 0;
+    padding: 2px 4px 3px 4px;
+    background-color: rgba(30, 19, 11, 0.9);
+    border-width: 1px;
+    border-color: #120B06;
+    border-top-color: #6B4726;
+    border-radius: 3px;
+}
+#wave-section > .wave-timer { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; width: auto; height: auto; min-width: 0; flex-shrink: 0; }
+#wave-section .wave-timer__head { height: 20px; flex-direction: row; align-items: center; justify-content: flex-start; margin: 0; padding: 0; }
+#wave-section .wave-timer__head > .caption { font-size: 13px; margin: 0; padding: 0; color: var(--text-dim); }
+#wave-section .wave-timer__seconds { font-size: 14px; -unity-font-style: bold; color: var(--text-bright); margin: 0 auto 0 5px; padding: 0; min-width: 0; -unity-text-align: middle-left; }
+#wave-section .wave-timer__seconds.short { color: var(--bad); }
+#wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
+#wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+#wave-section .board-open__text { display: none; }
+#wave-section .board-open .key-badge { width: 20px; height: 18px; margin: 0; padding: 0; }
+#wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
+.wave-lanes { flex-direction: column; }
+.wave-lane { flex-direction: row; align-items: center; justify-content: space-between; height: 18px; margin: 1px 0 0 0; padding: 0 2px 0 6px; border-left-width: 4px; }
 .wave-lane:hover { background-color: #5E3A20; }
-.wave-lane__name { font-size: 14px; color: var(--text); margin: 0; padding: 0; }
-.wave-lane--empty .wave-lane__name { color: var(--text-dim); }
-.wave-lane__pips { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 66px; }
-.wave-pip { width: 17px; height: 17px; margin: 2px; border-width: 1px; border-radius: 4px; }
+.wave-lane__name, .wave-lane__count { font-size: 13px; color: var(--text); margin: 0; padding: 0; }
+.wave-lane__count { -unity-font-style: bold; }
+.wave-lane--empty .wave-lane__count { color: var(--text-dim); -unity-font-style: normal; }
+.wave-lane--short .wave-lane__count { color: var(--bad); }
 
 /* ================= A building's card, where the build pictures were ================= */
 

@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The next-wave timer at the console's right end: a bar filling toward the human's next wave, the seconds left, and how
+    /// The next-wave timer under the faces, at the left edge: a bar filling toward the human's next wave, the seconds left, and how
     /// many units the wave will spawn with the food and gold in stock now, and which of the two stops the rest.
     /// </summary>
     [DefaultExecutionOrder(105)]
