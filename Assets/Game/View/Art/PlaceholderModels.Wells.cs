@@ -39,7 +39,10 @@ namespace AgeOfVillages.View
             const float b = 0.1f;
             body.Block(new Vector3(-0.12f, b, 0.28f), new Vector3(1.42f, 0.82f, 1.05f), Swatch.Adobe);
             Frame(new Vector3(-0.12f, b, 0.28f), 1.42f, 0.82f, 1.05f, Swatch.TimberDark);
-            body.Gable(new Vector3(-0.12f, b + 0.82f, 0.28f), 1.42f, 1.05f, 0.42f, 0.12f, Swatch.Shingle, Swatch.Plank, true);
+            Roof(new Vector3(-0.12f, b + 0.82f, 0.28f), 1.42f, 1.05f, 0.5f, 0.12f, Swatch.Cedar, Swatch.Plank, true, Swatch.TimberDark, 23);
+            // A vent along the ridge, where the steam goes out.
+            body.Block(new Vector3(-0.3f, b + 1.2f, 0.28f), new Vector3(0.5f, 0.2f, 0.24f), Swatch.TimberDark);
+            body.Gable(new Vector3(-0.3f, b + 1.4f, 0.28f), 0.5f, 0.24f, 0.12f, 0.06f, Swatch.Shingle, Swatch.TimberDark, true);
             Opening(-0.5f, b, -0.25f, 0.32f, 0.58f, Swatch.TimberDark, Swatch.Timber);
             Opening(0.12f, b + 0.32f, -0.25f, 0.3f, 0.26f);
             body.Cylinder(new Vector3(0.74f, b, 0.42f), 0.2f, 0.2f, 0.62f, 10, Swatch.Copper, Swatch.Copper);
@@ -64,12 +67,18 @@ namespace AgeOfVillages.View
         {
             Foundation(1.7f, 1.7f);
             const float b = 0.1f;
-            body.Block(new Vector3(0f, b, 0.22f), new Vector3(1.3f, 1.42f, 1.1f), Swatch.Pine);
-            Frame(new Vector3(0f, b, 0.22f), 1.3f, 1.42f, 1.1f, Swatch.Weathered);
+            body.Block(new Vector3(0f, b, 0.22f), new Vector3(1.3f, 1.42f, 1.1f), Swatch.Paint);
+            Frame(new Vector3(0f, b, 0.22f), 1.3f, 1.42f, 1.1f, Swatch.Timber);
             // A square false front with a cornice hides the low roof.
-            body.Block(new Vector3(0f, b + 1.42f, -0.31f), new Vector3(1.42f, 0.42f, 0.08f), Swatch.Pine, Swatch.Weathered);
-            body.Block(new Vector3(0f, b + 1.84f, -0.33f), new Vector3(1.54f, 0.07f, 0.16f), Swatch.Weathered);
-            body.Block(new Vector3(0f, b + 1.42f, 0.26f), new Vector3(1.36f, 0.06f, 1.06f), Swatch.Shingle);
+            body.Block(new Vector3(0f, b + 1.42f, -0.31f), new Vector3(1.42f, 0.42f, 0.08f), Swatch.Paint, Swatch.Timber);
+            body.Block(new Vector3(0f, b + 1.5f, -0.36f), new Vector3(0.9f, 0.24f, 0.03f), Swatch.Juniper, Swatch.Juniper);
+            body.Block(new Vector3(0f, b + 1.84f, -0.33f), new Vector3(1.54f, 0.07f, 0.16f), Swatch.TimberDark);
+            Slab(new Vector3(-0.7f, b + 1.66f, -0.27f), new Vector3(0.7f, b + 1.66f, -0.27f), new Vector3(0.7f, b + 1.4f, 0.84f), new Vector3(-0.7f, b + 1.4f, 0.84f), 0.06f, Swatch.Shingle);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                var q0 = new Vector3(e * 0.65f, b + 1.42f, -0.3f); var q1 = new Vector3(q0.x, b + 1.67f, -0.3f); var q2 = new Vector3(q0.x, b + 1.42f, 0.77f);
+                if (e < 0) body.Tri(q2, q1, q0, Swatch.Paint); else body.Tri(q0, q1, q2, Swatch.Paint);
+            }
             Opening(-0.36f, b, -0.33f, 0.32f, 0.62f, Swatch.TimberDark, Swatch.Paint);
             Opening(-0.34f, b + 0.92f, -0.33f, 0.24f, 0.3f);
             Opening(0.34f, b + 0.92f, -0.33f, 0.24f, 0.3f);
@@ -131,7 +140,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++) body.Block(new Vector3(-0.76f + i * 0.76f, b, -0.24f), new Vector3(0.1f, 0.9f, 0.1f), Swatch.TimberDark);
             body.Block(new Vector3(0f, b, 0.22f), new Vector3(0.06f, 0.5f, 0.78f), Swatch.Plank);
             body.Block(new Vector3(0f, b + 0.9f, 0.2f), new Vector3(1.66f, 0.08f, 1.02f), Swatch.TimberDark);
-            body.Gable(new Vector3(0f, b + 0.98f, 0.2f), 1.66f, 1.0f, 0.5f, 0.14f, Swatch.Weathered, Swatch.Timber, false);
+            Roof(new Vector3(0f, b + 0.98f, 0.2f), 1.62f, 1.0f, 0.56f, 0.13f, Swatch.Cedar, Swatch.Timber, false, Swatch.TimberDark, 29);
             body.Blob(new Vector3(-0.4f, b + 0.1f, 0.4f), new Vector3(0.22f, 0.16f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 2);
             body.Blob(new Vector3(0.42f, b + 0.1f, 0.4f), new Vector3(0.2f, 0.13f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 8);
             CrestBoard(new Vector3(0f, b + 0.94f, -0.36f), 0.8f, 0.22f, team);
@@ -163,7 +172,7 @@ namespace AgeOfVillages.View
             {
                 float a0 = Mathf.PI * i / strips, a1 = Mathf.PI * (i + 1) / strips;
                 float x0 = -Mathf.Cos(a0) * 0.68f, x1 = -Mathf.Cos(a1) * 0.68f, y0 = b + 0.7f + Mathf.Sin(a0) * 0.42f, y1 = b + 0.7f + Mathf.Sin(a1) * 0.42f;
-                body.Quad(new Vector3(x0, y0, -0.36f), new Vector3(x0, y0, 0.8f), new Vector3(x1, y1, 0.8f), new Vector3(x1, y1, -0.36f), i % 2 == 0 ? Swatch.Iron : Swatch.RockDark, 0f, 1f, true);
+                body.Quad(new Vector3(x0, y0, -0.36f), new Vector3(x0, y0, 0.8f), new Vector3(x1, y1, 0.8f), new Vector3(x1, y1, -0.36f), i % 2 == 0 ? Swatch.Cedar : Swatch.Weathered, 0f, 1f, true);
                 body.Tri(new Vector3(x0, y0, -0.34f), new Vector3(x1, y1, -0.34f), new Vector3(0f, b + 0.7f, -0.34f), Swatch.Stone);
                 body.Tri(new Vector3(x1, y1, 0.78f), new Vector3(x0, y0, 0.78f), new Vector3(0f, b + 0.7f, 0.78f), Swatch.Stone);
             }

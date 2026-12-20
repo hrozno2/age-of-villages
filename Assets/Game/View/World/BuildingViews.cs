@@ -158,6 +158,7 @@ namespace AgeOfVillages.View
                 view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
                 if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
+                if (!piece) LayWalk(view, s, d, b, def);
                 if (def.towerDamage > 0 && b.Complete)
                 {
                     // The gun follows the rule the tower shoots by, every tick, and fires from its muzzle.
@@ -181,6 +182,48 @@ namespace AgeOfVillages.View
                 seenAt.Remove(id);
                 shownDirty = true;
             }
+        }
+
+        // ---- The street between the buildings (PlaceholderModels.Boardwalk): looks only, the rules never hear of it. ----
+
+        // Lays this building's boardwalk again when the town round it has changed: it joins two fronts in line, up to two
+        // tiles apart, over open ground.
+        void LayWalk(BuildingView view, MatchState s, GameDefs d, Building b, BuildingDef def)
+        {
+            bool off = !b.Complete || def.towerDamage > 0 || TownLife.Detail == GraphicsQuality.Level.Low;
+            int seen = off ? -2 : s.Occupancy.Version * 2 + (s.Buildings.Count & 1);
+            if (seen == view.WalkSeen) return;
+            view.WalkSeen = seen;
+            int walk = -1;
+            if (!off)
+            {
+                int x = b.Origin.X, y = b.Origin.Y;
+                for (int gap = 0; gap <= 2; gap++)
+                {
+                    int nx = x + def.width + gap;
+                    int id = s.Map.InBounds(nx, y) ? s.Occupancy.BuildingAt(new TilePos(nx, y)) : 0;
+                    if (id == 0) { if (!OpenTile(s, nx, y)) break; continue; }
+                    for (int i = 0; i < s.Buildings.Count; i++)
+                    {
+                        var o = s.Buildings[i];
+                        if (o.Id != id) continue;
+                        if (o.Owner == b.Owner && o.Origin.Y == y && d.buildings[o.Def].towerDamage <= 0 && !Walls.IsPieceDef(s, o.Def)) walk = gap;
+                        break;
+                    }
+                    break;
+                }
+            }
+            if (walk == view.WalkGap) return;
+            view.WalkGap = walk;
+            if (view.Walk != null) Destroy(view.Walk);
+            view.Walk = walk < 0 ? null : PlaceholderModels.WalkTo(view.transform, new Vector2(def.width, def.height), walk, b.Id, FactionLook.Of(s, b.Owner));
+        }
+
+        static bool OpenTile(MatchState s, int x, int y)
+        {
+            if (!s.Map.InBounds(x, y) || s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) return false;
+            var t = s.Map.At(x, y);
+            return t == Sim.Terrain.Grass || t == Sim.Terrain.Dirt;
         }
 
         BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier)
