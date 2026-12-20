@@ -26,7 +26,11 @@ namespace AgeOfVillages.View
             public readonly List<FlapPart> Flaps = new List<FlapPart>();
             public float Height = 1f;
             public Vector2 Footprint = Vector2.one;
+            /// <summary>Where the door stands along the front, for the path worn to it; <see cref="NoDoor"/> without one, NaN where the earth is not worn at all.</summary>
+            public float Door = float.NaN;
         }
+
+        const float NoDoor = 50f;
 
         struct SpinPart
         {
@@ -145,7 +149,7 @@ namespace AgeOfVillages.View
 
             if (building)
             {
-                ContactShadow(root.transform, spec.Footprint, art.Soft);
+                ContactShadow(root.transform, spec.Footprint, spec.Door, art.Soft);
                 if (spec.Scaffold != null)
                 {
                     parts.Scaffold = NewMeshObject("Scaffold", root.transform, spec.Scaffold, art.ModelMaterial, true);
@@ -223,23 +227,66 @@ namespace AgeOfVillages.View
             return mesh;
         }
 
-        static readonly Dictionary<Vector2, Mesh> contactMeshes = new Dictionary<Vector2, Mesh>();
+        static readonly Dictionary<Vector3, Mesh> contactMeshes = new Dictionary<Vector3, Mesh>();
 
-        // A soft dark patch under the footprint: the cheap ambient occlusion that sits a building on the ground.
-        static void ContactShadow(Transform parent, Vector2 footprint, Material soft)
+        // What sits a building on the ground, in one see-through mesh: trodden earth that is full under the walls and fades
+        // out unevenly into the ground round them, pulled out towards the street in front of the door, and over it a soft
+        // dark patch under the footprint (the cheap ambient occlusion).
+        static void ContactShadow(Transform parent, Vector2 footprint, float door, Material soft)
         {
-            if (!contactMeshes.TryGetValue(footprint, out var mesh) || mesh == null)
+            bool worn = !float.IsNaN(door);
+            var key = new Vector3(footprint.x, footprint.y, worn ? door : -99f);
+            if (!contactMeshes.TryGetValue(key, out var mesh) || mesh == null)
             {
+                var verts = new List<Vector3>();
+                var uvs = new List<Vector2>();
+                var colors = new List<Color>();
+                var tris = new List<int>();
+                var mid = new Vector2(0.5f, 0.5f); // the soft spot's full middle: here the mesh itself does the fading
+                if (worn)
+                {
+                    const int n = 28, rings = 3;
+                    int seed = Mathf.RoundToInt(door * 100f) + Mathf.RoundToInt(footprint.x * 7f);
+                    var earth = Palette.TroddenEarth;
+                    verts.Add(new Vector3(0f, 0.011f, 0f)); uvs.Add(mid); colors.Add(earth);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / n, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                        // A rounded rectangle, not an oval, so the corners of the plot are covered too.
+                        float m = Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(c), Mathf.Abs(s)), 0.7f);
+                        var edge = new Vector3(c * m * footprint.x * 0.5f, 0.011f, s * m * footprint.y * 0.5f);
+                        float path = s < 0f ? Mathf.Clamp01(1f - Mathf.Abs(edge.x - door) / 0.6f) : 0f;
+                        var outward = new Vector3(c, 0f, s);
+                        for (int k = 0; k < rings; k++)
+                        {
+                            float wild = Noise.Hash(i, seed, 61 + k), reach = k == 0 ? -0.16f + 0.14f * wild : k == 1 ? 0.06f + 0.2f * wild + 0.2f * path : 0.4f + 0.42f * wild + 0.35f * path;
+                            verts.Add(edge + outward * reach); uvs.Add(mid);
+                            colors.Add(new Color(earth.r, earth.g, earth.b, earth.a * (k == 0 ? 1f : k == 1 ? 0.45f + 0.35f * wild : 0f)));
+                        }
+                        int at = 1 + i * rings, to = 1 + (i + 1) % n * rings;
+                        tris.Add(0); tris.Add(to); tris.Add(at);
+                        for (int k = 0; k + 1 < rings; k++)
+                        {
+                            tris.Add(at + k); tris.Add(to + k); tris.Add(to + k + 1);
+                            tris.Add(at + k); tris.Add(to + k + 1); tris.Add(at + k + 1);
+                        }
+                    }
+                }
                 float hx = footprint.x * 0.5f + 0.35f, hz = footprint.y * 0.5f + 0.35f;
-                var c = Palette.ContactShadow;
-                c.a = 0.55f;
+                var dark = Palette.ContactShadow;
+                dark.a = 0.55f;
+                int f = verts.Count;
+                verts.Add(new Vector3(-hx, 0.015f, -hz)); verts.Add(new Vector3(-hx, 0.015f, hz)); verts.Add(new Vector3(hx, 0.015f, hz)); verts.Add(new Vector3(hx, 0.015f, -hz));
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(1, 0));
+                for (int i = 0; i < 4; i++) colors.Add(dark);
+                tris.Add(f); tris.Add(f + 1); tris.Add(f + 2); tris.Add(f); tris.Add(f + 2); tris.Add(f + 3);
                 mesh = new Mesh { name = "Contact" };
-                mesh.SetVertices(new List<Vector3> { new Vector3(-hx, 0.015f, -hz), new Vector3(-hx, 0.015f, hz), new Vector3(hx, 0.015f, hz), new Vector3(hx, 0.015f, -hz) });
-                mesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) });
-                mesh.SetColors(new List<Color> { c, c, c, c });
-                mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uvs);
+                mesh.SetColors(colors);
+                mesh.SetTriangles(tris, 0);
                 mesh.RecalculateBounds();
-                contactMeshes[footprint] = mesh;
+                contactMeshes[key] = mesh;
             }
             NewMeshObject("Contact", parent, mesh, soft, false);
         }
@@ -324,37 +371,47 @@ namespace AgeOfVillages.View
             return mesh;
         }
 
-        // Timber scaffolding around the whole footprint up to the model's height, shown while it is being built.
-        static Mesh Scaffolding(Vector2 footprint, float height)
+        // Light scaffolding round the footprint while it is being built: a few thin poles, each a little higher than the
+        // roof behind it, one rail along their tops and one walkway of planks on the front and a side. Built from the body
+        // that was just put together, so it follows its roof.
+        static Mesh Scaffolding(Vector2 footprint)
         {
             var k = part.Clear();
-            float hx = footprint.x * 0.5f - 0.05f, hz = footprint.y * 0.5f - 0.05f;
-            float top = Mathf.Max(0.9f, height * 0.85f);
-            const float t = 0.05f;
-            int nx = Mathf.Max(1, Mathf.RoundToInt(footprint.x / 0.7f)), nz = Mathf.Max(1, Mathf.RoundToInt(footprint.y / 0.7f));
-            for (int i = 0; i <= nx; i++)
+            float hx = footprint.x * 0.5f - 0.04f, hz = footprint.y * 0.5f - 0.04f;
+            const float t = 0.034f;
+            int nx = Mathf.Max(1, Mathf.RoundToInt(footprint.x / 1.1f)), nz = Mathf.Max(1, Mathf.RoundToInt(footprint.y / 1.1f));
+            Vector3 Pole(float x, float z)
             {
-                float x = -hx + 2f * hx * i / nx;
-                k.Beam(new Vector3(x, 0, -hz), new Vector3(x, top, -hz), t, Swatch.Weathered);
-                k.Beam(new Vector3(x, 0, hz), new Vector3(x, top, hz), t, Swatch.Weathered);
+                float roof = 0f;
+                for (int i = 1; i <= 3; i++) roof = Mathf.Max(roof, body.HeightAt(x * (1f - i * 0.13f), z * (1f - i * 0.13f)));
+                return new Vector3(x, Mathf.Clamp(roof + 0.12f, 0.6f, 2.1f), z);
             }
-            for (int i = 1; i < nz; i++)
+            for (int s = -1; s <= 1; s += 2)
             {
-                float z = -hz + 2f * hz * i / nz;
-                k.Beam(new Vector3(-hx, 0, z), new Vector3(-hx, top, z), t, Swatch.Weathered);
-                k.Beam(new Vector3(hx, 0, z), new Vector3(hx, top, z), t, Swatch.Weathered);
+                var prev = Pole(-hx, s * hz);
+                k.Beam(new Vector3(prev.x, 0, prev.z), prev, t, Swatch.Weathered);
+                for (int i = 1; i <= nx; i++)
+                {
+                    var p = Pole(-hx + 2f * hx * i / nx, s * hz);
+                    k.Beam(new Vector3(p.x, 0, p.z), p, t, Swatch.Weathered);
+                    k.Beam(prev + Vector3.down * 0.08f, p + Vector3.down * 0.08f, t * 0.8f, Swatch.Weathered);
+                    prev = p;
+                }
+                prev = Pole(s * hx, -hz);
+                for (int i = 1; i <= nz; i++)
+                {
+                    var p = Pole(s * hx, -hz + 2f * hz * i / nz);
+                    if (i < nz) k.Beam(new Vector3(p.x, 0, p.z), p, t, Swatch.Weathered);
+                    k.Beam(prev + Vector3.down * 0.08f, p + Vector3.down * 0.08f, t * 0.8f, Swatch.Weathered);
+                    prev = p;
+                }
             }
-            for (float y = 0.45f; y <= top + 0.01f; y += 0.45f)
-            {
-                k.Block(new Vector3(0, y, -hz - 0.04f), new Vector3(2f * hx + 0.12f, 0.04f, 0.14f), Swatch.Plank);
-                k.Block(new Vector3(0, y, hz + 0.04f), new Vector3(2f * hx + 0.12f, 0.04f, 0.14f), Swatch.Plank);
-                k.Block(new Vector3(-hx - 0.04f, y, 0), new Vector3(0.14f, 0.04f, 2f * hz), Swatch.Plank);
-                k.Block(new Vector3(hx + 0.04f, y, 0), new Vector3(0.14f, 0.04f, 2f * hz), Swatch.Plank);
-            }
-            // Cross braces on the front, and a stack of fresh planks waiting by the corner.
-            k.Beam(new Vector3(-hx, 0.05f, -hz - 0.06f), new Vector3(hx, top, -hz - 0.06f), t * 0.8f, Swatch.Plank);
-            k.Beam(new Vector3(hx, 0.05f, -hz - 0.06f), new Vector3(-hx, top, -hz - 0.06f), t * 0.8f, Swatch.Plank);
-            for (int i = 0; i < 4; i++)
+            float walk = Mathf.Max(0.35f, Mathf.Min(Pole(-hx, -hz).y, Pole(hx, -hz).y) * 0.55f);
+            k.Block(new Vector3(0, walk, -hz - 0.05f), new Vector3(2f * hx + 0.12f, 0.03f, 0.15f), Swatch.Plank, Swatch.Plank, true);
+            k.Block(new Vector3(hx + 0.05f, walk, 0), new Vector3(0.15f, 0.03f, 2f * hz), Swatch.Plank, Swatch.Plank, true);
+            // One brace, and a stack of fresh planks waiting by the corner.
+            k.Beam(new Vector3(-hx, 0.05f, -hz - 0.03f), new Vector3(-hx + 2f * hx / nx, walk, -hz - 0.03f), t * 0.8f, Swatch.Weathered);
+            for (int i = 0; i < 3; i++)
                 k.Block(new Vector3(hx - 0.25f, i * 0.05f, -hz - 0.28f), new Vector3(0.5f, 0.05f, 0.18f), i % 2 == 0 ? Swatch.Plank : Swatch.Timber);
             return k.ToMesh("Scaffold");
         }
@@ -367,7 +424,7 @@ namespace AgeOfVillages.View
             lit.Clear();
             s.Footprint = footprint;
             s.Height = height;
-            if (building) s.Scaffold = Scaffolding(footprint, height);
+            if (building) s.Scaffold = Scaffolding(footprint);
             return s;
         }
 

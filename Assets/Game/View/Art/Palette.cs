@@ -42,15 +42,15 @@ namespace AgeOfVillages.View
         public static readonly Color Bone = Hex(0xE9DFC6);
 
         // Timber, metal, masonry and cloth
-        public static readonly Color Timber = Hex(0x80593B);
-        public static readonly Color TimberDark = Hex(0x5A3A24);
+        public static readonly Color Timber = Hex(0x74492E);
+        public static readonly Color TimberDark = Hex(0x4A3020);
         public static readonly Color Weathered = Hex(0xA8987F);
-        public static readonly Color Plank = Hex(0xB5936C);
-        public static readonly Color Shingle = Hex(0x6E4C36);
+        public static readonly Color Plank = Hex(0xBB9464);
+        public static readonly Color Shingle = Hex(0x634536);
         /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
         public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
-        public static readonly Color Cedar = Hex(0x8F7F6C);
+        public static readonly Color Cedar = Hex(0x9A8E7E);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
@@ -128,6 +128,8 @@ namespace AgeOfVillages.View
         public static readonly Color ZoneRope = Hex(0xF0E2C0);
         public static readonly Color BarBack = Hex(0x2A221B);
         public static readonly Color ContactShadow = Hex(0x2A1E14);
+        /// <summary>Trodden earth round a building, laid over the ground as a stain.</summary>
+        public static readonly Color TroddenEarth = new Color(0.3f, 0.2f, 0.11f, 0.5f);
         public static readonly Color Smoke = Hex(0xBDB2A3);
         public static readonly Color Dust = Hex(0xC9B08A);
         /// <summary>Placement ghost tints: a spot the building can go, and one it cannot.</summary>

@@ -188,7 +188,7 @@ namespace AgeOfVillages.View
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : def.id, b.Owner, skin);
+                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : def.id, b.Owner, skin, b.Id & 1023);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -208,6 +208,8 @@ namespace AgeOfVillages.View
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
             view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
+            // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
+            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
             return view;
         }
 

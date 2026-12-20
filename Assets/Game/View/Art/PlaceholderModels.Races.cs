@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
                 {
                     // Squat and wide, the walls leaning in a little towards the top.
                     float k = 1.02f + 0.05f * (1f - t);
-                    return new Vector3(p.x * k, p.y * 0.86f, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.81f, p.z * k);
                 }
                 case "elf":
                 {

@@ -480,7 +480,7 @@ namespace AgeOfVillages.View
     {
         static Material material;
         static float level;
-        static readonly Color Lamp = new Color(2.6f, 1.45f, 0.55f);
+        static readonly Color Lamp = new Color(2.5f, 1.22f, 0.34f);
         static readonly Color Dark = new Color(0.035f, 0.03f, 0.027f);
 
         public static Material Material
