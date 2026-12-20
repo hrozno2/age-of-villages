@@ -106,3 +106,73 @@ the game that ends it. The tutorial listens to a match; the campaign training li
 
 1. The runner, tutorial missions 1 and 2, and campaign chapters 1 to 4 (nothing else is needed for these).
 2. Tutorial mission 3 after stage 2 is merged, mission 4 after stage 1 is merged.
+
+---
+
+# Revision 1: one concept per mission, its details inside, then builds
+
+Owner, 2026-12-20: "first introduce every core concept one at a time in missions where there isnt this overwhelming ammount of
+stuff. second lets talk about the details of it within the mission of each core concept. third, lets teach the player briefly
+about builds, and then show one build in detail, a basic all rounder."
+
+**This replaces both mission tables above.** Everything else (rules, runner, saves, "done when") stays.
+
+## Shape of every mission
+
+1. **The idea.** Show the problem, do one thing, see the same scene go differently. Only that one thing is on screen.
+2. **The details.** Same place, same calm, no new concept: two or three facts about this one thing, each shown in the world and
+   each tried once. Never a list to read.
+3. **Alone.** One small task that uses it without any hint, then the mission is won.
+
+## Tutorial: eight missions, 3 to 5 minutes each
+
+| # | Concept | The idea | The details, in the same mission |
+|---|---|---|---|
+| 1 | Your hero | you do not steer them; they fight, level and ride home by themselves | health and level on the card; they retreat when hurt; towers hurt |
+| 2 | Soldiers | a hero alone loses, with a Sheriff's Office behind them they win | the wave clock; which soldiers march is set on the board; three alike become a better one |
+| 3 | Workers | an empty building makes nothing; people make wood, food and gold | nearer is faster; Houses give people; what each material is for |
+| 4 | Items | a better-equipped rival wins until yours carries something | heroes buy at home; small parts become a big item; hero gold is not town gold |
+| 5 | Defence | a raid walks in through open ground, a wall and a turret stop it | where a turret reaches; gates; the minimap warning |
+| 6 | Your own hand | the aimed powers save a losing hero | price, cooldown and reach; heal in a fight, dynamite on a packed gang |
+| 7 | The big fight | a prize on a countdown: ride or hold | what leaving a lane costs; calling heroes together; the prize grows |
+| 8 | Builds | see below | see below |
+
+Each mission uses what came before without explaining it again. Missions 6 and 7 wait for stages 2 and 1.
+
+## Mission 8: builds
+
+**Briefly, one minute.** What a build is: six items, a home building and soldiers that all push one hero the same way. The same
+duel is shown twice with two different builds, so the difference is seen, not read. Every hero has three; none is wrong.
+
+**One build in detail: the Marshal's "Lawman's Iron", the all-rounder.** The Marshal brings the damage, the
+items bring toughness (one weapon, five pieces for health, healing and speed), so together they do a bit of everything and forgive
+mistakes. No build in the game is balanced by its items alone; the lesson says it this way. Its home is the Sheriff's Office, which
+the player knows since mission 2. They play it from first item to finished, on quick time between beats:
+
+| Beat | The player does | What they see |
+|---|---|---|
+| Start | picks Lawman's Iron; the first item is the Trail Knife | quicker kills on the lane |
+| Not dying | the Duster Coat, with one word on why now | a fight that was lost before is survived |
+| The town helps | a Sheriff's Office and three Deputies on the board | the Marshal's own town task is ticked and they hit harder |
+| It comes alive | the third piece wakes the build | every fan of the hammer gives some health back |
+| Finished | the last big items | they hold a lane against two, and the hall falls |
+
+Numbers and item order come from the game's data at run time, so a later balance change never makes the lesson wrong. At the end:
+"Next time, try another." and a button to a first skirmish on easy with this build already picked.
+
+## Campaign training: seven chapters, 2 to 4 minutes each
+
+| # | Concept | The idea | The details, in the same chapter |
+|---|---|---|---|
+| 1 | Taking ground | ride into white, unknown land and it becomes yours | which regions can be reached; food is the price |
+| 2 | Living off it | end the turn and the land pays | gold and food per region; special places; treasures |
+| 3 | Holding it | a raid takes bare ground and breaks on a fort | fort levels; which ground is worth one |
+| 4 | Ready for battle | the same battle with and without one purchase | what each purchase does; the chance shown before you ride |
+| 5 | Dealing | a trade gives what you lack and warms a neighbour | what they value; how liking moves; a broken word is remembered |
+| 6 | Friends | a region too strong alone falls with an ally | making a pact, asking for help, what it costs |
+| 7 | On your own | two neighbours, one friendly, one not; win the map your way | nothing new, no hints |
+
+## Build order
+
+1. Runner, tutorial 1 to 5 and 8, campaign chapters 1 to 7.
+2. Tutorial 6 after stage 2 is merged, 7 after stage 1 is merged. Until then the menu shows only what exists.
