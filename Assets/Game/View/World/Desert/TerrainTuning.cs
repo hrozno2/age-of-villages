@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
         public float[] sunColor = { 1f, 0.8f, 0.6f };
         /// <summary>The desert grade: highlights pushed warm, shadows a touch cool, very little saturation change so
         /// team colours keep their punch.</summary>
-        public float exposure = 0.16f;
+        public float exposure = 0.26f;
         public float gradeWeight = 1f, gradeSaturation = 6f, gradeContrast = 12f;
         public float[] gradeHighlights = { 1.04f, 1.0f, 0.93f, 0.02f };
         public float[] gradeShadows = { 0.96f, 0.98f, 1.05f, -0.02f };

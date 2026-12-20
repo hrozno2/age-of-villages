@@ -68,6 +68,10 @@ namespace AgeOfVillages.View
         public Color Verge = Color.clear, VergeStone = Hex(0xA89A88);
         /// <summary>Bare earth: lane shoulders, yards and the land beyond the map's edge, light and dark.</summary>
         public Color Earth = Hex(0xB49C7C), EarthDark = Hex(0x8F785C);
+        /// <summary>The packed earth of a town (clear: the common caliche mixed with the map's earth), and how much of the
+        /// yards still grows grass (it stands in patches; feet and wheels keep the rest bare).</summary>
+        public Color Town = Color.clear;
+        public float TownGrass = 0.62f;
         /// <summary>The forest floor, its litter and its fleck.</summary>
         public Color ForestFloor = Palette.ForestFloor, ForestLitter = Palette.Bark, ForestFleck = Palette.Pine;
         /// <summary>A second tone streaked or flecked into the open ground (wind-combed grass, blown snow, cinders), and
@@ -93,19 +97,20 @@ namespace AgeOfVillages.View
             Grass = Hex(0xA99C70),
             GrassDark = Hex(0x807B54),
             GrassFleck = Hex(0xC2B584),
-            GrassPatch = Hex(0xB79A78),
-            Earth = Hex(0xB79A7A),
-            EarthDark = Hex(0x917459),
-            Trail = Hex(0xDCC8A6),
-            TrailRut = Hex(0x705643),
-            TrailHoof = Hex(0xC0A682),
-            Sand = Hex(0xBA9F80),
-            Dune = Hex(0xCDB595),
+            GrassPatch = Hex(0xBC8C66),
+            Earth = Hex(0xC08A67),
+            Town = Hex(0xC58A64), TownGrass = 0.4f,
+            EarthDark = Hex(0x96674B),
+            Trail = Hex(0xE0B790),
+            TrailRut = Hex(0x78503A),
+            TrailHoof = Hex(0xC69A72),
+            Sand = Hex(0xBF9570),
+            Dune = Hex(0xCFAE88),
             SaltFlat = Hex(0xD2C8B8),
-            Rock = Hex(0x9C6F57),
+            Rock = Hex(0xA26449),
             Scrub = Hex(0xA99C78),
             ScrubDark = Hex(0x6C6D4C),
-            Wet = Hex(0x66513E),
+            Wet = Hex(0x664634),
             ForestFloor = Hex(0x6A6645),
         };
 

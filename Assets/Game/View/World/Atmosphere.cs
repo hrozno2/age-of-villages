@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
         static readonly Color NoonSun = new Color(1f, 0.87f, 0.69f);
         static readonly Color DuskSun = new Color(1f, 0.6f, 0.4f);
         // The sun never climbs high: shadows stay long enough to tell the time and the roof they fall from.
-        const float NoonPitch = 41f;
+        const float NoonPitch = 45f;
         static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
         static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
 
         // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
         // the shadow side of everything is cool against the warm sun and the bleached ground.
-        static readonly Color ShadeSky = new Color(0.64f, 0.7f, 0.89f), ShadeEquator = new Color(0.7f, 0.66f, 0.7f);
+        static readonly Color ShadeSky = new Color(0.62f, 0.66f, 0.8f), ShadeEquator = new Color(0.68f, 0.62f, 0.62f);
         // And the sunlit ground throws its light back up under eaves, hats and crowns.
         static readonly Color Bounce = new Color(0.62f, 0.49f, 0.4f), DuskBounce = new Color(0.46f, 0.32f, 0.3f);
 
@@ -301,7 +301,7 @@ namespace AgeOfVillages.View
             var day = Color.Lerp(Color.white, Color.Lerp(NoonFilter, DuskFilter, dusk), Mathf.Max(noon, dusk) / w) * sky.Filter;
             day.a = 1f;
             grade.colorFilter.value = day;
-            grade.postExposure.value = Mathf.Lerp(0.2f, 0.12f, dusk);
+            grade.postExposure.value = Mathf.Lerp(0.28f, 0.16f, dusk);
             balance.temperature.value = Mathf.Lerp(7f, 13f, dusk);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
