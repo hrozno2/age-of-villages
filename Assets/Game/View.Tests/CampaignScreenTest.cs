@@ -191,6 +191,170 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Delete();
         }
 
+        // The war table: who holds what is on the plates, the legend and the tooltip; what can be attacked is marked;
+        // the map zooms; a rival's march is drawn. With AOV_TEXT_SHOTS=<folder> the map is written there at three sizes.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheMapShowsWhoHoldsWhat()
+        {
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.StartNew("compact", 5);
+            yield return null;
+            yield return null;
+            Clear(screen);
+            var game = screen.Game;
+            var map = screen.Map;
+            int p = game.Player;
+            Assert.IsNotNull(map, "the map is there");
+
+            // The legend: the player first, then each rival, then the unclaimed land, each with its count.
+            var legend = root.Q("campaign-legend");
+            Assert.AreEqual(game.FactionCount + 2, legend.childCount, "a chip a faction, one for unclaimed land, and the line about reach");
+            StringAssert.StartsWith("You: Frontier Compact", root.Q<Label>("campaign-legend-count-compact").text);
+            StringAssert.EndsWith("  " + game.Held(p), root.Q<Label>("campaign-legend-count-compact").text);
+            StringAssert.Contains("Rust Saints", root.Q<Label>("campaign-legend-count-saints").text);
+            int unheld = 0;
+            for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) < 0) unheld++;
+            Assert.AreEqual("Unclaimed  " + unheld, root.Q<Label>("campaign-legend-count-none").text);
+            StringAssert.Contains(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-legend-reach").text, "the attack's price is on the map");
+
+            // Plates carry names, not numbers; the player's own are marked, far land is dimmed, land in reach is not.
+            int capital = game.Capital(p);
+            var mine = root.Q<Button>("campaign-marker-" + game.Defs.Territories[capital].Id);
+            Assert.IsTrue(mine.ClassListContains("campaign-plate--mine"));
+            Assert.AreEqual("North Bomyardia", root.Q<Label>("campaign-name-" + game.Defs.Territories[capital].Id).text);
+            Assert.IsFalse(root.Q<Label>("campaign-name-" + game.Defs.Territories[capital].Id).ClassListContains("hidden"), "the player's capital shows its name");
+            int target = game.Targets(p)[0], far = -1;
+            for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) != p && !game.Borders(p, i)) { far = i; break; }
+            Assert.IsTrue(map.CanAttack(target), "a neighbour is in reach");
+            Assert.IsFalse(map.CanAttack(far));
+            Assert.IsFalse(root.Q<Button>("campaign-marker-" + game.Defs.Territories[target].Id).ClassListContains("campaign-plate--dim"));
+            Assert.IsTrue(root.Q<Button>("campaign-marker-" + game.Defs.Territories[far].Id).ClassListContains("campaign-plate--dim"));
+            foreach (var l in root.Query<Label>(className: "campaign-plate-name").ToList())
+                Assert.IsFalse(int.TryParse(l.text, out _), "a name, not a number: " + l.text);
+
+            // The tooltip says who holds a region and why it can or cannot be attacked.
+            map.ShowTip(far);
+            Assert.AreEqual(far, map.TipFor);
+            Assert.IsFalse(root.Q("campaign-map-tip").ClassListContains("hidden"));
+            StringAssert.Contains("Cannot attack: Not next to your land.", root.Q<Label>("campaign-map-tip-body").text);
+            StringAssert.Contains("Defence: ", root.Q<Label>("campaign-map-tip-body").text);
+            map.ShowTip(target);
+            StringAssert.Contains("Attack: " + game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-map-tip-body").text);
+            map.ShowTip(capital);
+            StringAssert.StartsWith("Yours", root.Q<Label>("campaign-map-tip-body").text);
+            map.HideTip();
+            Assert.IsTrue(root.Q("campaign-map-tip").ClassListContains("hidden"));
+
+            // Picking a region in reach shows the price on the trail into it.
+            screen.SelectRegion(target);
+            yield return null;
+            Assert.IsTrue(root.Q<Button>("campaign-marker-" + game.Defs.Territories[target].Id).ClassListContains("campaign-plate--selected"));
+            Assert.AreEqual(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-price").text);
+            Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
+
+            // Zoom: in, and back out to the whole map; the map never shrinks below its frame.
+            float wide = root.Q("campaign-map-content").resolvedStyle.width;
+            Assert.Greater(wide, 300f);
+            map.ZoomBy(2f);
+            yield return null;
+            Assert.AreEqual(2f, map.Zoom, 0.001f);
+            Assert.AreEqual(wide * 2f, root.Q("campaign-map-content").resolvedStyle.width, 1f);
+            Click(root.Q<Button>("campaign-zoom-out"));
+            Click(root.Q<Button>("campaign-zoom-out"));
+            Click(root.Q<Button>("campaign-zoom-out"));
+            yield return null;
+            Assert.AreEqual(1f, map.Zoom, 0.001f);
+            Assert.AreEqual(wide, root.Q("campaign-map-content").resolvedStyle.width, 1f);
+            var frame = root.Q("campaign-map-viewport").worldBound;
+            var land = root.Q("campaign-map-content").worldBound;
+            Assert.IsTrue(land.xMin <= frame.xMin + 1f && land.xMax >= frame.xMax - 1f && land.yMin <= frame.yMin + 1f && land.yMax >= frame.yMax - 1f, "the map fills its frame: " + land + " in " + frame);
+
+            // Taking a region moves it to the player's count; after a turn the rivals' marches are drawn.
+            int marches = 0, turnsPlayed = 0;
+            for (int n = 0; n < 12 && !game.Over; n++)
+            {
+                var targets = game.Targets(p);
+                if (targets.Count > 0 && screen.AttackBlock(targets[n % targets.Count]) == null) screen.Attack(targets[n % targets.Count]);
+                Clear(screen);
+                if (game.Over) break;
+                int before = game.Events.Count;
+                screen.EndTurn();
+                int rivals = 0;
+                for (int k = 0; k < game.Events.Count; k++) if (game.Events[k].Kind == EventKind.Attack && game.Events[k].Faction != p) rivals++;
+                if (game.State.Phase == CampaignPhase.PlayerTurn) Assert.AreEqual(rivals, map.MovesShownCount, "every rival march of the turn is on the map");
+                marches += rivals;
+                Clear(screen);
+                turnsPlayed++;
+                StringAssert.EndsWith("  " + game.Held(p), root.Q<Label>("campaign-legend-count-compact").text, "the legend follows the map");
+                for (int i = 0; i < game.TerritoryCount; i++)
+                    Assert.AreEqual(game.Owner(i) == p, root.Q<Button>("campaign-marker-" + game.Defs.Territories[i].Id).ClassListContains("campaign-plate--mine"));
+            }
+            Assert.Greater(turnsPlayed, 3);
+            Assert.Greater(marches, 0, "the rivals marched at least once in twelve turns");
+
+            string folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
+            if (!string.IsNullOrEmpty(folder) && !game.Over)
+            {
+                var settings = menu.GetComponent<UIDocument>().panelSettings;
+                var sizes = new[] { new Vector2Int(1280, 720), new Vector2Int(1920, 1080), new Vector2Int(3440, 1440) };
+                int pick = game.Targets(p).Count > 0 ? game.Targets(p)[0] : game.Capital(p);
+                int rival = -1;
+                for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) >= 0 && game.Owner(i) != p && game.Defs.Territories[i].Capital) { rival = i; break; }
+                foreach (var size in sizes)
+                {
+                    var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+                    settings.targetTexture = rt;
+                    settings.clearColor = true;
+                    settings.colorClearValue = new Color(0.1f, 0.07f, 0.05f, 1f);
+                    string tag = size.x + "x" + size.y;
+                    map.HideTip();
+                    screen.SelectRegion(pick);
+                    yield return Settle();
+                    Shot(rt, folder, "map-selected-" + tag);
+                    map.ShowTip(rival >= 0 ? rival : pick);
+                    yield return Settle();
+                    Shot(rt, folder, "map-tooltip-" + tag);
+                    map.ShowTip(pick);
+                    map.ZoomBy(2f);
+                    yield return Settle();
+                    Shot(rt, folder, "map-zoomed-" + tag);
+                    map.ZoomBy(0.1f);
+                    map.HideTip();
+                    settings.targetTexture = null;
+                    yield return null;
+                    rt.Release(); Object.Destroy(rt);
+                }
+                settings.clearColor = false;
+            }
+            LogAssert.NoUnexpectedReceived();
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
+        static IEnumerator Settle()
+        {
+            float until = Time.realtimeSinceStartup + 0.9f;
+            for (int f = 0; f < 10 || Time.realtimeSinceStartup < until; f++) yield return null;
+        }
+
+        static void Shot(RenderTexture rt, string folder, string name)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            var px = t.GetPixels32();
+            for (int i = 0; i < px.Length; i++) px[i].a = 255;
+            t.SetPixels32(px);
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, name + ".png"), t.EncodeToPNG());
+            Object.Destroy(t);
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator ABattleFoughtAsAMatchComesBackToTheMap()
         {

@@ -23,6 +23,8 @@ namespace AgeOfVillages.View
         Button endTurn;
         readonly List<string> news = new List<string>();
         readonly Queue<int> discoveryQueue = new Queue<int>();
+        readonly List<CampaignMapView.Move> marches = new List<CampaignMapView.Move>();
+        bool watchMarches;
         int eventCursor, discoveriesSeen;
         string leadersNote = "";
         GameDefs matchDefs;
@@ -32,6 +34,8 @@ namespace AgeOfVillages.View
         /// <summary>The news lines shown so far, oldest first (tests read them).</summary>
         public IReadOnlyList<string> News { get { return news; } }
         public int SelectedTerritory { get { return selectedTerritory; } }
+        /// <summary>The war table itself (tests and screenshots drive its tooltip and zoom).</summary>
+        public CampaignMapView Map { get { return mapView; } }
 
         void ShowMap()
         {
@@ -51,7 +55,10 @@ namespace AgeOfVillages.View
 
             var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
-            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id));
+            marches.Clear();
+            watchMarches = false;
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), RegionTip, AttackBlock);
+            mapView.FactionName = F;
             mapCol.Add(mapView);
 
             var side = MenuUi.Box("campaign-side", body, "campaign-side");
@@ -84,6 +91,7 @@ namespace AgeOfVillages.View
                 game.Resolve(fought);
             }
             AfterAction();
+            watchMarches = true; // from here on a rival's march is drawn on the map as it is reported
         }
 
         // ---------------- The loop every action ends in ----------------
@@ -118,6 +126,7 @@ namespace AgeOfVillages.View
             int p = game.Player;
             mapSub.text = text.FactionName(defs.Factions[p].Id) + "  -  turn " + game.State.Turn;
             mapView.Refresh();
+            if (marches.Count > 0) { mapView.AddMoves(marches); marches.Clear(); }
             bool mine = game.State.Phase == CampaignPhase.PlayerTurn;
             endTurn.SetEnabled(mine);
 
@@ -244,6 +253,7 @@ namespace AgeOfVillages.View
         public void EndTurn()
         {
             if (game == null || game.State.Phase != CampaignPhase.PlayerTurn) return;
+            if (mapView != null) mapView.ShowMoves(null);
             game.EndTurn();
             eventCursor = 0; // EndTurn starts the event list afresh
             AfterAction();
@@ -291,7 +301,42 @@ namespace AgeOfVillages.View
         {
             var events = game.Events;
             if (eventCursor > events.Count) eventCursor = 0;
-            for (; eventCursor < events.Count; eventCursor++) AddNews(Line(events[eventCursor]));
+            for (; eventCursor < events.Count; eventCursor++)
+            {
+                var e = events[eventCursor];
+                AddNews(Line(e));
+                if (watchMarches && e.Kind == EventKind.Attack && e.Faction >= 0 && e.Faction != game.Player && e.Territory >= 0)
+                    marches.Add(new CampaignMapView.Move { From = MarchFrom(e.Faction, e.Territory), To = e.Territory, Faction = e.Faction });
+            }
+        }
+
+        // Where a rival's march on a region set out from: its land next to the region, else its capital.
+        int MarchFrom(int faction, int target)
+        {
+            var links = defs.Territories[target].Links;
+            for (int k = 0; k < links.Length; k++) if (game.Owner(links[k]) == faction) return links[k];
+            int capital = game.Capital(faction);
+            return capital == target ? -1 : capital;
+        }
+
+        /// <summary>The map tooltip's lines for a region: holder, land and weather, income, defence, and whether it can be attacked.</summary>
+        public string RegionTip(int i)
+        {
+            if (game == null || i < 0 || i >= game.TerritoryCount) return "";
+            var t = defs.Territories[i];
+            int owner = game.Owner(i), p = game.Player;
+            bool hidden = owner < 0 && t.Unknown && !game.IsDiscovered(i);
+            string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? "  -  capital" : "");
+            string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
+            s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? "  -  " + weather.ToLowerInvariant() : "");
+            s += "\nIncome: +" + t.Gold + " gold, +" + t.Food + " food";
+            var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
+            game.Strength(battle, out _, out int defend);
+            s += "\nDefence: " + defend + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
+            if (owner == p || game.Over) return s;
+            string why = AttackBlock(i);
+            if (why != null) return s + "\nCannot attack: " + why;
+            return s + "\nAttack: " + game.AttackFoodCost(p) + " food  -  odds " + (game.AttackChance(battle) + 5) / 10 + " in 100";
         }
 
         void ShowNews()
