@@ -409,7 +409,7 @@ namespace AgeOfVillages.Sim
                     {
                         u.Pos = Geo.TileCenter(new TilePos(16, 17)); u.TargetEntityId = 0;
                         s.Team.Heroes[0].AbilityCooldown = 0;
-                        if (s.Morale.Heroes.Length > 0) { s.Morale.Heroes[0].Morale = 0; s.Morale.Heroes[0].DecayRemainder = 0; } // a good mood hits harder
+                        if (s.Morale != null && s.Morale.Heroes.Length > 0) { s.Morale.Heroes[0].Morale = 0; s.Morale.Heroes[0].DecayRemainder = 0; } // a good mood hits harder
                     }
                     break;
                 }
