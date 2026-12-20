@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(F(game.Player), "campaign-head__who", words);
             var plaque = MenuUi.Box("campaign-plaque", head);
             mapSub = MenuUi.Text("", "campaign-plaque__text", plaque, "campaign-map-sub");
-            stats = MenuUi.Box("campaign-stats", head, "campaign-stats");
+            MenuUi.Box("campaign-head__words", head); // the stores moved to the panel
 
             // The map fills everything between the two bars; the panel floats on the table to its right.
             var body = MenuUi.Box("campaign-map-body", card);
@@ -72,8 +72,9 @@ namespace AgeOfVillages.View
             var column = MenuUi.Box("campaign-side", body, "campaign-side");
             FrontendArt.Trim(column);
             var side = MenuUi.Box("campaign-side__top", column, "campaign-side-top");
-            regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
+            stats = MenuUi.Box("campaign-stats", side, "campaign-stats");
             ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
+            regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
             MenuUi.Text("News", "fe-label campaign-news__title", side, "campaign-news-title");
             newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
             newsScroll.AddToClassList("campaign-news");
@@ -216,6 +217,12 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), p = game.Player;
             var words = text.Territory(t.Id);
             // The holder's colour as a bar and the holder's crest by the name; the words under it say the same.
+            // The region as the table shows it, over its name.
+            var view = MenuUi.Box("campaign-region__view", regionBox, "campaign-region-view");
+            var picture = new VisualElement { name = "campaign-region-picture", pickingMode = PickingMode.Ignore };
+            picture.style.position = Position.Absolute;
+            view.Add(picture);
+            view.RegisterCallback<GeometryChangedEvent>(_ => mapView?.ShowPickedIn(view, picture));
             var title = MenuUi.Box("campaign-region__title", regionBox);
             var accent = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.80f, 0.74f, 0.62f);
             title.style.borderLeftColor = accent;
@@ -224,6 +231,12 @@ namespace AgeOfVillages.View
                 var crest = MenuUi.Box("campaign-region__crest", title, "campaign-region-crest");
                 crest.style.backgroundColor = accent;
                 crest.Add(new FactionEmblem(defs.Factions[owner].Id));
+            }
+            else
+            {
+                // Nobody's land: a plain parchment crest with a map pin on it.
+                var crest = MenuUi.Box("campaign-region__crest campaign-region__crest--none", title, "campaign-region-crest");
+                crest.Add(new CampaignIcon("regions"));
             }
             var names = MenuUi.Box("campaign-region__names", title);
             MenuUi.Text(words.Name, "campaign-region__name", names, "campaign-region-name");
@@ -277,8 +290,10 @@ namespace AgeOfVillages.View
                     var odds = new VisualElement { name = "campaign-odds" };
                     odds.AddToClassList("campaign-odds");
                     regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
-                    odds.Add(new OddsDial(chance / 1000f) { name = "campaign-odds-meter" });
-                    MenuUi.Text("Odds: " + (chance + 5) / 10 + " in 100", "campaign-odds__value", odds, "campaign-region-odds");
+                    int pct = (chance + 5) / 10;
+                    string word = pct < 25 ? "Long shot" : pct < 45 ? "Poor" : pct < 60 ? "Even" : pct < 80 ? "Good" : "Sure";
+                    MenuUi.Text("Odds: " + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");
+                    odds.Add(new OddsCylinder(chance / 1000f) { name = "campaign-odds-meter" });
                     string note = owner >= 0 && game.StanceOf(p, owner) == Stance.Pact ? "This breaks your pact." : owner >= 0 && game.StanceOf(p, owner) == Stance.Peace ? "This starts a war." : null;
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
                 }
@@ -474,13 +489,20 @@ namespace AgeOfVillages.View
         void ShowNews()
         {
             newsList.Clear();
-            for (int i = 0; i < news.Count; i++)
+            // The newest three, newest first; the Journal keeps the rest.
+            int shown = 0;
+            for (int i = news.Count - 1; i >= 0 && shown < 3; i--)
             {
-                // A new turn is a marker across the list, everything else a row of its own with the peoples in their colours.
-                bool turn = news[i].StartsWith("-  Turn", System.StringComparison.Ordinal);
-                MenuUi.Text(turn ? news[i].Trim('-', ' ') : Coloured(news[i]), turn ? "campaign-news__turn" : "campaign-news__line", newsList);
+                if (news[i].StartsWith("-  Turn", System.StringComparison.Ordinal)) continue;
+                var row = MenuUi.Box("campaign-news__row", newsList);
+                int who = FirstNation(news[i]);
+                var dot = MenuUi.Box("campaign-news__dot" + (who >= 0 ? " campaign-news__dot--crest" : ""), row);
+                dot.style.backgroundColor = who >= 0 ? (Color)WarTowns.Tint(defs.Factions[who].Id) : new Color(0.72f, 0.62f, 0.42f);
+                if (who >= 0) dot.Add(new FactionEmblem(defs.Factions[who].Id));
+                MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
+                shown++;
             }
-            newsScroll.schedule.Execute(() => newsScroll.scrollOffset = new Vector2(0f, float.MaxValue)).StartingIn(30);
+            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
         }
 
         // The peoples' names in a light shade of their colour, and bold, so that they are found by shape too.
@@ -495,6 +517,19 @@ namespace AgeOfVillages.View
                 line = line.Replace(who, "<b><color=#" + hex + ">" + who + "</color></b>");
             }
             return line;
+        }
+
+        int FirstNation(string line)
+        {
+            int best = -1, at = int.MaxValue;
+            for (int f = 0; f < defs.Factions.Count; f++)
+            {
+                string who = F(f);
+                if (who.StartsWith("The ", System.StringComparison.Ordinal)) who = who.Substring(4);
+                int k = who.Length < 3 ? -1 : line.IndexOf(who, System.StringComparison.Ordinal);
+                if (k >= 0 && k < at) { at = k; best = f; }
+            }
+            return best;
         }
 
         string F(int f) { return f < 0 || f >= defs.Factions.Count ? "no one" : text.FactionName(defs.Factions[f].Id); }

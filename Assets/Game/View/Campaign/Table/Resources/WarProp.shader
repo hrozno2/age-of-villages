@@ -109,7 +109,7 @@ Shader "AgeOfVillages/WarProp"
                 a *= 1 + ((g.z - 0.5) * 0.5 + (g2.z - 0.5) * 0.5) * (leaf ? 0.95 : 0.45) * see;
                 float lum = dot(a, float3(0.3, 0.59, 0.11));
                 if (leaf) a = lerp(a, float3(0.07, 0.06, 0.045) + lum * 0.2, saturate(i.more.z * 1.4));
-                a = lerp(a, lum.xxx, i.info.x * 0.85);
+                a = lerp(a, float3(0.48, 0.40, 0.29) * (0.8 + lum * 0.4), i.info.x * 0.9); // under the fog
                 float3 c = Lit(a, n, 1, leaf ? lerp(0.62, 1, saturate(n.y * 0.5 + 0.6)) : 1);
                 if (leaf) c += a * SunColour() * 0.16 * saturate(0.4 - dot(n, _WtSun.xyz)); // light through the leaves
                 c += a * i.info.w * 0.45;
@@ -126,14 +126,14 @@ Shader "AgeOfVillages/WarProp"
             HLSLPROGRAM
             V Vert(A i)
             {
-                V o; float4 r = _WtRegion[(int)i.info.x]; bool loose = i.info.z > 0.5; float k = loose ? 1 : smoothstep(0, 1, r.z);
+                V o; float4 r = _WtRegion[(int)i.info.x]; bool loose = i.info.z > 0.5; float k = loose ? 1 : 0; // never over land: unknown land wears its hatched fog
                 float seed = i.n.z;
                 float2 away = normalize(float2(sin(i.foot.x * 3.1 + i.foot.z), cos(i.foot.z * 2.7 - i.foot.x)) + 0.001);
                 float3 foot = i.foot + float3(away.x, 0.5, away.y) * (1 - k) * 2.6;
-                foot.x += loose ? sin(_WtTime * 0.021 + i.foot.z) * 7 : sin(_WtTime * 0.11 + i.foot.z * 0.6) * 0.35;
+                foot.x += loose ? sin(_WtTime * 0.021 + i.foot.z) * 2 : sin(_WtTime * 0.11 + i.foot.z * 0.6) * 0.35;
                 float3 p = Spread(foot, i.uv, i.n.xy * (0.45 + 0.55 * k)); p.y += r.x;
                 p += normalize(_WtEye.xyz - p) * 1.6; // clear of the land it lies on
-                o.w = p; o.n = float3(0, 1, 0); o.pos = mul(_WtVP, float4(p, 1)); o.c = float4(ToLinear(i.c.rgb), k * (loose ? 0.40 : 0.74)); o.info = float4(i.info.xyz, seed); o.more = float3(i.uv, r.w);
+                o.w = p; o.n = float3(0, 1, 0); o.pos = mul(_WtVP, float4(p, 1)); o.c = float4(ToLinear(i.c.rgb), k * (loose ? 0.62 : 0.74)); o.info = float4(i.info.xyz, seed); o.more = float3(i.uv, r.w);
                 if (k < 0.004) o.pos = float4(2, 2, 2, 1);
                 return o;
             }
@@ -141,6 +141,7 @@ Shader "AgeOfVillages/WarProp"
             {
                 float2 look = PuffLook(i.more.xy, i.info.w);
                 float3 c = i.c.rgb * lerp(SkyColour() * 1.55 + 0.12, SunColour() * 0.58 + SkyColour() * 0.7, look.y);
+                if (i.info.z > 0.5) c = lerp(float3(0.70, 0.70, 0.74), float3(1.05, 1.0, 0.93), look.y) * (SunColour() * 0.32 + 0.45); // the rim's clouds: soft and light, as painted
                 c *= 1 + i.more.z * 0.25;
                 return float4(Out(c, i.w), i.c.a * look.x);
             }

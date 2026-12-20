@@ -28,8 +28,8 @@
 #resource-bar .divider { margin: 6px 6px 6px 0; }
 
 #resource-bar .stat__icon {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     border-width: 0;
     border-radius: 0;
     margin-right: 4px;
@@ -37,10 +37,10 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-#resource-bar .icon-food { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); -unity-background-image-tint-color: #D7B45E; }
-#resource-bar .icon-wood { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); -unity-background-image-tint-color: #C08A5C; }
-#resource-bar .icon-gold { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); -unity-background-image-tint-color: #F4C64E; }
-#resource-bar .icon-people { background-image: url("project://database/Assets/Game/View/Art/Icons/i-people.png"); -unity-background-image-tint-color: #E3D3B0; }
+#resource-bar .icon-food { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); -unity-background-image-tint-color: #FFFFFF; }
+#resource-bar .icon-wood { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); -unity-background-image-tint-color: #FFFFFF; }
+#resource-bar .icon-gold { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); -unity-background-image-tint-color: #FFFFFF; }
+#resource-bar .icon-people { background-image: url("project://database/Assets/Game/View/Art/Icons/i-people.png"); -unity-background-image-tint-color: #FFFFFF; }
 #resource-bar .icon-enlisted { background-image: url("project://database/Assets/Game/View/Art/Icons/i-enlisted.png"); -unity-background-image-tint-color: var(--ally-light); }
 
 /* Economy notices: chips at the strip's right end, beside the numbers. */

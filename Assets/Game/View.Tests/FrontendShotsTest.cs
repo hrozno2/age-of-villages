@@ -32,6 +32,14 @@ namespace AgeOfVillages.View.Tests
             while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
             savedInts.Clear();
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
+            if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);
+            // A picture round shows the menu as a player on High sees it (the fine figures and textures), whatever level
+            // this machine last saved.
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                PlayerPrefs.SetInt(GraphicsQuality.Key, (int)GraphicsQuality.Level.High);
+                GraphicsQuality.Apply(GraphicsQuality.Level.High);
+            }
         }
 
         [TearDown]
@@ -41,6 +49,12 @@ namespace AgeOfVillages.View.Tests
             settings = null;
             if (savedInts.TryGetValue(GameSettings.TutorialOfferedKey, out int v)) PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, v);
             else PlayerPrefs.DeleteKey(GameSettings.TutorialOfferedKey);
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                if (savedInts.TryGetValue(GraphicsQuality.Key, out int g)) PlayerPrefs.SetInt(GraphicsQuality.Key, g);
+                else PlayerPrefs.DeleteKey(GraphicsQuality.Key);
+                GraphicsQuality.Apply(GraphicsQuality.Current);
+            }
         }
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }

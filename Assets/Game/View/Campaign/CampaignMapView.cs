@@ -81,6 +81,7 @@ namespace AgeOfVillages.View
 
             viewport = MenuUi.Box("campaign-map-viewport", this, "campaign-map-viewport");
             content = MenuUi.Box("campaign-map-content campaign-map-layer fe-bleed", viewport, "campaign-map-content");
+            links = new Layer(PaintLinks); content.Add(links);
             markers = MenuUi.Box("campaign-map-layer campaign-markers fe-bleed", content, "campaign-markers");
             markers.pickingMode = PickingMode.Ignore;
             labelLayer = MenuUi.Box("campaign-map-layer fe-bleed", content, "campaign-plate-names");
@@ -94,11 +95,16 @@ namespace AgeOfVillages.View
             var tools = MenuUi.Box("campaign-map-tools", this, "campaign-map-tools");
             tools.pickingMode = PickingMode.Ignore;
             tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-in", "+", () => ZoomBy(1.35f), false, "campaign-zoom"), "Closer", "The wheel zooms too; drag to move the table."));
+            tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-all", "Whole map", () => ZoomBy(0.01f), false, "campaign-zoom campaign-zoom--all"), "The whole chart", "Drag, the arrow keys or WASD move the view; the wheel zooms."));
             tools.Add(MenuTip.On(FrontendUi.Button("campaign-zoom-out", "-", () => ZoomBy(1f / 1.35f), false, "campaign-zoom"), "Further out", "The wheel zooms too; drag to move the table."));
             legend = MenuUi.Box("campaign-legend", this, "campaign-legend");
             legend.pickingMode = PickingMode.Ignore;
             BuildLegend();
             reach = MenuUi.Text("", "campaign-legend__reach", legend, "campaign-legend-reach");
+            // The key to the symbols, just above the owners.
+            key = MenuUi.Box("campaign-key", this, "campaign-key");
+            key.pickingMode = PickingMode.Ignore;
+            KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true); KeyChip("Unknown", false, false, false, true);
             tip = MenuUi.Box("campaign-tip hidden", this, "campaign-map-tip");
             tip.pickingMode = PickingMode.Ignore;
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
@@ -116,6 +122,7 @@ namespace AgeOfVillages.View
             viewport.RegisterCallback<WheelEvent>(OnWheel);
             viewport.RegisterCallback<PointerDownEvent>(OnDown);
             viewport.RegisterCallback<PointerMoveEvent>(OnMove);
+            viewport.RegisterCallback<PointerLeaveEvent>(_ => pointerAt = new Vector2(-1f, -1f));
             viewport.RegisterCallback<PointerUpEvent>(OnUp);
             viewport.RegisterCallback<PointerLeaveEvent>(_ => { if (!tipFromNav && !pressed) HideTip(); });
             viewport.RegisterCallback<PointerCaptureOutEvent>(_ => { pressed = false; });
@@ -190,7 +197,37 @@ namespace AgeOfVillages.View
                 l.style.left = 0f; l.style.top = 0f;
                 l.usageHints = UsageHints.DynamicTransform;
                 labels.Add(l);
+                var badge = MenuUi.Text("", "campaign-badge fe-bleed", labelLayer, "campaign-badge-" + t.Id);
+                badge.style.left = 0f; badge.style.top = 0f; badge.usageHints = UsageHints.DynamicTransform;
+                badges.Add(badge);
             }
+        }
+
+        readonly List<Label> badges = new List<Label>();
+        Layer links;
+        VisualElement viewBox, viewPicture;
+
+        /// <summary>Shows the picked region, as the table sees it, in a box of the screen's panel (kept in step as the view moves).</summary>
+        public void ShowPickedIn(VisualElement box, VisualElement picture) { viewBox = box; viewPicture = picture; PlaceView(); }
+
+        void PlaceView()
+        {
+            if (viewBox == null || viewPicture == null || viewBox.panel == null || selected < 0 || table == null || table.Picture == null || width <= 1f) return;
+            float bw = viewBox.resolvedStyle.width, bh = viewBox.resolvedStyle.height;
+            if (float.IsNaN(bw) || bw < 4f) return;
+            const float k = 1.7f;
+            viewPicture.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(table.Picture));
+            viewPicture.style.width = width * k; viewPicture.style.height = height * k;
+            viewPicture.style.left = bw * 0.5f - spots[selected].x * k; viewPicture.style.top = bh * 0.5f - spots[selected].y * k;
+        }
+
+        /// <summary>The strength a region would meet an attack with, as its badge shows it.</summary>
+        int Defence(int i)
+        {
+            int p = game.Player;
+            var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
+            game.Strength(battle, out _, out int defend);
+            return defend;
         }
 
         // ---------------- The legend ----------------
@@ -201,6 +238,18 @@ namespace AgeOfVillages.View
             LegendChip(p, true);
             for (int f = 0; f < defs.Factions.Count; f++) if (f != p) LegendChip(f, false);
             LegendChip(-1, false);
+        }
+
+        VisualElement key;
+
+        void KeyChip(string words, bool capital, bool attack, bool shut, bool unknown = false)
+        {
+            var chip = MenuUi.Box("campaign-legend__chip", key);
+            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; if (unknown) { Hatched(ctx.painter2D, new Rect(r.center.x - 10f, r.center.y - 8f, 20f, 16f)); return; } Symbol(ctx.painter2D, r.center + new Vector2(capital ? 15f : 0f, 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
+            sign.RemoveFromClassList("campaign-map-layer");
+            sign.AddToClassList("campaign-key__sign");
+            chip.Add(sign);
+            MenuUi.Text(words, "campaign-legend__text", chip);
         }
 
         void LegendChip(int faction, bool mine)
@@ -245,7 +294,7 @@ namespace AgeOfVillages.View
             }
             string line;
             if (game.Over) line = "";
-            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach";
+            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach, " + game.AttackFoodCost(p) + " food each";
             else
             {
                 // Nothing can be attacked: say why, in the words the region panel uses.
@@ -272,6 +321,9 @@ namespace AgeOfVillages.View
                 int owner = game.Owner(i);
                 borders[i] = owner != p && game.Borders(p, i);
                 canAttack[i] = borders[i] && !game.Over && blockOf != null && blockOf(i) == null;
+                bool unseen = hiddenOf(i);
+                badges[i].EnableInClassList("hidden", unseen || game.Over);
+                if (!unseen && !game.Over) { string d = Defence(i).ToString(); if (badges[i].text != d) badges[i].text = d; }
                 bool hidden = hiddenOf(i), locked = owner != p && game.SpineLocked(i, out _);
                 int s = (owner + 2) | (game.FortLevel(i) << 4) | (i == selected ? 1 << 8 : 0) | (hidden ? 1 << 10 : 0)
                     | (locked ? 1 << 11 : 0) | (canAttack[i] ? 1 << 12 : 0) | (owner == p ? 1 << 13 : 0);
@@ -416,7 +468,15 @@ namespace AgeOfVillages.View
             {
                 table.Hover = tipFor;
                 table.Frame(now, dt, Instant);
-                if (table.Ready && !tableReady) { tableReady = true; LayArrows(); Place(); }
+                if (table.Ready && !tableReady)
+                {
+                    tableReady = true; LayArrows(); Place();
+                    // It opens close up, on the player's own lands; the wheel or Whole map shows all of it.
+                    table.ZoomTo(2.1f, new Vector2(Free * 0.5f / Mathf.Max(1f, width), 0.48f));
+                    table.LookAt(game.Capital(game.Player));
+                    if (Instant) { table.Settle(); Place(); }
+                }
+                Pan(dt);
                 if (shown != table.Picture && table.Ready)
                 {
                     shown = table.Picture;
@@ -447,6 +507,31 @@ namespace AgeOfVillages.View
 
         // ---------------- Zoom and pan ----------------
 
+        Vector2 pointerAt = new Vector2(-1f, -1f);
+
+        // The arrow keys and WASD move the view, and so does the pointer resting at the frame's edge.
+        void Pan(float dt)
+        {
+            if (table == null || !table.Ready || dt <= 0f || Playing) return;
+            var move = Vector2.zero;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) move.x -= 1f;
+                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) move.x += 1f;
+                if (kb.upArrowKey.isPressed || kb.wKey.isPressed) move.y -= 1f;
+                if (kb.downArrowKey.isPressed || kb.sKey.isPressed) move.y += 1f;
+            }
+            if (!pressed && pointerAt.x >= 0f && Application.isFocused)
+            {
+                const float edge = 14f;
+                if (pointerAt.x < edge) move.x -= 1f; else if (pointerAt.x > Free - edge && pointerAt.x < Free) move.x += 1f;
+                if (pointerAt.y < edge) move.y -= 1f; else if (pointerAt.y > height - edge) move.y += 1f;
+            }
+            if (move == Vector2.zero) return;
+            table.PanBy(move.normalized * dt * 0.55f);
+        }
+
         float PlateX(int i) { return spots[i].x; }
         float PlateY(int i) { return spots[i].y; }
 
@@ -459,9 +544,9 @@ namespace AgeOfVillages.View
             if (table == null) return;
             float k = panel.scaledPixelsPerPoint;
             if (float.IsNaN(k) || k <= 0f) k = 1f;
-            legend.style.left = caption.style.left = Free * 0.5f;
+            legend.style.left = caption.style.left = key.style.left = Free * 0.5f;
             legend.style.maxWidth = Free - 24f;
-            table.Inset(covered / vw, 22f / vh);
+            table.Inset(covered / vw, 14f / vh);
             table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
             if (Instant) table.Frame(ViewClock.Time, 0f, true);
             PlaceMarks();
@@ -476,8 +561,11 @@ namespace AgeOfVillages.View
                 var at = table.Project(table.Site(i));
                 spots[i] = new Vector2(at.x * width, at.y * height);
                 plates[i].style.translate = new Translate(spots[i].x - PlateBox * 0.5f, spots[i].y - PlateBox * 0.5f);
+                badges[i].style.translate = new Translate(spots[i].x + 9f, spots[i].y - 25f);
             }
             PlaceLabels();
+            links?.MarkDirtyRepaint();
+            PlaceView();
             if (tipFor >= 0) PlaceTip();
         }
 
@@ -520,6 +608,7 @@ namespace AgeOfVillages.View
         void OnMove(PointerMoveEvent e)
         {
             if (table == null) return;
+            pointerAt = viewport.WorldToLocal(e.position);
             if (!pressed)
             {
                 if (e.target is Button) return;
@@ -580,7 +669,7 @@ namespace AgeOfVillages.View
                 int rank = i == selected ? 0 : capital ? 1 : mine ? 2 : canAttack[i] ? 3 : game.Owner(i) >= 0 ? 4 : hiddenOf(i) ? 6 : 5;
                 orderKeys[i] = rank * 1000L + i;
                 order[i] = i;
-                float size = i == selected || capital ? 15f : 13f;
+                float size = capital ? 17f : i == selected ? 16f : defs.Territories[i].Links.Length >= 4 ? 15f : 13f;
                 if (labelsMeasured && labelSize[i] != size) { labelSize[i] = size; labels[i].style.fontSize = size; labels[i].style.height = size + 6f; }
                 var f = table.FlagBox(i);
                 flags[i] = new Rect(f.x * width, f.y * height, f.width * width, f.height * height);
@@ -591,7 +680,7 @@ namespace AgeOfVillages.View
             var l = legend.layout;
             if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
             bool priced = false;
-            const float r = 10f;
+            const float r = 14f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
@@ -601,7 +690,7 @@ namespace AgeOfVillages.View
                 float w = labelWidth[i] * size / 14f + (i == selected ? 18f : 8f), h = size + 6f, cx = PlateX(i), cy = PlateY(i);
                 float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
-                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 3000L); side++)
+                for (int side = 0; side < 9 && !done && !(orderKeys[k] >= 6000L); side++)
                 {
                     // Under the town first, then under it to one side, then beside it, then further down.
                     float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;

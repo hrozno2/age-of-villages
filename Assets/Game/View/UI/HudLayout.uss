@@ -5,7 +5,7 @@
    Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (team calls,
    build, your hand); the stocks top right; the score and the next fight top centre; the five faces top left, each with
    what it is doing, and the next wave by trail under them; one list of
-   messages over the minimap. Everything else opens when asked for, one at a time, in the space between. */
+   messages under them, over the minimap. Everything else opens when asked for, one at a time, in the space between. */
 
 /* ---------- Regions ---------- */
 
@@ -13,20 +13,21 @@
     position: absolute;
 }
 
-/* Top left: the five faces, and the next wave under them. */
+/* The left rail, the minimap's width (8 + 256 = 264), top to bottom: the five faces (272), the next wave (4 + 66),
+   then the messages from 356, newest on top, at most three; the rail ends 8 px over the minimap. */
 .region.team-column {
     left: 8px;
     top: 8px;
-    width: 132px;
+    width: 256px;
+    height: 342px;
 }
 
-/* The messages: over the minimap, the newest at the bottom, at most three lines. */
 .region.event-feed {
     left: 8px;
-    bottom: 270px;
-    width: 420px;
-    height: 114px;
-    justify-content: flex-end;
+    top: 356px;
+    bottom: 272px;
+    width: 256px;
+    justify-content: flex-start;
 }
 
 /* Bottom left: the minimap, 264 square with a 252 map inside (the old one was 216 with 200). */
@@ -108,11 +109,12 @@
 
 /* ---------- Opened when asked for ---------- */
 
-/* A hero's full card, beside the faces. */
+/* A hero's full card, beside the rail and under the big moments' band (which ends at 164), clear of the minimap. */
 .region.selection-slot {
-    left: 148px;
-    top: 8px;
+    left: 272px;
+    top: 168px;
     width: 384px;
+    max-height: 460px;
     display: none;
 }
 

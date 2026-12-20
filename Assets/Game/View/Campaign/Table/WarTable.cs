@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
     public sealed partial class WarTable : IDisposable
     {
         public const float MaxZoom = 4f;
-        const float Fov = 30f, FarPitch = 53f, NearPitch = 41f;
+        const float Fov = 30f, FarPitch = 67f, NearPitch = 58f;
 
         static WarLand land;
         static readonly object landLock = new object();
@@ -229,7 +229,7 @@ namespace AgeOfVillages.View
         Vector4 Wear(WarRegion r)
         {
             if (r.Holder >= 0) { Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear; return new Vector4(c.r, c.g, c.b, r.Holder == player ? 2f : 1f); }
-            return r.Unknown ? new Vector4(0.42f, 0.44f, 0.46f, 3f) : new Vector4(0.80f, 0.72f, 0.54f, 0f);
+            return r.Unknown ? new Vector4(0.42f, 0.36f, 0.26f, 3f) : new Vector4(0.80f, 0.68f, 0.47f, 0f);
         }
 
         /// <summary>Where a region's town stands on the table.</summary>
@@ -272,7 +272,7 @@ namespace AgeOfVillages.View
             float a = FarPitch * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a), tv = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), th = tv * aspect * (1f - coverRight);
             tv *= 1f - coverBottom;
             // The whole chart with its paper edge.
-            const float hx = 61f, zn = -45.5f, zf = 44.5f;
+            const float hx = 57.6f, zn = -42.4f, zf = 42.4f;
             float lo = 40f, hi = 600f;
             for (int k = 0; k < 24; k++)
             {
@@ -376,6 +376,14 @@ namespace AgeOfVillages.View
             Moved = redraw = true;
         }
 
+        /// <summary>Moves the view by a share of the frame (keys, the screen's edge).</summary>
+        public void PanBy(Vector2 share)
+        {
+            float across = land.Width / zoomTo;
+            focusTo = Clamp(focusTo + new Vector2(share.x, -share.y) * across, zoomTo);
+            redraw = true;
+        }
+
         /// <summary>Eases the view over to a region (at zoom 1 everything is in view already and it stays put).</summary>
         public void LookAt(int i) { var s = Site(i); focusTo = Clamp(new Vector2(s.x, s.z), zoomTo); }
 
@@ -389,7 +397,7 @@ namespace AgeOfVillages.View
             bool any = false;
             for (int i = 0; i < count; i++)
             {
-                float up = i == Selected ? 0.75f : i == Hover ? 0.45f : 0f, glow = i == Selected ? 0.24f : i == Hover ? 0.14f : 0f, cloud = regions[i].Unknown ? 1f : 0f;
+                float up = 0f, glow = i == Selected ? 0.95f : i == Hover ? 0.16f : 0f, /* seen from above a lift shows nothing; the glow does */ cloud = regions[i].Unknown ? 1f : 0f;
                 float a = Towards(lift[i], up, dt, 12f), b = Towards(lit[i], glow, dt, 12f), c = Mathf.MoveTowards(veil[i], cloud, dt * 0.6f);
                 if (a != lift[i] || b != lit[i] || c != veil[i]) any = true;
                 lift[i] = a; lit[i] = b; veil[i] = c;
@@ -484,7 +492,6 @@ namespace AgeOfVillages.View
             cmd.DrawMesh(sea, here, seaMat, 0, 0);
             cmd.DrawMesh(trails, here, propMat, 0, 3, block);
             cmd.DrawMesh(mist, here, propMat, 0, 2, block);
-            cmd.DrawMesh(clouds, here, propMat, 0, 1, block);
             if (arrowMesh != null) cmd.DrawMesh(arrowMesh, here, propMat, 0, 3, block);
             DrawLife(time, true);
             Graphics.ExecuteCommandBuffer(cmd);
@@ -492,10 +499,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>How tall the flags stand now: larger when the table is seen from afar, so a people is told by its emblem.</summary>
-        float FlagSize { get { return Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
+        float FlagSize { get { return Mathf.Lerp(1.5f, 0.85f, Mathf.Clamp01((zoom - 1f) / 2.2f)); } }
 
         /// <summary>From afar only capitals fly a flag, so a big nation is not a forest of them; close up every held town does.</summary>
-        bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown && (regions[i].Capital || zoom >= 1.6f); }
+        bool Flies(int i) { return regions[i].Holder >= 0 && !regions[i].Unknown; }
 
         void DrawTowns()
         {
@@ -506,9 +513,10 @@ namespace AgeOfVillages.View
                 if (r.Unknown) continue;
                 var at = Site(i);
                 block.SetVector(ExtraId, new Vector4(1f, 0f, 0f, 0f));
+                // One small town a region, all of a size (a capital a little bigger), with one flag.
                 if (r.Holder < 0) { cmd.DrawMesh(stones, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (1.1f * grow)), propMat, 0, 0, block); continue; }
                 float s = TownSize(i);
-                cmd.DrawMesh(Town(r.Holder, r.Fort, r.Capital), Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * s), propMat, 0, 0, block);
+                cmd.DrawMesh(Town(r.Holder, Mathf.Min(r.Fort, 1), r.Capital), Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * s), propMat, 0, 0, block);
                 Color c = ((Color)WarTowns.Tint(people[r.Holder])).linear;
                 block.SetVector(ColourId, new Vector4(c.r, c.g, c.b, 1f)); block.SetTexture(EmblemId, emblems[r.Holder]);
                 float f = FlagSize * (r.Capital ? 1.25f : 1f);
@@ -529,7 +537,7 @@ namespace AgeOfVillages.View
             return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, b.y), b.x, c.y);
         }
 
-        float TownSize(int i) { var r = regions[i]; return Mathf.Min(land.Room[i], 1.75f) * (r.Capital ? 1.2f : 0.9f + 0.08f * r.Fort) * Mathf.Lerp(1.45f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
+        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 2.3f : 1.85f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
 
         public Vector3 FlagTop(int i) { return Site(i) + new Vector3(0f, 2.6f * FlagSize * (regions[i].Capital ? 1.25f : 1f), 0f); }
 

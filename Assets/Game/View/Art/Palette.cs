@@ -117,6 +117,10 @@ namespace AgeOfVillages.View
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
         /// <summary>The allied towns of the final battle (seats 2, 3, 4): bottle green, plum and bone.</summary>
         public static readonly Color AllyGreen = Hex(0x62B04A), AllyPlum = Hex(0xB36BC4), AllyBone = Hex(0xF1E6CF);
+        // The sides' colours as people wear them: the same hues dyed into worn cloth and faded by sun and dust, so a
+        // figure carries its side on one garment without the paint-box loudness of the rings and bars.
+        public static readonly Color ClothRed = Hex(0xB23C2C), ClothRedDark = Hex(0x7A2A20);
+        public static readonly Color ClothBlue = Hex(0x416590), ClothBlueDark = Hex(0x2B4462);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
         public static readonly Color Wild = Hex(0xF2D04E);
@@ -200,15 +204,29 @@ namespace AgeOfVillages.View
         Tin, BarnRed, Ochre, Whitewash, Sage, SignA, SignB, SignC,
         AllyGreen, AllyPlum, AllyBone, // the final battle's allied towns: after all others, so no other cell moved
         SkinHag, HagGlow, BogWater, HagShawl, // Hag Covens
+        // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
+        ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.HagShawl + 1;
+        public const int Count = (int)Swatch.ClothBlueDark + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
         public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : owner >= 2 && owner <= 4 ? Team(owner) : Swatch.Weathered; }
+
+        /// <summary>The side's colour on a person's clothes: the faded cloth, not the ring's paint.</summary>
+        public static Swatch Cloth(int owner) { return owner == 1 ? Swatch.ClothBlue : owner == 0 ? Swatch.ClothRed : Team(owner); }
+
+        public static Swatch ClothDark(int owner) { return owner == 1 ? Swatch.ClothBlueDark : owner == 0 ? Swatch.ClothRedDark : TeamDark(owner); }
+
+        /// <summary>Any swatch that stands for a side: the paint, its dark, and the cloth.</summary>
+        public static bool Side(Swatch s)
+        {
+            return s == Swatch.TeamRed || s == Swatch.TeamRedDark || s == Swatch.TeamBlue || s == Swatch.TeamBlueDark || s == Swatch.Neutral
+                   || (s >= Swatch.ClothRed && s <= Swatch.ClothBlueDark);
+        }
 
         public static Color ColorOf(Swatch s)
         {
@@ -254,6 +272,10 @@ namespace AgeOfVillages.View
                 case Swatch.TeamRedDark: return Palette.TeamRedDark;
                 case Swatch.TeamBlue: return Palette.TeamBlue;
                 case Swatch.TeamBlueDark: return Palette.TeamBlueDark;
+                case Swatch.ClothRed: return Palette.ClothRed;
+                case Swatch.ClothRedDark: return Palette.ClothRedDark;
+                case Swatch.ClothBlue: return Palette.ClothBlue;
+                case Swatch.ClothBlueDark: return Palette.ClothBlueDark;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
@@ -340,6 +362,10 @@ namespace AgeOfVillages.View
                 case Swatch.Canvas:
                 case Swatch.TeamRed:
                 case Swatch.TeamBlue:
+                case Swatch.ClothRed:
+                case Swatch.ClothRedDark:
+                case Swatch.ClothBlue:
+                case Swatch.ClothBlueDark:
                     return SwatchPattern.Cloth;
                 case Swatch.Hay:
                     return SwatchPattern.Thatch;

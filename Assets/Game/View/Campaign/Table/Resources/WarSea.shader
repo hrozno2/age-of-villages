@@ -87,10 +87,11 @@ Shader "AgeOfVillages/WarSea"
                 col += SunColour() * (pow(nh, 26) * 0.05 + pow(nh, 320) * 0.5 * fine) * shade;
                 // Foam: a ragged white line on the shore, a thinner one further out that breathes, a last faint one.
                 float lace = Noise2(p * 3.1 + t * 0.10) * 0.6 + Noise2(p * 8.3 - t * 0.16) * 0.4, breath = sin(t * 0.7 + Noise2(p * 0.25) * 6) * 0.6;
-                float foam = smoothstep(0.30, 0.62, lace + (1 - smoothstep(0.2, 2.6, far)) * 0.75) * (1 - smoothstep(1.0, 3.2, far));
+                float foam = smoothstep(0.30, 0.62, lace + (1 - smoothstep(0.2, 2.6, far)) * 0.75) * (1 - smoothstep(1.0, 3.2, far)) * smoothstep(0.6, 1.4, far);
                 foam = max(foam, saturate(1 - abs(far - 4.9 - breath * 1.5 + (lace - 0.5) * 3) * 0.9) * smoothstep(0.34, 0.60, lace) * 0.60);
                 foam = max(foam, saturate(1 - abs(far - 9.5 - breath + (lace - 0.5) * 5) * 0.8) * smoothstep(0.45, 0.66, lace) * 0.22);
                 col = lerp(col, float3(0.86, 0.92, 0.92) * (SunColour() * 0.42 + SkyColour() * 0.6), foam * 0.85);
+                col = lerp(col, float3(0.035, 0.025, 0.02), (1 - smoothstep(0.35, 1.1, far)) * 0.9); // the coast's ink, on the water side
                 // Sailing lines and the compass rose, in pale ink under the moving light.
                 float2 d = p - _WtRose.xy; float len = length(d), ang = atan2(d.x, d.y);
                 float wide = length(fwidth(p)) * 0.6 + 0.012;

@@ -44,7 +44,7 @@ namespace AgeOfVillages.View
                 case Swatch.Stone: case Swatch.IceStone: return SurfaceLayer.Stone;
                 case Swatch.Brick: return SurfaceLayer.Brick;
                 case Swatch.Adobe: return SurfaceLayer.Plaster;
-                case Swatch.Canvas: case Swatch.TeamRed: case Swatch.TeamBlue: case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: return SurfaceLayer.Cloth;
+                case Swatch.Canvas: case Swatch.TeamRed: case Swatch.TeamBlue: case Swatch.ClothRed: case Swatch.ClothRedDark: case Swatch.ClothBlue: case Swatch.ClothBlueDark: case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: return SurfaceLayer.Cloth;
                 case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return SurfaceLayer.Leather;
                 case Swatch.Iron: case Swatch.Copper: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;

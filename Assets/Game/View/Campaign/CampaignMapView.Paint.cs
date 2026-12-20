@@ -77,25 +77,58 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), me = game.Player;
             var c = box.center;
 
-            if (i == selected) PaintRing(p, c);
+            // Unknown land carries no town; if it can be attacked it still gets its gold ring, so the rings and the count agree.
+            if (hiddenOf(i)) { if (canAttack[i]) { Ring(p, c, 11.5f, InkColour, 4.2f); Ring(p, c, 11.5f, new Color(1f, 0.80f, 0.30f), 2.4f); } return; }
+            Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : Color.clear;
+            Symbol(p, c, col, owner >= 0, t.Capital, canAttack[i], owner != me && game.SpineLocked(i, out _));
+        }
 
-            // One small mark a region: a dot in the holder's colour, a star for a capital; a padlock beside it when the
-            // way is sealed, a brass ring round it when it can be attacked. Unknown land shows only a faint speck.
-            if (hiddenOf(i)) { Disc(p, c, 3.2f, new Color(0.10f, 0.08f, 0.07f, 0.55f)); Disc(p, c, 2.2f, new Color(0.92f, 0.90f, 0.86f, 0.7f)); return; }
-            Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.88f, 0.83f, 0.70f);
-            bool shut = owner != me && game.SpineLocked(i, out _);
-            if (canAttack[i] && !shut) { Ring(p, c, 10.5f, InkColour, 3.6f); Ring(p, c, 10.5f, BrassLight, 1.8f); }
-            if (t.Capital) Shape(p, PaintKit.Star(c, 8.4f, 3.7f, 5, -90f), col, owner == me ? BrassLight : InkColour, 1.6f);
-            else { Disc(p, c, 5.4f, owner == me ? BrassLight : InkColour); Disc(p, c, 4.0f, col); }
+        // Thin lines from the picked region to the lands next to it: gold where you can march, pale elsewhere.
+        void PaintLinks(MeshGenerationContext ctx)
+        {
+            if (selected < 0 || selected >= spots.Length || table == null) return;
+            var p = ctx.painter2D; p.lineCap = LineCap.Round;
+            var a = spots[selected];
+            foreach (int n in defs.Territories[selected].Links)
+            {
+                if (n < 0 || n >= spots.Length) continue;
+                var b = spots[n]; var d = b - a; float len = d.magnitude;
+                if (len < 30f) continue;
+                d /= len;
+                bool go = canAttack[n];
+                p.strokeColor = go ? new Color(1f, 0.82f, 0.36f, 0.85f) : new Color(0.95f, 0.90f, 0.80f, 0.45f); p.lineWidth = go ? 2.2f : 1.4f;
+                for (float t = 14f; t < len - 14f; t += 10f) { p.BeginPath(); p.MoveTo(a + d * t); p.LineTo(a + d * Mathf.Min(t + 6f, len - 14f)); p.Stroke(); }
+            }
+        }
+
+        static void Hatched(Painter2D p, Rect r)
+        {
+            p.fillColor = new Color(0.30f, 0.27f, 0.23f); p.strokeColor = InkColour; p.lineWidth = 1.2f;
+            p.BeginPath(); p.MoveTo(r.position); p.LineTo(new Vector2(r.xMax, r.y)); p.LineTo(r.max); p.LineTo(new Vector2(r.x, r.yMax)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.strokeColor = new Color(0.66f, 0.58f, 0.45f); p.lineWidth = 1.4f;
+            for (float k = -r.height; k < r.width; k += 5f)
+            {
+                float x0 = Mathf.Max(r.x, r.x + k), x1 = Mathf.Min(r.xMax, r.x + k + r.height);
+                p.BeginPath(); p.MoveTo(new Vector2(x0, r.yMax - (x0 - r.x - k))); p.LineTo(new Vector2(x1, r.yMax - (x1 - r.x - k))); p.Stroke();
+            }
+        }
+
+        /// <summary>The map's one symbol: a town (filled in its holder's colour, hollow when nobody holds it), a star over
+        /// it for a capital, a gold ring round it where you can attack, a padlock beside it where the way is shut.</summary>
+        internal static void Symbol(Painter2D p, Vector2 c, Color fill, bool held, bool capital, bool attack, bool shut)
+        {
+            if (attack && !shut) { Ring(p, c, 11.5f, InkColour, 4.2f); Ring(p, c, 11.5f, new Color(1f, 0.80f, 0.30f), 2.4f); }
+            // The town itself stands on the table; the map adds only what it cannot say.
+            if (capital) Shape(p, PaintKit.Star(c + new Vector2(-15f, 2f), 6.4f, 2.7f, 5, -90f), BrassLight, InkColour, 1.3f);
             if (shut)
             {
-                var at = c + new Vector2(10f, -8f);
-                Disc(p, at, 5.2f, InkColour);
-                p.strokeColor = Cream; p.lineWidth = 1.1f;
-                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.6f), 1.8f, 180f, 360f); p.Stroke();
+                var at = c + new Vector2(10f, 5f);
+                Disc(p, at, 5.6f, InkColour);
+                p.strokeColor = Cream; p.lineWidth = 1.2f;
+                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.7f), 2f, 180f, 360f); p.Stroke();
                 p.fillColor = Cream;
-                p.BeginPath(); p.MoveTo(at + new Vector2(-2.5f, -0.6f)); p.LineTo(at + new Vector2(2.5f, -0.6f));
-                p.LineTo(at + new Vector2(2.5f, 2.8f)); p.LineTo(at + new Vector2(-2.5f, 2.8f)); p.ClosePath(); p.Fill();
+                p.BeginPath(); p.MoveTo(at + new Vector2(-2.7f, -0.7f)); p.LineTo(at + new Vector2(2.7f, -0.7f));
+                p.LineTo(at + new Vector2(2.7f, 3f)); p.LineTo(at + new Vector2(-2.7f, 3f)); p.ClosePath(); p.Fill();
             }
         }
 
