@@ -309,6 +309,10 @@ namespace AgeOfVillages.View
                     wear = Mathf.Max(wear, (1f - DesertZones.Step(0.2f, 2.2f, Mathf.Abs(town - 0.6f))) * 0.7f);
                     if (!Map.InBounds(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y))) wear *= 0.3f;
                     float relief = Relief(p, mix.x, wild, wind);
+                    // Roads lie a little sunk between low banks, and nothing is quite level: the low sun shows it.
+                    float sunk = 1f - DesertZones.Step(1.1f, 2.4f, road), bank = 1f - DesertZones.Step(0f, 1.1f, Mathf.Abs(road - 2.7f));
+                    float rolls = Noise.Value(p.x * 0.24f, p.y * 0.24f, 6203 + Seed) * 0.6f + Noise.Value(p.x * 0.6f, p.y * 0.6f, 6204 + Seed) * 0.4f;
+                    relief = Mathf.Clamp01(relief * 0.8f + 0.1f - 0.1f * sunk + 0.07f * bank * (0.4f + 0.6f * rolls) + 0.12f * rolls);
                     zpx[row * n + col] = new Color32(B(mix.x), B(mix.y), B(mix.z), B(mix.w));
                     upx[row * n + col] = new Color32(B(wild), B(wet), B(wear), B(relief));
                 }
