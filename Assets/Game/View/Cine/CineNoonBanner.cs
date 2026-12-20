@@ -8,7 +8,7 @@ namespace AgeOfVillages.View.Cine
     /// header, between the side columns: "THE CLOCK STRIKES TWELVE", "HIGH NOON" in big letters between two rules in
     /// the noon colour, and a line saying what it means. It stamps in, holds and fades in about four seconds, takes
     /// no clicks and never stops the match (the bell is the audio's own High noon toll, which rings on the same
-    /// tick). Fed by the HUD's <see cref="MatchEvents"/>; the small poster the Announcer used to show for High noon
+    /// tick). Read from the match itself; the small poster the Announcer used to show for High noon
     /// is replaced by this. Elements are made when the HUD is built.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -21,7 +21,6 @@ namespace AgeOfVillages.View.Cine
 
         VisualElement box, ruleTop, ruleBottom;
         Label kicker, title, sub;
-        MatchEvents events;
         float shownAt = -1f;
 
         /// <summary>True while the banner is on screen (for tests).</summary>
@@ -63,7 +62,8 @@ namespace AgeOfVillages.View.Cine
             region.Add(box);
             shownAt = -1f;
             Declared = 0;
-            Rebind();
+            this.runner = runner;
+            seenMatch = null;
         }
 
         static VisualElement Rule()
@@ -89,17 +89,20 @@ namespace AgeOfVillages.View.Cine
             return l;
         }
 
-        void Rebind()
-        {
-            if (events == MatchEvents.Current) return;
-            if (events != null) events.Raised -= OnEvent;
-            events = MatchEvents.Current;
-            if (events != null) events.Raised += OnEvent;
-        }
+        MatchRunner runner;
+        object seenMatch;
+        bool noonWas;
 
-        void OnEvent(MatchEvent e)
+        /// <summary>Declares on the tick High noon begins, read from the match itself (an event can be raised before
+        /// this part is listening). A match that is loaded already at noon is not declared again.</summary>
+        void Watch()
         {
-            if (e.Kind == MatchEventKind.HighNoon) Declare();
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return;
+            bool now = AgeOfVillages.Sim.LaneSystem.HighNoonSteps(m.State, m.Defs) > 0;
+            if (!ReferenceEquals(m, seenMatch)) { seenMatch = m; noonWas = now; return; }
+            if (now && !noonWas) Declare();
+            noonWas = now;
         }
 
         /// <summary>Brings the banner up now (High noon began).</summary>
@@ -119,7 +122,7 @@ namespace AgeOfVillages.View.Cine
         public void Refresh()
         {
             if (box == null) return;
-            Rebind();
+            Watch();
             if (shownAt < 0f) return;
             float t = Time.unscaledTime - shownAt;
             if (t >= Seconds)

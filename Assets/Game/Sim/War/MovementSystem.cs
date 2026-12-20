@@ -346,7 +346,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The point of the building's footprint nearest to `from` (`from` itself when inside it).</summary>
-        internal static Vec2i NearestPoint(GameDefs d, Building b, Vec2i from)
+        public static Vec2i NearestPoint(GameDefs d, Building b, Vec2i from)
         {
             var def = d.buildings[b.Def];
             return new Vec2i(

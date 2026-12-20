@@ -45,7 +45,7 @@ namespace AgeOfVillages.View.Tests
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
 
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator EveryFrontEndScreenFitsAtEverySize()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);

@@ -251,7 +251,7 @@ namespace AgeOfVillages.View.Cine
             // The swatch is the colour of the hero in it (who may be the one that fell), else of whose news it is.
             int viewer = runner != null ? runner.HumanPlayer : 0;
             slot.Swatch.style.backgroundColor = noon ? HudArt.Noon : hero ? HudArt.Side(a.HeroSide, viewer) : a.Ours ? HudArt.Ally : HudArt.Enemy;
-            slot.Initial.text = hero ? Initial(a.Hero) : "\u25B6";
+            slot.Initial.text = hero ? Initial(a.Hero) : ">";
             slot.Hero.text = hero ? a.Hero : "";
             slot.Hero.style.display = hero ? DisplayStyle.Flex : DisplayStyle.None;
             slot.Box.style.borderLeftColor = noon ? HudArt.Noon : a.Ours ? HudArt.Ally : HudArt.Enemy;

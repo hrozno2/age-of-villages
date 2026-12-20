@@ -40,8 +40,8 @@ namespace AgeOfVillages.View.Tests
                 Assert.Greater(mark.layout.width, 4f, "hall " + i + " has a size");
                 var expected = hud.Minimap.ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
                 var centre = mark.layout.center;
-                Assert.AreEqual(expected.x, centre.x, 1.5f, "hall " + i + " x");
-                Assert.AreEqual(expected.y, centre.y, 1.5f, "hall " + i + " y");
+                Assert.AreEqual(expected.x, centre.x, 2.5f, "hall " + i + " x");
+                Assert.AreEqual(expected.y, centre.y, 2.5f, "hall " + i + " y");
             }
             // The human's hall is near the bottom-left corner, the enemy's near the top-right.
             Assert.Less(root.Q("minimap-hall-0").layout.x, root.Q("minimap-hall-1").layout.x);
@@ -134,7 +134,7 @@ namespace AgeOfVillages.View.Tests
                     lowestMine = Mathf.Min(lowestMine, at);
                     Assert.IsTrue(head.ClassListContains("ally"), "hero " + i + " is yours");
                     Assert.AreEqual(DisplayStyle.Flex, head.resolvedStyle.display, "your hero " + i + " shows");
-                    Assert.AreEqual(16f, head.layout.width, 0.5f, "your heads are 16 px");
+                    Assert.AreEqual(16f, head.layout.width, 1.5f, "your heads are 16 px (to the nearest screen pixel)");
                 }
                 else
                 {

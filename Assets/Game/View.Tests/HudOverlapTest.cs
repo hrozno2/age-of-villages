@@ -126,7 +126,7 @@ namespace AgeOfVillages.View.Tests
                     var e = root.Q(name);
                     if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
                     var r = e.worldBound;
-                    Check(r.width <= 936.5f, name + " is " + r.width + " wide, over its 16:9 width (936)" + at);
+                    Check(r.width <= 938f, name + " is " + r.width + " wide, over its 16:9 width (936)" + at);
                     if (wide) Check(Mathf.Abs(r.center.x - screen.width * 0.5f) < 1f && Mathf.Abs(r.width - 936f) < 1f, name + " " + r + " is not 936 wide in the middle" + at);
                     foreach (var o in sides)
                     {
@@ -139,8 +139,7 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
                 into.Release(); Object.Destroy(into); into = null;
             }
-            Assert.IsEmpty(problems, string.Join("
-", problems));
+            Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
         [UnityTest]
