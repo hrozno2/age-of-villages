@@ -685,6 +685,7 @@ namespace AgeOfVillages.View
             SetFine(true);
             fine = true;
             detail = PropHorse;
+            propHorse = true;
             f.Begin(1f);
             HorseLeg(Limb.LegBL, -0.085f, -0.265f, -0.045f);
             HorseLeg(Limb.LegBR, 0.085f, -0.265f, -0.045f);
@@ -697,6 +698,7 @@ namespace AgeOfVillages.View
             body.Pop();
             f.Begin(1f);
             HorseNeck();
+            propHorse = false;
             var k = part.Clear();
             k.Push(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one * 0.9f));
             k.Push(Matrix4x4.Translate(new Vector3(0f, -0.55f, -0.25f)));

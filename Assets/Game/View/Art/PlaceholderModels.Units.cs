@@ -355,9 +355,9 @@ namespace AgeOfVillages.View
             var level = LevelKey(id);
             lite = level == ":light" && IsHeroId(id);
             SetFine(IsHeroId(id));
-            // The camps' creatures are rounded too on Medium and High (Low keeps their simple shapes), a little finer than
-            // the soldiers, since their bodies are big round barrels: a camp has a handful of them, never hundreds.
-            if (Animal(id) && fine) detail = FigureStyle.High ? 0.62f : 0.52f;
+            // The camps' creatures are rounded too on Medium and High (Low keeps their simple shapes), finer than the
+            // soldiers, since their bodies are big round barrels and a camp has a handful of them, never hundreds.
+            if (Animal(id) && fine) detail = FigureStyle.High ? 0.82f : 0.66f;
             raceNow = Animal(id) ? "" : RaceOf(owner);
             skinNow = SkinOf(raceNow);
             Clothe(raceNow);
@@ -562,8 +562,10 @@ namespace AgeOfVillages.View
             SetFine(true);
             fine = k.Fine; // a horse at a rail is drawn as close as the building it stands at,
             if (fine) detail = PropHorse; // and more coarsely than a ridden one: it stands among a building's triangles
+            propHorse = fine;
             f.Begin(1f);
-            RiggedHorse(blanket, blanket, saddled);
+            try { RiggedHorse(blanket, blanket, saddled); }
+            finally { propHorse = false; }
             k.Add(f.Whole);
         }
 
