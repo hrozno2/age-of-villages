@@ -21,11 +21,56 @@ namespace AgeOfVillages.View
 
         public int VertexCount { get { return verts.Count; } }
 
+        /// <summary>
+        /// Races round: when set, every face asked for swatch s is painted Remap[(int)s] instead (a people's materials on
+        /// a shared building shape). Indexed by swatch, <see cref="Swatches.Count"/> long. Cleared by <see cref="Clear"/>.
+        /// </summary>
+        public Swatch[] Remap;
+
         public MeshKit Clear()
         {
             verts.Clear(); normals.Clear(); uvs.Clear(); tris.Clear(); stack.Clear();
             m = Matrix4x4.identity;
+            Remap = null;
             return this;
+        }
+
+        /// <summary>
+        /// Races round: moves every vertex built so far through f (a people's proportions) and re-derives the flat
+        /// normals. Done once while a model is built, never per frame.
+        /// </summary>
+        public void Warp(System.Func<Vector3, Vector3> f)
+        {
+            for (int i = 0; i < verts.Count; i++) verts[i] = f(verts[i]);
+            for (int t = 0; t + 2 < tris.Count; t += 3)
+            {
+                int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                var n = Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]);
+                if (n.sqrMagnitude < 1e-12f) continue;
+                n.Normalize();
+                normals[a] = n; normals[b] = n; normals[c] = n;
+            }
+        }
+
+        /// <summary>The height of the highest face built so far over the point (x, z), or 0 where there is none.</summary>
+        public float HeightAt(float x, float z)
+        {
+            float best = float.NegativeInfinity;
+            for (int t = 0; t + 2 < tris.Count; t += 3)
+            {
+                var a = verts[tris[t]]; var b = verts[tris[t + 1]]; var c = verts[tris[t + 2]];
+                if ((x < a.x && x < b.x && x < c.x) || (x > a.x && x > b.x && x > c.x)) continue;
+                if ((z < a.z && z < b.z && z < c.z) || (z > a.z && z > b.z && z > c.z)) continue;
+                float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Mathf.Abs(d) < 1e-9f) continue;
+                float u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+                float v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+                float w = 1f - u - v;
+                if (u < 0f || v < 0f || w < 0f) continue;
+                float y = u * a.y + v * b.y + w * c.y;
+                if (y > best) best = y;
+            }
+            return float.IsNegativeInfinity(best) ? 0f : best;
         }
 
         public void Push(Matrix4x4 local) { stack.Push(m); m = m * local; }
@@ -48,6 +93,7 @@ namespace AgeOfVillages.View
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Swatch s, float v0 = 0f, float v1 = 1f)
         {
             a = m.MultiplyPoint3x4(a); b = m.MultiplyPoint3x4(b); c = m.MultiplyPoint3x4(c);
+            if (Remap != null) s = Remap[(int)s];
             var n = Vector3.Cross(b - a, c - a).normalized;
             var r = PlaceholderTextures.AtlasRect(s);
             int i = verts.Count;
@@ -65,6 +111,7 @@ namespace AgeOfVillages.View
             var n = Vector3.Cross(c - a, d - b);
             if (n.sqrMagnitude < 1e-12f) return;
             n.Normalize();
+            if (Remap != null) s = Remap[(int)s];
             var r = PlaceholderTextures.AtlasRect(s);
             float y0 = Mathf.Lerp(r.yMin, r.yMax, v0), y1 = Mathf.Lerp(r.yMin, r.yMax, v1);
             int i = verts.Count;

@@ -51,7 +51,7 @@ namespace AgeOfVillages.View
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
         {
-            var spec = SpecFor("b:" + id + ":" + owner, () => BuildBuilding(id, owner));
+            var spec = SpecFor("b:" + id + ":" + owner + RaceKey(owner), () => BuildBuilding(id, owner));
             var go = Assemble(spec, "Building " + id, owner, true);
             return go;
         }

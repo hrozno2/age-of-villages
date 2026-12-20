@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
         {
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
-            string key = "bs:" + id + ":" + owner + ":" + skin;
+            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner);
             var spec = SpecFor(key, () =>
             {
                 var sp = BuildBuilding(id, owner, skin);
