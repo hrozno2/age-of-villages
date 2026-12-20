@@ -7,14 +7,16 @@ namespace AgeOfVillages.View
     /// <summary>
     /// What a hero says, over its head in the world (it used to be strips in the message list): a small leather label that
     /// follows the hero for four seconds. Four at a time at most; a hero that speaks again takes its own label back. A
-    /// hero off the screen or down is not heard. Fed by the chat events (<see cref="ChatStrip"/>).
+    /// hero off the screen or down is not heard. Words never stand on the left rail (the faces, the next wave, the
+    /// messages): a hero of yours whose words would land there says them in its own row instead (<see cref="RosterStrip.Speak"/>).
+    /// Fed by the chat events (<see cref="ChatStrip"/>).
     /// </summary>
     public sealed class HeroSpeech : IHudPart
     {
         const int Most = 4;
         const float Seconds = 4f, Head = 2.9f;
 
-        sealed class Said { public Label Label; public HeroState Hero; public float Until; public Vector3 At; public bool On; }
+        sealed class Said { public Label Label; public HeroState Hero; public float Until; public Vector3 At; public bool On, Mine, InRow; public string Words; }
 
         MatchRunner runner;
         VisualElement root;
@@ -72,6 +74,9 @@ namespace AgeOfVillages.View
             if (u == null) return;
             free.Hero = who;
             free.Label.text = words;
+            free.Words = words;
+            free.Mine = e.Side == runner.HumanPlayer;
+            free.InRow = false;
             free.Label.EnableInClassList("hero-speech--enemy", e.Side != runner.HumanPlayer);
             free.Until = ViewClock.Time + Seconds;
             free.At = WorldGround.On(WorldSpace.FromMilli(u.Pos));
@@ -99,12 +104,53 @@ namespace AgeOfVillages.View
                 var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, cam);
                 var size = root.panel.visualTree.layout;
                 bool seen = at.x > 60f && at.x < size.width - 60f && at.y > 40f && at.y < size.height - 180f;
+                if (seen && OnRail(p, at))
+                {
+                    seen = false;
+                    // Said once in the row, for what is left of its time; the label waits hidden.
+                    if (p.Mine && !p.InRow) { p.InRow = true; RosterStrip.Speak(p.Hero.Slot, p.Words, p.Until - now); }
+                }
                 p.Label.EnableInClassList("hidden", !seen);
                 if (!seen) continue;
                 n++;
                 p.Label.style.translate = new Translate(new Length(at.x), new Length(at.y));
             }
             Showing = n;
+        }
+
+        // The words' box, centred over the hero and standing on its point, would cover the faces, the wave or the messages.
+        bool OnRail(Said p, Vector2 at)
+        {
+            float w = p.Label.resolvedStyle.width;
+            float h = p.Label.resolvedStyle.height;
+            if (float.IsNaN(w) || w < 1f) w = 240f;
+            if (float.IsNaN(h) || h < 1f) h = 40f;
+            var box = new Rect(at.x - w * 0.5f - 8f, at.y - h - 8f, w + 16f, h + 16f);
+            foreach (var n in RailParts)
+            {
+                var e = root.Q(n);
+                if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
+                var r = n == "event-feed" ? Filled(e) : e.worldBound;
+                if (r.width >= 1f && r.height >= 1f && box.Overlaps(r)) return true;
+            }
+            return false;
+        }
+
+        static readonly string[] RailParts = { "team-column", "event-feed" };
+
+        // The message list's region reaches down to the minimap; only its shown rows are in the way.
+        static Rect Filled(VisualElement feed)
+        {
+            var r = new Rect();
+            bool any = false;
+            foreach (var c in feed.Children())
+            {
+                if (c.resolvedStyle.display == DisplayStyle.None) continue;
+                var b = c.worldBound;
+                r = any ? Rect.MinMaxRect(Mathf.Min(r.xMin, b.xMin), Mathf.Min(r.yMin, b.yMin), Mathf.Max(r.xMax, b.xMax), Mathf.Max(r.yMax, b.yMax)) : b;
+                any = true;
+            }
+            return any ? r : new Rect();
         }
 
         static void Hide(Said p)

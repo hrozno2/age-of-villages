@@ -67,6 +67,8 @@ namespace AgeOfVillages.View
                 r.Do.AddToClassList("news__do");
                 r.Box.Add(r.Do);
                 r.Box.RegisterCallback<ClickEvent>(e => { if (!(e.target is Button)) Press(k); });
+                // Two lines at most on the rail: the whole of a long one in its hover card.
+                HoverCard.Attach(r.Box, () => r.Shown != null && r.Text.text.Length > 60 ? new CardInfo { Title = r.Shown.Text } : null);
             }
             if (events != null) events.Raised -= OnEvent;
             events = MatchEvents.Current;
@@ -202,10 +204,13 @@ namespace AgeOfVillages.View
             for (int i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                var l = i < lines.Count ? lines[i] : null;
+                // The newest on top; the older ones under it, fading.
+                var l = i < lines.Count ? lines[lines.Count - 1 - i] : null;
                 r.Shown = l;
                 r.Box.EnableInClassList("hidden", l == null);
                 if (l == null) continue;
+                r.Box.EnableInClassList("news--older", i == 1);
+                r.Box.EnableInClassList("news--oldest", i >= 2);
                 r.Box.EnableInClassList("news--red", l.Kind == NewsKind.Red);
                 r.Box.EnableInClassList("news--brass", l.Kind == NewsKind.Brass);
                 r.Box.EnableInClassList("news--link", l.Go != null);

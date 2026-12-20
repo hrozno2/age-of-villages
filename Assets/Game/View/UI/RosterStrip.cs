@@ -31,8 +31,10 @@ namespace AgeOfVillages.View
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
             public VisualElement Card;
-            public Label Order, Mark, Doing;
-            public string DoingShown = "";
+            public Label Order, Mark, Doing, Name, Said;
+            public string DoingShown = "", NameShown = "", SaidWords = "";
+            public float SaidUntil = float.MinValue;
+            public bool SaidOn;
             public int DoingAt = int.MinValue;
             public bool DoingDead;
             public int Hp = int.MinValue, Max = -1, Order0 = -1;
@@ -62,8 +64,22 @@ namespace AgeOfVillages.View
         Label discountMark;
         int shownOff;
 
+        static RosterStrip current;
+
+        /// <summary>A hero's words in its own row for a few seconds, when the words over its head would stand on the left
+        /// rail (<see cref="HeroSpeech"/>).</summary>
+        public static void Speak(int slot, string words, float seconds)
+        {
+            var me = current;
+            if (me == null || slot < 0 || slot >= me.tiles.Length || me.tiles[slot] == null) return;
+            var t = me.tiles[slot];
+            t.SaidWords = words ?? "";
+            t.SaidUntil = ViewClock.Time + seconds;
+        }
+
         public void Build(VisualElement root, MatchRunner runner)
         {
+            current = this;
             this.root = root;
             this.runner = runner;
             var old = root.Q(StripName);
@@ -163,6 +179,17 @@ namespace AgeOfVillages.View
                     t.DoingAt = s.Tick; t.DoingDead = dead;
                     string doing = HeroDoing.Words(s, m.Defs, h);
                     if (doing != t.DoingShown) { t.Doing.text = doing; t.DoingShown = doing; }
+                }
+                string name = h.Def >= 0 && h.Def < m.Defs.heroes.Count ? m.Defs.heroes[h.Def].name : "";
+                if (name != t.NameShown) { t.Name.text = name; t.NameShown = name; }
+                // What the hero just said, in place of what it is doing, while it lasts.
+                bool said = !dead && ViewClock.Time < t.SaidUntil && t.SaidWords.Length > 0;
+                if (said && t.Said.text != "\u201C" + t.SaidWords + "\u201D") t.Said.text = "\u201C" + t.SaidWords + "\u201D";
+                if (said != t.SaidOn || t.Fresh)
+                {
+                    t.SaidOn = said;
+                    t.Said.EnableInClassList("hidden", !said);
+                    t.Doing.EnableInClassList("hidden", said);
                 }
                 t.Fresh = false;
             }
@@ -438,6 +465,13 @@ namespace AgeOfVillages.View
                 t.Order = HudArt.Text("", "roster-tile__order", t.Box);
                 t.Portrait = new HeroPortrait(true);
                 t.Box.Add(t.Portrait.Root);
+                // Beside the face, one column: the name and the mark, the health bar (grit under it), what it does.
+                var body = HudArt.Box("roster-tile__body", t.Box);
+                body.pickingMode = PickingMode.Ignore;
+                var top = HudArt.Box("roster-tile__top", body);
+                top.pickingMode = PickingMode.Ignore;
+                t.Name = HudArt.Text("", "roster-tile__hero", top, "roster-name-" + slot);
+                t.Mark = HudArt.Text("!", "face-mark hidden", top, "face-mark-" + slot);
 
                 var bar = new VisualElement { name = "roster-hp", pickingMode = PickingMode.Ignore };
                 bar.AddToClassList("roster-tile__bar");
@@ -445,9 +479,9 @@ namespace AgeOfVillages.View
                 t.Fill.AddToClassList("roster-tile__fill");
                 bar.Add(t.Fill);
                 t.Ticks = HudArt.Box("hp-ticks", bar);
-                t.Box.Add(bar);
-                t.Doing = HudArt.Text("", "roster-doing", t.Box, "roster-doing-" + slot);
-                t.Mark = HudArt.Text("!", "face-mark hidden", t.Box, "face-mark-" + slot);
+                body.Add(bar);
+                t.Doing = HudArt.Text("", "roster-doing", body, "roster-doing-" + slot);
+                t.Said = HudArt.Text("", "roster-said hidden", body, "roster-said-" + slot);
                 strip.Add(t.Box);
                 var heroCard = t.Card = HudArt.Box("roster-card hidden", wants, "roster-card-" + slot);
 

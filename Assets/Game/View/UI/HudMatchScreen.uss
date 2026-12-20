@@ -106,154 +106,7 @@
     -unity-text-align: middle-center;
 }
 
-/* ================= Top left: the five faces ================= */
-
-#team-column > .comp-readout { display: none; }
-#team-column > .roster-mount {
-    background-image: none;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0;
-    overflow: visible;
-}
-#roster-mount > .roster-strip { width: 132px; overflow: visible; }
-
-#roster-mount .roster-tile, #roster-mount .roster-tile.selected, #roster-mount .roster-tile.roster-tile--can-buy {
-    width: 132px;
-    height: 79px;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    margin: 0 0 3px 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    overflow: visible;
-}
-#roster-mount .roster-tile:hover { background-color: rgba(0, 0, 0, 0); }
-#roster-mount .roster-tile.dead { opacity: 1; }
-#roster-mount .roster-tile .portrait { width: 46px; height: 46px; margin: 0; border-width: 3px; background-color: #22160D; }
-#roster-mount .roster-tile:hover .portrait { border-color: var(--brass-light); }
-#roster-mount .roster-tile--open .portrait { border-color: var(--brass-light); background-color: #4A2D1A; }
-#roster-mount .portrait__level {
-    left: auto;
-    right: -5px;
-    bottom: -3px;
-    background-color: #22160D;
-    border-color: var(--ally);
-    color: var(--text-bright);
-    border-radius: 3px;
-}
-#roster-mount .roster-tile__bar {
-    width: 46px;
-    height: 7px;
-    margin: 3px 0 0 0;
-    background-color: #120B06;
-    border-width: 1px;
-    border-color: #000000;
-    flex-shrink: 0;
-}
-#roster-mount .roster-tile__fill { background-color: #7DBF55; height: 100%; }
-#roster-mount .roster-tile__fill.low { background-color: var(--danger); border-right-width: 0; }
-#roster-mount .roster-grit { width: 46px; margin: 1px 0 0 0; height: 4px; }
-/* What it is doing now: light words on a dark plate, so they read on sand and on grass. */
-.roster-doing {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 18px;
-    max-width: 132px;
-    margin: 0;
-    padding: 0 5px;
-    border-radius: 3px;
-    background-color: rgba(30, 19, 11, 0.85);
-    color: var(--text-bright);
-    font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    -unity-text-align: middle-left;
-}
-#roster-mount .roster-tile.dead .roster-doing { color: var(--bad); }
-.face-mark {
-    position: absolute;
-    left: 32px;
-    top: 0;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    padding: 0;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: #22160D;
-    background-color: #F0D48A;
-    color: #22160D;
-    font-size: 15px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-}
-#roster-mount .roster-tile__order {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    border-radius: 3px;
-    background-color: #1E2225;
-    color: var(--brass-light);
-    font-size: 14px;
-}
-.roster-header__discount { position: absolute; left: 54px; top: 4px; font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
-
-/* ================= The messages ================= */
-
-.news {
-    flex-direction: row;
-    align-items: center;
-    align-self: flex-start;
-    max-width: 420px;
-    min-height: 34px;
-    margin: 4px 0 0 0;
-    padding: 3px 6px 3px 8px;
-    border-left-width: 4px;
-    border-left-color: #8F8574;
-    background-color: rgba(30, 19, 11, 0.94);
-}
-.news--brass { border-left-color: var(--brass); }
-.news--red { border-left-color: var(--danger); background-color: rgba(66, 20, 12, 0.95); }
-.news__icon { width: 18px; height: 18px; margin-right: 7px; flex-shrink: 0; -unity-background-image-tint-color: var(--text-dim); }
-.news--brass .news__icon { -unity-background-image-tint-color: var(--brass-light); }
-.news--red .news__icon { -unity-background-image-tint-color: #FFB9A8; }
-.news__icon.icon-i-gold, .news__icon.icon-i-people, .news__icon.icon-i-wood, .news__icon.icon-i-food { -unity-background-image-tint-color: #FFFFFF; }
-.news__text {
-    flex-shrink: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    font-size: 14px;
-    color: var(--text);
-    white-space: normal;
-    -unity-text-align: middle-left;
-}
-.news--link:hover { border-color: var(--brass-light); }
-.news__do {
-    height: 24px;
-    margin: 0 0 0 10px;
-    padding: 0 10px;
-    border-width: 1px;
-    border-color: #F0D48A;
-    border-bottom-color: #5C3D12;
-    border-radius: 3px;
-    background-color: #CFA24C;
-    color: #231405;
-    font-size: 14px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-.news__do:hover { background-color: #F0D48A; }
+/* The left rail's faces, wave and messages: at the end of this sheet. */
 
 .hero-speech {
     position: absolute;
@@ -549,36 +402,6 @@
 #team-calls > .call-button.running { border-width: 1px; border-color: var(--brass-light); background-color: #6A4424; }
 .call-button__name { margin: 0 0 0 7px; padding: 0; font-size: 14px; color: var(--text); white-space: nowrap; }
 
-/* ---------- The next wave, a small list under the faces ---------- */
-
-#wave-section {
-    width: 132px;
-    margin: 4px 0 0 0;
-    padding: 2px 4px 3px 4px;
-    background-color: rgba(30, 19, 11, 0.9);
-    border-width: 1px;
-    border-color: #120B06;
-    border-top-color: #6B4726;
-    border-radius: 3px;
-}
-#wave-section > .wave-timer { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; width: auto; height: auto; min-width: 0; flex-shrink: 0; }
-#wave-section .wave-timer__head { height: 20px; flex-direction: row; align-items: center; justify-content: flex-start; margin: 0; padding: 0; }
-#wave-section .wave-timer__head > .caption { font-size: 13px; margin: 0; padding: 0; color: var(--text-dim); }
-#wave-section .wave-timer__seconds { font-size: 14px; -unity-font-style: bold; color: var(--text-bright); margin: 0 auto 0 5px; padding: 0; min-width: 0; -unity-text-align: middle-left; }
-#wave-section .wave-timer__seconds.short { color: var(--bad); }
-#wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
-#wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
-#wave-section .board-open__text { display: none; }
-#wave-section .board-open .key-badge { width: 20px; min-width: 0; max-width: 20px; height: 18px; margin: 0; padding: 0; }
-#wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
-.wave-lanes { flex-direction: column; }
-.wave-lane { flex-direction: row; align-items: center; justify-content: space-between; height: 18px; margin: 1px 0 0 0; padding: 0 2px 0 6px; border-left-width: 4px; }
-.wave-lane:hover { background-color: #5E3A20; }
-.wave-lane__name, .wave-lane__count { font-size: 13px; color: var(--text); margin: 0; padding: 0; }
-.wave-lane__count { -unity-font-style: bold; }
-.wave-lane--empty .wave-lane__count { color: var(--text-dim); -unity-font-style: normal; }
-.wave-lane--short .wave-lane__count { color: var(--bad); }
-
 /* ================= A building's card, where the build pictures were ================= */
 
 #building-slot > .info-card, #building-slot .info-card.panel-paper {
@@ -706,3 +529,207 @@
 .hover-card__effect { color: var(--text); -unity-font-style: normal; }
 .hover-card__effect, .hover-card__need, .hover-card__want, .hover-card__cost, .hover-card__blocked, .hover-card__hint { font-size: 14px; }
 .hover-card__hint { -unity-font-style: normal; }
+
+/* ================= The left rail =================
+   One column down the left, the minimap's width (256 + the 8 px margin = 264): the five faces in one strip, the next
+   wave as a strip under them, then the messages, newest on top. Each strip is wood with a brass edge; each row in it is
+   dark leather with light text. Heights are fixed so the messages start where the wave ends (HudLayout.uss). */
+
+#team-column > .comp-readout { display: none; }
+
+#team-column > .roster-mount, #team-column > #wave-section {
+    background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png"); background-repeat: repeat repeat; background-size: 420px 210px; -unity-background-image-tint-color: #8E7E72; background-color: #2A1A0F;
+    border-width: 1px;
+    border-color: #A07A34;
+    border-bottom-color: #4A3214;
+    border-radius: 4px;
+    padding: 4px;
+    overflow: hidden;
+}
+#team-column > .roster-mount { height: 272px; }
+#roster-mount > .roster-strip { width: auto; overflow: visible; }
+
+#roster-mount .roster-tile, #roster-mount .roster-tile.selected, #roster-mount .roster-tile.roster-tile--can-buy {
+    width: auto;
+    height: 50px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 0 0 3px 0;
+    padding: 2px 5px 2px 3px;
+    background-color: rgba(26, 16, 9, 0.94);
+    border-width: 1px;
+    border-color: #0F0804;
+    border-top-color: #5A3B20;
+    border-radius: 3px;
+    overflow: visible;
+}
+#roster-mount .roster-tile:last-child { margin-bottom: 0; }
+#roster-mount .roster-tile:hover { background-color: #3B2415; border-color: #F3D891; }
+#roster-mount .roster-tile.selected { border-color: #F3D891; background-color: #4A2D1A; }
+#roster-mount .roster-tile.roster-tile--can-buy { border-color: #D9AD52; }
+#roster-mount .roster-tile.dead { opacity: 1; }
+#roster-mount .roster-tile.dead .portrait { opacity: 0.6; }
+#roster-mount .roster-tile .portrait { width: 42px; height: 42px; margin: 0 7px 0 0; border-width: 3px; background-color: #22160D; flex-shrink: 0; }
+#roster-mount .roster-tile:hover .portrait { border-color: var(--brass-light); }
+#roster-mount .roster-tile--open .portrait { border-color: var(--brass-light); background-color: #4A2D1A; }
+#roster-mount .portrait__level {
+    left: auto;
+    right: -5px;
+    bottom: -3px;
+    background-color: #22160D;
+    border-color: var(--ally);
+    color: var(--text-bright);
+    border-radius: 3px;
+}
+.roster-tile__body { flex-grow: 1; flex-shrink: 1; min-width: 0; flex-direction: column; justify-content: center; }
+.roster-tile__top { flex-direction: row; align-items: center; height: 17px; margin: 0 0 2px 0; }
+.roster-tile__hero {
+    flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0; padding: 0;
+    font-size: 14px; -unity-font-style: bold; color: #F3D891;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+#roster-mount .roster-tile__bar {
+    width: auto;
+    height: 7px;
+    margin: 0;
+    background-color: #120B06;
+    border-width: 1px;
+    border-color: #000000;
+    flex-shrink: 0;
+}
+#roster-mount .roster-tile__fill { background-color: #7DBF55; height: 100%; }
+#roster-mount .roster-tile__fill.low { background-color: var(--danger); border-right-width: 0; }
+#roster-mount .roster-grit { width: auto; margin: 1px 0 0 0; height: 3px; }
+/* What it is doing now, or for a few seconds what it said: one line beside the face. */
+.roster-doing, .roster-said {
+    position: relative;
+    height: 16px;
+    margin: 2px 0 0 0;
+    padding: 0;
+    color: #F7ECD2;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+.roster-said { color: #F3D891; }
+#roster-mount .roster-tile.dead .roster-doing { color: var(--bad); }
+.face-mark {
+    position: relative;
+    width: 17px;
+    height: 17px;
+    margin: 0 0 0 4px;
+    padding: 0;
+    flex-shrink: 0;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: #22160D;
+    background-color: #F0D48A;
+    color: #22160D;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+#roster-mount .roster-tile__order {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 3px;
+    background-color: #1E2225;
+    color: var(--brass-light);
+    font-size: 13px;
+}
+#roster-mount > .roster-header__discount { position: absolute; right: 30px; top: 6px; left: auto; width: auto; font-size: 13px; padding: 0 4px; white-space: nowrap; }
+
+/* The next wave: a strip the faces' width, its trails side by side. */
+#team-column > #wave-section { width: auto; height: 66px; margin: 4px 0 0 0; }
+#wave-section > .wave-timer { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 0; width: auto; height: auto; min-width: 0; flex-shrink: 0; }
+#wave-section .wave-timer__head { height: 20px; flex-direction: row; align-items: center; justify-content: flex-start; margin: 0 0 2px 0; padding: 0 2px; }
+#wave-section .wave-timer__head > .caption { font-size: 14px; margin: 0; padding: 0; color: #F3D891; -unity-font-style: bold; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
+#wave-section .wave-timer__seconds { font-size: 14px; -unity-font-style: bold; color: var(--text-bright); margin: 0 auto 0 6px; padding: 0; min-width: 0; -unity-text-align: middle-left; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
+#wave-section .wave-timer__seconds.short { color: var(--bad); }
+#wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
+#wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+#wave-section .board-open__text { display: none; }
+#wave-section .board-open .key-badge { width: 20px; min-width: 0; max-width: 20px; height: 18px; margin: 0; padding: 0; }
+#wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
+.wave-lanes { flex-direction: row; height: 34px; }
+.wave-lane {
+    flex-grow: 1; flex-basis: 0; flex-direction: column; align-items: flex-start; justify-content: center;
+    height: 34px; margin: 0 0 0 3px; padding: 0 4px 0 6px;
+    border-left-width: 4px; border-radius: 2px;
+    background-color: rgba(26, 16, 9, 0.94);
+}
+.wave-lane:first-child { margin-left: 0; }
+.wave-lane:hover { background-color: #3B2415; }
+.wave-lane__name, .wave-lane__count { font-size: 13px; color: var(--text); margin: 0; padding: 0; height: 15px; -unity-text-align: middle-left; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
+.wave-lane__name { color: var(--text-dim); }
+.wave-lane__count { font-size: 14px; -unity-font-style: bold; color: var(--text-bright); }
+.wave-lane--empty .wave-lane__count { color: var(--text-dim); -unity-font-style: normal; }
+.wave-lane--short .wave-lane__count { color: var(--bad); }
+
+/* The messages: the rail's width, the newest on top, the older ones fading; two lines at most each, the button on the
+   right (the whole of a longer one is in its hover card). */
+.news {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    min-height: 30px;
+    max-height: 42px;
+    margin: 0 0 3px 0;
+    padding: 2px 4px 2px 6px;
+    border-width: 1px;
+    border-color: #0F0804;
+    border-top-color: #5A3B20;
+    border-left-width: 4px;
+    border-left-color: #8F8574;
+    border-radius: 3px;
+    background-color: rgba(26, 16, 9, 0.94);
+}
+.news--older { opacity: 0.82; }
+.news--oldest { opacity: 0.64; }
+.news--brass { border-left-color: var(--brass); }
+.news--red { border-left-color: var(--danger); background-color: rgba(66, 20, 12, 0.95); }
+.news__icon { width: 16px; height: 16px; margin-right: 6px; flex-shrink: 0; -unity-background-image-tint-color: var(--text-dim); }
+.news--brass .news__icon { -unity-background-image-tint-color: var(--brass-light); }
+.news--red .news__icon { -unity-background-image-tint-color: #FFB9A8; }
+.news__icon.icon-i-gold, .news__icon.icon-i-people, .news__icon.icon-i-wood, .news__icon.icon-i-food { -unity-background-image-tint-color: #FFFFFF; }
+.news__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    max-height: 36px;
+    font-size: 13px;
+    color: var(--text);
+    white-space: normal;
+    overflow: hidden;
+    -unity-text-align: middle-left;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+.news--link:hover { border-color: var(--brass-light); }
+.news__do {
+    height: 22px;
+    margin: 0 0 0 6px;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: #F0D48A;
+    border-bottom-color: #5C3D12;
+    border-radius: 3px;
+    background-color: #CFA24C;
+    color: #231405;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.news__do:hover { background-color: #F0D48A; }
