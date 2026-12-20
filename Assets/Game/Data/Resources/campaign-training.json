@@ -1,0 +1,620 @@
+{
+  "player": "compact",
+  "factions": [
+    {"id": "dominion", "capital": "steps", "start": [], "temperament": "calculating"},
+    {"id": "compact", "capital": "harbour", "start": [], "temperament": "steady"},
+    {"id": "kin", "capital": "fogbell", "start": [], "temperament": "fickle"}
+  ],
+  "territories": [
+    {
+      "id": "harbour",
+      "name": "Boomtown Harbour",
+      "x": 30,
+      "y": 56,
+      "terrain": "woodland",
+      "gold": 25,
+      "food": 20,
+      "special": "",
+      "layout": "OneLane",
+      "links": ["flats", "orchard", "quay", "mill"],
+      "blurb": "Your own quay and the town behind it.",
+      "capital": true
+    },
+    {
+      "id": "flats",
+      "name": "Saltgrass Flats",
+      "x": 45,
+      "y": 42,
+      "terrain": "marsh",
+      "gold": 15,
+      "food": 25,
+      "special": "",
+      "layout": "OneLane",
+      "links": ["quay", "kettle", "fogbell", "gull"],
+      "blurb": "Wet grazing. Cattle like it better than riders do.",
+      "unknown": true
+    },
+    {
+      "id": "orchard",
+      "name": "Widow's Orchard",
+      "x": 43,
+      "y": 70,
+      "terrain": "woodland",
+      "gold": 10,
+      "food": 35,
+      "special": "",
+      "layout": "OneLane",
+      "links": ["mill", "ropewalk", "kettle"],
+      "blurb": "Forty rows of apples and one very firm gate.",
+      "unknown": true
+    },
+    {
+      "id": "quay",
+      "name": "Lantern Quay",
+      "x": 17,
+      "y": 43,
+      "terrain": "badlands",
+      "gold": 25,
+      "food": 10,
+      "special": "",
+      "layout": "OneLane",
+      "links": [],
+      "blurb": "Every boat on the coast pays to tie up here.",
+      "unknown": true
+    },
+    {
+      "id": "mill",
+      "name": "Mill Cove",
+      "x": 24,
+      "y": 80,
+      "terrain": "marsh",
+      "gold": 15,
+      "food": 20,
+      "special": "river",
+      "layout": "OneLane",
+      "links": [],
+      "blurb": "The wheel turns day and night. The river does not charge.",
+      "unknown": true
+    },
+    {
+      "id": "kettle",
+      "name": "Tin Kettle Hill",
+      "x": 60,
+      "y": 53,
+      "terrain": "badlands",
+      "gold": 45,
+      "food": 5,
+      "special": "",
+      "layout": "OneLane",
+      "links": ["ropewalk", "gull", "steps"],
+      "blurb": "A tin mine with a good view of everybody's road.",
+      "unknown": true
+    },
+    {
+      "id": "ropewalk",
+      "name": "Ropewalk",
+      "x": 64,
+      "y": 77,
+      "terrain": "reddesert",
+      "gold": 20,
+      "food": 10,
+      "special": "railhead",
+      "layout": "OneLane",
+      "links": ["steps"],
+      "blurb": "The end of the line, until somebody lays more of it.",
+      "unknown": true
+    },
+    {
+      "id": "gull",
+      "name": "Gull Rock",
+      "x": 65,
+      "y": 27,
+      "terrain": "ruins",
+      "gold": 20,
+      "food": 10,
+      "special": "ruin",
+      "layout": "OneLane",
+      "links": ["fogbell", "steps"],
+      "blurb": "Old walls, loud birds.",
+      "unknown": true,
+      "discoveryGold": 120,
+      "find": "The Keeper's Strongbox",
+      "findText": "Under the gull nests, a box of old coin. Nobody has come back for it in years."
+    },
+    {
+      "id": "steps",
+      "name": "Copper Steps",
+      "x": 82,
+      "y": 50,
+      "terrain": "badlands",
+      "gold": 40,
+      "food": 10,
+      "special": "",
+      "layout": "OneLane",
+      "links": [],
+      "blurb": "The Dominion cut the hill into stairs and kept the copper.",
+      "capital": true
+    },
+    {
+      "id": "fogbell",
+      "name": "Fogbell Point",
+      "x": 46,
+      "y": 17,
+      "terrain": "reddesert",
+      "gold": 20,
+      "food": 25,
+      "special": "",
+      "layout": "OneLane",
+      "links": [],
+      "blurb": "The Kin water their herds here and ring the bell for guests.",
+      "capital": true
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ground",
+      "number": 1,
+      "name": "White land",
+      "concept": "Taking ground",
+      "done": "Ride in, win, and the map turns your colour.",
+      "setup": ["own steps none", "own fogbell none", "set 0 600", "seed 290"],
+      "unlock": ["attack"],
+      "steps": [
+        {
+          "id": "ride",
+          "part": "idea",
+          "line": "Nobody holds Saltgrass Flats. Pick it, ride in, and fight.",
+          "hint": "Click the lit region, press Attack, then Fight it.",
+          "after": "Won by your own hand. The Flats wear your colour now.",
+          "until": "owner flats",
+          "region": "flats",
+          "point": "campaign-fight|campaign-attack",
+          "unlock": ["fight"]
+        },
+        {
+          "id": "reach",
+          "part": "details",
+          "line": "You can only ride to land touching yours. Take Tin Kettle Hill.",
+          "hint": "Pick the lit hill, press Attack, then Settle it.",
+          "after": "It was out of reach before. Every ride opens the next.",
+          "until": "owner kettle",
+          "region": "kettle",
+          "point": "campaign-settle|campaign-attack",
+          "unlock": ["settle"],
+          "close": ["fight"],
+          "start": ["fresh"]
+        },
+        {
+          "id": "price",
+          "part": "details",
+          "line": "Riders eat. Watch the food as you take Widow's Orchard.",
+          "hint": "Pick the orchard, press Attack, then Settle it.",
+          "after": "The more land you hold, the dearer the next ride.",
+          "until": "owner orchard",
+          "region": "orchard",
+          "point": "campaign-settle|campaign-attack|campaign-food",
+          "unlock": ["food"],
+          "start": ["fresh"]
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "More white land lies open. Take one region yourself.",
+          "hint": "Any white region touching yours will do.",
+          "after": "",
+          "until": "held 5",
+          "start": ["fresh", "give 0 400"]
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "number": 2,
+      "name": "Pay day",
+      "concept": "Living off it",
+      "done": "Land pays every turn. Choose it for what it pays.",
+      "setup": ["own steps none", "own fogbell none", "own flats", "own orchard", "set 0 0", "seed 290"],
+      "unlock": ["gold", "food"],
+      "steps": [
+        {
+          "id": "pay",
+          "part": "idea",
+          "line": "The stores are empty. End the turn and let the land pay.",
+          "hint": "Press End turn, at the bottom right.",
+          "after": "Your land paid {gold} gold and {food} food.",
+          "until": "turns 1",
+          "point": "campaign-end-turn",
+          "unlock": ["end-turn"]
+        },
+        {
+          "id": "yields",
+          "part": "details",
+          "line": "Regions pay differently. Take the one that pays most gold.",
+          "hint": "Click the open regions and compare the gold they pay.",
+          "after": "The hill pays best in gold. An orchard feeds you better.",
+          "until": "owner kettle",
+          "wrong": "That one pays less gold. Here is the turn again.",
+          "fail": "held 4",
+          "unlock": ["attack", "settle", "income"],
+          "start": ["fresh", "give 0 400"],
+          "point": "campaign-settle|campaign-region-facts"
+        },
+        {
+          "id": "special",
+          "part": "details",
+          "line": "Some land is special. Take the railhead at Ropewalk.",
+          "hint": "Pick the lit region, press Attack, then Settle it.",
+          "after": "The railhead pays extra gold, every single turn.",
+          "until": "owner ropewalk",
+          "unlock": ["special"],
+          "start": ["fresh", "give 0 400"],
+          "region": "ropewalk",
+          "point": "campaign-settle|campaign-attack"
+        },
+        {
+          "id": "treasure",
+          "part": "details",
+          "line": "Unknown land can hide a find. Ride to Gull Rock.",
+          "hint": "Pick the lit rock, press Attack, then Settle it.",
+          "after": "A find pays you once, on the spot.",
+          "until": "found gull",
+          "start": ["fresh", "give 0 400"],
+          "region": "gull",
+          "point": "campaign-settle|campaign-attack"
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "Fill the chest to 500 gold. How is up to you.",
+          "hint": "Ending the turn brings in what your land pays.",
+          "after": "",
+          "until": "gold 500",
+          "start": ["fresh", "set 0 200"]
+        }
+      ]
+    },
+    {
+      "id": "holding",
+      "number": 3,
+      "name": "Bare hill",
+      "concept": "Holding it",
+      "done": "Guard the land that pays, and let the rest bend.",
+      "setup": ["own fogbell none", "own ropewalk dominion", "own flats", "own kettle", "war dominion", "set 0 0"],
+      "unlock": ["gold", "food", "income", "end-turn"],
+      "steps": [
+        {
+          "id": "bare",
+          "part": "idea",
+          "line": "Tin Kettle Hill stands bare, and riders watch it. End the turn.",
+          "hint": "Press End turn and watch the hill.",
+          "after": "They rode in and took it. Now the same turn again.",
+          "until": "lost kettle",
+          "raids": ["dominion kettle 3414"],
+          "region": "kettle",
+          "point": "campaign-end-turn"
+        },
+        {
+          "id": "fort",
+          "part": "idea",
+          "line": "Same turn, same riders. Build a fort first, then end it.",
+          "hint": "Pick the hill, press Fortify, then End turn.",
+          "after": "Same riders, same road. They broke on your fort.",
+          "until": "stood kettle",
+          "wrong": "The hill had no fort. Here is the turn again.",
+          "fail": "lost kettle",
+          "unlock": ["fortify"],
+          "start": ["own kettle", "fresh", "set 120 0"],
+          "raids": ["dominion kettle 3414"],
+          "region": "kettle",
+          "point": "campaign-fortify|campaign-end-turn"
+        },
+        {
+          "id": "level",
+          "part": "details",
+          "line": "A bigger band is coming. Raise the fort once more.",
+          "hint": "Pick the hill, press Fortify again, then End turn.",
+          "after": "A fort has three levels. Each turns back more.",
+          "until": "stood kettle",
+          "wrong": "One level was not enough. Here is the turn again.",
+          "fail": "lost kettle",
+          "start": ["own gull dominion", "own kettle", "fort kettle 1", "fresh", "set 120 0"],
+          "raids": ["dominion kettle 411"],
+          "region": "kettle",
+          "point": "campaign-fortify|campaign-end-turn"
+        },
+        {
+          "id": "worth",
+          "part": "details",
+          "line": "Two roads, gold for one fort. Guard the land that pays more.",
+          "hint": "Compare the gold of the Hill and the Flats.",
+          "after": "The Flats fell, the gold is safe. A good trade.",
+          "until": "stood kettle & turns 1",
+          "wrong": "The richer land fell. Here is the turn again.",
+          "fail": "turns 1",
+          "start": ["own kettle", "own flats", "fresh", "set 120 0"],
+          "raids": ["dominion flats 1660", "dominion kettle 1660"],
+          "point": "campaign-fortify|campaign-region-facts"
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "They come down both roads again. Hold every region.",
+          "hint": "You have gold for two forts now.",
+          "after": "",
+          "until": "stood kettle & stood flats & turns 1",
+          "wrong": "Land fell. Here is the same turn again.",
+          "fail": "turns 1",
+          "start": ["own kettle", "own flats", "fresh", "set 240 0"],
+          "raids": ["dominion flats 1660", "dominion kettle 1660"]
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "number": 4,
+      "name": "Packed and ready",
+      "concept": "Ready for battle",
+      "done": "Look at the chance. Pack for it. Then ride.",
+      "setup": ["own steps none", "own fogbell none", "own flats", "own kettle", "set 0 300"],
+      "unlock": ["attack", "settle", "food", "gold", "income"],
+      "steps": [
+        {
+          "id": "thrown",
+          "part": "idea",
+          "line": "Gull Rock is guarded. Ride just as you are.",
+          "hint": "Pick the lit rock, press Attack, then Settle it.",
+          "after": "Thrown back. Now the same ride, better packed.",
+          "until": "beaten gull",
+          "start": ["seed 1734"],
+          "region": "gull",
+          "point": "campaign-settle|campaign-attack"
+        },
+        {
+          "id": "men",
+          "part": "idea",
+          "line": "Buy picked men under Supplies, then take Gull Rock.",
+          "hint": "Open Supplies, buy Picked men, close it, and attack.",
+          "after": "Same rock, same day. A stronger first wave won it.",
+          "until": "owner gull",
+          "wrong": "Thrown back again. Buy the picked men first.",
+          "unlock": ["supplies", "buy:FirstWave"],
+          "start": ["fresh", "set 120 300"],
+          "region": "gull",
+          "point": "campaign-buy-FirstWave|campaign-settle|campaign-supplies"
+        },
+        {
+          "id": "chest",
+          "part": "details",
+          "line": "A war chest: more gold in battle. Buy it, take Ropewalk.",
+          "hint": "Open Supplies, buy the War chest, then attack Ropewalk.",
+          "after": "Richer from the first minute. That won Ropewalk.",
+          "until": "owner ropewalk",
+          "wrong": "Thrown back. Buy the war chest first.",
+          "unlock": ["buy:StartGold"],
+          "close": ["buy:FirstWave"],
+          "start": ["fresh", "set 100 300", "seed 728"],
+          "region": "ropewalk",
+          "point": "campaign-buy-StartGold|campaign-settle|campaign-supplies"
+        },
+        {
+          "id": "tower",
+          "part": "details",
+          "line": "A tower raised ahead. Buy it, take Mill Cove.",
+          "hint": "Open Supplies, buy the tower, then attack Mill Cove.",
+          "after": "It stood ready when the fight began.",
+          "until": "owner mill",
+          "wrong": "Thrown back. Buy the tower first.",
+          "unlock": ["buy:FreeBuilding"],
+          "close": ["buy:StartGold"],
+          "start": ["own orchard", "fresh", "set 150 300", "seed 1414"],
+          "region": "mill",
+          "point": "campaign-buy-FreeBuilding|campaign-settle|campaign-supplies"
+        },
+        {
+          "id": "odds",
+          "part": "details",
+          "line": "The map shows your chance now. Buy something, watch it climb.",
+          "hint": "Pick Lantern Quay, read the odds, buy, read again, ride.",
+          "after": "Read the chance before every ride.",
+          "until": "owner quay",
+          "wrong": "Too thin. Raise the chance first, then ride.",
+          "unlock": ["odds", "buy:StartGold", "buy:FirstWave"],
+          "start": ["fresh", "set 120 300", "seed 232"],
+          "region": "quay",
+          "point": "campaign-region-odds|campaign-supplies"
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "Copper Steps is strong. Get ready, then take it.",
+          "hint": "Buy until the chance is better than even. Then ride.",
+          "after": "",
+          "until": "owner steps",
+          "wrong": "Not ready yet. Here is the same turn again.",
+          "start": ["own steps dominion", "fort steps 1", "war dominion", "fresh", "set 500 400", "seed 643"]
+        }
+      ]
+    },
+    {
+      "id": "dealing",
+      "number": 5,
+      "name": "Fair weight",
+      "concept": "Dealing",
+      "done": "Trade for what you lack, and keep your word.",
+      "setup": ["own flats", "own kettle", "peace kin 0", "peace dominion 0", "set 100 0", "purse kin 100 300", "purse dominion 300 300", "seed 290"],
+      "unlock": ["gold", "food"],
+      "steps": [
+        {
+          "id": "trade",
+          "part": "idea",
+          "line": "Gold in the chest, no food. Buy some from the Kin.",
+          "hint": "Open Leaders and press Buy 50 food, under the Dune Kin.",
+          "after": "Food for you, gold for them. Both ride home content.",
+          "until": "traded kin",
+          "unlock": ["leaders", "trade"],
+          "point": "campaign-buy-food-2|campaign-leaders"
+        },
+        {
+          "id": "refused",
+          "part": "details",
+          "line": "Now ask the Brass Dominion for the very same trade.",
+          "hint": "Open Leaders and press Buy 50 food, under the Dominion.",
+          "after": "Not for Felk. Each leader weighs a deal their own way.",
+          "until": "refused dominion",
+          "start": ["fresh", "set 100 50"],
+          "point": "campaign-buy-food-0|campaign-leaders"
+        },
+        {
+          "id": "liking",
+          "part": "details",
+          "line": "Trade with the Kin again, and watch their liking climb.",
+          "hint": "Open Leaders. The number beside their name is the liking.",
+          "after": "Their liking is {liking kin} now. Every fair trade warms it.",
+          "until": "traded kin & relation kin 10",
+          "unlock": ["liking"],
+          "start": ["fresh", "set 100 50", "peace kin 6"],
+          "point": "campaign-buy-food-2|campaign-leaders"
+        },
+        {
+          "id": "word",
+          "part": "details",
+          "line": "You are at peace with the Dominion. Take their Gull Rock anyway.",
+          "hint": "Pick the lit rock, press Attack, then Settle it.",
+          "after": "Peace broken. Their liking is {liking dominion}, and enemies never trade.",
+          "until": "owner gull & war dominion",
+          "unlock": ["attack", "settle"],
+          "start": ["own gull dominion", "fresh", "set 0 300"],
+          "region": "gull",
+          "point": "campaign-settle|campaign-attack"
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "Ropewalk is open, but your riders are hungry. Take it.",
+          "hint": "A friend sells food. Then pick Ropewalk and attack.",
+          "after": "",
+          "until": "owner ropewalk",
+          "start": ["fresh", "set 100 80", "purse kin 100 300"]
+        }
+      ]
+    },
+    {
+      "id": "friends",
+      "number": 6,
+      "name": "Two flags",
+      "concept": "Friends",
+      "done": "What is too strong for one falls to two.",
+      "setup": ["own flats", "own kettle", "peace kin 0", "war dominion", "set 0 400", "purse kin 250 200", "seed 1274", "rng 1368"],
+      "unlock": ["attack", "settle", "food", "odds"],
+      "steps": [
+        {
+          "id": "alone1",
+          "part": "idea",
+          "line": "Copper Steps is too strong for you alone. Ride and see.",
+          "hint": "Pick the lit region, press Attack, then Settle it.",
+          "after": "Thrown back. You need a friend.",
+          "until": "beaten steps",
+          "region": "steps",
+          "point": "campaign-settle|campaign-attack"
+        },
+        {
+          "id": "pact",
+          "part": "idea",
+          "line": "Ask the Dune Kin for a pact.",
+          "hint": "Open Leaders and press Propose a pact.",
+          "after": "A pact. They will not ride on you while it holds.",
+          "until": "pact kin",
+          "unlock": ["leaders", "liking", "pact"],
+          "start": ["fresh", "set 0 400"],
+          "point": "campaign-pact-2|campaign-leaders"
+        },
+        {
+          "id": "help",
+          "part": "idea",
+          "line": "Now ask them for help, and ride on Copper Steps again.",
+          "hint": "Open Leaders, Ask for help, then attack Copper Steps.",
+          "after": "Two flags rode in, and Copper Steps fell.",
+          "until": "owner steps",
+          "wrong": "Alone again. Ask the Kin for help first.",
+          "unlock": ["help"],
+          "start": ["fresh", "set 0 400", "rng 1368"],
+          "region": "steps",
+          "point": "campaign-help-2|campaign-settle|campaign-leaders"
+        },
+        {
+          "id": "cost",
+          "part": "details",
+          "line": "That help cost the Kin {help} gold. Ask them once more.",
+          "hint": "Open Leaders and press Ask for help.",
+          "after": "Their purse is empty. Friends need time between favours.",
+          "until": "refused kin",
+          "start": ["fresh", "purse kin 70 200"],
+          "point": "campaign-help-2|campaign-leaders"
+        },
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "Ropewalk has a strong fort. Time passed. Take it.",
+          "hint": "The Kin have gold again. Ask them along.",
+          "after": "",
+          "until": "owner ropewalk",
+          "wrong": "Too strong for one. Here is the turn again.",
+          "start": ["own ropewalk dominion", "fort ropewalk 2", "fresh", "set 0 400", "purse kin 250 200", "seed 662", "rng 1368"]
+        }
+      ]
+    },
+    {
+      "id": "own",
+      "number": 7,
+      "name": "Your own way",
+      "concept": "On your own",
+      "done": "That is the whole trade. Kade is waiting.",
+      "setup": [
+        "own flats",
+        "own orchard",
+        "own ropewalk dominion",
+        "own gull dominion",
+        "peace kin 10",
+        "war dominion -40",
+        "set 300 250",
+        "purse kin 250 200",
+        "purse dominion 100 100"
+      ],
+      "unlock": [
+        "attack",
+        "settle",
+        "food",
+        "fight",
+        "gold",
+        "income",
+        "special",
+        "end-turn",
+        "fortify",
+        "supplies",
+        "buy:FirstWave",
+        "buy:StartGold",
+        "buy:FreeBuilding",
+        "odds",
+        "leaders",
+        "trade",
+        "liking",
+        "pact",
+        "help"
+      ],
+      "steps": [
+        {
+          "id": "alone",
+          "part": "alone",
+          "line": "One friend, one enemy. Take Copper Steps, your own way.",
+          "hint": "",
+          "after": "",
+          "until": "owner steps",
+          "wrong": "That turn went badly. Here it is again.",
+          "fail": "lost harbour",
+          "start": ["seed 0", "rng 77", "awake"],
+          "eachTurn": true
+        }
+      ]
+    }
+  ]
+}

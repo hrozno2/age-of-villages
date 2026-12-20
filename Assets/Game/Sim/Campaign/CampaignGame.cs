@@ -569,7 +569,7 @@ namespace AgeOfVillages.Sim.Campaign
             }
             int attackerAlly = fs.Helper;
             int defenderAlly = d >= 0 ? DefenderHelp(d, f) : -1;
-            int seed = (int)(NextRng() & 0x7fffffff);
+            int seed = LessonSeed > 0 ? LessonSeed : (int)(NextRng() & 0x7fffffff);
             var b = MakeBattle(f, territory, seed, attackerAlly, defenderAlly);
             Add(EventKind.Attack, f, d, territory, 0, "", -1);
             bool playerIn = f == State.Player || d == State.Player;
@@ -841,7 +841,7 @@ namespace AgeOfVillages.Sim.Campaign
             while (State.AiCursor >= 0 && State.AiCursor < FactionCount)
             {
                 int f = State.AiCursor++;
-                if (f == State.Player || !State.Factions[f].Alive) continue;
+                if (f == State.Player || !State.Factions[f].Alive || Asleep) continue;
                 if (AiTurn(f)) return; // a battle with the player waits
                 if (CheckEnd()) return;
             }
@@ -905,6 +905,7 @@ namespace AgeOfVillages.Sim.Campaign
 
         bool CheckEnd()
         {
+            if (Lesson) return false; // a training chapter ends by its own last step
             if (State.Phase == CampaignPhase.Over) return true;
             int p = State.Player;
             int winner = -1;
