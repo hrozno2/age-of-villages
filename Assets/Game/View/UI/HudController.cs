@@ -437,23 +437,33 @@ namespace AgeOfVillages.View
             if (cam == null) cam = Camera.main;
             long t0 = PerfProbe.Begin();
 
+            long ts = PerfProbe.Begin();
             state.Update(runner, Placement);
             buildMenu.ReadHotkeys();
+            PerfProbe.EndNamed("hud.state", ts); ts = PerfProbe.Begin();
             UpdateResources(m);
+            PerfProbe.EndNamed("hud.resources", ts); ts = PerfProbe.Begin();
             buildMenu.Update(m.State.Players[runner.HumanPlayer], m.Defs);
+            PerfProbe.EndNamed("hud.buildMenu", ts); ts = PerfProbe.Begin();
             UpdateInfoCard(m);
+            PerfProbe.EndNamed("hud.infoCard", ts); ts = PerfProbe.Begin();
             if (cam != null && Root.panel != null)
             {
                 UpdatePlacementLabels(m);
                 UpdateQueueLabels(m);
+                PerfProbe.EndNamed("hud.labels", ts); ts = PerfProbe.Begin();
                 staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
+                PerfProbe.EndNamed("hud.staffMarkers", ts);
             }
             long t1 = PerfProbe.Begin();
             minimap.Update(m, cam);
+            PerfProbe.EndNamed("hud.minimap", t1);
             long t2 = PerfProbe.Begin();
             PerfProbe.End(PerfProbe.Section.Minimap, t1);
             for (int i = 0; i < parts.Length; i++) { long tp = PerfProbe.Begin(); parts[i].Refresh(); PerfProbe.EndNamed(parts[i], tp); }
+            ts = PerfProbe.Begin();
             HoverCard.Refresh();
+            PerfProbe.EndNamed("hud.hoverCard", ts);
             PerfProbe.End(PerfProbe.Section.HudParts, t2);
             PerfProbe.End(PerfProbe.Section.Hud, t0);
         }

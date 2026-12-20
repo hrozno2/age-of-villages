@@ -19,6 +19,17 @@ namespace AgeOfVillages.View
         readonly Label[] wants = new Label[8];
         bool open;
         string shown;
+        CompDef shownComp;
+        bool shownOpen;
+        int shownFocus, shownFoeComp, shownFoeFocus;
+        bool[] shownMet = new bool[0];
+
+        bool SameMet(bool[] met)
+        {
+            if (met.Length != shownMet.Length) return false;
+            for (int i = 0; i < met.Length; i++) if (met[i] != shownMet[i]) return false;
+            return true;
+        }
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -74,13 +85,15 @@ namespace AgeOfVillages.View
             }
             var side = TeamComps.Side(s, me);
             // Rebuild only when something shown changes: the key covers the focus, the parts met and open/closed.
-            var key = new StringBuilder(comp.id).Append(open).Append(side.Focus);
-            foreach (var met in side.Met) key.Append(met ? '1' : '0');
+            // (Compared field by field, so a frame where nothing changed allocates nothing.)
             var foe = TeamComps.Side(s, 1 - me);
-            if (foe != null) key.Append(foe.Comp).Append(foe.Focus);
-            string k = key.ToString();
-            if (k == shown) return;
-            shown = k;
+            if (shown != null && shown.Length != 0 && ReferenceEquals(comp, shownComp) && open == shownOpen && side.Focus == shownFocus
+                && SameMet(side.Met) && (foe == null ? -2 : foe.Comp) == shownFoeComp && (foe == null ? -2 : foe.Focus) == shownFoeFocus) return;
+            shown = comp.id;
+            shownComp = comp; shownOpen = open; shownFocus = side.Focus;
+            if (shownMet.Length != side.Met.Length) shownMet = new bool[side.Met.Length];
+            System.Array.Copy(side.Met, shownMet, side.Met.Length);
+            shownFoeComp = foe == null ? -2 : foe.Comp; shownFoeFocus = foe == null ? -2 : foe.Focus;
             panel.style.display = DisplayStyle.Flex;
 
             header.text = comp.name.ToUpperInvariant() + (open ? "  [-]" : "  [+]");
