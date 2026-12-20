@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < echoRemap.Length; i++)
             {
                 var s = (Swatch)i;
-                bool side = s == Swatch.TeamRed || s == Swatch.TeamRedDark || s == Swatch.TeamBlue || s == Swatch.TeamBlueDark || s == Swatch.Neutral;
+                bool side = Swatches.Side(s);
                 echoRemap[i] = side ? s : Swatches.ColorOf(s).grayscale > 0.5f ? Swatch.SkinGlacian : Swatch.Electric;
             }
             return echoRemap;
