@@ -29,6 +29,7 @@ namespace AgeOfVillages.Sim
         int[,] modeTicks;
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
+        int handEvents; // the Sheriff's Hand
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
         int ruleEvents; // house rules
@@ -54,6 +55,7 @@ namespace AgeOfVillages.Sim
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
             frontierEvents = s.Frontier.Total;
+            handEvents = s.Hand.Total;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
             ruleEvents = s.HouseRules.Total;
             feasts = new int[s.Econ.Sides.Length];
@@ -315,6 +317,7 @@ namespace AgeOfVillages.Sim
             WeatherLines(s, t);
             HouseRuleLines(s);
             FrontierLines(s, d);
+            HandLines(s);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
@@ -329,6 +332,21 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // The Sheriff's Hand: every use with what it did, and every blast with whom it hit.
+        void HandLines(MatchState s)
+        {
+            var st = s.Hand;
+            if (handEvents < st.Dropped) handEvents = st.Dropped;
+            for (; handEvents < st.Total; handEvents++)
+            {
+                var e = st.Events[handEvents - st.Dropped];
+                var line = e.Kind == HandEventKind.Blast
+                    ? new Line(e.Tick, "hand_blast").N("p", e.Player).N("heroes", e.Heroes).N("fighters", e.Amount).N("killed", e.Killed)
+                    : new Line(e.Tick, "hand").N("p", e.Player).S("power", e.Power.ToString()).N("hero", e.Hero).N("heroes", e.Heroes).N("amount", e.Amount);
+                Emit(line.N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
         }
 
         // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.

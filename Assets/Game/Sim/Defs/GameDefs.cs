@@ -64,6 +64,7 @@ namespace AgeOfVillages.Sim
         public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
         public LatticeRules lattice; // Ancient Elves
+        public HandRules hand; // the Sheriff's Hand: the four powers aimed with the mouse (see SheriffsHand)
         /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
         public QaRules qa;
     }
