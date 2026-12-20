@@ -232,10 +232,10 @@ namespace AgeOfVillages.View
         // What sits a building on the ground, in one see-through mesh: trodden earth that is full under the walls and fades
         // out unevenly into the ground round them, pulled out towards the street in front of the door, and over it a soft
         // dark patch under the footprint (the cheap ambient occlusion).
-        static void ContactShadow(Transform parent, Vector2 footprint, float door, Material soft)
+        static GameObject ContactShadow(Transform parent, Vector2 footprint, float door, Material soft, bool burnt = false)
         {
             bool worn = !float.IsNaN(door);
-            var key = new Vector3(footprint.x, footprint.y, worn ? door : -99f);
+            var key = new Vector3(footprint.x, footprint.y, burnt ? 99f : worn ? door : -99f);
             if (!contactMeshes.TryGetValue(key, out var mesh) || mesh == null)
             {
                 var verts = new List<Vector3>();
@@ -245,9 +245,9 @@ namespace AgeOfVillages.View
                 var mid = new Vector2(0.5f, 0.5f); // the soft spot's full middle: here the mesh itself does the fading
                 if (worn)
                 {
-                    const int n = 28, rings = 3;
+                    const int n = 16, rings = 3;
                     int seed = Mathf.RoundToInt(door * 100f) + Mathf.RoundToInt(footprint.x * 7f);
-                    var earth = Palette.TroddenEarth;
+                    var earth = burnt ? Palette.BurntEarth : Palette.TroddenEarth;
                     verts.Add(new Vector3(0f, 0.011f, 0f)); uvs.Add(mid); colors.Add(earth);
                     for (int i = 0; i < n; i++)
                     {
@@ -288,7 +288,7 @@ namespace AgeOfVillages.View
                 mesh.RecalculateBounds();
                 contactMeshes[key] = mesh;
             }
-            NewMeshObject("Contact", parent, mesh, soft, false);
+            return NewMeshObject("Contact", parent, mesh, soft, false);
         }
 
         static ParticleSystem SmokeEmitter(Transform parent, Vector3 at, Material soft)

@@ -105,6 +105,7 @@ namespace AgeOfVillages.View
             var bl = go.AddComponent<BuildingLife>();
             bl.Skin = skin;
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(parts.Footprint), ViewArt.Require().ModelMaterial, true);
+            ContactShadow(bl.Rubble.transform, parts.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
             return go;
@@ -140,6 +141,7 @@ namespace AgeOfVillages.View
                 bl.Boards.SetActive(false);
             }
             bl.Rubble = NewMeshObject("Rubble", go.transform, RubbleMesh(spec.Footprint), mat, true);
+            ContactShadow(bl.Rubble.transform, spec.Footprint, NoDoor, ViewArt.Require().Soft, true);
             bl.Rubble.SetActive(false);
             ApplySkin(go, parts, skin);
         }
@@ -756,9 +758,13 @@ namespace AgeOfVillages.View
             var k = part.Clear();
             float hx = footprint.x * 0.5f - 0.1f, hz = footprint.y * 0.5f - 0.1f;
             int seed = (int)(footprint.x * 7 + footprint.y * 13);
-            // Ash: low grey heaps, no one shape.
-            for (int i = 0; i < 4; i++)
-                k.Blob(new Vector3((Noise.Hash(i, 1, seed) - 0.5f) * hx, -0.03f, (Noise.Hash(i, 2, seed) - 0.5f) * hz), new Vector3(hx * (0.35f + 0.25f * Noise.Hash(i, 3, seed)), i % 2 == 0 ? 0.16f : 0.11f, hz * (0.3f + 0.2f * Noise.Hash(i, 4, seed))), 8, 3, i % 2 == 0 ? Swatch.RockDark : Swatch.FeltBlack, 0.3f, seed + i);
+            // Ash in broken patches: many low heaps, smaller towards the edge, none of them black. The burnt ground itself is
+            // a soft stain under the ruin (ContactShadow).
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f + seed, far = Mathf.Sqrt(i / 9f) * 0.85f, r = (0.36f - 0.2f * far) * (0.7f + 0.6f * Noise.Hash(i, 3, seed)) * hx;
+                k.Blob(new Vector3(Mathf.Cos(a) * far * hx, -0.02f, Mathf.Sin(a) * far * hz), new Vector3(r, 0.05f + 0.09f * (1f - far), r * 0.8f), 6, 3, i % 3 == 0 ? Swatch.Rock : i % 3 == 1 ? Swatch.Dirt : Swatch.RockDark, 0.35f, seed + i);
+            }
             // The sill it stood on, broken in places.
             k.Block(new Vector3(-hx * 0.3f, 0, hz * 0.86f), new Vector3(hx * 1.3f, 0.1f, 0.14f), Swatch.Stone, Swatch.Stone);
             k.Block(new Vector3(-hx * 0.9f, 0, hz * 0.1f), new Vector3(0.14f, 0.1f, hz * 1.4f), Swatch.Stone, Swatch.Stone);

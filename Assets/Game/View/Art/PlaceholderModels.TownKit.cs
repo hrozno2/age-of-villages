@@ -73,6 +73,17 @@ namespace AgeOfVillages.View
             Crest(bottom + new Vector3(0, h * 0.5f, -0.022f), Mathf.Min(w, h) * 0.36f, Swatch.Canvas);
         }
 
+        /// <summary>An old sign board with painted letters (see <see cref="SignPaint"/>), facing -z, and the side's crest at its
+        /// left end: the one spot of the side's colour up there.</summary>
+        static void Sign(Vector3 bottom, float w, float h, string word, Swatch cloth)
+        {
+            body.Block(bottom + new Vector3(0, 0, 0.01f), new Vector3(w, h, 0.05f), Swatch.TimberDark);
+            float l = -w * 0.5f + h * 0.92f, r = w * 0.5f - 0.015f, z = bottom.z - 0.022f, y0 = bottom.y + 0.015f, y1 = bottom.y + h - 0.015f;
+            var s = SignPaint.Strip(word, out float v0, out float v1);
+            body.Quad(new Vector3(bottom.x + l, y0, z), new Vector3(bottom.x + l, y1, z), new Vector3(bottom.x + r, y1, z), new Vector3(bottom.x + r, y0, z), s, v0, v1);
+            Crest(new Vector3(bottom.x - w * 0.5f + h * 0.5f, bottom.y + h * 0.5f, z), h * 0.38f, cloth);
+        }
+
         // ---------------------------------------------------------------- roofs
 
         /// <summary>A gable roof with a ridge cap, barge boards on its front end (or a fascia along the front eave when the
@@ -86,7 +97,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 2; i++)
             {
                 float t = 0.22f + 0.42f * Noise.Hash(i, seed, 3), u = (Noise.Hash(i, seed, 5) - 0.5f) * 1.5f * L, hu = 0.12f + 0.07f * Noise.Hash(i, seed, 7), t1 = t + 0.2f;
-                RoofPatch(i == 1 ? 1f : -1f, u - hu, u + hu, t, t1, rise, H, i == 1 ? Swatch.TimberDark : roof == Swatch.Shingle ? Swatch.Timber : roof == Swatch.Cedar ? Swatch.Weathered : Swatch.Cedar);
+                RoofPatch(i == 1 ? 1f : -1f, u - hu, u + hu, t, t1, rise, H, i == 1 ? (roof == Swatch.Tin ? Swatch.Weathered : Swatch.Tin) : roof == Swatch.Shingle ? Swatch.Timber : roof == Swatch.Cedar ? Swatch.Weathered : Swatch.Cedar);
             }
             // Board ends of every length past the eaves: no roof here was cut to a line.
             for (int i = 0; i < 10; i++)
@@ -159,7 +170,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < boards; i++)
             {
                 float w = width / boards, jut = (i * 7 % 3) * 0.018f;
-                body.Block(new Vector3(x - width * 0.5f + (i + 0.5f) * w, 0.01f, z - jut), new Vector3(w - 0.016f, top - 0.01f, depth), i % 7 == 4 ? Swatch.Weathered : Swatch.Plank);
+                body.Block(new Vector3(x - width * 0.5f + (i + 0.5f) * w, 0.01f, z - jut), new Vector3(w - 0.016f, top - 0.01f, depth), Swatch.Plank);
             }
         }
 

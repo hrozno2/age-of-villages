@@ -46,11 +46,19 @@ namespace AgeOfVillages.View
         public static readonly Color TimberDark = Hex(0x4A3020);
         public static readonly Color Weathered = Hex(0xA8987F);
         public static readonly Color Plank = Hex(0xBB9464);
-        public static readonly Color Shingle = Hex(0xAE8058);
+        public static readonly Color Shingle = Hex(0xB39474);
         /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
         public static readonly Color WornEarth = Hex(0x9C8058);
         /// <summary>Roof shakes the sun has silvered.</summary>
         public static readonly Color Cedar = Hex(0xB3A793);
+        /// <summary>The body colours, one to a kind of building: faded, and never a side's colour. Tin is bare; its rust is painted on.</summary>
+        public static readonly Color Tin = Hex(0x9C9A92);
+        public static readonly Color BarnRed = Hex(0x944E3C);
+        public static readonly Color Ochre = Hex(0xC69C58);
+        public static readonly Color Whitewash = Hex(0xDDD6C6);
+        public static readonly Color Sage = Hex(0x84906F);
+        public static readonly Color SignBoard = Hex(0x4C3526);
+        public static readonly Color SignLetters = Hex(0xEBD9AE);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
@@ -129,6 +137,8 @@ namespace AgeOfVillages.View
         public static readonly Color BarBack = Hex(0x2A221B);
         public static readonly Color ContactShadow = Hex(0x2A1E14);
         /// <summary>Trodden earth round a building, laid over the ground as a stain.</summary>
+        /// <summary>What a fire leaves on the ground: pale burnt earth, not black.</summary>
+        public static readonly Color BurntEarth = new Color(0.4f, 0.34f, 0.28f, 0.8f);
         public static readonly Color TroddenEarth = new Color(0.3f, 0.2f, 0.11f, 0.5f);
         public static readonly Color Smoke = Hex(0xBDB2A3);
         public static readonly Color Dust = Hex(0xC9B08A);
@@ -182,11 +192,13 @@ namespace AgeOfVillages.View
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
         Lapis, // Ancient Elves; in the same row
         Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
+        // The target town: patched wave iron, a body colour for each kind of building, and lettered sign boards; an eighth row.
+        Tin, BarnRed, Ochre, Whitewash, Sage, SignA, SignB, SignC,
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.Cedar + 1;
+        public const int Count = (int)Swatch.SignC + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
 
@@ -251,10 +263,21 @@ namespace AgeOfVillages.View
                 case Swatch.Lapis: return Palette.Lapis;
                 case Swatch.Dirt: return Palette.WornEarth;
                 case Swatch.Cedar: return Palette.Cedar;
+                case Swatch.Tin: return Palette.Tin;
+                case Swatch.BarnRed: return Palette.BarnRed;
+                case Swatch.Ochre: return Palette.Ochre;
+                case Swatch.Whitewash: return Palette.Whitewash;
+                case Swatch.Sage: return Palette.Sage;
+                case Swatch.SignA:
+                case Swatch.SignB:
+                case Swatch.SignC: return Palette.SignBoard;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
         }
+
+        /// <summary>A coat of paint on boards, worn through to the grey wood in places.</summary>
+        public static bool Painted(Swatch s) { return s >= Swatch.BarnRed && s <= Swatch.Sage; }
 
         /// <summary>The cell pattern: plain grain, or what <see cref="SurfacePaint"/> draws to scale (boards, roofs, masonry, plaster).</summary>
         public static SwatchPattern Pattern(Swatch s)
@@ -267,7 +290,17 @@ namespace AgeOfVillages.View
                 case Swatch.Plank:
                 case Swatch.Birch:
                 case Swatch.Paint:
+                case Swatch.BarnRed:
+                case Swatch.Ochre:
+                case Swatch.Whitewash:
+                case Swatch.Sage:
                     return SwatchPattern.Boards;
+                case Swatch.Tin:
+                    return SwatchPattern.WaveIron;
+                case Swatch.SignA:
+                case Swatch.SignB:
+                case Swatch.SignC:
+                    return SwatchPattern.Sign;
                 case Swatch.Cedar:
                     return SwatchPattern.RoofBoards;
                 case Swatch.Shingle:
@@ -305,5 +338,5 @@ namespace AgeOfVillages.View
         }
     }
 
-    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks, RoofBoards, Masonry, Plaster, Sheet, Cloth, Thatch }
+    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks, RoofBoards, Masonry, Plaster, Sheet, Cloth, Thatch, WaveIron, Sign }
 }
