@@ -121,6 +121,7 @@ namespace AgeOfVillages.View
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             Mission = StartMission; StartMission = null;
+            FogOfWar.Mission = Mission != null; // a lesson plays without fog
             CreateMatch();
         }
 

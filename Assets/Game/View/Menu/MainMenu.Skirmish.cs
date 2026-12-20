@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
         VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
-        bool bigFights = true;
+        bool bigFights = true, fogOfWar = true;
         Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
@@ -81,6 +81,7 @@ namespace AgeOfVillages.View
             pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
             weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor);
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
+            fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
         }
 
@@ -108,6 +109,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.WeatherKey, pickedWeather ?? "");
             PlayerPrefs.SetString(SkirmishSetup.WeatherForKey, pickedWeatherFor ?? "");
             PlayerPrefs.SetString(SkirmishSetup.HouseRulesKey, houseRules ?? "");
+            PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
             ObjectiveChoice.Setting = bigFights ? ObjectiveSystem.Fights : ObjectiveChoice.Off;
         }
 
@@ -622,6 +624,7 @@ namespace AgeOfVillages.View
             bool any = defs != null && defs.houseRules != null && defs.houseRules.rules != null && defs.houseRules.rules.Count > 0;
             rulesBox.style.display = DisplayStyle.Flex;
             FightsSwitch();
+            FogSwitch();
             if (!any) return;
             var head = MenuUi.Box("sk-weather__head", rulesBox);
             MenuUi.Text("House rules", "fe-key-label", head);
@@ -652,7 +655,7 @@ namespace AgeOfVillages.View
         {
             bool can = BadlandsFamily.IsFamily(layout);
             var head = MenuUi.Box("sk-weather__head", rulesBox, "fights-row");
-            MenuUi.Text("BIG FIGHTS", "fe-key-label", head);
+            MenuUi.Text("Big fights", "fe-key-label", head);
             if (!can) { MenuUi.Text("None on this map", "fe-body fe-body--small", head, "fights-none"); return; }
             var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
             var yes = FrontendUi.Button("fights-on", "Every 3 minutes", () => PickBigFights(true), false, "fe-seg fe-seg--small");
@@ -660,6 +663,25 @@ namespace AgeOfVillages.View
             row.Add(yes);
             var no = FrontendUi.Button("fights-off", "Off", () => PickBigFights(false), false, "fe-seg fe-seg--small");
             no.EnableInClassList("fe-seg--on", !bigFights);
+            row.Add(no);
+        }
+
+        /// <summary>Whether the next match is played in the fog of war.</summary>
+        public bool FogOfWarPick { get { return fogOfWar; } }
+
+        public void PickFogOfWar(bool on) { fogOfWar = on; SaveChoices(); RefreshRules(); }
+
+        // Fog of war: the enemy shows only in sight of one's own side. The picture only, so it holds on every map.
+        void FogSwitch()
+        {
+            var head = MenuUi.Box("sk-weather__head", rulesBox, "fog-row");
+            MenuUi.Text("Fog of war", "fe-key-label", head);
+            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
+            var yes = FrontendUi.Button("fog-on", "On", () => PickFogOfWar(true), false, "fe-seg fe-seg--small");
+            yes.EnableInClassList("fe-seg--on", fogOfWar);
+            row.Add(yes);
+            var no = FrontendUi.Button("fog-off", "Off", () => PickFogOfWar(false), false, "fe-seg fe-seg--small");
+            no.EnableInClassList("fe-seg--on", !fogOfWar);
             row.Add(no);
         }
 
@@ -936,7 +958,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights,
+                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights, FogOfWar = fogOfWar,
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));

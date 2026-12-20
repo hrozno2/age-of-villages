@@ -148,21 +148,20 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
 5. Research buttons: the label under a button cuts its price off ("125w 1...").
 6. The alert chips need a home that no panel covers (they now sit under panels).
 
-## Playtest 5 (2026-12-18): fog of war, asked for by the owner, not started
+## Playtest 5 (2026-12-18): fog of war, built 2026-12-20 (branch feature/fog-of-war)
 
-The owner's words: "on minimap my heroes should always be visible and there should be sight, so i shouldn't see what
-the enemy town looks like or where enemy heroes are. i can see around my towers and units and buildings. otherwise
-there should be fog of war."
+A picture only: the rules, the bots and the checksums are as they were. Who sees what is one plain class
+(`Assets/Game/Sim/Sight/Sight.cs`, numbers in `Assets/Game/Data/Resources/sight.json`); everything drawn asks
+`FogOfWar` (`Assets/Game/View/World/Fog/`). Never seen: black and white, with only the halls and lane towers standing
+there in their starting look. Seen before: muted, buildings as last seen. In sight: as it is. No fog in the tutorial, a
+training mission that does not ask for it (`FogOfWar.Mission`, `MissionAsks`), cutscenes, replays and a finished match;
+the switch is `SkirmishSetup.FogOfWar` (on).
 
-Nothing in the simulation knows about sight today. The cheapest honest version is view-only: the rules stay as they
-are (the bot still knows everything), and the screen and minimap hide enemy units, heroes and buildings that are
-outside a sight radius of the player's own units, heroes, towers and buildings; ground never seen is dark, ground
-seen before is dimmed and shows buildings as last seen. Open questions for the owner before building: does the bot
-play blind too (a rules change, much larger), one sight radius or per unit type in data, and whether cutscenes and
-alert chips may show things in the fog. Needs a frame-rate check on the Low setting.
+The player's own heroes that went missing on the minimap lay under the objectives' marks, or exactly on each other.
+Fixed on the same branch: marks go under the heads, and heads that stand together fan out.
 
-Also from this playtest: the owner reports their own heroes are not always visible on the minimap. Today a hero's
-head is hidden only while the hero is dead; what covered it was not found.
+The skirmish setup has the switch (Fog of war, On or Off). Still open: bots that play blind too (a rules change); what was seen before is not kept in a save;
+the enemy's roads and the Lattice's wires show only while in sight and are not remembered.
 
 ## Owner's asks of 2026-12-18 (after the races pass)
 

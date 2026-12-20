@@ -141,7 +141,7 @@ namespace AgeOfVillages.View
                 radius = Mathf.Max(0.45f, tv.Parts.Height * 0.42f);
                 return true;
             }
-            if (buildings != null && buildings.TryGet(id, out var bv))
+            if (buildings != null && buildings.TryGetSeen(id, out var bv))
             {
                 at = bv.transform.position;
                 radius = Mathf.Max(bv.Parts.Footprint.x, bv.Parts.Footprint.y) * 0.62f;

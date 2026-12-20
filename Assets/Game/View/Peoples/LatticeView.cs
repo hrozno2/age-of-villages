@@ -185,7 +185,7 @@ namespace AgeOfVillages.View
             }
             var s = m.State; var d = m.Defs;
             int version = Lattice.DrawVersion(s, d);
-            if (!ReferenceEquals(groundFor, m) || version != groundVersion) { groundFor = m; groundVersion = version; Ground(s, d); }
+            if (!ReferenceEquals(groundFor, m) || version != groundVersion || FogOfWar.Slow != groundFog) { groundFog = FogOfWar.Slow; groundFor = m; groundVersion = version; Ground(s, d); }
 
             if (units == null) units = runner.GetComponent<UnitViews>();
             if (cam == null) cam = Camera.main;
@@ -204,6 +204,7 @@ namespace AgeOfVillages.View
                     var b = s.Buildings[k];
                     if (b.Id != g.Echoes[i].Id) continue;
                     var bd = d.buildings[b.Def];
+                    if (!FogOfWar.SeesBuilding(b, bd)) break;
                     float left = Mathf.Clamp01((g.Echoes[i].EndTick - s.Tick) / (float)d.lattice.recallTicks);
                     Diamond(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height), bd.width * (0.6f + 0.35f * left), 0.09f, EchoRing);
                 }
@@ -213,6 +214,8 @@ namespace AgeOfVillages.View
         }
 
         // The tint and the wires, for both towns.
+        int groundFog; // fog of war: theirs shows where it is in sight
+
         void Ground(MatchState s, GameDefs d)
         {
             ground.Begin();
@@ -225,6 +228,7 @@ namespace AgeOfVillages.View
                     for (int y = 0; y < s.Map.Height; y++)
                         for (int x = 0; x < s.Map.Width; x++)
                         {
+                            if (!mine && FogOfWar.On && !FogOfWar.Sees(new Vector3(x + 0.5f, 0f, y + 0.5f))) continue;
                             if (!Lattice.Covers(s, d, p, x, y)) continue;
                             ground.Quad(On(x, y, 0.03f), On(x, y + 1, 0.03f), On(x + 1, y + 1, 0.03f), On(x + 1, y, 0.03f), mine ? Inside : TheirInside);
                             TilesDrawn++;
@@ -234,6 +238,7 @@ namespace AgeOfVillages.View
                     for (int k = i + 1; k < list.Count; k++)
                     {
                         if (!Lattice.Linked(d.lattice, list[i].Origin, list[k].Origin)) continue;
+                        if (FogOfWar.Hides(p, WorldSpace.TileCenter(list[i].Origin)) || FogOfWar.Hides(p, WorldSpace.TileCenter(list[k].Origin))) continue;
                         Line(ground, WorldSpace.TileCenter(list[i].Origin), WorldSpace.TileCenter(list[k].Origin), 0.09f, mine ? Wire : TheirWire);
                         LinksDrawn++;
                     }

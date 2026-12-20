@@ -62,7 +62,11 @@ namespace AgeOfVillages.View
         readonly System.Collections.Generic.List<Vector3> headAt = new System.Collections.Generic.List<Vector3>();
         readonly System.Collections.Generic.List<bool> headSeen = new System.Collections.Generic.List<bool>();
         Label bossTime;
-        VisualElement glyphs;
+        VisualElement glyphs, fog;
+        Texture2D unseen;
+        int unseenLook = -1, unseenRow;
+        bool unseenOn;
+        BuildingViews buildingViews;
 
         /// <summary>How many under-attack markers can show at once (the oldest gives way).</summary>
         public const int MaxAlerts = 6;
@@ -96,6 +100,11 @@ namespace AgeOfVillages.View
             marks.AddToClassList("minimap__layer");
             marks.generateVisualContent += DrawMarks;
             map.Add(marks);
+            // Fog of war: the land in black and white, over the coloured one and under every mark.
+            fog = new VisualElement { name = "minimap-fog", pickingMode = PickingMode.Ignore };
+            fog.AddToClassList("minimap__layer");
+            fog.style.display = DisplayStyle.None;
+            map.Insert(0, fog);
             view = new VisualElement { name = "minimap-view", pickingMode = PickingMode.Ignore };
             view.AddToClassList("minimap__layer");
             view.generateVisualContent += DrawView;
@@ -151,6 +160,10 @@ namespace AgeOfVillages.View
             DestroyTerrain();
             terrainFor = null;
         }
+
+        /// <summary>Puts another part's mark on the map: over the land and the painted marks, under the towers, the
+        /// heads and the alerts, so nothing covers a hero.</summary>
+        public void AddMark(VisualElement mark) { map.Insert(map.IndexOf(glyphs), mark); }
 
         /// <summary>The element that takes clicks and shows the map.</summary>
         public VisualElement Map { get { return map; } }
@@ -243,6 +256,7 @@ namespace AgeOfVillages.View
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
             if (alertsLive > 0) PulseAlerts();
+            PaintUnseen(s.Map);
 
             if (Time.unscaledTime >= marksAt + MarksEverySeconds || size != shownSize)
             {
@@ -365,6 +379,7 @@ namespace AgeOfVillages.View
             terrain.SetPixels32(pixels);
             terrain.Apply(false, !Land.On(m.State));
             terrainPixels = pixels; landVersion = m.State.Land.Version;
+            BuildUnseen(pixels, w, h);
             map.style.backgroundImage = new StyleBackground(terrain);
         }
 
@@ -395,10 +410,65 @@ namespace AgeOfVillages.View
             terrain.Apply(false, false);
         }
 
+        // The land in black and white, as clear as the coloured one under it but darker; PaintUnseen lays it on by how
+        // little is seen.
+        void BuildUnseen(Color32[] land, int w, int h)
+        {
+            unseen = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap unseen", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = unseen.GetRawTextureData<Color32>();
+            for (int i = 0; i < land.Length; i++)
+            {
+                var c = land[i];
+                byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
+                px[i] = new Color32(g, g, g, 255);
+            }
+            unseen.Apply(false);
+            fog.style.backgroundImage = new StyleBackground(unseen);
+            unseenLook = -1; unseenRow = 0;
+        }
+
+        // After every look of the fog's, a quarter of the picture a frame. Nothing is allocated.
+        void PaintUnseen(MapDef mapDef)
+        {
+            bool on = FogOfWar.On && unseen != null;
+            if (on != unseenOn) { unseenOn = on; fog.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; unseenLook = -1; unseenRow = 0; }
+            if (!on) return;
+            int look = FogOfWar.Current.Looks;
+            if (unseenRow == 0 && look == unseenLook) return;
+            bool whole = unseenLook < 0;
+            if (unseenRow == 0) unseenLook = look;
+            var dark = FogOfWar.Dark;
+            var px = unseen.GetRawTextureData<Color32>();
+            int tw = mapDef.Width, th = mapDef.Height, w = tw * PixelsPerTile, h = th * PixelsPerTile;
+            int end = whole ? h : Mathf.Min(h, unseenRow + (h + 3) / 4);
+            for (int y = unseenRow; y < end; y++)
+            {
+                // Two pixels a tile: each lies a quarter of the way to the next tile on its side.
+                int ty = y / PixelsPerTile, ny = Mathf.Clamp((y & 1) == 0 ? ty - 1 : ty + 1, 0, th - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    int tx = x / PixelsPerTile, nx = (x & 1) == 0 ? tx - 1 : tx + 1;
+                    if (nx < 0) nx = 0; else if (nx >= tw) nx = tw - 1;
+                    int a = 9 * dark[ty * tw + tx] + 3 * (dark[ty * tw + nx] + dark[ny * tw + tx]) + dark[ny * tw + nx];
+                    int i = y * w + x;
+                    var c = px[i];
+                    c.a = (byte)(a >> 4);
+                    px[i] = c;
+                }
+            }
+            unseenRow = end >= h ? 0 : end;
+            if (unseenRow == 0) unseen.Apply(false);
+        }
+
+        // Set structures nobody has seen yet: there, but in no side's colour.
+        static readonly Color Unscouted = new Color(0.78f, 0.78f, 0.78f);
+
         void DestroyTerrain()
         {
             if (terrain != null) Object.Destroy(terrain);
             terrain = null;
+            if (unseen != null) Object.Destroy(unseen);
+            unseen = null;
         }
 
         static bool InZone(Match m, int player, int x, int y)
@@ -447,6 +517,8 @@ namespace AgeOfVillages.View
                 bool shown = i < s.Map.TownHalls.Length;
                 hallMarks[i].EnableInClassList("hidden", !shown);
                 if (!shown) continue;
+                bool known = HudArt.Friend(i, runner.HumanPlayer) || FogOfWar.Seen(WorldSpace.TileCenter(s.Map.TownHalls[i])); // fog of war
+                hallMarks[i].style.backgroundColor = known ? HudArt.Side(i, runner.HumanPlayer) : Unscouted;
                 var at = ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
                 float side = Mathf.Max(7f, hallDef.width * px + 2f);
                 hallMarks[i].style.left = at.x - side * 0.5f;
@@ -485,6 +557,7 @@ namespace AgeOfVillages.View
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
                 bool mine = h != null && HudArt.Friend(h.Owner, me);
+                if (u != null && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);
@@ -500,8 +573,9 @@ namespace AgeOfVillages.View
                 }
                 heads[i].EnableInClassList("ally", mine);
                 heads[i].EnableInClassList("enemy", !mine);
-                Put(heads[i], ToMinimap(headAt[i]), mine ? 16f : 14f);
+                if (!mine || down) Put(heads[i], ToMinimap(headAt[i]), mine ? HeadSide : 14f);
             }
+            SpreadHeads(s, me, size);
 
             // Lane towers, standing or fallen (a fallen tower stays on the map, grey with a cross).
             var ev = MatchEvents.Current;
@@ -521,7 +595,7 @@ namespace AgeOfVillages.View
                 if (!shown) continue;
                 var tm = ev.Towers[i];
                 towerMarks[i].EnableInClassList("fallen", !tm.Standing);
-                towerMarks[i].style.unityBackgroundImageTintColor = tm.Standing ? HudArt.Side(tm.Owner, me) : HudArt.Fallen;
+                towerMarks[i].style.unityBackgroundImageTintColor = !tm.Standing ? HudArt.Fallen : HudArt.Friend(tm.Owner, me) || FogOfWar.Seen(tm.At) ? HudArt.Side(tm.Owner, me) : Unscouted; // fog of war
                 Put(towerMarks[i], ToMinimap(tm.At), 12f);
             }
 
@@ -533,9 +607,11 @@ namespace AgeOfVillages.View
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
             }
+            NoteCamps(s);
             for (int i = 0; i < campMarks.Count; i++)
             {
                 bool shown = i < nCamps;
+                if (shown && !Camps.IsBoss(s, d, i) && !FogOfWar.Seen(WorldSpace.TileCenter(s.Lane.Camps[i].Pos))) shown = false;
                 campMarks[i].EnableInClassList("hidden", !shown);
                 if (!shown) continue;
                 var camp = s.Lane.Camps[i];
@@ -543,7 +619,7 @@ namespace AgeOfVillages.View
                 campMarks[i].EnableInClassList("icon-i-boss", boss);
                 campMarks[i].EnableInClassList("icon-i-camp", !boss);
                 campMarks[i].EnableInClassList("minimap__boss", boss);
-                campMarks[i].EnableInClassList("up", camp.Up);
+                campMarks[i].EnableInClassList("up", boss ? camp.Up : CampUp(s, i));
                 var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
                 Put(campMarks[i], at, boss ? 16f : 12f);
                 if (!boss) continue;
@@ -580,6 +656,75 @@ namespace AgeOfVillages.View
                     if (alertLive[i]) Put(alertMarks[i], ToMinimap(alertAt[i]), AlertSide);
         }
 
+        // ---------------- Own heads, each in view ----------------
+
+        const float HeadSide = 16f, HeadApart = 10f;
+        Vector2[] headSpot = new Vector2[10];
+
+        // Playtest ("on minimap my heroes should always be visible"): heroes standing together sat exactly on top of
+        // each other and only the last showed. Each living head of ours keeps its place if it is clear of those before
+        // it (and of the fallen), else takes the nearest clear spot on a ring round it.
+        void SpreadHeads(MatchState s, int me, float size)
+        {
+            if (headSpot.Length < heads.Count) headSpot = new Vector2[heads.Count];
+            int placed = 0;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
+                {
+                    if (s.Heroes[i].Owner != me || !headSeen[i]) continue;
+                    bool up = HeroSystem.HeroUnit(s, s.Heroes[i]) != null;
+                    if (up != (pass == 1)) continue;
+                    var at = ToMinimap(headAt[i]);
+                    if (up)
+                    {
+                        at = ClearSpot(at, placed, size);
+                        Put(heads[i], at, HeadSide);
+                    }
+                    headSpot[placed++] = at;
+                }
+        }
+
+        Vector2 ClearSpot(Vector2 at, int placed, float size)
+        {
+            if (IsClear(at, placed)) return at;
+            for (int ring = 1; ring <= 2; ring++)
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = (k * 0.25f + (ring - 1) * 0.125f) * Mathf.PI, r = ring * (HeadApart + 1f);
+                    var p = at + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * r;
+                    if (p.x < HeadSide * 0.5f || p.y < HeadSide * 0.5f || p.x > size - HeadSide * 0.5f || p.y > size - HeadSide * 0.5f) continue;
+                    if (IsClear(p, placed)) return p;
+                }
+            return at;
+        }
+
+        bool IsClear(Vector2 p, int placed)
+        {
+            for (int i = 0; i < placed; i++) if ((headSpot[i] - p).sqrMagnitude < HeadApart * HeadApart) return false;
+            return true;
+        }
+
+        // ---------------- Fog of war: the camps as last seen ----------------
+
+        bool[] campDown = new bool[0];
+        Match campsOf;
+
+        // A camp somebody cleared out of our sight still shows as up until one of ours looks; one we saw down comes
+        // back on its clock, which we know from then.
+        void NoteCamps(MatchState s)
+        {
+            int n = s.Lane != null ? s.Lane.Camps.Length : 0;
+            if (campDown.Length != n || campsOf != runner.Match) { campDown = new bool[n]; campsOf = runner.Match; }
+            for (int i = 0; i < n; i++)
+            {
+                var c = s.Lane.Camps[i];
+                if (c.Up) campDown[i] = false;
+                else if (FogOfWar.Sees(WorldSpace.TileCenter(c.Pos))) campDown[i] = true;
+            }
+        }
+
+        bool CampUp(MatchState s, int i) { return s.Lane.Camps[i].Up || (FogOfWar.On && (i >= campDown.Length || !campDown[i])); }
+
         static void Put(VisualElement e, Vector2 at, float side)
         {
             e.style.left = at.x - side * 0.5f;
@@ -599,6 +744,8 @@ namespace AgeOfVillages.View
             float px = size / s.Map.Width;
             var p = ctx.painter2D;
             int hallDef = DefIndex.Building(d, Sim.Placement.TownHallId);
+            if (buildingViews == null) buildingViews = runner.GetComponent<BuildingViews>();
+            var views = buildingViews;
 
             // Capture points: a ring in the owner's colour (neutral grey), filled faintly.
             for (int i = 0; i < s.Points.Length; i++)
@@ -622,19 +769,37 @@ namespace AgeOfVillages.View
                 if (b.Def == hallDef || b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
                 if (def.laneTier > 0) continue; // a tower glyph of its own
+                bool complete = b.Complete;
+                if (FogOfWar.On && !HudArt.Friend(b.Owner, runner.HumanPlayer))
+                {
+                    // Fog of war: theirs once seen, and as it was then.
+                    if (views == null || !views.TryGet(b.Id, out var v) || v == null) continue;
+                    complete = v.Complete;
+                }
                 var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
                 if (Sim.Walls.IsPieceDef(s, b.Def)) colour = Color.Lerp(colour, Palette.Stone, 0.5f); // walls round: stone-tinted line
-                if (!b.Complete) colour = Color.Lerp(colour, Color.white, 0.45f);
+                if (!complete) colour = Color.Lerp(colour, Color.white, 0.45f);
                 p.fillColor = colour;
                 var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
                 Rect(p, at.x, at.y, Mathf.Max(2.5f, def.width * px), Mathf.Max(2.5f, def.height * px));
             }
 
+            if (FogOfWar.On && views != null)
+                for (int i = 0; i < views.Remembered.Count; i++)
+                {
+                    var v = views.Remembered[i];
+                    if (v == null || v.Def == hallDef) continue;
+                    var foot = v.Parts.Footprint;
+                    p.fillColor = HudArt.Side(v.Owner, runner.HumanPlayer);
+                    var at = ToMinimap(v.transform.localPosition + new Vector3(-foot.x * 0.5f, 0f, foot.y * 0.5f));
+                    Rect(p, at.x, at.y, Mathf.Max(2.5f, foot.x * px), Mathf.Max(2.5f, foot.y * px));
+                }
+
             // Units: dots with a dark rim, so red and blue both read on the ground.
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp <= 0 || u.IsHero) continue;
+                if (u.Hp <= 0 || u.IsHero || FogOfWar.Hides(u.Owner, u.Pos)) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
@@ -657,7 +822,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < s.Lane.Camps.Length; i++)
                 {
                     var camp = s.Lane.Camps[i];
-                    if (camp.Up || Camps.IsBoss(s, d, i)) continue;
+                    if (CampUp(s, i) || Camps.IsBoss(s, d, i)) continue;
                     var kind = d.lane.campKinds[camp.Kind];
                     float full = Mathf.Max(1, kind.respawnTicks);
                     float done = Mathf.Clamp01(1f - camp.RespawnTicks / full);
@@ -690,7 +855,7 @@ namespace AgeOfVillages.View
                 for (int w = 0; w < s.Shop.Players.Length; w++)
                 {
                     var cart = s.Shop.Players[w].Wagon.Cart;
-                    if (cart == null) continue;
+                    if (cart == null || FogOfWar.Hides(w, cart.Pos)) continue;
                     var at = ToMinimap(WorldSpace.FromMilli(cart.Pos));
                     p.fillColor = HudArt.Brass;
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5f)); p.LineTo(at + new Vector2(5f, 0f)); p.LineTo(at + new Vector2(0f, 5f)); p.LineTo(at + new Vector2(-5f, 0f)); p.ClosePath(); p.Fill();
@@ -701,6 +866,7 @@ namespace AgeOfVillages.View
             var rules = s.HouseRules;
             for (int i = 0; i < rules.Sacks.Count; i++)
             {
+                if (!FogOfWar.Sees(WorldSpace.FromMilli(rules.Sacks[i].Pos))) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(rules.Sacks[i].Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
                 p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
@@ -710,7 +876,7 @@ namespace AgeOfVillages.View
             for (int w = 0; w < rules.Marked.Length; w++)
             {
                 var hero = rules.Marked[w] >= 0 ? HeroSystem.HeroUnit(s, s.Heroes[rules.Marked[w]]) : null;
-                if (hero == null) continue;
+                if (hero == null || FogOfWar.Hides(hero.Owner, hero.Pos)) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(hero.Pos));
                 p.strokeColor = new Color(1f, 0.82f, 0.28f);
                 p.lineWidth = 2f;

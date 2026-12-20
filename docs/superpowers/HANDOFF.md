@@ -56,8 +56,7 @@ A public repository `hrozno2/age-of-villages-playtest` holds only a readme, the 
 - The three-step setup and race cards have never been looked at on screen.
 - Race trait numbers (8%, 8%, 10%) are first guesses, not balance-tested.
 - All four races still use the human figures and buildings.
-- Fog of war: written up in `LATER.md`, not started; one open question to the owner (view-only, or bots blind too).
-- "Own heroes not always visible on the minimap": cause not found.
+- Fog of war: built as a picture only; what is still open is in `LATER.md`.
 - LAN has only been run on one machine (the game against stand-in machines over real sockets). Two real computers,
   and a Mac against a Windows machine, have not been tried.
 

@@ -57,23 +57,97 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             effects = GetComponent<CombatEffects>();
             if (GetComponent<TownLife>() == null) gameObject.AddComponent<TownLife>();
+            FogOfWar.AddTo(gameObject);
         }
 
         void OnEnable()
         {
             runner.MatchStarted += Rebuild;
             runner.Ticked += Sync;
+            FogOfWar.Changed += OnFog;
         }
 
         void OnDisable()
         {
             runner.MatchStarted -= Rebuild;
             runner.Ticked -= Sync;
+            FogOfWar.Changed -= OnFog;
         }
 
         void Start() { Sync(); }
 
-        public bool TryGet(int id, out BuildingView view) { return views.TryGetValue(id, out view); }
+        /// <summary>The building's view. Fog of war: false for one the viewer has never seen; see
+        /// <see cref="BuildingView.InSight"/> for whether it is in sight now.</summary>
+        public bool TryGet(int id, out BuildingView view)
+        {
+            if (!views.TryGetValue(id, out view)) return false;
+            if (view == null || view.Known || !FogOfWar.On) return true;
+            view = null;
+            return false;
+        }
+
+        /// <summary>The building's view whatever the fog says (replays and cutscenes, which play without it).</summary>
+        public bool TryGetAny(int id, out BuildingView view) { return views.TryGetValue(id, out view); }
+
+        /// <summary>The building's view if it is in the viewer's sight now: for bars, badges and clicks.</summary>
+        public bool TryGetSeen(int id, out BuildingView view) { return TryGet(id, out view) && view != null && view.InSight; }
+
+        // Fog of war: buildings that fell out of sight, still standing as the viewer last saw them until somebody looks.
+        readonly List<BuildingView> remembered = new List<BuildingView>();
+
+        /// <summary>Enemy buildings that are gone, which the viewer does not know yet (for the minimap).</summary>
+        public List<BuildingView> Remembered { get { return remembered; } }
+
+        // The fog went on or off: without it everything shows as it is, and nothing is remembered.
+        void OnFog()
+        {
+            if (!FogOfWar.On)
+            {
+                foreach (var v in views.Values) if (v != null) { v.InSight = true; if (!v.gameObject.activeSelf) v.gameObject.SetActive(true); }
+                for (int i = 0; i < remembered.Count; i++) if (remembered[i] != null) remembered[i].gameObject.SetActive(false);
+            }
+            else
+            {
+                foreach (var v in views.Values) if (v != null && !v.Known) v.gameObject.SetActive(false);
+                for (int i = 0; i < remembered.Count; i++) if (remembered[i] != null) remembered[i].gameObject.SetActive(true);
+            }
+            shownDirty = true;
+            Sync();
+        }
+
+        // Whether this building is in sight, kept on its view; one seen for the first time appears.
+        static bool Look(BuildingView view, Building b, BuildingDef def)
+        {
+            view.InSight = FogOfWar.SeesBuilding(b, def);
+            // What shows while the fog is off (a cutscene) is not known for that once it is back.
+            if (view.InSight && FogOfWar.On) view.Known = view.Scouted = true;
+            if (view.InSight && !view.gameObject.activeSelf) view.gameObject.SetActive(true);
+            return view.InSight;
+        }
+
+        // As it stood when the match began: finished, sound, at its first level, no lights on.
+        static readonly Building startOf = new Building();
+
+        static void StartLook(BuildingView view, Building b, BuildingDef def)
+        {
+            startOf.Id = b.Id; startOf.Owner = b.Owner; startOf.Def = b.Def; startOf.Origin = b.Origin; startOf.Lane = b.Lane;
+            startOf.Hp = def.hp; startOf.Complete = true; startOf.BuildProgress = def.buildTicks;
+            view.Level = 1;
+            view.Apply(startOf, def, def.hp, def.hp, false);
+            view.AsStart = true;
+        }
+
+        void Recall()
+        {
+            for (int i = remembered.Count - 1; i >= 0; i--)
+            {
+                var r = remembered[i];
+                if (r != null && !FogOfWar.SeesAny(r.transform.localPosition, r.Parts.Footprint)) continue;
+                if (r != null) Destroy(r.gameObject);
+                remembered.RemoveAt(i);
+                shownDirty = true;
+            }
+        }
 
         /// <summary>Draws every building again (a faction skin was forced, a test).</summary>
         public void Redraw() { Rebuild(); }
@@ -85,6 +159,8 @@ namespace AgeOfVillages.View
             seenAt.Clear();
             foreach (var r in ruins) if (r != null) r.Clear();
             ruins.Clear();
+            foreach (var r in remembered) if (r != null) r.Clear();
+            remembered.Clear();
             shownDirty = true;
             Sync();
         }
@@ -116,6 +192,13 @@ namespace AgeOfVillages.View
                 if (b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
                 int links = 0, gateLinks = 0, wallLevel = 0;
+                // Fog of war: out of sight it stands as last seen.
+                if (views.TryGetValue(b.Id, out var known) && known != null && !Look(known, b, def) && known.Known)
+                {
+                    if (!known.Scouted && !known.AsStart) StartLook(known, b, def);
+                    seenAt[b.Id] = stamp;
+                    continue;
+                }
                 bool piece = Walls.IsPieceDef(s, b.Def);
                 if (piece) links = Links(s, b, out gateLinks, out wallLevel);
                 if (views.TryGetValue(b.Id, out var view) && view != null && piece
@@ -151,9 +234,22 @@ namespace AgeOfVillages.View
                     view = Create(b, def, piece, links, gateLinks, wallLevel, tier);
                     if (rebuilt && effects != null) effects.Dust(view.transform.position, 1.4f, 12);
                     views.Add(b.Id, view);
+                    if (!Look(view, b, def))
+                    {
+                        if (def.laneTier > 0)
+                        {
+                            // What every match starts with is no news: it stands there, as it did at the start.
+                            view.Known = true;
+                            StartLook(view, b, def);
+                            seenAt[b.Id] = stamp;
+                            continue;
+                        }
+                        view.gameObject.SetActive(false);
+                    }
                     shownDirty = true;
                 }
                 seenAt[b.Id] = stamp;
+                view.AsStart = false;
                 // Levels show as a slightly bigger building; a hall's tier is its own model.
                 view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
                 if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
@@ -174,13 +270,17 @@ namespace AgeOfVillages.View
                 int id = stale[i];
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
-                    view.Collapse(effects);
-                    ruins.Add(view);
+                    if (view.InSight || !FogOfWar.On) { view.Collapse(effects); ruins.Add(view); }
+                    // Out of sight: it stands in memory until somebody looks. A lane tower's fall is told to both sides.
+                    else if (view.Known && d.buildings[view.Def].id != Placement.TownHallId && d.buildings[view.Def].laneTier > 0) { view.Collapse(null); ruins.Add(view); }
+                    else if (view.Known) remembered.Add(view);
+                    else Destroy(view.gameObject);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
                 shownDirty = true;
             }
+            if (remembered.Count > 0 && FogOfWar.On) Recall();
         }
 
         BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier)

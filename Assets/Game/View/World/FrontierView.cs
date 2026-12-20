@@ -638,14 +638,14 @@ namespace AgeOfVillages.View
                     for (int i = 0; i < s.Buildings.Count; i++)
                     {
                         var b = s.Buildings[i]; var bd = d.buildings[b.Def];
-                        if (b.Hp <= 0 || bd.towerDamage <= 0) continue;
+                        if (b.Hp <= 0 || bd.towerDamage <= 0 || !FogOfWar.SeesBuilding(b, bd)) continue;
                         var at = new Vector3(b.Origin.X + bd.width * 0.5f, 4.6f, b.Origin.Y + bd.height * 0.5f);
                         Light(at + Vector3.left * 0.35f, 0.5f, new Color32(255, 50, 40, 255)); Light(at + Vector3.right * 0.35f, 0.5f, new Color32(255, 50, 40, 255));
                     }
                     break;
                 case WheelEvent.Gravecall: // a cold light about the risen
                     for (int i = 0; i < s.Units.Count; i++)
-                        if (st.Risen.Contains(s.Units[i].Id)) Light(WorldSpace.FromMilli(s.Units[i].Pos) + Vector3.up * 0.5f, 1.5f, new Color32(120, 235, 190, 120));
+                        if (st.Risen.Contains(s.Units[i].Id) && !FogOfWar.Hides(s.Units[i].Owner, s.Units[i].Pos)) Light(WorldSpace.FromMilli(s.Units[i].Pos) + Vector3.up * 0.5f, 1.5f, new Color32(120, 235, 190, 120));
                     break;
                 case WheelEvent.GoldRain: // flecks of gold falling through the view
                     if (low || cam == null) break;
@@ -677,7 +677,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
                     var b = s.Buildings[i];
-                    if (b.Def != brazier || !b.Complete || b.Hp <= 0) continue;
+                    if (b.Def != brazier || !b.Complete || b.Hp <= 0 || !FogOfWar.SeesBuilding(b, d.buildings[b.Def])) continue;
                     var at = new Vector3(b.Origin.X + 0.5f, 0.95f, b.Origin.Y + 0.5f);
                     float f = 0.85f + 0.15f * Mathf.Sin(now * 11f + b.Id) + 0.08f * Mathf.Sin(now * 23f + b.Id * 3);
                     Light(at, 0.8f * f, new Color32(255, 96, 22, 70));
@@ -750,6 +750,7 @@ namespace AgeOfVillages.View
                 var w = WellSystem.Of(s, d, b.Def);
                 if (w == null || !WellSystem.Ready(d, b)) continue;
                 var def = d.buildings[b.Def];
+                if (!FogOfWar.SeesBuilding(b, def)) continue;
                 var col = WellColor(w);
                 var at = new Vector3(b.Origin.X + def.width * 0.5f, 0.06f, b.Origin.Y + def.height * 0.5f);
                 Pool(at, def.width * 0.8f, new Color32(col.r, col.g, col.b, 46));
@@ -766,7 +767,7 @@ namespace AgeOfVillages.View
                 if ((e.Kind != FrontierEventKind.WellUsed && e.Kind != FrontierEventKind.BottleDrunk) || e.Lane >= s.Heroes.Length) continue;
                 float t = (s.Tick - e.Tick) / 12f;
                 var hero = HeroSystem.HeroUnit(s, s.Heroes[e.Lane]);
-                if (t > 1f || hero == null) continue;
+                if (t > 1f || hero == null || FogOfWar.Hides(hero.Owner, hero.Pos)) continue;
                 var w = e.Kind == FrontierEventKind.WellUsed ? WellSystem.Of(s, d, e.B) : null;
                 var col = w != null ? WellColor(w) : new Color32(255, 90, 80, 255);
                 var at = new Vector3(hero.Pos.X / 1000f, 0.3f, hero.Pos.Y / 1000f);
@@ -805,7 +806,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < bursts.Length; i++)
             {
                 float life = bursts[i].Spark ? 1.4f : 0.55f, t = (now - bursts[i].Start) / life;
-                if (t < 0f || t >= 1f) continue;
+                if (t < 0f || t >= 1f || !FogOfWar.Sees(bursts[i].At)) continue;
                 if (bursts[i].Spark)
                 {
                     int beat = Mathf.FloorToInt(now * 16f);

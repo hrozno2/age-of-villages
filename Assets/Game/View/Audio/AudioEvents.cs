@@ -117,6 +117,8 @@ namespace AgeOfVillages.View
 
         void Add(List<AudioEvent> into, Sound sound, Vector3 pos, bool global, int seed, float gain = 0f)
         {
+            // Fog of war: nothing out of sight is heard, but for what is told to both sides (the trains, a tower's fall).
+            if (!global && sound != Sound.TrainRumble && sound != Sound.TowerFell && tuning.For(sound).spatial && !FogOfWar.Sees(pos)) return;
             into.Add(new AudioEvent { Sound = sound, Pos = pos, Global = global || !tuning.For(sound).spatial, Seed = seed, Gain = gain });
         }
 
@@ -171,14 +173,14 @@ namespace AgeOfVillages.View
                         var def = UnitStats.Of(s, d, u);
                         var sound = WeaponOf(def);
                         Add(into, sound, at, false, u.Id);
-                        if (u.IsHero) Combat += 1f;
+                        if (u.IsHero && FogOfWar.Sees(at)) Combat += 1f;
                         if (!IsBlow(sound) && buildings.TryGetValue(u.TargetEntityId, out var tb))
                         {
                             Add(into, Sound.ImpactWood, tb.Pos, false, u.Id + 7);
                             if ((u.Id + s.Tick) % mv.ricochetOneIn == 0) Add(into, Sound.Ricochet, tb.Pos, false, u.Id + 11);
                         }
                     }
-                    else if ((sampleFeet || sampleHooves) && Dist2(at, seen.Pos) > 1e-4f)
+                    else if ((sampleFeet || sampleHooves) && Dist2(at, seen.Pos) > 1e-4f && FogOfWar.Sees(at))
                     {
                         float dd = Dist2(at, Focus);
                         if (dd < bestFoot || dd < bestHoof)
@@ -227,12 +229,12 @@ namespace AgeOfVillages.View
                     if (had && !seen.Complete && b.Complete) Add(into, Sound.BuildingFinished, pos, false, b.Id);
                 }
                 if (had && seen.Def != b.Def) Add(into, Sound.Raised, pos, false, b.Id);
-                if (had && !b.Complete && b.BuildProgress > seen.Progress)
+                if (had && !b.Complete && b.BuildProgress > seen.Progress && FogOfWar.Sees(pos))
                 {
                     float dd = Dist2(pos, Focus);
                     if (dd < bestHammer) { bestHammer = dd; hammerAt = pos; hammerId = b.Id; }
                 }
-                if (b.Complete && def.hp > 0 && b.Hp < def.hp * mv.burnBelow)
+                if (b.Complete && def.hp > 0 && b.Hp < def.hp * mv.burnBelow && FogOfWar.Sees(pos))
                 {
                     float dd = Dist2(pos, Focus);
                     if (dd < bestFire) { bestFire = dd; fireAt = pos; fireId = b.Id; }
@@ -296,7 +298,7 @@ namespace AgeOfVillages.View
                     {
                         var hd = d.heroes != null && h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def] : null;
                         Add(into, hd != null && hd.ability != null ? tuning.AbilityOf(hd.ability.id, hd.ability.kind) : Sound.AbilityCast, at, false, 1200 + i);
-                        Combat += 1.5f;
+                        if (ours || FogOfWar.Sees(at)) Combat += 1.5f;
                     }
                     abilityCd[i] = cd;
                 }

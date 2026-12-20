@@ -16,6 +16,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         HudController hud;
         VisualElement layer;
+        BuildingViews buildings;
         Label info;
         int shownTick = int.MinValue;
         readonly LandHud land = new LandHud(); // land round: what is left in a site
@@ -107,6 +108,13 @@ namespace AgeOfVillages.View
                 var camp = Gathering.ClaimedBy(s, m.Defs, i);
                 var fill = Swatches.ColorOf(GatherView.ResourceSwatch(list[i].Kind));
                 if (Land.On(s) && LandHud.Left(m, i) <= 0) fill = Color.Lerp(fill, new Color(0.25f, 0.22f, 0.2f), 0.75f); // land round: worked out
+                if (FogOfWar.On)
+                {
+                    // Fog of war: a place nobody has seen is grey, and an enemy's claim shows once its camp was seen.
+                    if (!FogOfWar.Seen(WorldSpace.TileCenter(list[i].Pos))) { float g = fill.grayscale * 0.8f; fill = new Color(g, g, g); }
+                    if (buildings == null) buildings = runner.GetComponent<BuildingViews>();
+                    if (camp != null && (buildings == null || !buildings.TryGet(camp.Id, out _))) camp = null;
+                }
                 p.fillColor = fill;
                 p.strokeColor = camp != null ? Palette.Team(camp.Owner) : new Color(0.1f, 0.07f, 0.04f, 0.9f);
                 p.lineWidth = camp != null ? 2f : 1f;
@@ -117,6 +125,7 @@ namespace AgeOfVillages.View
             }
             foreach (var h in s.Gather.Haulers)
             {
+                if (FogOfWar.Hides(h.Owner, h.Pos)) continue;
                 var at = hud.Minimap.ToMinimap(WorldSpace.FromMilli(h.Pos));
                 p.fillColor = h.State == HaulerState.Down ? new Color(0.3f, 0.3f, 0.3f) : Palette.Team(h.Owner);
                 p.BeginPath();

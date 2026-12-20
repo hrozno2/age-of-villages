@@ -195,7 +195,7 @@ namespace AgeOfVillages.View
                 if (FortSystem.IsTownWallSection(s, d, b)) continue; // wall-edge round: one bar for the whole wall, below
                 int full = b.Complete ? TownTech.MaxHp(s, d, b) : BuiltHp(def, b.BuildProgress);
                 if (b.Hp >= full || b.Hp <= 0) continue;
-                if (!buildings.TryGet(b.Id, out var v)) continue;
+                if (!buildings.TryGetSeen(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
                 Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up, full);
             }
@@ -208,8 +208,9 @@ namespace AgeOfVillages.View
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (def.towerDamage <= 0 || def.towerRange <= 0 || !b.Complete) continue;
+                if (!buildings.TryGetSeen(b.Id, out var tv) && FogOfWar.On) continue;
                 bool selected = b.Id == SelectedBuildingId;
-                float since = buildings.TryGet(b.Id, out var tv) ? ViewClock.Time - tv.LastShot : 99f;
+                float since = tv != null ? ViewClock.Time - tv.LastShot : 99f;
                 float alpha = selected ? 0.85f : since < 3f ? 0.6f * (1f - since / 3f) : 0f;
                 // Town-wall round: an Outpost always shows its watch ring.
                 if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
@@ -267,6 +268,7 @@ namespace AgeOfVillages.View
                 }
                 if (full <= 0 || (!mine && hp >= full)) continue;
                 var at = mine ? selected.Origin : f.Ring[0];
+                if (FogOfWar.Hides(p, WorldSpace.TileCenter(at))) continue;
                 Bar(WorldSpace.TileCenter(at) + Vector3.up * 2.1f, 1.2f, 0.1f, hp / (float)full, p, right, up, 0);
             }
             string hover = HoverCard.AnchorName;

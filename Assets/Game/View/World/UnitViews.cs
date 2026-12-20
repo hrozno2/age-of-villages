@@ -43,23 +43,49 @@ namespace AgeOfVillages.View
             buildings = GetComponent<BuildingViews>();
             effects = GetComponent<CombatEffects>();
             if (GetComponent<UnitMarks>() == null) gameObject.AddComponent<UnitMarks>();
+            FogOfWar.AddTo(gameObject);
         }
 
         void OnEnable()
         {
             runner.MatchStarted += Rebuild;
             runner.Ticked += Sync;
+            FogOfWar.Changed += OnFog;
         }
 
         void OnDisable()
         {
             runner.MatchStarted -= Rebuild;
             runner.Ticked -= Sync;
+            FogOfWar.Changed -= OnFog;
         }
 
         void Start() { if (builders.Length == 0) Rebuild(); }
 
-        public bool TryGet(int id, out UnitView view) { return views.TryGetValue(id, out view); }
+        /// <summary>The figure of a unit the viewer may see: false for one out of sight in the fog of war.</summary>
+        public bool TryGet(int id, out UnitView view)
+        {
+            if (!views.TryGetValue(id, out view)) return false;
+            if (view == null || !view.Fogged) return true;
+            view = null;
+            return false;
+        }
+
+        /// <summary>The figure of a unit whatever the fog says (replays and cutscenes, which play without it).</summary>
+        public bool TryGetAny(int id, out UnitView view) { return views.TryGetValue(id, out view); }
+
+        // The fog went on or off: every figure shows or goes at once.
+        void OnFog()
+        {
+            foreach (var v in views.Values) if (v != null) { v.Look(!FogOfWar.Hides(v.Owner, v.Current), true); Show(v); }
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) { builders[i].Look(!FogOfWar.Hides(i, builders[i].Current), true); Show(builders[i]); }
+        }
+
+        void Show(UnitView v)
+        {
+            bool to = !hidden && !v.Fogged;
+            if (v.gameObject.activeSelf != to) v.gameObject.SetActive(to);
+        }
 
         bool hidden;
 
@@ -73,8 +99,8 @@ namespace AgeOfVillages.View
             {
                 if (hidden == value) return;
                 hidden = value;
-                foreach (var v in views.Values) if (v != null) v.gameObject.SetActive(!value);
-                for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].gameObject.SetActive(!value);
+                foreach (var v in views.Values) if (v != null) Show(v);
+                for (int i = 0; i < builders.Length; i++) if (builders[i] != null) Show(builders[i]);
                 for (int i = 0; i < dying.Count; i++) if (dying[i] != null) dying[i].gameObject.SetActive(!value);
             }
         }
@@ -117,6 +143,8 @@ namespace AgeOfVillages.View
                 view.Init(-1 - p, p, -1, go.GetComponent<ModelParts>(), WorldSpace.FromMilli(s.Builders[p].Pos), 0);
                 view.Setup(PlaceholderModels.BuilderId, !FigureStyle.Low);
                 view.Fx = effects;
+                view.Look(!FogOfWar.Hides(p, view.Current), true);
+                Show(view);
                 builders[p] = view;
             }
             Sync();
@@ -138,6 +166,8 @@ namespace AgeOfVillages.View
                 var at = WorldSpace.FromMilli(b.Pos);
                 v.Working = b.Queue.Count > 0 && (at - v.Current).sqrMagnitude < 1e-6f;
                 v.Step(at);
+                v.Look(!FogOfWar.Hides(p, at));
+                Show(v);
             }
 
             bool changed = false;
@@ -153,6 +183,8 @@ namespace AgeOfVillages.View
                     changed = true;
                 }
                 view.Step(at);
+                view.Look(!FogOfWar.Hides(u.Owner, at));
+                Show(view);
                 var hero = view.Bars != null ? Teams.Of(s, u) : null;
                 if (hero != null)
                 {
@@ -181,9 +213,13 @@ namespace AgeOfVillages.View
                 int id = stale[i];
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
-                    view.Die();
-                    dying.Add(view);
-                    if (effects != null && !hidden) effects.Dust(view.Current, 0.6f, 5);
+                    if (view.Fogged) Destroy(view.gameObject); // nobody saw it fall
+                    else
+                    {
+                        view.Die();
+                        dying.Add(view);
+                        if (effects != null && !hidden) effects.Dust(view.Current, 0.6f, 5);
+                    }
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
@@ -226,7 +262,8 @@ namespace AgeOfVillages.View
             view.LastHp = u.Hp;
             if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
-            if (hidden) go.SetActive(false);
+            view.Look(!FogOfWar.Hides(u.Owner, at), true);
+            Show(view);
             return view;
         }
 
@@ -338,8 +375,8 @@ namespace AgeOfVillages.View
             clock.Restart();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread();
             float alpha = runner.TickAlpha, dt = ViewClock.Delta;
-            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].Render(alpha, dt);
-            for (int i = 0; i < live.Count; i++) if (live[i] != null) live[i].Render(alpha, dt);
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null && !builders[i].Fogged) builders[i].Render(alpha, dt);
+            for (int i = 0; i < live.Count; i++) if (live[i] != null && !live[i].Fogged) live[i].Render(alpha, dt);
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 if (dying[i] == null) { dying.RemoveAt(i); continue; }

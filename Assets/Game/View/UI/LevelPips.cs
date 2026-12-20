@@ -41,7 +41,7 @@ namespace AgeOfVillages.View
                 if (!b.Complete || b.Hp <= 0) continue;
                 int level = TownTech.Level(s, b);
                 if (level < 2) continue;
-                if (!views.TryGet(b.Id, out var v) || v == null) continue;
+                if (!views.TryGetSeen(b.Id, out var v)) continue;
                 var world = v.transform.position + Vector3.up * (v.Parts.Height * v.Parts.Body.localScale.y + 0.35f);
                 if (Vector3.Dot(world - cam.transform.position, cam.transform.forward) <= 0f) continue;
                 var label = LabelAt(used);

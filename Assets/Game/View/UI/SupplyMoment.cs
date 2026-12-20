@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             var h = Teams.At(s, e.Player, e.Hero);
-            if (h == null) return;
+            if (h == null || FogOfWar.HidesHero(s, h)) return; // fog of war: an enemy's choice is not told from out of sight
             var p = BuildPaths.Get(d, h.Def, e.Count);
             if (p == null || p.signature == null) return;
             bool full = e.Kind == ShopEventKind.SignatureFull;

@@ -62,6 +62,20 @@ namespace AgeOfVillages.View
         Vector3 legLRest, legRRest;
         Renderer cull;
 
+        /// <summary>Fog of war: an enemy's (or a camp's) figure out of the viewer's sight. It is not drawn, animated or
+        /// found by <see cref="UnitViews.TryGet"/>; it goes on taking its ticks.</summary>
+        public bool Fogged { get; private set; }
+        int unseenTicks;
+        const int LingerTicks = 3;
+
+        /// <summary>Told once a tick whether the viewer sees where it stands; it goes a moment after it was lost, so a
+        /// figure walking along the edge of sight does not flicker. at once: no such moment.</summary>
+        public void Look(bool seen, bool atOnce = false)
+        {
+            unseenTicks = seen ? 0 : unseenTicks + 1;
+            Fogged = !seen && (atOnce || Fogged || unseenTicks > LingerTicks);
+        }
+
         /// <summary>The figure is on screen (or cannot tell).</summary>
         public bool IsVisible { get { return cull == null || cull.isVisible; } }
 

@@ -52,6 +52,13 @@ namespace AgeOfVillages.View
         /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
         public int Level = 1;
 
+        /// <summary>Fog of war: the viewer has had it in sight once (its model shows from then on), and has it in sight
+        /// now. Out of sight it stands as last seen: no update, no smoke, no bar, no click.</summary>
+        public bool Known, InSight = true;
+        /// <summary>One every match starts with (a hall, a lane tower): shown from the start, in its starting look until
+        /// the viewer has had it in sight (Scouted). AsStart: it wears that look now.</summary>
+        public bool Scouted, AsStart;
+
         /// <summary>Seconds rubble lies before it sinks away.</summary>
         public const float RubbleSeconds = 45f;
 
