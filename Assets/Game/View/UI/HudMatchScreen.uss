@@ -204,7 +204,7 @@
     color: var(--brass-light);
     font-size: 14px;
 }
-.roster-header__discount { font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
+.roster-header__discount { position: absolute; left: 54px; top: 4px; font-size: 13px; width: 70px; -unity-text-align: middle-center; padding: 1px 0; white-space: nowrap; }
 
 /* ================= The messages ================= */
 
@@ -600,7 +600,7 @@
 #building-slot .info-row__value.powered { color: var(--electric); }
 #building-slot .info-card__section { width: 300px; margin: 0 14px 4px 0; padding: 0; border-top-width: 0; }
 /* What the building can do: as wide as it needs (two rows of buttons fit the console), its numbers beside it. */
-#building-slot .buy-section.info-card__section { width: auto; max-width: 720px; flex-shrink: 1; margin: 0 10px 0 0; }
+#building-slot .buy-section.info-card__section { width: 620px; flex-shrink: 0; margin: 0 10px 0 0; }
 #building-slot .action-row { flex-wrap: wrap; }
 #building-slot .info-card__body { min-width: 220px; }
 #building-slot .info-card__detail, #building-slot .info-card__modifiers { width: 300px; margin: 0 14px 2px 0; font-size: 13px; color: var(--text); }
@@ -638,6 +638,8 @@
 #army-column > #board-mount { flex-shrink: 1; min-height: 0; overflow: hidden; }
 #army-column > .army-header { background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 4px 4px 0 4px; }
 #army-header .target-bar { flex-direction: row; align-items: center; }
+#army-header #top-row { justify-content: flex-start; }
+#army-header .target-bar__row { flex-wrap: nowrap; }
 #army-header .target-bar__caption { margin: 0 8px 0 0; font-size: 14px; }
 #board-mount > .board-panel { max-height: none; padding: 0; background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; overflow: visible; }
 #board-mount .board__header { margin: 0 2px 6px 4px; flex-direction: row; align-items: center; }
