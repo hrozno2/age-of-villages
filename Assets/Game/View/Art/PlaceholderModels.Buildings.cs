@@ -90,7 +90,7 @@ namespace AgeOfVillages.View
                 case "telegraph": TelegraphOffice(s, team); h = 2.7f; break;
                 case "bank": Bank(s, team); h = 2.1f; break;
                 default:
-                    if (Landmark(s, id, team, roof, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)
+                    if (Landmark(s, id, team, Swatch.Cedar, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
                     DefaultBuilding(s, team);

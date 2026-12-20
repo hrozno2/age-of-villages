@@ -91,7 +91,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>On the map and not covered by any building.</summary>
-        internal static bool Walkable(MatchState s, int x, int y)
+        public static bool Walkable(MatchState s, int x, int y)
         {
             return s.Map.InBounds(x, y) && (s.Occupancy.BuildingAt(new TilePos(x, y)) == 0 || Walls.IsGateAt(s, x, y));
         }
