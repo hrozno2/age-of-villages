@@ -231,7 +231,7 @@ namespace AgeOfVillages.Sim
 
         static void Heal(Unit hero, int percent) { hero.Hp = (int)Math.Min(hero.MaxHp, hero.Hp + (long)hero.MaxHp * percent / 100); }
 
-        internal static void Step(MatchState s, GameDefs d)
+        public static void Step(MatchState s, GameDefs d)
         {
             var st = s.Frontier.Wells;
             if (st.Heroes.Length == 0) return;
@@ -290,7 +290,7 @@ namespace AgeOfVillages.Sim
         /// A hero with time for it turns aside to a ready well it needs. One that is pulling back does so only for a
         /// well that heals; one on its way to a siege or a team call (ordered) does not turn aside.
         /// </summary>
-        internal static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode best, bool ordered, out Vec2i to)
+        public static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode best, bool ordered, out Vec2i to)
         {
             to = default(Vec2i);
             var g = Hero(s, h);
