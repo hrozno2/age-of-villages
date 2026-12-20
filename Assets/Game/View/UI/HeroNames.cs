@@ -5,7 +5,8 @@ namespace AgeOfVillages.View
     /// <summary>Player-facing words for a hero's lane.</summary>
     public static class HeroNames
     {
-        static readonly string[] LaneNames = PlayHints.LaneNames;
+        /// <summary>The trails as the screen names them: the board, the heroes and the messages use the same three words.</summary>
+        public static readonly string[] LaneNames = { "North trail", "Middle trail", "South trail" };
 
         /// <summary>"Roaming" for a roamer; on a map with lanes the lane's name; otherwise "Lane".</summary>
         public static string Lane(MapDef map, int lane, bool roams)

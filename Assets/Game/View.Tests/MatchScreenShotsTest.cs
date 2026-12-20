@@ -95,7 +95,8 @@ namespace AgeOfVillages.View.Tests
             placement.Select(0);
 
             var heroes = Object.FindAnyObjectByType<HeroPanel>();
-            foreach (var size in Sizes) yield return Shot(when + "-hero", size, () => { if (size == Sizes[0]) heroes.CycleNext(); });
+            foreach (var size in Sizes) yield return Shot(when + "-hero", size, () => { if (size == Sizes[0]) heroes.CycleNext(); hud.State.SetHero(true); });
+            hud.State.SetHero(false);
 
             var boards = Object.FindAnyObjectByType<BoardPanel>();
             boards.SetOpen(true);

@@ -48,8 +48,9 @@ namespace AgeOfVillages.View
             var s = m.State;
             var d = m.Defs;
             int me = runner.HumanPlayer;
+            PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
-            HudArt.Text("SCOREBOARD", "scoreboard__heading", title);
+            HudArt.Text("Scoreboard", "scoreboard__heading", title);
             HudArt.Text("hold Tab", "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
@@ -58,7 +59,7 @@ namespace AgeOfVillages.View
                 head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
-                foreach (var c in new[] { "HERO|sb-hero", "LANE|sb-lane", "LV|sb-num", "K/D/A|sb-num", "GOLD|sb-gold", "ITEMS|sb-items", "RESPAWN|sb-num" })
+                foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
                 {
                     var parts = c.Split('|');
                     HudArt.Text(parts[0], "caption " + parts[1], cols);
@@ -68,7 +69,7 @@ namespace AgeOfVillages.View
                     var h = s.Heroes[i];
                     if (h.Owner != side) continue;
                     var r = new Row { Hero = i, Slots = new VisualElement[ItemSlots], SlotItem = new int[ItemSlots] };
-                    var line = HudArt.Box("scoreboard__row", board, "scoreboard-row-" + i);
+                    var line = HudArt.Box("scoreboard__row" + (rows.Count % 2 == 1 ? " scoreboard__row--odd" : ""), board, "scoreboard-row-" + i);
                     var who = HudArt.Box("sb-hero sb-who", line);
                     r.Portrait = new HeroPortrait(side == me, "portrait--small");
                     who.Add(r.Portrait.Root);

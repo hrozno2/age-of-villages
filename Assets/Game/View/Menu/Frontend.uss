@@ -177,7 +177,7 @@
 .fe .sk-posters { flex-direction: row; align-items: stretch; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .fe .fe-race.sk-people { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0 0 0 10px; padding: 14px; overflow: hidden; }
 .fe .fe-race.sk-people:first-child { margin-left: 0; }
-.fe .sk-bust { width: 132px; height: 132px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
+.fe .sk-bust { width: 208px; height: 208px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
 .fe .sk-people__name { font-size: 20px; -unity-font-style: bold; color: var(--w-text); -unity-text-align: middle-center; white-space: normal; padding: 0; margin: 0 0 8px 0; }
 .fe .sk-people--on .sk-people__name { color: var(--w-brass-light); }
 .fe .sk-people__chips { flex-shrink: 0; justify-content: center; }
@@ -305,6 +305,8 @@
 .fe .campaign-error { width: 560px; max-width: 92%; }
 
 .fe .campaign-map-card { width: 1540px; max-width: 97%; height: 830px; max-height: 97%; padding: 28px 30px 26px 30px; }
+/* The strip of a recording fits in the head, so the map keeps its size when one comes or goes. */
+.fe .campaign-map-card > .fe-head { min-height: 76px; }
 .fe .campaign-map-col { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; margin-right: 16px; }
 .fe .campaign-map-view { flex-grow: 1; min-height: 0; background-color: #2A1A0E; border-width: 1px; border-color: var(--w-edge); border-radius: 3px; overflow: hidden; }
 .fe .campaign-map-viewport { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }

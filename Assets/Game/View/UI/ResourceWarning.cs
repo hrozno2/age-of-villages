@@ -41,6 +41,10 @@ namespace AgeOfVillages.View
         /// <summary>The line's text now, for tests ("" when hidden).</summary>
         public static string Text { get { return current != null && current.line != null && !current.line.ClassListContains("hidden") ? current.text.text : ""; } }
 
+        /// <summary>The words on the line's button ("" without one), and what it does: the message list offers both.</summary>
+        public static string FixText { get { return Text.Length > 0 && !current.fix.ClassListContains("hidden") ? current.shownFix : ""; } }
+        public static void Fix() { if (current != null && current.runner != null && current.runner.Match != null) current.OnFix(); }
+
         /// <summary>Something the player tried could not be paid: what it was and its full price.</summary>
         public static void Report(string what, int wood, int food, int gold)
         {
@@ -49,6 +53,9 @@ namespace AgeOfVillages.View
             w.blockedWhat = what; w.blockedWood = wood; w.blockedFood = food; w.blockedGold = gold;
             w.blockedTick = w.runner.Match.State.Tick;
             w.Refresh();
+            // An answer to a press: said every time, however lately it was said before.
+            string fix = FixText;
+            EventFeed.Post(NewsKind.Brass, "refused", Text, fix.Length > 0 ? fix : null, fix.Length > 0 ? Fix : (System.Action)null, "icon-i-gold", 0f);
         }
 
         public void Build(VisualElement root, MatchRunner runner)

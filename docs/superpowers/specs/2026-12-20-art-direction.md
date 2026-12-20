@@ -1,5 +1,8 @@
 # Art direction: every building, unit and patch of ground
 
+> **Changed on 20 December, evening:** the owner drops the low poly look for cinematic detail. Free (CC0) textures and scans are allowed once approved.
+> Where this page says faceted, no downloads or gives triangle limits, the game plan's section 17 wins.
+
 The owner asked for a nicer look for all buildings and units, "inspired by games like desperados". We take the qualities
 of that kind of picture, never its buildings, characters or layouts. Everything stays our own, built in code
 (`PlaceholderModels.*.cs`, `MeshKit`, `Palette`), with no downloads and no generated images.

@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
             for (int side = -1; side <= 1; side += 2)
             {
                 Ear(new Vector3(side * 0.045f, 0.54f, 0.26f), new Vector3(side * 0.09f, 0.67f, 0.22f), 0.026f, Swatch.FeltBlack, Swatch.Felt);
-                f.GlowGem(new Vector3(side * 0.042f, 0.515f, 0.325f), 0.036f, Swatch.Hay);
+                f.Gem(new Vector3(side * 0.042f, 0.515f, 0.325f), 0.036f, Swatch.Hay);
             }
             f.To(Limb.Base);
         }
@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
                 float side = i % 2 == 0 ? -1f : 1f, z = i < 2 ? -0.2f : 0.15f;
                 f.To(legs[i], new Vector3(side * 0.16f, 0.16f, z));
                 Rod(new Vector3(side * 0.14f, 0.18f, z), new Vector3(side * 0.28f, 0.11f, z), 0.11f, 0.08f, Swatch.Juniper);
-                f.Taper(new Vector3(side * 0.285f, 0f, z + 0.03f), new Vector2(0.11f, 0.14f), new Vector2(0.07f, 0.07f), 0.13f, Swatch.RockDark, Swatch.Juniper, new Vector2(0f, -0.03f));
+                f.Taper(new Vector3(side * 0.285f, 0f, z + 0.035f), new Vector2(0.1f, 0.15f), new Vector2(0.075f, 0.07f), 0.12f, Swatch.Pine, Swatch.Juniper, new Vector2(0f, -0.035f));
             }
             f.To(Limb.Base);
             Loft(new[] { new Vector3(0f, 0.04f, -0.78f), new Vector3(0f, 0.09f, -0.55f), new Vector3(0f, 0.16f, -0.32f), new Vector3(0f, 0.18f, -0.05f), new Vector3(0f, 0.18f, 0.16f), new Vector3(0f, 0.17f, 0.27f) },
@@ -91,7 +91,7 @@ namespace AgeOfVillages.View
             for (int side = -1; side <= 1; side += 2)
             {
                 f.Blob(new Vector3(side * 0.1f, 0.29f, 0.33f), Vector3.one * 0.05f, 5, 2, Swatch.Pine);
-                f.GlowGem(new Vector3(side * 0.12f, 0.305f, 0.36f), 0.028f, Swatch.Crop);
+                f.Gem(new Vector3(side * 0.12f, 0.305f, 0.36f), 0.028f, Swatch.Crop);
             }
             f.To(Limb.Base);
         }
@@ -99,12 +99,12 @@ namespace AgeOfVillages.View
         static void Hollowback()
         {
             // Old Hollowback, the bayou's guard: a hulking beast grown over like a rotten cypress stump. Bark hide,
-            // hanging moss, a back split open and hollow with a sick glow down inside, and a low heavy head.
+            // hanging moss, a back split open and hollow with a sick light down inside, and a low heavy head.
             BeastLegs(0.4f, 0.28f, -0.26f, 0.21f, 0.19f, 0.13f, 0.05f, Swatch.Bark, Swatch.TimberDark);
             Loft(new[] { new Vector3(0f, 0.42f, -0.46f), new Vector3(0f, 0.48f, -0.3f), new Vector3(0f, 0.53f, -0.02f), new Vector3(0f, 0.55f, 0.24f), new Vector3(0f, 0.48f, 0.42f) },
                 new[] { new Vector2(0.14f, 0.14f), new Vector2(0.28f, 0.24f), new Vector2(0.32f, 0.26f), new Vector2(0.32f, 0.29f), new Vector2(0.17f, 0.18f) }, 8,
                 new[] { Swatch.Bark, Swatch.Bark, Swatch.Bark, Swatch.Bark });
-            // The hollow: a ring of broken trunk on the back, dark inside, glowing at the bottom.
+            // The hollow: a ring of broken trunk on the back, dark inside, a pale rot at the bottom.
             for (int i = 0; i < 7; i++)
             {
                 float a = i * Mathf.PI * 2f / 7f;
@@ -112,7 +112,7 @@ namespace AgeOfVillages.View
                 Rod(at, at + new Vector3(Mathf.Cos(a) * 0.09f, 0.16f + (i % 3) * 0.08f, Mathf.Sin(a) * 0.09f), 0.15f, 0.035f, i % 2 == 0 ? Swatch.TimberDark : Swatch.Bark);
             }
             f.Block(new Vector3(0, 0.72f, -0.04f), new Vector3(0.24f, 0.02f, 0.28f), Swatch.FeltBlack);
-            f.GlowBlob(new Vector3(0, 0.76f, -0.04f), new Vector3(0.09f, 0.03f, 0.11f), Swatch.Crop);
+            f.Blob(new Vector3(0, 0.76f, -0.04f), new Vector3(0.09f, 0.03f, 0.11f), 6, 3, Swatch.Crop);
             // Moss hanging off the flanks.
             for (int i = -2; i <= 2; i++)
                 for (int side = -1; side <= 1; side += 2)
@@ -128,8 +128,8 @@ namespace AgeOfVillages.View
             // Two stub horns like snapped branches, and small deep-set eyes.
             Rod(new Vector3(-0.12f, 0.53f, 0.48f), new Vector3(-0.32f, 0.74f, 0.44f), 0.09f, 0.02f, Swatch.TimberDark);
             Rod(new Vector3(0.12f, 0.53f, 0.48f), new Vector3(0.28f, 0.66f, 0.54f), 0.09f, 0.045f, Swatch.TimberDark);
-            f.GlowGem(new Vector3(-0.095f, 0.485f, 0.6f), 0.036f, Swatch.Crop);
-            f.GlowGem(new Vector3(0.095f, 0.485f, 0.6f), 0.036f, Swatch.Crop);
+            f.Gem(new Vector3(-0.095f, 0.485f, 0.6f), 0.036f, Swatch.Crop);
+            f.Gem(new Vector3(0.095f, 0.485f, 0.6f), 0.036f, Swatch.Crop);
             f.To(Limb.Base);
         }
     }

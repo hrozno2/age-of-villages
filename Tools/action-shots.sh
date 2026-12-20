@@ -10,7 +10,7 @@ export AOV_ACTION_SHOTS="$out" AOV_ACTION_LAYOUT="${2:-Badlands}"
 bash Tools/unity-test.sh "looks-$round" "ActionShotsTest" 2400; code=$?
 git log -1 --format='%h %s' > "$out/commit.txt"
 old="$(cat "$looks/last-$AOV_ACTION_LAYOUT" 2>/dev/null)"
-for pair in fight1-a:32 fight2-a:28 fight3-a:32 fight4-a:28 fight1-play:29 town-built:30 town-full:30 town-street:33 town-edge:28 country-wood:30 country-gold:29 country-food:28 country-middle:32; do
+for pair in fight1-a:32 fight2-a:28 fight3-a:32 fight4-a:28 fight1-play:29 town-built:40-target-town town-full:40-target-town town-street:40-target-town town-edge:40-target-town country-wood:30 country-gold:29 country-food:28 country-middle:32; do
   shot="$out/${pair%%:*}.png"; [ -f "$shot" ] || continue
   row=("$refs/${pair##*:}.jpeg" "$shot")
   [ -n "$old" ] && [ "$old" != "$round" ] && [ -f "$looks/$old/${pair%%:*}.png" ] && row+=("$looks/$old/${pair%%:*}.png")
