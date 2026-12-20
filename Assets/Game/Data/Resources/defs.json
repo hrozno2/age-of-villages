@@ -2831,8 +2831,8 @@
     "firstWaveTicks": 750,
     "pickFromTicks": 1200,
     "pickGapTicks": 400,
-    "firstTierWood": 150,
-    "firstTierGold": 180,
+    "firstTierWood": 200,
+    "firstTierGold": 240,
     "firstTierTicks": 600,
     "botSaveTierTicks": [0, 2100, 5400],
     "buildings": [
@@ -2854,10 +2854,10 @@
     ],
     "openings": {
       "list": [
-        { "building": "homestead", "name": "Homestead", "text": "People come 40% faster", "growthPercent": 40, "botWeight": 25, "botFirst": ["homestead", "lumbercamp", "mine"] },
-        { "building": "lumbercamp", "name": "Lumber camp", "text": "Buildings cost 15% less and rise 30% faster", "costPercent": -15, "workPercent": 30, "botWeight": 25, "botFirst": ["lumbercamp", "homestead", "mine"] },
-        { "building": "mine", "name": "Mine", "text": "Each hero starts with 60 gold for a first item; gold buys food", "heroStake": 60, "buysFood": true, "botWeight": 25, "botFirst": ["mine", "homestead", "lumbercamp"] },
-        { "building": "sheriff", "name": "Sheriff's Office", "text": "A posse rides out to clear monster camps, which pay the town food and gold", "posse": true, "botWeight": 25, "botFirst": ["sheriff", "homestead", "lumbercamp"] }
+        { "building": "homestead", "name": "Homestead", "text": "People come 40% faster", "growthPercent": 40, "botWeight": 25, "botFirst": ["homestead", "lumbercamp", "house", "mine"] },
+        { "building": "lumbercamp", "name": "Lumber camp", "text": "Buildings cost 15% less and rise 30% faster", "costPercent": -15, "workPercent": 30, "botWeight": 25, "botFirst": ["lumbercamp", "homestead", "house", "mine"] },
+        { "building": "mine", "name": "Mine", "text": "Each hero starts with 60 gold for a first item; gold buys food", "heroStake": 60, "buysFood": true, "botWeight": 25, "botFirst": ["mine", "lumbercamp", "homestead", "house"] },
+        { "building": "sheriff", "name": "Sheriff's Office", "text": "A posse rides out to clear monster camps, which pay the town food and gold", "posse": true, "botWeight": 25, "botFirst": ["sheriff", "lumbercamp", "homestead", "house"] }
       ],
       "posseUnit": { "id": "rider", "name": "Posse rider", "hp": 300, "damage": 16, "range": 3000, "cooldownTicks": 10, "speed": 200, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
       "posseLooks": "rider",
