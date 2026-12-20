@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
     public class RuckusRules
     {
         /// <summary>The race id that has the meter, and the mechanic's name on the HUD and the race card.</summary>
-        public string race, name;
+        public string race, name, cardText;
         /// <summary>The meter's top, in points.</summary>
         public int max;
         /// <summary>Milli-points gained for each attack one of the town's fighters or heroes lands, and for each tick one of them is hurt.</summary>
@@ -61,7 +61,7 @@ namespace AgeOfVillages.Sim
     public class SupplyRules
     {
         /// <summary>The race id that may build the Depot (players with no race are this race), and the mechanic's name.</summary>
-        public string race, name;
+        public string race, name, cardText;
         /// <summary>The Depot. Added to the defs' buildings.</summary>
         public BuildingDef building;
         /// <summary>A road is at most this many tiles long.</summary>

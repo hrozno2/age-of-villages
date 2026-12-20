@@ -6,10 +6,13 @@ using UnityEngine.Rendering;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Maps round: draws the Badlands-family terrain on top of the ground: river water and fords (one water mesh),
-    /// plank bridges, mesa blocks, dune tints, low ruin walls, in the layout's swatches (<see cref="MapLook"/>; salt, and
-    /// drifts on the newer maps, are painted into the ground texture instead). Built once per map into a few merged meshes
-    /// with shared materials; nothing per frame. Maps without features draw nothing. Low quality skips the ruin stones.
+    /// Maps round: draws the Badlands-family terrain on top of the ground, in the layout's colours (<see cref="MapLook"/>;
+    /// salt, and drifts on the newer maps, are painted into the ground texture instead). Landscape round: nothing is a
+    /// tile-sized box any more. The mesas are one smoothed rock mass with cliffs (<see cref="MapRelief"/>), the water
+    /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune and
+    /// ruin tints are rounded patches, and ruins are low broken walls that run on from one ruin tile into the next.
+    /// Built once per map into three merged meshes (water; rock, banks and walls; bridge planks) with three materials;
+    /// nothing per frame. Maps without features draw nothing. Low graphics uses a coarser rim and casts no shadows.
     /// </summary>
     public static class MapTerrainView
     {
@@ -56,91 +59,211 @@ namespace AgeOfVillages.View
         {
             if (map.Features == null) return;
             bool low = GameSettings.Quality <= 0;
+            int perTile = low ? 2 : 3;
             var look = MapLook.Of(map); // weather maps round: the layout's swatches and water tone
-            var waterMat = new Material(art.Ground) { name = "River (runtime)" };
-            waterMat.SetColor("_BaseColor", look.Water);
-            waterMat.SetFloat("_Smoothness", 0.85f);
-            owned.Add(waterMat);
+            var relief = MapRelief.For(LayoutOf(map));
 
-            var wv = new List<Vector3>(); var wn = new List<Vector3>(); var wu = new List<Vector2>(); var wt = new List<int>();
-            var flats = new MeshKit();   // dune, salt and ford-bed tints, bridge planks
-            var solids = new MeshKit();  // mesa blocks, ruin walls
+            var planks = new MeshKit();      // bridge planks, in the model atlas
+            var solid = new ReliefMesh();    // rock, banks, ford beds, tints, ruin walls, in the relief texture
+            bool water = false, ford = false, mesa = false, dune = false, ruins = false;
             for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
                 {
-                    var t = map.At(x, y);
                     float h = WorldGround.Height(x + 0.5f, y + 0.5f);
-                    switch (t)
+                    switch (map.At(x, y))
                     {
-                        case Sim.Terrain.Water:
-                            WaterTile(wv, wn, wu, wt, x, y, h + Lift);
-                            break;
+                        case Sim.Terrain.Water: water = true; break;
                         case Sim.Terrain.Ford:
-                            WaterTile(wv, wn, wu, wt, x, y, h + Lift);
-                            if (Noise.Hash(x, y, 7101) < 0.35f)
-                                solids.Block(new Vector3(x + 0.3f + Noise.Hash(x, y, 7102) * 0.4f, h, y + 0.3f + Noise.Hash(x, y, 7103) * 0.4f),
-                                    new Vector3(0.28f, 0.09f, 0.24f), Swatch.Rock);
+                            water = ford = true;
+                            FordStones(solid, x, y, h, low);
                             break;
                         case Sim.Terrain.Bridge:
-                            flats.Block(new Vector3(x + 0.5f, h + Lift, y + 0.5f), new Vector3(1.02f, 0.12f, 1.02f), Swatch.TimberDark, Swatch.Plank);
+                            water = true; // the river runs on under the planks
+                            planks.Block(new Vector3(x + 0.5f, h + Lift, y + 0.5f), new Vector3(1.02f, 0.12f, 1.02f), Swatch.TimberDark, Swatch.Plank);
                             break;
-                        case Sim.Terrain.Mesa:
-                        {
-                            float top = 1.6f + Noise.Hash(x / 3, y / 3, 7111) * 0.9f;
-                            solids.Block(new Vector3(x + 0.5f, h, y + 0.5f), new Vector3(1.01f, top, 1.01f), look.MesaSide, look.MesaTop);
-                            break;
-                        }
-                        case Sim.Terrain.Dune:
-                            // Painted into the ground texture with soft edges where the look says so; else the tint square.
-                            if (!look.DriftInGround) Tint(flats, x, y, h + 0.01f, look.DuneTint);
-                            break;
-                        case Sim.Terrain.Salt:
-                            // Salt is painted into the ground texture (PlaceholderTextures), at every graphics level: no
-                            // sheet of flat squares over the pan.
-                            break;
+                        case Sim.Terrain.Mesa: mesa = true; break;
+                        // Painted into the ground texture with soft edges where the look says so; else a tint patch.
+                        case Sim.Terrain.Dune: dune |= !look.DriftInGround; break;
+                        // Salt is painted into the ground texture (PlaceholderTextures), at every graphics level.
                         case Sim.Terrain.Ruins:
-                            Tint(flats, x, y, h + 0.01f, look.RuinsTint);
-                            if (!low && Noise.Hash(x, y, 7121) < 0.45f)
-                                solids.Block(new Vector3(x + 0.5f, h, y + 0.5f),
-                                    new Vector3(0.9f, 0.3f + Noise.Hash(x, y, 7122) * 0.6f, 0.18f), look.RuinsTint);
+                            ruins = true;
+                            RuinWalls(solid, map, x, y, h, low);
                             break;
                     }
                 }
 
-            if (wv.Count > 0)
+            if (mesa) relief.BuildRock(map, perTile, low, solid);
+            if (dune) Patch(solid, map, t => t == Sim.Terrain.Dune, perTile, 0.012f, MapRelief.DuneV);
+            if (ruins) Patch(solid, map, t => t == Sim.Terrain.Ruins, perTile, 0.016f, MapRelief.FloorV);
+            if (water)
             {
-                var mesh = new Mesh { name = "River", indexFormat = IndexFormat.UInt32 };
-                mesh.SetVertices(wv); mesh.SetNormals(wn); mesh.SetUVs(0, wu); mesh.SetTriangles(wt, 0);
-                mesh.RecalculateBounds();
-                owned.Add(mesh);
-                built.Add(Object(parent, "River", mesh, waterMat, false));
+                var mesh = Water(solid, map, perTile);
+                if (mesh != null)
+                {
+                    var waterMat = new Material(art.Ground) { name = "River (runtime)" };
+                    waterMat.SetColor("_BaseColor", relief.Ice ? Color.Lerp(look.Water, new Color(0.86f, 0.94f, 0.98f), 0.5f) : look.Water);
+                    waterMat.SetFloat("_Smoothness", relief.Ice ? 0.6f : 0.85f);
+                    if (relief.Ice)
+                    {
+                        var ice = MapRelief.IceTexture();
+                        waterMat.SetTexture("_BaseMap", ice);
+                        waterMat.SetTextureScale("_BaseMap", new Vector2(1f / 11f, 1f / 11f));
+                        owned.Add(ice);
+                    }
+                    owned.Add(waterMat);
+                    owned.Add(mesh);
+                    built.Add(Object(parent, "River", mesh, waterMat, false));
+                }
+                // The fords: a pale gravel bed lying just over the water, so the crossing reads from afar.
+                if (ford) Patch(solid, map, t => t == Sim.Terrain.Ford, perTile, Lift + 0.014f, MapRelief.FordV);
             }
-            if (flats.VertexCount > 0)
+
+            if (planks.VertexCount > 0)
             {
-                var mesh = flats.ToMesh("Terrain tints");
+                var mesh = planks.ToMesh("Terrain tints");
                 owned.Add(mesh);
                 built.Add(Object(parent, mesh.name, mesh, art.ModelMaterial, false));
             }
-            if (solids.VertexCount > 0)
+            if (solid.VertexCount > 0)
             {
-                var mesh = solids.ToMesh("Mesas and ruins");
-                owned.Add(mesh);
-                built.Add(Object(parent, mesh.name, mesh, art.ModelMaterial, !low));
+                var tex = relief.Texture(look);
+                var mat = new Material(art.Ground) { name = "Relief (runtime)" };
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetFloat("_Smoothness", 0.06f);
+                var mesh = solid.ToMesh("Mesas and ruins");
+                owned.Add(tex); owned.Add(mat); owned.Add(mesh);
+                built.Add(Object(parent, mesh.name, mesh, mat, !low));
             }
         }
 
-        static void Tint(MeshKit k, int x, int y, float h, Swatch s)
+        // The water surface with a rounded bank (water, fords and the tiles under bridges), and into the solid mesh a
+        // thin dark wet strip along the bank.
+        static Mesh Water(ReliefMesh solid, MapDef map, int perTile)
         {
-            k.Quad(new Vector3(x, h, y), new Vector3(x, h, y + 1), new Vector3(x + 1, h, y + 1), new Vector3(x + 1, h, y), s, 0f, 1f, true);
+            var f = new ReliefField(map, t => t == Sim.Terrain.Water || t == Sim.Terrain.Ford || t == Sim.Terrain.Bridge, perTile, MapRelief.Margin);
+            if (!f.Any) return null;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var tris = new List<int>();
+            var bank = new Vector2(0.5f, MapRelief.BankV);
+            f.March(0.5f, null, null,
+                (p, count) =>
+                {
+                    int k = v.Count;
+                    for (int i = 0; i < count; i++)
+                    {
+                        v.Add(new Vector3(p[i].x, WorldGround.Height(p[i].x, p[i].z) + Lift, p[i].z));
+                        n.Add(Vector3.up);
+                        u.Add(new Vector2(p[i].x, p[i].z));
+                    }
+                    // The cell's corners run anticlockwise seen from above; Unity wants them clockwise.
+                    for (int i = 1; i + 1 < count; i++) { tris.Add(k); tris.Add(k + i + 1); tris.Add(k + i); }
+                },
+                (a, b) =>
+                {
+                    var na = f.Outward(a.x, a.z); var nb = f.Outward(b.x, b.z);
+                    solid.Quad(Shore(a, na, -0.08f, Lift - 0.012f), Shore(b, nb, -0.08f, Lift - 0.012f),
+                        Shore(b, nb, BankWidth(b), 0.014f), Shore(a, na, BankWidth(a), 0.014f), bank, bank, bank, bank, Vector3.up);
+                });
+            if (v.Count == 0) return null;
+            var mesh = new Mesh { name = "River", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, u); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
-        static void WaterTile(List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t, int x, int y, float h)
+        static float BankWidth(Vector3 p) { return 0.13f + 0.14f * Noise.Value(p.x * 1.3f, p.z * 1.3f, 7141); }
+
+        static Vector3 Shore(Vector3 p, Vector2 outward, float reach, float lift)
         {
-            int k = v.Count;
-            v.Add(new Vector3(x, h, y)); v.Add(new Vector3(x, h, y + 1)); v.Add(new Vector3(x + 1, h, y + 1)); v.Add(new Vector3(x + 1, h, y));
-            for (int i = 0; i < 4; i++) n.Add(Vector3.up);
-            u.Add(new Vector2(x, y)); u.Add(new Vector2(x, y + 1)); u.Add(new Vector2(x + 1, y + 1)); u.Add(new Vector2(x + 1, y));
-            t.Add(k); t.Add(k + 1); t.Add(k + 2); t.Add(k); t.Add(k + 2); t.Add(k + 3);
+            float x = p.x + outward.x * reach, z = p.z + outward.y * reach;
+            return new Vector3(x, WorldGround.Height(x, z) + lift, z);
+        }
+
+        // A flat patch with a rounded outline over the tiles of one kind, in one row of the relief texture.
+        static void Patch(ReliefMesh solid, MapDef map, System.Func<Sim.Terrain, bool> isOn, int perTile, float lift, float row)
+        {
+            var f = new ReliefField(map, isOn, perTile, 1);
+            f.March(0.5f, null, null,
+                (p, count) =>
+                {
+                    for (int i = 0; i < count; i++) p[i].y = WorldGround.Height(p[i].x, p[i].z) + lift;
+                    for (int i = 1; i + 1 < count; i++)
+                        solid.Tri(p[0], p[i], p[i + 1], PatchUV(p[0], row), PatchUV(p[i], row), PatchUV(p[i + 1], row), Vector3.up);
+                }, null);
+        }
+
+        static Vector2 PatchUV(Vector3 p, float row) { return new Vector2(p.x * 0.37f + p.z * 0.11f, row); }
+
+        // Stepping stones in a ford.
+        static void FordStones(ReliefMesh solid, int x, int y, float h, bool low)
+        {
+            int n = low ? 1 : 2;
+            for (int i = 0; i < n; i++)
+            {
+                if (Noise.Hash(x + i * 57, y, 7101) > 0.3f) continue;
+                float s = 0.16f + Noise.Hash(x, y + i * 31, 7104) * 0.14f;
+                solid.Box(new Vector3(x + 0.2f + Noise.Hash(x + i * 13, y, 7102) * 0.6f, h, y + 0.2f + Noise.Hash(x, y + i * 17, 7103) * 0.6f),
+                    new Vector3(s, 0.07f, s * 0.8f), MapRelief.StoneV, MapRelief.StoneV, MapRelief.StoneV, x * 0.3f, 0.1f);
+            }
+        }
+
+        const float WallThick = 0.2f, WallTallest = 0.85f;
+
+        static bool Ruin(MapDef map, int x, int y)
+        {
+            return x >= 0 && y >= 0 && x < map.Width && y < map.Height && map.At(x, y) == Sim.Terrain.Ruins;
+        }
+
+        // Whether a wall runs from this ruin tile into its eastern (or northern) neighbour: most do, some are gaps.
+        static bool JoinsEast(MapDef map, int x, int y) { return Ruin(map, x, y) && Ruin(map, x + 1, y) && Noise.Hash(x, y, 7131) < 0.7f; }
+        static bool JoinsNorth(MapDef map, int x, int y) { return Ruin(map, x, y) && Ruin(map, x, y + 1) && Noise.Hash(x, y, 7132) < 0.45f; }
+
+        // One ruin tile's share of the walls: a broken post in its middle and an arm toward each ruin neighbour the
+        // wall runs on into (the neighbour builds the other half, at its own height, so the top steps). A tile with no
+        // such neighbour keeps a short stub of wall.
+        static void RuinWalls(ReliefMesh solid, MapDef map, int x, int y, float h, bool low)
+        {
+            bool e = JoinsEast(map, x, y), w = JoinsEast(map, x - 1, y), n = JoinsNorth(map, x, y), s = JoinsNorth(map, x, y - 1);
+            float cx = x + 0.5f, cz = y + 0.5f;
+            float tall = 0.28f + Noise.Hash(x, y, 7133) * 0.45f;
+            if (!(e || w || n || s))
+            {
+                // Alone: a stub along one axis, off-centre, and sometimes a return at its end.
+                bool alongX = Noise.Hash(x, y, 7134) < 0.5f;
+                float len = 0.55f + Noise.Hash(x, y, 7135) * 0.35f;
+                Wall(solid, cx, cz, h, alongX, -len * 0.5f, len * 0.5f, tall, x + y, low);
+                if (Noise.Hash(x, y, 7136) < 0.4f) Wall(solid, cx + (alongX ? len * 0.5f - WallThick * 0.5f : 0f), cz + (alongX ? 0f : len * 0.5f - WallThick * 0.5f), h, !alongX, 0f, 0.4f, tall * 0.7f, x - y, low);
+                return;
+            }
+            if (e) Wall(solid, cx, cz, h, true, 0f, 0.5f, tall, x * 3 + y, low);
+            if (w) Wall(solid, cx, cz, h, true, -0.5f, 0f, tall * (0.7f + Noise.Hash(x, y, 7137) * 0.3f), x * 5 + y, low);
+            if (n) Wall(solid, cx, cz, h, false, 0f, 0.5f, tall * (0.75f + Noise.Hash(x, y, 7138) * 0.25f), x + y * 3, low);
+            if (s) Wall(solid, cx, cz, h, false, -0.5f, 0f, tall * (0.65f + Noise.Hash(x, y, 7139) * 0.35f), x + y * 5, low);
+            // The post where the arms meet stands a little proud.
+            float post = Mathf.Min(WallTallest, tall + 0.1f);
+            solid.Box(new Vector3(cx, h, cz), new Vector3(WallThick + 0.08f, post, WallThick + 0.08f),
+                MapRelief.RuinV(0f), MapRelief.RuinV(post / WallTallest), MapRelief.RuinV(1f), x * 0.41f + y * 0.13f, 0.37f);
+            if (!low && Noise.Hash(x, y, 7140) < 0.5f)
+            {
+                // Fallen stones beside it.
+                float rx = cx + (Noise.Hash(x, y, 7142) - 0.5f) * 0.7f, rz = cz + (Noise.Hash(x, y, 7143) - 0.5f) * 0.7f;
+                solid.Box(new Vector3(rx, h, rz), new Vector3(0.2f, 0.12f, 0.16f), MapRelief.RuinV(0.1f), MapRelief.RuinV(0.3f), MapRelief.RuinV(0.75f), rx, 0.37f);
+            }
+        }
+
+        // A length of wall through (cx, cz) along x or z, from offset a to b, its top broken into two steps.
+        static void Wall(ReliefMesh solid, float cx, float cz, float h, bool alongX, float a, float b, float tall, int seed, bool low)
+        {
+            int pieces = low ? 1 : 2;
+            for (int i = 0; i < pieces; i++)
+            {
+                float p0 = Mathf.Lerp(a, b, (float)i / pieces), p1 = Mathf.Lerp(a, b, (float)(i + 1) / pieces);
+                float t = Mathf.Min(WallTallest, tall * (i == 0 ? 1f : 0.55f + Noise.Hash(seed, i, 7144) * 0.5f));
+                float mid = (p0 + p1) * 0.5f, len = p1 - p0;
+                var at = alongX ? new Vector3(cx + mid, h, cz) : new Vector3(cx, h, cz + mid);
+                var size = alongX ? new Vector3(len, t, WallThick) : new Vector3(WallThick, t, len);
+                solid.Box(at, size, MapRelief.RuinV(0f), MapRelief.RuinV(t / WallTallest), MapRelief.RuinV(1f), (cx + cz) * 0.37f + i * 0.23f, 0.37f);
+            }
         }
 
         static GameObject Object(Transform parent, string name, Mesh mesh, Material mat, bool shadows)

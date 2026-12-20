@@ -229,6 +229,7 @@ namespace AgeOfVillages.View
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
+                new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments

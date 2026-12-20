@@ -142,6 +142,7 @@ namespace AgeOfVillages.Sim
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
             Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)
+            BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 

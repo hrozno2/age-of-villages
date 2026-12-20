@@ -61,6 +61,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
             FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
+            GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             s.Tick++;
         }
@@ -115,6 +116,7 @@ namespace AgeOfVillages.Sim
                     // Not one of the shared commands: each stream takes its own; anything else is ignored.
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
+                    if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
@@ -322,6 +324,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
+            GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
             return s;
@@ -461,6 +464,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
+            GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
             return h.Value;
