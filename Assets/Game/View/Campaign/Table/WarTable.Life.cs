@@ -193,7 +193,7 @@ namespace AgeOfVillages.View
 
         void DrawLife(float time, bool soft)
         {
-            if (soft) DrawSmoke(time); else { DrawArmies(time); if (!low) DrawTraffic(time); }
+            if (soft) DrawSmoke(time); else { DrawArmies(time); /* no ships or trains: nothing on the chart that is not news */ }
         }
 
         void DrawArmies(float time)

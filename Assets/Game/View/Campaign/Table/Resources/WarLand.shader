@@ -43,13 +43,13 @@ Shader "AgeOfVillages/WarLand"
                 // The land keeps its own look; the holder's colour lies over it as a thin glaze that deepens to the border.
                 // Whose land it is, at a glance: a flat fill in the holder's colour (parchment tan for nobody's, pale
                 // blue-grey for the ice) over the land's own look, which still shows through.
-                float3 fill = tint.rgb * (0.62 + 0.55 * saturate(lum * 1.6));
-                base = lerp(base, fill, 0.6 * (1 - edge.a));
+                float3 fill = tint.rgb * (0.80 + 0.35 * saturate(lum * 1.6));
+                base = lerp(base, fill, 0.78 * (1 - edge.a));
                 // Unknown land lies under a faint parchment fog: the shape of the coast shows, nothing on it.
                 float fog = max(edge.a, region.z) * (0.80 + 0.12 * Noise2(i.w.xz * 0.9 + _WtTime * 0.02));
                 base = lerp(base, float3(0.50, 0.41, 0.29) * (0.92 + 0.16 * Noise2(i.w.xz * 3.1)), fog);
                 n0 = normalize(lerp(n0, float3(0, 1, 0), fog * 0.7));
-                base *= 1 - 0.42 * edge.b;
+                base = lerp(base, float3(0.92, 0.88, 0.78), edge.b * 0.75 * (1 - edge.a)); // a thin pale line round every region
                 // The hags' rot: dark veins first, then the whole skin of the land.
                 float b = tint.a;
                 if (b > 0.01)

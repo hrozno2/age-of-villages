@@ -335,6 +335,8 @@
 .fe .campaign-legend { position: absolute; left: 40%; translate: -50% 0; bottom: 8px; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; padding: 3px 12px; background-color: rgba(22, 13, 7, 0.72); border-width: 1px; border-color: rgba(163, 124, 58, 0.7); border-radius: 5px; }
 .fe .campaign-legend__chip { flex-direction: row; align-items: center; margin: 1px 7px; flex-shrink: 0; }
 .fe .campaign-legend__chip--out { opacity: 0.45; }
+.fe .campaign-key { position: absolute; translate: -50% 0; bottom: 44px; flex-direction: row; align-items: center; padding: 1px 10px; background-color: rgba(22, 13, 7, 0.66); border-width: 1px; border-color: rgba(163, 124, 58, 0.5); border-radius: 5px; }
+.fe .campaign-key__sign { width: 30px; height: 32px; margin-right: 2px; }
 .fe .campaign-legend__swatch { width: 22px; height: 22px; margin-right: 5px; }
 .fe .campaign-legend__text { font-size: 13px; color: var(--w-text); white-space: nowrap; margin: 0; padding: 0; }
 .fe .campaign-legend__chip--mine .campaign-legend__text { -unity-font-style: bold; color: var(--w-brass-light); }

@@ -99,6 +99,10 @@ namespace AgeOfVillages.View
             legend.pickingMode = PickingMode.Ignore;
             BuildLegend();
             reach = MenuUi.Text("", "campaign-legend__reach", legend, "campaign-legend-reach");
+            // The key to the symbols, just above the owners.
+            key = MenuUi.Box("campaign-key", this, "campaign-key");
+            key.pickingMode = PickingMode.Ignore;
+            KeyChip("Town", false, false, false); KeyChip("Capital", true, false, false); KeyChip("Can attack", false, true, false); KeyChip("Closed", false, false, true);
             tip = MenuUi.Box("campaign-tip hidden", this, "campaign-map-tip");
             tip.pickingMode = PickingMode.Ignore;
             tipTitle = MenuUi.Text("", "campaign-tip__title", tip, "campaign-map-tip-title");
@@ -203,6 +207,18 @@ namespace AgeOfVillages.View
             LegendChip(-1, false);
         }
 
+        VisualElement key;
+
+        void KeyChip(string words, bool capital, bool attack, bool shut)
+        {
+            var chip = MenuUi.Box("campaign-legend__chip", key);
+            var sign = new Layer(ctx => { var r = ctx.visualElement.contentRect; Symbol(ctx.painter2D, r.center + new Vector2(0f, capital ? 4f : 1f), new Color(0.75f, 0.70f, 0.60f), true, capital, attack, shut); });
+            sign.RemoveFromClassList("campaign-map-layer");
+            sign.AddToClassList("campaign-key__sign");
+            chip.Add(sign);
+            MenuUi.Text(words, "campaign-legend__text", chip);
+        }
+
         void LegendChip(int faction, bool mine)
         {
             string id = faction < 0 ? "none" : defs.Factions[faction].Id;
@@ -245,7 +261,7 @@ namespace AgeOfVillages.View
             }
             string line;
             if (game.Over) line = "";
-            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach";
+            else if (open > 0) line = open + (open == 1 ? " land" : " lands") + " in reach, " + game.AttackFoodCost(p) + " food each";
             else
             {
                 // Nothing can be attacked: say why, in the words the region panel uses.
@@ -459,7 +475,7 @@ namespace AgeOfVillages.View
             if (table == null) return;
             float k = panel.scaledPixelsPerPoint;
             if (float.IsNaN(k) || k <= 0f) k = 1f;
-            legend.style.left = caption.style.left = Free * 0.5f;
+            legend.style.left = caption.style.left = key.style.left = Free * 0.5f;
             legend.style.maxWidth = Free - 24f;
             table.Inset(covered / vw, 14f / vh);
             table.Resize(Mathf.RoundToInt(vw * k), Mathf.RoundToInt(vh * k));
@@ -580,7 +596,7 @@ namespace AgeOfVillages.View
                 int rank = i == selected ? 0 : capital ? 1 : mine ? 2 : canAttack[i] ? 3 : game.Owner(i) >= 0 ? 4 : hiddenOf(i) ? 6 : 5;
                 orderKeys[i] = rank * 1000L + i;
                 order[i] = i;
-                float size = i == selected || capital ? 15f : 13f;
+                float size = i == selected || capital ? 14f : 13f;
                 if (labelsMeasured && labelSize[i] != size) { labelSize[i] = size; labels[i].style.fontSize = size; labels[i].style.height = size + 6f; }
                 var f = table.FlagBox(i);
                 flags[i] = new Rect(f.x * width, f.y * height, f.width * width, f.height * height);
@@ -591,7 +607,7 @@ namespace AgeOfVillages.View
             var l = legend.layout;
             if (!float.IsNaN(l.width) && l.width > 1f) placed.Add(l);
             bool priced = false;
-            const float r = 10f;
+            const float r = 9f;
             for (int k = 0; k < n; k++)
             {
                 int i = order[k];
@@ -601,7 +617,7 @@ namespace AgeOfVillages.View
                 float w = labelWidth[i] * size / 14f + (i == selected ? 18f : 8f), h = size + 6f, cx = PlateX(i), cy = PlateY(i);
                 float bw = withPrice ? Mathf.Max(w, PriceWidth) : w, bh = withPrice ? h + PriceHeight : h;
                 bool done = false;
-                for (int side = 0; side < 9 && !done && !(far && orderKeys[k] >= 2000L); side++)
+                for (int side = 0; side < 9 && !done && !(orderKeys[k] >= 6000L); side++)
                 {
                     // Under the town first, then under it to one side, then beside it, then further down.
                     float x = side == 0 || side == 5 ? cx - bw * 0.5f : side == 1 || side == 6 ? cx - 8f : side == 2 || side == 7 ? cx - bw + 8f : side == 3 ? cx + r + 8f : side == 4 ? cx - r - 8f - bw : cx - bw * 0.5f;

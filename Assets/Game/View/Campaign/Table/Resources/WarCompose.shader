@@ -53,7 +53,7 @@ Shader "AgeOfVillages/WarCompose"
             if (n1 > 250) shore = d1; else if (Holder(n1) != holder) outer = d1; else inner = d1;
             if (n2 > 250) shore = min(shore, d2); else if (Holder(n2) != holder) outer = min(outer, d2); else inner = min(inner, d2);
             bool held = now.w > 0.5 && now.w < 2.5; bool mine = now.w > 1.5 && now.w < 2.5;
-            float w = mine ? 2.5 : 1.8;
+            float w = mine ? 3.6 : 3.2;
             if (held)
             {
                 s.edge = max(saturate(w + 0.5 - outer), saturate(w * 0.62 + 0.5 - shore));

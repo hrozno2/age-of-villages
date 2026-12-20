@@ -77,13 +77,30 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), me = game.Player;
             var c = box.center;
 
-            // Marks only where they say something: a small star on a capital, a small ring where you can attack.
-            // A plain held region needs none (its colour says it); unknown land has none at all.
-            if (hiddenOf(i)) return;
-            Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.88f, 0.83f, 0.70f);
-            bool shut = owner != me && game.SpineLocked(i, out _);
-            if (canAttack[i] && !shut) { Ring(p, c, 7.5f, InkColour, 3.4f); Ring(p, c, 7.5f, BrassLight, 1.7f); }
-            if (t.Capital) Shape(p, PaintKit.Star(c, 7.2f, 3.1f, 5, -90f), col, owner == me ? BrassLight : InkColour, 1.4f);
+            if (hiddenOf(i)) return; // unknown land carries no symbol
+            Color col = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : Color.clear;
+            Symbol(p, c, col, owner >= 0, t.Capital, canAttack[i], owner != me && game.SpineLocked(i, out _));
+        }
+
+        /// <summary>The map's one symbol: a town (filled in its holder's colour, hollow when nobody holds it), a star over
+        /// it for a capital, a gold ring round it where you can attack, a padlock beside it where the way is shut.</summary>
+        internal static void Symbol(Painter2D p, Vector2 c, Color fill, bool held, bool capital, bool attack, bool shut)
+        {
+            if (attack && !shut) { Ring(p, c, 11.5f, InkColour, 4.2f); Ring(p, c, 11.5f, new Color(1f, 0.80f, 0.30f), 2.4f); }
+            var house = new List<Vector2> { c + new Vector2(-6f, 6f), c + new Vector2(-6f, -1f), c + new Vector2(0f, -7f), c + new Vector2(6f, -1f), c + new Vector2(6f, 6f) };
+            if (held) Shape(p, house, fill, InkColour, 1.6f);
+            else { Shape(p, house, new Color(0.96f, 0.92f, 0.82f), InkColour, 1.6f); Shape(p, new List<Vector2> { c + new Vector2(-3.4f, 4.2f), c + new Vector2(-3.4f, -0.2f), c + new Vector2(0f, -3.8f), c + new Vector2(3.4f, -0.2f), c + new Vector2(3.4f, 4.2f) }, new Color(0.62f, 0.52f, 0.36f), new Color(0, 0, 0, 0), 0.01f); }
+            if (capital) Shape(p, PaintKit.Star(c + new Vector2(0f, -12.5f), 6.2f, 2.6f, 5, -90f), BrassLight, InkColour, 1.3f);
+            if (shut)
+            {
+                var at = c + new Vector2(10f, 5f);
+                Disc(p, at, 5.6f, InkColour);
+                p.strokeColor = Cream; p.lineWidth = 1.2f;
+                p.BeginPath(); p.Arc(at + new Vector2(0f, -0.7f), 2f, 180f, 360f); p.Stroke();
+                p.fillColor = Cream;
+                p.BeginPath(); p.MoveTo(at + new Vector2(-2.7f, -0.7f)); p.LineTo(at + new Vector2(2.7f, -0.7f));
+                p.LineTo(at + new Vector2(2.7f, 3f)); p.LineTo(at + new Vector2(-2.7f, 3f)); p.ClosePath(); p.Fill();
+            }
         }
 
         // The legend's key: a small plate in the faction's colours, or the dashed blank of unheld land.
