@@ -10,6 +10,31 @@ namespace AgeOfVillages.View.Tests
     /// <summary>Races round: the skirmish setup goes map, people, flags; one step shows at a time; the race reaches the match.</summary>
     public class SkirmishStepsTest
     {
+        static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
+        readonly System.Collections.Generic.Dictionary<string, string> kept = new System.Collections.Generic.Dictionary<string, string>();
+
+        // The setup remembers its picks in PlayerPrefs. The test starts from none (a weather or a race picked by an
+        // earlier test, or by the player, would leak in) and puts back what it found, pass or fail.
+        [SetUp]
+        public void ForgetSetupPicks()
+        {
+            kept.Clear();
+            foreach (var key in SetupKeys)
+            {
+                if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key);
+                PlayerPrefs.DeleteKey(key);
+            }
+        }
+
+        [TearDown]
+        public void PutSetupPicksBack()
+        {
+            foreach (var key in SetupKeys)
+            {
+                if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
+            }
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator TheSetupGoesGroundPeopleFlagsAndTheRaceReachesTheMatch()
         {
@@ -45,13 +70,21 @@ namespace AgeOfVillages.View.Tests
             menu.PickWeather("dust");
             yield return null;
             Assert.IsTrue(root.Q<Button>("weather-dust").ClassListContains("fe-seg--on"));
-            StringAssert.Contains("new fighters -6% health", root.Q<Label>("weather-line").text);
+            // What the weather does is on chips, a change each, in the rules' own words; the strip above keeps the pick in sight.
+            var effects = new System.Collections.Generic.List<string>();
+            root.Q("weather-effects").Query<Label>().ForEach(l => effects.Add(l.text));
+            CollectionAssert.Contains(effects, "new fighters -6% health");
+            Assert.AreEqual("Dust Storm", root.Q<Label>("summary-weather").text);
+            Assert.AreEqual("Dust Storm", root.Q<Label>("weather-name").text);
+            Assert.IsTrue(Shown(root, "skirmish-summary"), "the summary strip shows on step 1");
+            Assert.AreEqual(MainMenu.Layouts().Count, root.Q("map-row").childCount, "a ticket a map");
 
             menu.NextStep();
             yield return null;
             Assert.AreEqual(1, menu.Step);
             Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 2 shows only the people");
             Assert.AreEqual(4, root.Q("race-grid").childCount, "four races");
+            Assert.IsTrue(Shown(root, "skirmish-summary"), "and on step 2");
             // The Glacians sleep until the campaign wakes them: the card is there, locked, and cannot be picked.
             Assert.IsNotNull(root.Q("race-locked-glacian"), "the locked race says so on its card");
             Assert.IsNull(root.Q("rival-race-glacian"), "and is not offered as the rival");
@@ -70,6 +103,10 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(2, menu.Step);
             Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "faction-grid") && Shown(root, "posse"), "step 3 shows the flags and the posse");
             Assert.AreEqual("Ride out", root.Q<Button>("team-continue").text);
+            Assert.IsTrue(Shown(root, "skirmish-summary"), "and on step 3");
+            Assert.AreEqual("Glacians", root.Q<Label>("summary-people").text);
+            Assert.Greater(root.Q("faction-chips").childCount, 0, "the picked faction's numbers are on chips");
+            Assert.IsNotNull(root.Q("faction-unique"), "with its own building");
             menu.PrevStep();
             Assert.AreEqual(1, menu.Step);
             Assert.AreEqual("glacian", menu.PlayerRace, "going back keeps the choice");
@@ -102,8 +139,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("dust", runner.Match.State.Weather.id, "and its weather");
 
             if (!had) RaceUnlocks.Forget("glacian");
-            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
-            PlayerPrefs.DeleteKey(SkirmishSetup.RaceKey); PlayerPrefs.DeleteKey(SkirmishSetup.RivalRaceKey);
             // Leave no setup behind for the tests that start matches directly.
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
         }

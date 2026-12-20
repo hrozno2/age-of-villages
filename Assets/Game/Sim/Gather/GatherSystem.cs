@@ -144,6 +144,7 @@ namespace AgeOfVillages.Sim
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
             int speed = WeatherSystem.WorkSpeed(s, r.haulerSpeed); // weather mechanics round: heat and snow
+            speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
             var aim = MovementSystem.NearestPoint(d, b, h.Pos);
             long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away

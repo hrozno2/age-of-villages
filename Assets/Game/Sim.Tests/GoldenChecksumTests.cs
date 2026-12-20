@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim.Tests
             Row(MapLayout.BitterFlats, 12633555125158665311UL, 15269963433668158144UL, 6424167100196690040UL, 9000, Winner.None),
             Row(MapLayout.CrownMesa, 15157662976943341274UL, 1170799926256353703UL, 11046416279441002449UL, 9000, Winner.None),
             Row(MapLayout.SawtoothGorge, 16994686994447533491UL, 13235402462660915773UL, 8854010069108964038UL, 9000, Winner.None, seed: 1),
-            Row(MapLayout.Badlands, 17025754934799733111UL, 5973302637686436906UL, 13120163158351523794UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"),
+            Row(MapLayout.Badlands, 5748931559852418319UL, 2837455094708047174UL, 7590227406422011616UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"), // peoples round: the Ruckus and the Ice Galleries are on in this match
         };
 
         [Test] public void EveryTwoSideLayoutKeepsItsChecksum()

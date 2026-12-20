@@ -124,6 +124,7 @@ namespace AgeOfVillages.Sim
             s.WallGrid = null;
             Walls.Init(s, d);
             SupportSystem.FitCache(s, d);
+            Groves.Ensure(s); // peoples round, Elves: the regrown forest back on the new map, before any path is built
             if (s.Tech != null && s.Tech.Players != null)
                 for (int p = 0; p < s.Tech.Players.Length; p++)
                     if (s.Tech.Players[p] != null && s.Tech.Players[p].Done != null) TownTech.RebuildEffective(s, d, p);

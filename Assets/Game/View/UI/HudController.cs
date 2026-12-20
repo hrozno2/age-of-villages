@@ -228,6 +228,8 @@ namespace AgeOfVillages.View
                 new PathPicker(), // hero paths round: the three-card pick
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
+                new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
@@ -599,6 +601,10 @@ namespace AgeOfVillages.View
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
                 case PlacementResult.UnitInTheWay: return "Someone is standing there";
+                // peoples round: the Scrap-Sling
+                case PlacementResult.SlingCooldown: return "The sling is not ready: " + HudArt.Clock(HudArt.Seconds(RuckusSystem.SlingWait(m.State, runner.HumanPlayer)));
+                case PlacementResult.NeedsCamp: return "Throw it within " + m.Defs.peoples.ruckus.sling.campReach + " tiles of a camp";
+                case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
                 // town-wall round
                 case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";

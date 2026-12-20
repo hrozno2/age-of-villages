@@ -17,6 +17,13 @@ namespace AgeOfVillages.View
         public string id, name, line;
     }
 
+    /// <summary>Setup round: how a people plays, in a line (the trait and mechanics themselves come from defs.json).</summary>
+    [Serializable]
+    public sealed class PeopleLine
+    {
+        public string id, plays;
+    }
+
     /// <summary>
     /// The front end's words as data (Menu/Resources/frontend.json): the default factions, the loading screen's tips,
     /// town names for the title's caption, each map's description and objective, the difficulty levels and what each
@@ -33,6 +40,9 @@ namespace AgeOfVillages.View
         public List<NamedLine> difficulty = new List<NamedLine>();
         public List<NamedLine> graphics = new List<NamedLine>();
         public List<NamedLine> keys = new List<NamedLine>();
+        public List<PeopleLine> peoples = new List<PeopleLine>();
+        /// <summary>What the faction level pips mean, by level - 1.</summary>
+        public List<string> levels = new List<string>();
         public string objective = "Burn the rival Town Hall to the ground before they burn yours.";
 
         static FrontendText loaded;
@@ -84,6 +94,18 @@ namespace AgeOfVillages.View
             string id = d.ToString().ToLowerInvariant();
             foreach (var n in difficulty) if (n.id == id) return n;
             return new NamedLine { id = id, name = d.ToString(), line = "" };
+        }
+
+        /// <summary>How this people plays, or "" when the text file has no line for it.</summary>
+        public string Plays(string raceId)
+        {
+            foreach (var p in peoples) if (p != null && p.id == raceId) return p.plays ?? "";
+            return "";
+        }
+
+        public string Level(int level)
+        {
+            return level >= 1 && level <= levels.Count ? levels[level - 1] : "";
         }
 
         public string Graphics(GraphicsQuality.Level level)
