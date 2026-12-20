@@ -158,6 +158,9 @@ namespace AgeOfVillages.View
                 {
                     view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
                     view.Bars.Stack(StackOf(s, i));
+                    // What it has from the town's buildings: a fresh horse, fresh powder, a bottle for the road.
+                    var well = WellSystem.Hero(s, hero);
+                    view.Show(WellSystem.MountPercent(s, hero) > 0, WellSystem.DamagePercent(s, hero) > 0, well != null && well.Bottle > 0);
                 }
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
