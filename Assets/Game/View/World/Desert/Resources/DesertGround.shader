@@ -173,7 +173,7 @@ Shader "AgeOfVillages/DesertGround"
                 {
                     // The painted ground is read through fine noise, so its patches end in grit and broken edges, not in a
                     // blur, however close the camera comes. (_MaskTexel is half a tile.)
-                    float2 jag = ((nFine.ra - 0.5) * 0.42 + (nFine.ga - 0.5) * 0.14 + (nMid.ra - 0.5) * 0.2) * _MaskTexel * 2.0;
+                    float2 jag = ((nFine.ra - 0.5) * 0.42 + (nFine.ga - 0.5) * 0.14 + (nMid.ra - 0.5) * 0.08) * _MaskTexel * 2.0;
                     base = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, input.uv + jag, ddx(input.uv), ddy(input.uv)).rgb;
                     zone = SAMPLE_TEXTURE2D(_ZoneMap, sampler_ZoneMap, input.uv);
                     float2 at = input.uv + jag * 1.6; // slopes break up in the same grit
@@ -230,10 +230,6 @@ Shader "AgeOfVillages/DesertGround"
                 col *= 1.0h - half3(0.22h, 0.24h, 0.26h) * grime * (1.0h - foot);
                 col = lerp(col, lerp(_ScrubColor.rgb, _ScrubDark.rgb, 0.35h + 0.4h * nMid.a), foot * 0.75h);
                 col = lerp(col, lerp(col * 1.12h, _PathColor.rgb * 0.94h, 0.55h), path * 0.6h);
-                // Two wheel tracks along a path, cut and crumbled by the same grit; a kicked-up rim beside it.
-                half wheel = (1.0h - smoothstep(0.03h, 0.09h, abs(town.r + (nFine.r - 0.5h) * 0.16h - 0.5h))) * smoothstep(0.3h, 0.45h, nMid.a * 0.6h + nFine.g * 0.4h);
-                col *= 1.0h - half3(0.3h, 0.34h, 0.36h) * wheel;
-                col *= 1.0h - 0.13h * smoothstep(0.1h, 0.3h, town.r + fray) * (1.0h - path) * step(0.01h, town.r);
 
                 // The materials. On played ground the paint says which, in the wild the zones; the two strongest meet along
                 // their heights: stones stand out of the sand, the earth shows between the blades.
@@ -250,7 +246,7 @@ Shader "AgeOfVillages/DesertGround"
                 Rank(lerp(f1 * all, saturate(zone.r + rest * 0.25h + zone.g * 0.4h), wild) + path * 0.3h, _KeySand.w, one, two);
                 Rank(lerp(f2 * all, green, wild) * (1.0h - wet) * (1.0h - path) + foot * 1.2h, _KeyGrass.w, one, two);
                 Rank(lerp(f3 * all, saturate(zone.b * 0.65h + drift * 1.2h), wild), _KeyGravel.w, one, two);
-                Rank(lerp(f4 * all, 0.0h, wild) + wet + wheel * 0.6h, _KeyMud.w, one, two);
+                Rank(lerp(f4 * all, 0.0h, wild) + wet, _KeyMud.w, one, two);
                 float2 tile = w * _MatScale;
                 half4 m1 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, one.y), m2 = SAMPLE_TEXTURE2D_ARRAY(_MatColour, sampler_MatColour, tile, two.y);
                 half4 b1 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, one.y), b2 = SAMPLE_TEXTURE2D_ARRAY(_MatBumps, sampler_MatBumps, tile, two.y);
@@ -279,7 +275,7 @@ Shader "AgeOfVillages/DesertGround"
                 float2 tilt = -slope * _Relief * 2.6 + across * cos(phase) * ripple * 0.18;
                 // Lumps and hollows: the low sun rakes over uneven ground, softer on the worn roads and yards.
                 tilt += (nMid.ra - 0.5h) * (0.17h + 0.25h * wild) * _Detail;
-                tilt += (bump.rg - 0.5h) * 2.0h * _Detail;
+                tilt += (bump.rg - 0.5h) * (2.0h - 0.7h * blade) * _Detail; // blades bend, they are no ridges
                 n = normalize(n + float3(tilt.x, 0, tilt.y));
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
