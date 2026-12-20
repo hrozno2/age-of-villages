@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// The band, synthesised: a fingerpicked steel guitar and a banjo (Karplus-Strong strings with a body resonance),
-    /// palm-muted chugs, a plucked bass, a harmonica-like reed (detuned band-limited pulses through a formant), a
+    /// palm-muted chugs, a plucked bass, a harmonica-like reed (detuned band-limited saws and breath through a formant), a
     /// whistled lead with breath and gliding pitch, a church bell, a brass horn, a low drum, a snare and a brush.
     /// Each note is added into a part's buffer. Pure C#, deterministic.
     /// </summary>
@@ -56,12 +56,12 @@ namespace AgeOfVillages.View
                 float scoop = 1f - 0.012f * Dsp.Env(t, 0.04f);
                 float f1 = hz * vib * scoop, f2 = f1 * 1.0035f;
                 p1 = Dsp.Wrap(p1 + f1 / rate); p2 = Dsp.Wrap(p2 + f2 / rate);
-                float src = Dsp.Pulse(p1, f1 / rate, 0.32f) + Dsp.Pulse(p2, f2 / rate, 0.28f) * 0.8f;
-                formant.Run(src);
                 breath.Run(rng.Next());
+                float src = Dsp.Saw(p1, f1 / rate) * 0.8f + Dsp.Saw(p2, f2 / rate) * 0.65f + breath.Bp * 0.5f;
+                formant.Run(src);
                 float env = Math.Min(1f, t / 0.07f) * (t < held ? 1f : Dsp.Env(t - held, rel * 0.4f));
                 float swell = 0.75f + 0.25f * Math.Min(1f, t / 0.3f);
-                x[j] += (body.Low(formant.Bp * 0.8f + src * 0.12f) + breath.Bp * 0.06f) * env * swell * vel * 0.5f;
+                x[j] += (body.Low(formant.Bp * 0.8f + src * 0.12f) + breath.Bp * 0.1f) * env * swell * vel * 0.5f;
             }
         }
 

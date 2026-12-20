@@ -56,7 +56,7 @@ namespace AgeOfVillages.View
                 case Sound.Stampede: return Herd(rate, ref r, k);
                 case Sound.IceCrack: return Ice(rate, ref r, k);
                 case Sound.LavaBurst: return Lava(rate, ref r, k);
-                case Sound.MarshLight: return Marsh(rate, k);
+                case Sound.MarshLight: return Marsh(rate, ref r, k);
                 case Sound.SwitchLever: return Lever(rate, ref r, k);
                 case Sound.Drums: return Drums(rate, ref r, k);
                 case Sound.ThunderFar: return FarThunder(rate, ref r, k);
@@ -66,16 +66,53 @@ namespace AgeOfVillages.View
 
         // ---------------- Pieces the recipes share ----------------
 
-        /// <summary>Damped partials struck at a moment: iron, glass, brass, a hollow log, by their ratios and ring.</summary>
+        /// <summary>
+        /// Damped partials struck at a moment: iron, glass, brass, a hollow log, by their ratios and ring. A short noise
+        /// contact excites resonant filters (one per partial, each a little detuned), so every strike has a real
+        /// attack, its own colour and a natural decay rather than clean sine pings.
+        /// </summary>
         static void Strike(float[] x, float at, int rate, float hz, float tau, float gain, params float[] ratios)
         {
-            int a = (int)(at * rate), n = (int)(tau * 7f * rate);
+            var rng = new Rng((int)(hz * 31f) + (int)(at * 9973f) + ratios.Length * 131);
+            Resonate(x, at, rate, ref rng, hz, tau, gain, 0.0007f, 7000f, 0.18f, 0f, ratios, null);
+        }
+
+        /// <summary>
+        /// A noise-excited modal body: a short raised-cosine burst of filtered noise (the contact: burst seconds long,
+        /// bright Hz) drives one resonant band-pass per ratio (Q from the ring time, random detune of about 1%), with
+        /// the contact itself mixed in by click. beat (Hz) adds the slow beating of a cast bell's split partials.
+        /// gains (null: 1/(1+0.8m)) weight the partials; the n-th partial rings tau/(1+0.7n). Fades out over 7 tau.
+        /// </summary>
+        static void Resonate(float[] x, float at, int rate, ref Rng rng, float hz, float tau, float gain, float burst, float bright,
+                             float click, float beat, float[] ratios, float[] gains)
+        {
+            int a = (int)(at * rate), n = (int)(tau * 7f * rate), nb = Math.Max(4, (int)(burst * rate));
+            int m = ratios.Length;
+            var bank = new Svf[m]; var scale = new float[m]; var bph = new float[m]; var bhz = new float[m];
+            for (int j = 0; j < m; j++)
+            {
+                float f = Math.Min(hz * ratios[j] * (1f + rng.Range(-0.01f, 0.01f)), rate * 0.42f);
+                float q = (float)Math.PI * f * tau / (1f + j * 0.7f);
+                bank[j] = Svf.Of(f, Math.Max(0.7f, q), rate);
+                float g = gains != null ? gains[j] : 1f / (1f + j * 0.8f);
+                scale[j] = g * rate / (TwoPi * f) / (nb * 0.5f);
+                bph[j] = rng.Unit() * TwoPi; bhz[j] = beat * rng.Range(0.6f, 1.4f);
+            }
+            var tone = OnePole.Of(bright, rate); var air = OnePole.Of(1500f, rate);
             for (int i = 0; i < n && a + i < x.Length; i++)
             {
-                float t = i / (float)rate, v = 0f;
-                for (int m = 0; m < ratios.Length; m++) v += (float)Math.Sin(TwoPi * hz * ratios[m] * t) * Env(t, tau / (1f + m * 0.7f)) / (1f + m * 0.8f);
-                // Faded over the whole ring, so a strike never stops short.
-                x[a + i] += v * gain * Math.Min(1f, t / 0.0006f) * (1f - i / (float)n);
+                if (a + i < 0) continue;
+                float e = 0f;
+                if (i < nb) e = tone.Low(1f + 0.6f * rng.Next()) * 0.5f * (1f - (float)Math.Cos(TwoPi * i / nb));
+                float v = 0f, t = i / (float)rate;
+                for (int j = 0; j < m; j++)
+                {
+                    bank[j].Run(e);
+                    float b = beat > 0f ? 1f + 0.22f * (float)Math.Sin(TwoPi * bhz[j] * t + bph[j]) : 1f;
+                    v += bank[j].Bp * scale[j] * b;
+                }
+                float c = i < nb * 3 ? air.High(rng.Next()) * click * Env(t, burst + 0.0008f) : 0f;
+                x[a + i] += (v + c) * gain * (1f - i / (float)n);
             }
         }
 
@@ -405,7 +442,7 @@ namespace AgeOfVillages.View
             var x = Buf(rate, 1.2f);
             Rustle(x, 0f, 0.28f, rate, ref rng, 0.5f);
             float[] notes = { 293.66f, 369.99f, 440f };
-            for (int n = 0; n < notes.Length; n++) Dsp.Pluck(x, (int)((0.2f + 0.1f * n) * rate), rate, notes[n] * (1f + 0.003f * k), 0.95f - 0.1f * n, 0.9f, 0.55f, 1.1f, 0.2f, ref rng);
+            for (int n = 0; n < notes.Length; n++) Dsp.Pluck(x, (int)((0.2f + 0.022f * n + 0.004f * rng.Unit()) * rate), rate, notes[n] * (1f + 0.003f * k), 0.95f - 0.02f * n, 0.9f, 0.55f, 1.1f, 0.2f, ref rng);
             return x;
         }
 
@@ -540,7 +577,9 @@ namespace AgeOfVillages.View
         static float[] Call(int rate, float[] notes, float step, float dur, float k)
         {
             var x = Buf(rate, dur);
-            float phase = 0f, lp = 0f, lp2 = 0f, f = notes[0];
+            var rng = new Rng((int)(notes[0] * 13f) + notes.Length);
+            var breath = Svf.Of(1300f, 0.9f, rate);
+            float phase = 0f, lp = 0f, lp2 = 0f, f = notes[0], lip = 0f, want = 0f;
             float end = step * notes.Length + 0.35f * (dur - step * notes.Length);
             for (int i = 0; i < x.Length; i++)
             {
@@ -548,13 +587,16 @@ namespace AgeOfVillages.View
                 int n = Math.Min(notes.Length - 1, (int)(t / step));
                 f += (notes[n] * (1f + 0.004f * k) - f) * 0.003f;
                 float vib = 1f + (n == notes.Length - 1 ? 0.006f * (float)Math.Sin(TwoPi * 5f * t) : 0f);
-                phase = Dsp.Wrap(phase + f * vib / rate);
+                if (i % (rate / 25) == 0) want = rng.Next();
+                lip += (want - lip) * 0.002f;
+                phase = Dsp.Wrap(phase + f * vib * (1f + 0.003f * lip) / rate);
+                breath.Run(rng.Next());
                 float into = n < notes.Length - 1 ? t - n * step : t - (notes.Length - 1) * step;
                 float tongue = 1f - 0.55f * Env(into, 0.025f);
                 float env = Math.Min(1f, t / 0.04f) * tongue * (t < end ? 1f : Env(t - end, (dur - end) * 0.16f));
                 lp += (Dsp.Saw(phase, f / rate) - lp) * Lp(500f + 1000f * env, rate);
                 lp2 += (lp - lp2) * Lp(2300f, rate);
-                x[i] = lp2 * env;
+                x[i] = (lp2 + breath.Bp * 0.07f * (0.5f + tongue)) * env;
             }
             return x;
         }
@@ -638,14 +680,26 @@ namespace AgeOfVillages.View
             return x;
         }
 
-        static float[] Marsh(int rate, float k)
+        /// <summary>A marsh light: a wet finger round a glass rim (rubbed noise in three narrow, drifting bands), breathing.</summary>
+        static float[] Marsh(int rate, ref Rng rng, float k)
         {
             var x = Buf(rate, 1.9f);
             float[] f = { 440f, 466.16f, 659.26f };
+            var bands = new Svf[f.Length];
+            for (int m = 0; m < f.Length; m++) bands[m] = Svf.Of(f[m], 60f, rate);
+            float drift = 0f, want = 0f;
             for (int i = 0; i < x.Length; i++)
             {
-                float t = i / (float)rate, v = 0f;
-                for (int m = 0; m < f.Length; m++) v += (float)Math.Sin(TwoPi * f[m] * (1f + 0.01f * k) * t) * (0.6f + 0.4f * (float)Math.Sin(TwoPi * (2.1f + 0.7f * m) * t)) / (1f + 0.4f * m);
+                float t = i / (float)rate, v = 0f, w = rng.Next();
+                if (i % (rate / 20) == 0) want = rng.Next();
+                drift += (want - drift) * 0.0008f;
+                for (int m = 0; m < f.Length; m++)
+                {
+                    if (i % 64 == 0) bands[m].Set(f[m] * (1f + 0.01f * k) * (1f + 0.004f * drift * (m + 1)), 60f, rate);
+                    bands[m].Run(w);
+                    float sine = (float)Math.Sin(TwoPi * f[m] * (1f + 0.01f * k) * t);
+                    v += (bands[m].Bp * 0.5f + sine * 0.35f) * (0.6f + 0.4f * (float)Math.Sin(TwoPi * (2.1f + 0.7f * m) * t)) / (1f + 0.4f * m);
+                }
                 x[i] = v * (float)Math.Pow(Math.Sin(Math.PI * t / 1.9f), 1.5);
             }
             return x;
@@ -689,10 +743,11 @@ namespace AgeOfVillages.View
         /// <summary>A fingertip on a board: pitch by the board's size.</summary>
         static void Tap(float[] x, float at, int rate, ref Rng rng, float hz, float tau, float gain)
         {
-            Strike(x, at, rate, hz, tau, gain, 1f, 1.72f, 2.9f);
-            int a = (int)(at * rate), n = rate / 300;
-            for (int i = 0; i < n && a + i < x.Length; i++) x[a + i] += rng.Next() * 0.22f * gain * (float)Math.Sin(Math.PI * i / n);
+            // A soft fingertip (a 2-3 ms contact) on a small board: the board's modes, a breath of felt noise.
+            Resonate(x, at, rate, ref rng, hz, tau, gain, rng.Range(0.002f, 0.003f), 3200f, 0.35f * Math.Min(1f, tau / 0.022f), 0f, WoodModes, WoodGains);
         }
+
+        static readonly float[] WoodModes = { 1f, 1.72f, 2.9f, 4.4f }, WoodGains = { 1f, 0.5f, 0.26f, 0.1f };
 
         static float[] WoodTap(int rate, ref Rng rng, float hz, float tau)
         {
