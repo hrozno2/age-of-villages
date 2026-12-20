@@ -53,6 +53,8 @@ namespace AgeOfVillages.Sim
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>
         [NotSaved] public WeatherDef Weather;
+        /// <summary>House rules: which ones this match plays and what they keep (see <see cref="AgeOfVillages.Sim.HouseRules"/>); untouched in a match with none.</summary>
+        public HouseRuleState HouseRules = new HouseRuleState();
         /// <summary>Weather mechanics round: the gust blowing and the lightning strikes so far; untouched unless the weather has wind or lightning.</summary>
         public StormState Storm = new StormState();
         // Weather mechanics round: copies of unit defs with the weather's speed and range in them (see WeatherSystem.Stats).

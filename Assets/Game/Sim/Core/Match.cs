@@ -36,6 +36,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < pending.Count; i++) Apply(pending[i]);
             pending.Clear();
 
+            HouseRules.Step(s, Defs); // house rules: nothing in a match without any
             BuilderSystem.Step(s, Defs);
             PowerSystem.Step(s, Defs);
             EconomySystem.Step(s, Defs);
@@ -63,6 +64,7 @@ namespace AgeOfVillages.Sim
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
+            HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             s.Tick++;
         }
 
@@ -327,6 +329,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
+            HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
             return s;
         }
 
@@ -467,6 +470,7 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
+            HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
             return h.Value;
         }
 

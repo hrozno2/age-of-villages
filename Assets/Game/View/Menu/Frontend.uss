@@ -2090,8 +2090,8 @@
 }
 
 .fe .fe-map-big.sk-map__frame {
-    width: 326px;
-    height: 326px;
+    width: 244px;
+    height: 244px;
     min-height: 0;
     flex-shrink: 0;
     margin: 0 16px 0 0;
@@ -2165,6 +2165,20 @@
     width: 24px;
     height: 24px;
     margin-right: 8px;
+}
+
+/* House rules: the switches beside their title, a line for each that is on. */
+.fe .sk-rules__row {
+    flex-shrink: 1;
+    margin-bottom: 0;
+}
+
+.fe .sk-rules .sk-weather__head {
+    margin-bottom: 3px;
+}
+
+.fe .sk-rules__row .fe-seg--small {
+    margin-bottom: 4px;
 }
 
 .fe .sk-weather__name {

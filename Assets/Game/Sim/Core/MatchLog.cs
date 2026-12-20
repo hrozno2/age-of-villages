@@ -30,6 +30,7 @@ namespace AgeOfVillages.Sim
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
+        int ruleEvents; // house rules
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -52,6 +53,7 @@ namespace AgeOfVillages.Sim
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
+            ruleEvents = s.HouseRules.Total;
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -309,6 +311,7 @@ namespace AgeOfVillages.Sim
             }
 
             WeatherLines(s, t);
+            HouseRuleLines(s);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
@@ -323,6 +326,19 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.
+        void HouseRuleLines(MatchState s)
+        {
+            var st = s.HouseRules;
+            if (ruleEvents < st.Dropped) ruleEvents = st.Dropped;
+            for (; ruleEvents < st.Total; ruleEvents++)
+            {
+                var e = st.Events[ruleEvents - st.Dropped];
+                Emit(new Line(e.Tick, "house_rule").S("event", e.Kind.ToString()).N("p", e.Player).N("hero", e.Hero).N("gold", e.Gold)
+                    .N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
         }
 
         // Weather mechanics round: the weather coming on and passing, each gust's direction, and every lightning

@@ -134,9 +134,59 @@ namespace AgeOfVillages.View
             float lift = stack * StackStep;
             bars.localPosition = new Vector3(-BarWidth * 0.5f, height + 0.45f + lift, 0f);
             label.localPosition = new Vector3(0f, height + 0.62f + lift, 0f);
+            if (bill != null) bill.localPosition = new Vector3(0f, height + 1.12f + lift, 0f);
         }
 
         const float StackStep = 0.6f;
+
+        // House rules: the WANTED bill over a hero with a bounty on it, made the first time one is needed.
+        Transform bill;
+        static Mesh billMesh;
+
+        /// <summary>Whether the hero wears the Wanted mark.</summary>
+        public bool Wanted { get { return bill != null && bill.gameObject.activeSelf; } }
+
+        public void SetWanted(bool on)
+        {
+            if (on == Wanted) return;
+            if (bill == null) BuildBill();
+            bill.gameObject.SetActive(on);
+            Place();
+        }
+
+        void BuildBill()
+        {
+            if (billMesh == null)
+            {
+                // Unlit, so the paper stays pale at night: a dark frame, then the paper over it.
+                const float w = 0.82f, h = 0.4f, e = 0.045f;
+                Color32 frame = new Color32(38, 24, 14, 255), paper = new Color32(240, 222, 178, 255);
+                billMesh = new Mesh { name = "Wanted bill" };
+                billMesh.vertices = new[]
+                {
+                    new Vector3(-w, 0, 0), new Vector3(-w, h, 0), new Vector3(w, h, 0), new Vector3(w, 0, 0),
+                    new Vector3(-w + e, e, -0.004f), new Vector3(-w + e, h - e, -0.004f), new Vector3(w - e, h - e, -0.004f), new Vector3(w - e, e, -0.004f),
+                };
+                billMesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+                billMesh.colors32 = new[] { frame, frame, frame, frame, paper, paper, paper, paper };
+                billMesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 };
+                billMesh.RecalculateBounds();
+            }
+            bill = AddMesh("Wanted bill", transform, billMesh, ViewArt.Require().Overlay);
+            var go = new GameObject("Wanted");
+            go.transform.SetParent(bill, false);
+            go.transform.localPosition = new Vector3(0f, 0.2f, -0.012f);
+            var t = go.AddComponent<TextMesh>();
+            t.font = text.font;
+            var ink = go.GetComponent<MeshRenderer>();
+            ink.sharedMaterial = text.GetComponent<MeshRenderer>().sharedMaterial;
+            ink.sortingOrder = 1; // over the paper
+            t.anchor = TextAnchor.MiddleCenter; t.alignment = TextAlignment.Center;
+            t.characterSize = 0.064f; t.fontSize = 48; t.fontStyle = FontStyle.Bold;
+            t.color = new Color(0.5f, 0.07f, 0.03f);
+            t.text = "WANTED";
+            bill.gameObject.SetActive(false);
+        }
 
         void LateUpdate()
         {

@@ -228,6 +228,7 @@ namespace AgeOfVillages.View
                 new PathPicker(), // hero paths round: the three-card pick
                 new ObjectiveHud(), // objectives lane: the objective's readout and map markers
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change

@@ -61,6 +61,13 @@ namespace AgeOfVillages.View
             return null;
         }
 
+        /// <summary>House rules: the rules the setup picked for a new match, or null for none.</summary>
+        public static string HouseRules(GameDefs defs)
+        {
+            var setup = SkirmishSetup.Last;
+            return setup == null ? null : AgeOfVillages.Sim.HouseRules.Canonical(defs, setup.HouseRules);
+        }
+
         /// <summary>The bot level for a new match, or null for today's bot.</summary>
         public static string BotLevel()
         {

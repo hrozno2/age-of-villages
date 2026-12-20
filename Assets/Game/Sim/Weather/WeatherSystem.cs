@@ -300,14 +300,17 @@ namespace AgeOfVillages.Sim
         /// when the weather is off or changes neither. A ranged unit stays ranged: its range never drops below the
         /// ranged line.
         /// </summary>
-        public static UnitDef Stats(MatchState s, GameDefs d, UnitDef def)
+        public static UnitDef Stats(MatchState s, GameDefs d, Unit u, UnitDef def)
         {
+            if (def == null) return def;
             var w = s.Weather;
-            if (w == null || def == null || (w.moveSpeedPercent == 0 && w.rangedRangePercent == 0) || !Active(s)) return def;
-            int speed = w.moveSpeedPercent == 0 ? def.speed : Math.Max(1, Scale(def.speed, w.moveSpeedPercent));
+            int speedPercent = 0, rangePercent = Eclipse.RangePercent(s, d, u.Pos); // house rules: the dark
+            if (w != null && (w.moveSpeedPercent != 0 || w.rangedRangePercent != 0) && Active(s)) { speedPercent = w.moveSpeedPercent; rangePercent += w.rangedRangePercent; }
+            if (speedPercent == 0 && rangePercent == 0) return def;
+            int speed = speedPercent == 0 ? def.speed : Math.Max(1, Scale(def.speed, speedPercent));
             int range = def.range;
             int line = RangedMinRange(d);
-            if (w.rangedRangePercent != 0 && def.range >= line) range = Math.Max(line, Scale(def.range, w.rangedRangePercent));
+            if (rangePercent != 0 && def.range >= line) range = Math.Max(line, Scale(def.range, Math.Max(-90, rangePercent)));
             if (speed == def.speed && range == def.range) return def;
             var cache = s.WeatherDefs;
             if (cache == null) cache = s.WeatherDefs = new List<KeyValuePair<UnitDef, UnitDef>>();

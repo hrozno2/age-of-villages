@@ -20,13 +20,15 @@ namespace AgeOfVillages.View
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, summaryBox;
-        Label sumMap, sumWeather, sumPeople, sumFlag, sumRival, nextHint;
+        VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
+        Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival, nextHint;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
         // Weather mechanics round: the player's own weather pick and the map it was made for; any other map starts on its own weather.
         string pickedWeather = "", pickedWeatherFor = "";
+        string houseRules = ""; // house rules: ids joined by "+", empty for none
+        string toldRule = ""; // the rule switched on last: the line under the switches tells what it does
 
         /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
         public int Step { get; private set; }
@@ -79,6 +81,7 @@ namespace AgeOfVillages.View
             pickedWeather = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
             pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
             weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor);
+            houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
         }
 
         WeatherDef WeatherOf(string id)
@@ -104,6 +107,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.WeatherKey, pickedWeather ?? "");
             PlayerPrefs.SetString(SkirmishSetup.WeatherForKey, pickedWeatherFor ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.HouseRulesKey, houseRules ?? "");
         }
 
         /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
@@ -186,10 +190,10 @@ namespace AgeOfVillages.View
                     stepStrip[i].EnableInClassList("fe-step--on", i == Step);
                     stepStrip[i].EnableInClassList("fe-step--done", i < Step);
                 }
-            // The strip's cells light for the step they belong to: ground and weather, people, flag and rival.
+            // The strip's cells light for the step they belong to: ground, weather and house rules, people, flag and rival.
             if (summaryBox != null)
                 for (int i = 0; i < summaryBox.childCount; i++)
-                    summaryBox[i].EnableInClassList("sk-sum--on", (i <= 1 ? 0 : i == 2 ? 1 : 2) == Step);
+                    summaryBox[i].EnableInClassList("sk-sum--on", (i <= 2 ? 0 : i == 3 ? 1 : 2) == Step);
         }
 
         static void Show(VisualElement e, bool on) { if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -218,6 +222,7 @@ namespace AgeOfVillages.View
             summaryBox.pickingMode = PickingMode.Ignore;
             sumMap = SummaryCell("GROUND", "summary-map");
             sumWeather = SummaryCell("WEATHER", "summary-weather");
+            sumRules = SummaryCell("RULES", "summary-rules");
             sumPeople = SummaryCell("PEOPLE", "summary-people");
             sumFlag = SummaryCell("FLAG", "summary-flag");
             sumRival = SummaryCell("AGAINST", "summary-rival");
@@ -236,6 +241,7 @@ namespace AgeOfVillages.View
             var detail = Column(colMap, "THE LIE OF THE LAND", "sk-detail");
             mapInfo = MenuUi.Box("fe-map-info sk-map", detail, "map-info");
             weatherBox = MenuUi.Box("fe-weather sk-weather", detail, "weather-row");
+            rulesBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
 
             // Step 2, the people: a poster per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
@@ -286,6 +292,7 @@ namespace AgeOfVillages.View
 
             RefreshRaces();
             RefreshWeather();
+            RefreshRules();
             RefreshMap();
             RefreshFlags();
             RefreshPosse();
@@ -598,6 +605,50 @@ namespace AgeOfVillages.View
             UpdateSummary();
         }
 
+        /// <summary>The picked house rules' ids joined by "+"; empty for none.</summary>
+        public string HouseRulePick { get { return houseRules; } }
+
+        /// <summary>House rules: puts a rule on or takes it off; an empty id takes them all off.</summary>
+        public void ToggleHouseRule(string id)
+        {
+            var on = string.IsNullOrEmpty(id) ? HouseRule.None : HouseRules.Read(defs, houseRules) ^ HouseRules.Parse(id);
+            houseRules = HouseRules.Canonical(defs, HouseRules.Write(on)) ?? "";
+            toldRule = id ?? "";
+            SaveChoices();
+            RefreshRules();
+        }
+
+        // House rules: a switch per rule, any mix of them, none to start with; under them what one of those that are on does.
+        void RefreshRules()
+        {
+            if (rulesBox == null) return;
+            nav.Keep();
+            rulesBox.Clear();
+            bool any = defs != null && defs.houseRules != null && defs.houseRules.rules != null && defs.houseRules.rules.Count > 0;
+            rulesBox.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!any) return;
+            var head = MenuUi.Box("sk-weather__head", rulesBox);
+            MenuUi.Text("HOUSE RULES", "fe-key-label", head);
+            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
+            var none = FrontendUi.Button("rule-none", "None", () => ToggleHouseRule(""), false, "fe-seg fe-seg--small");
+            none.EnableInClassList("fe-seg--on", houseRules == "");
+            row.Add(none);
+            var on = HouseRules.Read(defs, houseRules);
+            foreach (var r in defs.houseRules.rules)
+            {
+                string id = r.id;
+                var b = FrontendUi.Button("rule-" + id, r.name, () => ToggleHouseRule(id), false, "fe-seg fe-seg--small");
+                b.EnableInClassList("fe-seg--on", (on & HouseRules.Parse(id)) != 0);
+                row.Add(b);
+            }
+            // One line, so the column holds at any window: the rule switched on last, or the first that is on.
+            var told = (on & HouseRules.Parse(toldRule)) != 0 ? HouseRules.Parse(toldRule) : HouseRule.None;
+            foreach (var r in defs.houseRules.rules) if (told == HouseRule.None) told = on & HouseRules.Parse(r.id);
+            MenuUi.Text(told == HouseRule.None ? "The plain game. Switch on any mix; they hold for both towns."
+                : HouseRules.Def(defs, told).shortName + ": " + HouseRules.Effects(defs, told) + ".", "fe-body fe-body--small", rulesBox, "rules-line");
+            UpdateSummary();
+        }
+
         public void PickRace(string id) { if (!RaceUnlocks.Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
 
         public void PickRivalRace(string id) { rivalRace = RaceUnlocks.Playable(RaceOf(id)) ? id : ""; SaveChoices(); RefreshRaces(); }
@@ -841,6 +892,7 @@ namespace AgeOfVillages.View
             var w = WeatherOf(weather);
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
+            sumRules.text = HouseRules.Read(defs, houseRules) == (HouseRule.GoldRush | HouseRule.BountyBoard | HouseRule.Eclipse) ? "All three" : HouseRules.Names(defs, houseRules);
             sumPeople.text = pr != null ? pr.name : "Humans";
             sumFlag.text = f != null ? f.name : "No faction";
             sumRival.text = (rr != null ? rr.name + " of " : "") + (r != null ? r.name : rr != null ? "any flag" : "Any rival") + "  -  " + fe.Difficulty(difficulty).name;
@@ -853,7 +905,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
+                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));

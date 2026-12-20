@@ -82,6 +82,7 @@ namespace AgeOfVillages.Sim
             var r = d.gather;
             var camp = Find(s, h.CampId);
             if (camp == null) return;
+            if (GoldRush.Act(s, d, h, camp)) return; // house rules: out for a fallen hero's gold
             switch (h.State)
             {
                 case HaulerState.Down:
@@ -143,15 +144,27 @@ namespace AgeOfVillages.Sim
         // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
-            int speed = WeatherSystem.WorkSpeed(s, r.haulerSpeed); // weather mechanics round: heat and snow
-            speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
-            var aim = MovementSystem.NearestPoint(d, b, h.Pos);
-            long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away
+            return WalkTo(s, d, h, b, MovementSystem.NearestPoint(d, b, h.Pos), reach, camp.Id);
+        }
+
+        /// <summary>House rules: the same walk for a hauler on an errand, to one of its town's drop-offs.</summary>
+        internal static bool WalkTo(MatchState s, GameDefs d, Hauler h, Building b, Building camp) { return Walk(s, d, h, b, camp, d.gather); }
+
+        /// <summary>House rules: the same walk to a spot on the ground.</summary>
+        internal static bool WalkTo(MatchState s, GameDefs d, Hauler h, Vec2i aim, int reach, int camp) { return WalkTo(s, d, h, null, aim, reach, camp); }
+
+        // To the aim: a point of building b, or of the open ground when b is null.
+        static bool WalkTo(MatchState s, GameDefs d, Hauler h, Building b, Vec2i aim, int reach, int camp)
+        {
+            int speed = WeatherSystem.WorkSpeed(s, d.gather.haulerSpeed); // weather mechanics round: heat and snow
+            speed = GrovesAndGalleries.HaulerSpeed(s, d, h.Owner, speed); // peoples round, Glacians: an enemy's Deep Winter
+            int goal = b != null ? b.Id : 0;
+            long dist = Gathering.Sqrt(Geo.DistSq(h.Pos, aim));
             if (dist <= reach) return true;
-            if (!Clear(s, h, h.Pos, aim, b.Id, camp.Id))
+            if (!Clear(s, h, h.Pos, aim, goal, camp))
             {
-                var field = FlowField.GetHaul(s, d, h.Owner, b);
+                var field = b != null ? FlowField.GetHaul(s, d, h.Owner, b) : FlowField.GetHaulPoint(s, d, h.Owner, new TilePos(aim.X / Geo.Tile, aim.Y / Geo.Tile));
                 var tile = new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile);
                 var next = field != null ? field.Next(tile) : tile;
                 if (next.X != tile.X || next.Y != tile.Y)
@@ -165,7 +178,7 @@ namespace AgeOfVillages.Sim
                         if (after.X == ahead.X && after.Y == ahead.Y) break;
                         ahead = after;
                         var c = Geo.TileCenter(ahead);
-                        if (!Clear(s, h, h.Pos, c, b.Id, camp.Id)) break;
+                        if (!Clear(s, h, h.Pos, c, goal, camp)) break;
                         to = c;
                     }
                     long left = Gathering.Sqrt(Geo.DistSq(h.Pos, to));

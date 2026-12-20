@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
             SkirmishSetup.Last = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
             };
             var defs = DefsLoader.Load();
             var factions = MatchWiring.Factions(defs, 0, seed);
@@ -63,6 +63,7 @@ namespace AgeOfVillages.View
                 // (thunder on Thunderhead Strand, ash in the caldera...). The id goes out in the start line, so every
                 // machine plays the same weather whatever its own menu last picked.
                 Weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor), BotLevel = MatchWiring.BotLevel() ?? "",
+                HouseRules = houseRules ?? "",
             };
             SkirmishSetup.Last = keep;
             HookLan();
@@ -169,10 +170,11 @@ namespace AgeOfVillages.View
             FrontendArt.Skin(card);
         }
 
-        static string LanSummary(LanSetup s)
+        string LanSummary(LanSetup s)
         {
             var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
             if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
+            if (!string.IsNullOrEmpty(s.HouseRules)) parts.Add("house rules: " + AgeOfVillages.Sim.HouseRules.Names(defs, s.HouseRules));
             if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
             return string.Join("  -  ", parts);
         }

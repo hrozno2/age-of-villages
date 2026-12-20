@@ -58,6 +58,7 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: // loop-town: a sidequest done
                 case MatchEventKind.Supplies: // loop-shop round
                 case MatchEventKind.Signature: // hero paths round
+                case HouseRulesHud.RuleEvent: // house rules: a bounty posted or claimed
                 case WeatherHud.WeatherEvent: // weather maps round: the weather comes on or passes (never dropped: it changes the rules)
                     if (queue.Count < MaxQueue || e.Kind == WeatherHud.WeatherEvent) queue.Enqueue(e);
                     break;
@@ -100,6 +101,7 @@ namespace AgeOfVillages.View
                 case TownPlanLines.QuestEvent: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-town
                 case MatchEventKind.Supplies: ink = "poster--ally"; glyph = "icon-i-check"; break; // loop-shop round
                 case MatchEventKind.Signature: ink = e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-lead"; break; // hero paths round
+                case HouseRulesHud.RuleEvent: ink = e.Side < 0 ? "poster--noon" : e.Side == viewer ? "poster--ally" : "poster--enemy"; glyph = "icon-i-gold"; break; // house rules
                 case WeatherHud.WeatherEvent: ink = "poster--noon"; glyph = "icon-i-sun"; break; // weather maps round
                 default: ink = "poster--enemy"; glyph = "icon-i-alert"; break;
             }

@@ -657,6 +657,29 @@ namespace AgeOfVillages.View
                     p.fillColor = HudArt.Side(w, runner.HumanPlayer);
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
                 }
+            // House rules: a coin for each gold sack on the ground, a brass ring and four ticks round a hero with a bounty on it.
+            var rules = s.HouseRules;
+            for (int i = 0; i < rules.Sacks.Count; i++)
+            {
+                var at = ToMinimap(WorldSpace.FromMilli(rules.Sacks[i].Pos));
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+                p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
+                p.fillColor = new Color(1f, 0.82f, 0.28f);
+                p.BeginPath(); p.Arc(at, 3.2f, 0f, 360f); p.Fill();
+            }
+            for (int w = 0; w < rules.Marked.Length; w++)
+            {
+                var hero = rules.Marked[w] >= 0 ? HeroSystem.HeroUnit(s, s.Heroes[rules.Marked[w]]) : null;
+                if (hero == null) continue;
+                var at = ToMinimap(WorldSpace.FromMilli(hero.Pos));
+                p.strokeColor = new Color(1f, 0.82f, 0.28f);
+                p.lineWidth = 2f;
+                p.BeginPath(); p.Arc(at, 12f, 0f, 360f); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -16f)); p.LineTo(at + new Vector2(0f, -12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, 16f)); p.LineTo(at + new Vector2(0f, 12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(-16f, 0f)); p.LineTo(at + new Vector2(-12f, 0f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(16f, 0f)); p.LineTo(at + new Vector2(12f, 0f)); p.Stroke();
+            }
             DrawTarget(m, p, px);
             DrawPings(p, px);
         }

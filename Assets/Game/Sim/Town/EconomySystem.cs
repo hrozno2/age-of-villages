@@ -180,7 +180,7 @@ namespace AgeOfVillages.Sim
                 {
                     long gold = OutputPerMinute(s, d, player, resource);
                     for (int i = 0; i < s.Points.Length; i++)
-                        if (s.Points[i].Owner == player) gold += (long)d.rules.pointGoldPerMinute * 1000;
+                        if (s.Points[i].Owner == player) gold += GoldRush.TownGold(s, d, d.rules.pointGoldPerMinute * 1000);
                     return gold;
                 }
                 case "Wood":
@@ -210,6 +210,7 @@ namespace AgeOfVillages.Sim
         static int OutputPercent(MatchState s, GameDefs d, Building b)
         {
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b);
+            if (d.buildings[b.Def].produces == "Gold") percent = GoldRush.TownGold(s, d, percent); // house rules
             return percent < 0 ? 0 : percent;
         }
 
