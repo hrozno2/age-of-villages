@@ -52,22 +52,22 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("The Race for Kade", "fe-heading", words);
+            MenuUi.Text(lesson != null ? "Learning the ropes" : "The Race for Kade", "fe-heading", words);
             mapSub = MenuUi.Text("", "fe-heading__sub", words, "campaign-map-sub");
-            head.Add(AudiologStrip.Slot());
+            if (lesson == null) head.Add(AudiologStrip.Slot());
 
             var body = MenuUi.Box("fe-campaign__body campaign-map-body", card);
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
             marches.Clear();
             watchMarches = false;
-            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), RegionTip, AttackBlock);
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), lesson != null ? (Func<int, string>)LessonTip : RegionTip, AttackBlock);
             mapView.FactionName = F;
             mapCol.Add(mapView);
 
             var side = MenuUi.Box("campaign-side", body, "campaign-side");
             ledger = MenuUi.Box("campaign-ledger", side, "campaign-ledger");
             regionBox = MenuUi.Box("campaign-region", side, "campaign-region");
-            MenuUi.Text("News", "fe-label", side);
+            MenuUi.Text("News", "fe-label", side, "campaign-news-title");
             newsScroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-news" };
             newsScroll.AddToClassList("campaign-news");
             newsList = newsScroll.contentContainer;
@@ -79,12 +79,13 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
             MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
-            foot.Add(FrontendUi.Button("campaign-back", "Back to menu", OnBack, false, null, true));
+            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false, null, true));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true);
             foot.Add(endTurn);
 
             modal = MenuUi.Box("campaign-modal fe-modal hidden", body, "campaign-modal"); // cards stand at the side, over the side column: the map stays in view
             FrontendArt.Skin(card);
+            LessonLayer();
 
             discoveriesSeen = game.DiscoveredCount;
             logsFound.Clear();
@@ -96,6 +97,7 @@ namespace AgeOfVillages.View
                 AddNews(fought.PlayerWon ? "You won the fight." : "You lost the fight.");
                 game.Resolve(fought);
             }
+            else if (lesson != null && game.State.Phase == CampaignPhase.Battle && lesson.Unlocked("settle")) game.Resolve(game.AutoResolve(game.State.Pending)); // left half way
             AfterAction();
             watchMarches = true; // from here on a rival's march is drawn on the map as it is reported
         }
@@ -106,6 +108,7 @@ namespace AgeOfVillages.View
         {
             if (game == null) return;
             Pump();
+            if (lesson != null) { AfterLessonMove(); return; }
             for (; discoveriesSeen < game.DiscoveredCount; discoveriesSeen++)
             {
                 int t = game.Discoveries[discoveriesSeen];
@@ -133,6 +136,7 @@ namespace AgeOfVillages.View
             if (game.State.Phase == CampaignPhase.Battle && game.State.Pending != null) { OpenCard(Card.Battle); return; }
             if (CardShown == Card.Leaders || CardShown == Card.Supplies || CardShown == Card.Journal || CardShown == Card.Banner) { OpenCard(CardShown); return; }
             CloseCard();
+            StoryNotes();
         }
 
         void RefreshMap()
@@ -155,6 +159,7 @@ namespace AgeOfVillages.View
 
             ShowRegion();
             ShowNews();
+            if (lesson != null) HideUntaught();
         }
 
         static void Row(VisualElement parent, string label, string value, string name)
@@ -193,10 +198,12 @@ namespace AgeOfVillages.View
             string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
             if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
             string weather = WeatherName(t.Weather);
-            if (weather.Length > 0) facts += "   Weather: " + weather.ToLowerInvariant();
-            MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
+            if (weather.Length > 0 && lesson == null) facts += "   Weather: " + weather.ToLowerInvariant();
+            if (Can("income")) MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
+            string special = SpecialWords(t.Special);
+            if (special.Length > 0 && Can("special")) MenuUi.Text(special, "fe-sub", regionBox, "campaign-region-special");
             var fight = defs.Battle(i);
-            if (fight != null && owner != p) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
+            if (fight != null && owner != p && lesson == null) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
             if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
             if (defs.TreasureAt(i) != null)
             {
@@ -206,13 +213,14 @@ namespace AgeOfVillages.View
             }
 
             var row = MenuUi.Box("menu-row campaign-region__buttons", regionBox);
+            if (!Can(owner == p ? "fortify" : "attack")) return;
             if (owner == p)
             {
                 string why = FortifyBlock(i);
                 var b = FrontendUi.Button("campaign-fortify", "Fortify  (" + game.Rules.FortifyGold + " gold)", () => Fortify(i), false);
                 b.SetEnabled(why == null);
                 row.Add(b);
-                if (game.FortLevel(i) > 0)
+                if (game.FortLevel(i) > 0 && lesson == null)
                 {
                     var down = FrontendUi.Button("campaign-unfortify", "Pull it down", () => Unfortify(i), false);
                     down.SetEnabled(game.State.Phase == CampaignPhase.PlayerTurn);
@@ -224,11 +232,11 @@ namespace AgeOfVillages.View
             {
                 string why = AttackBlock(i);
                 bool final = game.Story && i == game.Spire;
-                var b = FrontendUi.Button("campaign-attack", (final ? "The final battle  (" : "Attack  (") + game.AttackFoodCost(game.Player) + " food)", () => Attack(i), true);
+                var b = FrontendUi.Button("campaign-attack", (final ? "The final battle" : "Attack") + (Can("food") ? "  (" + game.AttackFoodCost(game.Player) + " food)" : ""), () => Attack(i), true);
                 b.SetEnabled(why == null);
                 row.Add(b);
                 if (why != null) MenuUi.Text(why, "campaign-reason", regionBox, "campaign-region-reason");
-                else
+                else if (Can("odds"))
                 {
                     int chance = game.AttackChance(game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1));
                     string note = "Odds by the book: " + (chance + 5) / 10 + " in 100.";
@@ -284,7 +292,7 @@ namespace AgeOfVillages.View
         {
             if (game == null || game.State.Phase != CampaignPhase.PlayerTurn) return;
             if (mapView != null) mapView.ShowMoves(null);
-            game.EndTurn();
+            if (lesson != null) lesson.EndTurn(); else game.EndTurn();
             eventCursor = 0; // EndTurn starts the event list afresh
             oldEvents = 0;
             AfterAction();

@@ -422,6 +422,14 @@ namespace AgeOfVillages.Sim
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
         }
 
+        /// <summary>Tutorial: puts a finished item, made for nobody, on the player's shelf.</summary>
+        internal static void Shelve(MatchState s, GameDefs d, int player, string id)
+        {
+            var sp = Of(s, player);
+            int item = ItemIndex(d, id);
+            if (sp != null && item >= 0 && sp.Shelf.Count < d.shop.shelfSlots) AddShelf(sp, item, -1, s.Tick);
+        }
+
         // Takes one copy of the item off the shelf, with its idle count.
         static void Take(ShopPlayer sp, int item)
         {

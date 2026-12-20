@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
         readonly HashSet<string> logsFound = new HashSet<string>();
         int oldEvents; // events already in the list when the map opened: their recordings were found before
 
-        void FindLog(string id) { if (logsFound.Add(id)) AudiologPlayer.Ensure().Find(id); }
+        void FindLog(string id) { if (lesson == null && logsFound.Add(id)) AudiologPlayer.Ensure().Find(id); }
 
         void LogFor(CampaignEvent e, int index)
         {

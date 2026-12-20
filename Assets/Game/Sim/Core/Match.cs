@@ -71,6 +71,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
+            TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             s.Tick++;
         }
 
@@ -79,6 +80,7 @@ namespace AgeOfVillages.Sim
         {
             var s = State;
             if (c.Player < 0 || c.Player >= s.Players.Length) return;
+            if (!TrainingSystem.Allows(s, Defs, c)) return; // tutorial: only what the mission has shown
             var p = s.Players[c.Player];
             if (PaceSystem.Held(s, Defs, c)) return; // pace: the town's act has not opened this order yet
 
@@ -234,6 +236,8 @@ namespace AgeOfVillages.Sim
                 Rng = new SimRandom((uint)setup.Seed),
             };
 
+            TrainingSystem.Enter(s, defs, setup); // tutorial: the systems below know a mission plays
+
             for (int i = 0; i < s.Points.Length; i++)
                 s.Points[i] = new CapturePoint { Id = i, Pos = map.Points[i], Owner = -1, Capturer = -1 };
 
@@ -353,6 +357,7 @@ namespace AgeOfVillages.Sim
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             PaceSystem.Init(s, defs); // pace: last, once every building is known
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
+            TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
             return s;
         }
 
@@ -503,6 +508,7 @@ namespace AgeOfVillages.Sim
             SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             PaceSystem.Checksum(s, ref h); // pace: nothing while off
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
+            TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             return h.Value;
         }
 

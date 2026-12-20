@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed partial class CampaignScreen : ICampaignScreen
     {
-        public enum View { None, Pick, Confirm, Map, Victory, Defeat }
+        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters }
 
         VisualElement root;
         Action back;
@@ -39,6 +39,14 @@ namespace AgeOfVillages.View
             if (defs == null)
             {
                 ShowError("The campaign data could not be read (Resources/campaign).");
+                return;
+            }
+            // Back from a training battle: the chapter waited in memory, apart from the campaign's save.
+            lesson = null;
+            if (CampaignBattle.ReturnToCampaign && waiting != null)
+            {
+                CampaignBattle.ReturnToCampaign = false;
+                ResumeLesson();
                 return;
             }
             savedGame = null;
@@ -96,6 +104,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text("The saved campaign could not be read; starting a new one replaces it.", "fe-body", card, "campaign-save-note");
             }
 
+            RopesRow(card);
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
@@ -202,6 +211,7 @@ namespace AgeOfVillages.View
         /// <summary>Starts a fresh campaign as this faction with a given seed.</summary>
         public void StartNew(string factionId, int seed)
         {
+            lesson = null;
             game = CampaignGame.New(defs, seed, factionId, Difficulty);
             savedGame = null;
             ShowMap();
@@ -251,6 +261,7 @@ namespace AgeOfVillages.View
         {
             if (root != null) root.RemoveFromHierarchy();
             root = null;
+            lesson = null;
             game = null;
             savedGame = null;
             defs = null;
@@ -265,7 +276,7 @@ namespace AgeOfVillages.View
     public static class CampaignScreenBoot
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; }
+        static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; CampaignScreen.ForgetLesson(); }
 
         // Before the first scene: the main menu builds its title in OnEnable and greys the Campaign row when this is unset.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

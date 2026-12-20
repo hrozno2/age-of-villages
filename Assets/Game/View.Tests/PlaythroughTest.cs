@@ -61,6 +61,7 @@ namespace AgeOfVillages.View.Tests
                 problems.Add("t" + at + " " + type + ": " + text + "\n" + stack + "  after: " + string.Join(" | ", trail));
             };
             string rootBefore = SaveSlots.RootOverride;
+            var kept = new KeptPrefs();
             var lastSetup = typeof(SkirmishSetup).GetProperty("Last");
             SaveSlots.RootOverride = Path.Combine(dir, "saves-" + name); // never the player's own saves
             LogAssert.ignoreFailingMessages = true;
@@ -149,6 +150,7 @@ namespace AgeOfVillages.View.Tests
                 Application.logMessageReceived -= onLog;
                 LogAssert.ignoreFailingMessages = false;
                 SaveSlots.RootOverride = rootBefore;
+                kept.Dispose();
                 MatchRunner.StartSeed = null;
                 lastSetup.GetSetMethod(true).Invoke(null, new object[] { null });
                 string line = "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + " races " + string.Join("/", races) + " weather " + (weather == "" ? "none" : weather) + ": " + end + "\n"
@@ -185,6 +187,7 @@ namespace AgeOfVillages.View.Tests
                 if (seen.Add(text.Split('\n')[0]) && problems.Count < 20) problems.Add(type + " (" + doing + "): " + text + "\n" + stack);
             };
             string rootBefore = SaveSlots.RootOverride;
+            var kept = new KeptPrefs(KeptKeys());
             bool glacian = RaceUnlocks.Unlocked("glacian"), ancient = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace);
             SaveSlots.RootOverride = Path.Combine(dir, "saves-" + name);
             LogAssert.ignoreFailingMessages = true;
@@ -275,11 +278,19 @@ namespace AgeOfVillages.View.Tests
                 SaveSlots.RootOverride = rootBefore;
                 if (!glacian) RaceUnlocks.Forget("glacian");
                 if (!ancient) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+                if (AudiologPlayer.Instance != null) UnityEngine.Object.DestroyImmediate(AudiologPlayer.Instance.gameObject);
+                kept.Dispose();
                 File.AppendAllText(Path.Combine(dir, "play.log"), "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + ": " + end + ", " + fought + " real battles, "
                     + beats + " story cards, " + finds + " finds, " + recordings + " recordings, " + (int)(Time.realtimeSinceStartup - started) + " s\n"
                     + (problems.Count == 0 ? "" : "  " + string.Join("\n  ", problems) + "\n"));
             }
             if (problems.Count > 0) Assert.Fail(problems.Count + " problems in " + name + ":\n" + string.Join("\n", problems));
+        }
+
+        static string[] KeptKeys()
+        {
+            var keys = new List<string>(KeptPrefs.Campaign) { GameSettings.TutorialOfferedKey };
+            return keys.ToArray();
         }
 
         // The recordings the last turn found: each has words and a speaker, and can be played. How many there were.

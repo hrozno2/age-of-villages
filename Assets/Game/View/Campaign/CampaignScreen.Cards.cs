@@ -53,6 +53,7 @@ namespace AgeOfVillages.View
         {
             MenuSounds.Back();
             CloseCard();
+            StoryNotes();
         }
 
         static void Head(VisualElement card, string title, string sub)
@@ -73,10 +74,10 @@ namespace AgeOfVillages.View
             Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", T(b.Territory) + ", " + attacker + " against " + defender);
             if (b.Final) MenuUi.Text("The covens' city stands fully built. Everything the Banner gathered goes up the road with you.", "fe-sub", card, "campaign-battle-final");
             string weather = WeatherName(b.Final ? FinalBattle.Weather(MatchDefs(), b) : b.Weather);
-            MenuUi.Text((b.Final ? "Black bog" : text.TerrainName(t.Terrain)) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + (b.Final ? "One road for each town, over black water, to one city. Five towns, four of them yours." : text.Terrain(t.Terrain).Blurb),
+            if (lesson == null) MenuUi.Text((b.Final ? "Black bog" : text.TerrainName(t.Terrain)) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + (b.Final ? "One road for each town, over black water, to one city. Five towns, four of them yours." : text.Terrain(t.Terrain).Blurb),
                 "fe-body", card, "campaign-battle-ground");
             Briefing(card, b);
-            MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
+            if (Can("supplies") || Can("help")) MenuUi.Text("You bring: " + Bonus(b.PlayerBonus), "fe-body", card, "campaign-battle-yours");
             if (b.Joined.Count > 0)
             {
                 var with = new List<string>();
@@ -87,13 +88,13 @@ namespace AgeOfVillages.View
                 }
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
-            MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
+            if (lesson == null) MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);
             int yours = b.PlayerAttacks ? chance : 1000 - chance;
-            MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
+            if (Can("odds")) MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, false));
-            foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
+            if (Can("settle")) foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, lesson != null && !Can("fight")));
+            if (Can("fight")) foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
         }
 
         // Why this battle is fought, what wins it, what is different here, and a line from whoever leads the fight.
@@ -141,6 +142,7 @@ namespace AgeOfVillages.View
         {
             var b = game.State.Pending;
             if (b == null || game.State.Phase != CampaignPhase.Battle) return;
+            if (lesson != null) { FightLesson(b); return; }
             CampaignSaveSystem.Save(game);
             if (FightHook != null) { FightHook(b); return; }
             CampaignBattle.Start(b);
@@ -280,20 +282,20 @@ namespace AgeOfVillages.View
                 if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
                 var stance = game.StanceOf(p, f);
                 int rel = game.Relation(p, f);
-                MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + RelationWord(rel) + " (" + rel + "), holds " + game.Held(f),
+                MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f),
                     "fe-sub", row, "campaign-leader-state-" + defs.Factions[f].Id);
                 var buttons = MenuUi.Box("menu-row campaign-leader__buttons", row);
                 bool free = game.State.Phase == CampaignPhase.PlayerTurn && game.State.Factions[f].DealtTurn != game.State.Turn;
-                if (stance == Stance.Peace) Add(buttons, "campaign-pact-" + who, "Propose a pact", () => Talk(game.ProposePact(who), who, "The pact is signed."), free);
-                if (stance == Stance.War) Add(buttons, "campaign-peace-" + who, "Sue for peace", () => Talk(game.ProposePeace(who), who, "Peace is made."), free);
-                if (stance == Stance.Pact)
+                if (stance == Stance.Peace && Can("pact")) Add(buttons, "campaign-pact-" + who, "Propose a pact", () => Talk(game.ProposePact(who), who, "The pact is signed."), free);
+                if (stance == Stance.War && lesson == null) Add(buttons, "campaign-peace-" + who, "Sue for peace", () => Talk(game.ProposePeace(who), who, "Peace is made."), free);
+                if (stance == Stance.Pact && Can("help"))
                 {
                     Add(buttons, "campaign-help-" + who, "Ask for help", () => Talk(game.AskHelp(who), who, "They ride with you in your next battle."), free && game.State.Factions[p].Helper < 0);
-                    Add(buttons, "campaign-break-" + who, "End the pact", () => Talk(game.BreakPact(who), who, "The pact is over."), game.State.Phase == CampaignPhase.PlayerTurn);
+                    if (lesson == null) Add(buttons, "campaign-break-" + who, "End the pact", () => Talk(game.BreakPact(who), who, "The pact is over."), game.State.Phase == CampaignPhase.PlayerTurn);
                 }
-                if (stance != Stance.War)
+                if (stance != Stance.War && Can("trade"))
                 {
-                    Add(buttons, "campaign-sell-food-" + who, "Sell 50 food for 50 gold", () => Talk(game.OfferTrade(who, new TradeDeal { GiveFood = 50, AskGold = 50 }), who, "The trade is made."), free && game.Food(p) >= 50);
+                    if (lesson == null || lesson.Chapter.Id == "own") Add(buttons, "campaign-sell-food-" + who, "Sell 50 food for 50 gold", () => Talk(game.OfferTrade(who, new TradeDeal { GiveFood = 50, AskGold = 50 }), who, "The trade is made."), free && game.Food(p) >= 50);
                     Add(buttons, "campaign-buy-food-" + who, "Buy 50 food for 50 gold", () => Talk(game.OfferTrade(who, new TradeDeal { GiveGold = 50, AskFood = 50 }), who, "The trade is made."), free && game.Gold(p) >= 50);
                 }
             }
@@ -353,6 +355,7 @@ namespace AgeOfVillages.View
 
         void Supply(VisualElement card, BuyKind kind, string title, string what, int owned)
         {
+            if (!Can("buy:" + kind)) return;
             var row = MenuUi.Box("campaign-leader", card, "campaign-supply-" + kind);
             MenuUi.Text(title + ", " + owned + " of " + game.Rules.BuyMaxSteps, "campaign-leader__name", row);
             MenuUi.Text(what, "fe-sub", row);

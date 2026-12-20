@@ -75,7 +75,7 @@ namespace AgeOfVillages.Sim
         public static bool Active(MatchState s, GameDefs d)
         {
             return d.plan != null && d.plan.heroes != null && d.plan.heroes.Count > 0 && s.Map.Layout == MapLayout.Badlands
-                && s.TeamSize == Teams.MaxSize && s.Plan != null && s.Plan.Heroes.Length == s.Heroes.Length;
+                && (s.TeamSize == Teams.MaxSize || TrainingSystem.On(s)) && s.Plan != null && s.Plan.Heroes.Length == s.Heroes.Length;
         }
 
         /// <summary>The plan entry of a hero def, or null.</summary>
@@ -117,7 +117,7 @@ namespace AgeOfVillages.Sim
             st.Sides = new PlanSide[0];
             st.Heroes = new PlanHeroState[0];
             var r = d.plan;
-            if (r == null || r.heroes == null || r.heroes.Count == 0 || s.Map.Layout != MapLayout.Badlands || s.TeamSize != Teams.MaxSize) return;
+            if (r == null || r.heroes == null || r.heroes.Count == 0 || s.Map.Layout != MapLayout.Badlands || (s.TeamSize != Teams.MaxSize && !TrainingSystem.On(s))) return;
             int sets = r.sets == null ? 0 : r.sets.Count, pairs = r.pairs == null ? 0 : r.pairs.Count;
             st.Sides = new PlanSide[s.Players.Length];
             for (int p = 0; p < st.Sides.Length; p++) st.Sides[p] = new PlanSide { Sets = new bool[sets], Pairs = new bool[pairs] };

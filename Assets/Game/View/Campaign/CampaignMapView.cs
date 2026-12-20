@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
 
             name = "campaign-map-view";
             AddToClassList("campaign-map-view");
-            ground = CampaignMapGround.For(defs, LoadPicture());
+            ground = CampaignMapGround.For(defs, game.Lesson ? null : LoadPicture()); // the training map is drawn, the race has its picture
 
             viewport = MenuUi.Box("campaign-map-viewport", this, "campaign-map-viewport");
             content = MenuUi.Box("campaign-map-content fe-bleed", viewport, "campaign-map-content");

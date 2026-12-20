@@ -52,9 +52,10 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>Reads campaign.json's text. Links are made both ways and checked against the territory list.</summary>
-        public static CampaignDefs Parse(string json)
+        public static CampaignDefs Parse(string json) { return From(JsonNode.Parse(json)); }
+
+        internal static CampaignDefs From(JsonNode root)
         {
-            var root = JsonNode.Parse(json);
             var d = new CampaignDefs();
             var r = root["rules"];
             if (r != null) d.Rules = CampaignRules.From(r);

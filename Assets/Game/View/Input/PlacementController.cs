@@ -138,6 +138,7 @@ namespace AgeOfVillages.View
             if (m.Defs.buildings[buildingDef].id == Placement.TownHallId) return;
             // Where the Town Wall is bought whole, a wall or gate piece is not placed by hand (the sim refuses it).
             if (Walls.IsPieceDef(m.State, buildingDef) && FortSystem.Active(m.State, m.Defs)) return;
+            if (!TrainingSystem.Unlocked(m.State, m.Defs, "build:" + m.Defs.buildings[buildingDef].id)) return; // not shown in this lesson yet
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
@@ -424,6 +425,26 @@ namespace AgeOfVillages.View
                     }
             }
             ground.End();
+        }
+
+        GameObject suggestion;
+
+        /// <summary>Tutorial: stands a ghost of this building where the player may put it; -1 takes it away.</summary>
+        public void Suggest(int buildingDef, TilePos origin)
+        {
+            if (suggestion != null) { Destroy(suggestion); suggestion = null; }
+            var m = runner.Match;
+            if (m == null || buildingDef < 0 || buildingDef >= m.Defs.buildings.Count) return;
+            var bd = m.Defs.buildings[buildingDef];
+            // A model of its own: the ghost under the pointer may be the same building at the same time.
+            ghosts.TryGetValue(buildingDef, out var own);
+            ghostRenderers.TryGetValue(buildingDef, out var ownParts);
+            ghosts.Remove(buildingDef);
+            suggestion = GhostFor(bd);
+            suggestion.name = "Suggested " + bd.id;
+            if (own != null) { ghosts[buildingDef] = own; ghostRenderers[buildingDef] = ownParts; } else ghosts.Remove(buildingDef);
+            suggestion.transform.localPosition = WorldSpace.FootprintCenter(origin, bd.width, bd.height);
+            suggestion.SetActive(true);
         }
 
         GameObject GhostFor(BuildingDef bd)

@@ -64,42 +64,20 @@ namespace AgeOfVillages.View
             menu.ShowLoadingPreview(); yield return Shoot("9-loading-" + size);
             menu.PickFaction(keepFaction); menu.PickRival(keepRival); menu.PickDifficulty(keepLevel); menu.PickComp(null);
             menu.ShowCampaign(); yield return Shoot("2-campaign-" + size);
+            if (menu.Campaign is CampaignScreen campaign && CampaignScreen.LoadLessons() != null)
+            {
+                campaign.ShowChapters(); yield return Shoot("2-chapters-" + size);
+                foreach (var c in CampaignScreen.LoadLessons().Chapters) { campaign.StartChapter(c.Id); yield return Shoot("2-chapter-" + c.Id + "-" + size); }
+                campaign.ShowChapters();
+            }
             menu.ShowTitle(); yield return Shoot("1-title-" + size);
 
+            menu.ShowLessons(); yield return Shoot("1-lessons-" + size);
             menu.StartTutorial();
             float giveUp = Time.realtimeSinceStartup + 30f;
-            while (FindAnyObjectByType<TutorialOverlay>() == null && Time.realtimeSinceStartup < giveUp) yield return null;
-            for (int f = 0; f < 30; f++) yield return null;
-            var tut = FindAnyObjectByType<TutorialOverlay>();
-            var runner = FindAnyObjectByType<MatchRunner>();
-            var hud = FindAnyObjectByType<HudController>();
-            int guard = 0;
-            while (tut != null && tut.Active && guard++ < 12)
-            {
-                yield return Shoot("tutorial-" + tut.ShownSteps.Count + "-" + tut.StepId + "-" + size);
-                var m = runner.Match;
-                switch (tut.StepId)
-                {
-                    case "build":
-                        int house = DefIndex.Building(m.Defs, "house");
-                        for (int y = 0; y < m.State.Map.Height; y++)
-                            for (int x = 0; x < m.State.Map.Width; x++)
-                                if (Placement.Validate(m.State, m.Defs, 0, house, new TilePos(x, y)) == PlacementResult.Ok)
-                                {
-                                    runner.Enqueue(new PlaceBuilding { Player = 0, Def = house, Origin = new TilePos(x, y) });
-                                    y = m.State.Map.Height; break;
-                                }
-                        break;
-                    case "staff": runner.Enqueue(new AutoWorkers { Player = 0, BuildingId = m.State.Buildings[0].Id }); break;
-                    case "wave": runner.DebugFastForward(m.State.Players[0].WaveCountdown + 2); break;
-                    case "hero": var p = FindAnyObjectByType<HeroPanel>(); p.Select(p.Slot == 1 ? 2 : 1); break;
-                    case "shop": runner.Enqueue(new QueueCraft { Player = 0, Item = 0 }); break;
-                    case "keys": hud.State.ForceScoreboard = true; break;
-                    default: tut.Advance(); break;
-                }
-                for (int f = 0; f < 10; f++) yield return null;
-                hud.State.ForceScoreboard = false;
-            }
+            while ((FindAnyObjectByType<TrainingOverlay>() == null || !FindAnyObjectByType<TrainingOverlay>().Active) && Time.realtimeSinceStartup < giveUp) yield return null;
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shoot("lesson-" + size);
             var end = FindAnyObjectByType<EndScreen>();
             end.OpenMenu(); yield return Shoot("7-pause-" + size);
             end.ShowSettings();
