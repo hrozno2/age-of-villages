@@ -700,7 +700,7 @@ namespace AgeOfVillages.View
             if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-poster__locked", card, "race-locked-" + race.id);
             if (!string.IsNullOrEmpty(race.traitName)) PosterLine(card, "TRAIT  -  " + race.traitName.ToUpperInvariant(), race.traitText);
             foreach (var m in SetupFacts.Mechanics(race.id))
-                PosterLine(card, m.name.ToUpperInvariant(), m.text);
+                PosterLine(card, m.name.ToUpperInvariant(), m.text, "race-mechanic-" + race.id);
             string plays = fe.Plays(race.id);
             if (plays.Length > 0) PosterLine(card, "PLAYS LIKE", plays);
             var grow = MenuUi.Box("menu-grow", card);
@@ -712,10 +712,10 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void PosterLine(VisualElement card, string key, string line)
+        static void PosterLine(VisualElement card, string key, string line, string name = null)
         {
             MenuUi.Text(key, "sk-poster__key", card);
-            if (!string.IsNullOrEmpty(line)) MenuUi.Text(line, "sk-poster__line", card);
+            if (!string.IsNullOrEmpty(line)) MenuUi.Text(line, "sk-poster__line", card, name);
         }
 
         static string ShortName(string full)

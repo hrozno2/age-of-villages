@@ -183,18 +183,17 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 6; f++) yield return null;
                 string at = " at " + size.x + "x" + size.y;
                 var screen = root.panel.visualTree.layout;
-                foreach (var id in new[] { "orc", "human" })
+                foreach (var id in new[] { "orc", "human", "elf", "glacian" })
                 {
                     var line = root.Q<Label>("race-mechanic-" + id);
                     Assert.IsNotNull(line, "the " + id + " card names its mechanic");
-                    StringAssert.StartsWith((id == "orc" ? d.peoples.ruckus.name : d.peoples.supply.name) + ": ", line.text);
+                    Assert.AreEqual(id == "orc" ? d.peoples.ruckus.cardText : id == "human" ? d.peoples.supply.cardText : id == "elf" ? d.groves.cardText : d.galleries.cardText, line.text);
                     var card = root.Q("race-" + id);
                     var r = card.worldBound; var l = line.worldBound;
                     if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("the " + id + " card " + r + " leaves the screen" + at);
                     if (l.yMax > r.yMax + 0.5f || l.xMax > r.xMax + 0.5f) problems.Add("the " + id + " mechanic line " + l + " leaves its card " + r + at);
                     if (line.resolvedStyle.fontSize < 12.9f) problems.Add("the mechanic line is smaller than 13 px" + at);
                 }
-                Assert.IsNull(root.Q<Label>("race-mechanic-elf"), "a people without a mechanic has no line");
                 var folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
                 if (!string.IsNullOrEmpty(folder))
                 {
