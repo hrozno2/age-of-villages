@@ -51,6 +51,15 @@ namespace AgeOfVillages.Sim
             return WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
 
+        /// <summary>What a bot that will wall its town keeps in stock for the first wall while it has none.</summary>
+        internal TechPrice Saving(MatchState s, GameDefs d, int player)
+        {
+            if (ModeIn(s, d) != BotWallMode.Ring || s.Tick < d.fort.botWallStartTicks || FortSystem.Side(s, player).Level > 0) return default;
+            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return default;
+            var price = FortSystem.LevelPrice(d, 1);
+            return new TechPrice { Wood = price.Wood + d.fort.botWallReserveWood, Gold = price.Gold + d.fort.botWallReserveGold };
+        }
+
         bool WallFocus(GameDefs d) { return !string.IsNullOrEmpty(Focus) && Focus == d.fort.botFocus; }
 
         /// <summary>The Town Wall level this bot builds up to.</summary>
