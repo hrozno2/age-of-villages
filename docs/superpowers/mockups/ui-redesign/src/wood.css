@@ -1,0 +1,16 @@
+/* The same layout in the game's own wood: planks are the frame, text sits on plain dark leather. */
+:root{--bg2:#1e130b;--bg3:#4a2d1a;--line:#6b4726;--brass:#d9ad52;--t:#f7ecd2;--d:#c4ab84}
+.p{background:linear-gradient(rgba(30,17,8,.22),rgba(20,11,5,.42)),url(wood.png);background-size:auto,420px;border:2px solid #150b05;border-radius:4px;box-shadow:inset 0 0 0 1px #8a5f33,inset 0 2px 0 1px rgba(255,214,150,.18),0 4px 14px rgba(0,0,0,.45)}
+#heroes,#news{background:none!important;box-shadow:none!important}
+.p:not(#heroes):not(#news):not(#next):after{content:"";position:absolute;inset:5px;pointer-events:none;background:radial-gradient(circle at 4px 4px,#f3d891 0 1.5px,#a77a34 2px 3.5px,transparent 4px) 0 0/8px 8px no-repeat,radial-gradient(circle at 4px 4px,#f3d891 0 1.5px,#a77a34 2px 3.5px,transparent 4px) 100% 0/8px 8px no-repeat,radial-gradient(circle at 4px 4px,#f3d891 0 1.5px,#a77a34 2px 3.5px,transparent 4px) 0 100%/8px 8px no-repeat,radial-gradient(circle at 4px 4px,#f3d891 0 1.5px,#a77a34 2px 3.5px,transparent 4px) 100% 100%/8px 8px no-repeat}
+.c,.lane,.col,.it,.bd{background:#1e130b;border-color:#0f0804;box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,210,150,.2)}
+.c.on,.it.now,.bd.on,.hr.on{background:#4a2d1a;border-color:var(--brass)}.it.done{border-color:var(--good)}
+.lane,.col{border-top-color:var(--lc)}.c svg,.it svg{color:#f0d9ab}
+.sl{background:#140c06;border-color:#6b4726}.sl.f{background:#3a2315}.dots i{background:#120a05;border-color:#5e3f22}
+.k{font-weight:700}.pw .k{background:#1e130b;border-color:#8a5f33}
+#news .n{background:rgba(30,18,10,.93);box-shadow:inset 0 0 0 1px #5e3f22}
+.btn,.big,#news button{background:linear-gradient(#e6bf69,#b98736);box-shadow:inset 0 1px 0 #ffe7ac,0 2px 0 #5c3d12;color:#231405}
+.sep{background:#150b05;box-shadow:1px 0 0 rgba(255,210,150,.16);width:2px}
+.tip{background:linear-gradient(#2c1b10,#22140b);border-color:#b98736}
+#shop .top{background:rgba(0,0,0,.28);border-color:#150b05}.list,.side{border-color:#150b05;background:rgba(18,10,5,.5)}.mid{background:rgba(18,10,5,.35)}.side hr,.tip hr{border-color:#6b4726}
+.d,.cap{text-shadow:0 1px 1px #000}

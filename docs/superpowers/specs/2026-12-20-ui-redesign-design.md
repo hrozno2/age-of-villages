@@ -1,5 +1,8 @@
 # The match screen and the menus, redrawn (proposal)
 
+Owner after the first pictures: "i like the design of the new ui look, but i wanna keep the wooden look to them, or some sort of
+western style." The pictures are now in wood; the layout is unchanged.
+
 Owner, 2026-12-20: "lets rethink the ui ... hero panels on the left i rarely use. resources, building and minimap are super
 important. it should be clearer that the board has separated lanes, i never understood that. the rest of this stuff should be
 expandable panels ... consolidate all tips and alerts to one section and get clearer design rules. use lol ui and warcraft 3 ui as a
@@ -50,12 +53,13 @@ Above the minimap, at most three lines, newest at the bottom, gone after 6 secon
 
 1. The fight is the picture: calm screen at most 22% covered, nothing in the middle.
 2. On screen: what I act on. In the hover: why, and the numbers. In a panel: what I plan.
-3. One material: near-black, solid, thin edge. No wood grain, paper, dashes or corner plates.
+3. Wood is the frame, leather is the page: every panel is dark planks with a brass nail in each corner, and text and pictures sit on
+   plain dark leather set into it. No paper, no dashed frames, no text straight on strong grain.
 4. Colour means something: brass is "you can click this", red "danger", green "good", orange us, blue them. Never decoration.
 5. Two weights, three sizes: 14, 16 and 24 (13 the floor). Normal letters, no capitals for whole words.
 6. A label is a word or two; a sentence belongs in a hover. Hover opens after 0.15 s, next to its thing, never over it.
 7. One gold button per panel: the thing to do next.
-8. The Western look lives in the world, the portraits, the icons and the title screen, not in textures behind text.
+8. One wood everywhere (the game's own `HudWood.png`), the same in the match and in the menus.
 
 Menus (title, skirmish, campaign, settings, end of match) use the same material and rules. The campaign map keeps its drawn map.
 
