@@ -530,7 +530,7 @@ namespace AgeOfVillages.View
             return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, b.y), b.x, c.y);
         }
 
-        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 1.45f : 1.15f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
+        float TownSize(int i) { var r = regions[i]; return (r.Capital ? 1.85f : 1.45f) * Mathf.Lerp(1.4f, 1f, Mathf.Clamp01((zoom - 1f) / 1.6f)); }
 
         public Vector3 FlagTop(int i) { return Site(i) + new Vector3(0f, 2.6f * FlagSize * (regions[i].Capital ? 1.25f : 1f), 0f); }
 
