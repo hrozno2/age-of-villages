@@ -17,7 +17,7 @@ namespace AgeOfVillages.View.Tests
     /// visible, no text under 13 px, the deputy's card covers neither the ground nor the panel it talks about), and the
     /// campaign's chapters, which never write the campaign's save. The player's own progress and settings stay as they were.
     /// </summary>
-    public class TrainingViewTest
+    public partial class TrainingViewTest
     {
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
 
@@ -46,7 +46,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutThePlayersOwnBack()
         {
-            if (settings != null) settings.targetTexture = null;
+            if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
             if (into != null) { into.Release(); Object.Destroy(into); }
             settings = null; into = null;
             foreach (var m in TrainingLoader.Load(DefsLoader.Load()).missions) PlayerPrefs.DeleteKey("test.training.done." + m.id);
@@ -101,6 +101,8 @@ namespace AgeOfVillages.View.Tests
             settings = doc.panelSettings;
             into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = into;
+            settings.clearColor = true;
+            settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
             yield return Frames(3);
         }
 
@@ -111,7 +113,7 @@ namespace AgeOfVillages.View.Tests
                 if (!string.IsNullOrEmpty(t.text) && Shown(t) && t.resolvedStyle.fontSize < 12.9f) problems.Add(t.name + " '" + t.text + "' is " + t.resolvedStyle.fontSize + " px" + at);
         }
 
-        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "harbour" };
+        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
 
         [UnityTest, Timeout(240000)]
         public IEnumerator EveryStepShowsOnlyWhatWasTaught([ValueSource(nameof(Missions))] string mission)
@@ -248,6 +250,7 @@ namespace AgeOfVillages.View.Tests
                     foreach (var b in root.Query<Button>().ToList())
                         if (Shown(b) && !Inside(b, card) && b.worldBound.Overlaps(c)) problems.Add("the line covers the button " + b.name + at);
                     TextIsBigEnough(root, size.y, at);
+                    if (size.x == 1366) Picture("chapter-" + chapter.Id);
                 }
                 settings.targetTexture = null;
             }
