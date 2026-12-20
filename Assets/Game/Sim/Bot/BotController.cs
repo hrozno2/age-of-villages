@@ -140,6 +140,7 @@ namespace AgeOfVillages.Sim
             Support(s, d, output); // support round (BotSupport.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
+            BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 

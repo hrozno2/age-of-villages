@@ -463,6 +463,7 @@ namespace AgeOfVillages.View
                     MenuUi.Text(race.name, "fe-faction__name", card);
                     MenuUi.Text(race.blurb, "fe-body fe-body--small", card);
                     MenuUi.Text(playable ? race.traitName + ": " + race.traitText : "Locked. " + (race.lockedText ?? ""), "fe-faction__bonus", card, playable ? null : "race-locked-" + race.id);
+                    if (playable && PeoplesText.CardLine(defs, race.id).Length > 0) MenuUi.Text(PeoplesText.CardLine(defs, race.id), "fe-body fe-body--small", card, "race-mechanic-" + race.id); // peoples round
                     raceBox.Add(card);
                     if (!playable) continue; // a people still asleep cannot be the rival either
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
