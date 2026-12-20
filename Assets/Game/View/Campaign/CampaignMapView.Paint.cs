@@ -133,17 +133,18 @@ namespace AgeOfVillages.View
             }
             else if (canAttack[i])
             {
-                // In reach this turn: crossed pistols on an oxblood seal.
+                // In reach this turn: a marksman's sight on a brass seal. (Crossed pistols on red read as a
+                // "forbidden" cross at this size.)
                 var at = c + new Vector2(outer * 0.78f, outer * 0.72f);
-                Disc(p, at, 8.2f, Cream);
-                Disc(p, at, 7.2f, Oxblood);
-                for (int side = -1; side <= 1; side += 2)
+                Disc(p, at, 8.4f, InkColour);
+                Disc(p, at, 7.2f, BrassLight);
+                Ring(p, at, 4.3f, InkColour, 1.3f);
+                for (int k = 0; k < 4; k++)
                 {
-                    var muzzle = at + new Vector2(-4.6f * side, -3.6f);
-                    var breech = at + new Vector2(2.4f * side, 1.6f);
-                    Stroke(p, muzzle, breech, Cream, 1.7f);
-                    Stroke(p, breech, breech + new Vector2(1.9f * side, 2.9f), Cream, 2.3f);
+                    var dir = new Vector2(k == 0 ? 1f : k == 1 ? -1f : 0f, k == 2 ? 1f : k == 3 ? -1f : 0f);
+                    Stroke(p, at + dir * 2.6f, at + dir * 6.6f, InkColour, 1.4f);
                 }
+                Disc(p, at, 1.3f, Oxblood);
             }
         }
 

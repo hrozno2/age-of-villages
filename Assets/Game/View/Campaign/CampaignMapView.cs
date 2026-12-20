@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// The campaign's war table. The ground (<see cref="CampaignMapGround"/>) is washed in each holder's colour; over
     /// it lie dashed wagon trails, one plate a region (the holder's crest, a brass ring and a flag on the player's, a
     /// star on capitals, a dashed blank or a question mark on unheld land), paper name tags, a legend, a compass and a
-    /// tooltip. The wheel zooms, a drag moves the map. Regions the player can attack this turn carry crossed pistols
+    /// tooltip. The wheel zooms, a drag moves the map. Regions the player can attack this turn carry a gunsight seal
     /// and a pulsing ring, and the trails to them from the player's land are inked red.
     /// Everything is redrawn only when something changes; the pulse and the flip are stylesheet transitions, so they
     /// cost no repaint, and at the Low graphics level nothing moves at all.
@@ -299,7 +299,7 @@ namespace AgeOfVillages.View
 
         public int Selected { get { return selected; } }
 
-        /// <summary>True when the player can attack this region now (it carries the crossed pistols).</summary>
+        /// <summary>True when the player can attack this region now (it carries the gunsight seal).</summary>
         public bool CanAttack(int territory) { return territory >= 0 && territory < canAttack.Length && canAttack[territory]; }
 
         /// <summary>How far the map is zoomed in: 1 shows all of it.</summary>
