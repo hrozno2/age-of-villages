@@ -21,7 +21,8 @@
   "fall": 6,
   "townUnderTension": 0.45,
   "fade": 1.5,
-  "cueGain": 0.2
+  "cueGain": 0.2,
+  "recordedGain": 0.12
  },
  "duck": {
   "depth": 0.45,

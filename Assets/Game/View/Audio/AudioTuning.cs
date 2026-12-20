@@ -77,6 +77,8 @@ namespace AgeOfVillages.View
         public float fade = 1.5f;
         /// <summary>Level of the title theme, the stings and the faction motifs.</summary>
         public float cueGain = 0.2f;
+        /// <summary>Level of the recorded tracks (title, town, fight, defeat).</summary>
+        public float recordedGain = 0.12f;
     }
 
     /// <summary>Big moments duck the music: down by depth, attack and release in seconds.</summary>
