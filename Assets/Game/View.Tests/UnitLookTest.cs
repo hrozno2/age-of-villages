@@ -397,13 +397,19 @@ namespace AgeOfVillages.View.Tests
             {
                 int owner = i % 2, k = i / 2;
                 int def = k % 4;
-                if (kinds != null) def = d.units.FindIndex(x => x.id == kinds[k % kinds.Length]);
+                var ud = d.units[def];
+                if (kinds != null)
+                {
+                    // A camp's creatures: neutral, their defs in lane.campUnits, standing in two blocks.
+                    var have = d.lane.campUnits.FindAll(x => System.Array.IndexOf(kinds, x.id) >= 0);
+                    ud = have[k % have.Count];
+                    def = d.lane.campUnits.IndexOf(ud);
+                }
                 int col = k % 15, row = k / 15;
                 var pos = new Vec2i(centre.X + (owner == 0 ? -1 : 1) * (1500 + row * 550), centre.Y + (col - 7) * 550);
-                var ud = d.units[def];
                 s.Units.Add(new Unit
                 {
-                    Id = s.NextEntityId++, Owner = owner, Def = def, Lane = 0, Pos = pos,
+                    Id = s.NextEntityId++, Owner = kinds != null ? Camps.Neutral : owner, Def = def, Lane = 0, Pos = pos,
                     Hp = 1000000, MaxHp = 1000000, Damage = 1, PlainMaxHp = 1000000, PlainDamage = 1,
                     CooldownTicks = Mathf.Max(1, ud.cooldownTicks), Star = 1,
                 });

@@ -684,6 +684,7 @@ namespace AgeOfVillages.View
         {
             SetFine(true);
             fine = true;
+            detail = PropHorse;
             f.Begin(1f);
             HorseLeg(Limb.LegBL, -0.085f, -0.265f, -0.045f);
             HorseLeg(Limb.LegBR, 0.085f, -0.265f, -0.045f);

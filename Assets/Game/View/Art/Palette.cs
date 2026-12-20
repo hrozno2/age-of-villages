@@ -115,7 +115,7 @@ namespace AgeOfVillages.View
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
         // The sides' colours as people wear them: the same hues dyed into worn cloth and faded by sun and dust, so a
         // figure carries its side on one garment without the paint-box loudness of the rings and bars.
-        public static readonly Color ClothRed = Hex(0xAE4630), ClothRedDark = Hex(0x733021);
+        public static readonly Color ClothRed = Hex(0xB23C2C), ClothRedDark = Hex(0x7A2A20);
         public static readonly Color ClothBlue = Hex(0x416590), ClothBlueDark = Hex(0x2B4462);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>

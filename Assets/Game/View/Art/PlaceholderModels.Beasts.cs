@@ -44,22 +44,22 @@ namespace AgeOfVillages.View
         {
             // A lean dog of the badlands, head low and ears up: sandy with a dark saddle down the back, pale below the jaw,
             // a thick tail hanging behind with a black tip.
-            BeastLegs(0.22f, 0.14f, -0.15f, 0.052f, 0.06f, 0.03f, 0.04f, Swatch.Mesa, Swatch.RockDark);
+            BeastLegs(0.22f, 0.14f, -0.15f, 0.052f, 0.06f, 0.03f, 0.04f, Swatch.Leather, Swatch.Felt);
             Loft(new[] { new Vector3(0f, 0.26f, -0.22f), new Vector3(0f, 0.265f, -0.13f), new Vector3(0f, 0.275f, 0.02f), new Vector3(0f, 0.265f, 0.14f), new Vector3(0f, 0.29f, 0.22f) },
                 new[] { new Vector2(0.035f, 0.04f), new Vector2(0.07f, 0.075f), new Vector2(0.06f, 0.06f), new Vector2(0.075f, 0.095f), new Vector2(0.045f, 0.06f) }, 6,
-                new[] { Swatch.Mesa, Swatch.Mesa, Swatch.Mesa, Swatch.Mesa });
+                new[] { Swatch.Leather, Swatch.Leather, Swatch.Leather, Swatch.Leather });
             // The dark saddle over the shoulders and back.
             Loft(new[] { new Vector3(0f, 0.31f, -0.16f), new Vector3(0f, 0.33f, 0.06f), new Vector3(0f, 0.35f, 0.18f) },
-                new[] { new Vector2(0.035f, 0.03f), new Vector2(0.05f, 0.035f), new Vector2(0.035f, 0.03f) }, 4, new[] { Swatch.RockDark, Swatch.RockDark });
+                new[] { new Vector2(0.035f, 0.03f), new Vector2(0.05f, 0.035f), new Vector2(0.035f, 0.03f) }, 4, new[] { Swatch.Felt, Swatch.Felt });
             Loft(new[] { new Vector3(0f, 0.29f, -0.2f), new Vector3(0f, 0.2f, -0.31f), new Vector3(0f, 0.13f, -0.37f), new Vector3(0f, 0.06f, -0.4f) },
-                new[] { new Vector2(0.022f, 0.025f), new Vector2(0.045f, 0.05f), new Vector2(0.04f, 0.042f), new Vector2(0.008f, 0.01f) }, 5, new[] { Swatch.Mesa, Swatch.Mesa, Swatch.FeltBlack }, false);
+                new[] { new Vector2(0.022f, 0.025f), new Vector2(0.045f, 0.05f), new Vector2(0.04f, 0.042f), new Vector2(0.008f, 0.01f) }, 5, new[] { Swatch.Leather, Swatch.Leather, Swatch.FeltBlack }, false);
             f.To(Limb.Neck, new Vector3(0f, 0.29f, 0.17f));
-            Loft(new[] { new Vector3(0f, 0.28f, 0.15f), new Vector3(0f, 0.35f, 0.27f) }, new[] { new Vector2(0.055f, 0.075f), new Vector2(0.045f, 0.05f) }, 5, new[] { Swatch.Mesa }, false);
+            Loft(new[] { new Vector3(0f, 0.28f, 0.15f), new Vector3(0f, 0.35f, 0.27f) }, new[] { new Vector2(0.055f, 0.075f), new Vector2(0.045f, 0.05f) }, 5, new[] { Swatch.Leather }, false);
             Loft(new[] { new Vector3(0f, 0.365f, 0.2f), new Vector3(0f, 0.36f, 0.29f), new Vector3(0f, 0.335f, 0.335f), new Vector3(0f, 0.31f, 0.42f) },
-                new[] { new Vector2(0.045f, 0.04f), new Vector2(0.06f, 0.052f), new Vector2(0.03f, 0.03f), new Vector2(0.017f, 0.018f) }, 5, new[] { Swatch.Mesa, Swatch.MesaLight, Swatch.RockDark });
+                new[] { new Vector2(0.045f, 0.04f), new Vector2(0.06f, 0.052f), new Vector2(0.03f, 0.03f), new Vector2(0.017f, 0.018f) }, 5, new[] { Swatch.Leather, Swatch.MesaLight, Swatch.Felt });
             for (int side = -1; side <= 1; side += 2)
             {
-                Ear(new Vector3(side * 0.035f, 0.39f, 0.23f), new Vector3(side * 0.055f, 0.5f, 0.235f), 0.026f, Swatch.RockDark, Swatch.MesaLight);
+                Ear(new Vector3(side * 0.035f, 0.39f, 0.23f), new Vector3(side * 0.055f, 0.5f, 0.235f), 0.026f, Swatch.Felt, Swatch.MesaLight);
                 BeastEye(side, new Vector3(side * 0.047f, 0.375f, 0.318f), 0.011f);
             }
             f.To(Limb.Base);
