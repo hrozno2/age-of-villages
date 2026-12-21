@@ -20,10 +20,9 @@ namespace AgeOfVillages.View.Tests
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_FLORA_SHOTS"); } }
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         [UnityTest, Timeout(1500000)]

@@ -191,6 +191,15 @@ namespace AgeOfVillages.Sim
             bool far = FarSide(s, d, player);
             var hall = Defence.HallCentre(s, d, player);
             long limit = (long)d.land.botWoodTiles * Geo.Tile;
+            var zone = Placement.Zone.Of(s, d, player);
+            var camps = new List<Vec2i>(); // the Lumber camps that stand
+            var drops = new List<Building>();
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var o = s.Buildings[i];
+                if (o.Def == def && o.Hp > 0) camps.Add(Gathering.Centre(d, o));
+                if (Gathering.IsDropoff(s, d, player, o)) drops.Add(o);
+            }
             bool found = false;
             var best = default(TilePos);
             long bestScore = 0;
@@ -203,14 +212,17 @@ namespace AgeOfVillages.Sim
                     int x0 = System.Math.Max(0, at.X - reach), y0 = System.Math.Max(0, at.Y - reach);
                     int x1 = System.Math.Min(w, at.X + b.width + reach), y1 = System.Math.Min(h, at.Y + b.height + reach);
                     long wood = sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0];
-                    wood -= WoodSpokenFor(s, d, player, def, c, wood);
+                    // The most this spot could score, right beside a drop-off: no need to measure one that cannot win.
+                    if (found && (System.Math.Min(wood, 4000) + 1500) * Geo.Tile / (8 * Geo.Tile) <= bestScore) continue;
+                    wood -= WoodSpokenFor(d, camps, c, wood);
                     if (wood < d.land.botWoodInReach) continue;
                     if (wood > 4000) wood = 4000;
-                    var drop = Gathering.Dropoff(s, d, player, c);
-                    long way = drop == null ? limit : Gathering.Sqrt(Geo.DistSq(c, MovementSystem.NearestPoint(d, drop, c)));
+                    long nearest = long.MaxValue;
+                    for (int k = 0; k < drops.Count; k++) nearest = System.Math.Min(nearest, Geo.DistSq(c, MovementSystem.NearestPoint(d, drops[k], c)));
+                    long way = drops.Count == 0 ? limit : Gathering.Sqrt(nearest);
                     long score = (wood + 1500) * Geo.Tile / (way + 8 * Geo.Tile);
                     // Outside the town the way home is in the raiders' reach.
-                    if (!Placement.InZone(s, d, player, at)) score = score * 80 / 100;
+                    if (!zone.Contains(at.X, at.Y)) score = score * 80 / 100;
                     if (found && score <= bestScore) continue;
                     if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok || EnemyNear(s, d, player, at)) continue;
                     found = true; best = at; bestScore = score;
@@ -220,15 +232,11 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
-        // Half the wood round another of the player's Lumber camps is that camp's.
-        static long WoodSpokenFor(MatchState s, GameDefs d, int player, int def, Vec2i c, long wood)
+        // Half the wood round another Lumber camp is that camp's.
+        static long WoodSpokenFor(GameDefs d, List<Vec2i> camps, Vec2i c, long wood)
         {
             long near = (long)d.land.chopReach * Geo.Tile;
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var o = s.Buildings[i];
-                if (o.Def == def && o.Hp > 0 && Geo.DistSq(Gathering.Centre(d, o), c) < near * near) return wood / 2;
-            }
+            for (int i = 0; i < camps.Count; i++) if (Geo.DistSq(camps[i], c) < near * near) return wood / 2;
             return 0;
         }
 

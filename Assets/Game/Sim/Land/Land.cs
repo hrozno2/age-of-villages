@@ -72,6 +72,7 @@ namespace AgeOfVillages.Sim
             var map = s.Map;
             st.Full = new int[map.Tiles.Length];
             st.Record = new int[map.Tiles.Length];
+            map.TileChanges++;
             for (int i = 0; i < st.Full.Length; i++)
             {
                 int p = WoodPointAt(s, d, i % map.Width, i / map.Width);
@@ -151,6 +152,7 @@ namespace AgeOfVillages.Sim
         static void Clear(MatchState s, int tile)
         {
             s.Map.Tiles[tile] = Terrain.Grass;
+            s.Map.TileChanges++;
             Groves.Cut(s, tile);
         }
 

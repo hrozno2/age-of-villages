@@ -48,7 +48,12 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int EnterCost(GameDefs d, MapDef map, int i, bool hauler)
         {
-            var t = map.Tiles[i];
+            return EnterCost(d, map.Tiles[i], hauler);
+        }
+
+        /// <summary>The same for a kind of terrain.</summary>
+        internal static int EnterCost(GameDefs d, Terrain t, bool hauler)
+        {
             if (t < Terrain.Water) return t == Terrain.Forest && !hauler ? 2 : 1;
             var r = d.maps;
             switch (t)

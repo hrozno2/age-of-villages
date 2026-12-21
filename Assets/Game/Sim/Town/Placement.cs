@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
@@ -74,13 +73,22 @@ namespace AgeOfVillages.Sim
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
-            if (SealsHall(s, d, player, zone, blocked)) return PlacementResult.BlocksTownHall;
-            if (StrandsBuilder(s, d, player, zone, site, blocked)) return PlacementResult.Unreachable;
+            var ground = OpenGround.Of(s);
+            ground.Block(s, d, player, blocked.X, blocked.Y, blocked.W, blocked.H);
+            if (SealsHall(ground, player, zone)) return PlacementResult.BlocksTownHall;
+            if (StrandsBuilder(s, d, ground, player, site)) return PlacementResult.Unreachable;
             // Soak round two: the wall is the one Town Wall along the town's edge (bought, raised and upgraded as one);
             // a hand-built wall or gate piece is not part of it, so a piece that could otherwise go up is refused here,
             // last, so the preview still names any other reason first. Wall pieces exist only on Badlands.
             if (Walls.IsPieceDef(s, def) && FortSystem.Active(s, d)) return PlacementResult.TownWallOnly;
             return PlacementResult.Ok;
+        }
+
+        /// <summary>Whether <see cref="Validate"/> refuses this building wherever it is put, by its def alone: an old zone producer
+        /// where camps replaced it, or an old support building where the Meeting House did. For a bot, before it looks for a site.</summary>
+        internal static bool Never(MatchState s, GameDefs d, int def)
+        {
+            return Gathering.ReplacedHere(s, d, def) || SupportSystem.RetiredHere(s, d, def);
         }
 
         /// <summary>True when the tile's centre is within the build zone's radius (<see cref="TownGrowth"/>) of the centre of the player's town hall.</summary>
@@ -103,93 +111,63 @@ namespace AgeOfVillages.Sim
         }
 
         // After the site is filled, no walkable tile beside the hall connects to a tile outside the zone.
-        static bool SealsHall(MatchState s, GameDefs d, int player, Zone zone, Rect site)
+        static bool SealsHall(OpenGround ground, int player, Zone zone)
         {
-            var map = s.Map;
-            var sources = new List<int>();
             for (int y = zone.Hall.Y - 1; y <= zone.Hall.Y + zone.Hall.H; y++)
                 for (int x = zone.Hall.X - 1; x <= zone.Hall.X + zone.Hall.W; x++)
-                    if (zone.Hall.Beside(x, y) && Open(s, site, x, y)) sources.Add(y * map.Width + x);
-
-            var reached = Flood(s, site, sources);
-            for (int i = 0; i < reached.Length; i++)
-                if (reached[i] && !zone.Contains(i % map.Width, i / map.Width) && Walls.Far(s, d, player, i % map.Width, i / map.Width)) return false;
+                    if (zone.Hall.Beside(x, y) && ground.IsOpen(x, y) && ground.LeadsOut(player, ground.PieceOf(x, y))) return false;
             return true;
         }
 
         // After the site is filled, the builder cannot reach a free tile beside the site,
         // or beside any site already in its queue (so a placement can never strand an earlier order),
         // or is shut in a pocket with no way out of the zone (it stays where it finishes, so it would be stuck there).
-        static bool StrandsBuilder(MatchState s, GameDefs d, int player, Zone zone, Rect site, Rect blocked)
+        static bool StrandsBuilder(MatchState s, GameDefs d, OpenGround ground, int player, Rect site)
         {
-            var map = s.Map;
             var builder = s.Builders[player];
             int bx = builder.Pos.X / Geo.Tile, by = builder.Pos.Y / Geo.Tile;
-            var sources = new List<int>();
-            if (map.InBounds(bx, by)) sources.Add(by * map.Width + bx);
-
-            var reached = Flood(s, blocked, sources);
-            if (!Reaches(s, blocked, reached, site)) return true;
-            bool wayOut = false;
-            for (int i = 0; i < reached.Length && !wayOut; i++)
-                wayOut = reached[i] && !zone.Contains(i % map.Width, i / map.Width) && Walls.Far(s, d, player, i % map.Width, i / map.Width);
+            if (!s.Map.InBounds(bx, by)) return true;
+            // The pieces of open ground it can walk on: the one it stands on, or, standing on no open tile (on a new
+            // site), those beside it.
+            int a = 0, b = 0, c = 0, e = 0;
+            if (ground.IsOpen(bx, by)) a = ground.PieceOf(bx, by);
+            else
+            {
+                if (ground.IsOpen(bx + Dx[0], by + Dy[0])) a = ground.PieceOf(bx + Dx[0], by + Dy[0]);
+                if (ground.IsOpen(bx + Dx[1], by + Dy[1])) b = ground.PieceOf(bx + Dx[1], by + Dy[1]);
+                if (ground.IsOpen(bx + Dx[2], by + Dy[2])) c = ground.PieceOf(bx + Dx[2], by + Dy[2]);
+                if (ground.IsOpen(bx + Dx[3], by + Dy[3])) e = ground.PieceOf(bx + Dx[3], by + Dy[3]);
+            }
+            if (!Reaches(ground, a, b, c, e, site)) return true;
+            bool wayOut = (a != 0 && ground.LeadsOut(player, a)) || (b != 0 && ground.LeadsOut(player, b))
+                || (c != 0 && ground.LeadsOut(player, c)) || (e != 0 && ground.LeadsOut(player, e)) || Walls.Far(s, d, player, bx, by);
             if (!wayOut) return true;
             for (int i = 0; i < builder.Queue.Count; i++)
             {
                 var o = builder.Queue[i];
-                if (!Reaches(s, blocked, reached, new Rect(o.Origin, d.buildings[o.Def]))) return true;
+                if (!Reaches(ground, a, b, c, e, new Rect(o.Origin, d.buildings[o.Def]))) return true;
             }
             return false;
         }
 
-        // Some reached, open tile lies beside the target footprint.
-        static bool Reaches(MatchState s, Rect blocked, bool[] reached, Rect target)
+        // Some open tile of one of the pieces (0 for none) lies beside the target footprint.
+        static bool Reaches(OpenGround ground, int a, int b, int c, int e, Rect target)
         {
-            int w = s.Map.Width;
             for (int y = target.Y - 1; y <= target.Y + target.H; y++)
                 for (int x = target.X - 1; x <= target.X + target.W; x++)
-                    if (target.Beside(x, y) && Open(s, blocked, x, y) && reached[y * w + x]) return true;
-            return false;
-        }
-
-        static bool Open(MatchState s, Rect blocked, int x, int y)
-        {
-            return Walkable(s, x, y) && !blocked.Contains(x, y);
-        }
-
-        // 4-connected breadth-first fill over open tiles, starting from the given tile indices.
-        // Sources are marked reached even if they are not open themselves (a builder standing on a new site).
-        static bool[] Flood(MatchState s, Rect blocked, List<int> sources)
-        {
-            int w = s.Map.Width;
-            var reached = new bool[w * s.Map.Height];
-            var queue = new int[reached.Length];
-            int head = 0, tail = 0;
-            for (int i = 0; i < sources.Count; i++)
-                if (!reached[sources[i]]) { reached[sources[i]] = true; queue[tail++] = sources[i]; }
-
-            while (head < tail)
-            {
-                int c = queue[head++];
-                int cx = c % w, cy = c / w;
-                for (int k = 0; k < 4; k++)
                 {
-                    int nx = cx + Dx[k], ny = cy + Dy[k];
-                    if (!Open(s, blocked, nx, ny)) continue;
-                    int n = ny * w + nx;
-                    if (reached[n]) continue;
-                    reached[n] = true;
-                    queue[tail++] = n;
+                    if (!target.Beside(x, y) || !ground.IsOpen(x, y)) continue;
+                    int p = ground.PieceOf(x, y);
+                    if (p == a || p == b || p == c || p == e) return true;
                 }
-            }
-            return reached;
+            return false;
         }
 
         /// <summary>Neighbour order for every 4-connected search: +X, -X, +Y, -Y.</summary>
         internal static readonly int[] Dx = { 1, -1, 0, 0 };
         internal static readonly int[] Dy = { 0, 0, 1, -1 };
 
-        struct Rect
+        internal struct Rect
         {
             public int X, Y, W, H;
 
@@ -205,7 +183,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Distances in half-tiles, so the hall centre and tile centres are both whole numbers.
-        struct Zone
+        internal struct Zone
         {
             public Rect Hall;
             long cx, cy, r2;

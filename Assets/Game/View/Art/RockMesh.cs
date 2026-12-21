@@ -128,6 +128,28 @@ namespace AgeOfVillages.View
             Grid(start, rows, n, crown);
         }
 
+        /// <summary>The wide foot of a butte: fallen rock lying at its angle of rest, gullied, running out into the plain.</summary>
+        public void Talus(Vector3 foot, float inner, float outer, float height, int sides, int rows, int seed)
+        {
+            int start = Verts.Count;
+            float tone = 0.35f + 0.3f * Noise.Hash(seed, 3, 8831);
+            for (int r = 0; r < rows; r++)
+            {
+                float t = r / (float)(rows - 1);
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = Mathf.PI * 2f * i / sides, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                    float spur = Noise.Value(ca * 3.1f + 9f, sa * 3.1f + 9f, seed + 8832) - 0.5f, fine = Noise.Value(ca * 8f + 9f, sa * 8f + 9f + t * 3f, seed + 8833) - 0.5f;
+                    float rad = Mathf.Lerp(outer * (1f + 0.5f * spur), inner, t) * (1f + 0.1f * fine);
+                    float y = height * Mathf.Pow(t, 1.65f) * (1f + 0.5f * spur) + height * 0.09f * fine * Mathf.Sin(t * Mathf.PI);
+                    if (r == 0) y = -0.6f;
+                    Vertex(foot + new Vector3(ca * rad, y, sa * rad), Vector3.zero, Shade(0.8f + 0.35f * spur + 0.3f * fine, tone, y * 0.16f));
+                }
+            }
+            int crown = Vertex(foot + new Vector3(0f, height, 0f), Vector3.zero, Shade(1f, tone, height));
+            Grid(start, rows, sides, crown);
+        }
+
         void Row(Vector3 foot, RockShape s, int n, float u, float stand, float open, int seed, float cy, float sy, float tone, float tilt, float tiltDir)
         {
             float v = Mathf.Clamp01(u);

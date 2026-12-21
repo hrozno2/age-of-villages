@@ -25,10 +25,9 @@ namespace AgeOfVillages.View.Tests
         int keptTutorialOffered = -1;
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             keptTutorialOffered = PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey) ? PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey) : -1;
         }
 

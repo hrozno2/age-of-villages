@@ -22,10 +22,9 @@ namespace AgeOfVillages.View.Tests
         public void Unforce() { TerrainDetail.Force = null; }
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TERRAIN_SHOTS"); } }

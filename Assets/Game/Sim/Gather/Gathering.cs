@@ -184,6 +184,9 @@ namespace AgeOfVillages.Sim
             return Active(s, d) && IsGatherBuilding(d, def);
         }
 
+        /// <summary>An old zone producer, on a map where camps do its work.</summary>
+        internal static bool ReplacedHere(MatchState s, GameDefs d, int def) { return Active(s, d) && Replaced(d, def); }
+
         /// <summary>
         /// The gathering checks of a placement (Placement.Validate runs them after the map bounds): Ok for anything they
         /// do not cover. A camp or Depot needs a map with points; an old zone producer is refused on one.
@@ -192,7 +195,7 @@ namespace AgeOfVillages.Sim
         {
             bool camp = IsCamp(d, def), depot = IsDepot(d, def);
             if (!Active(s, d)) return camp || depot ? PlacementResult.NeedsPoint : PlacementResult.Ok;
-            if (Replaced(d, def)) return PlacementResult.ReplacedByCamps;
+            if (ReplacedHere(s, d, def)) return PlacementResult.ReplacedByCamps;
             if (!camp && !depot) return PlacementResult.Ok;
             var b = d.buildings[def];
             var kind = CampResource(d, def);
@@ -249,16 +252,22 @@ namespace AgeOfVillages.Sim
         {
             Building best = null;
             long bestDist = 0;
-            int hall = DefIndex.Building(d, Placement.TownHallId);
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != owner || b.Hp <= 0 || !b.Complete || (b.Def != hall && !IsDepot(d, b.Def) && !Outworks.TakesLoads(s, d, b))) continue;
+                if (!IsDropoff(s, d, owner, b)) continue;
                 long dist = Geo.DistSq(from, MovementSystem.NearestPoint(d, b, from));
                 if (best != null && (dist > bestDist || (dist == bestDist && b.Id > best.Id))) continue;
                 best = b; bestDist = dist;
             }
             return best;
+        }
+
+        /// <summary>Whether the owner's haulers can hand in a load at this building now.</summary>
+        internal static bool IsDropoff(MatchState s, GameDefs d, int owner, Building b)
+        {
+            if (b.Owner != owner || b.Hp <= 0 || !b.Complete) return false;
+            return d.buildings[b.Def].id == Placement.TownHallId || IsDepot(d, b.Def) || Outworks.TakesLoads(s, d, b);
         }
 
         /// <summary>The centre of a building's footprint, in milli-tiles.</summary>

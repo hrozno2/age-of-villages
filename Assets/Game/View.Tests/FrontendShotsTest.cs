@@ -26,10 +26,9 @@ namespace AgeOfVillages.View.Tests
         readonly Dictionary<string, int> savedInts = new Dictionary<string, int>();
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             savedInts.Clear();
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
             if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);
@@ -63,7 +62,8 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator EveryFrontEndScreenFitsAtEverySize()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);
-            MenuShot.ForcedSeed = 1000;
+            // AOV_SHOTS_SEED=<n> shows another title shot (its heroes and time of day).
+            MenuShot.ForcedSeed = int.TryParse(System.Environment.GetEnvironmentVariable("AOV_SHOTS_SEED"), out int shotSeed) ? shotSeed : 1000;
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             for (int f = 0; f < 10; f++) yield return null;
             var menu = Object.FindAnyObjectByType<MainMenu>();
@@ -129,6 +129,15 @@ namespace AgeOfVillages.View.Tests
                     Fits(root, s.Key + " at " + size.x + "x" + size.y, problems);
                     Centred(root, s.Key + " at " + size.x + "x" + size.y, problems);
                     if (!string.IsNullOrEmpty(Folder)) Write(Shoot(rt), s.Key + "-" + size.x + "x" + size.y);
+                    // AOV_SHOTS_STRIP=<n>,<seconds>: more pictures of the title that far apart, to see what moves in it.
+                    string strip = System.Environment.GetEnvironmentVariable("AOV_SHOTS_STRIP");
+                    if (!string.IsNullOrEmpty(Folder) && !string.IsNullOrEmpty(strip) && s.Key == "1-title")
+                        for (int n = 1; n <= int.Parse(strip.Split(',')[0]); n++)
+                        {
+                            float next = Time.time + float.Parse(strip.Split(',')[1], System.Globalization.CultureInfo.InvariantCulture);
+                            while (Time.time < next) yield return null;
+                            Write(Shoot(rt), "strip-" + n);
+                        }
                 }
                 settings.targetTexture = null;
                 yield return null;

@@ -12,10 +12,9 @@ namespace AgeOfVillages.View.Tests
     public class WallViewTest
     {
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         // Soak round two: on Badlands (the one map with wall pieces) a hand-placed piece is refused (TownWallOnly); the

@@ -60,6 +60,91 @@ namespace AgeOfVillages.Sim
             return result;
         }
 
+        /// <summary>
+        /// The sum of <see cref="Preview"/>'s percents for one building def at many spots: what stands is looked through
+        /// once, in Prepare, and only the few buildings that matter to this def are measured for each spot.
+        /// </summary>
+        public sealed class PreviewSum
+        {
+            struct Mark { public int X, Y, W, H, Radius, Percent; public bool Adjacent; }
+            struct Own { public ModifierDef Mod; public int From, To; public bool Terrain; }
+
+            // The buildings each of the def's own modifiers counts, and those whose own percent one more building of
+            // this def near them would change, with that change.
+            readonly List<Mark> counted = new List<Mark>(), changed = new List<Mark>();
+            readonly List<Own> own = new List<Own>();
+            MatchState s;
+            BuildingDef me;
+
+            public void Prepare(MatchState s, GameDefs d, int player, int def)
+            {
+                this.s = s;
+                me = d.buildings[def];
+                counted.Clear(); changed.Clear(); own.Clear();
+                if (me.modifiers != null)
+                    foreach (var m in me.modifiers)
+                    {
+                        if (!Known(m.stat)) continue;
+                        bool adjacent = m.source == "AdjacentBuilding";
+                        var o = new Own { Mod = m, From = counted.Count, Terrain = m.source == "TerrainInRadius" };
+                        if (adjacent || m.source == "BuildingInRadius")
+                            for (int i = 0; i < s.Buildings.Count; i++)
+                            {
+                                var b = s.Buildings[i];
+                                if (b.Complete && b.Owner == player && b.Id != 0 && Counts(d, m, b.Def)) counted.Add(MarkOf(d, b, m, adjacent, 0));
+                            }
+                        o.To = counted.Count;
+                        own.Add(o);
+                    }
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    var mods = d.buildings[b.Def].modifiers;
+                    if (b.Owner != player || mods == null) continue;
+                    for (int k = 0; k < mods.Count; k++)
+                    {
+                        var m = mods[k];
+                        bool adjacent = m.source == "AdjacentBuilding";
+                        if ((!adjacent && m.source != "BuildingInRadius") || !Known(m.stat) || !Counts(d, m, def)) continue;
+                        int now = Count(s, d, b.Def, b.Origin, b.Owner, b.Id, b.Powered, m, null);
+                        int more = Capped(m, now + 1) - Capped(m, now);
+                        if (more != 0) changed.Add(MarkOf(d, b, m, adjacent, more));
+                    }
+                }
+            }
+
+            public int At(int x, int y)
+            {
+                int sum = 0;
+                for (int i = 0; i < own.Count; i++)
+                {
+                    int count = 0;
+                    if (own[i].Terrain) count = CountTerrain(s, me, new TilePos(x, y), own[i].Mod.sourceId, own[i].Mod.radius);
+                    else for (int k = own[i].From; k < own[i].To; k++) if (IsNear(counted[k], x, y)) count++;
+                    sum += Capped(own[i].Mod, count);
+                }
+                for (int k = 0; k < changed.Count; k++) if (IsNear(changed[k], x, y)) sum += changed[k].Percent;
+                return sum;
+            }
+
+            static Mark MarkOf(GameDefs d, Building b, ModifierDef m, bool adjacent, int percent)
+            {
+                var def = d.buildings[b.Def];
+                return new Mark { X = b.Origin.X, Y = b.Origin.Y, W = def.width, H = def.height, Radius = m.radius, Adjacent = adjacent, Percent = percent };
+            }
+
+            bool IsNear(Mark o, int x, int y)
+            {
+                return Within(Gap(x, me.width, o.X, o.W), Gap(y, me.height, o.Y, o.H), o.Radius, o.Adjacent);
+            }
+
+            static bool Known(string stat)
+            {
+                for (int k = 0; k < AllStats.Length; k++) if (StatIs(stat, AllStats[k])) return true;
+                return false;
+            }
+        }
+
         sealed class Source
         {
             public int Def;
@@ -76,12 +161,15 @@ namespace AgeOfVillages.Sim
                 var m = mods[i];
                 if (!StatIs(m.stat, stat)) continue;
                 int count = Count(s, d, def, origin, owner, selfId, powered, m, extra);
-                int value = m.percentEach * count;
-                if (m.percentEach >= 0) { if (value > m.maxPercent) value = m.maxPercent; }
-                else if (value < m.maxPercent) value = m.maxPercent;
-                total += value;
+                total += Capped(m, count);
             }
             return total;
+        }
+
+        static int Capped(ModifierDef m, int count)
+        {
+            int value = m.percentEach * count;
+            return m.percentEach >= 0 ? System.Math.Min(value, m.maxPercent) : System.Math.Max(value, m.maxPercent);
         }
 
         static bool StatIs(string name, Stat stat)
@@ -124,14 +212,26 @@ namespace AgeOfVillages.Sim
 
         static bool Near(GameDefs d, BuildingDef me, TilePos origin, int otherDef, TilePos otherOrigin, ModifierDef m, bool adjacent)
         {
+            if (!Counts(d, m, otherDef)) return false;
             var other = d.buildings[otherDef];
-            if (m.sourceId == DefIndex.IndustryTag ? !other.isIndustry : other.id != m.sourceId) return false;
 
             // Empty tiles between the two footprints along each axis; 0 means the spans overlap.
             int gapX = Gap(origin.X, me.width, otherOrigin.X, other.width);
             int gapY = Gap(origin.Y, me.height, otherOrigin.Y, other.height);
+            return Within(gapX, gapY, m.radius, adjacent);
+        }
+
+        // Whether the modifier's source is this kind of building.
+        static bool Counts(GameDefs d, ModifierDef m, int def)
+        {
+            var b = d.buildings[def];
+            return m.sourceId == DefIndex.IndustryTag ? b.isIndustry : b.id == m.sourceId;
+        }
+
+        static bool Within(int gapX, int gapY, int radius, bool adjacent)
+        {
             if (adjacent) return (gapX == 1 && gapY == 0) || (gapX == 0 && gapY == 1);
-            return gapX <= m.radius && gapY <= m.radius;
+            return gapX <= radius && gapY <= radius;
         }
 
         // Distance in tiles between the nearest tiles of two spans: 0 overlapping, 1 touching, 2 one tile apart, ...

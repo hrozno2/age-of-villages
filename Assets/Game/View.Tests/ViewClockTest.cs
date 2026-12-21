@@ -14,10 +14,9 @@ namespace AgeOfVillages.View.Tests
     public class ViewClockTest
     {
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         // Every transform of every figure and model: limbs, bodies, spinners, flags.

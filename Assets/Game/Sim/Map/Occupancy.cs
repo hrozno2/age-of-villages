@@ -26,6 +26,9 @@ namespace AgeOfVillages.Sim
             return ids[p.Y * width + p.X];
         }
 
+        /// <summary>The grid itself, row-major, to read in loops over many tiles.</summary>
+        internal int[] Ids { get { return ids; } }
+
         /// <summary>Makes every cache built from the grid build again (the grid itself is as it was).</summary>
         public void Touch() { Version++; }
 

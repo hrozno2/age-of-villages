@@ -23,12 +23,11 @@ namespace AgeOfVillages.View.Tests
         readonly Dictionary<string, string> kept = new Dictionary<string, string>();
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
             kept.Clear();
             foreach (var key in SetupKeys) if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key);
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         static void SetLast(SkirmishSetup setup) { typeof(SkirmishSetup).GetProperty("Last").SetValue(null, setup); }

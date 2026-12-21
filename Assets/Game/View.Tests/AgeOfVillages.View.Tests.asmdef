@@ -5,8 +5,7 @@
         "AgeOfVillages.Sim",
         "AgeOfVillages.View",
         "UnityEngine.TestRunner",
-        "Unity.InputSystem",
-        "PlayerAuthentication"
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

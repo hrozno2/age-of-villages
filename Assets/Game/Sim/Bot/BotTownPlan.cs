@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     /// plan.botGapTicks and only with the build queue empty and plan.botReserve* left over (and the next hall tier's
     /// price, as the build order keeps), it places the missing building its heroes want most: a sidequest's building
     /// part, a liked building (one point per hero that likes it) or the missing piece of a half-built set. Its site
-    /// scoring adds the neighbour pairs (<see cref="PairSiteScore"/>) and its Meeting House boon pick the heroes that
+    /// scoring adds the neighbour pairs (<see cref="SiteScorer"/>) and its Meeting House boon pick the heroes that
     /// like a boon. Liked creeps reach a hero's lane through the bond asks the bot already answers.
     /// </summary>
     public sealed partial class BotController
@@ -90,16 +90,6 @@ namespace AgeOfVillages.Sim
             if (Gathering.IsCamp(d, def) || b.id == d.mills?.millId || def == SupportSystem.HouseDef(d)) return;
             planWant.TryGetValue(def, out int w);
             planWant[def] = w + weight;
-        }
-
-        /// <summary>Site score for the neighbour pairs placing def at origin would make (loop-town).</summary>
-        int PairSiteScore(MatchState s, GameDefs d, int def, TilePos origin)
-        {
-            if (!TownPlan.Active(s, d) || d.plan.pairs == null) return 0;
-            int score = 0;
-            for (int k = 0; k < d.plan.pairs.Count; k++)
-                if (TownPlan.WouldPair(s, d, player, k, def, origin)) score += PairSiteWeight;
-            return score;
         }
 
         /// <summary>Boon pick weight: the bot's heroes that like this boon (loop-town).</summary>

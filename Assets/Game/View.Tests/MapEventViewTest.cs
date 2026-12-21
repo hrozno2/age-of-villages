@@ -27,10 +27,9 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             CineSettings.ForceAuto = false; // no opening scene; each test turns scenes on once the match runs
         }
 

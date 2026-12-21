@@ -458,7 +458,8 @@ namespace AgeOfVillages.View
             Vector3 Out(float i, float r)
             {
                 float c = Mathf.Clamp(r, 0.06f, k - 0.06f);
-                var d = Vector3.Cross(At(i, c + 0.05f) - At(i, c - 0.05f), At(i + 0.05f, c) - At(i - 0.05f, c));
+                // Made bigger first: near the poles of a small blob the product is so short that normalized gives nothing, and it drew black.
+                var d = Vector3.Cross((At(i, c + 0.05f) - At(i, c - 0.05f)) * (100f / big), (At(i + 0.05f, c) - At(i - 0.05f, c)) * (100f / big));
                 return Vector3.Dot(d, At(i, c) - centre) < 0f ? -d.normalized : d.normalized;
             }
             for (int r = 0; r < k; r++)
