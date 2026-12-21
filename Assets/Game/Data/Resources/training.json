@@ -148,8 +148,8 @@
       "setup": ["hero 0 away", "post 0 off", "people 8", "give 200 0 0"],
       "keep": ["give 200 100 200"],
       "steps": [
-        { "id": "raid", "part": "idea", "line": "Riders, and nothing in their way. Watch.", "hint": "Wait. This one goes wrong on purpose.",
-          "after": "They rode right in. Same raid again, but ready.", "world": "arrow 34 34 18 18", "start": ["peace", "mend", "gang 1 gunslinger 9 34 34 march"], "until": "hall 90",
+        { "id": "raid", "part": "idea", "line": "No wall, no tower: look how easily they ride in.", "hint": "Nothing to do yet. Next, you build the wall.",
+          "after": "They rode right in. Same raid again, but ready.", "world": "arrow 28 28 18 18", "start": ["peace", "mend", "gang 1 gunslinger 9 25 25 march"], "fast": 2, "until": "hall 98",
           "linger": 40 },
         { "id": "wall", "part": "idea", "line": "First a wall across the road. Raise it.", "hint": "Press the glowing Town Wall button.",
           "after": "Now they have to stop and break it.", "point": "build-townwall", "unlock": ["order:wall", "ui:stock"], "start": ["peace", "mend", "give 200 120 220"], "fast": 3,

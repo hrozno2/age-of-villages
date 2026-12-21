@@ -392,6 +392,16 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        /// <summary>The raid nobody can stop is over within ten seconds on the clock: a lesson never makes anybody just watch for long.</summary>
+        [Test]
+        public void TheLostRaidIsShort()
+        {
+            var p = new Play("defence");
+            int fast = Math.Max(1, TrainingSystem.StepOf(p.State, p.D).fast), ticks = 0;
+            while (p.State.Training.LingerTicks == 0 && ticks < 900) { p.Run(1); ticks++; }
+            Assert.LessOrEqual(ticks / fast, 100, "ticks on the clock");
+        }
+
         /// <summary>Every fight a lesson means to be won is won at the first try, however long the newcomer waits (0 to 100 ticks)
         /// before doing what the step asks, and however long they took before it.</summary>
         [TestCaseSource(nameof(Missions))]
