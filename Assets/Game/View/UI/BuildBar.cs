@@ -463,7 +463,7 @@ namespace AgeOfVillages.View
                 case "sheriff": return "Trains Deputies";
                 case "range": return "Trains Gunslingers";
                 case "stable": return "Trains Riders";
-                case "teslaworkshop": return "Trains Sparkers; needs power";
+                case "teslaworkshop": return "Trains Sparkers; needs a Generator";
                 case "watchtower": return "Shoots enemy units; few per town";
                 case "outpost": return "Holds a site outside the town: warns, shoots and has places round it";
                 case "market": return "Trades wood or food for gold";
