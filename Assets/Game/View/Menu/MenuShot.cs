@@ -55,6 +55,7 @@ namespace AgeOfVillages.View
             if (stage != null) Destroy(stage);
             foreach (var o in owned) if (o != null) Destroy(o);
             owned.Clear(); figures.Clear(); Heroes.Clear();
+            ClearLife();
         }
 
         /// <summary>Throws the current shot away and stages a new one from this seed.</summary>
@@ -67,6 +68,7 @@ namespace AgeOfVillages.View
             var rng = new System.Random(unchecked(seed * 486187739) ^ 0x5bd1e995); // spread neighbouring seeds
             cam = Camera.main;
             sun = FindSun();
+            WorldGround.Use(null); // level ground, whatever map was played last
             stage = new GameObject("Hero shot");
             stage.transform.SetParent(transform, false);
             var art = ViewArt.Require();
@@ -101,7 +103,6 @@ namespace AgeOfVillages.View
                 TownGround(art, rng);
                 TownProps(art, rng);
                 TownFigures(rng);
-                if (!Low) Dust(art, new Vector3(8f, 0.5f, 12f), new Vector3(44f, 1.2f, 22f), 9f);
                 Sky(art);
                 TownFrame(rng);
                 return;
@@ -475,7 +476,7 @@ namespace AgeOfVillages.View
 
         // ---------------- Dust and camera ----------------
 
-        void Dust(ViewArt art, Vector3 at, Vector3 box, float rate)
+        ParticleSystem Dust(ViewArt art, Vector3 at, Vector3 box, float rate)
         {
             var go = new GameObject("Dust");
             go.transform.SetParent(stage.transform, false);
@@ -516,6 +517,7 @@ namespace AgeOfVillages.View
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             ps.Play();
+            return ps;
         }
 
         void Frame(System.Random rng)
@@ -542,7 +544,8 @@ namespace AgeOfVillages.View
         {
             if (cam == null) return;
             float t = UnityEngine.Time.time;
-            if (Scene == Backdrop.Town) TownPlace(t); else Place(t);
+            if (Scene == Backdrop.Town) { LiveOn(); return; }
+            Place(t);
             // The heroes breathe: a tiny rise and fall, out of step.
             for (int i = 0; i < figures.Count; i++)
                 if (figures[i] != null)

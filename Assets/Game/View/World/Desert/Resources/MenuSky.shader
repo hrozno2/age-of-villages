@@ -77,7 +77,7 @@ Shader "AgeOfVillages/MenuSky"
 
                 // Long broken banks, denser higher up, their undersides lit by the low sun.
                 float2 p = float2(az, el);
-                float wind = _Time.y * 0.0006;
+                float wind = _Time.y * 0.0013;
                 float here = Bank(p, wind), under = Bank(p - float2(0, 0.016), wind);
                 half cover = smoothstep(0.46, 0.58, here + 0.05 * smoothstep(0.04, 0.16, up)) * smoothstep(0.012, 0.05, up);
                 half lit = saturate((here - under) * 5.0 + 0.42);

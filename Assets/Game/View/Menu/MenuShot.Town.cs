@@ -166,17 +166,10 @@ namespace AgeOfVillages.View
             };
             for (int i = 0; i < goods.Length; i++) Goods(k, goods[i].kind, new Vector3(goods[i].x, 0f, goods[i].z), goods[i].yaw, 20 + i);
 
-            // The line behind the town on its gravel bank, slightly across the picture, and the train standing under steam.
+            // The line behind the town on its gravel bank, slightly across the picture, for the train (MenuShot.Life.cs).
             k.Push(new Vector3(0f, 0f, 21.5f), 5.7f);
             k.Taper(new Vector3(0f, -0.05f, 0f), new Vector2(260f, 4.6f), new Vector2(260f, 2.4f), 0.6f, Swatch.Stone, Swatch.Stone, Vector2.zero);
             Railway(k, 0f, 125f, 0.55f);
-            k.Push(new Vector3(EngineX, 0.6f, 0f), 0f, 1.45f);
-            Engine(k);
-            for (int i = 0; i < 4; i++)
-            {
-                Car(k, new Vector3(-5.0f - i * 2.75f, 0f, 0f), i);
-            }
-            k.Pop();
             k.Pop();
 
             // The telegraph along the line and through the town, its lamps blue.
@@ -203,8 +196,8 @@ namespace AgeOfVillages.View
 
         const float EngineX = 2.7f;
 
-        // The engine and its tender, side on, heading right: an old wood burner with a banded boiler, a bell stack, brass
-        // domes, a lamp, a cab with its windows, driving wheels with their rods and a cowcatcher.
+        // The engine, side on, heading right: an old wood burner with a banded boiler, a bell stack, brass
+        // domes, a lamp, a cab with its windows, and a cowcatcher; its wheels and rods are parts of their own.
         static void Engine(MeshKit k)
         {
             void Along(Vector3 at, float r0, float r1, float len, int sides, Swatch side, Swatch cap)
@@ -212,16 +205,6 @@ namespace AgeOfVillages.View
                 k.Push(Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, -90f), Vector3.one));
                 k.Cylinder(Vector3.zero, r0, r1, len, sides, side, cap);
                 k.Pop();
-            }
-            void Wheel(float x, float r)
-            {
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    k.Push(Matrix4x4.TRS(new Vector3(x, r + 0.04f, side * 0.45f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
-                    k.Cylinder(new Vector3(0f, -0.04f, 0f), r, r, 0.08f, 18, Swatch.Iron, Swatch.TeamRedDark);
-                    k.Cylinder(new Vector3(0f, -0.055f, 0f), r * 0.3f, r * 0.3f, 0.11f, 8, Swatch.Iron, Swatch.Iron);
-                    k.Pop();
-                }
             }
             k.Block(new Vector3(0.1f, 0.42f, 0f), new Vector3(3.3f, 0.1f, 0.8f), Swatch.Iron);
             Along(new Vector3(-0.6f, 1.0f, 0f), 0.42f, 0.4f, 1.95f, 18, Swatch.FeltBlack, Swatch.Iron);
@@ -244,18 +227,21 @@ namespace AgeOfVillages.View
             k.Block(new Vector3(-1.05f, 1.1f, -0.52f), new Vector3(0.92f, 0.05f, 0.04f), Swatch.Brass);
             k.Block(new Vector3(-1.05f, 1.66f, 0f), new Vector3(1.12f, 0.07f, 1.2f), Swatch.TimberDark);
             k.Taper(new Vector3(-1.05f, 1.73f, 0f), new Vector2(1.08f, 1.0f), new Vector2(1.0f, 0.4f), 0.1f, Swatch.TimberDark, Swatch.Iron, Vector2.zero);
-            Wheel(-1.0f, 0.36f); Wheel(-0.12f, 0.36f); Wheel(0.85f, 0.2f); Wheel(1.35f, 0.2f);
-            k.Beam(new Vector3(-1.05f, 0.3f, -0.53f), new Vector3(0.95f, 0.44f, -0.53f), 0.06f, Swatch.Brass);
             k.Block(new Vector3(1.1f, 0.4f, -0.46f), new Vector3(0.46f, 0.24f, 0.2f), Swatch.Iron, Swatch.Brass);
             for (int i = -3; i <= 3; i++) k.Beam(new Vector3(1.75f, 0.5f, i * 0.12f), new Vector3(2.25f - Mathf.Abs(i) * 0.06f, 0.08f, i * 0.07f), 0.05f, Swatch.TeamRedDark);
-            // The tender with its cordwood.
+        }
+
+        // The tender with its cordwood, about its own middle.
+        static void Tender(MeshKit k)
+        {
+            k.Push(new Vector3(2.65f, 0f, 0f));
             k.Block(new Vector3(-2.65f, 0.42f, 0f), new Vector3(1.75f, 0.1f, 0.96f), Swatch.Iron);
             k.Block(new Vector3(-2.65f, 0.52f, 0f), new Vector3(1.68f, 0.55f, 0.94f), Swatch.TeamRedDark, Swatch.FeltBlack);
             k.Block(new Vector3(-2.65f, 1.05f, 0f), new Vector3(1.74f, 0.05f, 1.0f), Swatch.Brass);
             k.Block(new Vector3(-2.65f, 0.72f, -0.48f), new Vector3(1.3f, 0.04f, 0.02f), Swatch.Brass);
             for (int i = 0; i < 15; i++)
                 k.Beam(new Vector3(-3.35f + (i % 5) * 0.34f, 1.14f + (i / 5) * 0.13f, -0.4f), new Vector3(-3.33f + (i % 5) * 0.34f, 1.15f + (i / 5) * 0.13f, 0.4f), 0.15f, i % 2 == 0 ? Swatch.Timber : Swatch.Weathered);
-            Wheel(-3.15f, 0.2f); Wheel(-2.15f, 0.2f);
+            k.Pop();
         }
 
         // A goods wagon: planked sides with their posts, a sliding door, a roof with a walk along it, bogies; the third is open and loaded.
@@ -283,12 +269,6 @@ namespace AgeOfVillages.View
             for (int b = -1; b <= 1; b += 2)
             {
                 k.Block(new Vector3(b * 0.78f, 0.2f, 0f), new Vector3(0.62f, 0.12f, 0.86f), Swatch.Iron);
-                for (int w = -1; w <= 1; w += 2)
-                {
-                    k.Push(Matrix4x4.TRS(new Vector3(b * 0.78f + w * 0.2f, 0.24f, -0.46f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
-                    k.Cylinder(new Vector3(0f, -0.03f, 0f), 0.17f, 0.17f, 0.07f, 12, Swatch.Iron, Swatch.FeltBlack);
-                    k.Pop();
-                }
             }
             k.Pop();
         }
@@ -350,6 +330,8 @@ namespace AgeOfVillages.View
             go.transform.SetParent(stage.transform, false);
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             var parts = go.GetComponent<ModelParts>();
+            var alive = go.GetComponent<BuildingLife>();
+            if (alive != null && !Low) houses.Add(alive);
             if (parts != null && parts.Glow != null) parts.Glow.SetActive(true);
             if (parts != null && parts.Smoke != null && !Low) foreach (var s in parts.Smoke) if (s != null) s.Play();
             return go;
@@ -378,6 +360,7 @@ namespace AgeOfVillages.View
                 l.intensity = dusk ? 4f : 2.6f;
                 l.range = 4.5f;
                 l.shadows = LightShadows.None;
+                lampLights.Add(l);
             }
             Add(k, "Lamps", art);
         }
@@ -431,22 +414,12 @@ namespace AgeOfVillages.View
             // On the square, near enough to know them: the pair facing each other, or one or two turned toward the camera.
             if (Stance == Pose.Standoff && Heroes.Count > 1)
             {
-                Figure(Heroes[0], 0, new Vector3(3.9f, 0f, 1.5f), 80f, 0f);
-                Figure(Heroes[1], 1, new Vector3(7.0f, 0f, 3.3f), 250f, 0f);
-                Townsfolk();
+                Stands(Heroes[0], 0, new Vector3(4.4f, 0f, 1.6f), 70f);
+                Stands(Heroes[1], 1, new Vector3(7.0f, 0f, 2.6f), 250f);
                 return;
             }
-            Figure(Heroes[0], 0, new Vector3(4.6f, 0f, 1.8f), 190f + (float)rng.NextDouble() * 30f, 0f);
-            if (Heroes.Count > 1) Figure(Heroes[1], 0, new Vector3(5.7f, 0f, 2.5f), 200f + (float)rng.NextDouble() * 25f, 0f);
-            Townsfolk();
-        }
-
-        // People about their day: at the saloon, before the doctor's, up the street, by the fence.
-        void Townsfolk()
-        {
-            var at = new[] { new Vector3(1.9f, 0.1f, 5.0f), new Vector3(7.7f, 0f, 8.3f), new Vector3(14.2f, 0f, 7.6f), new Vector3(1.9f, 0f, -0.9f), new Vector3(10.6f, 0f, 6.3f) };
-            var yaw = new[] { 130f, 200f, 250f, 330f, 60f };
-            for (int i = 0; i < (Low ? 2 : at.Length); i++) Figure(PlaceholderModels.BuilderId, 0, at[i], yaw[i], 0f);
+            Stands(Heroes[0], 0, new Vector3(4.6f, 0f, 1.8f), 190f + (float)rng.NextDouble() * 30f);
+            if (Heroes.Count > 1) Stands(Heroes[1], 0, new Vector3(5.7f, 0f, 2.5f), 200f + (float)rng.NextDouble() * 25f);
         }
 
         void TownFrame(System.Random rng)
@@ -466,7 +439,7 @@ namespace AgeOfVillages.View
             Grade(-1f);
             var art = ViewArt.Require();
             Haze(art);
-            if (!Low) Smoke(art, Quaternion.Euler(0f, 5.7f, 0f) * new Vector3(EngineX + 2.15f, 3.7f, 0f) + new Vector3(0f, 0f, 21.5f));
+            TownLives(art);
         }
 
         // Lit dust lying between the layers of the picture, the sun's glow, and faint shafts falling from its gap.
@@ -495,46 +468,14 @@ namespace AgeOfVillages.View
 
         static Color With(Color c, float a) { c.a = a; return c; }
 
-        void Smoke(ViewArt art, Vector3 at)
-        {
-            var go = new GameObject("Engine smoke");
-            go.transform.SetParent(stage.transform, false);
-            go.transform.position = at;
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.loop = true; main.playOnAwake = false; main.prewarm = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = 9f;
-            main.startSpeed = 1.2f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.9f, 1.8f);
-            main.startColor = new Color(0.93f, 0.88f, 0.88f, 0.55f);
-            main.maxParticles = 160;
-            var em = ps.emission; em.rateOverTime = 15f;
-            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 8f; shape.radius = 0.1f;
-            go.transform.rotation = Quaternion.LookRotation(Vector3.up);
-            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(-1.6f, -1.0f); vel.y = new ParticleSystem.MinMaxCurve(0.2f, 0.5f); vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.4f);
-            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 3.2f));
-            var col = ps.colorOverLifetime; col.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.9f, 0.85f, 0.8f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.8f, 0.1f), new GradientAlphaKey(0.4f, 0.6f), new GradientAlphaKey(0f, 1f) });
-            col.color = g;
-            var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = art.Soft;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            ps.Play();
-        }
-
         void TownPlace(float t)
         {
-            // A slow dolly along the street and a gentle rise and fall: about four minutes for a full swing.
-            float s = Mathf.Sin(t * 0.026f + phase), c = Mathf.Cos(t * 0.019f + phase * 0.7f);
-            var drift = new Vector3(s * 0.7f, Mathf.Sin(t * 0.04f + phase) * 0.15f, c * 0.5f);
-            cam.transform.position = townCam + drift;
-            cam.transform.rotation = Quaternion.LookRotation(townLook + new Vector3(drift.x * 0.6f, 0f, drift.z * 0.5f) - cam.transform.position);
+            // A slow dolly and a gentle pan, a few degrees in a minute, easing in from the composed first look.
+            float ease = Mathf.SmoothStep(0f, 1f, t / 12f);
+            float s = Mathf.Sin(t * 0.055f) * ease, c = Mathf.Sin(t * 0.041f + 0.6f) * ease;
+            cam.transform.position = townCam + new Vector3(s * 1.0f, Mathf.Sin(t * 0.07f) * 0.18f * ease, c * 0.5f);
+            cam.transform.rotation = Quaternion.LookRotation(townLook - townCam) * Quaternion.Euler(-0.3f * c, 0f, 0f);
+            cam.transform.rotation = Quaternion.Euler(0f, -2.4f * s, 0f) * cam.transform.rotation;
             var face = Quaternion.LookRotation(-cam.transform.forward);
             for (int i = 0; i < lamps.Count; i++) if (lamps[i] != null) lamps[i].rotation = face;
         }
