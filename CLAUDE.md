@@ -16,7 +16,7 @@ Western RTS/MOBA. Unity 6000.7.0f1, URP, UI Toolkit, Input System, Force Text se
 - UI is UI Toolkit (`.uss`, `.uxml`), paths are our own flow fields. No uGUI, no NavMesh.
 
 ## Done means
-- `bash Tools/view-compile.sh`: 0 errors (10 seconds, no Unity).
+- `bash Tools/view-compile.sh`: 0 errors (10 seconds, no Unity; it does not compile the tests in `View.Tests`).
 - Rules changed: `bash Tools/cloud-rules.sh <pushed branch>` (GitHub's machines), or `bash Tools/sim-test.sh --filter "..."` here.
 - View changed: `bash Tools/unity-test.sh <name> "<Tests>" <seconds>`; afterwards `git checkout -- Assets/Settings ProjectSettings`.
 - The pin `BotTests.ATeamOfOneOnThreeLanesStillEndsAt9637` holds. Golden rows are re-recorded only on purpose, with the reason beside them.
