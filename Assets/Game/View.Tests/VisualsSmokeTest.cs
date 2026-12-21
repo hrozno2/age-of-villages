@@ -19,10 +19,9 @@ namespace AgeOfVillages.View.Tests
         const int ShotWidth = 1600, ShotHeight = 900;
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         static string Label { get { return System.Environment.GetEnvironmentVariable("AOV_SHOTS"); } }

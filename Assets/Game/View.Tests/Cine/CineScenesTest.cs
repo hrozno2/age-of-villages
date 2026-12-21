@@ -19,11 +19,10 @@ namespace AgeOfVillages.View.Tests
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_CINE_SHOTS"); } }
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
             Debug.Log("[cine-test] start " + TestContext.CurrentContext.Test.Name);
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             CineSettings.ForceAuto = false;
         }
 

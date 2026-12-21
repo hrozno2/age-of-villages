@@ -16,10 +16,9 @@ namespace AgeOfVillages.View.Tests
     public class WeatheringTest
     {
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = UnityEngine.Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && UnityEngine.Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         [TearDown]

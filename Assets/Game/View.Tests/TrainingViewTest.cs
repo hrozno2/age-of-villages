@@ -30,8 +30,7 @@ namespace AgeOfVillages.View.Tests
         [UnitySetUp]
         public IEnumerator KeepThePlayersOwn()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             kept = new KeptPrefs("audiolog.found", "audiolog.heard", "audiolog.on", CampaignUnlocks.LongWinterKey, GameSettings.TutorialOfferedKey);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             prefixBefore = TrainingProgress.Prefix;
