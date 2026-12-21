@@ -73,15 +73,19 @@ def my_turn():
     return True
 
 
-def screen_locked():
-    """Nobody plays behind a locked screen, whatever is still open."""
-    out = subprocess.run(["ioreg", "-n", "Root", "-d1", "-r", "-w0"], capture_output=True, text=True, errors="replace").stdout
-    return '"CGSSessionScreenIsLocked"=Yes' in out
+def nobody_there():
+    """Nobody plays behind a locked screen, or without a mouse or key for three minutes, whatever is still open."""
+    def ask(*what):
+        return subprocess.run(["ioreg", *what], capture_output=True, text=True, errors="replace").stdout
+    if '"CGSSessionScreenIsLocked"=Yes' in ask("-n", "Root", "-d1", "-r", "-w0"):
+        return True
+    idle = re.search(r'"HIDIdleTime" = (\d+)', ask("-c", "IOHIDSystem"))
+    return bool(idle) and int(idle.group(1)) >= 180e9
 
 
 def playing():
     """The installed game runs, or somebody has the Unity editor open (a test run is always -batchmode)."""
-    if screen_locked():
+    if nobody_there():
         return False
     def ps(column):
         return subprocess.run(["ps", "-axo", column + "="], capture_output=True, text=True, errors="replace").stdout.splitlines()
