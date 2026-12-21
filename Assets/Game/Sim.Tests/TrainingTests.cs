@@ -392,6 +392,37 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        /// <summary>Every fight a lesson means to be won is won at the first try, however long the newcomer waits (0 to 100 ticks)
+        /// before doing what the step asks, and however long they took before it.</summary>
+        [TestCaseSource(nameof(Missions))]
+        public void EveryFightMeantToBeWonIsWonAtTheFirstTry(string mission)
+        {
+            string wrong = "";
+            foreach (int before in new[] { 0, 13, 40 })
+            {
+                var p = new Play(mission);
+                while (p.Id != "done")
+                {
+                    var step = TrainingSystem.StepOf(p.State, p.D);
+                    if (step.fail != null && step.fail.Contains("lost"))
+                    {
+                        string text = SaveFile.From(p.S).Write();
+                        for (int wait = 0; wait <= 100; wait += 4)
+                        {
+                            var d = Defs();
+                            var q = new Play(SaveFile.Load(SaveFile.Parse(text), d, out _), d);
+                            int repeats = q.State.Training.Repeats;
+                            q.Run(wait); Act(q, mission);
+                            for (int i = 0; i < StepLimit && q.Id == step.id && q.State.Training.Repeats == repeats && q.State.Training.LingerTicks == 0; i++) q.Run(1);
+                            if (q.State.Training.Repeats != repeats || q.Id == step.id && q.State.Training.LingerTicks == 0) wrong += " " + step.id + "@" + before + "+" + wait;
+                        }
+                    }
+                    p.Run(before); Act(p, mission); p.Finish(step.id, 2 * StepLimit, true);
+                }
+            }
+            Assert.IsEmpty(wrong);
+        }
+
         /// <summary>The same gang falls to the hero with the coat however long the player takes to press Push (0 to 100 ticks)
         /// and however long they took over the scenes before, and beats them without it in all but one try in a hundred.</summary>
         [Test]

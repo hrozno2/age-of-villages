@@ -219,11 +219,11 @@
         { "id": "alive", "part": "details", "line": "Third piece, the {item3}: the build wakes up. Push.", "hint": "Press Push and watch their health.",
           "after": "Each fan of shots gives health back now.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus", "ui:signature"],
           "close": ["build:sheriff", "order:board", "ui:plan"],
-          "start": ["peace", "soldiers", "wave 9000", "hero 0 level 4", "hero 0 build lawmansiron 3", "rest", "hero 0 focus Guard", "gang 4 deputy 9 32 32 stay 180"], "hold": true,
+          "start": ["peace", "soldiers", "wave 9000", "hero 0 stance Bold", "hero 0 level 4", "hero 0 build lawmansiron 3", "rest", "hero 0 focus Guard", "gang 4 deputy 8 32 32 stay 170"], "hold": true,
           "fail": "lost & hero.home", "until": "hero.sig 1 & dead 4", "linger": 40 },
         { "id": "alone", "part": "alone", "line": "All six now. Their hero and a gang hold the road.", "hint": "Order Push. They can take both now.",
           "after": "Alone against all of them, and still standing.", "world": "ground 32 32",
-          "start": ["peace", "soldiers", "wave 9000", "hero 0 level 6", "hero 0 build lawmansiron 6", "rest", "hero 0 focus Guard", "hero 1 up 33 33", "hero 1 bare", "hero 1 level 6", "hero 1 hp 100", "post 1 33 33", "gang 5 gunslinger 6 32 32 stay 100"],
+          "start": ["peace", "soldiers", "wave 9000", "hero 0 stance Steady", "hero 0 level 6", "hero 0 build lawmansiron 6", "rest", "hero 0 focus Guard", "hero 1 up 33 33", "hero 1 bare", "hero 1 level 6", "hero 1 hp 100", "post 1 33 33", "gang 5 gunslinger 6 32 32 stay 100"],
           "fail": "lost & hero.home", "until": "dead -1 & dead 5", "linger": 40 }
       ]
     },
