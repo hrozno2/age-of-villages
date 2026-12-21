@@ -63,7 +63,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var c in root.Query(className: "build-button__cost").ToList())
                 foreach (var l in c.Query<Label>().ToList()) l.text = most.ToString();
 
-            foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(2560, 1440) })
+            foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(2560, 1440), new Vector2Int(3440, 1440) })
             {
                 into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = into;
@@ -87,6 +87,7 @@ namespace AgeOfVillages.View.Tests
                         var cost = card.Q(className: "build-button__cost");
                         var desc = card.Q(className: "build-button__desc");
                         var key = card.Q(className: "build-button__key");
+                        Check(name != null && Shown(name), where + " says what it builds");
                         Apart(name, cost, where); Apart(name, desc, where); Apart(cost, desc, where);
                         Apart(key, name, where); Apart(key, cost, where); Apart(key, desc, where);
                     }

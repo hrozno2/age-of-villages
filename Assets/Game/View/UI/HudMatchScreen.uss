@@ -262,7 +262,7 @@
 /* The building itself, photographed when the match loads (BuildingPictures): as wide as the card, its name and price under it. */
 .build-picture { width: 100%; height: 60px; flex-shrink: 0; border-radius: 2px; }
 /* A full tab: the cards are too narrow for two prices side by side, so they stand one over the other. */
-#build-bar .build-buttons--dense .build-picture { height: 61px; }
+#build-bar .build-buttons--dense .build-picture { height: 34px; } /* the name matters more than a large picture */
 #build-bar .build-button--pictured > .drawn-icon { display: none; }
 #build-bar .build-button:hover { background-color: #4A2D1A; border-color: var(--brass-light); }
 #build-bar .build-button.selected { background-color: #6A4424; border-color: #F0D48A; }
@@ -281,7 +281,7 @@
     -unity-text-align: middle-center;
     text-overflow: ellipsis;
 }
-#build-bar .build-buttons--dense .build-button__name { display: none; }
+#build-bar .build-buttons--dense .build-button__name { height: 28px; font-size: 13px; margin: 0; white-space: normal; -unity-text-align: middle-center; }
 #build-bar .build-button__desc { display: none; }
 #build-bar .build-button__cost { margin: 0; justify-content: center; flex-shrink: 0; height: 18px; align-items: center; }
 #build-bar .build-button .cost { margin: 0 2px; }
