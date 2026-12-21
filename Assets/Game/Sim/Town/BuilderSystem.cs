@@ -44,26 +44,46 @@ namespace AgeOfVillages.Sim
         // One tick of work on the site; true when that finished it.
         static bool Build(MatchState s, GameDefs d, Builder b, Building site, BuildingDef def)
         {
-            // Hp grows by the step in the build curve, so damage taken while under construction is kept.
-            int prev = BuiltHp(def, site.BuildProgress);
+            if (!Grow(s, d, site, def)) return false;
+            b.Queue.RemoveAt(0);
+            return true;
+        }
+
+        /// <summary>
+        /// One tick of work on an unfinished site (a builder's, a gallery dig, a Spire going up); true when it finished it.
+        /// Hp grows by the step in the build curve, so damage taken while under construction is kept. The curve rises to
+        /// the site's max health when that is below the def's (rain or ash lower it), and hp never passes the max: a site
+        /// that grew while the weather was off keeps no more than the max when it comes on.
+        /// </summary>
+        internal static bool Grow(MatchState s, GameDefs d, Building site, BuildingDef def)
+        {
+            int top = CurveTop(s, d, site, def);
+            int prev = BuiltHp(top, def.buildTicks, site.BuildProgress);
             site.BuildProgress++;
             if (site.BuildProgress >= def.buildTicks)
             {
                 site.Complete = true;
-                site.Hp += def.hp - prev;
-                site.Hp += TownTech.MaxHp(s, d, site) - def.hp; // town-wall round: a stronger watchtower on Badlands
-                b.Queue.RemoveAt(0);
+                int max = TownTech.MaxHp(s, d, site); // town-wall round: a stronger watchtower on Badlands
+                site.Hp += max - prev;
+                if (site.Hp > max) site.Hp = max;
                 return true;
             }
-            site.Hp += BuiltHp(def, site.BuildProgress) - prev;
+            site.Hp += BuiltHp(top, def.buildTicks, site.BuildProgress) - prev;
+            if (site.Hp > top) site.Hp = top;
             return false;
         }
 
-        // Hp an undamaged site has after this many build ticks: max(1, hp * progress / buildTicks). New sites start at 1.
-        static int BuiltHp(BuildingDef def, int progress)
+        /// <summary>The health an unfinished site's curve rises to: the def's, or its max health when that is lower.</summary>
+        internal static int CurveTop(MatchState s, GameDefs d, Building site, BuildingDef def)
         {
-            if (def.buildTicks <= 0) return 1;
-            long hp = (long)def.hp * progress / def.buildTicks;
+            return System.Math.Min(def.hp, TownTech.MaxHp(s, d, site));
+        }
+
+        // Hp an undamaged site has after this many build ticks: max(1, top * progress / buildTicks). New sites start at 1.
+        static int BuiltHp(int top, int buildTicks, int progress)
+        {
+            if (buildTicks <= 0) return 1;
+            long hp = (long)top * progress / buildTicks;
             return hp < 1 ? 1 : (int)hp;
         }
 

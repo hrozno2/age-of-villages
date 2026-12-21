@@ -85,9 +85,11 @@ namespace AgeOfVillages.Sim
                 if (h.Owner != player || SparePurses.Of(s, d, h) < r.giftGold * 1000 || b.BuildProgress + r.giftTicks >= def.buildTicks) continue;
                 h.Purse -= r.giftGold * 1000;
                 s.Pace.Sides[player].PursePaid += r.giftGold * 1000;
-                long was = (long)def.hp * b.BuildProgress / def.buildTicks;
+                int top = BuilderSystem.CurveTop(s, d, b, def); // rain or ash: the build curve rises to the lower max
+                long was = (long)top * b.BuildProgress / def.buildTicks;
                 b.BuildProgress += r.giftTicks;
-                b.Hp += (int)((long)def.hp * b.BuildProgress / def.buildTicks - was);
+                b.Hp += (int)((long)top * b.BuildProgress / def.buildTicks - was);
+                if (b.Hp > top) b.Hp = top;
             }
         }
 
