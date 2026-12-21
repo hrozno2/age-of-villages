@@ -121,7 +121,7 @@
           "start": ["rest", "hero 0 focus Guard", "hero 1 up 32 32", "hero 1 bare", "hero 1 level 1", "hero 1 item trailknife", "hero 1 hp 108", "hero 1 ready", "post 1 32 32", "hero 0 level 4"], "keep": ["give 300 60 80", "hero 0 purse 0"],
           "fail": "lost & hero.home", "hold": true, "until": "hero.focus Push & dead -1", "linger": 40 },
         { "id": "purse", "part": "details", "line": "Heroes have their own purse. Fights fill it. Push.", "hint": "Press Push and watch the purse on the card.",
-          "after": "Their gold, not the town's. Two separate purses.", "point": "hero-purse", "world": "ground 32 32", "unlock": ["ui:purse"],
+          "after": "Their gold, not the town's. Two separate purses.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["ui:purse"],
           "start": ["hero 1 away", "rest", "hero 0 focus Guard", "hero 0 purse 50", "gang 2 deputy 5 32 32"], "fail": "dead 2", "hold": true, "until": "dead 2 & hero.purse 70",
           "linger": 40 },
         { "id": "home", "part": "details", "line": "A coat is ready, but they buy at home. Order Guard.", "hint": "Press Guard. They ride home and buy it.",
