@@ -13,8 +13,8 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class BugReport
     {
-        // The public playtest page (builds and feedback only); the game's own repository is private.
-        public const string Issues = "https://github.com/hrozno2/age-of-villages-playtest/issues/new";
+        // The game's own public page, where the releases are too.
+        public const string Issues = "https://github.com/hrozno2/age-of-villages/issues/new";
 
         /// <summary>The address of the filled-in form; session may be null (from the title screen).</summary>
         public static string Url(MatchSession session, string version, string platform)

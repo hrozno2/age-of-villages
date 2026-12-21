@@ -46,8 +46,8 @@ Note "$((Get-CimInstance Win32_OperatingSystem).Caption), $env:NUMBER_OF_PROCESS
 function Fetch($v) { $z = (& 'C:\Program Files\Git\bin\bash.exe' "$($PSScriptRoot -replace '\\','/')/fetch.sh" $v windows ($work -replace '\\', '/')) | Select-Object -Last 1; if ($LASTEXITCODE) { Fail "no $v"; exit 1 }; "$z" }
 function Put($zip, $to) { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; Expand-Archive -LiteralPath $zip -DestinationPath $to }
 function Stamp($at) { try { [IO.File]::ReadAllText("$at\AgeOfVillages_Data\StreamingAssets\release.txt").Trim() } catch { 'none' } }
-$size = @('-screen-fullscreen', '0', '-screen-width', '1366', '-screen-height', '768')
-function Measure-Game($name, $most, $more) {
+function Size($w, $h) { @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h") }
+function Measure-Game($name, $most, $size, $more) {
   New-Item -ItemType Directory -Force "$Out\$name" | Out-Null
   $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late', '-perfSeconds', '10', '-perfLateMinute', '6', '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
   $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList $a -WorkingDirectory "$work\new" -PassThru; $null = $p.Handle
@@ -58,24 +58,34 @@ function Measure-Game($name, $most, $more) {
 }
 
 $new = Fetch $Version; Put $new "$work\new"
-$ok = Measure-Game 'plain' 240 @()
-if (-not $ok) { $ok = Measure-Game 'warp11' 240 @('-force-d3d11', '-force-driver-type-warp') }
-if (-not $ok) { Fail "$Version did not play" }
-[void](Measure-Game 'nographics' 100 @('-nographics'))
+if (-not (Measure-Game 'plain' 200 (Size 1024 700) @())) { Fail "$Version did not play" }
+# Unity itself keeps processors with four threads or fewer on Direct3D 11; this one asks for 12.
+[void](Measure-Game 'd3d12' 200 (Size 1024 700) @('-force-d3d12'))
+# Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
+[void](Measure-Game 'processor' 150 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256'))
 New-Item -ItemType Directory -Force "$Out\batch" | Out-Null
 $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList '-batchmode', '-nographics', '-logFile', "`"$Out\batch\player.txt`"" -PassThru; $null = $p.Handle
 if ($p.WaitForExit(20000)) { Note "batch: ended with $($p.ExitCode)" } else { Note 'batch: still running after 20 s, as it should'; $p.Kill() }
 
 # ---------------- The older one updates itself ----------------
 $old = Fetch $Older
-$game = "$work\Hry a jin$([char]0xE9)\Age of Villages"
+# Where most players would have it: their own folder, on the disk the updater works on.
+$game = "$env:USERPROFILE\Games\Age of Villages"
 New-Item -ItemType Directory -Force "$own\saves" | Out-Null
 $save = "$own\saves\quicksave.sav"
 $found = Get-ChildItem $Out -Recurse -Filter *.sav | Select-Object -First 1
 if ($found) { Copy-Item -LiteralPath $found.FullName $save } else { Set-Content -LiteralPath $save 'not a real save' }
 $before = (Get-FileHash -LiteralPath $save).Hash
-function Begin-Game($name) {
-  $p = Start-Process "$game\AgeOfVillages.exe" -ArgumentList ($size + @('-logFile', "`"$Out\$name.txt`"")) -WorkingDirectory $game -PassThru; $null = $p.Handle
+# The runner's own account is an administrator with full rights; $plain starts the game with an ordinary player's.
+function Begin-Game($name, [switch]$plain) {
+  if ($plain) {
+    Set-Content -Encoding ascii "$work\start.cmd" "@start `"`" /d `"$game`" `"$game\AgeOfVillages.exe`" $((Size 960 600) -join ' ') -logFile `"$Out\$name.txt`""
+    & runas /trustlevel:0x20000 "cmd /c $work\start.cmd" | Out-Null
+    $p = $null; for ($i = 0; $i -lt 20 -and -not $p; $i++) { Start-Sleep 1; $p = Get-Process AgeOfVillages -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    if (-not $p) { Note 'it could not be started with an ordinary player''s rights' }
+  }
+  if (-not $p) { $p = Start-Process "$game\AgeOfVillages.exe" -ArgumentList ((Size 960 600) + @('-logFile', "`"$Out\$name.txt`"")) -WorkingDirectory $game -PassThru }
+  $null = $p.Handle
   for ($i = 0; $i -lt 120 -and -not $p.HasExited; $i++) { if ((Test-Path "$Out\$name.txt") -and (Select-String -LiteralPath "$Out\$name.txt" -SimpleMatch 'Updater:' -Quiet)) { break }; Start-Sleep 1 }
   Start-Sleep 4; Shot $name
   Note "${name}: integrity $([Win]::Integrity($p))"
@@ -90,24 +100,24 @@ function Installed($name) {
 }
 
 Note "--- $Older, closed by its window"
-Put $old $game; $p = Begin-Game 'update-close'
+Put $old $game; $p = Begin-Game 'update-close' -plain
 if (-not (Select-String -LiteralPath "$Out\update-close.txt" -SimpleMatch 'is ready' -Quiet)) { Fail "$Older found no update" }
 [void]$p.CloseMainWindow()
 if (-not $p.WaitForExit(30000)) { Fail 'the window did not close'; $p.Kill() }
 Installed 'update-close'
 Note "after closing: $(Stamp $game)"
 if ((Stamp $game) -ne "Age of Villages $Version") { Fail 'not updated when closed' }
-& icacls $game "$game\AgeOfVillages.exe" 2>&1 | Out-File -Encoding utf8 "$Out\rights-after-update.txt"
-& icacls $own 2>&1 | Out-File -Append -Encoding utf8 "$Out\rights-after-update.txt"
-$p = Begin-Game 'update-second-start'   # what the updated copy says, and with which rights it runs
+foreach ($one in $game, "$game\AgeOfVillages.exe", $own) { & icacls $one 2>&1 | Out-File -Append -Encoding utf8 "$Out\rights-after-update.txt" }
+$p = Begin-Game 'update-second-start' -plain   # what the updated copy says, and with which rights it runs
 $p.Kill(); $p.WaitForExit()
 
-Note "--- $Older, 'Restart to update'"
+Note "--- $Older, 'Restart to update', from another disk and a folder with other letters"
+$game = "$work\Hry a jin$([char]0xE9)\Age of Villages"
 Remove-Item "$own\updates\helper.log" -ErrorAction SilentlyContinue
 Put $old $game; $p = Begin-Game 'update-press'
 $c = New-Object Win+Point; [void][Win]::ClientToScreen($p.MainWindowHandle, [ref]$c)
 $r = New-Object Win+Rect; [void][Win]::GetClientRect($p.MainWindowHandle, [ref]$r)
-$x = if ($env:AOV_CLICK_X) { [int]$env:AOV_CLICK_X } else { 190 }; $y = if ($env:AOV_CLICK_Y) { [int]$env:AOV_CLICK_Y } else { 745 }
+$x = 147; $y = 573
 Note "window at $($c.X),$($c.Y) size $($r.R)x$($r.B)"
 [void][Win]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep 1
 [void][Win]::SetCursorPos($c.X + $x, $c.Y + $y); Start-Sleep 1
@@ -129,7 +139,7 @@ Put $old $game; Set-Content -LiteralPath "$game\letter.txt" 'mine'
 $p = Begin-Game 'update-mixed'; $p.Kill(); $p.WaitForExit()
 Note "stays: $(Stamp $game), letter: $(Get-Content -LiteralPath "$game\letter.txt")"
 
-Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -ne 'summary.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
+Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -notin 'summary.txt', 'folders.txt', 'problems.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
   ForEach-Object { "$($_.Path.Substring($Out.Length)):$($_.LineNumber): $($_.Line)" } | Select-Object -First 200 | Out-File -Encoding utf8 "$Out\problems.txt"
 Note "done, bad=$script:bad"
 exit $script:bad

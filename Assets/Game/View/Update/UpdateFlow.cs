@@ -71,6 +71,7 @@ namespace AgeOfVillages.View.Updates
         public Uri Feed = new Uri(ReleaseFeed.Latest);
         public Func<Uri, bool> FeedAllowed = ReleaseFeed.FeedHost, DownloadAllowed = ReleaseFeed.DownloadHost;
         public Func<UpdateOffer, Uri> AddressOf = o => o.Url;
+        public string Repository = ReleaseFeed.Repository;
 
         volatile UpdateStatus status;
         UpdateOffer ready;
@@ -102,7 +103,7 @@ namespace AgeOfVillages.View.Updates
                 using (var wire = new UpdateWire())
                 {
                     var release = Read(await wire.ReadText(Feed, FeedAllowed, 1 << 20, stop).ConfigureAwait(false));
-                    var offer = ReleaseFeed.Choose(release, Current, System, out var found, out string why);
+                    var offer = ReleaseFeed.Choose(release, Current, System, out var found, out string why, Repository);
                     if (found == null) { Log("no update: " + why); return; }
                     newer = found.Value.ToString();
                     if (!take) { Show(UpdateStep.Offered, newer); return; }

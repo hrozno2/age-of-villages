@@ -288,8 +288,12 @@ namespace AgeOfVillages.View
                     }
                     yield return null;
                 }
-                yield return new WaitForEndOfFrame();
-                ScreenCapture.CaptureScreenshot(Path.ChangeExtension(path, null) + "-" + phase + ".png");
+                // Without a screen (-batchmode) a frame has no end to wait for, and no picture.
+                if (!Application.isBatchMode)
+                {
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.ChangeExtension(path, null) + "-" + phase + ".png");
+                }
 
                 var acc = new Acc();
                 ResetSecond();

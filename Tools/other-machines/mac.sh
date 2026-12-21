@@ -16,12 +16,19 @@ stamp() { cat "$1/Contents/Resources/Data/StreamingAssets/release.txt" 2>/dev/nu
 put() { rm -rf "$game"; mkdir -p "$(dirname "$game")"; ditto -x -k "$1" "$(dirname "$game")"; }
 pidof_game() { pgrep -f "$1/Contents/MacOS/" | head -1; }
 
+new=$("$here/fetch.sh" "$version" mac "$work") || { fail "no $version"; exit 1; }
+game="$HOME/Applications/new/AgeOfVillages.app"; put "$new"; mkdir -p "$out/plain"
+open -n "$game" --args -screen-fullscreen 0 -screen-width 960 -screen-height 600 -perfLog "$out/plain/perf.txt" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/plain/player.txt"
+for _ in $(seq 1 120); do grep -q '^= late' "$out/plain/perf.txt" 2>/dev/null && break; sleep 1; done
+if grep -q '^= late' "$out/plain/perf.txt"; then note "plain: played title, early and late"; else fail "$version did not play"; fi
+sleep 3; pkill -f "$game/Contents/MacOS/"
+
 old=$("$here/fetch.sh" "$older" mac "$work") || { fail "no $older"; exit 1; }
 game="$HOME/Applications/Hry a jiné/AgeOfVillages.app"
 mkdir -p "$own/saves"; echo "not a real save" >"$own/saves/quicksave.sav"; before=$(shasum <"$own/saves/quicksave.sav")
 begin() {
   : >"$out/$1.txt"
-  open -n "$game" --args -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile "$out/$1.txt" || note "open refused"
+  open -n "$game" --args -screen-fullscreen 0 -screen-width 960 -screen-height 600 -logFile "$out/$1.txt" || note "open refused"
   for _ in $(seq 1 90); do grep -q "Updater:" "$out/$1.txt" && break; sleep 1; done
   sleep 4; shot "$1"; grep "Updater:" "$out/$1.txt" | tee -a "$out/summary.txt"
   pid=$(pidof_game "AgeOfVillages.app"); note "$1: pid ${pid:-none} $(ps -o command= -p "${pid:-0}" | cut -c1-160)"
@@ -40,7 +47,7 @@ codesign --verify --deep "$game" && note "signature whole"; xattr -r "$game" | s
 
 note "--- $older, 'Restart to update'"
 rm -f "$own/updates/helper.log"; put "$old"; begin update-press
-"$work/mac-window" "$pid" "${AOV_CLICK_X:-190}" "${AOV_CLICK_Y:-745}" | tee -a "$out/summary.txt"; sleep 3; shot update-pressed
+"$work/mac-window" "$pid" 147 573 600 | tee -a "$out/summary.txt"; sleep 3; shot update-pressed
 if gone "$pid"; then
   installed | tee "$out/update-press-helper.txt"; sleep 15; shot update-restarted
   pid=$(pidof_game "AgeOfVillages.app"); note "after the button: $(stamp "$game"), running again as ${pid:-nothing}"

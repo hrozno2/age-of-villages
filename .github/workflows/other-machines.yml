@@ -44,3 +44,22 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: mac, path: out, retention-days: 14 }
+  # The updater's own tests, with the real helper scripts, where those scripts run.
+  updater-tests:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/SimTests
+            Assets/Game/Sim
+            Assets/Game/Sim.Tests
+            Assets/Game/View/Update
+            Assets/Game/View.Tests/Update
+      - run: dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
+        env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_ROLL_FORWARD: Major }

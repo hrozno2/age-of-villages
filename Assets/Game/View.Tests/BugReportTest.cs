@@ -12,7 +12,7 @@ namespace AgeOfVillages.View.Tests
             var defs = DefsLoader.Load();
             var session = new MatchSession(MapLayout.Badlands, 85260, 5, 0, defs);
             string url = BugReport.Url(session, "0.2.0", "OSXPlayer");
-            StringAssert.StartsWith(BugReport.Issues + "?", url);
+            StringAssert.StartsWith("https://github.com/hrozno2/age-of-villages/issues/new?", url);
             StringAssert.Contains("seed%2085260", url);
             StringAssert.Contains("0.2.0", url);
             StringAssert.DoesNotContain("Users", url);

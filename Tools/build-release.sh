@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Mac, Windows and Linux players into Builds/ and zips each into Builds/release/.
 # Usage: Tools/build-release.sh [version]     e.g. Tools/build-release.sh 0.3.0
-# With a plain X.Y.Z the built game carries that version and updates itself from the playtest page; any other name
+# With a plain X.Y.Z the built game carries that version and updates itself from the public page; any other name
 # ("dev", "perf") keeps the project's version and never does. The project's settings are the same afterwards.
 # Needs the Windows and Linux (Mono) build modules for the project's Unity version, and Unity closed on this folder.
 # AOV_BUILD_ONLY=mac|windows|linux builds one platform.

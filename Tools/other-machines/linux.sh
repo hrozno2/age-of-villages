@@ -19,17 +19,19 @@ vulkaninfo --summary >"$out/vulkan.txt" 2>&1; grep -m1 deviceName "$out/vulkan.t
 
 put() { rm -rf "$2"; mkdir -p "$2"; unzip -q "$1" -d "$2"; }
 stamp() { cat "$1/AgeOfVillages_Data/StreamingAssets/release.txt" 2>/dev/null || echo none; }
-measure() { # name, seconds allowed, arguments
-  local name="$1" most="$2" log="$out/$1/perf.txt" code; shift 2
+measure() { # name, seconds allowed, width, height, arguments
+  local name="$1" most="$2" w="$3" h="$4" log="$out/$1/perf.txt" code; shift 4
   mkdir -p "$out/$name"
-  (cd "$work/new" && timeout -k 5 "$most" ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 1366 -screen-height 768 \
+  (cd "$work/new" && timeout -k 5 "$most" ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" \
     -perfLog "$log" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/$name/player.txt" "$@"); code=$?
   if [ $code = 0 ] && grep -q '^= late' "$log" 2>/dev/null; then note "$name: played title, early and late"; else note "$name: exit $code, last line: $(tail -1 "$log" 2>/dev/null | cut -c1-120)"; return 1; fi
 }
 
 new=$("$here/fetch.sh" "$version" linux "$work") && put "$new" "$work/new" || { fail "no $version"; exit 1; }
-measure plain 240 || measure opengl 200 -force-glcore || fail "$version did not play"
-measure nographics 100 -nographics || note "nographics: no measurement (a weaker check only)"
+measure plain 200 1366 768 || fail "$version did not play"
+measure vulkan 200 1366 768 -force-vulkan
+# Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
+measure processor 150 320 180 -perfRender scale=0.25,shadowRes=256
 mkdir -p "$out/batch"; (cd "$work/new" && timeout 20 ./AgeOfVillages.x86_64 -batchmode -nographics -logFile "$out/batch/player.txt"); note "batch: exit $? (124 = still running after 20 s, as it should)"
 
 # ---------------- The older one updates itself ----------------
@@ -41,7 +43,7 @@ if [ -n "$found" ]; then cp "$found" "$own/saves/quicksave.sav"; else echo "not 
 before=$(sha256sum <"$own/saves/quicksave.sav")
 begin() { # name: starts the older game and waits until its updater has said something
   : >"$out/$1.txt"
-  (cd "$game" && exec ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile "$out/$1.txt") & pid=$!
+  (cd "$game" && exec ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 960 -screen-height 600 -logFile "$out/$1.txt") & pid=$!
   for _ in $(seq 1 120); do grep -q "Updater:" "$out/$1.txt" && break; kill -0 $pid 2>/dev/null || break; sleep 1; done
   sleep 4; shot "$1"; grep "Updater:" "$out/$1.txt" | tee -a "$out/summary.txt"
 }
@@ -59,8 +61,7 @@ note "after closing: $(stamp "$game")"
 
 note "--- $older, 'Restart to update'"
 rm -f "$own/updates/helper.log"; put "$old" "$game"; begin update-press
-xdotool search --name 'age of villages' getwindowgeometry %@ | tee -a "$out/summary.txt"
-xdotool mousemove "${AOV_CLICK_X:-190}" "${AOV_CLICK_Y:-745}"; sleep 1; xdotool click 1; sleep 3; shot update-pressed
+xdotool mousemove --window "$(xdotool search --name '^age of villages$' | tail -1)" 147 573; sleep 1; xdotool click 1; sleep 3; shot update-pressed
 if gone $pid; then
   installed | tee "$out/update-press-helper.txt"; sleep 15; shot update-restarted
   note "after the button: $(stamp "$game")"
@@ -80,5 +81,5 @@ note "--- $older, among other files"
 echo mine >"$game/letter.txt"; begin update-mixed; kill $pid; gone $pid
 note "stays: $(stamp "$game"), letter: $(cat "$game/letter.txt")"
 
-grep -rnIE "Exception|Crash|SIG(SEGV|ABRT)|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | sort | uniq | head -200 >"$out/problems.txt"
+grep -vrnI ' GL_' "$out" --include='*.txt' --exclude=summary.txt --exclude=folders.txt --exclude=vulkan.txt | grep -E "Exception|Crash|SIG(SEGV|ABRT)|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" | cut -c1-300 | sort | uniq | head -200 >"$out/problems.txt"
 note "done, bad=$bad"; exit $bad

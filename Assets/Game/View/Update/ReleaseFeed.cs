@@ -32,7 +32,9 @@ namespace AgeOfVillages.View.Updates
     /// <summary>Where updates come from, and which file of a release (if any) this copy of the game should take.</summary>
     public static class ReleaseFeed
     {
-        public const string Repository = "hrozno2/age-of-villages-playtest";
+        public const string Repository = "hrozno2/age-of-villages";
+        /// <summary>Where versions up to 0.3.1 look. Tools/publish-playtest.sh puts every release there too, so that they find their way.</summary>
+        public const string OldRepository = "hrozno2/age-of-villages-playtest";
         public const string Latest = "https://api.github.com/repos/" + Repository + "/releases/latest";
         /// <summary>The page a player is sent to; fixed here, never taken from an answer.</summary>
         public const string Page = "https://github.com/" + Repository + "/releases/latest";
@@ -54,9 +56,9 @@ namespace AgeOfVillages.View.Updates
 
         /// <summary>
         /// The update to take, or null with the reason. <paramref name="newer"/> is set when a newer release exists at
-        /// all, even one whose file cannot be used (no digest, wrong address, too large).
+        /// all, even one whose file cannot be used (no digest, wrong address, too large). Only a test names another repository.
         /// </summary>
-        public static UpdateOffer Choose(ReleaseInfo release, GameVersion current, GameSystem system, out GameVersion? newer, out string why)
+        public static UpdateOffer Choose(ReleaseInfo release, GameVersion current, GameSystem system, out GameVersion? newer, out string why, string repository = Repository)
         {
             newer = null;
             if (release == null) { why = "no release"; return null; }
@@ -78,7 +80,7 @@ namespace AgeOfVillages.View.Updates
             string sha = Sha256(asset.digest);
             if (sha == null) { why = name + " has no sha256 digest"; return null; }
             if (!Uri.TryCreate(asset.browser_download_url, UriKind.Absolute, out var url) || !DownloadHost(url)
-                || url.AbsolutePath != "/" + Repository + "/releases/download/v" + version + "/" + name)
+                || url.AbsolutePath != "/" + repository + "/releases/download/v" + version + "/" + name)
             { why = name + " is at an unexpected address"; return null; }
             why = null;
             return new UpdateOffer { Version = version, FileName = name, Url = url, Size = asset.size, Sha256 = sha };
