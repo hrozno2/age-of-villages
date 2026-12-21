@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
             string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
             playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
-            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "");
+            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
             rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
             pickedWeather = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
             pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
