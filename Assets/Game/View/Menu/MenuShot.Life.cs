@@ -366,18 +366,10 @@ namespace AgeOfVillages.View
             for (int i = 0; i < weeds.Length; i++) weeds[i] = Moving(art, stage.transform, weed, "Tumbleweed");
             if (Low) return;
             k.Clear();
-            k.Blob(Vector3.zero, new Vector3(0.075f, 0.06f, 0.2f), 6, 3, Swatch.FeltBlack);
-            k.Quad(new Vector3(-0.03f, 0f, -0.14f), new Vector3(0.03f, 0f, -0.14f), new Vector3(0.09f, 0.01f, -0.34f), new Vector3(-0.09f, 0.01f, -0.34f), Swatch.FeltBlack, 0f, 1f, true); // a fanned tail
+            AmbientLife.BuzzardBody(k);
             var body = k.ToMesh("Buzzard"); owned.Add(body);
             k.Clear();
-            // Raised to the wrist, then swept back to three finger feathers: the shallow V a buzzard soars on, not a plane's straight wing.
-            k.Quad(new Vector3(0f, 0f, -0.12f), new Vector3(0f, 0f, 0.1f), new Vector3(0.4f, 0.13f, 0.17f), new Vector3(0.42f, 0.12f, -0.13f), Swatch.FeltBlack, 0f, 1f, true);
-            k.Quad(new Vector3(0.42f, 0.12f, -0.13f), new Vector3(0.4f, 0.13f, 0.17f), new Vector3(0.74f, 0.1f, 0.05f), new Vector3(0.72f, 0.1f, -0.16f), Swatch.FeltBlack, 0f, 1f, true);
-            for (int i = 0; i < 3; i++)
-            {
-                float z = 0.02f - i * 0.075f;
-                k.Quad(new Vector3(0.72f, 0.1f, z - 0.03f), new Vector3(0.72f, 0.1f, z + 0.03f), new Vector3(1f - i * 0.06f, 0.15f, z - 0.1f - i * 0.05f), new Vector3(0.99f - i * 0.06f, 0.15f, z - 0.13f - i * 0.05f), Swatch.FeltBlack, 0f, 1f, true);
-            }
+            AmbientLife.BuzzardWing(k);
             var wing = k.ToMesh("Buzzard wing"); owned.Add(wing);
             for (int i = 0; i < birds.Length; i++)
             {

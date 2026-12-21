@@ -72,12 +72,10 @@ namespace AgeOfVillages.View
             k.Blob(new Vector3(-0.04f, -0.03f, 0.05f), Vector3.one * 0.22f, 6, 3, Swatch.Hay, 0.35f, 7);
             weedMesh = k.ToMesh("Tumbleweed");
             k.Clear();
-            // A buzzard: a dark body and two long wings that flap from the shoulder.
-            k.Blob(Vector3.zero, new Vector3(0.12f, 0.08f, 0.32f), 6, 3, Swatch.FeltBlack);
-            k.Block(new Vector3(0, -0.02f, -0.36f), new Vector3(0.16f, 0.03f, 0.14f), Swatch.FeltBlack);
+            BuzzardBody(k);
             birdBody = k.ToMesh("Buzzard");
             k.Clear();
-            k.Quad(new Vector3(0, 0, -0.14f), new Vector3(0, 0, 0.12f), new Vector3(0.7f, 0.05f, 0.0f), new Vector3(0.72f, 0.05f, -0.2f), Swatch.Felt, 0f, 1f, true);
+            BuzzardWing(k);
             birdWing = k.ToMesh("Buzzard wing");
 
             for (int i = 0; i < Tumbleweeds; i++)
@@ -94,8 +92,9 @@ namespace AgeOfVillages.View
                 var lw = MeshObject("Wing", birdWing, art.TravelMaterial, true).transform;
                 var rw = MeshObject("Wing", birdWing, art.TravelMaterial, true).transform;
                 lw.SetParent(go.transform, false); rw.SetParent(go.transform, false);
-                lw.localPosition = new Vector3(-0.08f, 0.02f, 0f); lw.localScale = new Vector3(-1f, 1f, 1f);
-                rw.localPosition = new Vector3(0.08f, 0.02f, 0f);
+                go.transform.localScale = Vector3.one * 0.8f; // they pass between the camera and the town
+                lw.localPosition = new Vector3(-0.05f, 0.02f, 0f); lw.localScale = new Vector3(-1f, 1f, 1f);
+                rw.localPosition = new Vector3(0.05f, 0.02f, 0f);
                 birds[i] = new Bird
                 {
                     T = go.transform, LeftWing = lw, RightWing = rw,
@@ -106,6 +105,26 @@ namespace AgeOfVillages.View
                 birds[i].Center = new Vector3(40f + i * 12f, 0f, 70f - i * 9f);
             }
             motes = Motes(transform, art.SoftGlow);
+        }
+
+        /// <summary>A buzzard's dark body and fanned tail, for the match and the title scene.</summary>
+        internal static void BuzzardBody(MeshKit k)
+        {
+            k.Blob(Vector3.zero, new Vector3(0.075f, 0.06f, 0.2f), 6, 3, Swatch.FeltBlack);
+            k.Quad(new Vector3(-0.03f, 0f, -0.14f), new Vector3(0.03f, 0f, -0.14f), new Vector3(0.09f, 0.01f, -0.34f), new Vector3(-0.09f, 0.01f, -0.34f), Swatch.FeltBlack, 0f, 1f, true); // a fanned tail
+        }
+
+        /// <summary>Its right wing, from the shoulder; mirrored for the left.</summary>
+        internal static void BuzzardWing(MeshKit k)
+        {
+            // Raised to the wrist, then swept back to three finger feathers: the shallow V a buzzard soars on, not a plane's straight wing.
+            k.Quad(new Vector3(0f, 0f, -0.12f), new Vector3(0f, 0f, 0.1f), new Vector3(0.4f, 0.13f, 0.17f), new Vector3(0.42f, 0.12f, -0.13f), Swatch.FeltBlack, 0f, 1f, true);
+            k.Quad(new Vector3(0.42f, 0.12f, -0.13f), new Vector3(0.4f, 0.13f, 0.17f), new Vector3(0.74f, 0.1f, 0.05f), new Vector3(0.72f, 0.1f, -0.16f), Swatch.FeltBlack, 0f, 1f, true);
+            for (int i = 0; i < 3; i++)
+            {
+                float z = 0.02f - i * 0.075f;
+                k.Quad(new Vector3(0.72f, 0.1f, z - 0.03f), new Vector3(0.72f, 0.1f, z + 0.03f), new Vector3(1f - i * 0.06f, 0.15f, z - 0.1f - i * 0.05f), new Vector3(0.99f - i * 0.06f, 0.15f, z - 0.13f - i * 0.05f), Swatch.FeltBlack, 0f, 1f, true);
+            }
         }
 
         GameObject MeshObject(string name, Mesh mesh, Material mat, bool shadows)

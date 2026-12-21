@@ -84,7 +84,6 @@ namespace AgeOfVillages.View
             if (stats != null) stats.style.display = StyleKeyword.Null;
         }
 
-        static readonly HashSet<string> Whole = new HashSet<string> { "hero-focuses", "hero-stances", "hero-items", "shop-panel", "board-panel", "info-workers-panel" };
         static readonly System.Action<VisualElement> Unmark = c => c.RemoveFromClassList(OffClass);
 
         // True when the element, or something in it, may show.
@@ -93,8 +92,9 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(e.name) && on.Contains(e.name))
             {
                 e.RemoveFromClassList(OffClass);
-                // A row of orders shows whole, its buttons too: a step that closed it had marked them off one by one.
-                if (Whole.Contains(e.name)) e.Query<VisualElement>(className: OffClass).ForEach(Unmark);
+                // It shows whole: while it was hidden, the walk below had marked its parts off one by one (a build button came
+                // back without its picture, name and price).
+                e.Query<VisualElement>(className: OffClass).ForEach(Unmark);
                 return true;
             }
             int n = e.childCount;
