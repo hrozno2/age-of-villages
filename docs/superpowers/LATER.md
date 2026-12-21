@@ -289,3 +289,16 @@ Draft, to be agreed before building:
    - Every people: one resource twist, one map power, buildings and figures of its own, bot rules, sounds, texts, a lesson tip, balance 45 to 55% over 120 seeds against each other one. That is the largest piece of the list: one people at a time, Undead first, after the seat lean is fixed.
    - Unlocks are kept on the player's own computer; the screen shows how far one is ("1 of 2 matches").
    - Decided by the owner (21 Dec): Undead, golems (campaign), dwarves and goblins (skirmish) as drafted. The owner will send the Vitroseau lore for peoples and heroes later. Until then: working names only, all names and texts in the data files, and no story, portraits or voices for them yet, so that the lore can still shape them.
+
+## What the owner's own match shows (21 Dec 2026, Badlands seed 30765, orcs, 0.3.1, lost at 17:42; "really confused on how to play")
+
+| What happened | What the game should have done |
+|---|---|
+| First soldiers at 5:51; the enemy had them before 2:00. Two towers fell at 6:53 and 6:58. | Say by 1:30: "No soldiers yet. A Sheriff's Office sends three." Light the card. |
+| 10:00 to the end: 1,200 to 3,000 gold unspent, 15 of 18 board places empty, 53 to 72 people. Three soldiers all match, the enemy nine. | One line that is always there: the most useful next step, with a button ("3,000 gold idle: raise the Sheriff's Office"). |
+| Four training buildings gave three soldiers in all: three were fused into one three times, the Tesla Workshop had no power. A fused soldier uses up its building's three places; nobody says so. | The Fuse button says what it costs: "3 become 1 stronger. This building sends no more." The board says which building could fill the empty places. |
+| Town hall raised only at 10:15. | As above, once it can be paid. |
+| 14:00 food at 0, four farms and camps lost outside the wall. | Warn before it is empty, and say why. |
+| "Send match log" sent an empty form: the file has to be dragged in by hand. | Put the gist (Tools/log-short.py) into the form by itself. |
+
+So the guided first match (above) comes first, and the "next step" line belongs in every match for new players, not only in the lessons.

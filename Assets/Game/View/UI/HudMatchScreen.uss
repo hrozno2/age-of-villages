@@ -271,6 +271,7 @@
 #build-bar .build-button:disabled .build-button__name { color: var(--text-dim); }
 #build-bar .build-button.build-button--affordable { background-color: #4A2D1A; border-color: var(--brass); }
 #build-bar .build-button > .drawn-icon { width: 44px; height: 44px; margin: 14px 0 0 0; flex-shrink: 0; }
+#build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 4px 0 0 0; }
 #build-bar .build-button__name {
     font-size: 13px;
     margin: 0;
