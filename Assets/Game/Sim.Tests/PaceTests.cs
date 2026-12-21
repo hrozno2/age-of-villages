@@ -227,7 +227,6 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = TestWorld.PacedDefs();
             int range = DefIndex.Building(TestWorld.LoadDefs(), "range");
-            Assert.IsTrue(d.pace.on, "the shipped defs have it on");
             Assert.IsTrue(PaceSystem.On(new MatchSession(MapLayout.SawtoothGorge, 1, 5, 0, d).Match.State), "a skirmish on any map of the family has it");
             Assert.AreEqual(2, d.buildings[range].hallTier);
             var bonus = new[] { new MatchBonus { StartGold = 50, FreeBuildings = new string[0] }, null };

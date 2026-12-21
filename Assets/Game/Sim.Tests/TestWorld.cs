@@ -18,10 +18,12 @@ namespace AgeOfVillages.Sim.Tests
             return d;
         }
 
-        /// <summary>The defs exactly as shipped: on the Badlands maps the acts, the openings and the late things are on.</summary>
+        /// <summary>The shipped defs with the pace on (the shipped file has it off until the seats are fair with it).</summary>
         public static GameDefs PacedDefs()
         {
-            return JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
+            var d = JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
+            if (d.pace != null) d.pace.on = true;
+            return d;
         }
 
         /// <summary>
