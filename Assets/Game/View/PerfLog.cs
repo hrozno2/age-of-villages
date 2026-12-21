@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         public static readonly Dictionary<string, long> Named = new Dictionary<string, long>();
 
         /// <summary>The same since <see cref="PerfLog"/> last cleared it, which it does once a frame: what a slow frame was spent on.</summary>
-        public static readonly Dictionary<string, long> Frame = new Dictionary<string, long>();
+        public static Dictionary<string, long> Frame = new Dictionary<string, long>();
 
         // Bytes the main thread allocated in each named sub-section (since its Begin), when a test sets the gauge.
         public static Func<long> AllocGauge;
@@ -113,6 +113,19 @@ namespace AgeOfVillages.View
         static long[] stepTicks = new long[0];
         static int lastStep = -1;
         static long lastStamp;
+        // The steps' times and the named sections as the last whole frame left them, and the steps' a frame earlier.
+        static long[] stepEnd = new long[0], stepSnap = new long[0];
+        static Dictionary<string, long> ended = new Dictionary<string, long>();
+
+        static void FrameEnds()
+        {
+            Array.Copy(stepEnd, stepSnap, stepEnd.Length);
+            Array.Copy(stepTicks, stepEnd, stepTicks.Length);
+            var was = ended;
+            ended = PerfProbe.Frame;
+            was.Clear();
+            PerfProbe.Frame = was;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -158,17 +171,17 @@ namespace AgeOfVillages.View
                     list.Add(Marker(tops[t].type.Name + "." + (sub.type != null ? sub.type.Name : "?")));
                     list.Add(sub);
                 }
-                if (t == tops.Length - 1) list.Add(Marker("(between frames)"));
+                if (t == tops.Length - 1) list.Add(Marker("(between frames)", true));
                 tops[t].subSystemList = list.ToArray();
             }
             loop.subSystemList = tops;
             PlayerLoop.SetPlayerLoop(loop);
-            stepTicks = new long[stepNames.Count];
+            stepTicks = new long[stepNames.Count]; stepEnd = new long[stepNames.Count]; stepSnap = new long[stepNames.Count];
         }
 
         struct PerfMarker { }
 
-        static PlayerLoopSystem Marker(string name)
+        static PlayerLoopSystem Marker(string name, bool ends = false)
         {
             int index = stepNames.Count;
             stepNames.Add(name);
@@ -181,6 +194,7 @@ namespace AgeOfVillages.View
                     if (lastStep >= 0) stepTicks[lastStep] += now - lastStamp;
                     lastStep = index;
                     lastStamp = now;
+                    if (ends) FrameEnds();
                 },
             };
         }
@@ -225,15 +239,14 @@ namespace AgeOfVillages.View
             long now = Stopwatch.GetTimestamp();
             float dt = lastFrameStamp == 0 ? 0f : (float)((now - lastFrameStamp) * 1000.0 / Stopwatch.Frequency);
             lastFrameStamp = now;
-            if (!measuring) { lastFrameStepsValid = false; PerfProbe.Frame.Clear(); return; }
+            if (!measuring) { lastFrameStepsValid = false; return; }
             if (lastFrameStepsValid)
             {
                 NoteSlow(dt);
                 frameMs.Add(dt); phaseFrameMs.Add(dt);
                 if (dt > worstMs) { worstMs = dt; worstNote = SlowestSteps(); }
             }
-            PerfProbe.Frame.Clear();
-            SnapshotSteps();
+            lastFrameStepsValid = true;
             frames++;
             if (FrameTimingManager.GetLatestTimings(1, timing) == 1)
             {
@@ -280,18 +293,18 @@ namespace AgeOfVillages.View
 
         void NoteSlow(float dt)
         {
-            foreach (var kv in PerfProbe.Frame)
+            foreach (var kv in ended)
                 if (!slowest.TryGetValue(kv.Key, out var most) || kv.Value > most) slowest[kv.Key] = kv.Value;
             if (updateStep < 0) { updateStep = stepNames.IndexOf("Update.ScriptRunBehaviourUpdate"); lateStep = stepNames.IndexOf("PreLateUpdate.ScriptRunBehaviourLateUpdate"); }
-            if (updateStep < 0 || lateStep < 0 || stepSnap.Length != stepTicks.Length) return;
-            double u = Ms(stepTicks[updateStep] - stepSnap[updateStep]), l = Ms(stepTicks[lateStep] - stepSnap[lateStep]);
+            if (updateStep < 0 || lateStep < 0) return;
+            double u = Ms(stepEnd[updateStep] - stepSnap[updateStep]), l = Ms(stepEnd[lateStep] - stepSnap[lateStep]);
             if (u + l > 4) over4++;
             if (u + l > 8) over8++;
             if (u + l > 12) over12++;
             if (u + l < SlowScriptMs || (slow.Count == SlowKept && u + l <= slow[SlowKept - 1].Script)) return;
             // The eight largest, picked without sorting or text: the log must not make the next frame a slow one.
             var parts = new KeyValuePair<string, long>[8];
-            foreach (var kv in PerfProbe.Frame)
+            foreach (var kv in ended)
             {
                 int k = parts.Length;
                 while (k > 0 && kv.Value > parts[k - 1].Value) { if (k < parts.Length) parts[k] = parts[k - 1]; k--; }
@@ -375,7 +388,6 @@ namespace AgeOfVillages.View
                     ResetSecond();
                     // Closing a second is this log's own work, not a frame of the game: it is left out.
                     lastFrameStepsValid = false;
-                    PerfProbe.Frame.Clear();
                 }
                 measuring = false;
                 writer.WriteLine("# memory " + phase + ": resident " + (Process.GetCurrentProcess().WorkingSet64 >> 20) + " MB, Unity allocated "
@@ -472,24 +484,15 @@ namespace AgeOfVillages.View
             }
         }
 
-        long[] stepSnap = new long[0];
         bool lastFrameStepsValid;
 
-        void SnapshotSteps()
-        {
-            if (stepSnap.Length != stepTicks.Length) stepSnap = new long[stepTicks.Length];
-            Array.Copy(stepTicks, stepSnap, stepTicks.Length);
-            lastFrameStepsValid = true;
-        }
-
-        // The steps that took longest since the previous frame's snapshot (for the worst frame).
+        // The steps that took longest in the last whole frame (for the worst frame).
         string SlowestSteps()
         {
-            if (stepSnap.Length != stepTicks.Length) return "";
             int a = -1, b = -1, c = -1; long va = 0, vb = 0, vc = 0;
             for (int i = 0; i < stepTicks.Length; i++)
             {
-                long d = stepTicks[i] - stepSnap[i];
+                long d = stepEnd[i] - stepSnap[i];
                 if (d > va) { c = b; vc = vb; b = a; vb = va; a = i; va = d; }
                 else if (d > vb) { c = b; vc = vb; b = i; vb = d; }
                 else if (d > vc) { c = i; vc = d; }
@@ -520,7 +523,6 @@ namespace AgeOfVillages.View
             sumDraw = sumBatch = sumSetPass = sumTris = sumGc = 0; collections = 0;
             for (int i = 0; i < (int)PerfProbe.Section.Count; i++) PerfProbe.Take((PerfProbe.Section)i);
             for (int i = 0; i < stepTicks.Length; i++) stepTicks[i] = 0;
-            Array.Clear(stepSnap, 0, stepSnap.Length); // the running frame's steps count from here
         }
 
         static string F(double v) { return v.ToString("0.00", CultureInfo.InvariantCulture); }

@@ -156,6 +156,7 @@ namespace AgeOfVillages.View
         void Rebuild()
         {
             foreach (var v in views.Values) if (v != null) Destroy(v.gameObject);
+            orders.Clear();
             views.Clear();
             seenAt.Clear();
             foreach (var r in ruins) if (r != null) r.Clear();
@@ -182,8 +183,36 @@ namespace AgeOfVillages.View
         // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
         bool closeUp;
 
+        // Models not made yet, for buildings a player has just begun or changed: made one step a frame, in a frame with no
+        // rules tick, and shown a moment later. A finished building with no figure yet does not wait.
+        struct Order { public string Id, Skin; public int Owner, Look; }
+        readonly List<Order> orders = new List<Order>();
+        int tickFrame, ordersWait;
+
+        bool Ordered(Building b, int tier, bool worn)
+        {
+            var s = runner.Match.State;
+            var o = new Order { Id = ModelOf(b, tier, worn), Owner = b.Owner, Skin = FactionLook.Of(s, b.Owner), Look = b.Id & 1023 };
+            if (PlaceholderModels.BuildingMade(o.Id, o.Owner, o.Skin, o.Look)) return false;
+            for (int i = 0; i < orders.Count; i++) if (orders[i].Id == o.Id && orders[i].Owner == o.Owner && orders[i].Look == o.Look) return true;
+            orders.Add(o);
+            return true;
+        }
+
+        string ModelOf(Building b, int tier, bool worn) { return tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, b.Def, worn); }
+
+        void LateUpdate()
+        {
+            if (orders.Count == 0) { ordersWait = 0; return; }
+            if (tickFrame == Time.frameCount && ordersWait++ < 3) return;
+            ordersWait = 0;
+            var o = orders[0];
+            if (PlaceholderModels.MakeBuilding(o.Id, o.Owner, o.Skin, o.Look)) orders.RemoveAt(0);
+        }
+
         void Tick()
         {
+            tickFrame = Time.frameCount;
             long t0 = PerfProbe.Begin();
             Sync();
             PerfProbe.EndNamed("BuildingViews.Sync", t0);
@@ -217,6 +246,13 @@ namespace AgeOfVillages.View
                 }
                 bool piece = Walls.IsPieceDef(s, b.Def);
                 if (piece) links = Links(s, b, out gateLinks, out wallLevel);
+                // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
+                int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
+                if (!piece && (known != null ? known.Def != b.Def || known.Tier != tier : !b.Complete) && Ordered(b, tier, known != null && known.Worn))
+                {
+                    if (known != null) seenAt[b.Id] = stamp; // it stands as it was until the new one is made
+                    continue;
+                }
                 if (views.TryGetValue(b.Id, out var view) && view != null && piece
                     && (view.Links != links || view.GateLinks != gateLinks || view.WallLevel != wallLevel))
                 {
@@ -234,11 +270,14 @@ namespace AgeOfVillages.View
                     view = null;
                     shownDirty = true;
                 }
-                // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
-                int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
                 // A camp whose site is used up is drawn boarded up, a homestead as its field; asked once a second.
                 bool worn = view != null ? view.Worn : LandView.Worn(s, d, b);
-                if (view != null && s.Tick >= view.WornAt) { worn = LandView.Worn(s, d, b); view.WornAt = s.Tick + 10; }
+                if (view != null && s.Tick >= view.WornAt)
+                {
+                    worn = LandView.Worn(s, d, b);
+                    if (worn != view.Worn && Ordered(b, tier, worn)) worn = view.Worn; // asked again next tick
+                    else view.WornAt = s.Tick + 10;
+                }
                 bool rebuilt = view != null && (view.Tier != tier || view.Worn != worn);
                 if (rebuilt)
                 {
@@ -352,7 +391,7 @@ namespace AgeOfVillages.View
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, b.Def, worn), b.Owner, skin, b.Id & 1023);
+                : PlaceholderModels.Building(ModelOf(b, tier, worn), b.Owner, skin, b.Id & 1023);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);

@@ -94,13 +94,20 @@ namespace AgeOfVillages.View
             if (!DrawsCloseUp) return SpecFor(key, build);
             return SpecFor(CloseKey(key), () =>
             {
-                string race = RaceLooks(id) ? BuildingRace(owner) : "";
-                var twin = string.IsNullOrEmpty(race) || race == "orc" ? null : SpecFor(key, build);
+                var twin = NeedsTwin(id, owner) ? SpecFor(key, build) : null;
                 plainTwin = twin;
                 try { return CloseUp(build); }
                 finally { plainTwin = null; }
             });
         }
+
+        static bool NeedsTwin(string id, int owner)
+        {
+            string race = RaceLooks(id) ? BuildingRace(owner) : "";
+            return !string.IsNullOrEmpty(race) && race != "orc";
+        }
+
+        static bool Made(string key) { return specs.TryGetValue(key, out var s) && s.Body != null; }
 
         static Spec SpecFor(string key, System.Func<Spec> build)
         {
