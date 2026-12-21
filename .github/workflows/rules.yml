@@ -1,0 +1,55 @@
+# The rules (no Unity) on GitHub's machines: tests in parts, or bot matches with a table. Started by hand only, so by
+# nobody without write access; read-only rights, no secrets. Easiest through Tools/cloud-rules.sh.
+name: Rules
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "Branch or commit to test", required: true, type: string }
+      filter: { description: "dotnet test filter; empty = the whole suite, split by class", type: string, default: "" }
+      parts: { description: "Machines at once (1 to 16)", type: string, default: "8" }
+      settings: { description: "NAME=value pairs parted by spaces, names starting with BAL_, SOAK_, CAMPAIGN_ or SIEGE_", type: string, default: "" }
+run-name: "Rules ${{ inputs.ref }} ${{ inputs.filter }}"
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { list: "${{ steps.p.outputs.list }}" }
+    steps:
+      - id: p
+        env: { PARTS: "${{ inputs.parts }}" }
+        run: |
+          [[ "$PARTS" =~ ^([1-9]|1[0-6])$ ]] || exit 1
+          echo "list=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { part: "${{ fromJSON(needs.plan.outputs.list) }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: |
+            Assets/Game/Sim
+            Assets/Game/Sim.Tests
+            Assets/Game/Data
+            Assets/Game/View/Update
+            Assets/Game/View.Tests/Update
+            Tools
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: runner, persist-credentials: false, sparse-checkout: Tools/cloud }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "8.0.x" }
+      - env:
+          FILTER: ${{ inputs.filter }}
+          SETTINGS: ${{ inputs.settings }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ inputs.parts }}
+        run: bash runner/Tools/cloud/rules-part.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "part-${{ matrix.part }}", path: out, retention-days: 14 }
