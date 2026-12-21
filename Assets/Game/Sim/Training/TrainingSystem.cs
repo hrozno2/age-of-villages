@@ -190,6 +190,10 @@ namespace AgeOfVillages.Sim
             KeepHall(s, d);
             for (int i = t.Posts.Count - 1; i >= 0; i--) if (Living(s, t.Posts[i].UnitId) == null) t.Posts.RemoveAt(i);
             if (t.Done) return;
+            // Moods stay level in a mission, so a scene played after a wait is the scene its lines describe.
+            if (s.Morale != null) for (int i = 0; i < s.Morale.Heroes.Length; i++) { s.Morale.Heroes[i].Morale = 0; s.Morale.Heroes[i].DecayRemainder = 0; }
+            // Soldiers who ride with the hero wait at home for it: the wave holds while the hero stands guard.
+            if (t.WithSoldiers && s.Heroes[0].Focus == HeroFocus.Guard && s.Players[0].WaveCountdown < 5) s.Players[0].WaveCountdown = 5;
             Watch(s, d);
             t.StepTicks++;
             var step = StepOf(s, d);
@@ -462,7 +466,7 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // hero <player> away | up x y | to x y | hp n | level n | item id | bare | path id | focus F | stance S | purse n
+        // hero <player> away | up x y | to x y | hp n | level n | item id | bare | path id | focus F | stance S | purse n | ready
         static void Hero(MatchState s, GameDefs d, TrainingTerm x)
         {
             int player = x.Int(0);
@@ -502,6 +506,7 @@ namespace AgeOfVillages.Sim
                 case "focus": h.Focus = (HeroFocus)Enum.Parse(typeof(HeroFocus), x.Text(2)); return;
                 case "stance": h.Stance = (HeroStance)Enum.Parse(typeof(HeroStance), x.Text(2)); return;
                 case "purse": h.Purse = x.Int(2) * 1000; return;
+                case "ready": s.Team.Heroes[h.Index].AbilityCooldown = 0; return; // its ability ready, however long the scene waited
             }
             if (u == null) return;
             HeroSystem.ApplyLevel(d, h, u);
