@@ -154,6 +154,7 @@ namespace AgeOfVillages.Sim
             BotLattice.Think(s, d, player, output); // Ancient Elves
             BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
             if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
+            SaveForCraft(s, d, output, firstOut); // hero builds (BotShop.cs)
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
             DropHeld(s, d, output, firstOut); // pace
         }

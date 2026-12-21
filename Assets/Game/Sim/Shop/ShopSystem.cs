@@ -58,6 +58,8 @@ namespace AgeOfVillages.Sim
         [SaveDef(DefList.Item)] public List<int> Queue = new List<int>();
         /// <summary>Work done on the queue's head, in percent-ticks (the item needs ticks x 100).</summary>
         public int Progress;
+        /// <summary>Work done on the queue's second entry, while the shop works two benches (see shop.secondBenchTier).</summary>
+        public int Progress2;
         /// <summary>Finished items waiting for a hero, at most shelfSlots.</summary>
         [SaveDef(DefList.Item)] public List<int> Shelf = new List<int>();
         /// <summary>QA 2 C1: per shelf item, ticks it has sat with no hero wanting it (scrapped at shop.scrapTicks).</summary>
@@ -164,6 +166,13 @@ namespace AgeOfVillages.Sim
         public int siteOffsetX, siteOffsetY;
         /// <summary>Craft speed by crafters (index = workers): percent-ticks of work a tick.</summary>
         public List<int> craftSpeedPercent;
+        /// <summary>The hall tier from which the shop has a second bench: it works on the first two queued items at once, each
+        /// at the crafters' speed, and the toggle queues one item more. 0: never.</summary>
+        public int secondBenchTier;
+        /// <summary>Who pays the gold a craft made for a hero costs, once that hero's purse holds it on top of the item's
+        /// price: 0 always the town, 1 the hero when the town is short of gold, 2 the hero. The town always pays the wood,
+        /// and everything for a craft queued by hand.</summary>
+        public int purseCraftGold;
         public int queueSlots, shelfSlots, heroSlots;
         /// <summary>The toggle queues only while the queue is shorter than this and the town keeps the reserve after paying.</summary>
         public int autoQueueLimit, autoReserveWood, autoReserveGold;
@@ -176,6 +185,13 @@ namespace AgeOfVillages.Sim
         public int tripMinPrice;
         /// <summary>The bot staffs its shop once it has this many people.</summary>
         public int botStaffPopulation;
+        /// <summary>The bot keeps its wood for a craft of this tier or above that a hero waits for (0: it never does).</summary>
+        public int botSaveCraftTier;
+        /// <summary>What the hall's tiers cost and take on maps with a Hero Shop, in place of tech.hallTiers (same names and
+        /// count; empty: the same everywhere). Maps without a shop keep tech.hallTiers.</summary>
+        public List<HallTierDef> hallTiers;
+        // tech.hallTiers as loaded, while a shop map's match has put its own in their place.
+        [NonSerialized] internal List<HallTierDef> PlainHalls;
         public List<ShopFamilyDef> families;
         public List<ShopItemDef> items;
         public List<ShopWishList> wishLists;
@@ -236,7 +252,9 @@ namespace AgeOfVillages.Sim
         internal static void Init(MatchState s, GameDefs d)
         {
             s.Shop = new ShopState();
-            if (s.Map.Layout != MapLayout.Badlands || ItemCount(d) == 0 || d.shop.building == null) return;
+            bool shops = s.Map.Layout == MapLayout.Badlands && ItemCount(d) > 0 && d.shop.building != null;
+            Halls(d, shops);
+            if (!shops) return;
             if (DefIndex.Building(d, ShopId) < 0) d.buildings.Add(d.shop.building);
             s.Shop.Players = new ShopPlayer[s.Players.Length];
             for (int p = 0; p < s.Players.Length; p++)
@@ -255,6 +273,23 @@ namespace AgeOfVillages.Sim
                 Signatures.Fit(sp, team);
                 if (BuildPaths.Active(d)) sp.Auto = true;
             }
+        }
+
+        // The hall prices of a map with shops, written into the match's defs so that every reader agrees; taken out again
+        // when the same defs play a map without shops.
+        static void Halls(GameDefs d, bool shops)
+        {
+            var r = d.shop;
+            if (r == null || d.tech == null) return;
+            if (r.PlainHalls != null)
+            {
+                if (d.pace != null) PaceSystem.Restore(d, d.pace); // it may have written its first tier into ours
+                d.tech.hallTiers = r.PlainHalls;
+                r.PlainHalls = null;
+            }
+            if (!shops || r.hallTiers == null || r.hallTiers.Count == 0) return;
+            r.PlainHalls = d.tech.hallTiers;
+            d.tech.hallTiers = r.hallTiers;
         }
 
         // The shops go down beside the halls on the first step (so the match as created holds only halls and lane
@@ -578,25 +613,54 @@ namespace AgeOfVillages.Sim
 
         static void Craft(MatchState s, GameDefs d, int player, ShopPlayer sp, Building b)
         {
-            if (sp.Queue.Count == 0) { sp.Progress = 0; return; }
-            var it = d.shop.items[sp.Queue[0]];
-            int need = Math.Max(1, it.ticks) * 100;
-            if (sp.Progress < need)
+            if (sp.Queue.Count == 0) { sp.Progress = 0; sp.Progress2 = 0; return; }
+            int speed = SpeedPercent(d, b.Workers);
+            sp.Progress = Work(d, sp.Queue[0], sp.Progress, speed);
+            if (sp.Queue.Count < 2) sp.Progress2 = 0;
+            else if (Benches(s, d, player) > 1) sp.Progress2 = Work(d, sp.Queue[1], sp.Progress2, speed);
+            // A finished second item goes to the shelf ahead of a head still in work; when both are done, the head first.
+            if (sp.Queue.Count > 1 && sp.Progress2 >= Needs(d, sp.Queue[1]) && sp.Progress < Needs(d, sp.Queue[0]) && ShelfRoom(d, sp))
             {
-                sp.Progress += SpeedPercent(d, b.Workers);
-                if (sp.Progress > need) sp.Progress = need;
+                Finish(s, d, player, sp, 1);
+                sp.Progress2 = 0;
             }
-            // Finished: onto the shelf when a slot is free, else it waits at the head of the queue, which holds. Items on
-            // the supply wagon keep their slots (they come back to the shelf if not handed over).
+            if (sp.Progress < Needs(d, sp.Queue[0]) || !ShelfRoom(d, sp)) return;
+            Finish(s, d, player, sp, 0);
+            sp.Progress = sp.Progress2;
+            sp.Progress2 = 0;
+        }
+
+        /// <summary>How many items the town's shop works on at once: 2 from hall tier shop.secondBenchTier, else 1.</summary>
+        public static int Benches(MatchState s, GameDefs d, int player)
+        {
+            return d.shop.secondBenchTier > 0 && TownTech.HallTier(s, player) >= d.shop.secondBenchTier ? 2 : 1;
+        }
+
+        // Percent-ticks of work the item takes.
+        static int Needs(GameDefs d, int item) { return Math.Max(1, d.shop.items[item].ticks) * 100; }
+
+        static int Work(GameDefs d, int item, int done, int speed)
+        {
+            int need = Needs(d, item);
+            return done >= need ? done : Math.Min(need, done + speed);
+        }
+
+        // Finished: onto the shelf when a slot is free, else it waits in the queue, which holds. Items on the supply wagon
+        // keep their slots (they come back to the shelf if not handed over).
+        static bool ShelfRoom(GameDefs d, ShopPlayer sp)
+        {
             int carried = sp.Wagon != null && sp.Wagon.Cart != null ? sp.Wagon.Cart.Items.Count : 0;
-            if (sp.Progress < need || sp.Shelf.Count + carried >= d.shop.shelfSlots) return;
-            int item = sp.Queue[0];
-            int forSlot = sp.QueueFor[0];
-            sp.Queue.RemoveAt(0);
-            sp.QueueFor.RemoveAt(0);
+            return sp.Shelf.Count + carried < d.shop.shelfSlots;
+        }
+
+        static void Finish(MatchState s, GameDefs d, int player, ShopPlayer sp, int at)
+        {
+            int item = sp.Queue[at];
+            int forSlot = sp.QueueFor[at];
+            sp.Queue.RemoveAt(at);
+            sp.QueueFor.RemoveAt(at);
             if (forSlot < 0) forSlot = Claim(s, d, player, sp, item);
             AddShelf(sp, item, forSlot, s.Tick);
-            sp.Progress = 0;
             sp.Finished++;
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Finished, Player = player, Hero = -1, Item = item });
         }
@@ -679,7 +743,7 @@ namespace AgeOfVillages.Sim
         static void AutoQueue(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
             var r = d.shop;
-            if (sp.Queue.Count >= Math.Min(r.queueSlots, r.autoQueueLimit)) return;
+            if (sp.Queue.Count >= Math.Min(r.queueSlots, r.autoQueueLimit + Benches(s, d, player) - 1)) return;
             int n = sp.Serving.Length;
             if (s.Shop.Tried == null || s.Shop.Tried.Length < n) s.Shop.Tried = new int[n];
             Plan(s, d, player, sp, s.Shop.Count, s.Shop.Tried, true, out _, out _);
@@ -740,14 +804,19 @@ namespace AgeOfVillages.Sim
             made = item;
             var result = CheckCraft(s, d, player, item);
             var it = d.shop.items[item];
-            if (result == ShopResult.Ok)
+            if (result == ShopResult.Ok || result == ShopResult.CannotAfford)
             {
                 var p = s.Players[player];
-                if (p.Wood < (it.costWood + d.shop.autoReserveWood) * 1000L || p.Gold < (it.costGold + d.shop.autoReserveGold) * 1000L) return AutoResult.Saving;
-                if (commit) Queue(s, d, player, item, true, depth == 0 ? forSlot : -1);
+                var payer = depth == 0 ? Teams.At(s, player, forSlot) : null;
+                bool purse = PursePays(s, d, sp, payer, item);
+                if (p.Wood < (it.costWood + d.shop.autoReserveWood) * 1000L || (!purse && p.Gold < (it.costGold + d.shop.autoReserveGold) * 1000L)) return AutoResult.Saving;
+                if (commit)
+                {
+                    if (purse) { payer.Purse -= it.costGold * 1000; p.Gold += it.costGold * 1000; } // Queue takes it from the town
+                    Queue(s, d, player, item, true, depth == 0 ? forSlot : -1);
+                }
                 return AutoResult.Queued;
             }
-            if (result == ShopResult.CannotAfford) return AutoResult.Saving;
             if (result != ShopResult.NeedsParts || depth > 2 || it.parts == null) return AutoResult.Skip;
             for (int i = 0; i < it.parts.Count; i++)
             {
@@ -757,6 +826,16 @@ namespace AgeOfVillages.Sim
                 return TryAuto(s, d, player, sp, part, supply, depth + 1, forSlot, commit, out made);
             }
             return AutoResult.Skip;
+        }
+
+        /// <summary>Whether this hero, not the town, pays the gold of a craft the toggle starts for it now (shop.purseCraftGold):
+        /// its spare purse must hold the craft's gold on top of the item's price.</summary>
+        public static bool PursePays(MatchState s, GameDefs d, ShopPlayer sp, HeroState h, int item)
+        {
+            if (d.shop.purseCraftGold <= 0 || h == null) return false;
+            long cost = d.shop.items[item].costGold * 1000L;
+            if (d.shop.purseCraftGold == 1 && s.Players[h.Owner].Gold >= cost + d.shop.autoReserveGold * 1000L) return false;
+            return SpareGold(d, sp, h) >= cost + Price(d, sp, item);
         }
 
         /// <summary>Milli-gold of the hero's purse not yet promised to its waiting items (shelf, queue, wagon).</summary>
@@ -1180,7 +1259,7 @@ namespace AgeOfVillages.Sim
             h.Add(all.Length);
             foreach (var p in all)
             {
-                h.Add(p.BuildingId); h.Add(p.Progress); h.Add(p.Auto); h.Add(p.Paid); h.Add(p.Sold);
+                h.Add(p.BuildingId); h.Add(p.Progress); h.Add(p.Progress2); h.Add(p.Auto); h.Add(p.Paid); h.Add(p.Sold);
                 h.Add(p.Queue.Count); foreach (var x in p.Queue) h.Add(x);
                 h.Add(p.Shelf.Count); foreach (var x in p.Shelf) h.Add(x);
                 h.Add(p.ShelfIdle.Count); foreach (var x in p.ShelfIdle) h.Add(x);
@@ -1213,6 +1292,14 @@ namespace AgeOfVillages.Sim
             if (r.items == null || r.items.Count == 0) return; // no shop
             if (r.craftSpeedPercent == null || r.craftSpeedPercent.Count == 0) errors.Add("shop.craftSpeedPercent is empty");
             if (r.queueSlots < 1 || r.shelfSlots < 1 || r.heroSlots < 1) errors.Add("shop.queueSlots, shelfSlots and heroSlots must be at least 1");
+            if (r.hallTiers != null && r.hallTiers.Count > 0)
+            {
+                if (d.tech == null || d.tech.hallTiers == null || r.hallTiers.Count != d.tech.hallTiers.Count) errors.Add("shop.hallTiers must have as many tiers as tech.hallTiers");
+                for (int i = 1; i < r.hallTiers.Count; i++)
+                    if (r.hallTiers[i].costWood < 0 || r.hallTiers[i].costGold < 0 || r.hallTiers[i].ticks < 1) errors.Add("shop.hallTiers[" + i + "] needs costs of at least 0 and ticks of at least 1");
+            }
+            if (r.secondBenchTier < 0) errors.Add("shop.secondBenchTier must be 0 (never) or a hall tier");
+            if (r.purseCraftGold < 0 || r.purseCraftGold > 2) errors.Add("shop.purseCraftGold must be 0, 1 or 2");
             if (r.building == null || r.building.id != ShopId || !r.building.prebuilt)
                 errors.Add("shop.building must be the prebuilt '" + ShopId + "'");
             for (int i = 0; i < r.items.Count; i++)

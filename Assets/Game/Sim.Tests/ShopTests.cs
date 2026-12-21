@@ -92,6 +92,33 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void TheSecondBenchWorksOnTwoItemsAtOnceFromItsHallTier()
+        {
+            for (int tier = 0; tier <= 2; tier++)
+            {
+                var m = Quiet();
+                m.Defs.shop.secondBenchTier = tier == 2 ? 1 : tier == 1 ? 2 : 0; // off, not yet (the town is on tier 1), on
+                Staff(m, 1);
+                TestWorld.Give(m, 0, 500, 500, 500);
+                int knife = Item(m, "trailknife"), shoe = Item(m, "horseshoe");
+                m.Enqueue(new QueueCraft { Player = 0, Item = knife });
+                m.Enqueue(new QueueCraft { Player = 0, Item = shoe });
+                m.Tick();
+                var sp = ShopSystem.Of(m.State, 0);
+                TestWorld.Run(m, 100);
+                Assert.Greater(sp.Progress, 0);
+                if (tier < 2) { Assert.AreEqual(0, sp.Progress2, "one bench"); continue; }
+                Assert.Greater(sp.Progress2, 0, "the second item is in work too");
+                // The quicker second item leaves first and the head keeps its work.
+                TestWorld.Run(m, m.Defs.shop.items[shoe].ticks - 100);
+                CollectionAssert.AreEqual(new[] { shoe }, sp.Shelf);
+                CollectionAssert.AreEqual(new[] { knife }, sp.Queue);
+                Assert.AreEqual(0, sp.Progress2);
+                Assert.Greater(sp.Progress, m.Defs.shop.items[shoe].ticks * 90);
+            }
+        }
+
+        [Test]
         public void AHeroAtHomeBuysOnlyWhenItsPurseCoversThePriceAndTheTownGetsTheGold()
         {
             var m = Quiet();

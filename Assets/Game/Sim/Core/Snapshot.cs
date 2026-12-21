@@ -274,7 +274,8 @@ namespace AgeOfVillages.Sim
                         if (sp.Queue[i] >= 0 && sp.Queue[i] < ni) continue;
                         sp.Queue.RemoveAt(i);
                         if (i < sp.QueueFor.Count) sp.QueueFor.RemoveAt(i);
-                        if (i == 0) sp.Progress = 0;
+                        if (i == 0) { sp.Progress = sp.Progress2; sp.Progress2 = 0; }
+                        else if (i == 1) sp.Progress2 = 0;
                         r.Note("dropped a queued craft whose item no longer exists");
                     }
                     for (int i = sp.Shelf.Count - 1; i >= 0; i--)
@@ -567,7 +568,7 @@ namespace AgeOfVillages.Sim
                 if (d.shop != null && sp.Shelf.Count > d.shop.shelfSlots) Bad(tag + " shelf over full");
                 if (sp.Queue.Count != sp.QueueFor.Count) Bad(tag + " queue lists differ");
                 if (sp.Shelf.Count != sp.ShelfIdle.Count || sp.Shelf.Count != sp.ShelfFor.Count || sp.Shelf.Count != sp.ShelfAt.Count) Bad(tag + " shelf lists differ");
-                if (sp.Progress < 0) Bad(tag + " negative progress");
+                if (sp.Progress < 0 || sp.Progress2 < 0) Bad(tag + " negative progress");
                 int owned = 0;
                 for (int slot = 0; slot < s.TeamSize; slot++) { var th = Teams.At(s, p, slot); if (th != null && th.Items != null) owned += th.Items.Count; }
                 if (owned != sp.Sold) Bad(tag + " sold " + sp.Sold + " but heroes own " + owned);

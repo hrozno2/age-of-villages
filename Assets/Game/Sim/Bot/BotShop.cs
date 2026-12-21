@@ -44,6 +44,24 @@ namespace AgeOfVillages.Sim
             return n - 1;
         }
 
+        // Hero builds: while a hero with the gold for it waits only for the town's stock to start an item of tier
+        // shop.botSaveCraftTier or above, the town keeps its wood for it: nothing else that costs wood is ordered but
+        // camps (they bring wood in). Without this the walls, levels and buildings take every load as it comes.
+        void SaveForCraft(MatchState s, GameDefs d, List<Command> output, int from)
+        {
+            if (d.shop == null || d.shop.botSaveCraftTier <= 0 || output.Count == from) return;
+            int item = ShopSystem.AutoNext(s, d, player, out _, out bool saving);
+            if (item < 0 || !saving || d.shop.items[item].tier < d.shop.botSaveCraftTier) return;
+            for (int i = output.Count - 1; i >= from; i--)
+            {
+                var c = output[i];
+                bool spends = c is BuyLevel || c is StartResearch || c is UpgradeTower || c is BuyTownWall || c is UpgradeTownWall || c is RepairTownWall
+                    || c is FortifyBuilding || c is RepairLaneTower || (c is Trade t && t.Give == Resource.Wood)
+                    || (c is PlaceBuilding pb && !Gathering.IsGatherBuilding(d, pb.Def));
+                if (spends) output.RemoveAt(i);
+            }
+        }
+
         // Paths: each hero on the path that fits the comp (the one it starts on, so normally no command); a hero that
         // keeps dying while still early on its path moves to its Survival path, once. Wagon: sent once enough items
         // (or one old enough) wait for heroes in the field and the town keeps its reserve after paying.

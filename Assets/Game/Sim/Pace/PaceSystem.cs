@@ -147,7 +147,7 @@ namespace AgeOfVillages.Sim
             if (d.gather != null && r.botSaveTierTicks != null && r.botSaveTierTicks.Count > 0) { plain.Save = d.gather.botSaveTierTicks; d.gather.botSaveTierTicks = r.botSaveTierTicks; }
         }
 
-        static void Restore(GameDefs d, PaceRules r)
+        internal static void Restore(GameDefs d, PaceRules r)
         {
             if (!plains.TryGetValue(r, out var plain)) return;
             foreach (var kv in plain.Buildings) kv.Key.hallTier = kv.Value;
