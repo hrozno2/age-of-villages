@@ -155,7 +155,7 @@ namespace AgeOfVillages.View
             ability.pickingMode = PickingMode.Position;
             HoverCard.Attach(ability, AbilityCard); // what it does in numbers
             signatureLabel = HudArt.Text("", "hero-ability__signature hidden", words, "hero-signature"); // hero paths round
-            shownSignature = "";
+            shownSignature = ""; shownSignatureTick = -1;
             var items = doc.Q("hero-items"); items.Clear();
             for (int i = 0; i < itemSlots.Length; i++)
             {
@@ -183,6 +183,7 @@ namespace AgeOfVillages.View
             lower.parent.Insert(lower.parent.IndexOf(lower) + 1, nextRow);
             shownNextItem = -2; shownNextGold = shownNextPrice = -1;
             shownAbilityClass = null; shownRole = shownNext = "";
+            shownRoleKey = shownAbilityStateKey = int.MinValue; shownNextKeyItem = -3;
             shownTicksMax = shownDamage = shownRange = shownDeaths = shownAbilityDef = -1;
 
             foreach (var caption in doc.Query<Label>(className: "hero-panel__caption").ToList()) caption.text = Wood.Plain(caption.text);
@@ -204,7 +205,7 @@ namespace AgeOfVillages.View
             }
             shownStance = shownFocus = shownLevel = shownMax = shownPurse = -1;
             shownHp = int.MinValue;
-            shownIntent = shownName = "";
+            shownIntent = shownName = ""; shownIntentKey = int.MinValue;
             shownPointsButton = true;
             toastReady = false;
             shownLaneWord = false;
@@ -319,7 +320,13 @@ namespace AgeOfVillages.View
             }
             int purse = h.Purse / 1000;
             if (purse != shownPurse) { purseLabel.text = purse.ToString(); shownPurse = purse; }
-            SetText(intentLabel, alive ? Intent(h) : Intent(HeroMode.Dead, h.RespawnTicks), ref shownIntent);
+            // The words are built only when what they say changes (this runs every frame).
+            int intentKey = alive ? (int)h.Mode : -1 - (h.RespawnTicks + TicksPerSecond - 1) / TicksPerSecond;
+            if (intentKey != shownIntentKey || shownIntent == null)
+            {
+                SetText(intentLabel, alive ? Intent(h) : Intent(HeroMode.Dead, h.RespawnTicks), ref shownIntent);
+                shownIntentKey = intentKey;
+            }
 
             if ((int)h.Stance != shownStance)
             {
@@ -354,8 +361,13 @@ namespace AgeOfVillages.View
             var def = d.heroes[h.Def];
             portrait.Show(d, h, alive);
             var plan = TeamSystem.Of(s, h);
-            string role = def.role + "  ·  " + HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
-            SetText(roleLabel, role, ref shownRole);
+            int roleKey = (h.Def * 64 + h.Lane + 1) * 2 + (plan != null && plan.Roams ? 1 : 0);
+            if (roleKey != shownRoleKey || shownRole == null)
+            {
+                string role = def.role + "  ·  " + HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+                SetText(roleLabel, role, ref shownRole);
+                shownRoleKey = roleKey;
+            }
             if (max != shownTicksMax) { HealthTicks.Draw(hpTicks, max); shownTicksMax = max; }
             int damage = alive ? unit.Damage : def.unit.damage + ShopSystem.DamageBonus(d, h);
             if (damage != shownDamage) { damageLabel.text = damage.ToString(); shownDamage = damage; }
@@ -374,24 +386,38 @@ namespace AgeOfVillages.View
                 abilityName.text = ab != null ? ab.name : "";
                 shownAbilityDef = h.Def;
             }
-            ShowSignature(s, d, h);
+            if (s.Tick != shownSignatureTick || h.Index != shownSignatureHero)
+            {
+                ShowSignature(s, d, h); // its words follow the sim: once a tick, not every frame
+                shownSignatureTick = s.Tick; shownSignatureHero = h.Index;
+            }
             if (ab != null && plan != null)
             {
                 int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, Signatures.AbilityOf(s, d, h).cooldownTicks));
                 int left = alive ? plan.AbilityCooldown : full;
                 abilitySweep.SetRemaining(left / (float)full);
-                abilityState.text = !alive ? "" : left <= 0 ? "ready" : HudArt.Seconds(left) + " s";
+                int stateKey = !alive ? -2 : left <= 0 ? -1 : HudArt.Seconds(left);
+                if (stateKey != shownAbilityStateKey)
+                {
+                    abilityState.text = !alive ? "" : left <= 0 ? "ready" : HudArt.Seconds(left) + " s";
+                    shownAbilityStateKey = stateKey;
+                }
                 abilityState.EnableInClassList("ready", alive && left <= 0);
             }
             ItemSlotsView.Show(d, h, itemSlots, itemShown);
             int next = ShopSystem.NextWanted(s, d, h, false);
-            string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
-                ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next)
-                : "nothing wanted";
+            int nextPrice = next >= 0 && d.shop != null && next < d.shop.items.Count ? ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next) : 0;
             int off = EconSystem.DiscountPercent(s, d, h.Owner); // glue round: the price above is already the discounted one
-            if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
-            SetText(nextLabel, nextText, ref shownNext);
-            ShowNext(d, next, h.Purse / 1000, next >= 0 ? ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next) : 0);
+            if (next != shownNextKeyItem || h.Purse / 1000 != shownNextKeyPurse || nextPrice != shownNextKeyPrice || off != shownNextKeyOff || shownNext == null)
+            {
+                string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
+                    ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + nextPrice
+                    : "nothing wanted";
+                if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
+                SetText(nextLabel, nextText, ref shownNext);
+                shownNextKeyItem = next; shownNextKeyPurse = h.Purse / 1000; shownNextKeyPrice = nextPrice; shownNextKeyOff = off;
+            }
+            ShowNext(d, next, h.Purse / 1000, next >= 0 ? nextPrice : 0);
         }
 
         VisualElement nextRow, nextPicture, nextFill;
@@ -483,6 +509,10 @@ namespace AgeOfVillages.View
             toast.RemoveFromClassList("hidden");
             toastUntil = Time.unscaledTime + ToastSeconds;
         }
+
+        int shownIntentKey = int.MinValue, shownRoleKey = int.MinValue, shownAbilityStateKey = int.MinValue;
+        int shownSignatureTick = -1, shownSignatureHero = -1;
+        int shownNextKeyItem = -3, shownNextKeyPurse = -1, shownNextKeyPrice = -1, shownNextKeyOff = -1;
 
         static void SetText(Label label, string text, ref string shown)
         {

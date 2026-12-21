@@ -240,36 +240,70 @@ namespace AgeOfVillages.View
             // The Town Wall: buy, then each level; while a level is building it shows the time left.
             fortContext.S = s; fortContext.D = d; fortContext.Player = p; fortContext.Runner = runner; fortContext.Placement = placement;
             fortLevel = f.Level + 1;
-            if (f.Level == 0) SetFort(0, "Town Wall: " + d.fort.wallLevels[0].name, d.fort.wallLevels[0].text, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
-            else if (f.Pending != 0) SetFort(0, "Building " + d.fort.wallLevels[f.Pending - 1].name, (f.JobTicks / 10) + " s left", new TechPrice(), FortResult.Busy);
-            else if (f.NextTier != 0) SetFort(0, "Wall moving out", f.NextRaise + " of " + f.NextRing.Count + " sections up at the new edge", new TechPrice(), FortResult.Busy); // land round
-            else if (f.Level >= max) SetFort(0, d.fort.wallLevels[f.Level - 1].name, "The Town Wall is at its best", new TechPrice(), FortResult.MaxLevel);
-            else SetFort(0, "Upgrade: " + d.fort.wallLevels[f.Level].name, d.fort.wallLevels[f.Level].text, FortSystem.LevelPrice(d, f.Level + 1), FortSystem.CheckUpgrade(s, d, p));
-            string up = f.Level > 0 && f.Raise < f.Ring.Count ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section";
-            SetFort(1, "Repair wall", up, FortSystem.RepairPrice(s, d, p), FortSystem.CheckRepair(s, d, p));
-            SetFort(2, f.Escorts ? "Escorts: on" : "Escorts: off", "A deputy rides with haulers, " + d.fort.escortGoldPerMinute + " gold/min",
-                new TechPrice(), f.Escorts ? FortResult.Ok : FortSystem.CheckEscort(s, d, p, true));
+            // The words are built only when what they say changes (this runs every frame).
+            long k0 = f.Level == 0 ? 0 : f.Pending != 0 ? 1000000L + f.Pending * 100000L + f.JobTicks / 10 : f.NextTier != 0 ? 4000000L + f.NextRaise * 1000L + f.NextRing.Count : f.Level >= max ? 2000000L + f.Level : 3000000L + f.Level;
+            string t0 = null, d0 = null;
+            if (k0 != fortTextKey[0])
+            {
+                if (f.Level == 0) { t0 = "Town Wall: " + d.fort.wallLevels[0].name; d0 = d.fort.wallLevels[0].text; }
+                else if (f.Pending != 0) { t0 = "Building " + d.fort.wallLevels[f.Pending - 1].name; d0 = (f.JobTicks / 10) + " s left"; }
+                else if (f.NextTier != 0) { t0 = "Wall moving out"; d0 = f.NextRaise + " of " + f.NextRing.Count + " sections up at the new edge"; } // land round
+                else if (f.Level >= max) { t0 = d.fort.wallLevels[f.Level - 1].name; d0 = "The Town Wall is at its best"; }
+                else { t0 = "Upgrade: " + d.fort.wallLevels[f.Level].name; d0 = d.fort.wallLevels[f.Level].text; }
+                fortTextKey[0] = k0;
+            }
+            if (f.Level == 0) SetFort(0, t0, d0, FortSystem.LevelPrice(d, 1), FortSystem.CheckBuy(s, d, p));
+            else if (f.Pending != 0 || f.NextTier != 0) SetFort(0, t0, d0, new TechPrice(), FortResult.Busy);
+            else if (f.Level >= max) SetFort(0, t0, d0, new TechPrice(), FortResult.MaxLevel);
+            else SetFort(0, t0, d0, FortSystem.LevelPrice(d, f.Level + 1), FortSystem.CheckUpgrade(s, d, p));
+            bool rising = f.Level > 0 && f.Raise < f.Ring.Count;
+            long k1 = rising ? 1 + f.Raise * 100000L + f.Ring.Count : 0;
+            string up = null;
+            if (k1 != fortTextKey[1]) { up = rising ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section"; fortTextKey[1] = k1; }
+            SetFort(1, k1 != fortShownKey1 ? "Repair wall" : null, up, FortSystem.RepairPrice(s, d, p), FortSystem.CheckRepair(s, d, p));
+            fortShownKey1 = k1;
+            long k2 = f.Escorts ? 1 : 0;
+            string t2 = null, d2 = null;
+            if (k2 != fortTextKey[2]) { t2 = f.Escorts ? "Escorts: on" : "Escorts: off"; d2 = "A deputy rides with haulers, " + d.fort.escortGoldPerMinute + " gold/min"; fortTextKey[2] = k2; }
+            SetFort(2, t2, d2, new TechPrice(), f.Escorts ? FortResult.Ok : FortSystem.CheckEscort(s, d, p, true));
             int sel = placement.SelectedBuildingId;
             var r = FortSystem.CheckFortify(s, d, p, sel);
-            SetFort(3, "Fortify camp", r == FortResult.Ok || r == FortResult.CannotAfford ? "More health and a guard post" : "Select a camp or Depot first",
-                new TechPrice { Wood = d.fort.fortifyCostWood, Gold = d.fort.fortifyCostGold }, r);
+            long k3 = r == FortResult.Ok || r == FortResult.CannotAfford ? 1 : 0;
+            string t3 = null, d3 = null;
+            if (k3 != fortTextKey[3]) { t3 = "Fortify camp"; d3 = k3 == 1 ? "More health and a guard post" : "Select a camp or Depot first"; fortTextKey[3] = k3; }
+            SetFort(3, t3, d3, new TechPrice { Wood = d.fort.fortifyCostWood, Gold = d.fort.fortifyCostGold }, r);
         }
 
+        // What each fort card's words were built from (-1: never), the prices and results they show.
+        readonly long[] fortTextKey = { -1, -1, -1, -1 };
+        long fortShownKey1 = -1;
+        readonly int[] fortShownWood = { -1, -1, -1, -1 }, fortShownGold = { -1, -1, -1, -1 };
+        readonly FortResult[] fortShownResult = new FortResult[4];
+        readonly bool[] fortShownAny = new bool[4];
+        readonly long[] fortShownWhy = new long[4];
+
+        // title and desc are null when unchanged since the last call.
         void SetFort(int i, string title, string desc, TechPrice price, FortResult r)
         {
-            if (fortTitles[i].text != title) fortTitles[i].text = title;
-            if (fortDescs[i].text != desc) fortDescs[i].text = desc;
-            fortWood[i].text = price.Wood.ToString();
-            fortGold[i].text = price.Gold.ToString();
+            bool textChanged = title != null || desc != null;
+            if (title != null && fortTitles[i].text != title) fortTitles[i].text = title;
+            if (desc != null && fortDescs[i].text != desc) fortDescs[i].text = desc;
+            if (price.Wood != fortShownWood[i]) { fortWood[i].text = price.Wood.ToString(); fortShownWood[i] = price.Wood; }
+            if (price.Gold != fortShownGold[i]) { fortGold[i].text = price.Gold.ToString(); fortShownGold[i] = price.Gold; }
             fortWood[i].parent.EnableInClassList("hidden", price.Wood <= 0);
             fortGold[i].parent.EnableInClassList("hidden", price.Gold <= 0);
             bool on = r == FortResult.Ok;
             if (fortButtons[i].enabledSelf != on) fortButtons[i].SetEnabled(on);
-            // The reason in words (it was the result's name, "CannotAfford").
+            fortPrices[i] = price;
+            // The reason in words (it was the result's name, "CannotAfford"), worked out again only when its inputs change.
+            var pl = fortContext.S.Players[fortContext.Player];
+            long whyKey = ((long)price.Wood * 1000003L + price.Gold) * 31 + fortLevel;
+            if (r == FortResult.CannotAfford) whyKey = whyKey * 1000003L + (pl.Wood / 1000) * 7919L + pl.Gold / 1000;
+            if (fortShownAny[i] && !textChanged && r == fortShownResult[i] && whyKey == fortShownWhy[i]) return;
+            fortShownAny[i] = true; fortShownResult[i] = r; fortShownWhy[i] = whyKey;
             string why = on ? "" : FortActions.Reason(fortContext, r, price, fortLevel);
             fortReasons[i] = why;
-            fortPrices[i] = price;
-            fortButtons[i].tooltip = on ? desc : why;
+            fortButtons[i].tooltip = on ? fortDescs[i].text : why;
         }
 
         /// <summary>wiring: opens the tab with this building's button and flashes the button; false when it has none.</summary>

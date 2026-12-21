@@ -127,6 +127,8 @@ namespace AgeOfVillages.View
             Refresh();
         }
 
+        int linesTick = -1;
+
         public void Refresh()
         {
             if (toggle == null || runner == null || runner.Match == null) return;
@@ -138,7 +140,9 @@ namespace AgeOfVillages.View
             ReadKey();
             if (boundTo != m) { boundTo = m; doneSeen = Done(s); shown = null; }
             Banner(m);
-            if (shown != null && s.Tick % 5 != 0) return;
+            // Twice a second of sim time: once on every fifth tick, not on every frame that tick is shown.
+            if (shown != null && (s.Tick % 5 != 0 || s.Tick == linesTick)) return;
+            linesTick = s.Tick;
             lines = TownPlanLines.Lines(s, d, runner.HumanPlayer);
             var key = new StringBuilder(open ? "o" : "c");
             foreach (bool e in expanded) key.Append(e ? '+' : '-');

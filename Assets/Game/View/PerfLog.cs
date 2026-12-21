@@ -28,7 +28,14 @@ namespace AgeOfVillages.View
         public static bool On;
         static readonly long[] ticks = new long[(int)Section.Count];
 
-        public static long Begin() { return On ? Stopwatch.GetTimestamp() : 0; }
+        static long gc0;
+
+        public static long Begin()
+        {
+            if (!On) return 0;
+            if (AllocGauge != null) gc0 = AllocGauge();
+            return Stopwatch.GetTimestamp();
+        }
 
         public static void End(Section s, long t0)
         {
@@ -38,12 +45,27 @@ namespace AgeOfVillages.View
         // Named sub-sections (the HUD's parts, keyed by their type), summed the same way.
         public static readonly Dictionary<string, long> Named = new Dictionary<string, long>();
 
+        // Bytes the main thread allocated in each named sub-section (since its Begin), when a test sets the gauge.
+        public static Func<long> AllocGauge;
+        public static readonly Dictionary<string, long> NamedGc = new Dictionary<string, long>();
+        static readonly Dictionary<Type, string> typeNames = new Dictionary<Type, string>();
+
         public static void EndNamed(object key, long t0)
         {
             if (!On) return;
-            string name = key.GetType().Name;
+            var type = key.GetType();
+            if (!typeNames.TryGetValue(type, out var name)) typeNames[type] = name = type.Name;
+            EndNamed(name, t0);
+        }
+
+        public static void EndNamed(string name, long t0)
+        {
+            if (!On) return;
+            long now = Stopwatch.GetTimestamp(), gc = AllocGauge != null ? AllocGauge() - gc0 : 0;
             Named.TryGetValue(name, out var t);
-            Named[name] = t + Stopwatch.GetTimestamp() - t0;
+            Named[name] = t + now - t0;
+            NamedGc.TryGetValue(name, out var g);
+            NamedGc[name] = g + gc;
         }
 
         /// <summary>Milliseconds in a section since the last call, then resets it.</summary>

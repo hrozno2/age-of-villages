@@ -136,6 +136,8 @@ namespace AgeOfVillages.View
             return c;
         }
 
+        readonly int[] shownPrice = { int.MinValue, int.MinValue };
+
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
@@ -147,9 +149,14 @@ namespace AgeOfVillages.View
             for (int g = 0; g < 2; g++)
             {
                 if (buy[g] == null) continue;
-                string bt = market != null ? "Buy " + MarketSystem.BuyPrice(s, d, player, Goods[g]) : "Buy";
+                int price = market != null ? MarketSystem.BuyPrice(s, d, player, Goods[g]) : int.MinValue;
                 string st = "Sell";
-                if (bt != shown[g * 2]) { buyText[g].text = bt; shown[g * 2] = bt; }
+                if (price != shownPrice[g] || shown[g * 2] == null)
+                {
+                    string bt = market != null ? "Buy " + price : "Buy";
+                    if (bt != shown[g * 2]) { buyText[g].text = bt; shown[g * 2] = bt; }
+                    shownPrice[g] = price;
+                }
                 if (st != shown[g * 2 + 1]) { sellText[g].text = st; shown[g * 2 + 1] = st; }
                 bool canBuy = market != null && MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Goods[g]) == TradeResult.Ok;
                 bool canSell = market != null && MarketSystem.Check(s, d, player, market.Id, Goods[g], Resource.Gold) == TradeResult.Ok;

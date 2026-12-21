@@ -103,18 +103,30 @@ namespace AgeOfVillages.View
         /// <summary>The part built last (for tests).</summary>
         public static HeroPrompt Current { get { return current; } }
 
+        int pickedTick = -1, pickedBuild = -1, pickedShop;
+        bool pickedQuiet;
+        Match pickedMatch;
+        string pickedMsg = "", pickedLabel = "";
+        PromptKind pickedKind;
+
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || line == null) return;
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
-            Track(s, d, me);
-            string msg = "", label = "";
-            int build = -1, shop = 0;
-            var k = PromptKind.None;
             bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || runner.Mission != null || ResourceWarning.Urgent;
-            if (!quiet) k = Pick(s, d, me, out msg, out label, out build, out shop);
+            // What the prompt says follows the sim: worked out again once per tick, not every frame (its words were garbage).
+            if (s.Tick != pickedTick || quiet != pickedQuiet || !ReferenceEquals(m, pickedMatch))
+            {
+                pickedTick = s.Tick; pickedQuiet = quiet; pickedMatch = m;
+                Track(s, d, me);
+                pickedMsg = pickedLabel = ""; pickedBuild = -1; pickedShop = 0; pickedKind = PromptKind.None;
+                if (!quiet) pickedKind = Pick(s, d, me, out pickedMsg, out pickedLabel, out pickedBuild, out pickedShop);
+            }
+            string msg = pickedMsg, label = pickedLabel;
+            int build = pickedBuild, shop = pickedShop;
+            var k = pickedKind;
             if (k != PromptKind.None && k == dismissed && s.Tick < dismissedUntil) { k = PromptKind.None; msg = label = ""; build = -1; shop = 0; }
             kind = k; fixBuilding = build; fixShop = shop;
             line.EnableInClassList("hidden", msg.Length == 0);
