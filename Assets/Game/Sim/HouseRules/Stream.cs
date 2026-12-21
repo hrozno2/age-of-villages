@@ -149,6 +149,35 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
+        /// <summary>
+        /// The small step that takes a marching soldier to its own place across the trail, so a stream fills the trail
+        /// instead of walking in single file. False for a hero, a fighter with a target and one far off its trail.
+        /// </summary>
+        internal static bool Side(MatchState s, Unit u, out Vec2i step)
+        {
+            step = default(Vec2i);
+            if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
+            var w = s.Map.Lanes[u.Lane].Waypoints;
+            long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
+            bool found = false;
+            for (int k = 0; k + 1 < w.Length; k++)
+            {
+                var a = Geo.TileCenter(w[k]);
+                var b = Geo.TileCenter(w[k + 1]);
+                long dx = b.X - a.X, dy = b.Y - a.Y, px = u.Pos.X - a.X, py = u.Pos.Y - a.Y, l2 = dx * dx + dy * dy;
+                long t = px * dx + py * dy;
+                if (l2 == 0 || t <= 0 || t >= l2) continue;
+                long len = ObjectiveSystem.ISqrt(l2), off = (dx * py - dy * px) / len;
+                if ((off < 0 ? -off : off) >= (best < 0 ? -best : best)) continue;
+                best = off; bx = -dy * 1000 / len; by = dx * 1000 / len; found = true;
+            }
+            if (!found) return false;
+            long go = (u.Id * 7 % 5 - 2) * 700 - best;
+            go = go > 90 ? 90 : go < -90 ? -90 : go;
+            step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
+            return true;
+        }
+
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {

@@ -190,6 +190,13 @@ namespace AgeOfVillages.View
             var p = s.Players[me];
             var c = new CardInfo { Title = LaneColours.Trail(s.Map, lane), Icon = "board" };
             if (s.TeamSize > 1) c.Effects.Add(LaneColours.Riders(s, d, me, lane));
+            if (Stream.On(s))
+            {
+                foreach (var b in s.Buildings)
+                    if (b.Owner == me && Stream.LaneOf(s, b.Id) == lane) c.Effects.Add(d.buildings[b.Def].name + (Stream.Works(d, b) ? " sends here" : ": not sending now"));
+                c.Hint = "Click a soldier building to pick its trail.";
+                return c;
+            }
             int none = 0, any = 0;
             for (int u = 0; u < d.units.Count; u++)
             {
@@ -208,11 +215,13 @@ namespace AgeOfVillages.View
         void ShowWave(Match m)
         {
             var d = m.Defs; var p = m.State.Players[runner.HumanPlayer];
+            bool stream = Stream.On(m.State); // the core game: how many of ours are on the trail now
             for (int l = 0; l < cards.Count; l++)
             {
                 var c = cards[l];
                 int full = 0, wait = 0;
-                for (int i = 0; i < p.BoardSlots.Length; i++)
+                if (stream) foreach (var u in m.State.Units) if (u.Owner == runner.HumanPlayer && !u.IsHero && u.Lane == l) full++;
+                for (int i = 0; i < p.BoardSlots.Length && !stream; i++)
                 {
                     if (p.BoardSlots[i] < 0 || Lanes.OfSlot(d, m.State.Map, i) != l) continue;
                     if (p.SlotActive[i]) full++; else wait++;

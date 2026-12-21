@@ -151,6 +151,7 @@ namespace AgeOfVillages.View
         void Trails(Match m, PlayerState p, int me)
         {
             var s = m.State; var d = m.Defs;
+            if (Stream.On(s)) return; // no waves
             if (p.WaveCountdown > 150 || p.WaveCountdown < 20) return;
             int lanes = Lanes.Count(s.Map);
             int total = 0, empty = -1, most = 0;

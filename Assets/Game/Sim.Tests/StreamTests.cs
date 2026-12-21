@@ -120,6 +120,20 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void SoldiersFillTheTrailInsteadOfWalkingInFile()
+        {
+            var m = New();
+            var b = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = b.Id, Lane = 0 });
+            Run(m, 700);
+            int half = m.State.Map.Height / 2;
+            var x = m.State.Units.Where(u => u.Owner == 0 && !u.IsHero && u.TargetEntityId == 0 && System.Math.Abs(u.Pos.Y / 1000 - half) < 22).Select(u => u.Pos.X).ToList();
+            Assert.Greater(x.Count, 5);
+            Assert.Greater(x.Max() - x.Min(), 1500, "across the trail");
+            Assert.Less(x.Max() - x.Min(), 5000, "and on it");
+        }
+
+        [Test]
         public void ASaveOfACoreGamePlaysOnTheSame()
         {
             var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };

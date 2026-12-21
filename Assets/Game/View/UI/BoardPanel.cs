@@ -774,7 +774,7 @@ namespace AgeOfVillages.View
                 shownOwned[u] = owned; shownPlaced[u] = placed;
             }
             tray.Q("tray-empty").EnableInClassList("hidden", any);
-            if (any && !everOwnedTokens)
+            if (any && !everOwnedTokens && !Stream.On(s))
             {
                 // The first recruits: a message offers the board.
                 everOwnedTokens = true;

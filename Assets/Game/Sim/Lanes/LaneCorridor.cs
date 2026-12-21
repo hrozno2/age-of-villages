@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
             if (mask != null) return mask;
             var map = s.Map;
             mask = new bool[map.Width * map.Height];
-            int halfWidth = d.lane.corridorHalfWidth;
+            int halfWidth = Stream.On(s) ? 2 : d.lane.corridorHalfWidth; // the stream keeps to the middle of the trail (Stream.Side)
             for (int y = 0, i = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++, i++)
                     mask[i] = Contains(map, lane, x, y, halfWidth);
