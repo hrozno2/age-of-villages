@@ -69,6 +69,7 @@ namespace AgeOfVillages.View.Tests
             for (int p = 0; p < 2; p++)
             {
                 m.State.Players[p].Wood += 5000 * 1000; m.State.Players[p].Gold += 5000 * 1000;
+                m.State.Tech.Players[p].HallTier = System.Math.Max(2, m.State.Tech.Players[p].HallTier); // direct test write: the pace opens the wall with the second act
                 if (FortSystem.CheckBuy(m.State, m.Defs, p) == FortResult.Ok) runner.Enqueue(new BuyTownWall { Player = p });
             }
             float giveUp = Time.realtimeSinceStartup + 60f;

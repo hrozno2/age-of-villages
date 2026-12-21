@@ -107,6 +107,7 @@ namespace AgeOfVillages.View.Tests
             // A click on a Military button starts placing that building.
             runner.Match.State.Players[0].Wood = 1000000; // direct test write: affordable
             runner.Match.State.Players[0].Gold = 1000000;
+            runner.Match.State.Tech.Players[0].HallTier = 2; // direct test write: the pace opens the Stable with the second act
             yield return null;
             Submit(root.Q<Button>("build-stable"));
             yield return null;

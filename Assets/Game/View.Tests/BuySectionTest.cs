@@ -63,6 +63,7 @@ namespace AgeOfVillages.View.Tests
             Building smithy = null;
             yield return Build(runner, "smithy", b => smithy = b, b => b.Complete && b.Workers > 0);
             m.State.Players[0].Wood = m.State.Players[0].Gold = 1000 * 1000; // direct test write: a full purse
+            m.State.Tech.Players[0].HallTier = 3; // direct test write: every act is open (pace: Weapons I from the second)
 
             placement.Select(smithy.Id);
             yield return null; yield return null;
@@ -92,6 +93,8 @@ namespace AgeOfVillages.View.Tests
         {
             var m = runner.Match;
             int def = DefIndex.Building(m.Defs, id);
+            // Direct test write: the pace's acts are not what these tests are about, so the hall is as far as the building needs.
+            m.State.Tech.Players[0].HallTier = System.Math.Max(m.State.Tech.Players[0].HallTier, m.Defs.buildings[def].hallTier);
             var spot = MatchSceneSmokeTest.FindValidSpot(m, 0, def);
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = def, Origin = spot });
             Building b = null;

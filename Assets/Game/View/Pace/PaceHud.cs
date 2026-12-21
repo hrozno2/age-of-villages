@@ -84,6 +84,12 @@ namespace AgeOfVillages.View
             return l;
         }
 
+        /// <summary>Why the town's act does not take this order yet, in the player's words; "" when it does.</summary>
+        public static string Why(MatchState s, GameDefs d, Command c)
+        {
+            return PaceSystem.Held(s, d, c) ? "Opens when the hall is a " + BuyPanel.TierName(d, PaceSystem.TierFor(s, d, c)) : "";
+        }
+
         static string Lane(MatchState s, int lane) { return s.Map.Lanes.Length == PlayHints.LaneNames.Length ? PlayHints.LaneNames[lane] : "lane " + (lane + 1); }
 
         static string Founding(MatchState s, GameDefs d, int player) { var o = Openings.Of(s, d, player); return o == null ? "" : o.name; }

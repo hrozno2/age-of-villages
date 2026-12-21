@@ -114,6 +114,7 @@ namespace AgeOfVillages.Sim
             if (root.Fields.TryGetValue("state", out var state)) r.Apply(state, s, "state");
             else throw new FormatException("the snapshot has no state");
             r.FixedArrays = false;
+            PaceSystem.Loaded(s, d, state.Fields != null && state.Fields.ContainsKey("Pace"));
             if (root.Fields.TryGetValue("bot", out var bot)) r.Apply(bot, session.EnemyBot, "bot");
             if (root.Fields.TryGetValue("humanBot", out var humanBot)) r.Apply(humanBot, session.HumanSideBot, "humanBot");
             for (int i = 0; i < session.OtherBots.Length; i++)

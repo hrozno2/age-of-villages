@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Tech == null || d.tech == null || player < 0 || player >= s.Players.Length) return -1;
             for (int slot = 0; slot < s.Players[player].BoardSlots.Length; slot++)
-                if (Fusion.Check(s, d, player, slot) == TechResult.Ok) return slot;
+                if (Fusion.Check(s, d, player, slot) == TechResult.Ok && !PaceSystem.Held(s, d, new FuseTokens { Player = player, Slot = slot })) return slot;
             return -1;
         }
 

@@ -107,6 +107,9 @@ namespace AgeOfVillages.View
             });
         }
 
+        // Pace: why the town's act does not take escorts yet, or null.
+        static string EscortHeld(ActionContext c) { string why = PaceHud.Why(c.S, c.D, new SetHaulerEscort { Player = c.Player, On = !FortSystem.Side(c.S, c.Player).Escorts }); return why.Length > 0 ? why : null; }
+
         static void Escorts(ActionContext c, List<BuildingAction> into)
         {
             var d = c.D;
@@ -115,7 +118,7 @@ namespace AgeOfVillages.View
                 Name = "hauler-escorts", Icon = "escort", What = "the escorts",
                 Title = () => FortSystem.Side(c.S, c.Player).Escorts ? "Escorts are on — click to send them home" : "Escorts for the haulers — " + d.fort.escortGoldPerMinute + " gold a minute",
                 Cost = () => FortSystem.Side(c.S, c.Player).Escorts ? "on" : d.fort.escortGoldPerMinute + "g/min",
-                Blocked = () => FortSystem.Side(c.S, c.Player).Escorts ? "" : Reason(c, FortSystem.CheckEscort(c.S, d, c.Player, true), new TechPrice(), 1),
+                Blocked = () => EscortHeld(c) ?? (FortSystem.Side(c.S, c.Player).Escorts ? "" : Reason(c, FortSystem.CheckEscort(c.S, d, c.Player, true), new TechPrice(), 1)),
                 Progress = () => -1f,
                 Run = () => c.Send(new SetHaulerEscort { Player = c.Player, On = !FortSystem.Side(c.S, c.Player).Escorts }),
                 Card = () =>
@@ -124,7 +127,7 @@ namespace AgeOfVillages.View
                     card.Effects.Add("A deputy rides with your haulers and shoots raiders");
                     card.Effects.Add("Raided haulers are back on the road sooner");
                     card.Needs.Add("A Sheriff's Office");
-                    card.Blocked = FortSystem.Side(c.S, c.Player).Escorts ? "" : Reason(c, FortSystem.CheckEscort(c.S, d, c.Player, true), new TechPrice(), 1);
+                    card.Blocked = EscortHeld(c) ?? (FortSystem.Side(c.S, c.Player).Escorts ? "" : Reason(c, FortSystem.CheckEscort(c.S, d, c.Player, true), new TechPrice(), 1));
                     return card;
                 },
             });

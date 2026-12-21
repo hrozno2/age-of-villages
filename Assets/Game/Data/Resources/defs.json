@@ -2907,7 +2907,7 @@
     }
   },
   "pace": {
-    "on": false,
+    "on": true,
     "firstWaveTicks": 750,
     "pickFromTicks": 1200,
     "pickGapTicks": 400,

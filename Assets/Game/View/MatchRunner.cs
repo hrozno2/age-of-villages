@@ -160,6 +160,12 @@ namespace AgeOfVillages.View
 
         public void Enqueue(Command c)
         {
+            // Pace: an order the town's act has not opened would be dropped by the rules without a word.
+            if (Session != null && !IsLoading && defs != null)
+            {
+                string why = PaceHud.Why(Match.State, defs, c);
+                if (why.Length > 0) { Notice?.Invoke(why); return; }
+            }
             if (Lan && Session != null) { if (LanGame.Net != null) LanGame.Net.Add(c); }
             else if (Session != null && !IsLoading) Session.Enqueue(c);
             else if (IsLoading) Notice?.Invoke(DroppedWhileLoading);

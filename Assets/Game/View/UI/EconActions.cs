@@ -18,6 +18,9 @@ namespace AgeOfVillages.View
             else if (c.B.Owner == c.Player && EconSystem.IsLaneTower(d, c.B)) Repair(c, into);
         }
 
+        // Pace: why the town's act does not take this order yet, or null.
+        static string Held(ActionContext c, Command order) { string why = PaceHud.Why(c.S, c.D, order); return why.Length > 0 ? why : null; }
+
         static string Seconds(int ticks) { return (ticks / 10) + " s"; }
         static string Minutes(int ticks) { return ticks % 600 == 0 ? (ticks / 600) + " min" : Seconds(ticks); }
 
@@ -29,7 +32,7 @@ namespace AgeOfVillages.View
                 Name = "econ-provisions", Icon = "chapel", What = "provisions",
                 Title = () => "Provisions: " + (EconSystem.Side(c.S, c.Player).Provisions ? "ON" : "OFF") + " — " + r.provisionFood + " food a hero",
                 Cost = () => EconSystem.Side(c.S, c.Player).Provisions ? "on" : "off",
-                Blocked = () => "",
+                Blocked = () => PaceHud.Why(c.S, c.D, new SetProvisions { Player = c.Player, On = !EconSystem.Side(c.S, c.Player).Provisions }),
                 Run = () => c.Send(new SetProvisions { Player = c.Player, On = !EconSystem.Side(c.S, c.Player).Provisions }),
                 Card = () =>
                 {
@@ -37,7 +40,8 @@ namespace AgeOfVillages.View
                     card.Effects.Add("While on, each hero leaving town takes " + r.provisionFood + " food");
                     card.Effects.Add("and heals " + r.provisionRegenPercent + "% of its health a minute for " + Seconds(r.provisionTicks));
                     card.Effects.Add("At most once a hero every " + Seconds(r.provisionCooldownTicks) + "; none when the town is out of food");
-                    card.Hint = "Now " + (EconSystem.Side(c.S, c.Player).Provisions ? "ON" : "OFF") + ": click to switch";
+                    card.Blocked = PaceHud.Why(c.S, c.D, new SetProvisions { Player = c.Player, On = !EconSystem.Side(c.S, c.Player).Provisions });
+                    if (card.Blocked.Length == 0) card.Hint = "Now " + (EconSystem.Side(c.S, c.Player).Provisions ? "ON" : "OFF") + ": click to switch";
                     return card;
                 },
             });
@@ -53,7 +57,7 @@ namespace AgeOfVillages.View
                 Title = () => "Post bounties — " + r.bountyGold + " gold: heroes earn +" + r.bountyPercent + "% for kills for " + Minutes(r.bountyTicks),
                 Cost = () => r.bountyGold + "g",
                 Price = () => price,
-                Blocked = () => Why(c, EconSystem.CheckBounty(c.S, c.D, c.Player), price, EconSystem.Side(c.S, c.Player).BountyTicks, EconSystem.Side(c.S, c.Player).BountyCooldown),
+                Blocked = () => Held(c, new PostBounty { Player = c.Player }) ?? Why(c, EconSystem.CheckBounty(c.S, c.D, c.Player), price, EconSystem.Side(c.S, c.Player).BountyTicks, EconSystem.Side(c.S, c.Player).BountyCooldown),
                 Progress = () =>
                 {
                     int left = EconSystem.Side(c.S, c.Player).BountyTicks;
@@ -65,7 +69,7 @@ namespace AgeOfVillages.View
                     var card = new CardInfo { Title = "Bounty posters", Icon = "bank", Gold = r.bountyGold };
                     card.Effects.Add("Your heroes earn +" + r.bountyPercent + "% gold for kills and towers");
                     card.Effects.Add("Lasts " + Minutes(r.bountyTicks) + "; then a " + Minutes(r.bountyCooldownTicks) + " wait before the next");
-                    card.Blocked = Why(c, EconSystem.CheckBounty(c.S, c.D, c.Player), price, EconSystem.Side(c.S, c.Player).BountyTicks, EconSystem.Side(c.S, c.Player).BountyCooldown);
+                    card.Blocked = Held(c, new PostBounty { Player = c.Player }) ?? Why(c, EconSystem.CheckBounty(c.S, c.D, c.Player), price, EconSystem.Side(c.S, c.Player).BountyTicks, EconSystem.Side(c.S, c.Player).BountyCooldown);
                     return card;
                 },
             });
@@ -82,7 +86,7 @@ namespace AgeOfVillages.View
                 Name = "econ-hire", Icon = "board", What = "the hired hands",
                 Title = () => "Hire hands — " + r.hireFood + " food: +" + r.hireTokens + " " + unit + " tokens on the board for " + Minutes(r.hireTicks),
                 Cost = () => r.hireFood + "f",
-                Blocked = () => Why(c, EconSystem.CheckHire(c.S, d, c.Player), new TechPrice(), EconSystem.Side(c.S, c.Player).HireTicks, EconSystem.Side(c.S, c.Player).HireCooldown),
+                Blocked = () => Held(c, new HireHands { Player = c.Player }) ?? Why(c, EconSystem.CheckHire(c.S, d, c.Player), new TechPrice(), EconSystem.Side(c.S, c.Player).HireTicks, EconSystem.Side(c.S, c.Player).HireCooldown),
                 Progress = () =>
                 {
                     int left = EconSystem.Side(c.S, c.Player).HireTicks;
@@ -95,7 +99,7 @@ namespace AgeOfVillages.View
                     card.Effects.Add("+" + r.hireTokens + " " + unit + " tokens for " + Minutes(r.hireTicks) + ": more creeps walk your lanes");
                     card.Effects.Add("Place them on the board like any token; each creep still costs its spawn price");
                     card.Effects.Add("Then a " + Minutes(r.hireCooldownTicks) + " wait before hiring again");
-                    card.Blocked = Why(c, EconSystem.CheckHire(c.S, d, c.Player), new TechPrice(), EconSystem.Side(c.S, c.Player).HireTicks, EconSystem.Side(c.S, c.Player).HireCooldown);
+                    card.Blocked = Held(c, new HireHands { Player = c.Player }) ?? Why(c, EconSystem.CheckHire(c.S, d, c.Player), new TechPrice(), EconSystem.Side(c.S, c.Player).HireTicks, EconSystem.Side(c.S, c.Player).HireCooldown);
                     return card;
                 },
             });

@@ -12,7 +12,6 @@ namespace AgeOfVillages.View.Tests
 {
     // Pace: the row under the resource strip through a match's three acts, the siege engine, the posse and the four
     // landmarks, on screen at 1366 x 768 and 1920 x 1080. With AOV_TEXT_SHOTS=<folder> each is written there as a PNG.
-    [Ignore("Pace is off in 0.3.0; turn back on with pace")]
     public class PaceViewTest
     {
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
@@ -46,7 +45,10 @@ namespace AgeOfVillages.View.Tests
             runner = Object.FindAnyObjectByType<MatchRunner>();
             hud = Object.FindAnyObjectByType<HudController>();
             rts = Object.FindAnyObjectByType<RtsCamera>();
-            Assert.AreEqual(layout, runner.Match.State.Map.Features.Shape);
+            // The plain Badlands map has no Features (only its family's maps have): there Map.Layout is the whole answer.
+            var map = runner.Match.State.Map;
+            Assert.AreEqual(layout, map.Features != null ? map.Features.Shape : map.Layout);
+            Assert.IsTrue(PaceSystem.On(runner.Match.State), "pace is on in the shipped defs");
             yield return SimWait.Ticks(runner, 3);
         }
 

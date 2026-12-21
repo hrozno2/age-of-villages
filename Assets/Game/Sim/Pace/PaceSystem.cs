@@ -70,11 +70,31 @@ namespace AgeOfVillages.Sim
 
         public static bool On(MatchState s) { return s.Pace != null && s.Pace.On; }
 
-        internal static void Init(MatchState s, GameDefs d)
+        // A tutorial lesson and a campaign battle are scripted and balanced with everything open, and a map with more than
+        // two towns is not made for it: there a match plays as before.
+        static bool Plays(MatchState s, PaceRules r, MatchSetup setup)
+        {
+            if (!r.on || s.Map.Layout != MapLayout.Badlands || s.Players.Length > 2) return false;
+            if (!string.IsNullOrEmpty(setup.Training) || !string.IsNullOrEmpty(setup.Mission)) return false;
+            if (setup.Bonuses != null) foreach (var b in setup.Bonuses) if (b != null) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// After a save's state was laid over a new match: a match begun without the pace goes on without it, so the
+        /// new match's unlocks are taken back out of the defs. had: whether the save knew the pace at all.
+        /// </summary>
+        internal static void Loaded(MatchState s, GameDefs d, bool had)
+        {
+            if (!had) s.Pace = new PaceState();
+            if (!On(s) && d.pace != null) Restore(d, d.pace);
+        }
+
+        internal static void Init(MatchState s, GameDefs d, MatchSetup setup)
         {
             var r = d.pace;
             if (r == null) return;
-            bool on = r.on && s.Map.Layout == MapLayout.Badlands;
+            bool on = Plays(s, r, setup);
             Restore(d, r);
             if (!on) return;
             var st = s.Pace;
