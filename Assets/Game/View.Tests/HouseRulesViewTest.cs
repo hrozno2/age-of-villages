@@ -227,5 +227,63 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsFalse(new Rect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2).Overlaps(new Rect(o.x + 1, o.y + 1, o.width - 2, o.height - 2)), "the row " + bounds + " lies over " + name + " " + o);
             }
         }
+
+        [UnityTest, Timeout(400000)]
+        public IEnumerator TheCoreGamePlaysAndItsTrailIsPickedOnTheCard()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            var menuDoc = menu.GetComponent<UIDocument>();
+            InsideParent(menuDoc.rootVisualElement.Q("rules-row"), "with the core game");
+            yield return Shot(menuDoc, "core-setup", 1366, 768, false);
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.AreEqual("stream", runner.Session.HouseRules);
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var rig = Object.FindAnyObjectByType<RtsCamera>();
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(DisplayStyle.None, hud.Root.Q("wave-timer").resolvedStyle.display, "no wave clock");
+            Object.FindAnyObjectByType<BoardPanel>().SetOpen(true);
+            Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
+
+            runner.Session.BotPlaysHuman = true;
+            runner.DebugFastForward(6000);
+            runner.Session.BotPlaysHuman = false;
+            yield return SimWait.Ticks(runner, 3);
+            var post = s.HouseRules.Posts.First(p => s.Buildings.Any(b => b.Id == p.Building && b.Owner == me && b.Complete));
+            var home = s.Buildings.First(b => b.Id == post.Building);
+            rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(home.Origin)), 18f);
+            Object.FindAnyObjectByType<PlacementController>().Select(home.Id);
+            for (int f = 0; f < 12; f++) yield return null;
+            int other = (post.Lane + 1) % 3;
+            var button = hud.Root.Q<Button>("send-lane-" + other);
+            Assert.IsNotNull(button, "the trail buttons stand on the card");
+            Assert.IsTrue(HudOverlapTest.Shown(button));
+            Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
+            yield return Shot(hudDoc, "core-card", 1366, 768, true);
+            yield return Shot(hudDoc, "core-card", 1920, 1080, true);
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
+
+            Object.FindAnyObjectByType<PlacementController>().Select(0);
+            var mine = s.Units.Where(u => u.Owner == me && !u.IsHero).ToList();
+            Assert.Greater(mine.Count, 10);
+            rig.LookAt(WorldSpace.FromMilli(mine[mine.Count / 2].Pos), 24f);
+            for (int f = 0; f < 30; f++) yield return null;
+            yield return Shot(hudDoc, "core-fight", 1920, 1080, true);
+            Debug.Log("core game soldiers " + mine.Count + " / " + s.Units.Count(u => u.Owner == 1 - me && !u.IsHero));
+        }
     }
 }

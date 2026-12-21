@@ -56,7 +56,7 @@ namespace AgeOfVillages.View
     {
         public delegate void Source(ActionContext c, List<BuildingAction> into);
 
-        static readonly List<Source> sources = new List<Source> { HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source, EconActions.Source };
+        static readonly List<Source> sources = new List<Source> { StreamActions.Source, HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source, EconActions.Source };
 
         /// <summary>Adds a source of actions (once; registering the same one again does nothing).</summary>
         public static void Register(Source source)

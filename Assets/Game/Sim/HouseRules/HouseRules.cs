@@ -233,7 +233,7 @@ namespace AgeOfVillages.Sim
                     break;
                 case HouseRule.Stream:
                     sb.Append("no waves; each soldier building sends one soldier every ").Append(r.stream.everyTicks / WeatherSystem.TicksPerSecond)
-                        .Append(" seconds down the trail you pick; the first one is free");
+                        .Append(" seconds down the trail you pick; the first one is free; a higher level sends stronger ones");
                     break;
             }
             return sb.ToString();

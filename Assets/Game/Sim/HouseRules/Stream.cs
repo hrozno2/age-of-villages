@@ -11,6 +11,8 @@ namespace AgeOfVillages.Sim
         public int everyTicks, most;
         /// <summary>Percent of the usual xp and purse a fallen soldier pays: there are many more of them.</summary>
         public int rewardPercent;
+        /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
+        public int levelPercent;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -142,7 +144,8 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, 0, 0, 0);
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
+            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
             return true;
         }
 

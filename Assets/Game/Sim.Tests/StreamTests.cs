@@ -85,6 +85,20 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AHigherLevelSendsStrongerSoldiers()
+        {
+            var m = New();
+            var b = Put(m, 0, "sheriff");
+            Run(m, 200);
+            var plain = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
+            m.State.Tech.Buildings.Add(new BuildingTech { BuildingId = b.Id, Level = 3 });
+            Run(m, 40);
+            var better = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
+            Assert.AreEqual(plain.MaxHp * 180 / 100, better.MaxHp, 1);
+            Assert.AreEqual(plain.Damage * 180 / 100, better.Damage, 1);
+        }
+
+        [Test]
         public void EverythingGoesDownOneTrailForAWhileAndThenBack()
         {
             var m = New();

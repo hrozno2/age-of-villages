@@ -138,6 +138,9 @@ namespace AgeOfVillages.View
             if (root == null) return;
             var m = runner.Match;
             var s = m.State;
+            bool stream = Stream.On(s); // the core game has no waves
+            root.style.display = stream ? DisplayStyle.None : StyleKeyword.Null;
+            if (stream) return;
             var p = s.Players[runner.HumanPlayer];
             int interval = Mathf.Max(1, m.Defs.rules.waveIntervalTicks);
 

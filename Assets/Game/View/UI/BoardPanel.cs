@@ -427,6 +427,7 @@ namespace AgeOfVillages.View
         /// releasing the pointer afterwards changes nothing.</summary>
         public void SetOpen(bool open)
         {
+            if (open && runner != null && runner.Match != null && Stream.On(runner.Match.State)) return; // the core game has no board
             if (!open && pressed != null)
             {
                 var target = pressed;
