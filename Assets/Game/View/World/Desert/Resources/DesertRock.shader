@@ -60,6 +60,7 @@ Shader "AgeOfVillages/DesertRock"
             #pragma multi_compile_fog
             #pragma multi_compile_local _ _ROCK_PHOTO
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/View/World/Fog/FogSight.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings
@@ -157,7 +158,7 @@ Shader "AgeOfVillages/DesertRock"
                     direct *= ao.directAmbientOcclusion;
                     ambient *= ao.indirectAmbientOcclusion;
                 #endif
-                half3 lit = MixFog(col * 0.96h * (direct + ambient), input.fog);
+                half3 lit = MixFog(FogUnseenGrey(col * 0.96h * (direct + ambient), input.positionWS), input.fog);
                 return half4(lit, 1);
             }
             ENDHLSL

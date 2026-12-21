@@ -101,6 +101,7 @@ Shader "AgeOfVillages/Weathered"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
+            #include "Assets/Game/View/World/Fog/FogSight.hlsl"
 
             struct Attributes
             {
@@ -291,7 +292,7 @@ Shader "AgeOfVillages/Weathered"
                 d.preExposureMultiplier = GetPreExposureMultiplier();
 
                 half4 color = UniversalFragmentPBR(d, s, false, true, false, false, true, false, false);
-                color.rgb = BlendDistanceFog(color.rgb, input.positionCS);
+                color.rgb = BlendDistanceFog(FogUnseenGrey(color.rgb, input.positionWS), input.positionCS);
                 return half4(color.rgb, 1);
             }
             ENDHLSL
