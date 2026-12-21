@@ -1259,7 +1259,7 @@ namespace AgeOfVillages.Sim
             h.Add(all.Length);
             foreach (var p in all)
             {
-                h.Add(p.BuildingId); h.Add(p.Progress); h.Add(p.Progress2); h.Add(p.Auto); h.Add(p.Paid); h.Add(p.Sold);
+                h.Add(p.BuildingId); h.Add(p.Progress); if (p.Progress2 != 0) h.Add(p.Progress2); // only a shop with a second bench has any h.Add(p.Auto); h.Add(p.Paid); h.Add(p.Sold);
                 h.Add(p.Queue.Count); foreach (var x in p.Queue) h.Add(x);
                 h.Add(p.Shelf.Count); foreach (var x in p.Shelf) h.Add(x);
                 h.Add(p.ShelfIdle.Count); foreach (var x in p.ShelfIdle) h.Add(x);

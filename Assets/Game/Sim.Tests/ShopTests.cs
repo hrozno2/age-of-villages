@@ -100,8 +100,9 @@ namespace AgeOfVillages.Sim.Tests
                 m.Defs.shop.secondBenchTier = tier == 2 ? 1 : tier == 1 ? 2 : 0; // off, not yet (the town is on tier 1), on
                 Staff(m, 1);
                 TestWorld.Give(m, 0, 500, 500, 500);
-                int knife = Item(m, "trailknife"), shoe = Item(m, "horseshoe");
-                m.Enqueue(new QueueCraft { Player = 0, Item = knife });
+                int caps = Item(m, "blastingcaps"), shoe = Item(m, "horseshoe"); // neither needs a workshop
+                m.Defs.shop.items[caps].ticks = m.Defs.shop.items[shoe].ticks + 50;
+                m.Enqueue(new QueueCraft { Player = 0, Item = caps });
                 m.Enqueue(new QueueCraft { Player = 0, Item = shoe });
                 m.Tick();
                 var sp = ShopSystem.Of(m.State, 0);
@@ -112,7 +113,7 @@ namespace AgeOfVillages.Sim.Tests
                 // The quicker second item leaves first and the head keeps its work.
                 TestWorld.Run(m, m.Defs.shop.items[shoe].ticks - 100);
                 CollectionAssert.AreEqual(new[] { shoe }, sp.Shelf);
-                CollectionAssert.AreEqual(new[] { knife }, sp.Queue);
+                CollectionAssert.AreEqual(new[] { caps }, sp.Queue);
                 Assert.AreEqual(0, sp.Progress2);
                 Assert.Greater(sp.Progress, m.Defs.shop.items[shoe].ticks * 90);
             }
