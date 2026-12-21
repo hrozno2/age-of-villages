@@ -124,12 +124,17 @@ namespace AgeOfVillages.View.Tests
             var editor = set.editorInputBehaviorInPlayMode; var background = set.backgroundBehavior;
             set.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             set.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            var keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            bool ran = Application.runInBackground; Application.runInBackground = true;
+            var keys = InputSystem.AddDevice<Keyboard>("Test keyboard"); // the real one is switched off without focus
+            if (!keys.enabled) InputSystem.EnableDevice(keys);
+            keys.MakeCurrent();
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
             bool arrived = false;
             for (int i = 0; i < 5 && !arrived; i++) { yield return null; arrived = keys.escapeKey.isPressed; }
             InputSystem.QueueStateEvent(keys, new KeyboardState());
             yield return Frames(3);
+            InputSystem.RemoveDevice(keys);
+            Application.runInBackground = ran;
             set.editorInputBehaviorInPlayMode = editor; set.backgroundBehavior = background;
             Assert.IsTrue(arrived, "the key press reached the game (else this test says nothing about Esc)");
         }
