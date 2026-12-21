@@ -281,6 +281,8 @@ namespace AgeOfVillages.Sim.Tests
             if (t == typeof(bool)) return v == "1" || v == "true";
             if (t == typeof(string)) return v;
             if (t.IsEnum) return Enum.Parse(t, v);
+            if (t == typeof(List<string>)) return v.Split('+').ToList();
+            if (t == typeof(List<int>)) return v.Split('+').Select(int.Parse).ToList();
             throw new FormatException("cannot set a " + t.Name);
         }
 
@@ -394,6 +396,15 @@ namespace AgeOfVillages.Sim.Tests
                 var at = ok.SelectMany(r => new[] { r.ActAt[0, a], r.ActAt[1, a] }).Where(t => t > 0).ToList();
                 sb.Append("| act ").Append(a + 2).Append(" begins, median minute (sides that got there) | ").Append((Median(at) / 600.0).ToString("0.0")).Append(" (").Append(at.Count).Append(" of ").Append(2 * ok.Count).Append(") |\n");
             }
+            // Act 2 by opening, and act 3 among the sides of matches that went on past minute 16.
+            foreach (var g in ok.SelectMany(r => new[] { (r, side: 0), (r, side: 1) }).Where(x => x.r.Openings[x.side] != "-").GroupBy(x => x.r.Openings[x.side]).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                var at = g.Select(x => x.r.ActAt[x.side, 0] > 0 ? x.r.ActAt[x.side, 0] : 99999).OrderBy(x => x).ToList();
+                sb.Append("| act 2 after ").Append(g.Key).Append(": median / p90 minute, by 7:30 | ").Append((at[at.Count / 2] / 600.0).ToString("0.0")).Append(" / ").Append((at[at.Count * 9 / 10] / 600.0).ToString("0.0"))
+                    .Append(", ").Append(at.Count(x => x <= 4500)).Append(" of ").Append(at.Count).Append(" |\n");
+            }
+            var longer = ok.Where(r => r.Tick >= 9600).ToList();
+            sb.Append("| act 3 reached, sides of matches past minute 16 | ").Append(longer.Sum(r => (r.ActAt[0, 1] > 0 ? 1 : 0) + (r.ActAt[1, 1] > 0 ? 1 : 0))).Append(" of ").Append(2 * longer.Count).Append(" |\n");
             sb.Append("| masterworks / siege trains / hero gold on late things, per side | ").Append(ok.Sum(r => r.Works[0] + r.Works[1]) * 5 / ok.Count / 10.0).Append(" / ")
                 .Append(ok.Sum(r => r.Trains[0] + r.Trains[1]) * 5 / ok.Count / 10.0).Append(" / ").Append(ok.Sum(r => r.Late[0] + r.Late[1]) / (2 * ok.Count)).Append(" |\n");
             foreach (var pick in new (string what, Func<Match1, string[]> of)[] { ("opening", r => r.Openings), ("landmark", r => r.Landmarks) })
