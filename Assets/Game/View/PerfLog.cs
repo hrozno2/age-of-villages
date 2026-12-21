@@ -145,6 +145,7 @@ namespace AgeOfVillages.View
                 if (args[i] == "-perfLateMinute") log.lateMinute = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-perfMap" && System.Enum.TryParse(args[i + 1], out MapLayout map)) log.layout = map;
                 if (args[i] == "-perfRender") log.render = args[i + 1];
+                if (args[i] == "-perfRules") SkirmishSetup.Last = new SkirmishSetup { Layout = log.layout, HouseRules = args[i + 1] }; // the match it plays has these house rules (the core game: "stream")
                 if (args[i] == "-perfGraphics") log.graphics = System.Array.IndexOf(GraphicsQuality.Names, args[i + 1]);
                 if (args[i] == "-perfVsync") FramePacing.Unseen = args[i + 1] == "0"; // for a window behind others
                 if (args[i] == "-perfVolume") log.volume = float.Parse(args[i + 1], CultureInfo.InvariantCulture);
