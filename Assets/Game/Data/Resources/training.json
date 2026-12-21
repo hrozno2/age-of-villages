@@ -31,7 +31,7 @@
       ]
     },
     {
-      "id": "soldiers", "soon": true,
+      "id": "soldiers",
       "number": 2,
       "name": "Deputies",
       "concept": "Soldiers",
@@ -39,7 +39,7 @@
       "done": "Build the office, set the board, and ride with the wave.",
       "unlock": ["ui:hero"],
       "setup": ["hero 0 focus Guard", "hero 0 stance Steady", "hero 0 level 1", "post 0 29 29", "give 400 0 0", "people 8"],
-      "keep": ["give 300 0 0"],
+      "keep": ["give 300 0 60"],
       "steps": [
         { "id": "lose", "part": "idea", "line": "One rider against this gang. Order Push and watch.", "hint": "Press the glowing Push button.",
           "after": "Too many for one. They rode home hurt.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus"],
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "id": "workers", "soon": true,
+      "id": "workers",
       "number": 3,
       "name": "Hands",
       "concept": "Workers",
@@ -91,14 +91,14 @@
           "after": "Food is in. People go where you build.", "point": "build-homestead", "world": "ghost homestead 6 17", "unlock": ["build:homestead"], "close": ["build:house"],
           "start": ["people 9", "workers lumbercamp 2 0", "workers lumbercamp 0 1", "set 0 60 0"], "until": "built homestead & staffed homestead 1 & stock Food 20", "linger": 40 },
         { "id": "gold", "part": "details", "line": "Gold pays for guns and gear. Build a Mine.", "hint": "Pick the Mine below, then click the light.",
-          "after": "Wood builds, food feeds, gold arms.", "point": "build-mine", "world": "ghost mine 21 17", "unlock": ["build:mine"], "close": ["build:homestead"],
-          "start": ["people 14", "give 60 90 0"], "fast": 2, "until": "built mine & staffed mine 1 & stock Gold 20", "linger": 40 },
+          "after": "Wood builds, food feeds, gold arms.", "point": "build-mine", "world": "ghost mine 20 17", "unlock": ["build:mine"], "close": ["build:homestead"],
+          "start": ["people 14", "give 60 90 0"], "keep": ["give 60 90 0"], "fast": 2, "until": "built mine & staffed mine 1 & stock Gold 20", "linger": 40 },
         { "id": "alone", "part": "alone", "line": "Fill the stores: forty of each. You place the people.", "hint": "Click each building and give it people.", "close": ["build:mine"],
-          "start": ["people 15", "workers lumbercamp 0", "workers homestead 0", "workers mine 0", "set 0 0 0"], "until": "stock Food 40 & stock Wood 40 & stock Gold 40", "linger": 40 }
+          "start": ["people 15", "workers lumbercamp 0", "workers homestead 0", "workers mine 0", "set 0 0 0"], "keep": ["people 15"], "until": "stock Food 40 & stock Wood 40 & stock Gold 40", "linger": 40 }
       ]
     },
     {
-      "id": "items", "soon": true,
+      "id": "items",
       "number": 4,
       "name": "Better gear",
       "concept": "Items",
@@ -110,7 +110,7 @@
       "steps": [
         { "id": "lose", "part": "idea", "line": "That rival carries a knife, yours nothing. Order Push.", "hint": "Press the glowing Push button.",
           "after": "Beaten, by somebody with better gear.", "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus"],
-          "start": ["rest", "hero 0 focus Guard", "hero 1 up 32 32", "hero 1 bare", "hero 1 level 1", "hero 1 item trailknife", "hero 1 hp 100", "post 1 32 32", "hero 0 level 4"],
+          "start": ["rest", "hero 0 focus Guard", "hero 1 up 32 32", "hero 1 bare", "hero 1 level 1", "hero 1 item trailknife", "hero 1 hp 108", "hero 1 ready", "post 1 32 32", "hero 0 level 4"],
           "hold": true, "until": "lost & hero.home", "linger": 40 },
         { "id": "craft", "part": "idea", "line": "Make a Trail Knife at the Hero Shop.", "hint": "Click the shop, then press the Trail Knife.",
           "after": "Made, bought and on the belt.", "point": "shop-item-trailknife", "world": "building heroshop 0", "unlock": ["order:craft", "item:trailknife"],
@@ -118,7 +118,7 @@
           "linger": 40 },
         { "id": "win", "part": "idea", "line": "The same rival again. Now order Push.", "hint": "Press Push. The knife does the talking.", "after": "One knife turned that fight.",
           "point": "hero-focus-push", "world": "ground 32 32", "unlock": ["order:focus"], "close": ["order:craft"],
-          "start": ["rest", "hero 0 focus Guard", "hero 1 up 32 32", "hero 1 bare", "hero 1 level 1", "hero 1 item trailknife", "hero 1 hp 100", "post 1 32 32", "hero 0 level 4"],
+          "start": ["rest", "hero 0 focus Guard", "hero 1 up 32 32", "hero 1 bare", "hero 1 level 1", "hero 1 item trailknife", "hero 1 hp 108", "hero 1 ready", "post 1 32 32", "hero 0 level 4"], "keep": ["give 300 60 80", "hero 0 purse 0"],
           "fail": "lost & hero.home", "hold": true, "until": "hero.focus Push & dead -1", "linger": 40 },
         { "id": "purse", "part": "details", "line": "Heroes have their own purse. Fights fill it. Push.", "hint": "Press Push and watch the purse on the card.",
           "after": "Their gold, not the town's. Two separate purses.", "point": "hero-purse", "world": "ground 32 32", "unlock": ["ui:purse"],
@@ -138,7 +138,7 @@
       ]
     },
     {
-      "id": "defence", "soon": true,
+      "id": "defence",
       "number": 5,
       "name": "The raid",
       "concept": "Defence",
@@ -168,7 +168,7 @@
           "start": ["hero 0 up 14 17", "rest", "hero 0 focus Guard", "post 0 29 29"], "hold": true, "until": "hero.beyond 18", "linger": 40 },
         { "id": "map", "part": "details", "line": "The small map turns red where riders come. Look.", "hint": "Watch the corner map until they are gone.",
           "after": "It warns you wherever you are looking.", "point": "minimap", "unlock": ["ui:minimap"], "close": ["order:focus", "ui:hero"],
-          "start": ["post 0 off", "hero 0 away", "mend", "gang 2 deputy 4 40 40 march"], "until": "dead 2", "linger": 40 },
+          "start": ["post 0 off", "hero 0 away", "mend", "gang 2 gunslinger 5 36 16 march"], "until": "dead 2", "linger": 40 },
         { "id": "alone", "part": "alone", "line": "A big raid is coming. Make ready, your own way.", "hint": "More Watchtowers along the road will stop them.",
           "unlock": ["build:watchtower", "order:wall"],
           "start": ["peace", "mend", "build watchtower 20 23", "build watchtower 24 17", "give 200 200 400", "gang 3 gunslinger 18 52 52 march 180"], "fail": "hall 90",
