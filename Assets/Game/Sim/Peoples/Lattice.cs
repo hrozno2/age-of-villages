@@ -247,21 +247,9 @@ namespace AgeOfVillages.Sim
         {
             var b = Find(s, g.Raising[index]);
             if (b == null || b.Hp <= 0 || b.Complete) { g.Raising.RemoveAt(index); return; }
-            var def = d.buildings[b.Def];
-            int prev = Built(def, b.BuildProgress);
-            b.BuildProgress++;
-            if (b.BuildProgress < def.buildTicks) { b.Hp += Built(def, b.BuildProgress) - prev; return; }
-            b.Complete = true;
-            b.Hp += TownTech.MaxHp(s, d, b) - prev;
+            if (!BuilderSystem.Grow(s, d, b, d.buildings[b.Def])) return;
             g.Raising.RemoveAt(index);
             g.Version = int.MinValue;
-        }
-
-        static int Built(BuildingDef def, int progress)
-        {
-            if (def.buildTicks <= 0) return 1;
-            long hp = (long)def.hp * progress / def.buildTicks;
-            return hp < 1 ? 1 : (int)hp;
         }
 
         static Building Find(MatchState s, int id)
