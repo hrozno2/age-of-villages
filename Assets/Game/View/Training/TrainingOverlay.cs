@@ -22,6 +22,7 @@ namespace AgeOfVillages.View
         HudController hud;
         EndScreen endScreen;
         LoadingCard loadingCard;
+        BoardPanel board;
         RtsCamera cam;
         TrainingMarks marks;
         MatchSession listening;
@@ -145,11 +146,23 @@ namespace AgeOfVillages.View
             if (now.point != null && now.point.StartsWith("shop-")) OpenShop(s);
             // The hero's sheet opens from the hero's row: a step about something on it, or a task alone once the focus
             // has been shown, opens it for the newcomer.
-            if (InSheet(now) || now.part == "alone" && TrainingSystem.Unlocked(s, d, "order:focus") && !(now.point != null && now.point.StartsWith("shop-"))) OpenSheet();
+            if (NeedsSheet(s, d, now)) OpenSheet();
             runner.Held = now.hold && !again;
             arriving = !again;
             marked = 0f;
             if (marks.Show(now.world, out var at)) Fly(at);
+        }
+
+        // A step about something on the hero's sheet, or a task alone once the orders have been shown.
+        bool NeedsSheet(MatchState s, GameDefs d, StepDef now)
+        {
+            return InSheet(now) || now.part == "alone" && TrainingSystem.Unlocked(s, d, "order:focus") && !(now.point != null && now.point.StartsWith("shop-"));
+        }
+
+        bool BoardOpen()
+        {
+            if (board == null) board = FindAnyObjectByType<BoardPanel>();
+            return board != null && board.Open;
         }
 
         // True when what the step points at stands on the hero's sheet (closed until a hero's row is clicked).
@@ -240,8 +253,9 @@ namespace AgeOfVillages.View
                     var e = root.Q(n);
                     if (e != null && OnScreen(e)) { target = e; break; }
                 }
-            // Closed again by the newcomer while it is what the step is about: back it comes, unless another panel is open.
-            if (target == null && hud.State != null && !hud.State.HeroOpen && !hud.State.ShopOpen && !hud.State.TownOpen && (now.part != "alone" || HintShown) && InSheet(now)) OpenSheet();
+            // Closed again by the newcomer while the step needs it: back it comes (a lesson has no hero's row to click), unless
+            // the board or another panel is open.
+            if (hud.State != null && !hud.State.HeroOpen && !hud.State.ShopOpen && !hud.State.TownOpen && !BoardOpen() && NeedsSheet(runner.Match.State, runner.Match.Defs, now)) OpenSheet();
             glow.EnableInClassList("hidden", target == null);
             if (target == null) return;
             marked += Time.unscaledDeltaTime;

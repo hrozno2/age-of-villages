@@ -178,6 +178,11 @@ namespace AgeOfVillages.View.Tests
                     foreach (var n in new[] { "training-layer", "selection-panel" }) taught.Add(n);
                     foreach (var b in hud.Root.Query<Button>().ToList())
                         if (Shown(b) && !Within(b, taught)) problems.Add("untaught button " + b.name + " '" + b.text + "'" + at);
+                    foreach (var n in new[] { "wave-timer", "board-open", "hero-panel", "board-panel" })
+                    {
+                        var e = hud.Root.Q(n);
+                        if (e != null && Shown(e) && e.worldBound.Overlaps(new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4))) problems.Add("the card covers " + n + at);
+                    }
                     // A taught build button shows what it builds and what it costs, not an empty frame.
                     foreach (var b in hud.Root.Query<Button>(className: "build-button").ToList())
                         if (Shown(b) && !b.Query<Label>().ToList().Any(l => !string.IsNullOrEmpty(l.text) && Shown(l))) problems.Add("empty button " + b.name + at);

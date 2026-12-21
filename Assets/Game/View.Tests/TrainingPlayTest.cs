@@ -91,7 +91,11 @@ namespace AgeOfVillages.View.Tests
                     Assert.IsTrue(Shown(root.Q("board-panel")), "the board is open");
                     Board(runner, 3); yield break;
                 case "soldiers.star": yield return Steps(runner, 30); Click(root, "slot-fuse-0"); yield break;
-                case "soldiers.alone": yield return Steps(runner, 30); for (int i = 3; i < 6; i++) Board(runner, i); yield return Frames(2); break;
+                case "soldiers.alone":
+                    // Closing the hero's sheet must not lose the Push button for good.
+                    Object.FindAnyObjectByType<HudController>().State.SetHero(false); yield return Frames(4);
+                    Assert.IsTrue(Shown(root.Q("hero-focus-push")), "the orders come back");
+                    yield return Steps(runner, 30); for (int i = 3; i < 6; i++) Board(runner, i); yield return Frames(2); break;
                 case "defence.alone": foreach (var at in new[] { new TilePos(23, 20), new TilePos(18, 21), new TilePos(21, 18) }) Place(runner, "watchtower", at); yield break;
                 case "builds.start": yield return Steps(runner, 60); break;
                 case "items.alone": yield return Steps(runner, 120); break;
