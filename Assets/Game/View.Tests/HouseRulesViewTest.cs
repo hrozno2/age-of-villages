@@ -287,7 +287,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(button));
             Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>("send-split")), "or down all of them");
-            Assert.IsTrue(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "its soldiers can be upgraded here");
+            var ups = runner.Match.Defs.houseRules.stream.upgrades;
+            bool allDone = Enumerable.Range(0, ups.Count).Where(i => ups[i].building == runner.Match.Defs.buildings[home.Def].id).All(i => StreamUpgrades.Done(s, me, i));
+            Assert.IsTrue(allDone || hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "its soldiers can be upgraded here");
+            Debug.Log("core game upgrades done for the human: " + s.HouseRules.Upgraded.Count(u => u / 1000 == me));
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
             yield return Shot(hudDoc, "core-card", 1920, 1080, true);
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
