@@ -54,7 +54,8 @@ namespace AgeOfVillages.Sim.Tests
             Row(MapLayout.BitterFlats, 6599692755511450576UL, 11250648347367415937UL, 2213407729435230834UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands)
             Row(MapLayout.CrownMesa, 14447982410535778418UL, 5091122469853225282UL, 11289863106373251774UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands)
             Row(MapLayout.SawtoothGorge, 5130393005105436414UL, 10548669491538259793UL, 12062175855258843630UL, 9000, Winner.None, seed: 1), // feature-mix: re-recorded (as Badlands)
-            Row(MapLayout.Badlands, 2257199159910290660UL, 17624005943036947293UL, 17061992801009720367UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"), // feature-mix: re-recorded (as Badlands)
+            Row(MapLayout.Badlands, 2257199159910290660UL, 17624005943036947293UL, 17061992801009720367UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"),
+            Row(MapLayout.Badlands, 0UL, 0UL, 0UL, 9000, Winner.None, fog: true), // feature-mix: re-recorded (as Badlands)
         };
 
         [Test] public void EveryTwoSideLayoutKeepsItsChecksum()

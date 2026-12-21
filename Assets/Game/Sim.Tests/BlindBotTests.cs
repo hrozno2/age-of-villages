@@ -248,6 +248,22 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(hiddenBuildings, 200);
         }
 
+        /// <summary>The same comparison without fog finds the difference: the test above can fail.</summary>
+        [Test]
+        public void BotsThatSeeEverythingDoDecideByWhatIsHidden()
+        {
+            var live = Session(11, fog: false);
+            int different = 0, units = 0, buildings = 0;
+            for (int stop = 1200; stop <= 6000; stop += 1200)
+            {
+                Run(live, stop);
+                MatchSession plain = Twin(live), other = Twin(live);
+                Disturb(other, 0, stop, ref units, ref buildings);
+                if (!Decisions(plain, 0).SequenceEqual(Decisions(other, 0))) different++;
+            }
+            Assert.Greater(different, 0);
+        }
+
         /// <summary>The other way round: the same change where the side can see it does change what it does, so the test above measures something.</summary>
         [Test]
         public void WhatIsSeenDoesChangeADecision()
@@ -296,6 +312,11 @@ namespace AgeOfVillages.Sim.Tests
             int foe = 1 - player;
             var sight = new Sight(d.sight, d);
             var seen = Blind.InSight(s, player);
+            if (seen == null) // no fog: what it would see
+            {
+                seen = new HashSet<int>();
+                foreach (var u in s.Units) if (sight.CanSee(s, player, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile))) seen.Add(u.Id);
+            }
             var rng = new SimRandom((uint)salt * 7919u);
             foreach (var u in s.Units)
             {
@@ -471,6 +492,24 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // ---------------- speed ----------------
+
+        /// <summary>Prints how long the ticks of a match take with fog and without, on the biggest map and the usual one.</summary>
+        [Test, Explicit("a measure, run by name")]
+        public void HowLongTheTicksTake([Values(MapLayout.Badlands, MapLayout.BlackSpire)] MapLayout layout, [Values(false, true)] bool fog)
+        {
+            var d = TestWorld.LoadDefs();
+            var plan = layout == MapLayout.BlackSpire ? SiegeTowns.Plan(d, null, null, null, null, null, null) : null;
+            var s = new MatchSession(layout, 3, plan == null ? 5 : d.siege.teamSize, 0, d, bonuses: plan?.Bonuses, races: plan?.Races, fog: fog) { BotPlaysHuman = true };
+            var ms = new List<double>();
+            while (s.Match.State.Tick < 9000 && s.Match.State.Winner == Winner.None)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                s.Step();
+                if (s.Match.State.Tick > 200) ms.Add(clock.Elapsed.TotalMilliseconds);
+            }
+            ms.Sort();
+            TestContext.Out.WriteLine("TICKS " + layout + " fog " + fog + ": mean " + ms.Average().ToString("0.00") + " ms, 99% " + ms[ms.Count * 99 / 100].ToString("0.0") + ", longest " + ms[ms.Count - 1].ToString("0.0") + ", over 5 ms: " + ms.Count(x => x > 5) + " of " + ms.Count);
+        }
 
         [Test]
         public void LookingRoundIsQuick()
