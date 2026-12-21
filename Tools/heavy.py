@@ -15,7 +15,7 @@ First come, first served within each kind; folders named in ~/.cache/age-of-vill
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
 froze for 40 s and the Mac had to be forced off. Two rules runs are four threads at most. The locks are the kernel's, so they free themselves if their holder dies.
 """
-import fcntl, glob, os, subprocess, sys, time
+import fcntl, glob, os, re, subprocess, sys, time
 
 kind, command = sys.argv[1], sys.argv[2:]
 if os.environ.get("AOV_HEAVY") == "1":  # already inside the slot
