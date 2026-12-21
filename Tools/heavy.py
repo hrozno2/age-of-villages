@@ -73,8 +73,16 @@ def my_turn():
     return True
 
 
+def screen_locked():
+    """Nobody plays behind a locked screen, whatever is still open."""
+    out = subprocess.run(["ioreg", "-n", "Root", "-d1", "-r", "-w0"], capture_output=True, text=True, errors="replace").stdout
+    return '"CGSSessionScreenIsLocked"=Yes' in out
+
+
 def playing():
     """The installed game runs, or somebody has the Unity editor open (a test run is always -batchmode)."""
+    if screen_locked():
+        return False
     def ps(column):
         return subprocess.run(["ps", "-axo", column + "="], capture_output=True, text=True, errors="replace").stdout.splitlines()
     # By program path, not command line: a script that merely mentions the app must not count as the game.
