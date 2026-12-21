@@ -99,12 +99,14 @@ namespace AgeOfVillages.Sim.Campaign
             return true;
         }
 
-        // Act III's own aims, ahead of the general best target: under the Banner, The Black Spire, or the Elder Pact's
+        // Act III's own aims, ahead of the general best target: the last march once the Dread is full, whatever the odds
+        // (waiting only makes them worse, and nothing else ends the campaign); under the Banner, The Black Spire, or the Elder Pact's
         // land on the way to it; before that, the capital of a rival that will not be won by oath. -1 for none in reach.
         static int StoryTarget(CampaignGame g)
         {
             if (!g.Story || !g.ElderEntered) return -1;
             int p = g.Player, best = -1, bestScore = 0;
+            if (g.LastMarch) return g.Spire;
             foreach (int i in g.Targets(p))
             {
                 int o = g.Owner(i), score = 0;

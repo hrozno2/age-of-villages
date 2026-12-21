@@ -143,6 +143,27 @@ namespace AgeOfVillages.Sim.Campaign
             return Story && territory == Spire && !IsElder(f) && !(f == State.Player && (BannerFlying || LastMarch));
         }
 
+        /// <summary>
+        /// Whether the player may march on this region from where it stands: next to its own land, or The Black Spire when
+        /// the road to it is open. The Spire has one neighbour, so that road is open to a last march from anywhere, and
+        /// under the Banner also once the Dread is full or a sworn nation holds the land before it. Without this, a player
+        /// shut in behind a rival that holds the rest of the map could never end the campaign.
+        /// </summary>
+        public bool Reaches(int territory) { return Borders(State.Player, territory) || (territory == Spire && RoadOpen); }
+
+        bool RoadOpen
+        {
+            get
+            {
+                if (LastMarch) return true;
+                if (!BannerFlying) return false;
+                if (State.Dread >= Rules.DreadCap) return true;
+                foreach (int k in Defs.Territories[Spire].Links)
+                    if (UnityOf(State.Owner[k]) == UnityState.Sworn) return true;
+                return false;
+            }
+        }
+
         /// <summary>Everything that keeps this rival from swearing now, in the order a screen would list it; empty when it will.</summary>
         public List<SwearBlock> SwearBlocks(int f)
         {
@@ -195,12 +216,14 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>
         /// The region the player would hand this rival for its oath: the poorest one next to the rival's land, never the
-        /// player's capital; with none next to it, the poorest anywhere. -1 with nothing to give.
+        /// player's capital; with none next to it, the poorest anywhere. -1 with nothing to give (its last region
+        /// is never handed over).
         /// </summary>
         public int CedeRegion(int f)
         {
             int p = State.Player, cap = Capital(p), best = -1, bestWorth = 0;
             bool bestNear = false;
+            if (Held(p) <= 1) return -1;
             for (int i = 0; i < State.Owner.Length; i++)
             {
                 if (State.Owner[i] != p || i == cap || (Story && i == Spire)) continue;

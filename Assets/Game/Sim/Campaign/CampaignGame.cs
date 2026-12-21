@@ -145,12 +145,12 @@ namespace AgeOfVillages.Sim.Campaign
             return false;
         }
 
-        /// <summary>The territories the player can attack now (joined to one it holds, not its own, and unlocked).</summary>
+        /// <summary>The territories the faction can attack now (joined to one it holds, or the Spire by an open road, not its own, and unlocked).</summary>
         public List<int> Targets(int faction)
         {
             var r = new List<int>();
             for (int i = 0; i < State.Owner.Length; i++)
-                if (State.Owner[i] != faction && Borders(faction, i) && !SpineLocked(i, out _) && !SpireBarred(faction, i)) r.Add(i);
+                if (State.Owner[i] != faction && (faction == State.Player ? Reaches(i) : Borders(faction, i)) && !SpineLocked(i, out _) && !SpireBarred(faction, i)) r.Add(i);
             return r;
         }
 
@@ -358,7 +358,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (territory < 0 || territory >= TerritoryCount) return ActionResult.Unknown;
             int p = State.Player;
             if (State.Owner[territory] == p) return ActionResult.OwnTerritory;
-            if (!Borders(p, territory)) return ActionResult.NotNeighbour;
+            if (!Reaches(territory)) return ActionResult.NotNeighbour;
             if (SpineLocked(territory, out _)) return ActionResult.Locked;
             if (SpireBarred(p, territory)) return ActionResult.NeedsBanner;
             var fs = State.Factions[p];

@@ -306,7 +306,7 @@ namespace AgeOfVillages.View
         {
             int p = game.Player;
             if (game.State.Phase != CampaignPhase.PlayerTurn) return "A battle is waiting.";
-            if (!game.Borders(p, i)) return "Not next to your land.";
+            if (!game.Reaches(i)) return "Not next to your land.";
             if (game.SpineLocked(i, out int need)) return "Sealed until " + text.TerritoryName(defs.Territories[need].Id) + " is found.";
             if (game.SpireBarred(p, i)) return "No nation takes the Spire alone. Raise the Banner first: every rival sworn or taken.";
             var fs = game.State.Factions[p];
