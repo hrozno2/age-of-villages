@@ -1,6 +1,7 @@
 # Age of Villages: the whole game plan
 
-Written 20 December 2026. One document for the entire game: what it is, how every part works, how far each part is, and what comes next.
+Written 20 December 2026; core idea, simple match and road ahead rewritten 21 December (sections 1, 2, 6, 14, 21 to 24).
+One document for the entire game: what it is, how every part works, how far each part is, and what comes next.
 It draws on the master plan, the design notes in `specs/`, the parked ideas in `LATER.md` and the game's own data. Numbers are today's
 data and will move with balancing.
 
@@ -9,7 +10,7 @@ data and will move with balancing.
 | Mark | Means |
 |---|---|
 | **In** | in the version in your Unity folder today |
-| **Tonight** | written, being merged and tested for the morning build; not proven together yet |
+| **Tonight** | written for the build of 21 December. Much of it is in 0.3.3, but these marks have not been checked line by line since |
 | **Building** | an agent is working on it now |
 | **Planned** | designed, not started |
 | **Later** | an idea we keep, not designed in full |
@@ -46,27 +47,33 @@ data and will move with balancing.
 ## 1. The game in short
 
 **You run a Wild West boomtown. Five heroes fight for it, on their own.** You never command a hero. You decide what the town gives them:
-gear, soldiers, healing, walls, horses, and a hand in the fight when it matters.
+gear, soldiers, healing, walls and horses.
+
+**The town is a factory, and what it makes is a won hero fight.** Something goes in, something walks out of the gate, and you look for where
+it is stuck.
 
 It mixes two kinds of game: the building and economy of a classic strategy game, and the lanes, towers and heroes of a MOBA. The setting is
 Kade, the New World of your own fantasy world Vitroseau: cowboys, railways and gold, with elves, orcs, ice folk and hags.
 
 **The core loop**
 
-1. **Read your posse.** Five heroes with a shared plan: dive, siege, or outlast.
-2. **Build the town they need.** The same town is not right for every posse.
-3. **Send soldiers** that set up their abilities.
-4. **Watch the fight turn** because of something you built.
-5. **Adjust**, and do it again for a bigger prize.
+1. **Goes in:** people, food, wood and gold. Three materials, no more.
+2. **The town works:** training buildings make soldiers, the Hero Shop makes gear, Main Street heals.
+3. **Goes out of the gate:** soldiers on the trails, the supply wagon with gear, rested heroes.
+4. **You see what it did** on the trail.
+5. **Find what is stuck,** fix that one thing, and look again.
+
+The factory is something you **see**, not more to manage: ammunition, bottles and horses never become goods with stocks of their own.
 
 **The two best moments** to protect, in your words: watching resources you locked down run up until a batch of items gives the heroes a
 power spike, and getting a whole town together that works well.
 
-**The test for every feature:** does it visibly help a hero win, and does it make the screen calmer or busier? Busier means something else
-has to go.
+**The test for every feature:** does it change what leaves the gate, how fast it moves, or how fast it recovers, and can the player see that?
+If not, it stays out. If it makes the screen busier, something else has to go.
 
 ### What asks for your attention
 
+This table is about the Full game; the simple match (section 2) needs only the buildings, the soldiers and the line that says what is stuck.
 Every part is simple alone; together they are a lot. So each one gets a place in this table, and a new part must say which row it joins.
 The third column is being built as a **town foreman** that does the routine for you, with a switch for each job in the settings. **Building**
 
@@ -83,6 +90,35 @@ between good and excellent, never between working and broken.
 ---
 
 ## 2. How a match goes
+
+### The simple match: the standard, and first to be finished
+
+"I think we have too much going on." So a normal match has only what the core loop needs. **Planned**, first in the road ahead.
+
+| Simple match | Only in the "Full game" (a switch) |
+|---|---|
+| Humans on Badlands, three trails, fog of war | other peoples and maps, marked "Experimental" |
+| town sites that do not run dry | land that runs out, Outposts |
+| training buildings, soldiers on the board, no merging | three alike merging into a better one |
+| five heroes whose builds pick themselves; you may change them | provisions, discounts, bounties, escorts |
+| Hero Shop; the supply wagon leaves by itself | sending the wagon by hand |
+| wall and towers | the four powers, objectives, weather with effects |
+
+For new players, one part of the Full game comes in after each match, with a sentence of its own.
+
+**Three things make the factory readable.** **Planned**
+
+- **What is stuck:** one line that is always there, naming the most useful next step, with a button. "No soldiers on the north trail. Build a
+  Sheriff's Office."
+- **What leaves the gate:** soldiers walk out of the building that trained them, and the wagon can be followed from the shop to the hero.
+- **What it did:** a short line at the moment it counts, such as "Healed at the Bathhouse" or "First kill with the Hangman's Rifle". Only
+  what really happened in the rules, and never more than one at a time.
+
+No alarm without an answer: "Mine empty. You still have 2,300 gold. A new mine can stand here", and the place lights up.
+
+The rest of this section describes the Full game. What the simple match keeps of the openings and late goals is settled when it is built.
+
+### The three acts
 
 A match takes 22 to 28 minutes and ends when a Town Hall falls. Each act opens with the Town Hall's next level. **Tonight**
 
@@ -257,6 +293,9 @@ powder).
 
 Waves march every 45 seconds. You place soldiers on a board; three alike become a better one, up to three stars. **In**
 
+**In the simple match nothing merges.** In your match, four training buildings gave three soldiers, because a merged soldier keeps all three
+places of its building. In the Full game the button has to say so: "3 become 1 stronger. This building sends no more." **Planned**
+
 | Soldier | From | Place | Traits |
 |---|---|---|---|
 | Deputy | Sheriff's Office | front | Lawman |
@@ -423,7 +462,11 @@ read at a glance. **Building**
 
 ## 14. Learning the game
 
-Your direction: show instead of tell, one idea at a time, details inside each mission, then builds, with one all-rounder in depth.
+**Next: the lessons become one guided match.** A normal match on Badlands against the gentlest computer, which brings up one thing at a time
+when the match gives a reason for it. Nothing is staged to be lost and nobody waits for a scene. The draft is in `LATER.md`; you agree it
+before it is built. **Planned**
+
+What exists today:
 
 **Tutorial, eight small missions of 3 to 5 minutes.** You see a fight go wrong, change one thing, and see it go right. **Tonight**
 
@@ -545,26 +588,22 @@ You have the last word on both.
 
 ## 21. The road ahead
 
-| Step | What | When |
+Easy to understand first, then pretty, then more.
+
+| Step | What | Done when |
 |---|---|---|
-| **1** | Merge everything marked Tonight and Building, test, balance overnight, build and install | tonight, for the morning of 21 December |
-| **2** | You play; we fix what annoys you first. Playtest release for your friends | after the morning build |
-| **2b** | Measure before adding: 60 matches each on comebacks, hero gold and openings, then fix what they show. Write tutorial missions 6 and 7 | alongside step 3 |
-| **3** | Finish the graphics loop to its two finish lines (section 17) | next |
-| **4** | Crops on any ground, woods without rectangles, wider streets in town | after the graphics pass **and** step 2b, because it changes the economy |
-| **5** | Fights worth watching: showstoppers, level choices, teamwork, prices on heads, announcer, folding panels | then |
-| **6** | Campaign complete: The Long Winter, voices, the hags' homeland on the map | then |
-| **7** | More to come back for: Gnomon Basin, Ropewalk Mesas, changing ground, the Dustbound, new posses, records | then |
-| **8** | Ready for strangers: balance on 60 or more matches a question, real Windows and Linux machines, settings, credits, public release | last |
+| **1** | **The simple match:** the standard, with the "Full game" switch and the line that says what is stuck | a match can be won by following the line alone |
+| **2** | **See the factory:** soldiers from their building, the wagon by itself, what it did | you can say why a fight was won or lost |
+| **3** | **The guided first match** | someone new says after ten minutes what they are doing and why |
+| **4** | **Fair and smooth:** even sides, blind computer opponents, heroes who pass their soldiers, corner gates, star badges | 60 or more matches a question, 60 frames a second |
+| **5** | **Looks:** peoples screen, building pictures you can tell apart, light and air, the map review | Humans on Badlands match the target pictures |
+| **6** | **Bring the Full game back,** one part at a time, each through the test in section 1 | each part is missed when it is switched off |
+| **7** | Fights worth watching: showstoppers, level choices, teamwork, announcer | |
+| **8** | Campaign, more maps, more peoples (after your lore) | |
+| **9** | Ready for strangers: real Windows and Linux machines, credits, public release | |
 
-Each step ends with something to play. New ideas go on the list in `LATER.md`, not into the step being built.
-
-**What worries me most for the morning**
-
-1. The new pace, openings, land and wells have never been balanced together. If they play badly, the new pace can be switched off.
-2. The tutorial's last fixes have not been run yet: 9 of its 31 tests failed before them.
-3. The Hag Covens have to be merged late, with 17 files in conflict. Without them the last battle's city is run by orcs.
-4. The graphics will be clearly better, but not yet at the level of your pictures.
+Work of step 4 that is already written is reviewed and merged as it passes, also before step 1. Each step ends with something to play. New
+ideas go on the list in `LATER.md`, not into the step being built.
 
 ---
 
@@ -572,11 +611,14 @@ Each step ends with something to play. New ideas go on the list in `LATER.md`, n
 
 | | Last measured | Goal |
 |---|---|---|
+| Someone new says after ten minutes what they are doing and why | nobody asked yet | yes |
+| First soldiers in a new player's match | 5:51 (your match) | before 2:00 |
+| Gold lying idle in a new player's match | up to 3,000 (your match) | under 500 |
 | Different openings seen | nearly one | four, none above 40% of matches |
 | Wood and gold from outside the town after minute 12 | not measured | half |
 | Hero gold unspent at the end | about 20,800 a side | under 4,000 |
 | Big contested fights in the first 12 minutes | 0 | 3 |
-| Side behind at minute 8 still wins | 63% of 12 matches | 35 to 45% |
+| Side behind at minute 8 still wins | about 37% of 120 matches | 35 to 45% |
 | Match length, middle value | 28 minutes | 22 to 28 |
 | Any people, nation, posse or seat wins | not settled | 40 to 60% |
 | Frames a second on Low | to be measured on tonight's build | never under 60 |
@@ -586,9 +628,8 @@ Each step ends with something to play. New ideas go on the list in `LATER.md`, n
 - **Hero gold, 20,800 a side,** was measured before Masterworks, landmarks and the siege train existed. All three spend it: five Masterworks
   alone cost 10,000. Target: a hero's six items are complete around minute 15 to 17, and the rest of the match pays for late things. If
   more than 4,000 is still left after 60 matches, the next step is spare gold flowing to the town by itself.
-- **Comebacks, 63%,** rests on 12 matches, which is too few to tell from an even chance. If 60 matches still show more than 45%, we look for
-  the cause in this order: the computer throwing away its lead under protected towers, then High noon, then the size of big fight prizes.
-  Lasting prizes come last, because they make an early loss decide the match.
+- **Comebacks, about 37%,** come from 120 matches on Badlands (41% and 32% in two halves). The older 63% came from 12 matches and no longer
+  counts. With heroes who pass their soldiers, not merged yet, it is 53% and 46%: that has to be looked at before the merge.
 
 The real test is you saying "one more match".
 
@@ -605,12 +646,22 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Attacking the Spire with fewer than three nations | allowed once the Dread is full, with a warning; on Hard it stays closed | built, being tested |
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
-| The Long Winter | four or five battles instead of six to eight | step 6 |
+| The Long Winter | four or five battles instead of six to eight | step 8 |
 | Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
-| Dwarves, gnomes, goblins | not now; seven peoples is enough | in `LATER.md` |
+| Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
-**Still yours to say:** merging the new version into `main` on GitHub. I will ask once the morning build has passed its checks, and put a tag on
-the old `main` first.
+Settled on 21 December:
+
+| Question | Decision |
+|---|---|
+| Core idea | the town is a factory whose product is a won hero fight |
+| Standard match | the simple one, with fog; everything else behind "Full game" |
+| Merging soldiers | not in the simple match |
+| Computer opponents | see only what a player would see |
+| `main` on GitHub | gets all finished work, and is the one page for players |
+
+**Still yours to say:** whether the eight short lessons go or stay as a list to look things up, and whether the campaign is marked
+"Experimental" too.
 
 ---
 
@@ -621,3 +672,4 @@ the old `main` first.
 - Use another game's names, art or characters.
 - Win by clicking fastest.
 - Add a system without taking something off the screen.
+- Turn supplies into bookkeeping: food, wood and gold are the only materials.
