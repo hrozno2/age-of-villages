@@ -77,10 +77,19 @@ namespace AgeOfVillages.View
             hud.Query<VisualElement>(className: OffClass).ForEach(e => e.RemoveFromClassList(OffClass));
         }
 
+        static readonly HashSet<string> Whole = new HashSet<string> { "hero-focuses", "hero-stances", "hero-items", "shop-panel", "board-panel", "info-workers-panel" };
+        static readonly System.Action<VisualElement> Unmark = c => c.RemoveFromClassList(OffClass);
+
         // True when the element, or something in it, may show.
         static bool Mark(VisualElement e, HashSet<string> on)
         {
-            if (!string.IsNullOrEmpty(e.name) && on.Contains(e.name)) { e.RemoveFromClassList(OffClass); return true; }
+            if (!string.IsNullOrEmpty(e.name) && on.Contains(e.name))
+            {
+                e.RemoveFromClassList(OffClass);
+                // A row of orders shows whole, its buttons too: a step that closed it had marked them off one by one.
+                if (Whole.Contains(e.name)) e.Query<VisualElement>(className: OffClass).ForEach(Unmark);
+                return true;
+            }
             int n = e.childCount;
             bool any = false;
             bool next = false;

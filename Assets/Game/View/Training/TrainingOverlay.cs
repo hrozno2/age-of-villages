@@ -143,10 +143,35 @@ namespace AgeOfVillages.View
                     if (u == "order:path" && PathPicker.Current != null) PathPicker.Current.Open(0);
                 }
             if (now.point != null && now.point.StartsWith("shop-")) OpenShop(s);
+            // The hero's sheet opens from the hero's row: a step about something on it, or a task alone once the focus
+            // has been shown, opens it for the newcomer.
+            if (InSheet(now) || now.part == "alone" && TrainingSystem.Unlocked(s, d, "order:focus") && !(now.point != null && now.point.StartsWith("shop-"))) OpenSheet();
             runner.Held = now.hold && !again;
             arriving = !again;
             marked = 0f;
             if (marks.Show(now.world, out var at)) Fly(at);
+        }
+
+        // True when what the step points at stands on the hero's sheet (closed until a hero's row is clicked).
+        bool InSheet(StepDef now)
+        {
+            if (string.IsNullOrEmpty(now.point)) return false;
+            var sheet = root.Q("hero-panel");
+            if (sheet == null) return false;
+            foreach (var n in now.point.Split('|'))
+            {
+                var e = root.Q(n);
+                for (var p = e; p != null; p = p.parent) if (p == sheet) return true;
+            }
+            return false;
+        }
+
+        void OpenSheet()
+        {
+            if (hud.State == null || hud.State.HeroOpen) return;
+            var panel = FindAnyObjectByType<HeroPanel>();
+            if (panel != null) panel.Select(0);
+            hud.State.SetHero(true);
         }
 
         void OpenShop(MatchState s)
@@ -215,6 +240,8 @@ namespace AgeOfVillages.View
                     var e = root.Q(n);
                     if (e != null && OnScreen(e)) { target = e; break; }
                 }
+            // Closed again by the newcomer while it is what the step is about: back it comes, unless another panel is open.
+            if (target == null && hud.State != null && !hud.State.HeroOpen && !hud.State.ShopOpen && !hud.State.TownOpen && (now.part != "alone" || HintShown) && InSheet(now)) OpenSheet();
             glow.EnableInClassList("hidden", target == null);
             if (target == null) return;
             marked += Time.unscaledDeltaTime;

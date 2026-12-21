@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
-            if (lesson == null) foot.Add(AudiologStrip.Slot(46f));
+            foot.Add(AudiologStrip.Slot(46f)); // in a chapter too: loose at the top right, the strip would sit under the lesson's line
             foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false, null, true));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
             foot.Add(endTurn);

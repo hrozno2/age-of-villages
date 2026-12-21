@@ -187,7 +187,6 @@
 
 /* Five peoples or more in the row: narrower boards and a smaller bust. */
 .fe .sk-posters--many .fe-race.sk-people { margin: 0 0 0 6px; padding: 10px; }
-.fe .sk-posters--many .fe-race.sk-people:first-child { margin-left: 0; }
 .fe .sk-posters--many .sk-bust { width: 92px; height: 92px; margin-bottom: 6px; }
 .fe .sk-posters--many .sk-people__key { font-size: 14px; }
 
