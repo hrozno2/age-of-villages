@@ -1,0 +1,46 @@
+# Runs a public release on a Windows and a Linux machine, and lets an older one update itself there and on a Mac.
+# What it shows and what it cannot: docs/OTHER-MACHINES.md
+name: Other machines
+on:
+  push:
+    branches: [feature/other-machines]
+    paths: [.github/workflows/other-machines.yml]
+permissions:
+  contents: read
+concurrency: { group: other-machines, cancel-in-progress: true }
+env:
+  VERSION: "0.3.1"
+  OLDER: "0.3.0"
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb openbox xdotool wmctrl imagemagick vulkan-tools mesa-vulkan-drivers libgl1-mesa-dri libgl1 libglu1-mesa
+      - run: bash Tools/other-machines/linux.sh "$VERSION" "$OLDER" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: linux, path: out, retention-days: 14 }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - shell: powershell
+        run: Tools/other-machines/windows.ps1 $env:VERSION $env:OLDER out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: windows, path: out, retention-days: 14 }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - run: bash Tools/other-machines/mac.sh "$VERSION" "$OLDER" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: mac, path: out, retention-days: 14 }

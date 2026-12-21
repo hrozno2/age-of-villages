@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Runs a public release on a Linux machine without a graphics card (a virtual screen, Mesa's software drivers), then lets
+# an older one update itself. Usage: linux.sh <version> <older version> <out folder>   See docs/OTHER-MACHINES.md.
+# For throw-away machines only: it writes into the game's own save folder.
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)" version="$1" older="$2" out="$3"
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "only on a throw-away machine"; exit 2; }
+mkdir -p "$out"; out="$(cd "$out" && pwd)"
+work="$(mktemp -d)" bad=0
+own="$HOME/.config/unity3d/DefaultCompany/age of villages"
+note() { echo "$(date +%H:%M:%S) $*" | tee -a "$out/summary.txt"; }
+fail() { note "FAILED: $*"; bad=1; }
+shot() { import -window root "$out/$1.png" 2>/dev/null || note "no picture $1"; }
+note "$(. /etc/os-release; echo "$PRETTY_NAME"), $(nproc) threads, $(lscpu | sed -n 's/^Model name: *//p' | head -1), $(free -g | awk '/^Mem/{print $2}') GB"
+export DISPLAY=:99 LC_ALL=C.UTF-8
+Xvfb :99 -screen 0 1366x768x24 >"$out/xvfb.txt" 2>&1 &
+sleep 2; openbox >/dev/null 2>&1 &
+vulkaninfo --summary >"$out/vulkan.txt" 2>&1; grep -m1 deviceName "$out/vulkan.txt" | tee -a "$out/summary.txt"
+
+put() { rm -rf "$2"; mkdir -p "$2"; unzip -q "$1" -d "$2"; }
+stamp() { cat "$1/AgeOfVillages_Data/StreamingAssets/release.txt" 2>/dev/null || echo none; }
+measure() { # name, seconds allowed, arguments
+  local name="$1" most="$2" log="$out/$1/perf.txt" code; shift 2
+  mkdir -p "$out/$name"
+  (cd "$work/new" && timeout -k 5 "$most" ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 1366 -screen-height 768 \
+    -perfLog "$log" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/$name/player.txt" "$@"); code=$?
+  if [ $code = 0 ] && grep -q '^= late' "$log" 2>/dev/null; then note "$name: played title, early and late"; else note "$name: exit $code, last line: $(tail -1 "$log" 2>/dev/null | cut -c1-120)"; return 1; fi
+}
+
+new=$("$here/fetch.sh" "$version" linux "$work") && put "$new" "$work/new" || { fail "no $version"; exit 1; }
+measure plain 240 || measure opengl 200 -force-glcore || fail "$version did not play"
+measure nographics 100 -nographics || note "nographics: no measurement (a weaker check only)"
+mkdir -p "$out/batch"; (cd "$work/new" && timeout 20 ./AgeOfVillages.x86_64 -batchmode -nographics -logFile "$out/batch/player.txt"); note "batch: exit $? (124 = still running after 20 s, as it should)"
+
+# ---------------- The older one updates itself ----------------
+old=$("$here/fetch.sh" "$older" linux "$work") || { fail "no $older"; exit 1; }
+game="$work/Hry a jiné/Age of Villages" pid=""
+mkdir -p "$own/saves"
+found=$(find "$out" -name '*.sav' | head -1)
+if [ -n "$found" ]; then cp "$found" "$own/saves/quicksave.sav"; else echo "not a real save" >"$own/saves/quicksave.sav"; fi
+before=$(sha256sum <"$own/saves/quicksave.sav")
+begin() { # name: starts the older game and waits until its updater has said something
+  : >"$out/$1.txt"
+  (cd "$game" && exec ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile "$out/$1.txt") & pid=$!
+  for _ in $(seq 1 120); do grep -q "Updater:" "$out/$1.txt" && break; kill -0 $pid 2>/dev/null || break; sleep 1; done
+  sleep 4; shot "$1"; grep "Updater:" "$out/$1.txt" | tee -a "$out/summary.txt"
+}
+gone() { for _ in $(seq 1 60); do kill -0 "$1" 2>/dev/null || return 0; sleep 1; done; return 1; }
+installed() { for _ in $(seq 1 60); do grep -q installed "$own/updates/helper.log" 2>/dev/null && break; sleep 1; done; sleep 1; cat "$own/updates/helper.log" 2>/dev/null; }
+
+note "--- $older, closed by its window"
+put "$old" "$game"; begin update-close
+grep -q "is ready" "$out/update-close.txt" || fail "$older found no update"
+wmctrl -c 'age of villages'
+gone $pid || { note "the window's close did not end it; asked to end"; kill $pid; gone $pid; }
+installed | tee "$out/update-close-helper.txt"
+note "after closing: $(stamp "$game")"
+[ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated when closed"
+
+note "--- $older, 'Restart to update'"
+rm -f "$own/updates/helper.log"; put "$old" "$game"; begin update-press
+xdotool search --name 'age of villages' getwindowgeometry %@ | tee -a "$out/summary.txt"
+xdotool mousemove "${AOV_CLICK_X:-190}" "${AOV_CLICK_Y:-745}"; sleep 1; xdotool click 1; sleep 3; shot update-pressed
+if gone $pid; then
+  installed | tee "$out/update-press-helper.txt"; sleep 15; shot update-restarted
+  note "after the button: $(stamp "$game")"
+  now=$(pgrep -f AgeOfVillages.x86_64 | head -1)
+  if [ -n "$now" ]; then note "running again: $(readlink "/proc/$now/exe")"; else fail "it did not start again"; fi
+  [ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated by the button"
+  cp "$own/Player.log" "$out/update-restarted.txt" 2>/dev/null
+  pkill -f AgeOfVillages.x86_64; sleep 2
+else fail "the button did not close the game"; kill $pid; gone $pid; fi
+ls -la "$game" "$own" "$own/updates" "$own/updates/previous" >"$out/folders.txt" 2>&1
+if [ "$(sha256sum <"$own/saves/quicksave.sav")" = "$before" ]; then note "the save is as it was"; else fail "the save changed"; fi
+
+note "--- $older, in a folder that cannot be changed"
+put "$old" "$game"; chmod a-w "$(dirname "$game")"; begin update-readonly; kill $pid; gone $pid; chmod u+w "$(dirname "$game")"
+note "stays: $(stamp "$game")"
+note "--- $older, among other files"
+echo mine >"$game/letter.txt"; begin update-mixed; kill $pid; gone $pid
+note "stays: $(stamp "$game"), letter: $(cat "$game/letter.txt")"
+
+grep -rnIE "Exception|Crash|SIG(SEGV|ABRT)|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | sort | uniq | head -200 >"$out/problems.txt"
+note "done, bad=$bad"; exit $bad

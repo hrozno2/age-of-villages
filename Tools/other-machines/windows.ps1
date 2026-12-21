@@ -1,0 +1,135 @@
+# Runs a public release on a Windows machine without a graphics card (Direct3D's software device, WARP), then lets an
+# older one update itself. Usage: windows.ps1 <version> <older version> <out folder>   See docs/OTHER-MACHINES.md.
+# For throw-away machines only: it writes into the game's own save folder.
+param([string]$Version, [string]$Older, [string]$Out)
+$ErrorActionPreference = 'Continue'
+if ($env:GITHUB_ACTIONS -ne 'true') { Write-Host 'only on a throw-away machine'; exit 2 }
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+$work = Join-Path $env:RUNNER_TEMP 'aov'; New-Item -ItemType Directory -Force $work | Out-Null
+$own = Join-Path $env:USERPROFILE 'AppData\LocalLow\DefaultCompany\age of villages'
+$script:bad = 0
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type @'
+using System; using System.Diagnostics; using System.Runtime.InteropServices;
+public static class Win {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr w, ref Point p);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr w, out Rect r);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  public struct Point { public int X, Y; } public struct Rect { public int L, T, R, B; }
+  [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
+  [DllImport("advapi32.dll", SetLastError = true)] static extern bool GetTokenInformation(IntPtr t, int c, IntPtr i, int n, out int got);
+  // The process's integrity: 4096 low, 8192 medium, 12288 high.
+  public static int Integrity(Process p) {
+    IntPtr t; if (!OpenProcessToken(p.Handle, 8, out t)) return -1;
+    int n; GetTokenInformation(t, 25, IntPtr.Zero, 0, out n); IntPtr b = Marshal.AllocHGlobal(n);
+    if (!GetTokenInformation(t, 25, b, n, out n)) return -2;
+    IntPtr sid = Marshal.ReadIntPtr(b); int count = Marshal.ReadByte(sid, 1); return Marshal.ReadInt32(sid, 8 + 4 * (count - 1));
+  }
+}
+'@
+[void][Win]::SetProcessDPIAware()
+function Note($t) { $l = (Get-Date -Format HH:mm:ss) + " $t"; Write-Host $l; [IO.File]::AppendAllText("$Out\summary.txt", "$l`r`n") }
+function Fail($t) { Note "FAILED: $t"; $script:bad = 1 }
+function Shot($name) {
+  try {
+    $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
+    $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$Out\$name.png"); $g.Dispose(); $b.Dispose()
+  } catch { Note "no picture ${name}: $_" }
+}
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+Note "$((Get-CimInstance Win32_OperatingSystem).Caption), $env:NUMBER_OF_PROCESSORS threads, $($cpu.Name), screen $([Windows.Forms.Screen]::PrimaryScreen.Bounds), graphics: $((Get-CimInstance Win32_VideoController).Name -join ', ')"
+
+function Fetch($v) { $z = (& 'C:\Program Files\Git\bin\bash.exe' "$($PSScriptRoot -replace '\\','/')/fetch.sh" $v windows ($work -replace '\\', '/')) | Select-Object -Last 1; if ($LASTEXITCODE) { Fail "no $v"; exit 1 }; "$z" }
+function Put($zip, $to) { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; Expand-Archive -LiteralPath $zip -DestinationPath $to }
+function Stamp($at) { try { [IO.File]::ReadAllText("$at\AgeOfVillages_Data\StreamingAssets\release.txt").Trim() } catch { 'none' } }
+$size = @('-screen-fullscreen', '0', '-screen-width', '1366', '-screen-height', '768')
+function Measure-Game($name, $most, $more) {
+  New-Item -ItemType Directory -Force "$Out\$name" | Out-Null
+  $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late', '-perfSeconds', '10', '-perfLateMinute', '6', '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
+  $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList $a -WorkingDirectory "$work\new" -PassThru; $null = $p.Handle
+  if (-not $p.WaitForExit($most * 1000)) { Shot "$name-stuck"; $p.Kill(); $p.WaitForExit(); $code = 'stopped' } else { $code = $p.ExitCode }
+  $log = if (Test-Path "$Out\$name\perf.txt") { Get-Content "$Out\$name\perf.txt" } else { @() }
+  if ($code -eq 0 -and ($log -match '^= late')) { Note "${name}: played title, early and late"; return $true }
+  Note "${name}: exit $code, last line: $($log | Select-Object -Last 1)"; return $false
+}
+
+$new = Fetch $Version; Put $new "$work\new"
+$ok = Measure-Game 'plain' 240 @()
+if (-not $ok) { $ok = Measure-Game 'warp11' 240 @('-force-d3d11', '-force-driver-type-warp') }
+if (-not $ok) { Fail "$Version did not play" }
+[void](Measure-Game 'nographics' 100 @('-nographics'))
+New-Item -ItemType Directory -Force "$Out\batch" | Out-Null
+$p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList '-batchmode', '-nographics', '-logFile', "`"$Out\batch\player.txt`"" -PassThru; $null = $p.Handle
+if ($p.WaitForExit(20000)) { Note "batch: ended with $($p.ExitCode)" } else { Note 'batch: still running after 20 s, as it should'; $p.Kill() }
+
+# ---------------- The older one updates itself ----------------
+$old = Fetch $Older
+$game = "$work\Hry a jin$([char]0xE9)\Age of Villages"
+New-Item -ItemType Directory -Force "$own\saves" | Out-Null
+$save = "$own\saves\quicksave.sav"
+$found = Get-ChildItem $Out -Recurse -Filter *.sav | Select-Object -First 1
+if ($found) { Copy-Item -LiteralPath $found.FullName $save } else { Set-Content -LiteralPath $save 'not a real save' }
+$before = (Get-FileHash -LiteralPath $save).Hash
+function Begin-Game($name) {
+  $p = Start-Process "$game\AgeOfVillages.exe" -ArgumentList ($size + @('-logFile', "`"$Out\$name.txt`"")) -WorkingDirectory $game -PassThru; $null = $p.Handle
+  for ($i = 0; $i -lt 120 -and -not $p.HasExited; $i++) { if ((Test-Path "$Out\$name.txt") -and (Select-String -LiteralPath "$Out\$name.txt" -SimpleMatch 'Updater:' -Quiet)) { break }; Start-Sleep 1 }
+  Start-Sleep 4; Shot $name
+  Note "${name}: integrity $([Win]::Integrity($p))"
+  Select-String -LiteralPath "$Out\$name.txt" -SimpleMatch 'Updater:' | ForEach-Object { Note $_.Line }
+  $p.Refresh()
+  $p
+}
+function Installed($name) {
+  for ($i = 0; $i -lt 60; $i++) { if ((Test-Path "$own\updates\helper.log") -and (Select-String -LiteralPath "$own\updates\helper.log" 'installed|failed' -Quiet)) { break }; Start-Sleep 1 }
+  Start-Sleep 1
+  if (Test-Path "$own\updates\helper.log") { Copy-Item "$own\updates\helper.log" "$Out\$name-helper.txt"; Get-Content "$own\updates\helper.log" | ForEach-Object { Note $_ } } else { Note 'no helper log' }
+}
+
+Note "--- $Older, closed by its window"
+Put $old $game; $p = Begin-Game 'update-close'
+if (-not (Select-String -LiteralPath "$Out\update-close.txt" -SimpleMatch 'is ready' -Quiet)) { Fail "$Older found no update" }
+[void]$p.CloseMainWindow()
+if (-not $p.WaitForExit(30000)) { Fail 'the window did not close'; $p.Kill() }
+Installed 'update-close'
+Note "after closing: $(Stamp $game)"
+if ((Stamp $game) -ne "Age of Villages $Version") { Fail 'not updated when closed' }
+& icacls $game "$game\AgeOfVillages.exe" 2>&1 | Out-File -Encoding utf8 "$Out\rights-after-update.txt"
+& icacls $own 2>&1 | Out-File -Append -Encoding utf8 "$Out\rights-after-update.txt"
+$p = Begin-Game 'update-second-start'   # what the updated copy says, and with which rights it runs
+$p.Kill(); $p.WaitForExit()
+
+Note "--- $Older, 'Restart to update'"
+Remove-Item "$own\updates\helper.log" -ErrorAction SilentlyContinue
+Put $old $game; $p = Begin-Game 'update-press'
+$c = New-Object Win+Point; [void][Win]::ClientToScreen($p.MainWindowHandle, [ref]$c)
+$r = New-Object Win+Rect; [void][Win]::GetClientRect($p.MainWindowHandle, [ref]$r)
+$x = if ($env:AOV_CLICK_X) { [int]$env:AOV_CLICK_X } else { 190 }; $y = if ($env:AOV_CLICK_Y) { [int]$env:AOV_CLICK_Y } else { 745 }
+Note "window at $($c.X),$($c.Y) size $($r.R)x$($r.B)"
+[void][Win]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep 1
+[void][Win]::SetCursorPos($c.X + $x, $c.Y + $y); Start-Sleep 1
+[Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150; [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep 2; Shot 'update-pressed'
+if ($p.WaitForExit(30000)) {
+  Installed 'update-press'; Start-Sleep 15; Shot 'update-restarted'
+  Note "after the button: $(Stamp $game)"
+  if ((Stamp $game) -ne "Age of Villages $Version") { Fail 'not updated by the button' }
+  $again = Get-Process AgeOfVillages -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($again) { Note "running again: $($again.Path), integrity $([Win]::Integrity($again))"; $again.Kill(); $again.WaitForExit() } else { Fail 'it did not start again' }
+  Copy-Item "$own\Player.log" "$Out\update-restarted.txt" -ErrorAction SilentlyContinue
+} else { Fail 'the button did not close the game'; $p.Kill(); $p.WaitForExit() }
+Get-ChildItem -Recurse -Depth 2 -LiteralPath $own, $game | ForEach-Object { "$($_.FullName) $($_.Length)" } | Out-File -Encoding utf8 "$Out\folders.txt"
+if ((Get-FileHash -LiteralPath $save).Hash -eq $before) { Note 'the save is as it was' } else { Fail 'the save changed' }
+
+Note "--- $Older, among other files"
+Put $old $game; Set-Content -LiteralPath "$game\letter.txt" 'mine'
+$p = Begin-Game 'update-mixed'; $p.Kill(); $p.WaitForExit()
+Note "stays: $(Stamp $game), letter: $(Get-Content -LiteralPath "$game\letter.txt")"
+
+Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -ne 'summary.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
+  ForEach-Object { "$($_.Path.Substring($Out.Length)):$($_.LineNumber): $($_.Line)" } | Select-Object -First 200 | Out-File -Encoding utf8 "$Out\problems.txt"
+Note "done, bad=$script:bad"
+exit $script:bad

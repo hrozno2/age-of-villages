@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Lets an older public release update itself on a clean Mac. Usage: mac.sh <version> <older version> <out folder>
+# For throw-away machines only: it writes into the game's own save folder. See docs/OTHER-MACHINES.md.
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)" version="$1" older="$2" out="$3"
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "only on a throw-away machine"; exit 2; }
+mkdir -p "$out"; out="$(cd "$out" && pwd)"
+work="$(mktemp -d)" bad=0
+own="$HOME/Library/Application Support/DefaultCompany/age of villages"
+note() { echo "$(date +%H:%M:%S) $*" | tee -a "$out/summary.txt"; }
+fail() { note "FAILED: $*"; bad=1; }
+shot() { screencapture -x "$out/$1.png" || note "no picture $1"; }
+note "macOS $(sw_vers -productVersion), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) threads"
+swiftc -O "$here/mac-window.swift" -o "$work/mac-window" || note "no window tool"
+stamp() { cat "$1/Contents/Resources/Data/StreamingAssets/release.txt" 2>/dev/null || echo none; }
+put() { rm -rf "$game"; mkdir -p "$(dirname "$game")"; ditto -x -k "$1" "$(dirname "$game")"; }
+pidof_game() { pgrep -f "$1/Contents/MacOS/" | head -1; }
+
+old=$("$here/fetch.sh" "$older" mac "$work") || { fail "no $older"; exit 1; }
+game="$HOME/Applications/Hry a jiné/AgeOfVillages.app"
+mkdir -p "$own/saves"; echo "not a real save" >"$own/saves/quicksave.sav"; before=$(shasum <"$own/saves/quicksave.sav")
+begin() {
+  : >"$out/$1.txt"
+  open -n "$game" --args -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile "$out/$1.txt" || note "open refused"
+  for _ in $(seq 1 90); do grep -q "Updater:" "$out/$1.txt" && break; sleep 1; done
+  sleep 4; shot "$1"; grep "Updater:" "$out/$1.txt" | tee -a "$out/summary.txt"
+  pid=$(pidof_game "AgeOfVillages.app"); note "$1: pid ${pid:-none} $(ps -o command= -p "${pid:-0}" | cut -c1-160)"
+}
+gone() { for _ in $(seq 1 60); do kill -0 "$1" 2>/dev/null || return 0; sleep 1; done; return 1; }
+installed() { for _ in $(seq 1 60); do grep -q installed "$own/updates/helper.log" 2>/dev/null && break; sleep 1; done; sleep 1; cat "$own/updates/helper.log" 2>/dev/null; }
+quit() { osascript -e "tell application \"$game\" to quit" || kill "$pid"; gone "$pid" || { kill -9 "$pid"; gone "$pid"; }; }
+
+note "--- $older, closed"
+put "$old"; begin update-close
+grep -q "is ready" "$out/update-close.txt" || fail "$older found no update"
+quit; installed | tee "$out/update-close-helper.txt"
+note "after closing: $(stamp "$game"), Info.plist $(plutil -extract CFBundleShortVersionString raw "$game/Contents/Info.plist")"
+[ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated when closed"
+codesign --verify --deep "$game" && note "signature whole"; xattr -r "$game" | sort | uniq -c | head -5
+
+note "--- $older, 'Restart to update'"
+rm -f "$own/updates/helper.log"; put "$old"; begin update-press
+"$work/mac-window" "$pid" "${AOV_CLICK_X:-190}" "${AOV_CLICK_Y:-745}" | tee -a "$out/summary.txt"; sleep 3; shot update-pressed
+if gone "$pid"; then
+  installed | tee "$out/update-press-helper.txt"; sleep 15; shot update-restarted
+  pid=$(pidof_game "AgeOfVillages.app"); note "after the button: $(stamp "$game"), running again as ${pid:-nothing}"
+  [ -n "$pid" ] || fail "it did not start again"
+  [ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated by the button"
+  cp "$HOME/Library/Logs/DefaultCompany/age of villages/Player.log" "$out/update-restarted.txt" 2>/dev/null
+  [ -n "$pid" ] && quit
+else fail "the button did not close the game"; quit; fi
+if [ "$(shasum <"$own/saves/quicksave.sav")" = "$before" ]; then note "the save is as it was"; else fail "the save changed"; fi
+
+note "--- $older, marked as downloaded and already allowed once (macOS then runs it from a random place)"
+game="$HOME/Downloads/AgeOfVillages.app"; put "$old"
+xattr -w com.apple.quarantine "01c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$game"
+begin update-quarantine; [ -n "$pid" ] && { kill "$pid"; gone "$pid"; }
+note "stays: $(stamp "$game")"
+grep -rnIE "Exception|Crash|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | head -200 >"$out/problems.txt"
+note "done, bad=$bad"; exit $bad
