@@ -67,6 +67,8 @@ namespace AgeOfVillages.Sim
         public string until;
         /// <summary>The result that repeats the scene, and the step it goes back to (this one when left out).</summary>
         public string fail, back;
+        /// <summary>Another way the step may end well: a fight meant to be lost that somebody wins all the same.</summary>
+        public string or;
         /// <summary>Ticks the result stays on screen before the next step.</summary>
         public int linger;
         /// <summary>The clock waits until the player gives an order.</summary>
@@ -74,7 +76,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Quick time while nothing is asked of the player (a match speed, 0 for the normal one).</summary>
         public int fast;
 
-        [NonSerialized] internal TrainingTerm[] untilTerms, failTerms;
+        [NonSerialized] internal TrainingTerm[] untilTerms, orTerms, failTerms;
     }
 
     /// <summary>One parsed term of a result, or one action: a word and its arguments.</summary>

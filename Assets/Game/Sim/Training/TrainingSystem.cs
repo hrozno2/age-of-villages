@@ -207,8 +207,8 @@ namespace AgeOfVillages.Sim
                 var keep = step.keep != null && step.keep.Count > 0 ? step.keep : MissionOf(s, d).keep;
                 if (keep != null) foreach (var a in keep) Do(s, d, TrainingTerm.Parse(a));
             }
-            if (step.untilTerms == null) { step.untilTerms = TrainingTerm.ParseAll(step.until); step.failTerms = TrainingTerm.ParseAll(step.fail); }
-            if (All(s, d, step.untilTerms))
+            if (step.untilTerms == null) { step.untilTerms = TrainingTerm.ParseAll(step.until); step.orTerms = TrainingTerm.ParseAll(step.or); step.failTerms = TrainingTerm.ParseAll(step.fail); }
+            if (All(s, d, step.untilTerms) || step.orTerms.Length > 0 && All(s, d, step.orTerms))
             {
                 if (step.linger > 0) t.LingerTicks = step.linger; else Begin(s, d, t.Step + 1);
             }

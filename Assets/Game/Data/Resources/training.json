@@ -207,7 +207,7 @@
         { "id": "hurt", "part": "details", "line": "Later, a bigger gang. Push. This one goes wrong.", "hint": "Press Push. They will come back hurt.",
           "after": "Enough damage, too little health.", "point": "hero-focus-push", "world": "ground 32 32",
           "start": ["peace", "hero 0 stance Bold", "hero 0 level 4", "hero 0 build lawmansiron 1", "rest", "hero 0 focus Guard", "gang 3 deputy 6 32 33 stay 190", "gang 6 deputy 3 34 34 stay 200"], "hold": true,
-          "fail": "dead 3 & dead 6", "until": "lost & hero.home", "linger": 40 },
+          "or": "dead 3 & dead 6", "until": "lost & hero.home", "linger": 40 },
         { "id": "coat", "part": "details", "line": "So the {item2} comes next. Same gang. Push.", "hint": "Press Push. Same gang, more health.",
           "after": "It just held. Buy health when fights start to hurt.", "point": "hero-focus-push", "world": "ground 32 32",
           "start": ["peace", "hero 0 stance Bold", "hero 0 level 4", "hero 0 build lawmansiron 2", "rest", "hero 0 focus Guard", "gang 3 deputy 6 32 33 stay 190", "gang 6 deputy 3 34 34 stay 200"], "fail": "lost & hero.home",
