@@ -40,6 +40,8 @@ namespace AgeOfVillages.Sim
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks, towerCap;
+        /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
+        public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
         public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
         /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
@@ -143,6 +145,35 @@ namespace AgeOfVillages.Sim
                 b.Opened = true;
                 assigned[b.Owner]++;
             }
+        }
+
+        // A soldier building or a workshop: the kinds a town should mix rather than copy.
+        static bool Counted(GameDefs d, int def)
+        {
+            if (Trains(d, def)) return true;
+            foreach (var w in d.houseRules.stream.workshops) if (w.id == d.buildings[def].id) return true;
+            return false;
+        }
+
+        // How many of this building the player has, finished or going up.
+        static int Copies(MatchState s, int player, int def)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) n++;
+            return n;
+        }
+
+        /// <summary>Percent more the next copy of this building costs: copyPercent for every one the town already has.</summary>
+        public static int CopyPercent(MatchState s, GameDefs d, int player, int def)
+        {
+            if (!On(s) || player < 0 || !Counted(d, def)) return 0;
+            return d.houseRules.stream.copyPercent * Copies(s, player, def);
+        }
+
+        /// <summary>Whether the town has as many of this building as it may.</summary>
+        public static bool AtCap(MatchState s, GameDefs d, int player, int def)
+        {
+            return On(s) && Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap;
         }
 
         /// <summary>Whether the player's next soldier building costs nothing.</summary>

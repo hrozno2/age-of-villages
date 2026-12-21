@@ -168,7 +168,7 @@ namespace AgeOfVillages.Sim
         {
             if (Stream.NextIsFree(s, d, player, def)) { wood = gold = 0; return; }
             var b = d.buildings[def];
-            int percent = Percent(s, d, player, def, Cost) + Openings.CostPercent(s, d, player);
+            int percent = Percent(s, d, player, def, Cost) + Stream.CopyPercent(s, d, player, def) + Openings.CostPercent(s, d, player);
             wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain
             gold = WheelSystem.Cost(s, d, Scale(b.costGold, percent));
         }

@@ -25,6 +25,8 @@ namespace AgeOfVillages.View
             {
                 FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold);
                 if (Stream.NextIsFree(s, d, player, def)) c.Effects.Add("Your first soldier building is free");
+                if (Stream.AtCap(s, d, player, def)) c.Blocked = "You have " + d.houseRules.stream.kindCap + " already: build another kind";
+                else if (Stream.CopyPercent(s, d, player, def) > 0) c.Effects.Add("Another copy: " + Stream.CopyPercent(s, d, player, def) + "% dearer than the first");
                 foreach (var k in d.houseRules.stream.kinds) if (k.unit == bd.unlocksUnit) c.Effects.Add(k.text);
                 foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
             }
