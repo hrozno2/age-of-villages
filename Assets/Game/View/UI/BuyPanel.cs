@@ -187,6 +187,7 @@ namespace AgeOfVillages.View
             ctx.S = s; ctx.D = d; ctx.Player = runner.HumanPlayer; ctx.B = b; ctx.Runner = runner; ctx.Placement = placement;
             string group = null;
             VisualElement into = rows;
+            bool groups = false;
             foreach (var a in BuildingActions.For(ctx))
             {
                 if (a.Group != group)
@@ -196,6 +197,7 @@ namespace AgeOfVillages.View
                     else
                     {
                         // A pick-one set: its own boxed group with the caption over it.
+                        groups = true;
                         var box = HudArt.Box("action-group", rows);
                         HudArt.Text(group, "action-group__caption", box);
                         into = HudArt.Box("action-group__row", box);
@@ -205,6 +207,7 @@ namespace AgeOfVillages.View
             }
             shownKey = Key();
             section.EnableInClassList("hidden", items.Count == 0);
+            section.EnableInClassList("buy-section--groups", groups);
         }
 
         // The names of the actions the registry gives for the shown building now, in order.

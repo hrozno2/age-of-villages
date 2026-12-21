@@ -315,7 +315,8 @@
 #info-card.pn .action-button__icon, #info-card.pn .action-button__image { width: 30px; height: 30px; }
 #info-card.pn .action-button__cost { width: 62px; height: auto; min-height: 18px; margin: 3px 0 0 0; flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; }
 #info-card.pn .action-button__cost .pn-price__coin { width: 14px; height: 14px; margin: 1px 2px 0 0; }
-#info-card.pn .action-button__cost .pn-price__amount { width: 28px; margin: 0; -unity-text-align: middle-left; }
+/* Coin, amount and gap leave no room for the next coin: each price has a line of its own. */
+#info-card.pn .action-button__cost .pn-price__amount { width: 32px; margin: 0 4px 0 0; -unity-text-align: middle-left; }
 #info-card.pn .action-group { margin: 0 8px 6px 0; padding: 5px 0 0 7px; border-width: 1px; border-color: var(--w-brass); border-radius: 3px; background-color: rgba(74, 45, 26, 0.5); }
 #info-card.pn .action-group__caption { margin: 0 0 4px 0; font-size: 14px; letter-spacing: 0; -unity-font-style: bold; color: var(--w-brass-light); }
 #info-card.pn .action-group .action-cell { margin: 0 6px 5px 0; }

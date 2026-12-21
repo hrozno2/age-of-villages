@@ -416,7 +416,7 @@
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
 }
-.info-side { width: 250px; flex-shrink: 0; padding: 2px 8px 0 2px; }
+.info-side { width: 240px; flex-shrink: 0; padding: 2px 8px 0 2px; }
 #building-slot .info-card__name { font-size: 16px; color: var(--brass-light); white-space: normal; }
 #building-slot .info-card__status { font-size: 13px; color: var(--text-dim); white-space: normal; }
 #building-slot .info-card__rule { width: 1px; height: auto; margin: 0 8px 0 0; background-color: rgba(138, 106, 46, 0.5); flex-shrink: 0; }
@@ -427,8 +427,13 @@
 #building-slot .info-row__value { color: var(--text); font-size: 14px; }
 #building-slot .info-row__value.powered { color: var(--electric); }
 #building-slot .info-card__section { width: 300px; margin: 0 14px 4px 0; padding: 0; border-top-width: 0; }
-/* What the building can do: as wide as it needs (two rows of buttons fit the console), its numbers beside it. */
-#building-slot .buy-section.info-card__section { width: 500px; flex-shrink: 0; margin: 0 10px 0 0; }
+#building-slot .info-head__bar { height: 18px; }
+#building-slot .info-head__hp { top: 0; }
+/* What the building can do: six buttons a row (two rows fit the console), the rest for its numbers and the workers' row
+   beside it, which needs 300. Two pick-one groups and a button (the Meeting House) take 440, their pictures closer. */
+#building-slot .buy-section.info-card__section { width: 400px; flex-shrink: 0; margin: 0 10px 0 0; }
+#building-slot .buy-section.buy-section--groups { width: 440px; }
+#building-slot #info-card.pn .buy-section--groups .action-group .action-cell { margin-right: 2px; }
 #building-slot .action-row { flex-wrap: wrap; }
 #building-slot .info-card__body { min-width: 0; }
 #building-slot { overflow: hidden; }
@@ -708,7 +713,7 @@
     min-width: 0;
     margin: 0;
     padding: 0;
-    max-height: 36px;
+    max-height: 31px;
     font-size: 13px;
     color: var(--text);
     white-space: normal;
