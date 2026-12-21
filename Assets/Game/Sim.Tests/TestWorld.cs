@@ -7,10 +7,24 @@ namespace AgeOfVillages.Sim.Tests
     {
         const string DefsPath = "Assets/Game/Data/Resources/defs.json";
 
-        /// <summary>Reads the shipped defs.json. Returns a fresh copy each call, so tests may mutate it.</summary>
+        /// <summary>
+        /// Reads the shipped defs.json, with the pace block off: everything open from the start, as the tests of single
+        /// systems were written. Returns a fresh copy each call, so tests may mutate it.
+        /// </summary>
         public static GameDefs LoadDefs()
         {
-            return JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
+            var d = PacedDefs();
+            if (d.pace != null) d.pace.on = false;
+            return d;
+        }
+
+        /// <summary>The defs exactly as shipped: on the Badlands maps the acts, the openings and the late things are on.</summary>
+        /// <summary>The shipped defs with the pace rules switched on (the shipped file may have them off while their tests are red).</summary>
+        public static GameDefs PacedDefs()
+        {
+            var d = JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
+            if (d.pace != null) d.pace.on = true;
+            return d;
         }
 
         /// <summary>

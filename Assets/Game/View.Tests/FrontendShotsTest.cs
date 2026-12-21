@@ -32,6 +32,14 @@ namespace AgeOfVillages.View.Tests
             while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
             savedInts.Clear();
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
+            if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);
+            // A picture round shows the menu as a player on High sees it (the fine figures and textures), whatever level
+            // this machine last saved.
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                PlayerPrefs.SetInt(GraphicsQuality.Key, (int)GraphicsQuality.Level.High);
+                GraphicsQuality.Apply(GraphicsQuality.Level.High);
+            }
         }
 
         [TearDown]
@@ -41,6 +49,12 @@ namespace AgeOfVillages.View.Tests
             settings = null;
             if (savedInts.TryGetValue(GameSettings.TutorialOfferedKey, out int v)) PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, v);
             else PlayerPrefs.DeleteKey(GameSettings.TutorialOfferedKey);
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                if (savedInts.TryGetValue(GraphicsQuality.Key, out int g)) PlayerPrefs.SetInt(GraphicsQuality.Key, g);
+                else PlayerPrefs.DeleteKey(GraphicsQuality.Key);
+                GraphicsQuality.Apply(GraphicsQuality.Current);
+            }
         }
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
@@ -68,7 +82,10 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("5-maps", menu.ShowMaps),
                 new KeyValuePair<string, System.Action>("5a-hoarfrost", () => { menu.ShowMaps(); menu.PickMap(MapLayout.HoarfrostPass); }),
                 new KeyValuePair<string, System.Action>("5b-people", () => { menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); }),
+                new KeyValuePair<string, System.Action>("5c-people-tip", () => { menu.ShowPeople(); MenuTip.Current.Show(root.Q("race-elf")); }),
+                new KeyValuePair<string, System.Action>("5d-weather-tip", () => { menu.ShowMaps(); MenuTip.Current.Show(root.Q("weather-heat")); }),
                 new KeyValuePair<string, System.Action>("6-team", () => { menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); }),
+                new KeyValuePair<string, System.Action>("6b-hero-tip", () => { menu.ShowTeam(); MenuTip.Current.Show(root.Q("hero-card-1")); }),
                 new KeyValuePair<string, System.Action>("7-oneLane", () => { menu.ShowMaps(); menu.PickMap(MapLayout.OneLane); }),
                 new KeyValuePair<string, System.Action>("8-saints", () => { menu.PickMap(MapLayout.Badlands); menu.PickFaction(FactionArt.Saints); menu.PickRival(FactionArt.Kin); menu.PickComp("powdergang"); }),
                 new KeyValuePair<string, System.Action>("9-loading", () => { menu.ShowLoadingPreview(); }),
@@ -95,8 +112,11 @@ namespace AgeOfVillages.View.Tests
             string only = System.Environment.GetEnvironmentVariable("AOV_SHOTS_ONLY");
             if (!string.IsNullOrEmpty(only))
                 screens.RemoveAll(sc => !System.Array.Exists(only.Split(','), o => o.Length > 0 && sc.Key.StartsWith(o)));
+            // AOV_SHOTS_SIZES=1366x768,1920x1080 keeps only those sizes (a picture round; the full list is the check).
+            string sizesOnly = System.Environment.GetEnvironmentVariable("AOV_SHOTS_SIZES");
             foreach (var size in Sizes)
             {
+                if (!string.IsNullOrEmpty(sizesOnly) && System.Array.IndexOf(sizesOnly.Split(','), size.x + "x" + size.y) < 0) continue;
                 var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = rt;
                 settings.clearColor = true;

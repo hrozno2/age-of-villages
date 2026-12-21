@@ -230,9 +230,10 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(s.Weather.name, WeatherHud.LastAnnounced);
             Assert.AreEqual(WeatherSystem.Effects(s.Weather, runner.Match.Defs), WeatherHud.LastAnnouncedSub);
             var root = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().rootVisualElement;
-            var title = root.Q<Label>("poster-title");
-            yield return Until(() => title.text == s.Weather.name.ToUpperInvariant() && !root.Q("poster").ClassListContains("hidden"), 15f);
-            Assert.AreEqual(s.Weather.name.ToUpperInvariant(), title.text, "the poster announces the weather");
+            // Match screen redesign: a line of the one message list; the middle of the screen is for four moments only.
+            bool told = false;
+            yield return Until(() => { for (int i = 0; i < EventFeed.MaxLines; i++) told |= EventFeed.Current.TextOf(i).StartsWith(s.Weather.name); return told; }, 5f);
+            Assert.IsTrue(told, "the message list announces the weather");
             yield return HudShot(MapLayout.ThunderheadStrand + "-6-hud-announcement");
 
             // No strike of the view's own making: nothing is drawn until the rules strike. The match is held so the
@@ -382,10 +383,10 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator FogSnowfallAndDustHaveTheirLooksAndBadlandsKeepsItsSky()
         {
             Assert.AreSame(MapSky.None, MapSky.For(MapLayout.Badlands));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.Splitwater));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.SawtoothGorge));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.CrownMesa));
-            Assert.AreSame(MapSky.None, MapSky.For(MapLayout.OneLane));
+            // Ground and light round: every other map has a mood of its own.
+            foreach (var other in BadlandsFamily.Layouts) Assert.AreNotSame(MapSky.None, MapSky.For(other), other + " has its own light");
+            Assert.AreNotSame(MapSky.None, MapSky.For(MapLayout.OneLane));
+            Assert.AreNotSame(MapSky.None, MapSky.For(MapLayout.ThreeLanes));
             yield return Start(MapLayout.Badlands, "fog");
             Assert.AreSame(MapSky.None, atmosphere.Sky, "Badlands keeps the day it had");
             var d = runner.Match.Defs;

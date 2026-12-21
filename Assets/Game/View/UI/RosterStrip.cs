@@ -5,11 +5,12 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The human's heroes, one portrait tile each in slot order (stream B, HUD v2): portrait in its ring with the level
-    /// and, while dead, the respawn seconds; name, level, a health bar with a tick every 100 hp, what the hero is
-    /// doing; the ability with its cooldown sweep. A click selects that hero in the <see cref="HeroPanel"/>. A dead
-    /// hero's tile is greyed. While the Hero Shop is open the tiles show the serving order and each hero's next item
-    /// against its purse. Lives in Hud.uxml "roster-mount" (top left).
+    /// The human's heroes as faces down the top left corner (Hud.uxml "roster-mount"), in slot order: the portrait in its
+    /// ring with the level; its health bar; what it is doing now in two or three words (<see cref="HeroDoing"/>); and a brass mark when the hero asks for
+    /// something the player can give it now (a build to pick, an affordable item or building). The hover card says the
+    /// rest. A click opens that hero's full card (<see cref="HeroPanel"/>), a second click closes it. While the Hero Shop
+    /// is open the faces show the serving order. The hero's path and its one open need, with the button that answers it,
+    /// are rows in the full card: one box per hero, the selected hero's showing.
     /// </summary>
     public sealed class RosterStrip : IHudPart
     {
@@ -19,22 +20,27 @@ namespace AgeOfVillages.View
         HeroPanel panel;
         HudController hud;
         VisualElement root, mount, strip;
-        Label header;
+        VisualElement wants;
         Tile[] tiles = new Tile[0];
         Match boundTo;
         bool shownServing;
 
         sealed class Tile
         {
+            // The tick its need and can-buy mark were last read on (they are read on every fifth tick, once).
+            public int NeedTick = -1, CanBuyTick = -1;
             public Button Box;
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
-            public RadialCooldown Sweep;
-            public VisualElement Ability;
-            public Label Name, Level, Purse, Lane, Intent, Order;
-            public int Hp = int.MinValue, Max = -1, Lv = -1, Gold = -1, Def = -1, Order0 = -1;
-            public string LaneText = "", IntentText = "", PurseText = "", AbilityClass;
-            public bool Selected, Dead, Fresh = true;
+            public VisualElement Card;
+            public Label Order, Mark, Doing, Name, Said;
+            public string DoingShown = "", NameShown = "", SaidWords = "";
+            public float SaidUntil = float.MinValue;
+            public bool SaidOn;
+            public int DoingAt = int.MinValue;
+            public bool DoingDead;
+            public int Hp = int.MinValue, Max = -1, Order0 = -1;
+            public bool Selected, Dead, Asks, NeedsYou, Marked, Fresh = true;
             // HUD theme round: the purse covers the next item of the hero's build (lit, and a pulse when it starts to).
             public bool CanBuy;
             // Hero-first round: the hero's one open need under its tile, with the one button that answers it.
@@ -57,11 +63,25 @@ namespace AgeOfVillages.View
 
         PlacementController placement;
         BoardPanel board;
-        Label discountMark, spaceHint;
+        Label discountMark;
         int shownOff;
+
+        static RosterStrip current;
+
+        /// <summary>A hero's words in its own row for a few seconds, when the words over its head would stand on the left
+        /// rail (<see cref="HeroSpeech"/>).</summary>
+        public static void Speak(int slot, string words, float seconds)
+        {
+            var me = current;
+            if (me == null || slot < 0 || slot >= me.tiles.Length || me.tiles[slot] == null) return;
+            var t = me.tiles[slot];
+            t.SaidWords = words ?? "";
+            t.SaidUntil = ViewClock.Time + seconds;
+        }
 
         public void Build(VisualElement root, MatchRunner runner)
         {
+            current = this;
             this.root = root;
             this.runner = runner;
             var old = root.Q(StripName);
@@ -69,21 +89,34 @@ namespace AgeOfVillages.View
             mount = root.Q("roster-mount") ?? root;
             var oldHeader = mount.Q("roster-header");
             if (oldHeader != null) oldHeader.RemoveFromHierarchy();
-            var head = HudArt.Box("roster-header", mount, "roster-header");
-            header = HudArt.Text("POSSE", "caption roster-header__title", head);
             // Glue round: the catch-up discount's mark while it is on (the cards' prices are already discounted).
-            discountMark = HudArt.Text("", "roster-header__discount hidden", head, "roster-discount");
+            discountMark = HudArt.Text("", "roster-header__discount hidden", null, "roster-discount");
             discountMark.pickingMode = PickingMode.Position;
             HoverCard.Attach(discountMark, () => new CardInfo
             {
                 Title = "Catch-up discount " + shownOff + "% off", Icon = "buy",
                 Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (G).",
             });
-            spaceHint = HudArt.Text("Space: next hero", "roster-header__hint", head);
             shownOff = 0;
             strip = new VisualElement { name = StripName, pickingMode = PickingMode.Ignore };
             strip.AddToClassList("roster-strip");
             mount.Add(strip);
+            var oldMark = mount.Q("roster-discount");
+            if (oldMark != null) oldMark.RemoveFromHierarchy();
+            mount.Add(discountMark);
+            // The rows of the full card: what the hero wants, under its ability.
+            var oldWants = root.Q("hero-wants");
+            if (oldWants != null) oldWants.RemoveFromHierarchy();
+            wants = HudArt.Box("hero-wants", null, "hero-wants");
+            var ability = root.Q("hero-ability");
+            if (ability != null) ability.parent.Insert(ability.parent.IndexOf(ability) + 1, wants);
+            var face = root.Q("hero-portrait");
+            if (face != null && !face.ClassListContains("carded"))
+            {
+                face.AddToClassList("carded");
+                face.pickingMode = PickingMode.Position;
+                HoverCard.Attach(face, () => TownPlanLines.HeroCard(runner, panel != null ? panel.Slot : 0)); // loop-town: likes, sidequest, creeps
+            }
             tiles = new Tile[0];
             boundTo = null;
             shownServing = false;
@@ -102,7 +135,6 @@ namespace AgeOfVillages.View
             if (serving != shownServing)
             {
                 strip.EnableInClassList("serving", serving);
-                header.text = serving ? "SERVING ORDER" : "POSSE";
                 shownServing = serving;
             }
             int off = EconSystem.DiscountPercent(s, m.Defs, runner.HumanPlayer);
@@ -111,10 +143,9 @@ namespace AgeOfVillages.View
                 shownOff = off;
                 discountMark.text = off + "% off";
                 discountMark.EnableInClassList("hidden", off <= 0);
-                spaceHint.EnableInClassList("hidden", off > 0); // the header has room for one of the two
             }
             var sp = serving ? ShopSystem.Of(s, runner.HumanPlayer) : null;
-            var heroes = m.Defs.heroes;
+            bool opened = hud != null && hud.State != null && hud.State.HeroOpen;
             for (int slot = 0; slot < tiles.Length; slot++)
             {
                 var h = Teams.At(s, runner.HumanPlayer, slot);
@@ -122,15 +153,6 @@ namespace AgeOfVillages.View
                 var t = tiles[slot];
                 var unit = HeroSystem.HeroUnit(s, h);
                 bool dead = unit == null;
-                if (h.Def != t.Def && heroes != null && h.Def >= 0 && h.Def < heroes.Count)
-                {
-                    t.Name.text = heroes[h.Def].name;
-                    t.Name.EnableInClassList("roster-tile__name--long", t.Name.text.Length > 12); // wiring: "The Prospector" fits
-                    if (t.AbilityClass != null) t.Ability.RemoveFromClassList(t.AbilityClass);
-                    t.AbilityClass = HudArt.Ability(m.Defs, h.Def);
-                    t.Ability.AddToClassList(t.AbilityClass);
-                    t.Def = h.Def;
-                }
                 t.Portrait.Show(m.Defs, h, !dead);
                 int max = dead ? Mathf.Max(1, t.Max) : Mathf.Max(1, unit.MaxHp);
                 int hp = dead ? 0 : unit.Hp;
@@ -141,29 +163,36 @@ namespace AgeOfVillages.View
                     if (max != t.Max) HealthTicks.Draw(t.Ticks, max);
                     t.Hp = hp; t.Max = max;
                 }
-                if (h.Level != t.Lv) { t.Level.text = "Lv " + h.Level; t.Lv = h.Level; }
-                int gold = h.Purse / 1000;
-                string purse = serving ? NextItem(s, m.Defs, h, gold) : gold + " gold";
-                if (purse != t.PurseText) { t.Purse.text = purse; t.PurseText = purse; }
-                var plan = TeamSystem.Of(s, h);
-                string lane = HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
-                if (lane != t.LaneText) { t.Lane.text = lane; t.LaneText = lane; }
-                string intent = HeroPanel.Intent(h);
-                if (intent != t.IntentText) { t.Intent.text = intent; t.IntentText = intent; }
-                if (heroes != null && h.Def >= 0 && h.Def < heroes.Count && plan != null && heroes[h.Def].ability != null)
-                {
-                    int full = Mathf.Max(1, ShopSystem.AbilityCooldown(m.Defs, h, heroes[h.Def].ability.cooldownTicks));
-                    t.Sweep.SetRemaining(dead ? 1f : plan.AbilityCooldown / (float)full);
-                    t.Ability.EnableInClassList("ready", !dead && plan.AbilityCooldown <= 0);
-                }
                 int order = sp != null ? System.Array.IndexOf(sp.Serving, h.Slot) : -1;
                 if (order != t.Order0) { t.Order.text = order >= 0 ? (order + 1).ToString() : ""; t.Order0 = order; }
                 if (t.Fresh || dead != t.Dead) { t.Box.EnableInClassList("dead", dead); t.Dead = dead; }
                 bool sel = slot == selected;
                 if (t.Fresh || sel != t.Selected) { t.Box.EnableInClassList("selected", sel); t.Selected = sel; }
+                if (sel) t.Box.EnableInClassList("roster-tile--open", opened); else if (t.Box.ClassListContains("roster-tile--open")) t.Box.RemoveFromClassList("roster-tile--open");
+                if (t.Fresh || t.Card.ClassListContains("hidden") == sel) t.Card.EnableInClassList("hidden", !sel);
                 ShowNeed(m, h, t);
                 ShowPath(m, h, t);
-                if (t.Fresh || s.Tick % 5 == 0) ShowCanBuy(m, h, t);
+                bool mark = !dead && (t.Asks || t.NeedsYou);
+                if (mark != t.Marked || t.Fresh) { t.Marked = mark; t.Mark.EnableInClassList("hidden", !mark); }
+                if (t.Fresh || (s.Tick % 5 == 0 && s.Tick != t.CanBuyTick)) { t.CanBuyTick = s.Tick; ShowCanBuy(m, h, t); }
+                // Twice a second at most: what it is doing now (a death and a return are told at once).
+                if (t.Fresh || s.Tick >= t.DoingAt + 5 || s.Tick < t.DoingAt || dead != t.DoingDead)
+                {
+                    t.DoingAt = s.Tick; t.DoingDead = dead;
+                    string doing = HeroDoing.Words(s, m.Defs, h);
+                    if (doing != t.DoingShown) { t.Doing.text = doing; t.DoingShown = doing; }
+                }
+                string name = h.Def >= 0 && h.Def < m.Defs.heroes.Count ? m.Defs.heroes[h.Def].name : "";
+                if (name != t.NameShown) { t.Name.text = name; t.NameShown = name; }
+                // What the hero just said, in place of what it is doing, while it lasts.
+                bool said = !dead && ViewClock.Time < t.SaidUntil && t.SaidWords.Length > 0;
+                if (said && t.Said.text != "\u201C" + t.SaidWords + "\u201D") t.Said.text = "\u201C" + t.SaidWords + "\u201D";
+                if (said != t.SaidOn || t.Fresh)
+                {
+                    t.SaidOn = said;
+                    t.Said.EnableInClassList("hidden", !said);
+                    t.Doing.EnableInClassList("hidden", said);
+                }
                 t.Fresh = false;
             }
         }
@@ -205,10 +234,11 @@ namespace AgeOfVillages.View
             var sp = s.Shop != null && h.Owner >= 0 && h.Owner < s.Shop.Players.Length ? s.Shop.Players[h.Owner] : null;
             bool on = Signatures.Active(d) && BuildPaths.Count(d, h.Def) > 0 && sp != null && h.Slot < sp.Path.Length && h.Slot < sp.AskedAt.Length;
             t.PathRow.EnableInClassList("hidden", !on);
-            if (!on) return;
+            if (!on) { t.Asks = false; return; }
             string text = PathRowText(s, d, h);
             if (text != t.PathShown) { t.PathText.text = text; t.PathShown = text; }
             bool asks = sp != null && sp.Path[h.Slot] < 0 && sp.AskedAt[h.Slot] >= 0;
+            t.Asks = asks;
             t.PathRow.EnableInClassList("roster-path--ask", asks);
             int k = BuildPaths.ChosenIndex(s, d, h);
             int owned = 0;
@@ -235,7 +265,8 @@ namespace AgeOfVillages.View
         void ShowNeed(Match m, HeroState h, Tile t)
         {
             var s = m.State; var d = m.Defs;
-            if (s.Tick % 5 != 0 && !t.Fresh && t.NeedKey >= 0) return;
+            if ((s.Tick % 5 != 0 || s.Tick == t.NeedTick) && !t.Fresh && t.NeedKey >= 0) return;
+            t.NeedTick = s.Tick;
             var n = HeroNeeds.Of(s, d, h);
             int key = n.Key;
             var hr = d.hud;
@@ -283,6 +314,7 @@ namespace AgeOfVillages.View
             if (label.text != verb) label.text = verb;
             t.NeedButton.EnableInClassList("hidden", verb.Length == 0 || flashing);
             t.NeedButton.EnableInClassList("greyed", why.Length > 0);
+            t.NeedsYou = verb.Length > 0 && why.Length == 0 && !flashing;
         }
 
         static void SetIcon(Tile t, string key, string cls)
@@ -386,12 +418,36 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>The short card beside a face: where it rides, what it does, what it has and what it wants.</summary>
+        public CardInfo FaceCard(int slot)
+        {
+            var m = runner != null ? runner.Match : null;
+            if (m == null) return null;
+            var s = m.State; var d = m.Defs;
+            var h = Teams.At(s, runner.HumanPlayer, slot);
+            if (h == null || h.Def < 0 || h.Def >= d.heroes.Count) return null;
+            var def = d.heroes[h.Def];
+            var unit = HeroSystem.HeroUnit(s, h);
+            var plan = TeamSystem.Of(s, h);
+            var c = new CardInfo { Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
+            c.Effects.Add(HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + ", level " + h.Level);
+            c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));
+            if (def.ability != null && plan != null)
+                c.Effects.Add(def.ability.name + (unit == null ? "" : plan.AbilityCooldown <= 0 ? ": ready" : ": ready in " + HudArt.Seconds(plan.AbilityCooldown) + " s"));
+            c.Effects.Add("Next item: " + NextItem(s, d, h, h.Purse / 1000) + " gold");
+            var t = slot < tiles.Length ? tiles[slot] : null;
+            if (t != null && t.Asks) c.Needs.Add("Asks which build to play");
+            if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
+            c.Hint = "Click for the full card. Space goes to the next hero.";
+            return c;
+        }
+
         static string NextItem(MatchState s, GameDefs d, HeroState h, int gold)
         {
             int next = ShopSystem.NextWanted(s, d, h, false);
-            if (next < 0 || d.shop == null || next >= d.shop.items.Count) return gold + " gold, nothing wanted";
+            if (next < 0 || d.shop == null || next >= d.shop.items.Count) return "nothing wanted, " + gold;
             var it = d.shop.items[next];
-            return it.name + "  " + gold + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next); // economy round: after any catch-up discount
+            return it.name + ", " + gold + " / " + ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next); // economy round: after any catch-up discount
         }
 
         void MakeTiles(Match m)
@@ -400,9 +456,7 @@ namespace AgeOfVillages.View
             boundTo = m;
             int n = m.State.TeamSize;
             tiles = new Tile[n];
-            // A single hero already has the hero panel; the strip earns its space with a team.
-            strip.EnableInClassList("hidden", n <= 1);
-            mount.EnableInClassList("roster-mount--single", n <= 1);
+            wants.Clear();
             for (int slot = 0; slot < n; slot++)
             {
                 int pick = slot;
@@ -414,11 +468,14 @@ namespace AgeOfVillages.View
                 t.Order = HudArt.Text("", "roster-tile__order", t.Box);
                 t.Portrait = new HeroPortrait(true);
                 t.Box.Add(t.Portrait.Root);
-
+                // Beside the face, one column: the name and the mark, the health bar (grit under it), what it does.
                 var body = HudArt.Box("roster-tile__body", t.Box);
-                var head = HudArt.Box("roster-tile__head", body);
-                t.Name = NewLabel("roster-name", head);
-                t.Level = NewLabel("roster-level", head);
+                body.pickingMode = PickingMode.Ignore;
+                var top = HudArt.Box("roster-tile__top", body);
+                top.pickingMode = PickingMode.Ignore;
+                t.Name = HudArt.Text("", "roster-tile__hero", top, "roster-name-" + slot);
+                t.Mark = HudArt.Text("!", "face-mark hidden", top, "face-mark-" + slot);
+
                 var bar = new VisualElement { name = "roster-hp", pickingMode = PickingMode.Ignore };
                 bar.AddToClassList("roster-tile__bar");
                 t.Fill = new VisualElement { name = "roster-hp-fill", pickingMode = PickingMode.Ignore };
@@ -426,20 +483,10 @@ namespace AgeOfVillages.View
                 bar.Add(t.Fill);
                 t.Ticks = HudArt.Box("hp-ticks", bar);
                 body.Add(bar);
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.AddToClassList("roster-tile__row");
-                t.Lane = NewLabel("roster-lane", row);
-                t.Purse = NewLabel("roster-purse", row);
-                body.Add(row);
-                t.Intent = NewLabel("roster-intent", body);
-
-                t.Ability = HudArt.Icon(null, "roster-tile__ability");
-                t.Sweep = new RadialCooldown();
-                t.Ability.Add(t.Sweep);
-                t.Box.Add(t.Ability);
-                // Hero-first round: each card is the tile with its need row under it.
-                var heroCard = HudArt.Box("roster-card", strip, "roster-card-" + slot);
-                heroCard.Add(t.Box);
+                t.Doing = HudArt.Text("", "roster-doing", body, "roster-doing-" + slot);
+                t.Said = HudArt.Text("", "roster-said hidden", body, "roster-said-" + slot);
+                strip.Add(t.Box);
+                var heroCard = t.Card = HudArt.Box("roster-card hidden", wants, "roster-card-" + slot);
 
                 // Hero paths round: the path row between the tile and its need.
                 t.PathRow = new Button(() => OpenPick(pick)) { name = "roster-path-" + slot, focusable = false };
@@ -470,22 +517,17 @@ namespace AgeOfVillages.View
                 t.Need.Add(t.NeedButton);
                 var tile = t;
                 HoverCard.Attach(t.Need, () => NeedCard(tile));
-                HoverCard.Attach(t.Box, () => TownPlanLines.HeroCard(runner, pick)); // loop-town: likes, sidequest, creeps
+                HoverCard.Attach(t.Box, () => FaceCard(pick));
             }
-        }
-
-        static Label NewLabel(string name, VisualElement parent)
-        {
-            var l = new Label { name = name, pickingMode = PickingMode.Ignore };
-            l.AddToClassList("roster-tile__" + name.Substring("roster-".Length));
-            parent.Add(l);
-            return l;
         }
 
         void Select(int slot)
         {
             if (panel == null) panel = Object.FindAnyObjectByType<HeroPanel>();
-            if (panel != null) panel.Select(slot);
+            if (panel == null) return;
+            bool again = panel.Slot == slot;
+            panel.Select(slot);
+            if (hud != null && hud.State != null) hud.State.SetHero(!again || !hud.State.HeroOpen);
         }
     }
 

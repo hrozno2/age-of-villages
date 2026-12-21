@@ -14,13 +14,17 @@ namespace AgeOfVillages.View
         /// <summary>By side (0 the red town, 1 the blue): faction and race ids, empty for none.</summary>
         public string[] Factions = { "", "" }, Races = { "", "" };
         public string Weather = "", BotLevel = "";
+        /// <summary>The house rules, as the sim writes them ("gold_rush+eclipse"); empty for none.</summary>
+        public string HouseRules = "";
+        /// <summary>Big fights on both towns; team calls are open either way, as in a skirmish.</summary>
+        public bool BigFights;
 
         static string Clean(string s) { return (s ?? "").Replace(",", "").Replace("|", "").Replace(";", ""); }
 
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel));
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
@@ -29,8 +33,8 @@ namespace AgeOfVillages.View
             if (p.Length < 8) return null;
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
-            if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout)) return null;
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7] };
+            if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1" };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }
@@ -202,9 +206,16 @@ namespace AgeOfVillages.View
         /// <summary>The match of the LAN game being played: the same on every machine.</summary>
         public static MatchSession NewSession(GameDefs defs)
         {
-            var lan = Setup;
+            return SessionFor(Setup, defs);
+        }
+
+        /// <summary>The session of a setup: the same on every machine that has the same line.</summary>
+        public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
+        {
+            ObjectiveChoice.Ensure();
             return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
-                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
+                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: lan.HouseRules,
+                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: true);
         }
 
         /// <summary>Whether anyone plays this side; a side with nobody is the bot's.</summary>
@@ -261,8 +272,14 @@ namespace AgeOfVillages.View
                 case "HELLO":
                 {
                     var f = (p.Length > 1 ? p[1] : "").Split('|');
-                    string why = State != Phase.Lobby ? "The match has already started." : Peers.Count >= MaxPeople ? "The game is full."
-                        : f.Length < 2 || f[1] != Version ? "The host plays version " + Version + "." : null;
+                    string why = State != Phase.Lobby ? "The match has already started." : Peers.Count >= MaxPeople ? "The game is full." : null;
+                    if (f.Length < 2 || f[1] != Version)
+                    {
+                        // Two versions would play two different matches. Both people are told, with both numbers.
+                        string theirs = f.Length < 2 ? "an unknown version" : "version " + CleanName(f[1]);
+                        why = "You have " + theirs + " of the game and the host has version " + Version + ". Both need the same one: the older copy has to update.";
+                        if (State == Phase.Lobby) Say(CleanName(f[0]) + " could not join: they have " + theirs + ", you have version " + Version + ".");
+                    }
                     if (why != null) { link.Send(conn, "NO|" + why); link.Close(conn); return; }
                     int id = nextId++;
                     // New people go to the side with fewer on it.

@@ -19,6 +19,7 @@ namespace AgeOfVillages.View
         readonly VisualElement root, fill;
         readonly Button[] buttons = new Button[4];
         readonly Label[] shorts = new Label[4];
+        readonly PriceTag[] gives = new PriceTag[4], gets = new PriceTag[4];
         readonly Label status;
         int marketId;
         bool labelled;
@@ -30,7 +31,7 @@ namespace AgeOfVillages.View
             root = container;
             root.Clear();
 
-            var caption = new Label("TRADE");
+            var caption = new Label("Trade");
             caption.AddToClassList("caption");
             caption.AddToClassList("info-card__caption");
             root.Add(caption);
@@ -40,8 +41,15 @@ namespace AgeOfVillages.View
                 var b = new Button(() => Send(trade)) { name = TradeName(Gives[i], Gets[i]), focusable = false };
                 b.ClearClassList();
                 b.AddToClassList("trade-button");
+                // What goes and what comes, as prices; the words stay for the tests.
+                gives[i] = new PriceTag("trade-button__give");
+                var arrow = new DrawnIcon("trade", HudArt.Brass);
+                arrow.AddToClassList("trade-button__arrow");
+                gets[i] = new PriceTag("trade-button__get");
+                b.Add(gives[i]); b.Add(arrow); b.Add(gets[i]);
                 var text = new Label { pickingMode = PickingMode.Ignore };
                 text.AddToClassList("trade-button__text");
+                text.AddToClassList("action-button__hidden");
                 var why = new Label { pickingMode = PickingMode.Ignore };
                 why.AddToClassList("trade-button__short");
                 b.Add(text); b.Add(why);
@@ -90,7 +98,8 @@ namespace AgeOfVillages.View
                 if (buttons[i].enabledSelf != on) buttons[i].SetEnabled(on);
                 string why = result == TradeResult.CannotAfford ? "not enough " + Word(Gives[i]) : "";
                 if (shorts[i].text != why) shorts[i].text = why;
-                shorts[i].EnableInClassList("hidden", why.Length == 0);
+                Tags(s, d, i, result != TradeResult.CannotAfford);
+                shorts[i].AddToClassList("action-button__hidden"); // the red price says it
                 if (result != TradeResult.Ok && result != TradeResult.CannotAfford) shared = result;
             }
 
@@ -100,6 +109,17 @@ namespace AgeOfVillages.View
             string text = StatusText(shared, b);
             if (status.text != text) status.text = text;
             status.EnableInClassList("hidden", text.Length == 0);
+        }
+
+        void Tags(MatchState s, GameDefs d, int i, bool canPay)
+        {
+            bool live = MarketSystem.Live(s, d), selling = Gets[i] == Resource.Gold;
+            var good = selling ? Gives[i] : Gets[i];
+            int lot = live ? MarketSystem.Lot(s, d) : d.rules.marketLot;
+            int give = selling ? lot : live ? MarketSystem.BuyPrice(s, d, runner.HumanPlayer, good) : d.rules.marketBuyGold;
+            int get = !selling ? lot : live ? MarketSystem.SellPrice(s, d, runner.HumanPlayer, good) : d.rules.marketSellGold;
+            gives[i].SetOne(Gives[i], give, canPay);
+            gets[i].SetOne(Gets[i], get, true);
         }
 
         // Market round: the live prices, which move with every trade.

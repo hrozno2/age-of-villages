@@ -122,16 +122,25 @@ namespace AgeOfVillages.Sim
                     errors.Add("trait '" + t.id + "' has " + nt + " thresholds but " + np + " percents");
             }
             if (defs.lane != null) LaneSystem.Validate(defs, errors);
+            Siege.Validate(defs, errors); // the final battle
             if (defs.team != null) TeamSystem.Validate(defs, errors);
             if (defs.tech != null) TechSystem.Validate(defs, errors);
             if (defs.comps != null) TeamComps.Validate(defs, errors);
             if (defs.shop != null) ShopSystem.Validate(defs, errors);
             EconSystem.Validate(defs, errors); // economy catch-up round
             WeatherSystem.Validate(defs, errors); // weather mechanics round
+            HouseRules.Validate(defs, errors);
             PeoplesDefs.Validate(defs, errors); // peoples round
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
+            Lattice.Validate(defs, errors); // Ancient Elves
+            SheriffsHand.Validate(defs, errors);
+            PaceSystem.Validate(defs, errors); // pace
+            FrontierDefs.Validate(defs, errors); // content wave
+            Bargains.Validate(defs, errors); // peoples round, Hag Covens
             TerrainRules.Validate(defs, errors); // hazards round
             MapEventSystem.Validate(defs, errors); // map events round
+            TownGrowth.Validate(defs, errors); // land round
+            Land.Validate(defs, errors);
             return errors;
         }
 

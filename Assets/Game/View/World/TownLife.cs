@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
             for (int n = 0; n < list.Count; n++)
             {
                 var v = list[n];
-                if (v == null || v.Fallen) continue;
+                if (v == null || v.Fallen || !v.InSight) continue; // fog of war: what is out of sight stands still
                 var L = v.Life;
                 var body = v.Parts.Body;
                 if (L != null)
@@ -117,7 +117,7 @@ namespace AgeOfVillages.View
                                 float f = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6f, L.Phase + i);
                                 glow.Billboard(p, right * (0.32f * f), up * (0.26f * f), ForgeOuter);
                                 glow.Billboard(p, right * (0.14f * f), up * (0.12f * f), ForgeInner);
-                                glows += 2;
+                                glows += 2 + TownClutter.ForgeSparks(glow, p + Vector3.up * 0.1f, t, v.EntityId, high ? 12 : 6, right, up);
                             }
                         if (v.Working || v.Powered)
                             for (int i = 0; i < L.Sparks.Length; i++)

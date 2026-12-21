@@ -144,7 +144,8 @@ namespace AgeOfVillages.View.Tests
                     if (race == "")
                     {
                         human[i] = shapes[i];
-                        Assert.GreaterOrEqual(shapes[i].Height, soldier.Height * 1.25f, what + ": stands a quarter taller than a soldier, or more");
+                        Assert.GreaterOrEqual(shapes[i].Height, soldier.Height * 1.1f, what + ": stands a head taller than a soldier");
+                        Assert.LessOrEqual(shapes[i].Height, soldier.Height * 1.5f, what + ": hat, staff and all, not a giant");
                         // The same figure for the other side: same shape, its own mesh (the team colour is in the UVs).
                         var other = Whole(Heroes[i], 1);
                         Assert.AreNotSame(shapes[i].Body, other.Body, what + ": each side has its own mesh");
@@ -185,7 +186,7 @@ namespace AgeOfVillages.View.Tests
         static int Renderers(UnitView v, HashSet<Material> mats)
         {
             int n = 0;
-            foreach (var r in v.GetComponentsInChildren<MeshRenderer>(false))
+            foreach (var r in v.GetComponentsInChildren<Renderer>(false))
             {
                 if (!r.enabled || r.GetComponent<TextMesh>() != null) continue;
                 bool figure = true;
@@ -194,6 +195,10 @@ namespace AgeOfVillages.View.Tests
                 if (!figure) continue;
                 n++;
                 if (r.sharedMaterial != null) mats.Add(r.sharedMaterial);
+                // The line of light round a hero is a second material on the same pieces: one for the side, not one a hero.
+                var more = r.sharedMaterials;
+                Assert.LessOrEqual(more.Length, 2, "a piece is drawn once, and once more for the rim");
+                if (more.Length == 2) Assert.AreEqual("AgeOfVillages/HeroRim", more[1].shader.name);
             }
             return n;
         }
@@ -214,7 +219,7 @@ namespace AgeOfVillages.View.Tests
                 int n = Renderers(v, mats);
                 Assert.LessOrEqual(n, RenderersBefore[i], Heroes[i] + ": no renderer (draw call) added to the jointed figure");
                 Assert.GreaterOrEqual(n, 6, Heroes[i] + ": torso, head, two arms and two legs");
-                foreach (var m in mats) Assert.IsTrue(m == art.ModelMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
+                foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
                 Object.Destroy(v.gameObject);
 
                 // One mesh (Low): the body, and one glow mesh at most.
@@ -222,7 +227,7 @@ namespace AgeOfVillages.View.Tests
                 mats.Clear();
                 int whole = Renderers(low, mats);
                 Assert.LessOrEqual(whole, 2, Heroes[i] + ": one body and at most one glow on Low");
-                foreach (var m in mats) Assert.IsTrue(m == art.ModelMaterial || m == art.Glow, Heroes[i] + " on Low: only the shared materials");
+                foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + " on Low: only the shared materials");
                 Object.Destroy(low.gameObject);
                 yield return null;
             }
@@ -255,11 +260,11 @@ namespace AgeOfVillages.View.Tests
                     bool same = a.Weapon == b.Weapon && a.ArmUp == b.ArmUp && a.IdleLean == b.IdleLean && a.IdleTurn == b.IdleTurn && a.IdleNod == b.IdleNod && a.SteadyL == b.SteadyL;
                     Assert.IsFalse(same, Heroes[i] + " and " + Heroes[k] + " have the same stance and weapon");
                 }
-            // The soldiers move as they did: none of the new stance fields is set for them.
+            // The soldiers move as they did: no hero stance; a long weapon held across the body may turn them side-on to aim.
             foreach (var id in new[] { "deputy", "gunslinger", "rider", "sparker", "builder" })
             {
                 var st = FigureStyle.Of(id);
-                Assert.AreEqual(0f, st.Raise + st.AimTurn + Mathf.Abs(st.IdleLean) + Mathf.Abs(st.IdleTurn) + Mathf.Abs(st.IdleNod), id + ": no hero stance");
+                Assert.AreEqual(0f, st.Raise + Mathf.Abs(st.IdleLean) + Mathf.Abs(st.IdleTurn) + Mathf.Abs(st.IdleNod), id + ": no hero stance");
                 Assert.IsFalse(st.SteadyL || st.StillL, id + ": both arms swing");
             }
         }

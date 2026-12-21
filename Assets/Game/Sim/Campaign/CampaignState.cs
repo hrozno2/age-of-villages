@@ -61,6 +61,14 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly List<int> Beats = new List<int>();
         /// <summary>Regions of the player's the Elder Pact still has to fight for as it enters, in order.</summary>
         public readonly List<int> Contests = new List<int>();
+        /// <summary>Index of the difficulty in the defs, or -1 for the rules as they were before it could be chosen.</summary>
+        public int Difficulty = -1;
+        /// <summary>Per territory: the player's lost attacks there since it was last won.</summary>
+        public int[] Tries;
+        /// <summary>Per faction: the region it has announced it will march on next, or -1 (CampaignIntent.cs).</summary>
+        public int[] Intent;
+        /// <summary>Per territory: the hags' blight, 0 to 100 (CampaignBlight.cs).</summary>
+        public int[] Blight;
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -94,8 +102,9 @@ namespace AgeOfVillages.Sim.Campaign
     /// <summary>The story's beats, in the order the journal tells them.</summary>
     public enum StoryBeat : byte { Race, Elves, Hags, Glacians, Pact, Truth, Banner }
 
-    /// <summary>How a campaign ended. The three wins differ by how the nations were united; Dread and Fallen are losses.</summary>
-    public enum Ending : byte { None, OpenHand, IronRoad, LongTable, Dread, Fallen }
+    /// <summary>How a campaign ended. The three wins differ by how the nations were united; Dread and Fallen are losses.
+    /// LastMarch: the Spire fell without all the nations, after the Dread was full.</summary>
+    public enum Ending : byte { None, OpenHand, IronRoad, LongTable, Dread, Fallen, LastMarch }
 
     /// <summary>Why a rival will not swear to the Banner now.</summary>
     public enum SwearBlock : byte
@@ -157,6 +166,11 @@ namespace AgeOfVillages.Sim.Campaign
         /// Banner rose or fell (Amount 1 or 0); unrest cost food (Amount); a region ceded (Faction to Other); a relic
         /// handed over (Faction to Other, Territory); Dread rose (Amount: the new value).</summary>
         Treasure, Story, ElderRose, Unity, Banner, Unrest, Ceded, TreasureGiven, Dread,
+        /// <summary>A lost battle's price in gold (Faction, Territory, Amount); an attacker (Faction) took a toll at the
+        /// player's last region (Territory) and went home.</summary>
+        LossPaid, Spared,
+        /// <summary>The hags' blight in a region (Territory, Other: its holder; Amount: CampaignGame.BlightSeen and on).</summary>
+        Blight = 40,
     }
 
     /// <summary>

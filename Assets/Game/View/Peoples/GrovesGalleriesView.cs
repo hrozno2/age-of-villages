@@ -41,6 +41,7 @@ namespace AgeOfVillages.View
         BuildingViews buildingViews;
         Camera cam;
         QuadBatch batch;
+        MarkNeeds needs;
         MeshFilter trees;
         readonly MeshKit kit = new MeshKit();
         Match treesFor;
@@ -191,15 +192,18 @@ namespace AgeOfVillages.View
             // Craters: everybody's, dark on the ground.
             var craters = s.Galleries.Craters;
             int cr = d.galleries != null ? d.galleries.sinkholeRadius : 0;
-            for (int i = 0; i < craters.Count; i++) Disc(craters[i].At, cr, CraterDark, 0.05f);
+            for (int i = 0; i < craters.Count; i++) if (FogOfWar.Remembers(craters[i].At)) Disc(craters[i].At, cr, CraterDark, 0.05f);
             int links = 0;
             if (Galleries.Plays(s, me))
             {
                 // The viewer's mouths, joined one to the next; while a mouth is picked, the surveyed ground too.
                 var mouths = Galleries.Mouths(s, d, me);
+                if (needs == null) needs = MarkNeeds.On(runner.gameObject);
+                var link = Link; // faint until the player builds or picks a tile
+                link.a = (byte)(Link.a * Mathf.Lerp(0.4f, 1f, Mode != Pick.None ? 1f : needs.Zone));
                 for (int i = 1; i < mouths.Count; i++)
                 {
-                    batch.GroundLine(Top(mouths[i - 1].Origin, 0.09f), Top(mouths[i].Origin, 0.09f), 0.12f, Link);
+                    batch.GroundLine(Top(mouths[i - 1].Origin, 0.09f), Top(mouths[i].Origin, 0.09f), 0.12f, link);
                     links++;
                 }
                 if (Mode == Pick.Mouth)
@@ -269,8 +273,11 @@ namespace AgeOfVillages.View
         void Trees(Match m)
         {
             var g = m.State.Groves;
-            if (ReferenceEquals(treesFor, m) && treesCount == g.Regrown.Count) return;
-            treesFor = m; treesCount = g.Regrown.Count; TreeTiles = treesCount;
+            // Fog of war: a tree that came up out of sight shows once somebody has looked there.
+            int wide = m.State.Map.Width, known = 0;
+            for (int i = 0; i < g.Regrown.Count; i++) if (FogOfWar.Remembers(new TilePos(g.Regrown[i].Index % wide, g.Regrown[i].Index / wide))) known++;
+            if (ReferenceEquals(treesFor, m) && treesCount == known) return;
+            treesFor = m; treesCount = known; TreeTiles = treesCount;
             if (trees == null)
             {
                 var go = new GameObject("Regrown forest");
@@ -286,6 +293,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < g.Regrown.Count; i++)
             {
                 int index = g.Regrown[i].Index, x = index % w, y = index / w;
+                if (!FogOfWar.Remembers(new TilePos(x, y))) continue;
                 for (int k = 0; k < 2; k++)
                 {
                     float ox = 0.25f + 0.5f * Noise.Hash(index, k, 21), oz = 0.25f + 0.5f * Noise.Hash(index, k, 22);
@@ -294,6 +302,7 @@ namespace AgeOfVillages.View
                 }
             }
             trees.sharedMesh = kit.ToMesh("Regrown forest");
+            trees.GetComponent<MeshRenderer>().sharedMaterial = Flora.For(trees.sharedMesh, ViewArt.Require().ModelMaterial);
         }
 
         // A building that struck camp: its model rolls from the old site to the new one, then stands where the rules have it.
@@ -320,6 +329,7 @@ namespace AgeOfVillages.View
                 if (b == null || view == null) { rolled.RemoveAt(i); rolledViews.RemoveAt(i); continue; }
                 var def = d.buildings[b.Def];
                 var to = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
+                if (!FogOfWar.SeesBuilding(b, def)) continue; // fog of war: it stands where it was last seen
                 if (move == null) { view.localPosition = to; rolled.RemoveAt(i); rolledViews.RemoveAt(i); continue; }
                 var from = WorldSpace.FootprintCenter(move.From, def.width, def.height);
                 float k = move.Total > 0 ? 1f - Mathf.Clamp01((move.TicksLeft - runner.TickAlpha) / move.Total) : 1f;

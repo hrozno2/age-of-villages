@@ -1,0 +1,231 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using AgeOfVillages.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View.Tests
+{
+    // House rules: picked on the skirmish setup (none to start with), carried into the match, and shown there: the row,
+    // the sack a fallen hero leaves, the Wanted bill, the free upgrade's price, the night. With
+    // AOV_HOUSERULES_SHOTS=<folder> (or by default ~/.cache/age-of-villages/houserules-shots) each is written as a PNG.
+    public class HouseRulesViewTest
+    {
+        const string All = "gold_rush+bounty_board+eclipse";
+        static readonly string[] SetupKeys = { SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
+        readonly System.Collections.Generic.Dictionary<string, string> kept = new System.Collections.Generic.Dictionary<string, string>();
+
+        [SetUp]
+        public void ForgetSetupPicks()
+        {
+            kept.Clear();
+            foreach (var key in SetupKeys)
+            {
+                if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key);
+                PlayerPrefs.DeleteKey(key);
+            }
+        }
+
+        [TearDown]
+        public void PutThingsBack()
+        {
+            foreach (var key in SetupKeys)
+                if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
+            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+        }
+
+        static string Folder
+        {
+            get
+            {
+                var f = System.Environment.GetEnvironmentVariable("AOV_HOUSERULES_SHOTS");
+                return !string.IsNullOrEmpty(f) ? f : Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache/age-of-villages/houserules-shots");
+            }
+        }
+
+        // The panel over the world (the menu: over black) at this size.
+        static IEnumerator Shot(UIDocument doc, string name, int w, int h, bool world)
+        {
+            var settings = doc.panelSettings;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
+            for (int f = 0; f < 6; f++) yield return null;
+            var top = Read(rt, w, h);
+            if (world)
+            {
+                var cam = Camera.main;
+                var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                var before = cam.targetTexture;
+                cam.targetTexture = ground; cam.Render(); cam.targetTexture = before;
+                var under = Read(ground, w, h);
+                var a = under.GetPixels32(); var b = top.GetPixels32();
+                for (int i = 0; i < a.Length; i++)
+                {
+                    float k = 1f - b[i].a / 255f;
+                    b[i] = new Color32((byte)Mathf.Min(255f, b[i].r + a[i].r * k), (byte)Mathf.Min(255f, b[i].g + a[i].g * k), (byte)Mathf.Min(255f, b[i].b + a[i].b * k), 255);
+                }
+                top.SetPixels32(b); top.Apply();
+                Object.Destroy(under); ground.Release(); Object.Destroy(ground);
+            }
+            Directory.CreateDirectory(Folder);
+            File.WriteAllBytes(Path.Combine(Folder, name + "-" + w + "x" + h + ".png"), top.EncodeToPNG());
+            Object.Destroy(top);
+            settings.targetTexture = null; settings.clearColor = false;
+            yield return null;
+            rt.Release(); Object.Destroy(rt);
+        }
+
+        // The world alone, as the camera sees it.
+        static IEnumerator WorldShot(string name)
+        {
+            yield return null;
+            var cam = Camera.main;
+            var rt = new RenderTexture(1366, 768, 24, RenderTextureFormat.ARGB32);
+            var before = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = before;
+            var t = Read(rt, 1366, 768);
+            File.WriteAllBytes(Path.Combine(Folder, name + ".png"), t.EncodeToPNG());
+            Object.Destroy(t); rt.Release(); Object.Destroy(rt);
+        }
+
+        static Texture2D Read(RenderTexture rt, int w, int h)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            return t;
+        }
+
+        static void InsideParent(VisualElement e, string where)
+        {
+            var r = e.worldBound; var p = e.parent.worldBound;
+            Assert.LessOrEqual(r.yMax, p.yMax + 1f, e.name + " runs out of its column " + where);
+        }
+
+        [Test]
+        public void TheLanLineCarriesTheRulesAndAnOldLineHasNone()
+        {
+            var line = new LanSetup { Layout = MapLayout.Badlands, Seed = 4, HouseRules = All }.Write();
+            Assert.AreEqual(All, LanSetup.Parse(line).HouseRules);
+            Assert.AreEqual("", LanSetup.Parse(string.Join(",", line.Split(','), 0, 8)).HouseRules);
+        }
+
+        [UnityTest, Timeout(400000)]
+        public IEnumerator TheRulesArePickedOnTheSetupAndShowInTheMatch()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null;
+            yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            var doc = menu.GetComponent<UIDocument>();
+            var root = doc.rootVisualElement;
+            menu.NewGame();
+            yield return null;
+            Assert.AreEqual("", menu.HouseRulePick, "none to start with");
+            Assert.AreEqual("None", root.Q<Label>("summary-rules").text);
+            Assert.IsTrue(root.Q<Button>("rule-none").ClassListContains("fe-seg--on"));
+            yield return Shot(doc, "setup-none", 1366, 768, false);
+            menu.ToggleHouseRule("eclipse");
+            menu.ToggleHouseRule("gold_rush");
+            yield return null;
+            Assert.AreEqual("gold_rush+eclipse", menu.HouseRulePick);
+            Assert.AreEqual("Gold Rush, Eclipse", root.Q<Label>("summary-rules").text);
+            menu.ToggleHouseRule("bounty_board");
+            menu.PickWeather("dust");
+            yield return null;
+            yield return Shot(doc, "setup-all", 1366, 768, false);
+            yield return Shot(doc, "setup-all", 1920, 1080, false);
+            foreach (var l in MainMenu.Layouts())
+            {
+                menu.PickMap(l);
+                foreach (var w in DefsLoader.Load().weather.weather)
+                {
+                    menu.PickWeather(w.id);
+                    yield return null; yield return null;
+                    InsideParent(root.Q("rules-row"), "on " + l + " in " + w.id);
+                }
+            }
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("");
+            Assert.AreEqual("", menu.HouseRulePick, "None takes them all off");
+            foreach (var id in All.Split('+')) menu.ToggleHouseRule(id);
+            menu.PickWeather("dust");
+            menu.StartMatch();
+
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.IsNotNull(runner);
+            Assert.AreEqual(All, runner.Session.HouseRules, "the pick reaches the match");
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var rig = Object.FindAnyObjectByType<RtsCamera>();
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreSame(MapSky.Night, Object.FindAnyObjectByType<Atmosphere>().Sky);
+            var row = hud.Root.Q(HouseRulesHud.RowName);
+            hud.State.SetTown(true); // match screen redesign: the row stands in the town drawer
+            yield return null; yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(row));
+            StringAssert.Contains("Next bounty", HouseRulesHud.LastLine);
+            yield return Shot(hudDoc, "match-night-town", 1366, 768, true);
+
+            runner.DebugFastForward(d.houseRules.bounty.firstTick - s.Tick + 2);
+            yield return SimWait.Ticks(runner, 3);
+            int wanted = BountyBoard.Marked(s, 1 - me), ours = BountyBoard.Marked(s, me);
+            Assert.GreaterOrEqual(wanted, 0); Assert.GreaterOrEqual(ours, 0);
+            StringAssert.Contains("|Wanted: ", HouseRulesHud.LastLine);
+            StringAssert.Contains("|Guard: ", HouseRulesHud.LastLine);
+            StringAssert.StartsWith("Wanted", HouseRulesHud.LastAnnounced);
+            var prey = HeroSystem.HeroUnit(s, s.Heroes[wanted]);
+            Assert.IsNotNull(prey);
+            rig.LookAt(WorldSpace.FromMilli(prey.Pos), 14f);
+            yield return null; yield return null;
+            Assert.IsTrue(Object.FindObjectsByType<HeroBars>().Any(b => b.Wanted), "the bill hangs over the hero");
+            yield return Shot(hudDoc, "match-wanted", 1366, 768, true);
+            yield return WorldShot("world-wanted");
+
+            // The wanted hero falls to one of ours: a sack on the ground, a free upgrade for the town.
+            var t = TeamSystem.Of(s, s.Heroes[wanted]);
+            t.HitTick = Enumerable.Repeat(-1, s.Heroes.Length).ToArray();
+            t.HitTick[ours] = s.Tick;
+            s.Heroes[wanted].Purse = 400000;
+            var fell = prey.Pos;
+            prey.Hp = 0;
+            yield return SimWait.Ticks(runner, 4);
+            Assert.AreEqual(1, BountyBoard.FreeSteps(s, me));
+            Assert.GreaterOrEqual(s.HouseRules.Sacks.Count + s.HouseRules.Errands.Count, 1);
+            Assert.AreEqual("Bounty claimed", HouseRulesHud.LastAnnounced);
+            StringAssert.Contains("Next upgrade free", HouseRulesHud.LastLine);
+            StringAssert.Contains("Free: paid by the bounty", GameCards.ForTier(s, d, me).AllText());
+            if (s.HouseRules.Sacks.Count > 0) Assert.AreEqual(s.HouseRules.Sacks.Count, Object.FindAnyObjectByType<HouseRulesView>().SacksShown);
+            rig.LookAt(WorldSpace.FromMilli(fell), 12f);
+            yield return null; yield return null;
+            yield return Shot(hudDoc, "match-sack", 1366, 768, true);
+            yield return Shot(hudDoc, "match-sack", 1920, 1080, true);
+            yield return WorldShot("world-sack");
+
+            // The row is on screen, its text whole and clear of its neighbours.
+            var bounds = row.worldBound; var screen = hud.Root.panel.visualTree.layout;
+            Assert.LessOrEqual(bounds.xMax, screen.width);
+            foreach (var l in row.Query<Label>().ToList())
+                if (HudOverlapTest.Shown(l)) Assert.GreaterOrEqual(l.resolvedStyle.fontSize, 12.9f);
+            foreach (var name in new[] { "resource-dock", "stats-toggle", "team-column", "army-column", "score-header", "peoples-row", "weather-readout", "objective-readout" })
+            {
+                var other = hud.Root.Q(name);
+                if (other == null || !HudOverlapTest.Shown(other)) continue;
+                var o = other.worldBound;
+                Assert.IsFalse(new Rect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2).Overlaps(new Rect(o.x + 1, o.y + 1, o.width - 2, o.height - 2)), "the row " + bounds + " lies over " + name + " " + o);
+            }
+        }
+    }
+}

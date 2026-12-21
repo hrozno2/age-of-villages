@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             if (team != shownMorale)
             {
                 shownMorale = team;
-                morale.text = "TEAM MORALE " + (team > 0 ? "+" : "") + team;
+                morale.text = "Team morale " + (team > 0 ? "+" : "") + team;
                 morale.EnableInClassList("chat-strip__morale--low", team < -20);
                 morale.EnableInClassList("chat-strip__morale--high", team > 20);
             }
@@ -80,12 +80,16 @@ namespace AgeOfVillages.View
             {
                 var e = chat[shownCount];
                 if (e.Player != runner.HumanPlayer && TownBusiness(e.Event)) continue;
+                // Fog of war: what they call to each other about the fight would tell where they are.
+                if (FogOfWar.On && !HudArt.Friend(e.Player, runner.HumanPlayer) && !Urgent(e.Event)) continue;
                 if (ev == null) continue;
                 // Hero-first round: the hero cards carry the needs now, so chatter is cut to one line per side every
                 // hud.chatGapSeconds; deaths, kills, towers, the boss and the player's own praise or flame always show.
-                if (!Urgent(e.Event))
+                // Allied towns (the final battle) share one such line, deaths and kills too: three towns talk at once.
+                bool ally = e.Player != runner.HumanPlayer && HudArt.Friend(e.Player, runner.HumanPlayer);
+                if (ally || !Urgent(e.Event))
                 {
-                    int side = e.Player == runner.HumanPlayer ? 0 : 1;
+                    int side = e.Player == runner.HumanPlayer ? 0 : ally ? 2 : 1;
                     int gap = (m.Defs.hud != null && m.Defs.hud.chatGapSeconds > 0 ? m.Defs.hud.chatGapSeconds : 40) * 10;
                     if (s.Tick < lastChat[side] + gap && s.Tick >= lastChat[side]) continue;
                     lastChat[side] = s.Tick;
@@ -103,7 +107,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        readonly int[] lastChat = { int.MinValue / 2, int.MinValue / 2 };
+        readonly int[] lastChat = { int.MinValue / 2, int.MinValue / 2, int.MinValue / 2 };
 
         static bool Urgent(ChatEvent e)
         {

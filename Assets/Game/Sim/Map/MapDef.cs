@@ -20,6 +20,10 @@ namespace AgeOfVillages.Sim
         HoarfrostPass, ThunderheadStrand, WindscourPrairie, AshfallCaldera,
         // Hazards round: a snowed-in map and a night swamp, family layouts too.
         LongwinterHollow, HangmossBayou,
+        // Content wave: three rail beds down a canyon, and two long roads round a gambling hall on the water.
+        IronhorseCut, Wheelhouse,
+        // The final battle's five-town map (see BlackSpire); not a family layout, not in the skirmish menu.
+        BlackSpire,
     }
 
     /// <summary>A lane tower placed complete at match start: its owner, its lane, its tier (1 outer, 2 inner) and its 2x2 origin.</summary>
@@ -42,12 +46,16 @@ namespace AgeOfVillages.Sim
     public sealed class LaneDef
     {
         public TilePos[] Waypoints;
+        /// <summary>The seats whose towns the waypoints start and end at.</summary>
+        public int A, B = 1;
     }
 
     /// <summary>Static terrain and landmark layout of a match. Tiles are row-major: index = y * Width + x.</summary>
     public sealed class MapDef
     {
         public MapLayout Layout;
+        /// <summary>Per town hall, the team its seat plays for; null on every map with two (each its own).</summary>
+        public int[] Teams;
         public int Width, Height;
         public Terrain[] Tiles;
         /// <summary>Origin tile of each 3x3 town hall.</summary>
@@ -65,6 +73,9 @@ namespace AgeOfVillages.Sim
         public ResourcePoint[] ResourcePoints;
         /// <summary>Maps round: the terrain features and named points of a Badlands-family layout; null on every other map.</summary>
         public MapFeatures Features;
+
+        /// <summary>The same map with a copy of its tiles, for a match that changes them.</summary>
+        internal MapDef WithOwnTiles() { var m = (MapDef)MemberwiseClone(); m.Tiles = (Terrain[])Tiles.Clone(); return m; }
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 

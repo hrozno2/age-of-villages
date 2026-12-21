@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
             {
                 if (h.AggroTicks > 0) h.AggroTicks--;
                 CountDownAndRespawn(s, d, h);
-                PassivePurse(d, h);
+                PassivePurse(s, d, h);
                 var hero = HeroUnit(s, h);
                 if (hero == null) continue;
                 Saloon(s, d, h, hero);
@@ -52,6 +52,7 @@ namespace AgeOfVillages.Sim
             int up = h.Level - 1;
             u.MaxHp = (int)((long)def.hp * (100 + d.rules.heroHpPerLevelPercent * up) / 100);
             u.Damage = (int)((long)def.damage * (100 + d.rules.heroDamagePerLevelPercent * up) / 100);
+            if (h.Guard > 0) { u.MaxHp = (int)((long)u.MaxHp * (100 + h.Guard) / 100); u.Damage = (int)((long)u.Damage * (100 + h.Guard) / 100); } // the final battle's city
             // Hero Shop: the items' flat hp and damage and their attack speed (nothing changes for a hero with none).
             if (h.Items.Count == 0) return;
             u.MaxHp += ShopSystem.HpBonus(d, h);
@@ -111,9 +112,9 @@ namespace AgeOfVillages.Sim
         }
 
         // heroPursePerMinute whole gold a minute, in milli-gold, carried so none is lost to rounding.
-        static void PassivePurse(GameDefs d, HeroState h)
+        static void PassivePurse(MatchState s, GameDefs d, HeroState h)
         {
-            long numerator = (long)d.rules.heroPursePerMinute * 1000 + h.PurseRemainder;
+            long numerator = GoldRush.HeroPay(s, d, d.rules.heroPursePerMinute * 1000) + (long)h.PurseRemainder;
             h.Purse += (int)(numerator / TicksPerMinute);
             h.PurseRemainder = (int)(numerator % TicksPerMinute);
         }

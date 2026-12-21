@@ -113,7 +113,7 @@ namespace AgeOfVillages.View
 
         static Button Button(VisualElement row, string name, System.Action click)
         {
-            var b = new Button(click) { name = name };
+            var b = new Button(click) { name = name, focusable = false };
             b.AddToClassList("peoples-button");
             var s = b.style;
             s.fontSize = 13; s.color = HudArt.Cream; s.unityFontStyleAndWeight = FontStyle.Bold;

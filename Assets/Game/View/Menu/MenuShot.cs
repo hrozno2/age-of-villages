@@ -62,6 +62,7 @@ namespace AgeOfVillages.View
         {
             Clear();
             ShotSeed = seed;
+            looks = 0; rockMat = null;
             var rng = new System.Random(unchecked(seed * 486187739) ^ 0x5bd1e995); // spread neighbouring seeds
             cam = Camera.main;
             sun = FindSun();
@@ -83,6 +84,15 @@ namespace AgeOfVillages.View
             Heroes.Add(ids[a]);
             if (Stance != Pose.Lone) Heroes.Add(ids[b]);
 
+            // The fine (close-up) models on Medium and High, the plain ones on Low, as the graphics level says now.
+            var keepDetail = TownLife.Forced;
+            TownLife.Forced = GraphicsQuality.Current;
+            try { Stage(art, rng); }
+            finally { TownLife.Forced = keepDetail; }
+        }
+
+        void Stage(ViewArt art, System.Random rng)
+        {
             Lighting(rng);
             if (Scene == Backdrop.Town)
             {
@@ -90,7 +100,7 @@ namespace AgeOfVillages.View
                 TownGround(art, rng);
                 TownProps(art, rng);
                 TownFigures(rng);
-                if (!Low) Dust(art, new Vector3(4f, 0.6f, 3f), new Vector3(46f, 2f, 26f), 46f);
+                if (!Low) Dust(art, new Vector3(4f, 0.6f, 3f), new Vector3(46f, 2f, 26f), 16f);
                 Sky(art);
                 TownFrame(rng);
                 return;
@@ -101,6 +111,7 @@ namespace AgeOfVillages.View
             Dust(art, new Vector3(0f, 0.4f, 2f), new Vector3(16f, 0.6f, 10f), 20f);
             Sky(art);
             Frame(rng);
+            Grade();
         }
 
         static List<string> HeroIds()
@@ -126,6 +137,7 @@ namespace AgeOfVillages.View
         // ---------------- Light and sky ----------------
 
         Color skyTop, skyHorizon;
+        UnityEngine.Light fill, rim;
 
         void Lighting(System.Random rng)
         {
@@ -179,7 +191,7 @@ namespace AgeOfVillages.View
             }
 
             // A fill from the front so faces are not black, and a strong rim from behind.
-            var fill = new GameObject("Fill light").AddComponent<UnityEngine.Light>();
+            fill = new GameObject("Fill light").AddComponent<UnityEngine.Light>();
             fill.transform.SetParent(stage.transform, false);
             fill.type = LightType.Directional;
             fill.color = Color.Lerp(ambSky, Color.white, 0.3f);
@@ -187,7 +199,7 @@ namespace AgeOfVillages.View
             fill.shadows = LightShadows.None;
             fill.transform.rotation = Quaternion.Euler(18f, yaw + 180f + 25f, 0f);
 
-            var rim = new GameObject("Rim light").AddComponent<UnityEngine.Light>();
+            rim = new GameObject("Rim light").AddComponent<UnityEngine.Light>();
             rim.transform.SetParent(stage.transform, false);
             rim.type = LightType.Spot;
             rim.color = Color.Lerp(sunColour, Color.white, 0.2f);
@@ -240,7 +252,7 @@ namespace AgeOfVillages.View
                 glow.transform.SetParent(stage.transform, false);
                 glow.transform.position = dir * 250f;
                 glow.transform.rotation = Quaternion.LookRotation(-dir);
-                var q = Quad(Time == TimeOfDay.Noon ? 30f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
+                var q = Quad(Time == TimeOfDay.Noon ? 30f : Scene == Backdrop.Town ? 90f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
                 owned.Add(q);
                 glow.AddComponent<MeshFilter>().sharedMesh = q;
                 var r = glow.AddComponent<MeshRenderer>();
@@ -264,28 +276,22 @@ namespace AgeOfVillages.View
 
         void Ground(ViewArt art, System.Random rng)
         {
+            DesertSheet(art, (x, z) => Mathf.Clamp01(1f - Mathf.Abs(z - 1.6f) / 1.4f) * (x > -32f && x < 28f ? 1f : 0f));
             var k = new MeshKit();
-            k.Cylinder(new Vector3(0, -0.1f, 20f), 160f, 160f, 0.1f, 24, Swatch.Adobe, Swatch.Adobe);
-            // A wagon road past the heroes, stones, tufts and a cactus or two.
-            k.Block(new Vector3(-2f, -0.03f, 1.6f), new Vector3(60f, 0.04f, 2.4f), Swatch.Plank, Swatch.Soil);
             for (int i = 0; i < 26; i++)
             {
                 var at = new Vector3(-9f + (float)rng.NextDouble() * 18f, 0f, -2f + (float)rng.NextDouble() * 14f);
                 if (Mathf.Abs(at.x - 0.5f) < 1.4f && at.z < 1.2f) continue;
                 int pick = rng.Next(5);
                 float yaw = (float)rng.NextDouble() * 360f;
-                if (pick <= 1) PlaceholderModels.Tuft(k, at, yaw, 0.7f + (float)rng.NextDouble() * 0.6f, i);
-                else if (pick == 2) PlaceholderModels.Rock(k, at, yaw, 0.3f + (float)rng.NextDouble() * 0.5f, i);
-                else if (pick == 3) PlaceholderModels.DryBush(k, at, yaw, 0.6f, i);
+                if (pick <= 2) PlaceholderModels.GrassTuft(k, at, yaw, 0.8f + (float)rng.NextDouble() * 0.6f, i, PlaceholderModels.Straw);
+                else if (pick == 3) PlaceholderModels.Bush(k, at, yaw, 0.6f, i, PlaceholderModels.SageGrey);
                 else if (at.z > 3f) PlaceholderModels.Cactus(k, at, yaw, 0.9f + (float)rng.NextDouble() * 0.6f, i);
             }
-            // Far mesas on the horizon in every shot.
-            for (int i = 0; i < 7; i++)
-            {
-                var at = new Vector3(-70f + i * 24f + (float)rng.NextDouble() * 10f, 0f, 70f + (float)rng.NextDouble() * 40f);
-                PlaceholderModels.Mesa(k, at, (float)rng.NextDouble() * 360f, 9f + (float)rng.NextDouble() * 10f, 8f + (float)rng.NextDouble() * 14f, i + 3);
-            }
-            Add(k, "Ground", art);
+            Plants(k, "Ground", art);
+            // Red cliffs on the horizon in every shot.
+            Escarpment(art, rng, new Vector3(-90f, 0f, 90f), new Vector3(90f, 0f, 110f), Low ? 5 : 8, 22f, 700);
+            Woods(art, rng, new Vector2(-40f, 14f), new Vector2(40f, 50f), Low ? 12 : 30, 1.2f, (x, z) => false, 9);
         }
 
         void Props(ViewArt art, System.Random rng)
@@ -303,7 +309,7 @@ namespace AgeOfVillages.View
                     Barrel(k, new Vector3(2.5f, 0f, 3.9f));
                     break;
                 case Backdrop.WaterTower:
-                    WaterTower(k, new Vector3(-1.2f, 0f, 6f));
+                    PlaceholderModels.WaterTower(k, new Vector3(-1.2f, 0f, 6f), 15f, 3);
                     Building("windmill", new Vector3(4.5f, 0f, 9f), -30f);
                     Building("farm", new Vector3(-8f, 0f, 10f), 20f);
                     Fence(k, new Vector3(-6f, 0f, 3.2f), 9);
@@ -316,9 +322,7 @@ namespace AgeOfVillages.View
                     Building("windmill", new Vector3(-5.5f, 0f, 11f), 15f);
                     break;
                 default:
-                    for (int i = 0; i < 4; i++)
-                        PlaceholderModels.Mesa(k, new Vector3(-14f + i * 9f + (float)rng.NextDouble() * 3f, 0f, 16f + (float)rng.NextDouble() * 8f),
-                            (float)rng.NextDouble() * 360f, 3.5f + (float)rng.NextDouble() * 2f, 7f + (float)rng.NextDouble() * 5f, i + 20);
+                    Escarpment(art, rng, new Vector3(-16f, 0f, 18f), new Vector3(16f, 0f, 22f), 4, 9f, 800);
                     for (int i = 0; i < 5; i++)
                         PlaceholderModels.Cactus(k, new Vector3(-6f + i * 2.8f, 0f, 4.5f + (float)rng.NextDouble() * 3f), (float)rng.NextDouble() * 360f, 1.3f, i);
                     Building("watchtower", new Vector3(4.2f, 0f, 6.5f), -15f);
@@ -330,7 +334,7 @@ namespace AgeOfVillages.View
         void Building(string id, Vector3 at, float yaw)
         {
             GameObject go;
-            try { go = PlaceholderModels.Building(id, 0); }
+            try { go = PlaceholderModels.Building(id, 0, FactionLook.Default, looks++); }
             catch (System.Exception) { return; }
             go.transform.SetParent(stage.transform, false);
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
@@ -386,12 +390,12 @@ namespace AgeOfVillages.View
             k.Beam(at + new Vector3(0.6f, leg - 0.2f, -1.1f), at + new Vector3(0.6f, 0.2f, -1.6f), 0.08f, Swatch.Iron);
         }
 
-        static void Railway(MeshKit k, float z)
+        static void Railway(MeshKit k, float z, float reach = 30f, float y = 0f)
         {
-            for (float x = -30f; x < 30f; x += 0.75f)
-                k.Block(new Vector3(x, 0f, z), new Vector3(0.22f, 0.08f, 1.5f), Swatch.TimberDark);
+            for (float x = -reach; x < reach; x += 0.75f)
+                k.Block(new Vector3(x, y, z), new Vector3(0.22f, 0.08f, 1.5f), Swatch.TimberDark);
             for (int side = -1; side <= 1; side += 2)
-                k.Beam(new Vector3(-30f, 0.12f, z + side * 0.35f), new Vector3(30f, 0.12f, z + side * 0.35f), 0.07f, Swatch.Iron);
+                k.Beam(new Vector3(-reach, y + 0.12f, z + side * 0.35f), new Vector3(reach, y + 0.12f, z + side * 0.35f), 0.07f, Swatch.Iron);
         }
 
         static void Locomotive(MeshKit k, Vector3 at)
@@ -452,6 +456,12 @@ namespace AgeOfVillages.View
             go.transform.SetParent(stage.transform, false);
             // A little into the ground, so the match's team ring at the feet does not read as a selection.
             go.transform.SetPositionAndRotation(at + Vector3.down * 0.04f, Quaternion.Euler(0f, yaw, lean));
+            // No team marker under a hero in a picture: it reads as a selection.
+            var marker = go.transform.Find("Marker");
+            if (marker != null) marker.gameObject.SetActive(false);
+            // Nor any glowing badge floating over one (the tinkerer's gem): a still has no markers.
+            var fparts = go.GetComponent<ModelParts>();
+            if (fparts != null && fparts.Glow != null) fparts.Glow.SetActive(false);
             figures.Add(go.transform);
         }
 

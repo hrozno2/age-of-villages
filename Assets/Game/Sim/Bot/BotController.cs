@@ -122,14 +122,19 @@ namespace AgeOfVillages.Sim
             if (!levelResolved) { level = BotLevels.Get(d, Level); levelResolved = true; }
             if (level != null && level.thinkEvery > 1 && thinks++ % level.thinkEvery != 0) return;
             int firstOut = output.Count;
-            if (!focusResolved) ResolveFocus(s, d);
+            if (!focusResolved) { ResolveFocus(s, d); PaceOrder(s, d); }
+            PaceThink(s, d, output); // pace: the late things, food for gold (Pace/BotPace.cs)
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
-            bool placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+            bool placedAsk = OpeningBuild(s, d, output); // pace: its founding buildings first
+            if (!placedAsk) placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
             if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
             if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
+            if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
+            if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
+            if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
@@ -137,13 +142,19 @@ namespace AgeOfVillages.Sim
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
-            BuyTech(s, d, output);
+            if (!SpendFreeStep(s, d, output)) BuyTech(s, d, output); // house rules: a bounty's free step first
             Support(s, d, output); // support round (BotSupport.cs)
+            RideOrHold(s, d, output); // big fights (BotFights.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
             Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)
+            Frontier(s, d, output); // content wave: the switch, the Wheel, the brigade (BotFrontier.cs)
             BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
+            BotLattice.Think(s, d, player, output); // Ancient Elves
+            BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
+            if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
+            DropHeld(s, d, output, firstOut); // pace
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
@@ -198,6 +209,7 @@ namespace AgeOfVillages.Sim
                             break;
                         }
                         var b = d.buildings[m.AskSubject];
+                        if (PaceSystem.On(s) && b.hallTier > TownTech.HallTier(s, player)) break; // pace: not open yet, so not saved for
                         if (wood < b.costWood * 1000L || gold < b.costGold * 1000L)
                         {
                             // Past the opening, the build order waits while the town saves up for the first asked building.
@@ -232,7 +244,7 @@ namespace AgeOfVillages.Sim
                 int unit = m.AskSubject, from = -1, to = -1, toBusy = -1;
                 for (int i = 0; i < board.Length; i++)
                 {
-                    bool inLane = Lanes.OfSlot(d, s.Map, i) == m.AskLane;
+                    bool inLane = Lanes.OfSlot(s, d, player, i) == m.AskLane;
                     if (!inLane && from < 0 && board[i] == unit) from = i;
                     if (inLane && to < 0 && board[i] == -1) to = i;
                     if (inLane && toBusy < 0 && board[i] != -1 && board[i] != unit) toBusy = i;
@@ -350,6 +362,7 @@ namespace AgeOfVillages.Sim
             while (step < order.Length)
             {
                 int def = DefIndex.Building(d, order[step]);
+                if (def >= 0 && PaceSystem.On(s) && d.buildings[def].hallTier > TownTech.HallTier(s, player)) return -1; // pace: waits for the next act
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
                     && !(def == house && shortOfFood))
                     return def;
@@ -414,7 +427,7 @@ namespace AgeOfVillages.Sim
             bool farSide = hy > map.Height || (hy == map.Height && hx > map.Width);
             int side = farSide ? -1 : 1;
 
-            int reach = d.rules.buildZoneRadius + 1;
+            int reach = TownGrowth.Radius(s, d, player) + 1;
             int cx = (int)(hx / 2), cy = (int)(hy / 2);
             candidates.Clear();
             for (int y = cy - reach - b.height; y <= cy + reach; y++)
@@ -764,7 +777,7 @@ namespace AgeOfVillages.Sim
         int ChooseTarget(MatchState s, GameDefs d)
         {
             int town = s.Points.Length, owned = 0;
-            for (int i = 0; i < s.Points.Length; i++) if (s.Points[i].Owner == player) owned++;
+            for (int i = 0; i < s.Points.Length; i++) if (!Sides.Hostile(s, s.Points[i].Owner, player)) owned++;
             if (owned >= 2 || s.Tick >= AttackTownTick) return town;
 
             var origin = s.Map.TownHalls[player];
@@ -774,7 +787,7 @@ namespace AgeOfVillages.Sim
             long bestDist = long.MaxValue;
             for (int i = 0; i < s.Points.Length; i++)
             {
-                if (s.Points[i].Owner == player) continue;
+                if (!Sides.Hostile(s, s.Points[i].Owner, player)) continue;
                 long dist = Geo.DistSq(hall, Geo.TileCenter(s.Points[i].Pos));
                 if (dist < bestDist) { bestDist = dist; best = i; }
             }

@@ -298,15 +298,39 @@ namespace AgeOfVillages.Sim
             h.RespawnTicks = Math.Max(1, (int)((long)h.RespawnTicks * (100 - Rules(d).respawnPercent) / 100));
         }
 
-        /// <summary>The bot's site score for a training or hero building at this spot: supply.bot.siteScore when a road would reach it.</summary>
+        /// <summary>
+        /// The bot's site score for a building at this spot: supply.bot.siteScore for a training or hero building a road
+        /// would reach. A Depot keeps clear of the town's buildings and they keep clear of it: one walled in on all
+        /// four sides supplies nothing.
+        /// </summary>
         internal static int SiteScore(MatchState s, GameDefs d, int player, int def, int x, int y)
         {
             var r = Rules(d);
-            if (!Active(s) || r == null || r.bot == null || r.bot.siteScore == 0) return 0;
-            if (!IsTraining(d, def) && !IsHeroBuilding(d, def)) return 0;
+            int depot = PeoplesSystem.DepotDef(s, d);
+            if (r == null || r.bot == null || r.bot.siteScore == 0 || depot < 0) return 0;
+            if (def == depot) return Touches(s, d, player, def, x, y, -1) ? -DoorstepScore : 0;
+            if (!Active(s)) return 0;
+            int score = Touches(s, d, player, def, x, y, depot) ? -DoorstepScore : 0;
+            if (!IsTraining(d, def) && !IsHeroBuilding(d, def)) return score;
             var c = Ensure(s, d);
-            if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) return 0;
-            return BestBeside(c.Dist[player], s.Map.Width, s.Map, new TilePos(x, y), d.buildings[def]) >= 0 ? r.bot.siteScore : 0;
+            if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) return score;
+            return BestBeside(c.Dist[player], s.Map.Width, s.Map, new TilePos(x, y), d.buildings[def]) >= 0 ? score + r.bot.siteScore : score;
+        }
+
+        const int DoorstepScore = 1000;
+
+        // Whether the footprint at x, y touches one of the player's buildings of this kind (-1: of any kind). Corners count.
+        static bool Touches(MatchState s, GameDefs d, int player, int def, int x, int y, int kind)
+        {
+            var b = d.buildings[def];
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var o = s.Buildings[i];
+                if (o.Owner != player || o.Hp <= 0 || (kind >= 0 && o.Def != kind)) continue;
+                var od = d.buildings[o.Def];
+                if (x <= o.Origin.X + od.width && x + b.width >= o.Origin.X && y <= o.Origin.Y + od.height && y + b.height >= o.Origin.Y) return true;
+            }
+            return false;
         }
 
         internal static void Step(MatchState s, GameDefs d)
@@ -336,7 +360,7 @@ namespace AgeOfVillages.Sim
                 int t = ty * w + tx;
                 for (int p = 0; p < c.Road.Length; p++)
                 {
-                    if (p == u.Owner || !c.Road[p][t]) continue;
+                    if (!Sides.Hostile(s, p, u.Owner) || !c.Road[p][t]) continue;
                     for (int e = 0; e < c.Ids.Count; e++)
                     {
                         if (c.Owners[e] != p) continue;
@@ -445,7 +469,7 @@ namespace AgeOfVillages.Sim
         }
 
         // How far along the lane (from the owner's end) the point's nearest spot on it lies, and whether the point is within halfWidth of the lane.
-        static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
+        internal static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
         {
             int n = s.Map.Lanes[lane].Waypoints.Length;
             long bestSq = long.MaxValue, run = 0;
@@ -481,7 +505,7 @@ namespace AgeOfVillages.Sim
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var u = s.Units[k];
-                    if (u.Hp <= 0 || u.Owner == run.Owner || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
+                    if (u.Hp <= 0 || !Sides.Hostile(s, u.Owner, run.Owner) || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
                     if (!OnLane(s, run.Owner, run.Lane, u.Pos, f.halfWidth, out long along) || along < lo || along > hi) continue;
                     if (run.Hit.Contains(u.Id)) continue;
                     run.Hit.Add(u.Id);

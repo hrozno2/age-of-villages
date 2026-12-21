@@ -42,8 +42,7 @@ namespace AgeOfVillages.View.Tests
 
             public static MatchSession LanGameSetup(LanSetup lan)
             {
-                return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, DefsLoader.Load(), null, factions: lan.FactionsOrNull,
-                    botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
+                return LanGame.SessionFor(lan, DefsLoader.Load());
             }
 
             public void Pump(int maxSteps)
@@ -325,6 +324,25 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => { host.Pump(40); return runner.Match.State.Winner != Winner.None && host.Session.Match.State.Winner != Winner.None; }, 30f, "the order was carried out on both machines");
             Assert.AreEqual(runner.Match.State.Winner, host.Session.Match.State.Winner);
             Assert.AreEqual(runner.Match.Checksum(), host.Session.Match.Checksum(), "the same match on both");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
+        {
+            LanGame.Port = TestPort + 3;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup()), LanGame.Status);
+            var link = LanLink.Join("127.0.0.1", out string error, TestPort + 3);
+            Assert.IsNull(error, error);
+            var old = new Other { Link = link };
+            others.Add(old);
+            link.Send(0, "HELLO|Olga|0.0.1");
+            yield return Until(() => { old.Pump(0); return old.Seen.Count > 0; }, 5f, "the host answers");
+            StringAssert.StartsWith("NO|", old.Seen[0]);
+            StringAssert.Contains("version 0.0.1", old.Seen[0]);
+            StringAssert.Contains("version " + Application.version, old.Seen[0]);
+            StringAssert.Contains("has to update", old.Seen[0]);
+            StringAssert.Contains("Olga could not join", LanGame.Status);
+            Assert.AreEqual(1, LanGame.Peers.Count);
         }
 
         [UnityTest, Timeout(120000)]

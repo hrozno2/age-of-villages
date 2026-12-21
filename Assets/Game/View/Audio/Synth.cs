@@ -20,6 +20,14 @@ namespace AgeOfVillages.View
         WaveHorn, ObjectiveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
         // Interface
         UiHover, UiClick, UiOpen, UiClose, UiError, ChatBlip,
+        // The second batch (recipes in Synth.World.cs). New sounds go at the END: the number seeds the noise, so a moved
+        // sound would change.
+        WellWash, WellBottle, WellDrink, WellBell, WellHorse, WellPowder, WellWater, GateBuilt, WallPiece,
+        Breach, Raised, HallTier, Research, Chop, TreeFall, Pick, Harvest, Shortage,
+        TowerAlert, PowerSpike, Purchase, Crafted, PathPicked, Lasso, Whip, Sabre, Keg,
+        Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
+        PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
+        Drums, ThunderFar,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -32,7 +40,7 @@ namespace AgeOfVillages.View
     /// loudness in the game is set by the gains in audio.json.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class Synth
+    public static partial class Synth
     {
         public const float OneShotPeak = 0.7f;
         const float TwoPi = Dsp.TwoPi;
@@ -58,6 +66,18 @@ namespace AgeOfVillages.View
             new Entry("amb.bird", 5, Bus.Ambience), new Entry("amb.creak", 4, Bus.Ambience),
             new Entry("ui.hover", 3, Bus.Ui), new Entry("ui.click", 4, Bus.Ui), new Entry("ui.open", 3, Bus.Ui), new Entry("ui.close", 3, Bus.Ui),
             new Entry("ui.error", 3, Bus.Ui), new Entry("ui.chat", 3, Bus.Ui),
+            new Entry("well.wash", 3), new Entry("well.bottle", 3), new Entry("well.drink", 3), new Entry("well.bell", 3),
+            new Entry("well.horse", 3), new Entry("well.powder", 3), new Entry("well.water", 3), new Entry("build.gate", 3),
+            new Entry("build.wall", 4), new Entry("build.breach", 3), new Entry("build.raised", 3), new Entry("build.hallTier", 3),
+            new Entry("build.research", 3), new Entry("work.chop", 5), new Entry("work.treeFall", 3), new Entry("work.pick", 4),
+            new Entry("work.harvest", 3), new Entry("alert.shortage", 3), new Entry("alert.tower", 3), new Entry("hero.spike", 3),
+            new Entry("econ.buy", 4), new Entry("econ.crafted", 3), new Entry("hero.path", 3), new Entry("ability.lasso", 3),
+            new Entry("hit.whip", 3), new Entry("hit.sabre", 4), new Entry("ability.keg", 3), new Entry("ability.surgery", 3),
+            new Entry("monster.coyote", 3), new Entry("monster.grizzly", 3), new Entry("monster.lanterneye", 3), new Entry("monster.mudjaw", 3),
+            new Entry("monster.hollowback", 3), new Entry("alert.objectiveWon", 3), new Entry("alert.objectiveLost", 3), new Entry("alert.call", 3),
+            new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
+            new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
+            new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
         };
 
         public static int Count { get { return Table.Length; } }
@@ -116,8 +136,8 @@ namespace AgeOfVillages.View
                 case Sound.TowerFell: x = Crash(rate, ref r, 2.2f, 1.6f + 0.15f * k); break;
                 case Sound.Coins: x = Coins(rate, ref r, v); break;
                 case Sound.HeroDeath: x = HeroDeath(rate, ref r, k); break;
-                case Sound.HeroRespawn: x = Arpeggio(rate, ref r, new[] { 146.83f, 220f, 293.66f }, 0.13f, 1.1f, 1f + 0.0f * k); break;
-                case Sound.LevelUp: x = Arpeggio(rate, ref r, new[] { 293.66f, 440f, 587.33f }, 0.09f, 0.9f, 1f); break;
+                case Sound.HeroRespawn: x = Respawn(rate, ref r, k); break;
+                case Sound.LevelUp: x = HandBell(rate, ref r, k); break;
                 case Sound.AbilityBurst: x = Burst(rate, ref r); break;
                 case Sound.AbilityHymn: x = Hymn(rate, k); break;
                 case Sound.AbilityChain: x = Zap(rate, ref r, 0.7f, 110f * (1f + 0.06f * k), 1.6f); break;
@@ -133,13 +153,13 @@ namespace AgeOfVillages.View
                 case Sound.Sundown: x = SundownSting(rate, ref r); break;
                 case Sound.Bird: x = Bird(rate, ref r, v); break;
                 case Sound.Creak: x = Creak(rate, ref r, k); break;
-                case Sound.UiHover: x = Tick(rate, 1500f * (1f + 0.05f * k), 0.035f, 0.004f); break;
-                case Sound.UiClick: x = Click(rate, ref r, k); break;
-                case Sound.UiOpen: x = TwoPluck(rate, ref r, 392f, 587.33f, k); break;
-                case Sound.UiClose: x = TwoPluck(rate, ref r, 587.33f, 392f, k); break;
-                case Sound.UiError: x = Buzz(rate, k); break;
-                case Sound.ChatBlip: x = Blip(rate, k); break;
-                default: throw new ArgumentOutOfRangeException(nameof(s));
+                case Sound.UiHover: x = WoodTap(rate, ref r, 880f * (1f + 0.05f * k), 0.007f); break;
+                case Sound.UiClick: x = WoodTap(rate, ref r, 430f * (1f + 0.05f * k), 0.015f); break;
+                case Sound.UiOpen: x = Drawer(rate, ref r, true, k); break;
+                case Sound.UiClose: x = Drawer(rate, ref r, false, k); break;
+                case Sound.UiError: x = ShutBox(rate, ref r, k); break;
+                case Sound.ChatBlip: x = Tick(rate, ref r, k); break;
+                default: x = MakeWorld(s, v, rate, ref r, k); break;
             }
             Dsp.DcBlock(x, rate);
             Dsp.Fade(x, rate, 0.001f, 0.015f);
@@ -287,18 +307,13 @@ namespace AgeOfVillages.View
             return x;
         }
 
-        /// <summary>A wooden knock: a few damped modes and a click.</summary>
+        static readonly float[] KnockModes = { 1f, 1.742f, 2.871f, 4.58f }, KnockGains = { 1f, 0.6f, 0.35f, 0.2f };
+
+        /// <summary>A wooden knock: a short noise contact ringing a plank's few detuned modes, with the contact's own click.</summary>
         static float[] Knock(int rate, ref Rng rng, float dur, float pitch)
         {
             var x = Buf(rate, dur);
-            float[] f = { 310f, 540f, 890f, 1420f };
-            float[] g = { 1f, 0.6f, 0.35f, 0.2f };
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate, v = 0f;
-                for (int m = 0; m < f.Length; m++) v += g[m] * (float)Math.Sin(TwoPi * f[m] * pitch * t) * Env(t, 0.05f / (1 + m * 0.5f));
-                x[i] = v + rng.Next() * 0.4f * Env(t, 0.003f);
-            }
+            Resonate(x, 0.0005f, rate, ref rng, 310f * pitch, 0.05f, 1.6f, rng.Range(0.0012f, 0.002f), 4500f, 0.5f / Math.Max(1f, pitch), 0f, KnockModes, KnockGains);
             return x;
         }
 
@@ -306,14 +321,19 @@ namespace AgeOfVillages.View
         static float[] Ricochet(int rate, ref Rng rng, float k)
         {
             var x = Buf(rate, 0.5f);
-            float phase = 0f, top = 2600f * (1f + 0.12f * k), bottom = 900f * (1f - 0.1f * k);
+            float phase = 0f, top = 2600f * (1f + 0.12f * k), bottom = 900f * (1f - 0.1f * k), wob = 0f;
+            var zing = Svf.Of(top, 14f, rate); var hp = OnePole.Of(2500f, rate);
             for (int i = 0; i < x.Length; i++)
             {
                 float t = i / (float)rate;
-                float hz = bottom + (top - bottom) * Env(t, 0.12f) + 40f * (float)Math.Sin(TwoPi * 31f * t);
+                if (i % 48 == 0) wob = rng.Next();
+                float hz = bottom + (top - bottom) * Env(t, 0.12f) + 40f * (float)Math.Sin(TwoPi * 31f * t) + 25f * wob;
                 phase += TwoPi * hz / rate;
+                if (i % 32 == 0) zing.Set(hz, 14f, rate);
+                zing.Run(rng.Next());
                 float env = Math.Min(1f, t / 0.006f) * Env(t, 0.13f);
-                x[i] = (float)Math.Sin(phase) * env * 0.55f + rng.Next() * 0.5f * Env(t, 0.002f);
+                // The whine is air torn round a tumbling slug: a narrow band of noise around a thinner tone.
+                x[i] = ((float)Math.Sin(phase) * 0.45f + zing.Bp * 0.6f) * env + hp.High(rng.Next()) * 0.2f * Env(t, 0.002f);
             }
             return x;
         }
@@ -343,7 +363,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < n && at + i < x.Length; i++)
             {
                 float t = i / (float)rate;
-                if (i % (rate / 400) == 0) grain = 0.3f + rng.Unit();
+                if (i % (rate / 400) == 0) grain = 0.55f + 0.6f * rng.Unit(); // grainy but no lone spike sets the level
                 bp.Run(rng.Next());
                 x[at + i] += (bp.Bp * grain + bp.Lp * 0.5f) * gain * Dsp.Ahr(t, 0.008f, 0.01f, 0.025f);
             }
@@ -385,7 +405,7 @@ namespace AgeOfVillages.View
                 float contour = u < 0.2f ? 600f + 500f * (u / 0.2f) : 1100f - 600f * ((u - 0.2f) / 0.8f);
                 float hz = contour * (1f + 0.06f * k) * (1f + 0.05f * (float)Math.Sin(TwoPi * (11f + 4f * u) * t));
                 phase = Dsp.Wrap(phase + hz / rate);
-                float src = Dsp.Pulse(phase, hz / rate, 0.3f) + rng.Next() * 0.25f;
+                float src = Dsp.Saw(phase, hz / rate) * 0.6f + rng.Next() * 0.5f; // a breathy throat, not a pulse wave
                 f1.Run(src); f2.Run(src);
                 float env = Math.Min(1f, t / 0.05f) * (u < 0.7f ? 1f : Env(t - 0.7f * dur, 0.1f));
                 x[i] = (f1.Bp + f2.Bp * 0.6f) * env;
@@ -463,10 +483,8 @@ namespace AgeOfVillages.View
                 int at = (int)((n * 0.15f + 0.01f * rng.Unit()) * rate);
                 Add(x, Knock(rate, ref rng, 0.2f, 1f + 0.06f * n + 0.08f * k), at, 1f);
                 // The nail: a short metallic ping.
-                var ping = Buf(rate, 0.12f);
                 float f = 2350f * (1f + 0.05f * k + 0.03f * n);
-                for (int i = 0; i < ping.Length; i++) { float t = i / (float)rate; ping[i] = (float)(Math.Sin(TwoPi * f * t) + 0.5 * Math.Sin(TwoPi * f * 1.48f * t)) * Env(t, 0.025f); }
-                Add(x, ping, at, 0.12f);
+                Strike(x, at / (float)rate, rate, f, 0.025f, 0.16f, 1f, 1.48f, 2.61f);
             }
             if (ding) Add(x, Bell(rate, 880f, 0.6f), (int)(knocks * 0.15f * rate), 0.35f);
             return x;
@@ -515,25 +533,30 @@ namespace AgeOfVillages.View
             return x;
         }
 
+        static readonly float[] CoinModes = { 1f, 1.68f, 2.41f, 3.32f };
+        static readonly float[] CoinGains = { 1f, 0.7f, 0.45f, 0.3f };
+
         /// <summary>Coins dropped on a counter: a few bright metal clinks, then a settling ring.</summary>
         static float[] Coins(int rate, ref Rng rng, int v)
         {
             var x = Buf(rate, 0.7f);
             int count = 3 + v % 3;
-            float t0 = 0f;
+            float t0 = 0.002f;
+            var gains = (float[])CoinGains.Clone();
             for (int c = 0; c < count; c++)
             {
-                float f = rng.Range(2400f, 3600f);
-                var clink = Buf(rate, 0.25f);
-                float[] ratio = { 1f, 1.62f, 2.31f };
-                for (int i = 0; i < clink.Length; i++)
-                {
-                    float t = i / (float)rate, s = 0f;
-                    for (int m = 0; m < 3; m++) s += (float)Math.Sin(TwoPi * f * ratio[m] * t) * Env(t, 0.06f / (1 + m)) / (1 + m);
-                    clink[i] = s * Math.Min(1f, t / 0.0005f);
-                }
-                Add(x, clink, (int)(t0 * rate), 1f - c * 0.12f);
+                // Each coin a struck silver disc: inharmonic plate modes, detuned, each ringing its own short time.
+                float f = rng.Range(2300f, 3500f);
+                gains[1] = rng.Range(0.4f, 0.9f); gains[2] = rng.Range(0.25f, 0.6f); gains[3] = rng.Range(0.1f, 0.4f);
+                Resonate(x, t0, rate, ref rng, f, rng.Range(0.035f, 0.07f), 1f - c * 0.12f, rng.Range(0.0003f, 0.0006f), 9000f, 0.6f, 0f, CoinModes, gains);
                 t0 += rng.Range(0.04f, 0.11f);
+            }
+            // The last one rolls on its edge and settles: ticks closing up, fainter and fainter.
+            float gap = 0.045f, sf = rng.Range(2600f, 3300f);
+            for (int c = 0; c < 6 && t0 + 0.05f < 0.66f; c++)
+            {
+                Resonate(x, t0, rate, ref rng, sf * rng.Range(0.98f, 1.02f), 0.012f, 0.3f * (1f - c / 7f), 0.0003f, 9000f, 0.5f, 0f, CoinModes, null);
+                t0 += gap; gap *= 0.72f;
             }
             var lp = OnePole.Of(3000f, rate);
             for (int i = 0; i < x.Length; i++) x[i] = lp.Low(x[i]) * 0.6f + x[i] * 0.4f;
@@ -542,29 +565,39 @@ namespace AgeOfVillages.View
 
         // ---------------- Heroes ----------------
 
+        /// <summary>A hero falls: the body hits the dirt, the revolver clatters away, dust, and one low toll far off.</summary>
         static float[] HeroDeath(int rate, ref Rng rng, float k)
         {
             var x = Buf(rate, 1.3f);
-            float phase = 0f, top = 392f * (1f + 0.04f * k);
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                float hz = top * (float)Math.Pow(0.5, Math.Min(1.0, t / 0.9)) * (1f + 0.012f * (float)Math.Sin(TwoPi * 5.5f * t));
-                phase += TwoPi * hz / rate;
-                float tone = (float)(Math.Sin(phase) + 0.4 * Math.Sin(phase * 2) + 0.2 * Math.Sin(phase * 3));
-                float env = Math.Min(1f, t / 0.05f) * (t < 0.8f ? 1f : Env(t - 0.8f, 0.15f));
-                x[i] = tone * env * 0.6f;
-            }
-            Add(x, Thud(rate, ref rng, 0.5f, 1f), (int)(0.05f * rate), 0.8f);
+            Add(x, Thud(rate, ref rng, 0.5f, 1f + 0.05f * k), (int)(0.01f * rate), 1.1f);
+            Add(x, Thud(rate, ref rng, 0.4f, 0.8f), (int)(0.16f * rate), 0.6f);
+            Strike(x, 0.12f, rate, 1450f * (1f + 0.04f * k), 0.03f, 0.3f, 1f, 2.32f, 3.85f);
+            Strike(x, 0.21f, rate, 1380f * (1f + 0.04f * k), 0.025f, 0.18f, 1f, 2.32f, 3.85f);
+            Roar(x, 0.05f, 0.7f, rate, ref rng, 900f, 0.6f);
+            Add(x, Bell(rate, 146.83f * (1f + 0.01f * k), 1.05f), (int)(0.22f * rate), 0.55f);
             return x;
         }
 
-        static float[] Arpeggio(int rate, ref Rng rng, float[] notes, float step, float dur, float pitch)
+        static readonly float[] HandBellModes = { 1f, 1.52f, 2.43f, 2.94f, 4.27f }, HandBellGains = { 1f, 0.45f, 0.35f, 0.28f, 0.12f };
+        static readonly float[] RodModes = { 1f, 2.71f, 5.33f, 8.86f };
+
+        /// <summary>A level gained: a brass hand bell swung twice, the clapper's tick and the bell's own beating ring.</summary>
+        static float[] HandBell(int rate, ref Rng rng, float k)
         {
-            var x = Buf(rate, dur);
-            for (int n = 0; n < notes.Length; n++)
-                Dsp.Pluck(x, (int)((n * step + 0.006f * rng.Unit()) * rate), rate, notes[n] * pitch, dur - n * step, 1f, 0.6f, 1.6f, 0.15f, ref rng);
-            Dsp.Reverb(x, rate, 0.8f, 0.4f, 0.25f);
+            var x = Buf(rate, 0.9f);
+            float f = 880f * (1f + 0.012f * k);
+            Resonate(x, 0.003f, rate, ref rng, f, 0.2f, 1f, 0.0008f, 7000f, 1.2f, 1.3f, HandBellModes, HandBellGains);
+            Resonate(x, 0.17f + 0.012f * rng.Unit(), rate, ref rng, f * 1.002f, 0.17f, 0.62f, 0.0008f, 6000f, 0.2f, 1.3f, HandBellModes, HandBellGains);
+            return x;
+        }
+
+        /// <summary>A hero back on their feet: one low hand bell, a struck steel triangle over it, a breath of air rising.</summary>
+        static float[] Respawn(int rate, ref Rng rng, float k)
+        {
+            var x = Buf(rate, 1.1f);
+            Sweep(x, 0f, 0.95f, rate, ref rng, 350f, 1500f, 1.1f, 0.5f);
+            Resonate(x, 0.02f, rate, ref rng, 293.66f * (1f + 0.006f * k), 0.16f, 0.9f, 0.0015f, 4000f, 0.15f, 0.9f, HandBellModes, HandBellGains);
+            Resonate(x, 0.05f, rate, ref rng, 1180f * (1f + 0.01f * k), 0.13f, 0.4f, 0.0005f, 9000f, 0.2f, 0f, RodModes, null);
             return x;
         }
 
@@ -622,8 +655,8 @@ namespace AgeOfVillages.View
                 x[i] = lp * (float)Math.Sin(Math.PI * Math.Min(1f, t / len)) * 0.9f;
             }
             // The click of a hammer drawn back.
-            Add(x, Knock(rate, ref rng, 0.05f, 4f), (int)(0.38f * rate), 0.6f);
-            Add(x, Knock(rate, ref rng, 0.05f, 5f), (int)(0.45f * rate), 0.5f);
+            Add(x, Knock(rate, ref rng, 0.05f, 3.2f), (int)(0.38f * rate), 0.6f);
+            Add(x, Knock(rate, ref rng, 0.05f, 3.8f), (int)(0.45f * rate), 0.5f);
             return x;
         }
 
@@ -650,38 +683,41 @@ namespace AgeOfVillages.View
         static float[] Horn(int rate, float low, float high, float dur)
         {
             var x = Buf(rate, dur);
-            float phase = 0f, lp = 0f, lp2 = 0f, split = dur * 0.33f;
+            var rng = new Rng((int)(low * 17f));
+            var breath = Svf.Of(1100f, 0.9f, rate);
+            float phase = 0f, lp = 0f, lp2 = 0f, split = dur * 0.33f, lip = 0f, want = 0f, f = low;
             for (int i = 0; i < x.Length; i++)
             {
                 float t = i / (float)rate;
-                float hz = (t < split ? low : high) * (1f + 0.006f * (float)Math.Sin(TwoPi * 5f * t));
+                if (i % (rate / 25) == 0) want = rng.Next();
+                lip += (want - lip) * 0.002f;
+                // The player's lips slur up to the upper note (a few ms), not a jump; the pitch wanders a hair.
+                f += ((t < split ? low : high) - f) * 0.004f;
+                float hz = f * (1f + 0.006f * (float)Math.Sin(TwoPi * 5f * t) + 0.003f * lip);
                 phase = Dsp.Wrap(phase + hz / rate);
                 float saw = Dsp.Saw(phase, hz / rate);
                 float env = Math.Min(1f, t / 0.12f) * (t < dur - 0.4f ? 1f : Env(t - (dur - 0.4f), 0.12f));
                 lp += (saw - lp) * Lp(500f + 900f * env, rate);
                 lp2 += (lp - lp2) * Lp(2500f, rate);
-                x[i] = lp2 * env;
+                breath.Run(rng.Next());
+                x[i] = (lp2 + breath.Bp * 0.06f) * env;
             }
             return x;
         }
 
-        /// <summary>A ranch's dinner triangle rung fast: the alarm that the town is under attack.</summary>
+        /// <summary>A ranch's dinner triangle rung fast: the alarm that the town is under attack. A steel rod's
+        /// inharmonic modes, struck by an iron beater round the inside corners (each blow lands elsewhere, so its
+        /// partials differ), every ring overlapping the next.</summary>
         static float[] Triangle(int rate, ref Rng rng, float k)
         {
             var x = Buf(rate, 1.3f);
             float f = 1320f * (1f + 0.03f * k);
-            float[] ratio = { 1f, 2.76f, 5.4f };
+            var g = new float[RodModes.Length];
             for (int hit = 0; hit < 6; hit++)
             {
-                int at = (int)((hit * 0.11f + 0.005f * rng.Unit()) * rate);
-                var ring = Buf(rate, 0.7f);
-                for (int i = 0; i < ring.Length; i++)
-                {
-                    float t = i / (float)rate, s = 0f;
-                    for (int m = 0; m < 3; m++) s += (float)Math.Sin(TwoPi * f * ratio[m] * t + hit) * Env(t, 0.4f / (1 + m * 1.5f)) / (1 + m * 2);
-                    ring[i] = s * Math.Min(1f, t / 0.001f);
-                }
-                Add(x, ring, at, hit % 2 == 0 ? 1f : 0.75f);
+                g[0] = 1f; g[1] = rng.Range(0.3f, 0.7f); g[2] = rng.Range(0.15f, 0.45f); g[3] = rng.Range(0.05f, 0.2f);
+                float at = hit * 0.11f + 0.008f * rng.Unit() + 0.002f;
+                Resonate(x, at, rate, ref rng, f * rng.Range(0.997f, 1.003f), 0.3f, hit % 2 == 0 ? 1f : 0.75f, 0.0004f, 9000f, 1.4f, 0f, RodModes, g);
             }
             var lp = OnePole.Of(4500f, rate);
             for (int i = 0; i < x.Length; i++) x[i] = lp.Low(x[i]);
@@ -729,14 +765,25 @@ namespace AgeOfVillages.View
         public static float[] Bell(int rate, float hz, float dur)
         {
             var x = Buf(rate, dur);
-            // A founder's tuned bell: hum, prime, minor third, fifth, octave, twelfth, double octave.
+            // A founder's tuned bell: hum, prime, minor third, fifth, octave, twelfth, double octave. A cast bell is
+            // never quite round, so each partial is a pair a hair apart that beats slowly; the clapper's iron strike
+            // is a short burst of noise at the start.
             float[] r = { 0.5f, 1f, 1.189f, 1.498f, 2f, 2.997f, 4f };
             float[] g = { 0.5f, 1f, 0.6f, 0.45f, 0.35f, 0.22f, 0.15f };
+            var rng = new Rng((int)(hz * 100f) + (int)(dur * 1000f));
+            var split = new float[r.Length]; var tune = new float[r.Length];
+            for (int m = 0; m < r.Length; m++) { split[m] = rng.Range(0.4f, 1.8f); tune[m] = 1f + rng.Range(-0.002f, 0.002f); }
+            var hp = OnePole.Of(2500f, rate); var clap = OnePole.Of(6000f, rate);
             for (int i = 0; i < x.Length; i++)
             {
                 float t = i / (float)rate, v = 0f;
-                for (int m = 0; m < r.Length; m++) v += g[m] * (float)Math.Sin(TwoPi * hz * r[m] * t) * Env(t, dur * 0.35f / (1 + m * 0.4f));
-                x[i] = v * Math.Min(1f, t / 0.002f) * Math.Min(1f, (dur - t) / (0.4f * dur)); // rings out to nothing: cut off short it clicked
+                for (int m = 0; m < r.Length; m++)
+                {
+                    float f = hz * r[m] * tune[m];
+                    v += g[m] * (float)(Math.Sin(TwoPi * f * t) + 0.6 * Math.Sin(TwoPi * (f + split[m]) * t + m)) * 0.62f * Env(t, dur * 0.35f / (1 + m * 0.4f));
+                }
+                float strike = t < 0.03f ? clap.Low(hp.High(rng.Next())) * 0.5f * Env(t, 0.004f) : 0f;
+                x[i] = (v * Math.Min(1f, t / 0.0015f) + strike) * Math.Min(1f, (dur - t) / (0.4f * dur)); // rings out to nothing: cut off short it clicked
             }
             return x;
         }
@@ -796,66 +843,19 @@ namespace AgeOfVillages.View
             return x;
         }
 
-        // ---------------- Interface ----------------
+        // ---------------- Interface (the wooden parts are in Synth.World.cs) ----------------
 
-        static float[] Tick(int rate, float hz, float dur, float tau)
-        {
-            var x = Buf(rate, dur);
-            for (int i = 0; i < x.Length; i++) { float t = i / (float)rate; x[i] = (float)Math.Sin(TwoPi * hz * t) * Env(t, tau) * Math.Min(1f, t / 0.0008f); }
-            return x;
-        }
-
-        /// <summary>A woody click: a short knock with a muted high tick.</summary>
-        static float[] Click(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 0.06f);
-            float f = 1900f * (1f + 0.04f * k);
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                x[i] = (float)Math.Sin(TwoPi * f * t) * Env(t, 0.006f) * 0.7f + (float)Math.Sin(TwoPi * 520f * t) * Env(t, 0.012f) + rng.Next() * 0.25f * Env(t, 0.0015f);
-            }
-            return x;
-        }
-
-        /// <summary>Two quick plucks (a panel opening rises, closing falls).</summary>
-        static float[] TwoPluck(int rate, ref Rng rng, float a, float b, float k)
-        {
-            var x = Buf(rate, 0.35f);
-            float p = 1f + 0.02f * k;
-            Dsp.Pluck(x, 0, rate, a * p, 0.3f, 1f, 0.5f, 0.35f, 0.2f, ref rng);
-            Dsp.Pluck(x, (int)(0.07f * rate), rate, b * p, 0.28f, 0.9f, 0.5f, 0.35f, 0.2f, ref rng);
-            return x;
-        }
-
-        /// <summary>A soft low double buzz: not allowed.</summary>
-        static float[] Buzz(int rate, float k)
-        {
-            var x = Buf(rate, 0.3f);
-            float phase = 0f, hz = 155f * (1f + 0.03f * k);
-            var lp = OnePole.Of(1200f, rate);
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                phase = Dsp.Wrap(phase + hz / rate);
-                float gate = Dsp.Ahr(t, 0.005f, 0.08f, 0.015f) + Dsp.Ahr(t - 0.14f, 0.005f, 0.09f, 0.02f);
-                x[i] = lp.Low(Dsp.Pulse(phase, hz / rate, 0.4f)) * gate;
-            }
-            return x;
-        }
-
-        // wiring: a soft two-note tick for a hero's chat line.
-        static float[] Blip(int rate, float k)
+        /// <summary>A hero's chat line: a pen nib's brass tick on the paper, a leather flick, a second softer tick.</summary>
+        static float[] Tick(int rate, ref Rng rng, float k)
         {
             var x = Buf(rate, 0.16f);
-            float p = 1f + 0.03f * k;
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = i / (float)rate;
-                float hz = (t < 0.06f ? 880f : 1174.66f) * p;
-                x[i] = (float)Math.Sin(TwoPi * hz * t) * Env(t < 0.06f ? t : t - 0.06f, 0.025f) * Math.Min(1f, (t < 0.06f ? t : t - 0.06f) / 0.001f);
-            }
+            float f = 2050f * (1f + 0.04f * k);
+            Resonate(x, 0.002f, rate, ref rng, f, 0.018f, 1f, 0.0005f, 8000f, 0.8f, 0f, BrassModes, null);
+            Sweep(x, 0.004f, 0.045f, rate, ref rng, 2600f, 1700f, 0.8f, 0.35f);
+            Resonate(x, 0.068f + 0.006f * rng.Unit(), rate, ref rng, f * rng.Range(0.9f, 0.97f), 0.015f, 0.6f, 0.0005f, 7000f, 0.45f, 0f, BrassModes, null);
             return x;
         }
+
+        static readonly float[] BrassModes = { 1f, 2.32f, 3.85f };
     }
 }

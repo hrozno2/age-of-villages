@@ -98,15 +98,7 @@ namespace AgeOfVillages.View
         /// <summary>A band-limited saw (polyBLEP), -1..1.</summary>
         public static float Saw(float phase, float dt) { return 2f * phase - 1f - Blep(phase, dt); }
 
-        /// <summary>A band-limited pulse of width pw (polyBLEP), about -1..1.</summary>
-        public static float Pulse(float phase, float dt, float pw)
-        {
-            float p2 = phase + pw; if (p2 >= 1f) p2 -= 1f;
-            return Saw(phase, dt) - Saw(p2, dt);
-        }
-
-        public static float Tri(float phase) { return phase < 0.5f ? 4f * phase - 1f : 3f - 4f * phase; }
-
+        // No pulse, square or triangle oscillators: they are what made the old effects sound like a game console.
         public static float Wrap(float p) { return p - (float)Math.Floor(p); }
 
         // ---- Buffers ----

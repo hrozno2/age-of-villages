@@ -16,14 +16,15 @@ namespace AgeOfVillages.Sim
         public static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
             FactionSystem.UnitDied(s, d, dead); // factions round: scrap, bounties, Salvage Blessing
+            Bargains.UnitDied(s, d, dead); // peoples round, Hag Covens: bound debtors
             if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
             int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;
-            int purse = dead.IsHero ? r.heroPurseHero : r.heroPurseCreep;
+            int purse = WheelSystem.Purse(s, d, dead.IsHero ? r.heroPurseHero : r.heroPurseCreep); // content wave: Double Stakes
             foreach (var h in s.Heroes)
             {
-                if (h.Owner == dead.Owner) continue;
+                if (!Sides.Hostile(s, h.Owner, dead.Owner)) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
                 h.Purse += purse * (1000 + 10 * EconSystem.BountyPercent(s, d, h.Owner)); // economy catch-up round: bounty posters
@@ -38,8 +39,13 @@ namespace AgeOfVillages.Sim
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
+            SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
+            TownLandmarks.HeroDown(s, d, own); // pace: the hospital
+            Bargains.HeroDown(s, d, own); // peoples round, Hag Covens
             MatchStats.HeroDied(s, own); // loss-feedback round
+            BattleMissions.HeroDied(s, own); // campaign
             KillCredit.Credit(s, d, own); // wiring
+            HouseRules.HeroDown(s, d, own, dead.Pos); // house rules: the sack it leaves, the bounty on it
             TeamSystem.HeroDied(s, own);
         }
 
@@ -51,7 +57,7 @@ namespace AgeOfVillages.Sim
             if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
             {
-                if (h.Owner == b.Owner) continue;
+                if (!Sides.Hostile(s, h.Owner, b.Owner)) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null) continue;
                 if (!Near(d, hero.Pos, MovementSystem.NearestPoint(d, b, hero.Pos))) continue;
@@ -60,18 +66,17 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// A lane tower of `owner` fell: every hero of the other town's team gets heroPurseTower gold in its purse,
+        /// An enemy lane tower fell: every hero of the team of town p gets heroPurseTower gold in its purse,
         /// wherever it stands and even while dead.
         /// </summary>
-        public static void TowerFell(MatchState s, GameDefs d, int owner)
+        public static void TowerFell(MatchState s, GameDefs d, int p)
         {
             if (d.heroes == null || d.heroes.Count == 0) return;
-            int p = Sides.Rival(s, owner);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var h = Teams.At(s, p, slot);
                 if (h == null) return;
-                h.Purse += d.rules.heroPurseTower * (1000 + 10 * EconSystem.BountyPercent(s, d, p)); // economy catch-up round: bounty posters
+                h.Purse += WheelSystem.Purse(s, d, d.rules.heroPurseTower) * (1000 + 10 * EconSystem.BountyPercent(s, d, p)); // economy catch-up round: bounty posters
             }
         }
 
@@ -85,6 +90,7 @@ namespace AgeOfVillages.Sim
             if (xp <= 0) return;
             xp = FactionSystem.Xp(s, d, h, xp); // factions round: favoured heroes
             xp = RaceSystem.Xp(s, d, h, xp); // races round
+            xp = Bargains.Xp(s, d, h, xp); // peoples round, Hag Covens
             xp = WeatherSystem.Xp(s, xp); // weather round
             h.Xp += xp;
             var table = d.rules.heroLevelXp;

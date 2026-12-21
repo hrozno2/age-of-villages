@@ -148,21 +148,20 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
 5. Research buttons: the label under a button cuts its price off ("125w 1...").
 6. The alert chips need a home that no panel covers (they now sit under panels).
 
-## Playtest 5 (2026-12-18): fog of war, asked for by the owner, not started
+## Playtest 5 (2026-12-18): fog of war, built 2026-12-20 (branch feature/fog-of-war)
 
-The owner's words: "on minimap my heroes should always be visible and there should be sight, so i shouldn't see what
-the enemy town looks like or where enemy heroes are. i can see around my towers and units and buildings. otherwise
-there should be fog of war."
+A picture only: the rules, the bots and the checksums are as they were. Who sees what is one plain class
+(`Assets/Game/Sim/Sight/Sight.cs`, numbers in `Assets/Game/Data/Resources/sight.json`); everything drawn asks
+`FogOfWar` (`Assets/Game/View/World/Fog/`). Never seen: black and white, with only the halls and lane towers standing
+there in their starting look. Seen before: muted, buildings as last seen. In sight: as it is. No fog in the tutorial, a
+training mission that does not ask for it (`FogOfWar.Mission`, `MissionAsks`), cutscenes, replays and a finished match;
+the switch is `SkirmishSetup.FogOfWar` (on).
 
-Nothing in the simulation knows about sight today. The cheapest honest version is view-only: the rules stay as they
-are (the bot still knows everything), and the screen and minimap hide enemy units, heroes and buildings that are
-outside a sight radius of the player's own units, heroes, towers and buildings; ground never seen is dark, ground
-seen before is dimmed and shows buildings as last seen. Open questions for the owner before building: does the bot
-play blind too (a rules change, much larger), one sight radius or per unit type in data, and whether cutscenes and
-alert chips may show things in the fog. Needs a frame-rate check on the Low setting.
+The player's own heroes that went missing on the minimap lay under the objectives' marks, or exactly on each other.
+Fixed on the same branch: marks go under the heads, and heads that stand together fan out.
 
-Also from this playtest: the owner reports their own heroes are not always visible on the minimap. Today a hero's
-head is hidden only while the hero is dead; what covered it was not found.
+The skirmish setup has the switch (Fog of war, On or Off). Still open: bots that play blind too (a rules change); what was seen before is not kept in a save;
+the enemy's roads and the Lattice's wires show only while in sight and are not remembered.
 
 ## Owner's asks of 2026-12-18 (after the races pass)
 
@@ -225,3 +224,37 @@ or diplomacy against the Glacians, ancient elves and hags; a bonus campaign from
 people, the campaign acts and the build order in lanes are in
 `docs/superpowers/specs/2026-12-20-content-wave-design.md`. Not yet approved by the owner; its last section lists the
 questions only the owner can answer. Nothing owned by another game, film, book or published setting ships.
+
+## Farmland and woods without rectangles (2026-12-20, after the graphics pass)
+
+The owner, word for word: "lets addres the idea of the preset rectanlges of trees and land for food production. i wanna
+turn land into crops and cut down trees from the map, not predetermined rectangles. i think that's an important
+change, but we can save that for later when the graphics pass is done."
+
+Already built on `feature/land`, not merged (Badlands-style maps only): every tree holds wood, is cut one by one and leaves open
+ground to build on; a Lumber camp stands anywhere beside trees; veins and wild food run out.
+
+Still to design and build:
+- Fields the player lays out on open ground in the town or an Outpost (not only on the map's marked fertile patch),
+  worked by people, with the ground itself turning to furrows and crops in an uneven shape.
+- Woods that grow in natural shapes on every map, thick in the middle and thin at the edge, in place of blocks of trees.
+- No fixed circle around wood or food: hovering shows what people would reach from there.
+- Old maps keep their checksums; new shapes need the new maps' checksums pinned again.
+
+## Decided 2026-12-20 (the owner: "Use your judgement to update master plan and the game")
+
+- Dwarves, gnomes and goblins as peoples of their own: parked. Seven peoples is enough for now.
+- The hags' homeland as a region of its own in southern Bomyardia on the campaign map: after the living map is merged.
+- The Long Winter: four or five battles.
+- Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
+
+## Fog of war, open questions for the owner (20 Dec, night)
+- Should bots play blind too? (rules change; tonight they still see everything)
+- Keep the enemy town's zone outline on the minimap? (kept for now)
+- Scoreboard gold of the enemy shown as "?" (kept for now)
+- Where the fog switch goes in match setup (on by default; no button yet; proposal: Rules step of Skirmish)
+- Seen-before buildings are not kept in a save
+
+## Wood pack (CC0, loafbrr), parked on feature/wood-pack
+The owner found the pack's whole houses worse than our own buildings with photo textures (20 Dec, 21:50). Kept for parts:
+the two-storey false front with a gallery (pack Build_5) could become a saloon or hotel variant. Credit it again if any part ships.

@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static GameObject CapturePoint(float radius)
         {
-            var spec = SpecFor("cp:" + radius, () =>
+            var spec = SpecFor(CloseKey("cp:" + radius), () => CloseUp(() =>
             {
                 body.Clear();
                 glow.Clear();
@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
                 body.Blob(new Vector3(0, 2.62f, 0), Vector3.one * 0.06f, 6, 3, Swatch.Brass);
                 s.Flags.Add(new Vector3(0, 2.15f, 0));
                 return Finish(s, "Capture point", new Vector2(radius * 2f, radius * 2f), 2.7f, false);
-            });
+            }));
             return Assemble(spec, "Capture point", -1, false);
         }
     }

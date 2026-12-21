@@ -26,14 +26,21 @@ namespace AgeOfVillages.View
     {
         const float MarksEverySeconds = 0.2f;
         const float PingSeconds = 2f;
-        const int PixelsPerTile = 2;
+        const int PixelsPerTile = 3;
         const int MaxPings = 4;
 
         readonly MatchRunner runner;
         readonly VisualElement map, marks, view;
-        readonly VisualElement[] hallMarks = new VisualElement[2];
+        readonly VisualElement[] hallMarks = new VisualElement[Sides.MaxSeats];
         Texture2D terrain;
         MapDef terrainFor;
+        // Land round: the terrain picture's own pixels, and the state of the woods drawn on it.
+        Color32[] terrainPixels;
+        // Land round: the colours a felled tile and a wooded one are drawn in, and what each tile of Land.Cut shows now (1 felled, 2 woods).
+        Color felledColour, woodsColour;
+        byte[] felledShown;
+        int landVersion;
+        int zoneKey; // land round: the towns' sizes drawn on it
         float marksAt = -1f;
         Camera cam;
         RtsCamera rts;
@@ -58,7 +65,11 @@ namespace AgeOfVillages.View
         readonly System.Collections.Generic.List<Vector3> headAt = new System.Collections.Generic.List<Vector3>();
         readonly System.Collections.Generic.List<bool> headSeen = new System.Collections.Generic.List<bool>();
         Label bossTime;
-        VisualElement glyphs;
+        VisualElement glyphs, fog;
+        Texture2D unseen;
+        int unseenLook = -1, unseenRow;
+        bool unseenOn;
+        BuildingViews buildingViews;
 
         /// <summary>How many under-attack markers can show at once (the oldest gives way).</summary>
         public const int MaxAlerts = 6;
@@ -92,6 +103,11 @@ namespace AgeOfVillages.View
             marks.AddToClassList("minimap__layer");
             marks.generateVisualContent += DrawMarks;
             map.Add(marks);
+            // Fog of war: the land in black and white, over the coloured one and under every mark.
+            fog = new VisualElement { name = "minimap-fog", pickingMode = PickingMode.Ignore };
+            fog.AddToClassList("minimap__layer");
+            fog.style.display = DisplayStyle.None;
+            map.Insert(0, fog);
             view = new VisualElement { name = "minimap-view", pickingMode = PickingMode.Ignore };
             view.AddToClassList("minimap__layer");
             view.generateVisualContent += DrawView;
@@ -147,6 +163,10 @@ namespace AgeOfVillages.View
             DestroyTerrain();
             terrainFor = null;
         }
+
+        /// <summary>Puts another part's mark on the map: over the land and the painted marks, under the towers, the
+        /// heads and the alerts, so nothing covers a hero.</summary>
+        public void AddMark(VisualElement mark) { map.Insert(map.IndexOf(glyphs), mark); }
 
         /// <summary>The element that takes clicks and shows the map.</summary>
         public VisualElement Map { get { return map; } }
@@ -234,10 +254,12 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             if (camera != cam) { cam = camera; rts = cam != null ? cam.GetComponent<RtsCamera>() : null; }
-            if (terrainFor != s.Map) BuildTerrain(m);
+            if (terrainFor != s.Map || zoneKey != TownGrowth.Key(s, m.Defs)) BuildTerrain(m);
+            else if (landVersion != s.Land.Version) DrawFelled(s);
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
             if (alertsLive > 0) PulseAlerts();
+            PaintUnseen(s.Map);
 
             if (Time.unscaledTime >= marksAt + MarksEverySeconds || size != shownSize)
             {
@@ -318,28 +340,168 @@ namespace AgeOfVillages.View
 
         // ---------------- Terrain layer ----------------
 
+        // Owner: "lets also redo the minimaps to reflect the new graphics style." The terrain is a small painted map
+        // in the world's look, made once per map: the layout's own ground (MapLook: red earth, sage scrub, snow, salt,
+        // ash, bayou), broad and fine grain, woods darker in clumps, rock and cliffs in their stone with a light from
+        // the upper left (a soft height field), water deepening from its shore, the lanes as worn tracks with darker
+        // ruts, the rail beds as thin iron lines, the dry wash, both build zones outlined, and a darkened edge.
         void BuildTerrain(Match m)
         {
             var mapDef = m.State.Map;
             terrainFor = mapDef;
+            zoneKey = TownGrowth.Key(m.State, m.Defs);
             DestroyTerrain();
-            int w = mapDef.Width * PixelsPerTile, h = mapDef.Height * PixelsPerTile;
+            var layout = MapTerrainView.LayoutOf(mapDef);
+            var look = MapLook.Of(mapDef);
+            int mw = mapDef.Width, mh = mapDef.Height;
+            int w = mw * PixelsPerTile, h = mh * PixelsPerTile;
             terrain = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[w * h];
+
+            // Per tile: height (rock 1, woods a little, water below) and wetness, sampled smoothly per pixel.
+            var height = new float[mw * mh];
+            var wet = new float[mw * mh];
+            var trees = new float[mw * mh];
+            for (int ty = 0; ty < mh; ty++)
+                for (int tx = 0; tx < mw; tx++)
+                {
+                    var t = mapDef.At(tx, ty);
+                    height[ty * mw + tx] = t == Sim.Terrain.Mesa ? 1f : t == Sim.Terrain.Forest ? 0.22f : t == Sim.Terrain.Water ? -0.25f : t == Sim.Terrain.Dune ? 0.18f : 0f;
+                    wet[ty * mw + tx] = t == Sim.Terrain.Water ? 1f : t == Sim.Terrain.Ford ? 0.5f : 0f;
+                    trees[ty * mw + tx] = t == Sim.Terrain.Forest && !Land.Stump(m.State, tx, ty) ? 1f : 0f; // land round: felled woods are open ground
+                }
+
+            trees = Blur(trees, mw, mh, 2); // scattered forest tiles read as woods, not a checkerboard
+            var rockBlur = Blur(height, mw, mh, 1);
+            Color mesaSide = Swatches.ColorOf(look.MesaSide), mesaTop = Swatches.ColorOf(look.MesaTop);
+            Color open = look.Grass, openDark = look.GrassDark, earth = look.Earth, earthDark = look.EarthDark;
+            Color sand = look.Recolour ? look.Sand : look.GrassPatch, redRock = look.Recolour ? look.Rock : Palette.Mesa;
+            Color woods = Color.Lerp(look.ForestFloor, Palette.Pine, 0.62f) * 0.78f, woodsDeep = Color.Lerp(Palette.Pine, Palette.Bark, 0.35f) * 0.62f;
+            Color water = look.Water, deep = Color.Lerp(look.Water, new Color(0.10f, 0.16f, 0.20f), 0.45f), foam = Color.Lerp(look.Water, Color.white, 0.35f);
+            Color stone = (Color)MapTerrainView.PreviewColor(layout, Sim.Terrain.Mesa, Palette.Mesa);
+            Color stoneTop = Color.Lerp(stone, look.Recolour ? look.Dune : Palette.Canvas, 0.22f);
+            float seed = (int)layout * 17.3f + mw * 0.71f;
+            felledColour = Color.Lerp(open, earth, 0.45f); woodsColour = Color.Lerp(open, woods, 0.6f);
+            felledShown = new byte[mw * mh];
+
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
-                    pixels[py * w + px] = TileColour(mapDef.At(px / PixelsPerTile, py / PixelsPerTile));
+                {
+                    float fx = (px + 0.5f) / PixelsPerTile, fy = (py + 0.5f) / PixelsPerTile; // in tiles
+                    int tx = Mathf.Min(mw - 1, (int)fx), ty = Mathf.Min(mh - 1, (int)fy);
+                    var t = mapDef.At(tx, ty);
+                    if (t == Sim.Terrain.Forest && Land.Stump(m.State, tx, ty)) t = Sim.Terrain.Grass; // land round: felled
+                    float broad = Mathf.PerlinNoise(seed + fx * 0.07f, seed * 0.5f + fy * 0.07f);
+                    float mid = Mathf.PerlinNoise(seed * 1.3f + fx * 0.32f, 7.1f + fy * 0.32f);
+                    float grain = Grain(px, py);
+                    Color c;
+                    switch (t)
+                    {
+                        case Sim.Terrain.Fertile:
+                            c = Color.Lerp(Palette.FertileSoil, Palette.Crop, 0.25f + 0.25f * mid);
+                            if (py % 3 == 0) c = Color.Lerp(c, Palette.FertileFurrow, 0.45f);
+                            break;
+                        case Sim.Terrain.GoldVein:
+                            c = Color.Lerp(Palette.VeinRock, Palette.VeinRockDark, mid);
+                            if (grain > 0.82f) c = Color.Lerp(c, Palette.GoldFleck, 0.85f);
+                            break;
+                        case Sim.Terrain.Water: case Sim.Terrain.Ford:
+                        {
+                            float depth = Sample(wet, mw, mh, fx, fy);
+                            c = depth < 0.55f ? Color.Lerp(foam, water, Mathf.InverseLerp(0.3f, 0.55f, depth)) : Color.Lerp(water, deep, Mathf.InverseLerp(0.55f, 1f, depth));
+                            if (t == Sim.Terrain.Ford) c = Color.Lerp(c, earth, 0.4f);
+                            c = Color.Lerp(c, c * 1.12f, mid * 0.5f);
+                            break;
+                        }
+                        case Sim.Terrain.Bridge: c = (py % 2 == 0) ? Palette.Plank : Palette.Timber; break;
+                        case Sim.Terrain.Mesa:
+                        {
+                            // The cliff face in the side's stone, the top in its own (snow on the frost maps).
+                            float up = Mathf.SmoothStep(0.55f, 0.95f, Sample(rockBlur, mw, mh, fx, fy));
+                            c = Color.Lerp(Color.Lerp(stone, mesaSide, 0.5f), Color.Lerp(stoneTop, mesaTop, 0.45f), up);
+                            c = Color.Lerp(c, c * 0.88f, mid * 0.6f);
+                            break;
+                        }
+                        case Sim.Terrain.Dune: c = (Color)MapTerrainView.PreviewColor(layout, t, Palette.Desert); c = Color.Lerp(c, c * 0.9f, mid); break;
+                        case Sim.Terrain.Ruins: c = Color.Lerp((Color)MapTerrainView.PreviewColor(layout, t, Palette.Adobe), earth, 0.3f); if (grain > 0.8f) c *= 0.8f; break;
+                        case Sim.Terrain.Salt:
+                            c = look.Salt;
+                            if (Mathf.Abs(mid - 0.5f) < 0.025f) c = look.SaltCrack;
+                            break;
+                        case Sim.Terrain.Ice: case Sim.Terrain.Lava: c = (Color)HazardTerrainView.PreviewColor(t); break;
+                        case Sim.Terrain.Dirt:
+                            c = Color.Lerp(earth, earthDark, mid * 0.6f);
+                            if (look.WashDirt > 0f) c = Color.Lerp(c, look.Wash, look.WashDirt);
+                            break;
+                        default:
+                        {
+                            // Open ground: scrub over earth, the red earth and sand showing through in broad patches.
+                            c = Color.Lerp(open, openDark, mid * 0.55f);
+                            c = Color.Lerp(c, earth, Mathf.SmoothStep(0.4f, 0.7f, broad) * 0.55f);
+                            c = Color.Lerp(c, sand, Mathf.SmoothStep(0.62f, 0.8f, mid) * 0.35f);
+                            if (look.Recolour) c = Color.Lerp(c, redRock, Mathf.SmoothStep(0.7f, 0.9f, broad) * 0.35f);
+                            if (look.DetailShare > 0f && grain > 1f - look.DetailShare * 0.3f) c = Color.Lerp(c, look.Detail, 0.5f);
+                            break;
+                        }
+                    }
+                    // Woods: the forest tiles' density, smoothed (they stand scattered), darkens the ground under them and
+                    // gathers into clumps of crowns where they stand thick, as the trees do on the world's red earth.
+                    if (t != Sim.Terrain.Water && t != Sim.Terrain.Mesa && t != Sim.Terrain.Bridge)
+                    {
+                        float dens = Sample(trees, mw, mh, fx, fy);
+                        if (dens > 0.02f)
+                        {
+                            c = Color.Lerp(c, woods, Mathf.SmoothStep(0.1f, 0.6f, dens) * 0.3f); // Badlands is mostly scattered woods: red earth must still read
+                            float crowns = Mathf.PerlinNoise(fx * 1.7f + seed, fy * 1.7f - seed);
+                            float k = Mathf.SmoothStep(0.62f, 0.78f, crowns * 0.8f + dens * 0.4f);
+                            c = Color.Lerp(c, woodsDeep, k * 0.6f);
+                            if (k > 0.5f && grain > 0.9f) c = Color.Lerp(c, Palette.PineLight, 0.3f);
+                        }
+                    }
+                    // Light from the upper left over the soft height field (texture rows run bottom-up).
+                    float gx = Sample(height, mw, mh, fx + 0.45f, fy) - Sample(height, mw, mh, fx - 0.45f, fy);
+                    float gy = Sample(height, mw, mh, fx, fy + 0.45f) - Sample(height, mw, mh, fx, fy - 0.45f);
+                    float light = Mathf.Clamp(1f + 0.85f * (gx - gy), 0.5f, 1.3f);
+                    c *= light * (0.94f + 0.12f * grain);
+                    // The frame's edge: a soft darkening, like an old print.
+                    float ex = Mathf.Abs(px / (float)w - 0.5f) * 2f, ey = Mathf.Abs(py / (float)h - 0.5f) * 2f;
+                    float edge = Mathf.Max(ex, ey);
+                    c *= 1f - 0.3f * Mathf.SmoothStep(0.72f, 1f, edge);
+                    c.a = 1f;
+                    pixels[py * w + px] = c;
+                }
 
+            // The dry wash, then the lanes: darker ruts as the track's bed, the packed trail down the middle.
+            if (mapDef.Arroyo != null)
+                for (int i = 0; i + 1 < mapDef.Arroyo.Length; i++)
+                    Line(pixels, w, h, Tile(mapDef.Arroyo[i]), Tile(mapDef.Arroyo[i + 1]), 2.2f, Palette.ArroyoBed, 0.45f);
+            // The Badlands railway down the arroyo, end to end: a dark bed, sleepers across it, the iron along it.
+            if (mapDef.Arroyo != null && mapDef.Arroyo.Length > 1 && TrainSystem.Active(m.State, m.Defs))
+            {
+                Vector2 ra = Tile(mapDef.Arroyo[0]), rb = Tile(mapDef.Arroyo[mapDef.Arroyo.Length - 1]);
+                Line(pixels, w, h, ra, rb, 1.9f, Palette.TimberDark, 0.55f);
+                var along = (rb - ra).normalized;
+                var across = new Vector2(-along.y, along.x) * 1.7f;
+                float len = (rb - ra).magnitude;
+                for (float k = 1.5f; k < len; k += 3f)
+                {
+                    var at = ra + along * k;
+                    Line(pixels, w, h, at - across, at + across, 0.45f, Palette.Timber, 0.85f);
+                }
+                Line(pixels, w, h, ra, rb, 0.6f, Palette.Iron, 0.95f);
+            }
             var roads = MapView.RoadLines(mapDef);
-            var road = (Color32)Palette.Road;
-            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.6f, road);
+            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 2.3f, look.TrailRut, 0.55f);
+            for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 1.3f, look.Trail, 0.8f);
+            if (FrontierView.Railed(mapDef)) // content wave: the rail beds, a thin iron line on each
+                for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.7f, Palette.Iron, 1f);
 
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             for (int player = 0; player < m.State.Players.Length; player++)
             {
                 var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
-                for (int ty = 0; ty < mapDef.Height; ty++)
-                    for (int tx = 0; tx < mapDef.Width; tx++)
+                for (int ty = 0; ty < mh; ty++)
+                    for (int tx = 0; tx < mw; tx++)
                     {
                         if (!InZone(m, player, tx, ty)) continue;
                         bool l = !InZone(m, player, tx - 1, ty), r = !InZone(m, player, tx + 1, ty);
@@ -354,14 +516,140 @@ namespace AgeOfVillages.View
                     }
             }
             terrain.SetPixels32(pixels);
-            terrain.Apply(false, true);
+            terrain.Apply(false, !Land.On(m.State));
+            terrainPixels = pixels; landVersion = m.State.Land.Version;
+            BuildUnseen(pixels, w, h);
             map.style.backgroundImage = new StyleBackground(terrain);
+        }
+
+        // Land round: felled forest turns from pine to open ground; roads and zone edges drawn over it stay.
+        void DrawFelled(MatchState s)
+        {
+            landVersion = s.Land.Version;
+            if (terrain == null || terrainPixels == null || felledShown == null || !Land.On(s)) return;
+            int w = s.Map.Width * PixelsPerTile;
+            bool changed = false;
+            foreach (int tile in s.Land.Cut)
+            {
+                if (tile < 0 || tile >= felledShown.Length) continue;
+                int tx = tile % s.Map.Width, ty = tile / s.Map.Width;
+                byte look = (byte)(Land.Stump(s, tx, ty) ? 1 : 2);
+                if (felledShown[tile] == look) continue;
+                felledShown[tile] = look;
+                Color baseColour = look == 1 ? felledColour : woodsColour;
+                for (int k = 0; k < PixelsPerTile * PixelsPerTile; k++)
+                {
+                    int px = tx * PixelsPerTile + k % PixelsPerTile, py = ty * PixelsPerTile + k / PixelsPerTile;
+                    var c = baseColour * (0.92f + 0.12f * Grain(px, py));
+                    c.a = 1f;
+                    terrainPixels[py * w + px] = c;
+                }
+                changed = true;
+            }
+            if (!changed) return;
+            terrain.SetPixels32(terrainPixels);
+            terrain.Apply(false, false);
+        }
+
+        // The land in black and white, as clear as the coloured one under it but darker; PaintUnseen lays it on by how
+        // little is seen.
+        void BuildUnseen(Color32[] land, int w, int h)
+        {
+            unseen = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Minimap unseen", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = unseen.GetRawTextureData<Color32>();
+            for (int i = 0; i < land.Length; i++)
+            {
+                var c = land[i];
+                byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
+                px[i] = new Color32(g, g, g, 255);
+            }
+            unseen.Apply(false);
+            fog.style.backgroundImage = new StyleBackground(unseen);
+            unseenLook = -1; unseenRow = 0;
+        }
+
+        // After every look of the fog's, a quarter of the picture a frame. Nothing is allocated.
+        void PaintUnseen(MapDef mapDef)
+        {
+            bool on = FogOfWar.On && unseen != null;
+            if (on != unseenOn) { unseenOn = on; fog.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; unseenLook = -1; unseenRow = 0; }
+            if (!on) return;
+            int look = FogOfWar.Current.Looks;
+            if (unseenRow == 0 && look == unseenLook) return;
+            bool whole = unseenLook < 0;
+            if (unseenRow == 0) unseenLook = look;
+            var dark = FogOfWar.Dark;
+            var px = unseen.GetRawTextureData<Color32>();
+            int tw = mapDef.Width, th = mapDef.Height, w = tw * PixelsPerTile, h = th * PixelsPerTile;
+            int end = whole ? h : Mathf.Min(h, unseenRow + (h + 3) / 4);
+            for (int y = unseenRow; y < end; y++)
+            {
+                // Two pixels a tile: each lies a quarter of the way to the next tile on its side.
+                int ty = y / PixelsPerTile, ny = Mathf.Clamp((y & 1) == 0 ? ty - 1 : ty + 1, 0, th - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    int tx = x / PixelsPerTile, nx = (x & 1) == 0 ? tx - 1 : tx + 1;
+                    if (nx < 0) nx = 0; else if (nx >= tw) nx = tw - 1;
+                    int a = 9 * dark[ty * tw + tx] + 3 * (dark[ty * tw + nx] + dark[ny * tw + tx]) + dark[ny * tw + nx];
+                    int i = y * w + x;
+                    var c = px[i];
+                    c.a = (byte)(a >> 4);
+                    px[i] = c;
+                }
+            }
+            unseenRow = end >= h ? 0 : end;
+            if (unseenRow == 0) unseen.Apply(false);
+        }
+
+        // Set structures nobody has seen yet: there, but in no side's colour.
+        static readonly Color Unscouted = new Color(0.78f, 0.78f, 0.78f);
+
+        // A box blur of a per-tile field over (2r+1) squared tiles, clamped at the edge. Once per map.
+        static float[] Blur(float[] field, int mw, int mh, int r)
+        {
+            var o = new float[field.Length];
+            for (int y = 0; y < mh; y++)
+                for (int x = 0; x < mw; x++)
+                {
+                    float sum = 0f; int n = 0;
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= mw || yy >= mh) continue;
+                            sum += field[yy * mw + xx]; n++;
+                        }
+                    o[y * mw + x] = sum / n;
+                }
+            return o;
+        }
+
+        static Vector2 Tile(TilePos t) { return new Vector2((t.X + 0.5f) * PixelsPerTile, (t.Y + 0.5f) * PixelsPerTile); }
+
+        // A fixed per-pixel grain in 0..1 (a hash, the same every build).
+        static float Grain(int x, int y)
+        {
+            uint hsh = (uint)(x * 374761393 + y * 668265263);
+            hsh = (hsh ^ (hsh >> 13)) * 1274126177u;
+            return ((hsh ^ (hsh >> 16)) & 0xFFFF) / 65535f;
+        }
+
+        // A per-tile field sampled between tile centres (bilinear), clamped at the map's edge.
+        static float Sample(float[] field, int mw, int mh, float fx, float fy)
+        {
+            float x = Mathf.Clamp(fx - 0.5f, 0f, mw - 1.001f), y = Mathf.Clamp(fy - 0.5f, 0f, mh - 1.001f);
+            int x0 = (int)x, y0 = (int)y;
+            float ax = x - x0, ay = y - y0;
+            float a = field[y0 * mw + x0], b = field[y0 * mw + x0 + 1], c = field[(y0 + 1) * mw + x0], d = field[(y0 + 1) * mw + x0 + 1];
+            return Mathf.Lerp(Mathf.Lerp(a, b, ax), Mathf.Lerp(c, d, ax), ay);
         }
 
         void DestroyTerrain()
         {
             if (terrain != null) Object.Destroy(terrain);
             terrain = null;
+            if (unseen != null) Object.Destroy(unseen);
+            unseen = null;
         }
 
         static bool InZone(Match m, int player, int x, int y)
@@ -369,23 +657,12 @@ namespace AgeOfVillages.View
             return m.State.Map.InBounds(x, y) && Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
         }
 
-        static Color32 TileColour(Sim.Terrain t)
+        // A line of the given half-width in texture pixels, laid over what is there at the given strength with a soft
+        // edge (texture rows run bottom-up, like the map's y).
+        static void Line(Color32[] pixels, int w, int h, Vector2 a, Vector2 b, float halfWidth, Color c, float strength)
         {
-            switch (t)
-            {
-                case Sim.Terrain.Forest: return Palette.Pine;
-                case Sim.Terrain.GoldVein: return Palette.GoldFleck;
-                case Sim.Terrain.Fertile: return Palette.FertileSoil;
-                case Sim.Terrain.Ice: case Sim.Terrain.Lava: return HazardTerrainView.PreviewColor(t); // hazards round
-                default: return Palette.Terrain(t);
-            }
-        }
-
-        // A thick line of the given half-width in texture pixels (texture rows run bottom-up, like the map's y).
-        static void Line(Color32[] pixels, int w, int h, Vector2 a, Vector2 b, float halfWidth, Color32 c)
-        {
-            float x0 = Mathf.Min(a.x, b.x) - halfWidth, x1 = Mathf.Max(a.x, b.x) + halfWidth;
-            float y0 = Mathf.Min(a.y, b.y) - halfWidth, y1 = Mathf.Max(a.y, b.y) + halfWidth;
+            float x0 = Mathf.Min(a.x, b.x) - halfWidth - 1f, x1 = Mathf.Max(a.x, b.x) + halfWidth + 1f;
+            float y0 = Mathf.Min(a.y, b.y) - halfWidth - 1f, y1 = Mathf.Max(a.y, b.y) + halfWidth + 1f;
             var ab = b - a;
             float len2 = Mathf.Max(1e-4f, ab.sqrMagnitude);
             for (int y = Mathf.Max(0, (int)y0); y <= Mathf.Min(h - 1, (int)y1); y++)
@@ -393,7 +670,14 @@ namespace AgeOfVillages.View
                 {
                     var p = new Vector2(x + 0.5f, y + 0.5f);
                     float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
-                    if ((a + ab * t - p).sqrMagnitude <= halfWidth * halfWidth) pixels[y * w + x] = c;
+                    float dist = (a + ab * t - p).magnitude;
+                    float k = Mathf.Clamp01(halfWidth + 0.5f - dist) * strength;
+                    if (k <= 0f) continue;
+                    var under = (Color)pixels[y * w + x];
+                    var shadeK = 0.92f + 0.16f * Grain(x, y);
+                    var mixed = Color.Lerp(under, c * shadeK, k);
+                    mixed.a = 1f;
+                    pixels[y * w + x] = mixed;
                 }
         }
 
@@ -409,6 +693,8 @@ namespace AgeOfVillages.View
                 bool shown = i < s.Map.TownHalls.Length;
                 hallMarks[i].EnableInClassList("hidden", !shown);
                 if (!shown) continue;
+                bool known = HudArt.Friend(i, runner.HumanPlayer) || FogOfWar.Seen(WorldSpace.TileCenter(s.Map.TownHalls[i])); // fog of war
+                hallMarks[i].style.backgroundColor = known ? HudArt.Side(i, runner.HumanPlayer) : Unscouted;
                 var at = ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
                 float side = Mathf.Max(7f, hallDef.width * px + 2f);
                 hallMarks[i].style.left = at.x - side * 0.5f;
@@ -441,12 +727,13 @@ namespace AgeOfVillages.View
             }
             if (made)
                 for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
-                    if (s.Heroes[i].Owner == me) heads[i].BringToFront();
+                    if (HudArt.Friend(s.Heroes[i].Owner, me)) heads[i].BringToFront();
             for (int i = 0; i < heads.Count; i++)
             {
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
-                bool mine = h != null && h.Owner == me;
+                bool mine = h != null && HudArt.Friend(h.Owner, me);
+                if (u != null && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);
@@ -462,8 +749,9 @@ namespace AgeOfVillages.View
                 }
                 heads[i].EnableInClassList("ally", mine);
                 heads[i].EnableInClassList("enemy", !mine);
-                Put(heads[i], ToMinimap(headAt[i]), mine ? 16f : 14f);
+                if (!mine || down) Put(heads[i], ToMinimap(headAt[i]), mine ? HeadSide : 14f);
             }
+            SpreadHeads(s, me, size);
 
             // Lane towers, standing or fallen (a fallen tower stays on the map, grey with a cross).
             var ev = MatchEvents.Current;
@@ -483,7 +771,7 @@ namespace AgeOfVillages.View
                 if (!shown) continue;
                 var tm = ev.Towers[i];
                 towerMarks[i].EnableInClassList("fallen", !tm.Standing);
-                towerMarks[i].style.unityBackgroundImageTintColor = tm.Standing ? HudArt.Side(tm.Owner, me) : HudArt.Fallen;
+                towerMarks[i].style.unityBackgroundImageTintColor = !tm.Standing ? HudArt.Fallen : HudArt.Friend(tm.Owner, me) || FogOfWar.Seen(tm.At) ? HudArt.Side(tm.Owner, me) : Unscouted; // fog of war
                 Put(towerMarks[i], ToMinimap(tm.At), 12f);
             }
 
@@ -495,9 +783,11 @@ namespace AgeOfVillages.View
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
             }
+            NoteCamps(s);
             for (int i = 0; i < campMarks.Count; i++)
             {
                 bool shown = i < nCamps;
+                if (shown && !Camps.IsBoss(s, d, i) && !FogOfWar.Seen(WorldSpace.TileCenter(s.Lane.Camps[i].Pos))) shown = false;
                 campMarks[i].EnableInClassList("hidden", !shown);
                 if (!shown) continue;
                 var camp = s.Lane.Camps[i];
@@ -505,7 +795,7 @@ namespace AgeOfVillages.View
                 campMarks[i].EnableInClassList("icon-i-boss", boss);
                 campMarks[i].EnableInClassList("icon-i-camp", !boss);
                 campMarks[i].EnableInClassList("minimap__boss", boss);
-                campMarks[i].EnableInClassList("up", camp.Up);
+                campMarks[i].EnableInClassList("up", boss ? camp.Up : CampUp(s, i));
                 var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
                 Put(campMarks[i], at, boss ? 16f : 12f);
                 if (!boss) continue;
@@ -542,6 +832,75 @@ namespace AgeOfVillages.View
                     if (alertLive[i]) Put(alertMarks[i], ToMinimap(alertAt[i]), AlertSide);
         }
 
+        // ---------------- Own heads, each in view ----------------
+
+        const float HeadSide = 16f, HeadApart = 10f;
+        Vector2[] headSpot = new Vector2[10];
+
+        // Playtest ("on minimap my heroes should always be visible"): heroes standing together sat exactly on top of
+        // each other and only the last showed. Each living head of ours keeps its place if it is clear of those before
+        // it (and of the fallen), else takes the nearest clear spot on a ring round it.
+        void SpreadHeads(MatchState s, int me, float size)
+        {
+            if (headSpot.Length < heads.Count) headSpot = new Vector2[heads.Count];
+            int placed = 0;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < heads.Count && i < s.Heroes.Length; i++)
+                {
+                    if (s.Heroes[i].Owner != me || !headSeen[i]) continue;
+                    bool up = HeroSystem.HeroUnit(s, s.Heroes[i]) != null;
+                    if (up != (pass == 1)) continue;
+                    var at = ToMinimap(headAt[i]);
+                    if (up)
+                    {
+                        at = ClearSpot(at, placed, size);
+                        Put(heads[i], at, HeadSide);
+                    }
+                    headSpot[placed++] = at;
+                }
+        }
+
+        Vector2 ClearSpot(Vector2 at, int placed, float size)
+        {
+            if (IsClear(at, placed)) return at;
+            for (int ring = 1; ring <= 2; ring++)
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = (k * 0.25f + (ring - 1) * 0.125f) * Mathf.PI, r = ring * (HeadApart + 1f);
+                    var p = at + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * r;
+                    if (p.x < HeadSide * 0.5f || p.y < HeadSide * 0.5f || p.x > size - HeadSide * 0.5f || p.y > size - HeadSide * 0.5f) continue;
+                    if (IsClear(p, placed)) return p;
+                }
+            return at;
+        }
+
+        bool IsClear(Vector2 p, int placed)
+        {
+            for (int i = 0; i < placed; i++) if ((headSpot[i] - p).sqrMagnitude < HeadApart * HeadApart) return false;
+            return true;
+        }
+
+        // ---------------- Fog of war: the camps as last seen ----------------
+
+        bool[] campDown = new bool[0];
+        Match campsOf;
+
+        // A camp somebody cleared out of our sight still shows as up until one of ours looks; one we saw down comes
+        // back on its clock, which we know from then.
+        void NoteCamps(MatchState s)
+        {
+            int n = s.Lane != null ? s.Lane.Camps.Length : 0;
+            if (campDown.Length != n || campsOf != runner.Match) { campDown = new bool[n]; campsOf = runner.Match; }
+            for (int i = 0; i < n; i++)
+            {
+                var c = s.Lane.Camps[i];
+                if (c.Up) campDown[i] = false;
+                else if (FogOfWar.Sees(WorldSpace.TileCenter(c.Pos))) campDown[i] = true;
+            }
+        }
+
+        bool CampUp(MatchState s, int i) { return s.Lane.Camps[i].Up || (FogOfWar.On && (i >= campDown.Length || !campDown[i])); }
+
         static void Put(VisualElement e, Vector2 at, float side)
         {
             e.style.left = at.x - side * 0.5f;
@@ -561,6 +920,8 @@ namespace AgeOfVillages.View
             float px = size / s.Map.Width;
             var p = ctx.painter2D;
             int hallDef = DefIndex.Building(d, Sim.Placement.TownHallId);
+            if (buildingViews == null) buildingViews = runner.GetComponent<BuildingViews>();
+            var views = buildingViews;
 
             // Capture points: a ring in the owner's colour (neutral grey), filled faintly.
             for (int i = 0; i < s.Points.Length; i++)
@@ -584,24 +945,47 @@ namespace AgeOfVillages.View
                 if (b.Def == hallDef || b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
                 if (def.laneTier > 0) continue; // a tower glyph of its own
+                bool complete = b.Complete;
+                if (FogOfWar.On && !HudArt.Friend(b.Owner, runner.HumanPlayer))
+                {
+                    // Fog of war: theirs once seen, and as it was then.
+                    if (views == null || !views.TryGet(b.Id, out var v) || v == null) continue;
+                    complete = v.Complete;
+                }
                 var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
                 if (Sim.Walls.IsPieceDef(s, b.Def)) colour = Color.Lerp(colour, Palette.Stone, 0.5f); // walls round: stone-tinted line
-                if (!b.Complete) colour = Color.Lerp(colour, Color.white, 0.45f);
-                p.fillColor = colour;
+                if (!complete) colour = Color.Lerp(colour, Color.white, 0.45f);
+                // A small building: a dark rim, the owner's colour, a lighter roof line along its top.
                 var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
-                Rect(p, at.x, at.y, Mathf.Max(2.5f, def.width * px), Mathf.Max(2.5f, def.height * px));
+                float bw = Mathf.Max(3f, def.width * px), bh = Mathf.Max(3f, def.height * px);
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
+                Rect(p, at.x - 0.8f, at.y - 0.8f, bw + 1.6f, bh + 1.6f);
+                p.fillColor = colour;
+                Rect(p, at.x, at.y, bw, bh);
+                if (bh >= 4f) { p.fillColor = Color.Lerp(colour, Color.white, 0.4f); Rect(p, at.x, at.y, bw, Mathf.Max(1f, bh * 0.3f)); }
             }
+
+            if (FogOfWar.On && views != null)
+                for (int i = 0; i < views.Remembered.Count; i++)
+                {
+                    var v = views.Remembered[i];
+                    if (v == null || v.Def == hallDef) continue;
+                    var foot = v.Parts.Footprint;
+                    p.fillColor = HudArt.Side(v.Owner, runner.HumanPlayer);
+                    var at = ToMinimap(v.transform.localPosition + new Vector3(-foot.x * 0.5f, 0f, foot.y * 0.5f));
+                    Rect(p, at.x, at.y, Mathf.Max(2.5f, foot.x * px), Mathf.Max(2.5f, foot.y * px));
+                }
 
             // Units: dots with a dark rim, so red and blue both read on the ground.
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp <= 0 || u.IsHero) continue;
+                if (u.Hp <= 0 || u.IsHero || FogOfWar.Hides(u.Owner, u.Pos)) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
                 var team = HudArt.Side(u.Owner, runner.HumanPlayer);
-                if (u.Owner == runner.HumanPlayer)
+                if (HudArt.Friend(u.Owner, runner.HumanPlayer))
                 {
                     // Your creeps are round, theirs square (team never depends on hue alone).
                     p.BeginPath(); p.Arc(at, 2.4f, 0f, 360f); p.Fill();
@@ -619,7 +1003,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < s.Lane.Camps.Length; i++)
                 {
                     var camp = s.Lane.Camps[i];
-                    if (camp.Up || Camps.IsBoss(s, d, i)) continue;
+                    if (CampUp(s, i) || Camps.IsBoss(s, d, i)) continue;
                     var kind = d.lane.campKinds[camp.Kind];
                     float full = Mathf.Max(1, kind.respawnTicks);
                     float done = Mathf.Clamp01(1f - camp.RespawnTicks / full);
@@ -645,18 +1029,44 @@ namespace AgeOfVillages.View
                 p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
             }
 
+            FrontierView.DrawOnMinimap(p, s, d, this); // content wave: the Night Freight, or the bed it is whistled for
+
             // Loop-shop round: supply wagons on the road, a brass diamond round the team colour.
             if (s.Shop != null)
                 for (int w = 0; w < s.Shop.Players.Length; w++)
                 {
                     var cart = s.Shop.Players[w].Wagon.Cart;
-                    if (cart == null) continue;
+                    if (cart == null || FogOfWar.Hides(w, cart.Pos)) continue;
                     var at = ToMinimap(WorldSpace.FromMilli(cart.Pos));
                     p.fillColor = HudArt.Brass;
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5f)); p.LineTo(at + new Vector2(5f, 0f)); p.LineTo(at + new Vector2(0f, 5f)); p.LineTo(at + new Vector2(-5f, 0f)); p.ClosePath(); p.Fill();
                     p.fillColor = HudArt.Side(w, runner.HumanPlayer);
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
                 }
+            // House rules: a coin for each gold sack on the ground, a brass ring and four ticks round a hero with a bounty on it.
+            var rules = s.HouseRules;
+            for (int i = 0; i < rules.Sacks.Count; i++)
+            {
+                if (!FogOfWar.Sees(WorldSpace.FromMilli(rules.Sacks[i].Pos))) continue;
+                var at = ToMinimap(WorldSpace.FromMilli(rules.Sacks[i].Pos));
+                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+                p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
+                p.fillColor = new Color(1f, 0.82f, 0.28f);
+                p.BeginPath(); p.Arc(at, 3.2f, 0f, 360f); p.Fill();
+            }
+            for (int w = 0; w < rules.Marked.Length; w++)
+            {
+                var hero = rules.Marked[w] >= 0 ? HeroSystem.HeroUnit(s, s.Heroes[rules.Marked[w]]) : null;
+                if (hero == null || FogOfWar.Hides(hero.Owner, hero.Pos)) continue;
+                var at = ToMinimap(WorldSpace.FromMilli(hero.Pos));
+                p.strokeColor = new Color(1f, 0.82f, 0.28f);
+                p.lineWidth = 2f;
+                p.BeginPath(); p.Arc(at, 12f, 0f, 360f); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -16f)); p.LineTo(at + new Vector2(0f, -12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(0f, 16f)); p.LineTo(at + new Vector2(0f, 12f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(-16f, 0f)); p.LineTo(at + new Vector2(-12f, 0f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(at + new Vector2(16f, 0f)); p.LineTo(at + new Vector2(12f, 0f)); p.Stroke();
+            }
             DrawTarget(m, p, px);
             DrawPings(p, px);
         }
@@ -677,7 +1087,7 @@ namespace AgeOfVillages.View
             }
             else
             {
-                int hallOf = target == s.Points.Length ? 1 - player : player;
+                int hallOf = target == s.Points.Length ? Sides.Rival(s, player) : player;
                 if (hallOf < 0 || hallOf >= s.Map.TownHalls.Length) return;
                 world = WorldSpace.FootprintCenter(s.Map.TownHalls[hallOf], hallDef.width, hallDef.height);
                 radius = hallDef.width * 0.5f + 2.5f;

@@ -460,14 +460,18 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var u = HeroSystem.HeroUnit(s, h);
                 if (u == null || c.PinImmune[i] > 0) continue;
-                var side = Side(s, Sides.Rival(s, h.Owner));
-                if (side == null) continue;
-                foreach (var a in side.Actives)
+                bool pinned = false; // by the side against it that pins (allied towns may each play their own comp)
+                for (int p = 0; p < c.Sides.Length && !pinned; p++)
                 {
-                    if (a.Kind != Pin) continue;
-                    if (a.Ticks > u.StunTicks) u.StunTicks = a.Ticks;
-                    c.PinImmune[i] = a.Immune;
-                    break;
+                    if (!Sides.Hostile(s, h.Owner, p)) continue;
+                    foreach (var a in c.Sides[p].Actives)
+                    {
+                        if (a.Kind != Pin) continue;
+                        if (a.Ticks > u.StunTicks) u.StunTicks = a.Ticks;
+                        c.PinImmune[i] = a.Immune;
+                        pinned = true;
+                        break;
+                    }
                 }
             }
             c.Pins.Clear();

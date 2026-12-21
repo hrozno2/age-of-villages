@@ -42,11 +42,23 @@ namespace AgeOfVillages.View
         public static readonly Color Bone = Hex(0xE9DFC6);
 
         // Timber, metal, masonry and cloth
-        public static readonly Color Timber = Hex(0x8A5A36);
-        public static readonly Color TimberDark = Hex(0x5A3A24);
+        public static readonly Color Timber = Hex(0x74492E);
+        public static readonly Color TimberDark = Hex(0x4A3020);
         public static readonly Color Weathered = Hex(0xA8987F);
-        public static readonly Color Plank = Hex(0xC49A6C);
-        public static readonly Color Shingle = Hex(0x6E4C36);
+        public static readonly Color Plank = Hex(0xBB9464);
+        public static readonly Color Shingle = Hex(0xB39474);
+        /// <summary>Earth worn bare round a doorstep: darker than the town's packed ground.</summary>
+        public static readonly Color WornEarth = Hex(0x9C8058);
+        /// <summary>Roof shakes the sun has silvered.</summary>
+        public static readonly Color Cedar = Hex(0x989289);
+        /// <summary>The body colours, one to a kind of building: faded, and never a side's colour. Tin is bare; its rust is painted on.</summary>
+        public static readonly Color Tin = Hex(0x9C9A92);
+        public static readonly Color BarnRed = Hex(0x944E3C);
+        public static readonly Color Ochre = Hex(0xC69C58);
+        public static readonly Color Whitewash = Hex(0xDDD6C6);
+        public static readonly Color Sage = Hex(0x84906F);
+        public static readonly Color SignBoard = Hex(0x4C3526);
+        public static readonly Color SignLetters = Hex(0xEBD9AE);
         public static readonly Color Canvas = Hex(0xE3D3B0);
         public static readonly Color Brass = Hex(0xC9A043);
         public static readonly Color Iron = Hex(0x403B36);
@@ -75,6 +87,8 @@ namespace AgeOfVillages.View
         public static readonly Color Skin = Hex(0xD6A07A);
         // Races round: orc olive, elf pale, glacian ice blue.
         public static readonly Color SkinOrc = Hex(0x7F9A4E), SkinElf = Hex(0xEBD6BC), SkinGlacian = Hex(0xA8C8DA);
+        // Hag Covens: their skin, the lantern flame, the bog under their houses and their shawls.
+        public static readonly Color SkinHag = Hex(0x9DAA86), HagGlow = Hex(0x8FF0A8), BogWater = Hex(0x18231F), HagShawl = Hex(0x5C3A5E);
         public static readonly Color Shirt = Hex(0xD9CCB0);
         public static readonly Color Denim = Hex(0x4D5B6E);
         public static readonly Color Leather = Hex(0x7A4E2E);
@@ -89,6 +103,8 @@ namespace AgeOfVillages.View
         // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
         public static readonly Color Birch = Hex(0xEFE9DA), Leaf = Hex(0x2E6B45);
         public static readonly Color Snow = Hex(0xF3F6FA), IceStone = Hex(0x8798AA), IceDark = Hex(0x5B6B7C);
+        /// <summary>The Ancient Elves' deep blue: darker and more violet than the team blue, so a roof never reads as a side.</summary>
+        public static readonly Color Lapis = Hex(0x274088);
 
         // Accents
         // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for player 0 and a
@@ -99,6 +115,12 @@ namespace AgeOfVillages.View
         public static readonly Color TeamRedDark = Hex(0x9E3B1C);
         public static readonly Color TeamBlue = Hex(0x2C7BD8);
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
+        /// <summary>The allied towns of the final battle (seats 2, 3, 4): bottle green, plum and bone.</summary>
+        public static readonly Color AllyGreen = Hex(0x62B04A), AllyPlum = Hex(0xB36BC4), AllyBone = Hex(0xF1E6CF);
+        // The sides' colours as people wear them: the same hues dyed into worn cloth and faded by sun and dust, so a
+        // figure carries its side on one garment without the paint-box loudness of the rings and bars.
+        public static readonly Color ClothRed = Hex(0xB23C2C), ClothRedDark = Hex(0x7A2A20);
+        public static readonly Color ClothBlue = Hex(0x416590), ClothBlueDark = Hex(0x2B4462);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
         public static readonly Color Wild = Hex(0xF2D04E);
@@ -122,6 +144,10 @@ namespace AgeOfVillages.View
         public static readonly Color ZoneRope = Hex(0xF0E2C0);
         public static readonly Color BarBack = Hex(0x2A221B);
         public static readonly Color ContactShadow = Hex(0x2A1E14);
+        /// <summary>Trodden earth round a building, laid over the ground as a stain.</summary>
+        /// <summary>What a fire leaves on the ground: pale burnt earth, not black.</summary>
+        public static readonly Color BurntEarth = new Color(0.4f, 0.34f, 0.28f, 0.8f);
+        public static readonly Color TroddenEarth = new Color(0.3f, 0.2f, 0.11f, 0.5f);
         public static readonly Color Smoke = Hex(0xBDB2A3);
         public static readonly Color Dust = Hex(0xC9B08A);
         /// <summary>Placement ghost tints: a spot the building can go, and one it cannot.</summary>
@@ -134,12 +160,12 @@ namespace AgeOfVillages.View
 
         public static Color Team(int owner)
         {
-            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : Canvas;
+            return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : owner == 2 ? AllyGreen : owner == 3 ? AllyPlum : owner == 4 ? AllyBone : Canvas;
         }
 
         public static Color TeamDark(int owner)
         {
-            return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : Weathered;
+            return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : owner >= 2 && owner <= 4 ? Color.Lerp(Team(owner), Color.black, 0.35f) : Weathered;
         }
 
         /// <summary>The colour a terrain type reads as from a distance (the ground texture adds grain on top).</summary>
@@ -172,15 +198,35 @@ namespace AgeOfVillages.View
         Soil, Furrow, GoldFleck, Neutral, Electric,
         SkinOrc, SkinElf, SkinGlacian, // races round; these fill the atlas's sixth row, so no cell moved
         Birch, Leaf, Snow, IceStone, IceDark, // towns of the peoples; a seventh atlas row, so again no cell moved
+        Lapis, // Ancient Elves; in the same row
+        Dirt, Cedar, // art direction: worn earth, and silvered roof shakes; the seventh row's last two cells
+        // The target town: patched wave iron, a body colour for each kind of building, and lettered sign boards; an eighth row.
+        Tin, BarnRed, Ochre, Whitewash, Sage, SignA, SignB, SignC,
+        AllyGreen, AllyPlum, AllyBone, // the final battle's allied towns: after all others, so no other cell moved
+        SkinHag, HagGlow, BogWater, HagShawl, // Hag Covens
+        // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
+        ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.IceDark + 1;
+        public const int Count = (int)Swatch.ClothBlueDark + 1;
 
-        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : Swatch.Canvas; }
+        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
-        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : Swatch.Weathered; }
+        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : owner >= 2 && owner <= 4 ? Team(owner) : Swatch.Weathered; }
+
+        /// <summary>The side's colour on a person's clothes: the faded cloth, not the ring's paint.</summary>
+        public static Swatch Cloth(int owner) { return owner == 1 ? Swatch.ClothBlue : owner == 0 ? Swatch.ClothRed : Team(owner); }
+
+        public static Swatch ClothDark(int owner) { return owner == 1 ? Swatch.ClothBlueDark : owner == 0 ? Swatch.ClothRedDark : TeamDark(owner); }
+
+        /// <summary>Any swatch that stands for a side: the paint, its dark, and the cloth.</summary>
+        public static bool Side(Swatch s)
+        {
+            return s == Swatch.TeamRed || s == Swatch.TeamRedDark || s == Swatch.TeamBlue || s == Swatch.TeamBlueDark || s == Swatch.Neutral
+                   || (s >= Swatch.ClothRed && s <= Swatch.ClothBlueDark);
+        }
 
         public static Color ColorOf(Swatch s)
         {
@@ -226,6 +272,10 @@ namespace AgeOfVillages.View
                 case Swatch.TeamRedDark: return Palette.TeamRedDark;
                 case Swatch.TeamBlue: return Palette.TeamBlue;
                 case Swatch.TeamBlueDark: return Palette.TeamBlueDark;
+                case Swatch.ClothRed: return Palette.ClothRed;
+                case Swatch.ClothRedDark: return Palette.ClothRedDark;
+                case Swatch.ClothBlue: return Palette.ClothBlue;
+                case Swatch.ClothBlueDark: return Palette.ClothBlueDark;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
@@ -238,12 +288,33 @@ namespace AgeOfVillages.View
                 case Swatch.Snow: return Palette.Snow;
                 case Swatch.IceStone: return Palette.IceStone;
                 case Swatch.IceDark: return Palette.IceDark;
+                case Swatch.Lapis: return Palette.Lapis;
+                case Swatch.Dirt: return Palette.WornEarth;
+                case Swatch.Cedar: return Palette.Cedar;
+                case Swatch.Tin: return Palette.Tin;
+                case Swatch.BarnRed: return Palette.BarnRed;
+                case Swatch.Ochre: return Palette.Ochre;
+                case Swatch.Whitewash: return Palette.Whitewash;
+                case Swatch.Sage: return Palette.Sage;
+                case Swatch.SignA:
+                case Swatch.SignB:
+                case Swatch.SignC: return Palette.SignBoard;
+                case Swatch.AllyGreen: return Palette.AllyGreen;
+                case Swatch.AllyPlum: return Palette.AllyPlum;
+                case Swatch.AllyBone: return Palette.AllyBone;
+                case Swatch.SkinHag: return Palette.SkinHag;
+                case Swatch.HagGlow: return Palette.HagGlow;
+                case Swatch.BogWater: return Palette.BogWater;
+                case Swatch.HagShawl: return Palette.HagShawl;
                 case Swatch.Neutral: return Palette.Wild;
                 default: return Palette.Canvas;
             }
         }
 
-        /// <summary>The cell pattern: plain grain, clapboard seams, shingle rows, brick courses, or stone blotches.</summary>
+        /// <summary>A coat of paint on boards, worn through to the grey wood in places.</summary>
+        public static bool Painted(Swatch s) { return s >= Swatch.BarnRed && s <= Swatch.Sage; }
+
+        /// <summary>The cell pattern: plain grain, or what <see cref="SurfacePaint"/> draws to scale (boards, roofs, masonry, plaster).</summary>
         public static SwatchPattern Pattern(Swatch s)
         {
             switch (s)
@@ -253,24 +324,52 @@ namespace AgeOfVillages.View
                 case Swatch.Weathered:
                 case Swatch.Plank:
                 case Swatch.Birch:
+                case Swatch.Paint:
+                case Swatch.BarnRed:
+                case Swatch.Ochre:
+                case Swatch.Whitewash:
+                case Swatch.Sage:
                     return SwatchPattern.Boards;
+                case Swatch.Tin:
+                    return SwatchPattern.WaveIron;
+                case Swatch.SignA:
+                case Swatch.SignB:
+                case Swatch.SignC:
+                    return SwatchPattern.Sign;
+                case Swatch.Cedar:
+                    return SwatchPattern.RoofBoards;
                 case Swatch.Shingle:
                 case Swatch.TeamRedDark:
                 case Swatch.TeamBlueDark:
+                case Swatch.IceDark:
+                case Swatch.Lapis:
                     return SwatchPattern.Shingles;
                 case Swatch.Brick:
                     return SwatchPattern.Bricks;
                 case Swatch.Stone:
+                case Swatch.IceStone:
+                    return SwatchPattern.Masonry;
+                case Swatch.Adobe:
+                    return SwatchPattern.Plaster;
                 case Swatch.Rock:
                 case Swatch.RockDark:
                 case Swatch.Mesa:
                 case Swatch.MesaLight:
-                case Swatch.Adobe:
-                case Swatch.IceStone:
-                case Swatch.IceDark:
+                case Swatch.Dirt:
                     return SwatchPattern.Blotchy;
-                case Swatch.Crop:
+                case Swatch.Iron:
+                    return SwatchPattern.Sheet;
+                case Swatch.Canvas:
+                case Swatch.TeamRed:
+                case Swatch.TeamBlue:
+                case Swatch.ClothRed:
+                case Swatch.ClothRedDark:
+                case Swatch.ClothBlue:
+                case Swatch.ClothBlueDark:
+                    return SwatchPattern.Cloth;
                 case Swatch.Hay:
+                    return SwatchPattern.Thatch;
+                case Swatch.Crop:
                     return SwatchPattern.Stalks;
                 default:
                     return SwatchPattern.Grain;
@@ -278,5 +377,5 @@ namespace AgeOfVillages.View
         }
     }
 
-    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks }
+    public enum SwatchPattern : byte { Grain, Boards, Shingles, Bricks, Blotchy, Stalks, RoofBoards, Masonry, Plaster, Sheet, Cloth, Thatch, WaveIron, Sign }
 }

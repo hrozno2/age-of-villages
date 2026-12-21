@@ -112,7 +112,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The player's own gate stands on the tile: its units may stand on and walk through it.</summary>
         public static bool IsOwnGate(MatchState s, TilePos t, int owner)
         {
-            return owner >= 0 && KindAt(s, t.X, t.Y) == GatePiece && OwnerAt(s, t.X, t.Y) == owner;
+            return owner >= 0 && KindAt(s, t.X, t.Y) == GatePiece && !Sides.Hostile(s, OwnerAt(s, t.X, t.Y), owner);
         }
 
         /// <summary>A building blocks a unit of this owner on the tile: any building except the owner's own gate.</summary>
@@ -324,7 +324,7 @@ namespace AgeOfVillages.Sim
             if (Placement.InZone(s, d, player, new TilePos(x, y))) return false;
             if (s.WallGrid == null || d.walls == null) return true;
             var c = Defence.HallCentre(s, d, player);
-            long r = (long)(d.rules.buildZoneRadius + d.walls.openMarginTiles) * Geo.Tile;
+            long r = (long)(TownGrowth.Radius(s, d, player) + d.walls.openMarginTiles) * Geo.Tile;
             return Geo.DistSq(Geo.TileCenter(new TilePos(x, y)), c) > r * r;
         }
 

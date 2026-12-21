@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -28,6 +28,7 @@ namespace AgeOfVillages.View
         MenuText text;
         FrontendText fe;
         MenuNav nav;
+        MenuTip tip;
         ICampaignScreen campaign;
         /// <summary>The campaign screen while it is open (tests read it).</summary>
         public ICampaignScreen Campaign { get { return campaign; } }
@@ -37,6 +38,9 @@ namespace AgeOfVillages.View
 
         /// <summary>The focus ring (tests drive it).</summary>
         public MenuNav Nav { get { return nav; } }
+
+        /// <summary>The hover card (tests and pictures open it).</summary>
+        public MenuTip Tip { get { return tip; } }
 
         void Awake()
         {
@@ -59,6 +63,7 @@ namespace AgeOfVillages.View
             ClearPreviews();
             UnhookLan();
             if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
+            if (MenuTip.Current == tip) MenuTip.Current = null;
         }
 
         void Bind()
@@ -73,12 +78,16 @@ namespace AgeOfVillages.View
             side = MenuUi.Box("menu-side fe-title fe-shade", root, "menu-side");
             center = MenuUi.Box("menu-center hidden", root, "menu-center");
             caption = MenuUi.Text("", "menu-caption", root, "menu-caption");
+            tip = new MenuTip(root);
+            MenuTip.Current = tip;
             fader = MenuUi.Box("fe-fader", root, "fe-fader");
             fader.pickingMode = PickingMode.Ignore;
             FrontendArt.Skin(root);
             nav = new MenuNav(root);
+            nav.Moved = tip.Follow;
             FrontendUi.Nav = nav;
             ShowTitle();
+            if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
@@ -88,6 +97,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (caption == null) return;
+            Updates.Updater.Tick();
             if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             int at = shot != null ? shot.ShotSeed : int.MinValue;
@@ -123,7 +133,8 @@ namespace AgeOfVillages.View
             {
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign:
+                case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): break; // Esc skips the marches on show
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
                     MenuSounds.Back(); ShowTitle(); break;
             }
         }
@@ -139,9 +150,11 @@ namespace AgeOfVillages.View
             center.AddToClassList("hidden");
             caption.RemoveFromClassList("hidden");
             side.Clear();
-            side.Add(new Wordmark("Age of", "Villages", "Build the town  -  back the posse"));
+            side.Add(new Wordmark("Age of", "Villages", "Build the town, back the posse"));
 
-            var list = MenuUi.Box("fe-items", side, "fe-items");
+            var board = MenuUi.Box("fe-board", side, "menu-board");
+            Wood.Nail(board, false); // planks only: the buttons are the content
+            var list = MenuUi.Box("fe-items", board, "fe-items");
             string newest = MatchLaunch.Newest(out string reason);
             var cont = FrontendUi.Button("menu-continue", "Continue", ContinueSave, newest != null, "fe-item");
             cont.SetEnabled(newest != null);
@@ -155,20 +168,41 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-new", "Skirmish", NewGame, newest == null, "fe-item"));
             list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
-            var links = MenuUi.Box("fe-links", side);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartTutorial, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
+            // The smaller things, two a row under the board's rule.
+            var links = MenuUi.Box("fe-links", board);
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", ShowLessons, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
-            MenuUi.Text("|", "fe-links__dot", links);
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("You are the town behind the heroes you do not control.", "menu-foot", side);
-            MenuUi.Text("Vitroseau  -  the Long Dry  -  v" + Application.version, "menu-foot fe-version", side);
+            // The foot: the version, with room beside it for one small line about updates.
+            var foot = MenuUi.Box("fe-versionrow", side, "menu-version-row");
+            foot.pickingMode = PickingMode.Ignore;
+            UpdateLine(foot);
+            foot.Add(FrontendUi.Button("menu-credits", "Credits and AI use", () => ShowCredits(), false, "fe-link fe-link--foot"));
             FrontendUi.FadeIn(side);
             nav.Reset();
+        }
+
+        // The version, or how an update is coming along, with one link when there is something to press.
+        static void UpdateLine(VisualElement parent)
+        {
+            Updates.Updater.MenuOpened();
+            var row = MenuUi.Box("fe-update", parent, "menu-update");
+            var line = MenuUi.Text("", "fe-version fe-update__line", row, "menu-update-line");
+            var go = FrontendUi.Button("menu-update-go", "", Updates.Updater.Press, false, "fe-link fe-update__go");
+            row.Add(go);
+            System.Action show = () =>
+            {
+                var s = Updates.Updater.Status;
+                if (line.text != s.Line) line.text = s.Line;
+                string words = s.Action;
+                if (words != null && go.text != words) go.text = words;
+                go.EnableInClassList("hidden", words == null);
+            };
+            show();
+            row.schedule.Execute(show).Every(250);
         }
 
         VisualElement OpenCenter(string cls, string name)
@@ -219,9 +253,9 @@ namespace AgeOfVillages.View
         public void ShowLoad()
         {
             Showing = Screen.Load;
-            var card = OpenCenter("fe-sheet fe-leather fe-load", "menu-load-card");
+            var card = OpenCenter("fe-sheet fe-load", "menu-load-card");
             FrontendArt.Trim(card);
-            Head(card, "LOAD A SAVE", "Every save keeps the whole match: pick up where you left it.");
+            Head(card, "Load a save", null);
             var list = MenuUi.Box("fe-load__list", card);
             foreach (var slot in SaveSlots.All)
             {
@@ -238,14 +272,43 @@ namespace AgeOfVillages.View
             FrontendArt.Skin(card);
         }
 
+        // ---------------- Credits ----------------
+
+        /// <summary>Whose work is in the game, and how AI was used to make it (Resources/Credits/*.md, the same texts the
+        /// project page shows). A line starting with # is a heading.</summary>
+        public void ShowCredits(bool ai = false)
+        {
+            Showing = Screen.Credits;
+            var card = OpenCenter("fe-sheet fe-credits", "menu-credits-card");
+            FrontendArt.Trim(card);
+            Head(card, ai ? "How AI was used" : "Credits", null);
+            var page = new ScrollView(ScrollViewMode.Vertical) { name = "menu-credits-text" };
+            page.AddToClassList("fe-credits__page");
+            card.Add(page);
+            var text = Resources.Load<TextAsset>(ai ? "Credits/ai-use" : "Credits/credits");
+            bool first = true;
+            foreach (var raw in (text != null ? text.text : "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                bool head = line[0] == '#';
+                if (!(head && first && ai)) MenuUi.Text(head ? line.Substring(1).Trim() : line, head ? "fe-credits__head" : "fe-credits__line", page); // the AI page's first heading is its title
+                first = false;
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("menu-credits-other", ai ? "Credits" : "How AI was used", () => ShowCredits(!ai), false));
+            foot.Add(FrontendUi.Button("menu-credits-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
+            FrontendArt.Skin(card);
+        }
+
         // ---------------- Settings ----------------
 
         public void ShowSettings()
         {
             Showing = Screen.Settings;
-            var card = OpenCenter("fe-sheet fe-leather fe-settings", "menu-settings-card");
+            var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
-            Head(card, "SETTINGS", "Changes take hold at once and are kept.");
+            Head(card, "Settings", null);
             SettingsPanel.BuildGrouped(card, () => { MenuSounds.Back(); ShowTitle(); });
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
@@ -262,14 +325,6 @@ namespace AgeOfVillages.View
 
         // ---------------- Tutorial offer ----------------
 
-        public void StartTutorial()
-        {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            SkirmishSetup.Last = null;
-            Leave(() => MatchLaunch.StartNew(MapLayout.Badlands, MatchLaunch.TutorialSeed, true),
-                LoadingScreen.ForMatch(this, MapLayout.Badlands, MatchLaunch.TutorialSeed, "", "", "The tutorial: one guided match on the Badlands."));
-        }
-
         /// <summary>The title's Skirmish: the tutorial offer the first time, then the skirmish screen.</summary>
         public void NewGame()
         {
@@ -281,10 +336,13 @@ namespace AgeOfVillages.View
         {
             Showing = Screen.Offer;
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            var card = OpenCenter("fe-sheet fe-paper menu-offer", "menu-offer");
-            FrontendArt.Trim(card, false);
-            MenuUi.Text("First time in town?", "menu-heading menu-heading--ink fe-offer__title", card);
-            MenuUi.Text("A short guided match shows the job in " + MenuText.TutorialSteps().Count + " steps: build, staff, arm the posse. You can skip it at any point.", "menu-body", card);
+            var card = OpenCenter("fe-sheet menu-offer", "menu-offer");
+            FrontendArt.Trim(card);
+            Head(card, "First time in town?", null);
+            MenuUi.Text("A few short lessons show the job, one thing at a time. You can leave them at any point.", "fe-body", card);
+            int soon = 0;
+            foreach (var m in TrainingProgress.Missions(defs)) if (m.soon) soon++;
+            if (soon > 0) MenuUi.Text(soon + " of the lessons are coming soon; the others are ready.", "fe-sub", card, "menu-offer-soon");
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
             row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));

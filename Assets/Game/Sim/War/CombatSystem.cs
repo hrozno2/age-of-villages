@@ -22,17 +22,25 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
             TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
+            StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
+            SheriffsHand.Blast(s, d, scratch.UnitDamage); // the Sheriff's Hand: dynamite whose fuse has burnt down
+            Masterworks.Storms(s, d, scratch.UnitDamage); // pace
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
+            Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
+            Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
+            WheelSystem.Burst(s, d); // content wave: Powder Night
+            Masterworks.SecondWinds(s, d); // pace
+            TownLandmarks.Guard(s, d, scratch.BuildingDamage); // pace
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
-                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i])); // balance3: the Town Wall shields the hall and inner towers
+                s.Buildings[i].Hp -= Siege.Warded(s, d, s.Buildings[i], hallDef, FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
+                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]))); // the final battle's ward over the city; balance3: the Town Wall shields the hall and inner towers
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
@@ -86,6 +94,7 @@ namespace AgeOfVillages.Sim
             if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false);
             int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? def.range : reach, hallDef, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -106,16 +115,20 @@ namespace AgeOfVillages.Sim
             int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
+            damage = Bargains.Damage(s, d, u, damage); // peoples round, Hag Covens
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
+            damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
+            if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
             else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
+            Masterworks.Cleave(s, d, u, targetUnit, damage, scratch.UnitDamage); // pace
         }
 
         // A neutral monster (see Camps): attacks the player unit its camp is angry with, never a building.
@@ -153,7 +166,27 @@ namespace AgeOfVillages.Sim
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
             else targetUnit = HeroAi.SiegeTarget(s, d, u, System.Math.Max(reach, def.range)); // hero-first: town under attack
+            if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, avoid); // house rules: the Bounty Board
             return true;
+        }
+
+        // The enemy hero with the bounty on it, when it is within bounty.huntReach and can be got at; else -1.
+        static int WantedTarget(MatchState s, GameDefs d, Unit u, UnitDef def, List<int> avoid)
+        {
+            int quarry = BountyBoard.Quarry(s, u.Owner);
+            if (quarry < 0) return -1;
+            int id = s.Heroes[quarry].UnitId;
+            if (id == 0) return -1;
+            long reach = System.Math.Max(d.houseRules.bounty.huntReach, def.range), rangeSq = (long)def.range * def.range;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var e = s.Units[i];
+                if (e.Id != id) continue;
+                long dist = Geo.DistSq(u.Pos, e.Pos);
+                if (e.Hp <= 0 || dist > reach * reach || (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos))) return -1;
+                return dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0) ? -1 : i;
+            }
+            return -1;
         }
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,
@@ -162,16 +195,17 @@ namespace AgeOfVillages.Sim
         // enemy under those towers; null for none) and, hunting, heroesOnly.
         static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
         {
+            if (SiegeTrain.Is(s, u)) return -1; // pace: the engine only breaks buildings
             bool backLine = def.targeting == "BackLine";
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1, bestRange = 0;
             long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
-            bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
+            bool jungle = u.IsHero ? Teams.Of(s, u).Mode == HeroMode.Jungle : Posse.Rides(s, u); // pace: so does the Sheriff's posse
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == u.Owner || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
+                if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
@@ -210,8 +244,8 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner == u.Owner || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0, isHall = b.Def == hallDef;
+                if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
@@ -236,7 +270,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != victim.Owner || b.Hp <= 0 || !b.Complete) continue;
+                if (Sides.Hostile(s, b.Owner, victim.Owner) || b.Hp <= 0 || !b.Complete) continue;
                 var def = d.buildings[b.Def];
                 if (def.towerDamage <= 0 || def.laneTier <= 0) continue;
                 long rangeSq = (long)def.towerRange * def.towerRange;
@@ -255,15 +289,16 @@ namespace AgeOfVillages.Sim
         {
             var b = s.Buildings[index];
             var def = d.buildings[b.Def];
-            if (def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) return;
+            if (def.towerDamage <= 0 || !b.Complete || b.Hp <= 0 || Outworks.Stopped(s, d, b)) return; // land round: a Guard post without its Outpost is silent
             if (b.Cooldown > 0) b.Cooldown--;
-            if (b.Cooldown > 0) return;
+            if (b.Cooldown > 0 || WheelSystem.Is(s, WheelEvent.SnakeEyes)) return; // content wave: Snake Eyes, no tower fires
 
             int target = TowerTarget(s, d, b);
             if (target < 0) return;
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
+            damage = Bargains.TowerShot(s, d, b, damage); // peoples round, Hag Covens
             damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
@@ -278,7 +313,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
+            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
@@ -286,7 +321,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (e.Owner == b.Owner || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0 || Bargains.Hidden(s, d, e)) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
@@ -308,7 +343,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (i == except || e.Owner == attacker || e.Hp <= 0) continue;
+                if (i == except || !Sides.Hostile(s, e.Owner, attacker) || e.Hp <= 0) continue;
                 if (e.Owner == Camps.Neutral && !neutral) continue;
                 if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += damage;
             }
@@ -324,9 +359,7 @@ namespace AgeOfVillages.Sim
                 var u = s.Units[i];
                 if (u.Hp > 0) { s.Units[kept++] = u; continue; }
                 HeroRewards.UnitDied(s, d, u);
-                if (u.Owner < 0 || u.Owner >= s.Players.Length) continue;
-                var slots = s.Players[u.Owner].SlotUnitId;
-                if (u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id) slots[u.Slot] = 0;
+                Board.FreeSlot(s, u); // a turned fighter frees its slot on the board it was turned from
             }
             s.Units.RemoveRange(kept, s.Units.Count - kept);
         }
@@ -343,11 +376,15 @@ namespace AgeOfVillages.Sim
                 if (b.Hp > 0 || b.Def == hallDef) { s.Buildings[kept++] = b; continue; }
                 // Order: the hero's reward (the building still stands where it fell), the town's bounty, then removal.
                 HeroRewards.BuildingDestroyed(s, d, b);
-                if (d.buildings[b.Def].laneTier > 0 && (b.Owner == 0 || b.Owner == 1))
-                {
-                    s.Players[Sides.Rival(s, b.Owner)].Gold += d.rules.towerBountyGold * 1000;
-                    HeroRewards.TowerFell(s, d, b.Owner);
-                }
+                Lattice.Fell(s, d, b); // Ancient Elves
+                if (d.buildings[b.Def].laneTier > 0 && b.Owner >= 0 && b.Owner < s.Players.Length)
+                    for (int p = 0; p < s.Players.Length; p++)
+                    {
+                        // Every enemy town still standing is paid (the one enemy, with two seats).
+                        if (!Sides.Hostile(s, p, b.Owner) || SeatSystem.IsOut(s, p)) continue;
+                        s.Players[p].Gold += d.rules.towerBountyGold * 1000;
+                        HeroRewards.TowerFell(s, d, p);
+                    }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
                 for (int k = 0; k < s.Builders.Length; k++)
                 {

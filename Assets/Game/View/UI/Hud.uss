@@ -617,14 +617,16 @@
 }
 
 .cost__coin {
-    width: 9px;
-    height: 9px;
-    border-radius: 5px;
-    margin-right: 3px;
+    width: 15px;
+    height: 15px;
+    margin-right: 2px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-.cost--wood .cost__coin { background-color: #A8714A; }
-.cost--gold .cost__coin { background-color: #F4C64E; }
+/* The painted stock icons (Tools/stock-icons.py), the same as the top bar's and the shop's. */
+.cost--wood .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); }
+.cost--gold .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); }
 
 .cost__amount {
     font-size: var(--size-small);
@@ -1123,7 +1125,7 @@
     margin: 0 10px 0 0;
 }
 
-.cost--food .cost__coin { background-color: #D7B45E; }
+.cost--food .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); }
 
 .board-drag-ghost {
     position: absolute;
@@ -1652,7 +1654,7 @@
 /* Stars over a fused creep. */
 .star-badge {
     padding: 0 4px 1px 4px;
-    font-size: var(--size-small);
+    font-size: var(--text-sm); /* 13 px: the HUD's small is 12.5 */
     color: #FFD75E;
     border-color: var(--brass);
 }

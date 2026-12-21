@@ -16,13 +16,15 @@ namespace AgeOfVillages.Sim
             var r = d.gather;
             var p = s.Players[player];
             var count = new int[4];
-            int room = 0;
+            int room = 0, spare = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 var kind = Gathering.CampResource(d, b.Def);
                 if (b.Owner != player || kind == Resource.None) continue;
+                if (Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
                 count[(int)kind]++;
+                if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
                 room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
             for (int k = 1; k <= 3; k++)
@@ -36,7 +38,7 @@ namespace AgeOfVillages.Sim
 
             if (Depot(s, d, player, output)) return true;
 
-            if (EconomySystem.FreeWorkers(s, d, player) - room < r.botFreeWorkers) return false;
+            if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
@@ -95,8 +97,9 @@ namespace AgeOfVillages.Sim
 
         // A camp on the nearest point of this kind it may claim (free, or one of its home points with room), at the
         // first valid spot nearest the point.
-        static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
+        internal static bool Claim(MatchState s, GameDefs d, int player, int def, Resource kind, List<Command> output)
         {
+            if (kind == Resource.Wood && Land.On(s)) return Lumber(s, d, player, def, output); // land round
             var points = s.Map.ResourcePoints;
             var hall = Defence.HallCentre(s, d, player);
             // Free points first, nearest the hall; when none is left within gather.botStackTiles of the hall, a home
@@ -110,6 +113,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < points.Length; i++)
                 {
                     if (points[i].Kind != kind || Gathering.InEnemyBase(s, d, player, i)) continue;
+                    if (Land.On(s) && s.Land.PointLeft[i] <= 0) continue; // land round: worked out
                     var holder = Gathering.ClaimedBy(s, d, i);
                     if (pass == 0 && holder != null) continue;
                     if (pass == 1 && (holder == null || holder.Owner != player || Gathering.CampsOn(s, d, i) >= Gathering.Capacity(s, d, player, i))) continue;
@@ -130,7 +134,7 @@ namespace AgeOfVillages.Sim
             var points = s.Map.ResourcePoints;
             for (int i = 0; i < points.Length; i++)
             {
-                if (points[i].Kind != kind) continue;
+                if (points[i].Kind != kind || (Land.On(s) && s.Land.PointLeft[i] * 2 < s.Land.PointFull[i])) continue; // land round: half gone, better look outside
                 var holder = Gathering.ClaimedBy(s, d, i);
                 if (holder != null && holder.Owner == player && Gathering.CampsOn(s, d, i) < Gathering.Capacity(s, d, player, i)) return true;
             }
@@ -150,11 +154,82 @@ namespace AgeOfVillages.Sim
                 var at = Gathering.Centre(d, b);
                 var drop = Gathering.Dropoff(s, d, player, at);
                 if (drop == null || Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) <= far * far) continue;
+                if (Land.On(s) && Gathering.CampResource(d, b.Def) == Resource.Wood)
+                {
+                    // Land round: a Lumber camp's Depot goes up next to the camp, wherever that stands.
+                    if (Land.Idle(s, d, b)) continue;
+                    var cd = d.buildings[b.Def];
+                    var by = new ResourcePoint { Pos = FarSide(s, d, player) ? new TilePos(b.Origin.X + cd.width - 1, b.Origin.Y + cd.height - 1) : b.Origin, Kind = Resource.Wood };
+                    if (DepotNear(s, d, player, by) || EnemyNear(s, d, player, by.Pos)) continue;
+                    if (PlaceInClaim(s, d, player, depot, by, output)) return true;
+                    continue;
+                }
                 int point = Gathering.PointOf(s, d, b);
                 if (point < 0 || DepotNear(s, d, player, s.Map.ResourcePoints[point]) || EnemyNear(s, d, player, s.Map.ResourcePoints[point].Pos)) continue;
                 if (PlaceInClaim(s, d, player, depot, s.Map.ResourcePoints[point], output)) return true;
             }
             return false;
+        }
+
+        // Land round: a Lumber camp where the most wood stands in reach for the shortest way to a drop-off, within
+        // land.botWoodTiles of the hall. Looks at every second tile, as seen from the player's own side of the map.
+        static bool Lumber(MatchState s, GameDefs d, int player, int def, List<Command> output)
+        {
+            var b = d.buildings[def];
+            int w = s.Map.Width, h = s.Map.Height, reach = d.land.chopReach - 2;
+            // Wood standing in every corner rectangle of the map, in whole units.
+            var sum = new int[(w + 1) * (h + 1)];
+            for (int y = 0; y < h; y++)
+            {
+                int row = 0;
+                for (int x = 0; x < w; x++)
+                {
+                    row += Land.WoodAt(s, x, y) / 1000;
+                    sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
+                }
+            }
+            bool far = FarSide(s, d, player);
+            var hall = Defence.HallCentre(s, d, player);
+            long limit = (long)d.land.botWoodTiles * Geo.Tile;
+            bool found = false;
+            var best = default(TilePos);
+            long bestScore = 0;
+            for (int j = 0; j <= h - b.height; j += 2)
+                for (int i = 0; i <= w - b.width; i += 2)
+                {
+                    var at = far ? new TilePos(w - b.width - i, h - b.height - j) : new TilePos(i, j);
+                    var c = Land.Centre(b, at);
+                    if (Geo.DistSq(c, hall) > limit * limit) continue;
+                    int x0 = System.Math.Max(0, at.X - reach), y0 = System.Math.Max(0, at.Y - reach);
+                    int x1 = System.Math.Min(w, at.X + b.width + reach), y1 = System.Math.Min(h, at.Y + b.height + reach);
+                    long wood = sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0];
+                    wood -= WoodSpokenFor(s, d, player, def, c, wood);
+                    if (wood < d.land.botWoodInReach) continue;
+                    if (wood > 4000) wood = 4000;
+                    var drop = Gathering.Dropoff(s, d, player, c);
+                    long way = drop == null ? limit : Gathering.Sqrt(Geo.DistSq(c, MovementSystem.NearestPoint(d, drop, c)));
+                    long score = (wood + 1500) * Geo.Tile / (way + 8 * Geo.Tile);
+                    // Outside the town the way home is in the raiders' reach.
+                    if (!Placement.InZone(s, d, player, at)) score = score * 80 / 100;
+                    if (found && score <= bestScore) continue;
+                    if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok || EnemyNear(s, d, player, at)) continue;
+                    found = true; best = at; bestScore = score;
+                }
+            if (!found) return false;
+            output.Add(new PlaceBuilding { Player = player, Def = def, Origin = best });
+            return true;
+        }
+
+        // Half the wood round another of the player's Lumber camps is that camp's.
+        static long WoodSpokenFor(MatchState s, GameDefs d, int player, int def, Vec2i c, long wood)
+        {
+            long near = (long)d.land.chopReach * Geo.Tile;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var o = s.Buildings[i];
+                if (o.Def == def && o.Hp > 0 && Geo.DistSq(Gathering.Centre(d, o), c) < near * near) return wood / 2;
+            }
+            return 0;
         }
 
         // Whether an enemy unit or hero (not a monster) stands within gather.botSafeTiles of the point: the bot
@@ -164,7 +239,7 @@ namespace AgeOfVillages.Sim
             long r = (long)d.gather.botSafeTiles * Geo.Tile;
             var c = Geo.TileCenter(at);
             foreach (var u in s.Units)
-                if (u.Owner == Sides.Rival(s, player) && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
+                if (u.Owner != Camps.Neutral && Sides.Hostile(s, u.Owner, player) && u.Hp > 0 && Geo.DistSq(u.Pos, c) <= r * r) return true;
             return false;
         }
 

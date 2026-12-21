@@ -28,7 +28,14 @@ namespace AgeOfVillages.View
         public static bool On;
         static readonly long[] ticks = new long[(int)Section.Count];
 
-        public static long Begin() { return On ? Stopwatch.GetTimestamp() : 0; }
+        static long gc0;
+
+        public static long Begin()
+        {
+            if (!On) return 0;
+            if (AllocGauge != null) gc0 = AllocGauge();
+            return Stopwatch.GetTimestamp();
+        }
 
         public static void End(Section s, long t0)
         {
@@ -38,12 +45,27 @@ namespace AgeOfVillages.View
         // Named sub-sections (the HUD's parts, keyed by their type), summed the same way.
         public static readonly Dictionary<string, long> Named = new Dictionary<string, long>();
 
+        // Bytes the main thread allocated in each named sub-section (since its Begin), when a test sets the gauge.
+        public static Func<long> AllocGauge;
+        public static readonly Dictionary<string, long> NamedGc = new Dictionary<string, long>();
+        static readonly Dictionary<Type, string> typeNames = new Dictionary<Type, string>();
+
         public static void EndNamed(object key, long t0)
         {
             if (!On) return;
-            string name = key.GetType().Name;
+            var type = key.GetType();
+            if (!typeNames.TryGetValue(type, out var name)) typeNames[type] = name = type.Name;
+            EndNamed(name, t0);
+        }
+
+        public static void EndNamed(string name, long t0)
+        {
+            if (!On) return;
+            long now = Stopwatch.GetTimestamp(), gc = AllocGauge != null ? AllocGauge() - gc0 : 0;
             Named.TryGetValue(name, out var t);
-            Named[name] = t + Stopwatch.GetTimestamp() - t0;
+            Named[name] = t + now - t0;
+            NamedGc.TryGetValue(name, out var g);
+            NamedGc[name] = g + gc;
         }
 
         /// <summary>Milliseconds in a section since the last call, then resets it.</summary>
@@ -58,7 +80,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// DEBUG: a player started with <c>-perfLog &lt;file&gt;</c> measures itself and quits. It runs the phases in
     /// <c>-perfPhases</c> (default <c>title,early,late,paused</c>): the title screen, a Badlands bot-vs-bot match at
-    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21), and that match paused with the
+    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21; <c>-perfMap</c> names another map), and that match paused with the
     /// pause menu up. <c>-perfQuality n</c> forces a Unity quality level, <c>-perfGraphics Low|Medium|High</c> a graphics level (not stored), <c>-perfRender scale=0.7,cascades=2,...</c> single render settings. Each phase warms up for 4 s and then logs one line a second for <c>-perfSeconds</c> (default 20):
     /// fps, the frame's CPU and GPU time (when frame timing stats are on), draw calls, batches, set-pass calls,
     /// triangles, GC bytes a frame, this process's CPU use, the sim tick and the HUD, and the player loop's costliest
@@ -102,6 +124,7 @@ namespace AgeOfVillages.View
                 if (args[i] == "-perfPhases") log.phases = args[i + 1].Split(',');
                 if (args[i] == "-perfSeconds") log.seconds = float.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-perfLateMinute") log.lateMinute = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
+                if (args[i] == "-perfMap" && System.Enum.TryParse(args[i + 1], out MapLayout map)) log.layout = map;
                 if (args[i] == "-perfRender") log.render = args[i + 1];
                 if (args[i] == "-perfGraphics") log.graphics = System.Array.IndexOf(GraphicsQuality.Names, args[i + 1]);
                 if (args[i] == "-perfQuality") log.quality = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
@@ -336,6 +359,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         string abort;
         int ticksSeen;
+        MapLayout layout = MapLayout.Badlands; // -perfMap: BlackSpire is the final battle, five towns
 
         IEnumerator Enter(string phase)
         {
@@ -347,7 +371,7 @@ namespace AgeOfVillages.View
                     break;
                 case "early":
                 case "human":
-                    MatchLaunch.StartNew(MapLayout.Badlands, 7);
+                    MatchLaunch.StartNew(layout, 7);
                     for (int f = 0; f < 5; f++) yield return null;
                     runner = FindAnyObjectByType<MatchRunner>();
                     if (runner == null) { abort = "no match runner"; yield break; }
@@ -355,7 +379,7 @@ namespace AgeOfVillages.View
                     runner.DebugFastForward(1200);
                     break;
                 case "late":
-                    if (runner == null) { MatchLaunch.StartNew(MapLayout.Badlands, 7); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
+                    if (runner == null) { MatchLaunch.StartNew(layout, 7); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
                     if (runner == null) { abort = "no match runner"; yield break; }
                     runner.DebugBotPlaysHuman = true;
                     int target = lateMinute * 600;

@@ -83,7 +83,7 @@ namespace AgeOfVillages.Sim.Campaign
 
             if (fs.Food < AttackFoodCost(f) || fs.Gold < Rules.AttackGold || Roll(100) >= t.Aggression) return false;
             bool peaceful = Roll(100) < t.PeacefulAttack;
-            int target = BestTarget(f, peaceful, turnOn);
+            int target = KeepWord(f, BestTarget(f, peaceful, turnOn), turnOn >= 0); // what it announced (CampaignIntent.cs)
             if (target < 0) return false;
             if (fs.Gold >= t.Reserve + Rules.BuyWavePrice * 2) DoBuy(f, BuyKind.FirstWave);
             if (fs.Gold >= t.Reserve + Rules.BuyGoldPrice * 2) DoBuy(f, BuyKind.StartGold);
@@ -117,7 +117,7 @@ namespace AgeOfVillages.Sim.Campaign
         int TargetScore(int f, int i, bool peaceful, int turnOn, int leader)
         {
             int o = State.Owner[i];
-            if (o == f || !Borders(f, i) || SpineLocked(i, out _) || SpireBarred(f, i)) return int.MinValue;
+            if (o == f || !(f == State.Player ? Reaches(i) : Borders(f, i)) || SpineLocked(i, out _) || SpireBarred(f, i)) return int.MinValue;
             if (o >= 0)
             {
                 var st = StanceOf(f, o);

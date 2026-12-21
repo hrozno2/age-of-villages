@@ -59,7 +59,6 @@ namespace AgeOfVillages.View
 
         /// <summary>Glue round: the moments' hints (enemy calls, the Thunderbird, no calls, off-focus town), ahead of the rest.</summary>
         public static readonly PlayHints Moments = new PlayHints();
-        TutorialOverlay tutorial;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -106,7 +105,6 @@ namespace AgeOfVillages.View
             if (header != null) hud.Insert(hud.IndexOf(header) + 1, region); else hud.Add(region);
             shownHint = ""; shownTick = int.MinValue; Hint = "";
             Moments.Reset();
-            tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
             foreach (var c in cells) { c.Shown = ""; c.Sign = 2; }
         }
 
@@ -117,7 +115,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             if (s.Tick < shownTick + 5 && s.Tick >= shownTick) return;
             shownTick = s.Tick;
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             bool team = s.Players.Length > 1 && s.Heroes.Length > 0;
             region.EnableInClassList("hidden", !team);
             if (!team) return;
@@ -128,12 +126,12 @@ namespace AgeOfVillages.View
             Show(cells[2], Thousands(a.Gold) + " v " + Thousands(b.Gold), a.Gold - b.Gold, 150);
             Show(cells[3], a.Towers + " v " + b.Towers, a.Towers - b.Towers, 1);
 
-            if (tutorial == null) tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
-            bool teaching = tutorial != null && tutorial.Active;
+            bool teaching = runner.Mission != null;
             Moments.Paused = teaching; // never over the tutorial's own steps
             string h = Moments.Update(s, d, me);
             if (h.Length == 0) h = HintText(s, d, me, a, b);
-            if (teaching) h = ""; // the tutorial's cards are the help while it runs: no line of advice beside them
+            if (teaching) h = ""; // the deputy's line is the help while it runs: no line of advice beside them
+            h = h.Replace(PlayHints.LaneNames[1], HeroNames.LaneNames[1]); // "Main street" is the town's own street now
             Hint = h;
             if (h != shownHint)
             {

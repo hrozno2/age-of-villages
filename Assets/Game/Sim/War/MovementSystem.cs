@@ -30,6 +30,7 @@ namespace AgeOfVillages.Sim
                 var was = u.Pos;
                 Move(s, d, u);
                 TrainSystem.Hold(s, d, u, was);
+                NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round
                 ObjectiveSystem.Drag(s, u, was); // objectives lane: a sandstorm slows everyone
             }
@@ -62,12 +63,13 @@ namespace AgeOfVillages.Sim
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
-            if (site != 0 && OwnerOf(s, site) != u.Owner) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
+            if (site != 0 && Sides.Hostile(s, OwnerOf(s, site), u.Owner)) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             // QA round: the same on its own new site (an own gate is open, so a unit may stand in one).
             if (site != 0 && !Walls.IsOwnGate(s, TileOf(u.Pos), u.Owner)) { StepOffSite(s, u, UnitStats.Of(s, d, u).speed); return; }
             var def = UnitStats.Of(s, d, u);
             if (TerrainRules.Stranded(s, u)) { TerrainRules.WadeOut(s, u, def.speed); return; } // maps round: pulled or pushed onto water or mesa
             if (u.Owner == Camps.Neutral) { MoveMonster(s, d, u, def); return; }
+            if (TrainingSystem.Stays(s, u, out var post, out var foe, out bool hasFoe)) { MovePosted(s, d, u, def, post, foe, hasFoe); return; }
 
             int targetId = s.Players[u.Owner].TargetId;
             bool defending = targetId == Targets.Home(s), chase = true;
@@ -76,6 +78,14 @@ namespace AgeOfVillages.Sim
             // Stream A: a creep on a map with lanes follows its own lane's field (heroes never take it).
             // Playtest 4: a hero whose straight walk is blocked goes round by a field to that same point.
             var field = detour ?? (u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId));
+            // Pace: the Sheriff's posse rides to its camp, the siege train down its lane, whatever the town's target.
+            bool rides = Posse.Road(s, d, u, out var road), engine = !rides && SiegeTrain.Is(s, u);
+            if (rides || engine)
+            {
+                targetId = Targets.EnemyTown(s);
+                defending = false;
+                field = rides ? road : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId);
+            }
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
                 && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
@@ -85,9 +95,9 @@ namespace AgeOfVillages.Sim
                 u.Blocker = BlockerAhead(s, u, field);
                 return;
             }
-            if (!u.IsHero && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
+            if (!u.IsHero && !rides && !engine && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
 
-            if (targetId < s.Points.Length && s.Points[targetId].Owner == u.Owner)
+            if (targetId < s.Points.Length && !Sides.Hostile(s, s.Points[targetId].Owner, u.Owner))
             {
                 long radius = (long)d.rules.capturePointRadius * Geo.Tile;
                 if (Geo.DistSq(u.Pos, Geo.TileCenter(s.Points[targetId].Pos)) <= radius * radius) return;
@@ -117,7 +127,7 @@ namespace AgeOfVillages.Sim
                 int building = s.Occupancy.BuildingAt(next);
                 if (building != 0 && !Walls.IsOwnGate(s, next, u.Owner))
                 {
-                    if (OwnerOf(s, building) != u.Owner) u.Blocker = building;
+                    if (Sides.Hostile(s, OwnerOf(s, building), u.Owner)) u.Blocker = building;
                     return;
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
@@ -190,6 +200,15 @@ namespace AgeOfVillages.Sim
             if (home.X != u.Pos.X || home.Y != u.Pos.Y) Chase(s, u, home, def.speed, 0);
         }
 
+        // Tutorial: a gang at its post closes on whoever comes near it, and otherwise walks back and stands there.
+        static void MovePosted(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i post, Vec2i foe, bool hasFoe)
+        {
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)) { foe = aim; hasFoe = true; }
+            var to = hasFoe ? foe : post;
+            int range = hasFoe ? def.range : 0;
+            if (Geo.DistSq(u.Pos, to) > (long)range * range) Chase(s, u, to, def.speed, range);
+        }
+
         // Closes on a target straight on by min(speed, dist - range), so it stops at its range rather than on the aim
         // point (which, for a building, is on the building's own edge). The last step rounds away from zero so it
         // always arrives, which may make it up to one milli-tile longer per axis. Slides along one axis when the
@@ -226,7 +245,7 @@ namespace AgeOfVillages.Sim
             var next = field.Next(tile);
             if (next.X == tile.X && next.Y == tile.Y) return 0;
             int building = s.Occupancy.BuildingAt(next);
-            return building != 0 && OwnerOf(s, building) != u.Owner ? building : 0;
+            return building != 0 && Sides.Hostile(s, OwnerOf(s, building), u.Owner) ? building : 0;
         }
 
         /// <summary>
@@ -287,7 +306,7 @@ namespace AgeOfVillages.Sim
                 for (int j = i + 1; j < units.Count; j++)
                 {
                     var b = units[j];
-                    if (b.Owner != a.Owner || b.Hp <= 0) continue;
+                    if (Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
                     long dx = b.Pos.X - a.Pos.X, dy = b.Pos.Y - a.Pos.Y;
                     long distSq = dx * dx + dy * dy;
                     if (distSq >= rangeSq) continue;
@@ -408,9 +427,15 @@ namespace AgeOfVillages.Sim
                 return true;
             }
             // Badlands railway: off the track before the train comes, whatever the hero was doing.
-            if (TrainSystem.Dodge(s, d, u, out var away))
+            if (TrainSystem.Dodge(s, d, u, out var away) || NightFreight.Dodge(s, d, u, out away))
             {
                 Chase(s, u, away, def.speed, 0);
+                return true;
+            }
+            // The Sheriff's Hand: out of a Dynamite mark, for a hero that made up its mind to.
+            if (SheriffsHand.StepOut(s, d, u, h, out var clearOf))
+            {
+                Chase(s, u, clearOf, def.speed, 0);
                 return true;
             }
             // Map events round: out of an event's way first; then, with nothing to shoot at, over to a prize passing by.
@@ -445,7 +470,7 @@ namespace AgeOfVillages.Sim
             if (t == null || !t.HasWalk) return false;
             // QA 2 I1: holding at the front structure on Back off, the hero fights from there and does not chase out.
             bool holding = h.Mode == HeroMode.Group && TeamCalls.BackingOff(s, h);
-            if (!holding && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            if (!holding && u.TargetEntityId != 0 && !SheriffsHand.Riding(s, d, h, u) && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false; // a bugle's riders pass what they could shoot
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);

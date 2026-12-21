@@ -1,10 +1,11 @@
+using AgeOfVillages.Sim;
 using UnityEngine;
 
 namespace AgeOfVillages.View
 {
     public static partial class PlaceholderModels
     {
-        static readonly Mesh[] wagonMesh = new Mesh[2];
+        static readonly Mesh[] wagonMesh = new Mesh[Sim.Sides.MaxSeats];
 
         /// <summary>
         /// Loop-shop round: the supply wagon, about two tiles long, facing +z: a plank bed on four spoked wheels under a
@@ -12,7 +13,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonMesh(int owner)
         {
-            int k = owner == 1 ? 1 : 0;
+            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0;
             if (wagonMesh[k] != null) return wagonMesh[k];
             var kit = new MeshKit();
             var team = Swatches.Team(k);
@@ -51,7 +52,7 @@ namespace AgeOfVillages.View
             return wagonMesh[k];
         }
 
-        static readonly Mesh[] wagonBed = new Mesh[2];
+        static readonly Mesh[] wagonBed = new Mesh[Sim.Sides.MaxSeats * 2]; // by owner, plain (Low) then rounded
         static Mesh wagonWheelBig, wagonWheelSmall, wagonCrate, wagonCover, wagonMuleLeg;
 
         /// <summary>
@@ -61,8 +62,8 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonBed(int owner)
         {
-            int k = owner == 1 ? 1 : 0;
-            if (wagonBed[k] != null) return wagonBed[k];
+            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0, slot = k * 2 + (FigureStyle.Light ? 0 : 1);
+            if (wagonBed[slot] != null) return wagonBed[slot];
             var kit = new MeshKit();
             var team = Swatches.Team(k);
             kit.Block(new Vector3(0f, 0.38f, -0.1f), new Vector3(0.78f, 0.12f, 1.3f), Swatch.TimberDark, Swatch.Plank);
@@ -79,21 +80,19 @@ namespace AgeOfVillages.View
             kit.Beam(new Vector3(-0.32f, 0.5f, 0.55f), new Vector3(-0.32f, 1.25f, 0.55f), 0.03f, Swatch.Iron);
             kit.Tri(new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
             kit.Tri(new Vector3(-0.32f, 1.05f, 0.55f), new Vector3(-0.32f, 1.25f, 0.55f), new Vector3(-0.32f, 1.15f, 0.85f), team);
-            // The driver in the team's shirt.
-            kit.Block(new Vector3(0.05f, 0.57f, 0.47f), new Vector3(0.2f, 0.26f, 0.14f), team);
-            kit.Blob(new Vector3(0.05f, 0.92f, 0.47f), new Vector3(0.08f, 0.08f, 0.08f), 6, 3, Swatch.Skin);
-            kit.Cylinder(new Vector3(0.05f, 0.97f, 0.47f), 0.14f, 0.13f, 0.03f, 8, Swatch.Felt, Swatch.Felt);
-            kit.Cylinder(new Vector3(0.05f, 0.99f, 0.47f), 0.07f, 0.06f, 0.08f, 6, Swatch.Felt, Swatch.Felt);
+            // The driver on the seat, and the mule (its legs walk on their own).
+            // Rounded on Medium and High like the other figures; the driver and the mule's blanket wear the side's faded cloth.
+            SetFine();
+            f.Begin(1f);
+            lite = false;
+            raceNow = RaceOf(owner); skinNow = SkinOf(raceNow); Clothe(raceNow);
+            WagonDriver(Swatches.Cloth(k));
+            WagonMule(Swatches.Cloth(k), Swatches.ClothDark(k));
+            kit.Add(f.Whole);
             kit.Beam(new Vector3(0.05f, 0.72f, 0.55f), new Vector3(0f, 0.6f, 1.25f), 0.012f, Swatch.Leather);
-            // Tongue and the mule's body (its legs walk on their own).
             kit.Beam(new Vector3(0f, 0.36f, 0.55f), new Vector3(0f, 0.4f, 1.0f), 0.04f, Swatch.Timber);
-            kit.Block(new Vector3(0f, 0.36f, 1.2f), new Vector3(0.24f, 0.26f, 0.5f), Swatch.Horse);
-            kit.Block(new Vector3(0f, 0.6f, 1.2f), new Vector3(0.26f, 0.05f, 0.3f), team);
-            kit.Blob(new Vector3(0f, 0.72f, 1.5f), new Vector3(0.09f, 0.11f, 0.15f), 6, 3, Swatch.Horse);
-            kit.Block(new Vector3(-0.05f, 0.8f, 1.46f), new Vector3(0.03f, 0.14f, 0.03f), Swatch.HorseDark);
-            kit.Block(new Vector3(0.05f, 0.8f, 1.46f), new Vector3(0.03f, 0.14f, 0.03f), Swatch.HorseDark);
-            wagonBed[k] = kit.ToMesh("Supply wagon bed " + k);
-            return wagonBed[k];
+            wagonBed[slot] = kit.ToMesh("Supply wagon bed " + k);
+            return wagonBed[slot];
         }
 
         /// <summary>A spoked wagon wheel standing in the yz plane around its hub (it rolls about x).</summary>
@@ -150,9 +149,35 @@ namespace AgeOfVillages.View
         {
             if (wagonMuleLeg != null) return wagonMuleLeg;
             var kit = new MeshKit();
-            kit.Block(new Vector3(0f, -0.36f, 0f), new Vector3(0.05f, 0.36f, 0.05f), Swatch.HorseDark);
+            kit.Taper(new Vector3(0f, -0.36f, 0.01f), new Vector2(0.055f, 0.075f), new Vector2(0.05f, 0.055f), 0.2f, Swatch.HorseDark, Swatch.HorseDark);
+            kit.Taper(new Vector3(0f, -0.16f, 0f), new Vector2(0.045f, 0.055f), new Vector2(0.075f, 0.11f), 0.2f, Swatch.Horse, Swatch.Horse);
             wagonMuleLeg = kit.ToMesh("Mule leg");
             return wagonMuleLeg;
+        }
+
+        static void WagonDriver(Swatch team)
+        {
+            f.Push(new Vector3(0.05f, 0.36f, 0.45f));
+            f.Taper(new Vector3(-0.06f, 0.2f, 0.1f), new Vector2(0.07f, 0.1f), new Vector2(0.07f, 0.26f), 0.12f, trousersNow, trousersNow);
+            f.Taper(new Vector3(0.06f, 0.2f, 0.1f), new Vector2(0.07f, 0.1f), new Vector2(0.07f, 0.26f), 0.12f, trousersNow, trousersNow);
+            Trunk(0.28f, new Vector2(0.11f, 0.08f), new Vector2(0.13f, 0.085f), 0.23f, team, 6);
+            Kerchief(0.53f, 0.065f, 0.1f, 0.1f, 0.11f, scarfNow);
+            Rod(new Vector3(-0.135f, 0.48f, 0f), new Vector3(-0.05f, 0.36f, 0.14f), 0.065f, 0.05f, team);
+            Rod(new Vector3(0.135f, 0.48f, 0f), new Vector3(0.05f, 0.36f, 0.14f), 0.065f, 0.05f, team);
+            f.Blob(new Vector3(0f, 0.59f, 0f), new Vector3(0.07f, 0.077f, 0.07f), 6, 3, skinNow);
+            SoldierHat(0.625f, 0.17f, 0.17f, 0.03f, -0.03f, new Vector2(0.075f, 0.08f), new Vector2(0.05f, 0.06f), 0.09f, 0.02f, hatNow, team, 0.03f);
+            f.Pop();
+        }
+
+        // The horse's build, smaller, with a mule's long ears.
+        static void WagonMule(Swatch blanket, Swatch dark)
+        {
+            f.Push(new Vector3(0f, 0.02f, 1.2f), 0f, 0.74f);
+            HorseTrunk(blanket, dark, false);
+            HorseNeck();
+            for (int side = -1; side <= 1; side += 2)
+                Rod(new Vector3(side * 0.035f, 0.87f, 0.4f), new Vector3(side * 0.07f, 1.07f, 0.36f), 0.05f, 0.015f, Swatch.HorseDark);
+            f.Pop();
         }
 
         static void Wheel(MeshKit kit, Vector3 hub, float r)

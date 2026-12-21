@@ -77,12 +77,24 @@ namespace AgeOfVillages.View
         // Sources.
         AudioSource[] pool;
         Bus[] poolBus;
-        AudioSource title, town, tension, sting, wind;
+        AudioSource title, town, tension, sting, wind, weather;
+        // A voice cut short is faded out over a few hundredths of a second on one of these, not stopped dead (which clicked).
+        const int Tails = 6;
+        const float TailSeconds = 0.06f;
+        readonly AudioSource[] tail = new AudioSource[Tails];
+        readonly float[] tailFrom = new float[Tails], tailLeft = new float[Tails];
+        int nextTail;
         const int Emitters = 4;
         readonly AudioSource[] emitter = new AudioSource[Emitters];
         readonly Bed[] emitterBed = new Bed[Emitters];
         readonly Vector3[] emitterPos = new Vector3[Emitters];
+        readonly Vector3[] emitterTo = new Vector3[Emitters];
         readonly bool[] emitterOn = new bool[Emitters];
+
+        // Recorded music (Resources/Music). Where a list is empty the piece made in code (see Score) plays instead.
+        AudioClip recTitle, recDefeat;
+        AudioClip[] recTown, recFight;
+        int townAt = -1, fightAt = -1;
 
         // Music state.
         Mode mode;
@@ -91,7 +103,9 @@ namespace AgeOfVillages.View
         double holdTensionUntil, silenceUntil, motifUntil, duckUntil;
         Cue pendingSting = (Cue)255;
         Bed windBed = Bed.WindDesert;
-        bool windWanted;
+        bool windWanted, birds = true;
+        Bed weatherBed;
+        float weatherWant, weatherLevel;
         double nextBird, nextCreak;
         uint ambRng = 12345;
 
@@ -153,20 +167,22 @@ namespace AgeOfVillages.View
             sfxData = new float[n][][];
             beds = new AudioClip[Beds.Count]; bedData = new float[Beds.Count][]; bedAsked = new bool[Beds.Count];
             cues = new AudioClip[Score.Count]; cueData = new float[Score.Count][]; cueAsked = new bool[Score.Count];
+            LoadRecorded();
             director = new SoundDirector(tuning, peaks, secs, SoundDirector.BedsPeak(tuning));
-            director.Limiter.Cut = slot => { if (pool != null && pool[slot] != null) pool[slot].Stop(); };
+            director.Limiter.Cut = FadeOut;
 
             pool = new AudioSource[tuning.maxVoices];
             poolBus = new Bus[tuning.maxVoices];
             for (int i = 0; i < pool.Length; i++) pool[i] = Source(false, 128);
             title = Source(true, 0); town = Source(true, 0); tension = Source(true, 0); sting = Source(false, 0);
-            wind = Source(true, 10);
+            wind = Source(true, 10); weather = Source(true, 10);
+            for (int i = 0; i < Tails; i++) tail[i] = Source(false, 128);
             for (int i = 0; i < Emitters; i++) emitter[i] = Source(true, 20);
 
             lock (sync)
             {
                 for (int i = 0; i < n; i++) normal.Enqueue(i);
-                for (int b = 0; b < Beds.Count; b++) { normal.Enqueue(n + b); bedAsked[b] = true; }
+                // The beds are made when a map or a weather first wants them: each is over 2 MB, and a match uses four or five.
                 // The match layers are wanted soon in any session; make them early, behind the effects.
                 Ask((int)AgeOfVillages.View.Cue.Town, false); Ask((int)AgeOfVillages.View.Cue.Tension, false);
             }
@@ -185,7 +201,40 @@ namespace AgeOfVillages.View
             a.dopplerLevel = 0f;
             a.priority = priority;
             a.volume = 0f;
+            a.mute = Application.isBatchMode; // a scripted run (tests) is never heard
             return a;
+        }
+
+        void AskBed(Bed b)
+        {
+            if (bedAsked[(int)b]) return;
+            bedAsked[(int)b] = true;
+            lock (sync) { normal.Enqueue(Synth.Count + (int)b); Monitor.Pulse(sync); }
+        }
+
+        /// <summary>Moves what plays on a pooled source onto a spare one that fades to nothing, and leaves the slot free.</summary>
+        void FadeOut(int slot)
+        {
+            if (pool == null || pool[slot] == null || !pool[slot].isPlaying) return;
+            int t = nextTail;
+            nextTail = (nextTail + 1) % Tails;
+            var spare = tail[t];
+            spare.Stop();
+            tail[t] = pool[slot];
+            tailFrom[t] = tail[t].volume;
+            tailLeft[t] = TailSeconds;
+            pool[slot] = spare;
+        }
+
+        void UpdateTails(float dt)
+        {
+            for (int i = 0; i < Tails; i++)
+            {
+                if (tailLeft[i] <= 0f) continue;
+                tailLeft[i] -= dt;
+                if (tailLeft[i] <= 0f) { tail[i].volume = 0f; tail[i].Stop(); }
+                else tail[i].volume = tailFrom[i] * tailLeft[i] / TailSeconds;
+            }
         }
 
         // Called with the lock held.
@@ -327,10 +376,10 @@ namespace AgeOfVillages.View
             if (silent) return true;
             var clip = clips[v.Variant];
             if (clip == null) return true;
+            FadeOut(v.Slot); // a cut voice may still sound on this slot
             var a = pool[v.Slot];
             try
             {
-                a.Stop();
                 a.clip = clip;
                 a.volume = v.Volume * busGain;
                 a.panStereo = bus == Bus.Ambience && e.Global ? (SoundDirector.Hash01(e.Seed, salt) * 2f - 1f) * 0.7f : v.Pan;
@@ -358,7 +407,7 @@ namespace AgeOfVillages.View
             double now = Now;
             switch (c)
             {
-                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); break;
+                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); sting.Stop(); break;
                 case AgeOfVillages.View.Cue.Town: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = 0; break;
                 case AgeOfVillages.View.Cue.Tension: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = now + 20.0; break;
                 case AgeOfVillages.View.Cue.HighNoon:
@@ -396,9 +445,53 @@ namespace AgeOfVillages.View
             if (mode == Mode.Match || mode == Mode.Ended) mode = Mode.Silent;
             ClearEmitters();
             windWanted = false;
+            weatherWant = 0f;
+            birds = true;
         }
 
         void StopLayers() { layersStarted = false; }
+
+        static readonly string[] TownTracks = { "Music/town1", "Music/town2", "Music/town3" }, FightTracks = { "Music/fight1", "Music/fight2" };
+
+        void LoadRecorded()
+        {
+            recTitle = Resources.Load<AudioClip>("Music/title");
+            recDefeat = Resources.Load<AudioClip>("Music/defeat");
+            recTown = LoadAll(TownTracks);
+            recFight = LoadAll(FightTracks);
+            if (recTitle != null) Take(AgeOfVillages.View.Cue.Title, recTitle);
+            if (recDefeat != null) Take(AgeOfVillages.View.Cue.Defeat, recDefeat);
+            if (Recorded) { Take(AgeOfVillages.View.Cue.Town, recTown[0]); Take(AgeOfVillages.View.Cue.Tension, recFight[0]); }
+        }
+
+        static AudioClip[] LoadAll(string[] paths)
+        {
+            var l = new List<AudioClip>();
+            foreach (var p in paths) { var c = Resources.Load<AudioClip>(p); if (c != null) l.Add(c); }
+            return l.ToArray();
+        }
+
+        void Take(Cue c, AudioClip clip) { cues[(int)c] = clip; cueAsked[(int)c] = true; } // never made in code
+
+        /// <summary>The match plays recordings: the town's and the fight's tracks share no bars, so they cross-fade whole.</summary>
+        bool Recorded { get { return recTown != null && recTown.Length > 0 && recFight.Length > 0; } }
+
+        /// <summary>The town's tracks follow one another; a fight takes the next of its own each time the music turns to it.</summary>
+        void UpdateRecorded(float wantTension)
+        {
+            if (!town.isPlaying)
+            {
+                townAt = (townAt + 1) % recTown.Length;
+                town.loop = false; town.clip = recTown[townAt]; town.Play();
+            }
+            if (wantTension > 0.5f && tensionLevel <= 0f)
+            {
+                fightAt = (fightAt + 1) % recFight.Length;
+                tension.loop = true; tension.clip = recFight[fightAt]; tension.Play();
+            }
+            else if (wantTension <= 0.5f && tensionLevel <= 0f && tension.isPlaying) tension.Stop();
+            layersStarted = true;
+        }
 
         void StartLayers()
         {
@@ -437,7 +530,16 @@ namespace AgeOfVillages.View
                 wantTown = 1f - (1f - mt.townUnderTension) * t;
                 if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
                 else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
-                if (!layersStarted) StartLayers();
+                if (Recorded)
+                {
+                    // Half a fight is no song: it is either the town's music or the fight's.
+                    wantTension = t > (tensionLevel > 0f ? 0.25f : 0.6f) ? 1f : 0f;
+                    wantTown = 1f - wantTension;
+                    if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
+                    else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
+                    if (!silent) UpdateRecorded(wantTension > 0f ? 1f : 0f);
+                }
+                else if (!layersStarted) StartLayers();
             }
             titleLevel = Toward(titleLevel, wantTitle, mt.fade, dt);
             float silenceFade = now < silenceUntil ? 0.6f : 0f;
@@ -453,9 +555,10 @@ namespace AgeOfVillages.View
             var tclip = cues[(int)AgeOfVillages.View.Cue.Title];
             if (mode == Mode.Title && tclip != null && !title.isPlaying) { title.clip = tclip; title.Play(); }
             if (titleLevel <= 0f && title.isPlaying) title.Stop();
-            title.volume = titleLevel * mt.cueGain * bus * duckLevel;
-            town.volume = townLevel * mt.gain * bus * duckLevel;
-            tension.volume = tensionLevel * mt.gain * bus * duckLevel;
+            title.volume = titleLevel * (recTitle != null ? mt.recordedGain : mt.cueGain) * bus * duckLevel;
+            float layer = Recorded ? mt.recordedGain : mt.gain;
+            town.volume = townLevel * layer * bus * duckLevel;
+            tension.volume = tensionLevel * layer * bus * duckLevel;
             if (mode != Mode.Match && townLevel <= 0f && tensionLevel <= 0f && (town.isPlaying || tension.isPlaying)) { town.Stop(); tension.Stop(); layersStarted = false; }
 
             if ((int)pendingSting < Score.Count)
@@ -469,7 +572,7 @@ namespace AgeOfVillages.View
                     pendingSting = (Cue)255;
                 }
             }
-            sting.volume = mt.cueGain * 1.4f * bus;
+            sting.volume = (sting.clip != null && sting.clip == recDefeat ? mt.recordedGain : mt.cueGain * 1.4f) * bus;
         }
 
         // ---------------- Ambience ----------------
@@ -478,14 +581,29 @@ namespace AgeOfVillages.View
         {
             windBed = b;
             windWanted = true;
+            AskBed(b);
             if (wind.clip != beds[(int)b] && wind.isPlaying) wind.Stop();
         }
+
+        /// <summary>The weather's loop and its level 0..1; level 0 fades it out.</summary>
+        public void SetWeather(Bed b, float level)
+        {
+            if (level > 0f) { weatherBed = b; AskBed(b); }
+            weatherWant = level;
+        }
+        public float WeatherLevel { get { return weatherLevel; } }
+
+        /// <summary>Whether songbirds are heard here.</summary>
+        public void SetBirds(bool on) { birds = on; }
+
+        /// <summary>Moves a positional loop (the nearest bank of a river as the camera travels); it glides there.</summary>
+        public void MoveEmitter(int handle, Vector3 pos) { if (handle >= 0 && handle < Emitters) emitterTo[handle] = pos; }
 
         /// <summary>A positional loop at a world point; returns its handle, or -1 if all are taken.</summary>
         public int AddEmitter(Bed b, Vector3 pos)
         {
             for (int i = 0; i < Emitters; i++)
-                if (!emitterOn[i]) { emitterOn[i] = true; emitterBed[i] = b; emitterPos[i] = pos; return i; }
+                if (!emitterOn[i]) { emitterOn[i] = true; emitterBed[i] = b; emitterPos[i] = emitterTo[i] = pos; AskBed(b); return i; }
             return -1;
         }
 
@@ -514,9 +632,22 @@ namespace AgeOfVillages.View
             else if (!windWanted && wind.isPlaying) wind.Stop();
             wind.volume = at.windGain * bus;
 
+            // The weather fades in and out over its spell's edges, over two seconds.
+            var rain = beds[(int)weatherBed];
+            bool same = rain != null && (weather.clip == rain || weatherLevel <= 0f);
+            weatherLevel = Toward(weatherLevel, same ? weatherWant : 0f, 2f, Time.unscaledDeltaTime);
+            if (weatherLevel > 0f && rain != null)
+            {
+                if (weather.clip != rain && weatherLevel < 0.05f) { weather.Stop(); weather.clip = rain; }
+                if (weather.clip != null && !weather.isPlaying) weather.Play();
+            }
+            else if (weatherLevel <= 0f && weather.isPlaying) weather.Stop();
+            weather.volume = weatherLevel * at.weatherGain * bus;
+
             for (int i = 0; i < Emitters; i++)
             {
                 if (!emitterOn[i]) continue;
+                emitterPos[i] = Vector3.Lerp(emitterPos[i], emitterTo[i], Mathf.Clamp01(Time.unscaledDeltaTime * 2.5f));
                 var src = emitter[i];
                 var clip = beds[(int)emitterBed[i]];
                 if (clip == null) continue;
@@ -532,7 +663,7 @@ namespace AgeOfVillages.View
             if (now >= nextBird)
             {
                 nextBird = now + Mathf.Lerp(at.birdMin, at.birdMax, NextAmb());
-                PlayInner(new AudioEvent { Sound = Sound.Bird, Global = true, Seed = (int)(NextAmb() * 9999f) }, pose);
+                if (birds) PlayInner(new AudioEvent { Sound = Sound.Bird, Global = true, Seed = (int)(NextAmb() * 9999f) }, pose);
             }
             if (now >= nextCreak)
             {
@@ -574,6 +705,7 @@ namespace AgeOfVillages.View
         void HookUi()
         {
             docs = FindObjectsByType<UIDocument>();
+            panelLooks = 3;
             for (int i = 0; i < docs.Length; i++)
             {
                 var root = docs[i] != null ? docs[i].rootVisualElement : null;
@@ -610,6 +742,56 @@ namespace AgeOfVillages.View
             if (e.target is Button b && b.enabledInHierarchy) Play(Sound.UiHover, true, Vector3.zero);
         }
 
+        // Panels that open and close by a class: the drawer sound when one appears or goes. Watched from here, so the
+        // screens need no sound code of their own.
+        static readonly string[] PanelNames = { "info-card", "board-panel", "shop-panel", "path-picker", "town-plan", "stats-board", "pause-menu", "peoples-panel", "lattice-panel" };
+        readonly VisualElement[] panels = new VisualElement[PanelNames.Length];
+        readonly bool[] panelOpen = new bool[PanelNames.Length];
+        double nextPanelLook, quietUntil;
+        int panelLooks;
+        string refused = "";
+
+        static bool Shown(VisualElement e) { return e != null && e.panel != null && !e.ClassListContains("hidden") && e.resolvedStyle.display != DisplayStyle.None; }
+
+        void PollPanels(double now)
+        {
+            if (hooked.Count == 0) return;
+            // Looked up a few times after a HUD is built (some panels come late), and again when one is rebuilt; a
+            // lookup allocates, so never as a matter of course.
+            for (int i = 0; i < panels.Length; i++) if (panels[i] != null && panels[i].panel == null) { panels[i] = null; panelLooks = Math.Max(panelLooks, 1); }
+            if (panelLooks > 0 && now >= nextPanelLook)
+            {
+                nextPanelLook = now + 1.0;
+                panelLooks--;
+                for (int i = 0; i < panels.Length; i++)
+                {
+                    if (panels[i] != null) continue;
+                    for (int h = 0; h < hooked.Count && panels[i] == null; h++) panels[i] = hooked[h].Q(PanelNames[i]);
+                    panelOpen[i] = Shown(panels[i]);
+                }
+            }
+            bool opened = false, closed = false;
+            for (int i = 0; i < panels.Length; i++)
+            {
+                if (panels[i] == null) continue;
+                bool on = Shown(panels[i]);
+                if (on == panelOpen[i]) continue;
+                panelOpen[i] = on;
+                if (on) opened = true; else closed = true;
+            }
+            // Swapping one panel for another is one sound.
+            if ((opened || closed) && now >= quietUntil) { quietUntil = now + 0.15; PlayInner(new AudioEvent { Sound = opened ? Sound.UiOpen : Sound.UiClose, Global = true, Seed = frame }, pose); }
+
+            // "Out of wood: a Barn needs 80." The line is the HUD's one place for a refused purchase.
+            string line = ResourceWarning.Text;
+            if (!ReferenceEquals(line, refused) && line != refused)
+            {
+                refused = line;
+                if (line.StartsWith("Out of", StringComparison.Ordinal) && line.IndexOf(" needs ", StringComparison.Ordinal) > 0)
+                    PlayInner(new AudioEvent { Sound = Sound.UiError, Global = true, Seed = frame }, pose);
+            }
+        }
+
         // ---------------- Frame ----------------
 
         void Update()
@@ -624,6 +806,8 @@ namespace AgeOfVillages.View
             double now = Now;
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime);
             UpdatePose(now);
+            UpdateTails(dt);
+            PollPanels(now);
             UpdateMusic(dt, now);
             UpdateAmbience(now, pose);
             work.Stop();

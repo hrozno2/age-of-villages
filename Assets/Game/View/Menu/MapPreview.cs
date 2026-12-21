@@ -27,6 +27,10 @@ namespace AgeOfVillages.View
             var road = (Color32)Palette.Road;
             for (int i = 0; i + 1 < roads.Length; i += 2) Line(px, w, h, roads[i] * scale, roads[i + 1] * scale, 1.6f * scale + 0.6f, road);
 
+            // Content wave: where every lane is a rail bed, the rails are drawn down it.
+            if (FrontierView.Railed(map))
+                for (int i = 0; i + 1 < roads.Length; i += 2) Line(px, w, h, roads[i] * scale, roads[i + 1] * scale, 0.7f, (Color32)Palette.Iron);
+
             if (map.Arroyo != null && map.Arroyo.Length > 1)
             {
                 var bed = (Color32)Palette.TimberDark;
@@ -58,6 +62,7 @@ namespace AgeOfVillages.View
 
         static Color32 Side(int owner, bool light)
         {
+            if (owner > 1) return Palette.Team(owner); // an allied town of the final battle
             var c = owner == 0 ? (light ? HudArt.AllyLight : HudArt.Ally) : (light ? HudArt.EnemyLight : HudArt.Enemy);
             return c;
         }

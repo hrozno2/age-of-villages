@@ -44,6 +44,32 @@ namespace AgeOfVillages.View
         public bool Working;
         /// <summary>Set while the unit is stunned: it reels.</summary>
         public bool Stunned;
+        /// <summary>Set while the mark under the figure should stand out: in a mixed fight, under the pointer, or always.</summary>
+        public bool MarkStrong;
+        float mark;
+        int markStep;
+        MeshFilter markShape;
+
+        /// <summary>How strong the mark under the figure is now, 0 (quiet) to 1; always 0 on a hero, whose ring is its own.</summary>
+        public float Mark { get { return mark; } }
+
+        // The mark goes from quiet to strong in a few steps of shared meshes, so all marks of a step still draw together.
+        void StepMark()
+        {
+            if (mark == (MarkStrong ? 1f : 0f) || Bars != null) return;
+            mark = MarkNeeds.Fade(mark, MarkStrong);
+            int step = Mathf.RoundToInt(mark * (PlaceholderModels.MarkSteps - 1));
+            if (step == markStep) return;
+            if (markShape == null)
+            {
+                var m = transform.Find("Marker");
+                if (m == null) { mark = MarkStrong ? 1f : 0f; return; }
+                markShape = m.GetComponent<MeshFilter>();
+            }
+            markStep = step;
+            markShape.sharedMesh = PlaceholderModels.TeamMarker(Owner, Parts.Height, false, step);
+        }
+
         /// <summary>Where landing dust goes when the figure hits the ground (optional).</summary>
         public CombatEffects Fx;
 
@@ -59,8 +85,23 @@ namespace AgeOfVillages.View
         FigureStyle.Style style = FigureStyle.Of("");
         Transform[] limbs;
         Transform upper, head, armL, armR, legL, legR, legFL, legFR, legBL, legBR, neck;
-        Vector3 upperRest;
+        Transform shinL, shinR, shinFL, shinFR, shinBL, shinBR;
+        Vector3 legLRest, legRRest;
         Renderer cull;
+
+        /// <summary>Fog of war: an enemy's (or a camp's) figure out of the viewer's sight. It is not drawn, animated or
+        /// found by <see cref="UnitViews.TryGet"/>; it goes on taking its ticks.</summary>
+        public bool Fogged { get; private set; }
+        int unseenTicks;
+        const int LingerTicks = 3;
+
+        /// <summary>Told once a tick whether the viewer sees where it stands; it goes a moment after it was lost, so a
+        /// figure walking along the edge of sight does not flicker. at once: no such moment.</summary>
+        public void Look(bool seen, bool atOnce = false)
+        {
+            unseenTicks = seen ? 0 : unseenTicks + 1;
+            Fogged = !seen && (atOnce || Fogged || unseenTicks > LingerTicks);
+        }
 
         /// <summary>The figure is on screen (or cannot tell).</summary>
         public bool IsVisible { get { return cull == null || cull.isVisible; } }
@@ -94,21 +135,127 @@ namespace AgeOfVillages.View
         {
             DefId = id;
             style = FigureStyle.Of(id);
-            if (!rig) return;
-            limbs = PlaceholderModels.RigUnit(gameObject, id, Owner);
-            if (limbs == null) return;
+            onFoot = Parts;
+            if (!rig)
+            {
+                if (PlaceholderModels.IsHeroId(id)) PlaceholderModels.AddRim(gameObject, Owner);
+                return;
+            }
+            footLimbs = PlaceholderModels.RigUnit(gameObject, id, Owner);
+            if (PlaceholderModels.IsHeroId(id)) PlaceholderModels.AddRim(gameObject, Owner);
+            rigged = footLimbs != null;
+            if (!rigged) return;
+            Use(footLimbs);
+            if (legL != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; }
+        }
+
+        // Moves the limbs of this set from now on (the figure on foot, or the one in the saddle).
+        void Use(Transform[] set)
+        {
+            limbs = set;
             upper = Limb(PlaceholderModels.Limb.Upper); head = Limb(PlaceholderModels.Limb.Head);
             armL = Limb(PlaceholderModels.Limb.ArmL); armR = Limb(PlaceholderModels.Limb.ArmR);
             legL = Limb(PlaceholderModels.Limb.LegL); legR = Limb(PlaceholderModels.Limb.LegR);
             legFL = Limb(PlaceholderModels.Limb.LegFL); legFR = Limb(PlaceholderModels.Limb.LegFR);
             legBL = Limb(PlaceholderModels.Limb.LegBL); legBR = Limb(PlaceholderModels.Limb.LegBR);
             neck = Limb(PlaceholderModels.Limb.Neck);
-            if (upper != null) upperRest = upper.localPosition;
+            shinL = Limb(PlaceholderModels.Limb.ShinL); shinR = Limb(PlaceholderModels.Limb.ShinR);
+            shinFL = Limb(PlaceholderModels.Limb.ShinFL); shinFR = Limb(PlaceholderModels.Limb.ShinFR);
+            shinBL = Limb(PlaceholderModels.Limb.ShinBL); shinBR = Limb(PlaceholderModels.Limb.ShinBR);
             var probe = upper != null ? upper : legFL != null ? legFL : null;
             cull = probe != null ? probe.GetComponent<Renderer>() : null;
+            // The rounded figures are one skinned mesh beside the limbs.
+            if (cull == null) cull = Parts.Body.GetComponentInChildren<SkinnedMeshRenderer>(true);
         }
 
+        // Bends a knee (people and a horse's forelegs backward, its hocks forward); the simple figures have none.
+        static void Knee(Transform shin, float degrees) { if (shin != null) shin.localRotation = Quaternion.Euler(degrees, 0f, 0f); }
+
         Transform Limb(PlaceholderModels.Limb l) { return limbs[(int)l]; }
+
+        // ---- What a hero has from the town's buildings ----
+
+        ModelParts onFoot, inSaddle;
+        Transform[] footLimbs, saddleLimbs;
+        bool rigged;
+        Transform bottle, powder;
+
+        /// <summary>The hero is drawn riding: it has a fresh horse.</summary>
+        public bool Riding { get { return inSaddle != null && Parts == inSaddle; } }
+        /// <summary>The hero's weapon glows: it has fresh powder.</summary>
+        public bool Powder { get { return powder != null && powder.gameObject.activeSelf; } }
+        /// <summary>The hero has a bottle on the belt.</summary>
+        public bool Bottle { get { return bottle != null && bottle.gameObject.activeSelf; } }
+
+        /// <summary>Called per tick for a hero: whether it rides, its powder is fresh, it carries a bottle. Cheap when
+        /// nothing changed.</summary>
+        public void Show(bool ride, bool freshPowder, bool carried)
+        {
+            if (Dying || onFoot == null) return;
+            if (ride != Riding) Ride(ride);
+            if (carried != Bottle)
+            {
+                if (bottle == null) bottle = Sign("Bottle", PlaceholderModels.BeltBottle(), ViewArt.Require().FigureMaterial);
+                bottle.gameObject.SetActive(carried);
+            }
+            if (freshPowder != Powder)
+            {
+                if (powder == null) powder = Sign("Powder", PlaceholderModels.PowderSpark(), ViewArt.Require().SoftGlow);
+                powder.gameObject.SetActive(freshPowder);
+            }
+            if (Bars != null) Bars.SetPips(freshPowder, carried);
+        }
+
+        void Ride(bool on)
+        {
+            if (on && inSaddle == null)
+            {
+                // The figure in the saddle is made the first time it is needed and kept for the next.
+                string id = PlaceholderModels.Mounted(DefId);
+                var go = PlaceholderModels.Unit(id, Owner);
+                go.name = "In the saddle";
+                go.transform.SetParent(transform, false);
+                var ring = go.transform.Find("Marker");
+                if (ring != null) ring.gameObject.SetActive(false); // the one under the figure on foot stays
+                inSaddle = go.GetComponent<ModelParts>();
+                saddleLimbs = rigged ? PlaceholderModels.RigUnit(go, id, Owner) : null;
+                PlaceholderModels.AddRim(go, Owner);
+            }
+            onFoot.Body.gameObject.SetActive(!on);
+            inSaddle.gameObject.SetActive(on);
+            Parts = on ? inSaddle : onFoot;
+            style = FigureStyle.Of(DefId);
+            if (on) { style.Gait = Gait.Rider; style.Stride = 2.1f; }
+            if (rigged) Use(on ? saddleLimbs : footLimbs);
+            Hang(bottle); Hang(powder);
+            if (Bars != null) Bars.SetHeight(Parts.Height);
+            if (Fx != null) Fx.Dust(transform.position, 0.6f, FigureStyle.Low ? 2 : 6);
+        }
+
+        Transform Sign(string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            Hang(go.transform);
+            return go.transform;
+        }
+
+        // The bottle on the right hip, the glow at the right hand, on whichever figure is shown.
+        void Hang(Transform sign)
+        {
+            if (sign == null) return;
+            bool hip = sign.name == "Bottle";
+            var to = !rigged ? Parts.Body : hip ? upper : armR;
+            if (to == null) to = Parts.Body;
+            sign.SetParent(to, false);
+            float seat = Riding ? onFoot.Height * 0.12f : 0f;
+            sign.localPosition = !rigged ? new Vector3(0.3f, (hip ? 0.58f : 0.72f) + seat, hip ? -0.06f : 0.2f)
+                : hip ? new Vector3(0.26f, 0.02f, -0.09f) : new Vector3(0.05f, -0.12f, 0.2f);
+        }
 
         /// <summary>Called once per tick with the new sim position.</summary>
         public void Step(Vector3 at)
@@ -211,6 +358,7 @@ namespace AgeOfVillages.View
         {
             float now = ViewClock.Time;
             if (Dying) { RenderDeath(now); return; }
+            StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
             float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;
@@ -249,9 +397,13 @@ namespace AgeOfVillages.View
             }
             transform.localRotation = facing;
 
+            // Fresh powder flickers like an ember.
+            if (powder != null && powder.gameObject.activeSelf) powder.localScale = Vector3.one * (0.55f + 0.09f * Mathf.Sin(now * 9f + seed) + 0.05f * Mathf.Sin(now * 23f));
+
             aim = Mathf.MoveTowards(aim, engaged ? 1f : 0f, dt * 5f);
             float walk = Mathf.Clamp01(speed / 0.45f);
             float run = Mathf.Clamp01((speed - 1.7f) / 0.8f);
+            float before = phase;
             phase += moved / style.Stride * (Mathf.PI * 2f);
 
             if (limbs == null || (cull != null && !cull.isVisible))
@@ -259,6 +411,9 @@ namespace AgeOfVillages.View
                 Simple(now, walk, moving, dt);
                 return;
             }
+            // Dust where a foot or hoof comes down: every beat of a horse, every second step on foot.
+            if (Fx != null && walk > 0.5f && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
+                Fx.Step(pos - facing * new Vector3(0f, 0f, style.Gait == Gait.Biped ? 0.06f : 0.25f), style.Gait == Gait.Biped ? 0.24f : 0.2f + Parts.Height * 0.28f);
             switch (style.Gait)
             {
                 case Gait.Rider: Rider(now, walk, run); break;
@@ -301,8 +456,21 @@ namespace AgeOfVillages.View
 
             // Legs: a stride swing, wider when running.
             float legA = walk * (28f + run * 18f);
-            if (legL != null) legL.localRotation = Quaternion.Euler(-s * legA, 0f, 0f);
-            if (legR != null) legR.localRotation = Quaternion.Euler(s * legA, 0f, 0f);
+            if (legL != null)
+            {
+                // Standing to fight, the feet go apart, one ahead of the other, and the weight shifts from one to the other.
+                float stance = aim * idle;
+                legL.localRotation = Quaternion.Euler(-s * legA - stance * 17f, 0f, -stance * 7f);
+                legR.localRotation = Quaternion.Euler(s * legA + stance * 15f, 0f, stance * 7f);
+                // The foot that swings forward leaves the ground.
+                float step = walk * h * (0.05f + run * 0.03f);
+                legL.localPosition = legLRest + new Vector3(0f, Mathf.Max(0f, c) * step, 0f);
+                legR.localPosition = legRRest + new Vector3(0f, Mathf.Max(0f, -c) * step, 0f);
+                // The knee folds as the foot swings through, and gives a little under the weight.
+                float fold = 42f + run * 28f;
+                Knee(shinL, walk * (7f + Mathf.Max(0f, c) * fold) + stance * 16f);
+                Knee(shinR, walk * (7f + Mathf.Max(0f, -c) * fold) + stance * 9f);
+            }
 
             float since = now - attackAt;
             float hit = Kick(now - hitAt, 0.04f, 8f);
@@ -327,14 +495,15 @@ namespace AgeOfVillages.View
                 case Weapon.Shotgun:
                     rPitch += aim * (-22f - style.Raise) - recoil * 22f;
                     lPitch += lAim * -28f - recoil * 18f;
-                    upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 12f : 8f);
-                    lunge -= recoil * 0.05f;
+                    upperPitch -= recoil * (style.Weapon == Weapon.Shotgun ? 19f : 13f);
+                    lunge -= recoil * 0.09f;
                     upperYaw += aim * 10f;
                     break;
                 case Weapon.Pistol:
                     rPitch += aim * (-12f - style.Raise) - recoil * 38f;
                     upperYaw += aim * 14f;
-                    upperPitch -= recoil * 4f;
+                    upperPitch -= recoil * 9f;
+                    lunge -= recoil * 0.04f;
                     break;
                 case Weapon.TwoPistols:
                 {
@@ -355,7 +524,7 @@ namespace AgeOfVillages.View
                     float swing = since < 0.12f ? since / 0.12f : 1f;
                     float back = since < 0.12f ? 0f : Mathf.Clamp01((since - 0.12f) / 0.35f);
                     // An arm drawn raised (pickaxe, lariat) is drawn further back, then brought down in front.
-                    float raised = style.ArmUp ? 45f : -150f, hitPose = style.ArmUp ? -115f : 25f;
+                    float raised = style.ArmUp ? -35f : -150f, hitPose = style.ArmUp ? 95f : 25f;
                     float down = since >= 0f && since < 0.47f ? Mathf.Lerp(raised, hitPose, swing) * (1f - back) : 0f;
                     strike = since >= 0f && since < 0.47f ? 1f - back : 0f;
                     rPitch = Mathf.Lerp(rPitch, raised, wind * (1f - strike)) + down * strike + aim * -10f * (1f - strike);
@@ -402,12 +571,13 @@ namespace AgeOfVillages.View
             float lean = walk * 3f + run * 10f;
             float roll = high ? Mathf.Clamp(-yawVel * 0.01f, -8f, 8f) * walk : 0f;
             if (Stunned) roll += Mathf.Sin(now * 7f + seed) * 9f;
-            float bob = walk * Mathf.Abs(c) * h * (0.028f + run * 0.03f);
-            Parts.Body.localPosition = new Vector3(0f, bob, lunge * h - hit * 0.05f * h);
+            float bob = walk * Mathf.Abs(c) * h * (0.028f + run * 0.03f) - aim * idle * h * (0.018f + 0.008f * Mathf.Sin(now * 2.6f + seed));
+            roll += aim * idle * Mathf.Sin(now * 1.3f + seed) * 3f;
+            Parts.Body.localPosition = new Vector3(0f, bob, lunge * h - hit * 0.1f * h);
             Parts.Body.localRotation = Quaternion.identity;
             if (upper != null)
             {
-                upper.localRotation = Quaternion.Euler(lean + upperPitch - hit * 16f, upperYaw + (walk * s * 5f), roll);
+                upper.localRotation = Quaternion.Euler(lean + upperPitch - hit * 27f, upperYaw + (walk * s * 5f), roll);
                 float breathe = high ? 1f + Mathf.Sin(now * 2.3f + seed) * 0.014f * idle : 1f;
                 upper.localScale = new Vector3(1f, breathe, 1f);
             }
@@ -429,6 +599,10 @@ namespace AgeOfVillages.View
             if (legFR != null) legFR.localRotation = Quaternion.Euler(-Mathf.Sin(phase - 0.7f) * a, 0f, 0f);
             if (legBL != null) legBL.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI) * a, 0f, 0f);
             if (legBR != null) legBR.localRotation = Quaternion.Euler(-Mathf.Sin(phase + Mathf.PI - 0.7f) * a, 0f, 0f);
+            Knee(shinFL, Mathf.Max(0f, Mathf.Cos(phase)) * 62f * walk);
+            Knee(shinFR, Mathf.Max(0f, Mathf.Cos(phase - 0.7f)) * 62f * walk);
+            Knee(shinBL, Mathf.Max(0f, Mathf.Cos(phase + Mathf.PI)) * -38f * walk);
+            Knee(shinBR, Mathf.Max(0f, Mathf.Cos(phase + Mathf.PI - 0.7f)) * -38f * walk);
             float rock = Mathf.Sin(phase + 0.6f) * 6f * walk;
             float bob = Mathf.Abs(Mathf.Sin(phase)) * h * 0.05f * walk;
             float hit = Kick(now - hitAt, 0.04f, 8f);
@@ -446,10 +620,27 @@ namespace AgeOfVillages.View
             float swing = since < 0.14f ? since / 0.14f : 1f;
             float back = since < 0.14f ? 0f : Mathf.Clamp01((since - 0.14f) / 0.35f);
             float strike = since >= 0f && since < 0.49f ? 1f - back : 0f;
-            float rPitch = Mathf.Lerp(0f, -140f, wind * (1f - strike)) + Mathf.Lerp(-140f, 40f, swing) * strike;
-            if (armR != null) armR.localRotation = Quaternion.Euler(rPitch, 0f, strike * -20f);
-            if (armL != null) armL.localRotation = Quaternion.Euler(-s * 6f * walk, 0f, 0f);
-            if (upper != null) upper.localRotation = Quaternion.Euler(-rock * 0.7f + walk * 6f + strike * 12f - hit * 14f, strike * 20f, 0f);
+            float rPitch, lPitch = -s * 6f * walk, turn = 0f;
+            if (style.Weapon == Weapon.Melee)
+            {
+                // The saber is carried up at the shoulder (as the pickaxe and the lariat are): back, then down past the horse's neck.
+                rPitch = Mathf.Lerp(0f, -55f, wind * (1f - strike)) + Mathf.Lerp(-55f, 70f, swing) * strike;
+                turn = strike * 20f;
+            }
+            else
+            {
+                // A hero in the saddle fires or throws as it does on foot, sitting still.
+                float recoil = Kick(since, 0.04f, 11f);
+                bool left = style.Weapon == Weapon.TwoPistols && (shots & 1) == 1;
+                bool throws = style.Weapon == Weapon.Thrown;
+                strike = throws && since >= 0f && since < 0.4f ? 1f - since / 0.4f : 0f;
+                rPitch = aim * (-14f - style.Raise) - (left ? 0f : recoil * 34f) - strike * 90f;
+                if (style.Weapon == Weapon.TwoPistols) lPitch = aim * (-14f - style.Raise) - (left ? recoil * 34f : 0f);
+                turn = style.AimTurn * aim + strike * 16f;
+            }
+            if (armR != null) armR.localRotation = Quaternion.Euler(rPitch, 0f, style.Weapon == Weapon.Melee ? strike * -20f : 0f);
+            if (armL != null) armL.localRotation = Quaternion.Euler(lPitch, 0f, 0f);
+            if (upper != null) upper.localRotation = Quaternion.Euler(-rock * 0.7f + walk * 6f + strike * 12f - hit * 14f, turn, 0f);
             if (head != null) head.localRotation = Quaternion.Euler(-hit * 10f, 0f, 0f);
         }
 
@@ -463,6 +654,9 @@ namespace AgeOfVillages.View
             if (legBR != null) legBR.localRotation = Quaternion.Euler(-s * a, 0f, 0f);
             if (legFR != null) legFR.localRotation = Quaternion.Euler(s * a, 0f, 0f);
             if (legBL != null) legBL.localRotation = Quaternion.Euler(s * a, 0f, 0f);
+            float swingA = Mathf.Max(0f, Mathf.Cos(phase)) * walk, swingB = Mathf.Max(0f, -Mathf.Cos(phase)) * walk;
+            Knee(shinFL, swingA * 45f); Knee(shinFR, swingB * 45f);
+            Knee(shinBR, swingA * -30f); Knee(shinBL, swingB * -30f);
             float since = now - attackAt;
             float bite = since >= 0f && since < 0.35f ? Mathf.Sin(since / 0.35f * Mathf.PI) : 0f;
             float hit = Kick(now - hitAt, 0.04f, 8f);
@@ -497,6 +691,8 @@ namespace AgeOfVillages.View
                 if (armR != null) armR.localRotation = Quaternion.Euler(-40f * e, 0f, 60f * e);
                 if (legL != null) legL.localRotation = Quaternion.Euler(-12f * e, 0f, -6f * e);
                 if (legR != null) legR.localRotation = Quaternion.Euler(-24f * e, 0f, 5f * e);
+                Knee(shinL, 18f * e); Knee(shinR, 46f * e);
+                Knee(shinFL, 50f * e); Knee(shinFR, 28f * e); Knee(shinBL, -24f * e); Knee(shinBR, -12f * e);
                 if (head != null) head.localRotation = Quaternion.Euler(-20f * e, 0f, 0f);
                 if (upper != null) upper.localRotation = Quaternion.Euler(-8f * e, 0f, 0f);
                 if (legFL != null) { legFL.localRotation = Quaternion.Euler(-25f * e, 0f, 0f); legBR.localRotation = Quaternion.Euler(20f * e, 0f, 0f); }
@@ -508,7 +704,9 @@ namespace AgeOfVillages.View
                 if (Fx != null)
                 {
                     var side = transform.rotation * new Vector3(fallRoll > 0f ? -1f : fallRoll < 0f ? 1f : 0f, 0f, fallPitch < 0f ? -1f : 0f);
-                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.45f, FigureStyle.Low ? 2 : 5);
+                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.65f, FigureStyle.Low ? 3 : 8);
+                    // The hat rolls clear of the head.
+                    if (Owner >= 0 && style.Gait != Gait.Quadruped) Fx.LeaveHat(transform.position + side * (Parts.Height * 1.25f), Owner, EntityId * 47f);
                 }
             }
         }

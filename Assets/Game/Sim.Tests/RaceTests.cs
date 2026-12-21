@@ -16,11 +16,15 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TwoHumanSidesPlayExactlyAsAMatchWithNoRaces()
         {
-            var plain = Session(TestWorld.LoadDefs());
+            // Without wells: leaving the peoples' buildings out shifts the wells' numbers, and the bots build wells by tick 3000.
+            var withPeoples = TestWorld.LoadDefs();
+            withPeoples.frontier.wells = null;
+            var plain = Session(withPeoples);
             // Peoples round: a bot whose race is named builds the Humans' Freight Depot, so this holds with the peoples'
             // mechanics out of the data; the trait-less race itself still changes nothing.
             var noPeoples = TestWorld.LoadDefs();
             noPeoples.peoples = null;
+            noPeoples.frontier.wells = null;
             var human = Session(noPeoples, "human", "human");
             Run(plain, 3000); Run(human, 3000);
             Assert.AreEqual(plain.Match.Checksum(), human.Match.Checksum());

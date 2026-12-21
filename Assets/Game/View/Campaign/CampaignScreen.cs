@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed partial class CampaignScreen : ICampaignScreen
     {
-        public enum View { None, Pick, Confirm, Map, Victory, Defeat }
+        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters }
 
         VisualElement root;
         Action back;
@@ -39,6 +39,14 @@ namespace AgeOfVillages.View
             if (defs == null)
             {
                 ShowError("The campaign data could not be read (Resources/campaign).");
+                return;
+            }
+            // Back from a training battle: the chapter waited in memory, apart from the campaign's save.
+            lesson = null;
+            if (CampaignBattle.ReturnToCampaign && waiting != null)
+            {
+                CampaignBattle.ReturnToCampaign = false;
+                ResumeLesson();
                 return;
             }
             savedGame = null;
@@ -76,19 +84,19 @@ namespace AgeOfVillages.View
         {
             Showing = View.Pick;
             root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-campaign campaign-pick", root, "campaign-pick");
+            var card = MenuUi.Box("menu-card fe-sheet fe-campaign campaign-pick", root, "campaign-pick");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
-            MenuUi.Text("Campaign  -  four nations, one blank on the map", "fe-heading__sub", words);
+            MenuUi.Text("The Race for Kade", "fe-heading", words);
+            MenuUi.Text("Choose a faction to lead into the unknown lands.", "fe-heading__sub", words, "campaign-pick-hint");
 
             if (savedGame != null)
             {
                 var contRow = MenuUi.Box("campaign-continue-row", card);
                 var cont = FrontendUi.Button("campaign-continue", "Continue", ContinueGame, true, "campaign-continue");
                 contRow.Add(cont);
-                MenuUi.Text("Turn " + savedGame.State.Turn + "  -  " + text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id),
+                MenuUi.Text("Turn " + savedGame.State.Turn + ", " + text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id),
                     "fe-body campaign-continue-text", contRow, "campaign-continue-text");
             }
             else if (CampaignSaveSystem.HasSave)
@@ -96,18 +104,41 @@ namespace AgeOfVillages.View
                 MenuUi.Text("The saved campaign could not be read; starting a new one replaces it.", "fe-body", card, "campaign-save-note");
             }
 
-            MenuUi.Text("Choose a faction to lead into the unknown lands.", "fe-body", card, "campaign-pick-hint");
+            RopesRow(card);
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
+            DifficultyRow(card);
             if (defs.Elder >= 0)
                 MenuUi.Text(CampaignUnlocks.LongWinter
-                    ? "Bonus campaign  -  The Long Winter: unlocked. The same war from the Elder Pact's side; it opens in a coming update."
-                    : "Bonus campaign  -  The Long Winter: locked. Win The Race for Kade, by any of its three endings, to unlock it.",
+                    ? "The Long Winter: unlocked. It opens in a coming update."
+                    : "The Long Winter: locked. Win The Race for Kade to unlock it.",
                     "fe-sub campaign-bonus", card, "campaign-long-winter");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
             FrontendArt.Skin(card);
+        }
+
+        /// <summary>The difficulty a new campaign starts on (a difficulty id of campaign.json).</summary>
+        public string Difficulty { get; private set; } = "normal";
+
+        public void PickDifficulty(string id)
+        {
+            if (defs == null || defs.DifficultyIndex(id) < 0) return;
+            Difficulty = id;
+            if (Showing == View.Pick) ShowPick();
+        }
+
+        void DifficultyRow(VisualElement card)
+        {
+            if (defs.Difficulties.Count == 0) return;
+            var row = MenuUi.Box("menu-row", card, "campaign-difficulty");
+            foreach (var d in defs.Difficulties)
+            {
+                string id = d.Id;
+                row.Add(FrontendUi.Button("campaign-difficulty-" + id, text.Difficulty(id).Name, () => PickDifficulty(id), id == Difficulty));
+            }
+            MenuUi.Text(text.Difficulty(Difficulty).Text, "fe-sub", row, "campaign-difficulty-text");
         }
 
         VisualElement FactionCard(FactionDef def)
@@ -123,9 +154,9 @@ namespace AgeOfVillages.View
             emblem.AddToClassList("fe-faction__emblem");
             top.Add(emblem);
             MenuUi.Text(info.Name, "fe-faction__name", top);
-            MenuUi.Text(string.IsNullOrEmpty(info.Leader) ? info.Title : info.Leader + (string.IsNullOrEmpty(info.Title) ? "" : "  -  " + info.Title),
+            MenuUi.Text(string.IsNullOrEmpty(info.Leader) ? info.Title : info.Leader + (string.IsNullOrEmpty(info.Title) ? "" : ", " + info.Title),
                 "fe-faction__bonus", card);
-            MenuUi.Text(info.Blurb, "fe-faction__bonus campaign-faction__blurb", card);
+            MenuTip.On(card, info.Name, info.Blurb);
             return card;
         }
 
@@ -146,11 +177,11 @@ namespace AgeOfVillages.View
         {
             Showing = View.Confirm;
             root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather campaign-confirm", root, "campaign-confirm");
+            var card = MenuUi.Box("menu-card fe-sheet campaign-confirm", root, "campaign-confirm");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("START A NEW CAMPAIGN?", "fe-heading campaign-confirm__heading", words);
+            MenuUi.Text("Start a new campaign?", "fe-heading campaign-confirm__heading", words);
             string existing = savedGame != null
                 ? text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn
                 : "an unreadable save";
@@ -180,7 +211,8 @@ namespace AgeOfVillages.View
         /// <summary>Starts a fresh campaign as this faction with a given seed.</summary>
         public void StartNew(string factionId, int seed)
         {
-            game = CampaignGame.New(defs, seed, factionId);
+            lesson = null;
+            game = CampaignGame.New(defs, seed, factionId, Difficulty);
             savedGame = null;
             ShowMap();
             FindLog(factionId);
@@ -208,11 +240,11 @@ namespace AgeOfVillages.View
         {
             Showing = View.None;
             root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather campaign-error", root, "campaign-error");
+            var card = MenuUi.Box("menu-card fe-sheet campaign-error", root, "campaign-error");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
-            MenuUi.Text("THE RACE FOR KADE", "fe-heading", words);
+            MenuUi.Text("The Race for Kade", "fe-heading", words);
             MenuUi.Text(message, "fe-body", card, "campaign-error-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
@@ -229,10 +261,11 @@ namespace AgeOfVillages.View
         {
             if (root != null) root.RemoveFromHierarchy();
             root = null;
+            lesson = null;
             game = null;
             savedGame = null;
             defs = null;
-            mapView = null; modal = null; ledger = null; regionBox = null; newsList = null; newsScroll = null; mapSub = null; endTurn = null;
+            mapView = null; modal = null; ledger = null; stats = null; regionBox = null; newsList = null; newsScroll = null; mapSub = null; endTurn = null;
             CardShown = Card.None;
             Showing = View.None;
         }
@@ -243,7 +276,7 @@ namespace AgeOfVillages.View
     public static class CampaignScreenBoot
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; }
+        static void ResetStatics() { CampaignScreens.Factory = null; CampaignScreen.FightHook = null; CampaignScreen.ForgetLesson(); }
 
         // Before the first scene: the main menu builds its title in OnEnable and greys the Campaign row when this is unset.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

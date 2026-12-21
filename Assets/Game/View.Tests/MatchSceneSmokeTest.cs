@@ -138,7 +138,9 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.Greater(Board.TokensOwned(m.State, m.Defs, 0, deputy), 0, "the Sheriff's Office was finished");
             yield return ClearBoard(runner);
-            Assert.IsTrue(board.Open, "the board opens the first time the town can train units");
+            Assert.IsFalse(board.Open, "the first recruits are a message, not a panel");
+            board.SetOpen(true);
+            yield return null; yield return null;
 
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var stack = root.Q("stack-deputy");
@@ -255,7 +257,7 @@ namespace AgeOfVillages.View.Tests
             var starving = root.Q<Label>("starving");
             Assert.IsFalse(starving.ClassListContains("hidden"));
             Assert.AreEqual(DisplayStyle.Flex, starving.resolvedStyle.display, "the starving banner is shown");
-            StringAssert.StartsWith("NO FOOD", starving.text);
+            StringAssert.StartsWith("No food", starving.text);
 
             var feeds = root.Q<Label>("feeds-value");
             Assert.AreEqual("feeds 0", feeds.text);

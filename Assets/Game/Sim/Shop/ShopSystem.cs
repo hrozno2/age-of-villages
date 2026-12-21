@@ -270,7 +270,8 @@ namespace AgeOfVillages.Sim
             {
                 var hall = s.Map.TownHalls[0];
                 var origin = new TilePos(hall.X + r.siteOffsetX, hall.Y + r.siteOffsetY);
-                if (p == 1) origin = new TilePos(s.Map.Width - origin.X - bd.width, s.Map.Height - origin.Y - bd.height);
+                if (p == 1 && !SeatSystem.Active(s)) origin = new TilePos(s.Map.Width - origin.X - bd.width, s.Map.Height - origin.Y - bd.height);
+                else if (p > 1 || SeatSystem.Active(s)) origin = new TilePos(s.Map.TownHalls[p].X + (origin.X - hall.X), s.Map.TownHalls[p].Y + (origin.Y - hall.Y)); // more than two towns: beside each, the same way
                 if (!Free(s, origin, bd)) continue;
                 // Unstaffed until the player (or the bot) puts people on it: set by hand to 0, so it never takes the
                 // town's first workers by itself.
@@ -419,6 +420,14 @@ namespace AgeOfVillages.Sim
             sp.Queue.Add(item);
             sp.QueueFor.Add(forSlot);
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
+        }
+
+        /// <summary>Tutorial: puts a finished item, made for nobody, on the player's shelf.</summary>
+        internal static void Shelve(MatchState s, GameDefs d, int player, string id)
+        {
+            var sp = Of(s, player);
+            int item = ItemIndex(d, id);
+            if (sp != null && item >= 0 && sp.Shelf.Count < d.shop.shelfSlots) AddShelf(sp, item, -1, s.Tick);
         }
 
         // Takes one copy of the item off the shelf, with its idle count.

@@ -16,9 +16,6 @@ namespace AgeOfVillages.View
         public static Button Button(string name, string text, Action onClick, bool primary, string extra = null, bool quiet = false)
         {
             var b = MenuUi.Button(name, text, onClick, primary, "fe-button" + (string.IsNullOrEmpty(extra) ? "" : " " + extra));
-            // The plain leather buttons (a sheet's footer, the start buttons) carry a stitch; the title's list and its
-            // links are bare words, and the other styled kinds keep their own look.
-            if (string.IsNullOrEmpty(extra) || extra == "fe-start" || extra == "campaign-continue") HudSkin.Stitch(b);
             Hook(b, quiet);
             return b;
         }

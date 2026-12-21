@@ -36,6 +36,7 @@ namespace AgeOfVillages.Sim
 
         static void Start(MatchState s, Building b, TechJob job, int what, TechPrice price)
         {
+            price = BountyBoard.Spend(s, b.Owner, price); // house rules: a bounty's free step
             var p = s.Players[b.Owner];
             p.Wood -= price.Wood * 1000;
             p.Gold -= price.Gold * 1000;
@@ -90,6 +91,7 @@ namespace AgeOfVillages.Sim
                     break;
                 case TechJob.Tier:
                     s.Tech.Players[b.Owner].HallTier = e.JobWhat;
+                    TownGrowth.Grown(s, d); // land round: the town's ground grows
                     break;
                 case TechJob.Research:
                     FinishResearch(s, d, b.Owner, e.JobWhat);

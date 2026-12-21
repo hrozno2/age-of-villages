@@ -7,8 +7,10 @@ namespace AgeOfVillages.Sim
         public static UnitDef Of(MatchState s, GameDefs d, Unit u)
         {
             if (u.Owner == Camps.Neutral) return Camps.DefOf(d, u);
+            var own = PaceSystem.DefOf(s, d, u); // pace: the posse and the siege train keep their own stats
+            if (own != null) return Signatures.Faster(s, u, own);
             var def = u.IsHero ? SupportSystem.HeroDef(s, d, Teams.Of(s, u), ShopSystem.MovingDef(s, d, Teams.Of(s, u))) : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
-            return GrovesAndGalleries.Slowed(s, d, u, WeatherSystem.Stats(s, d, TerrainRules.Slowed(s, d, u, FactionSystem.Speed(s, d, u, Signatures.Faster(s, u, def))))); // peoples round: thickets, craters, Deep Winter; weather mechanics round: move speed and range; // hero paths round: Speed buffs; factions round; maps round: dunes and fords
+            return GrovesAndGalleries.Slowed(s, d, u, WeatherSystem.Stats(s, d, u, TerrainRules.Slowed(s, d, u, FactionSystem.Speed(s, d, u, Signatures.Faster(s, u, def))))); // peoples round: thickets, craters, Deep Winter; weather mechanics round: move speed and range; // hero paths round: Speed buffs; factions round; maps round: dunes and fords
         }
     }
 }

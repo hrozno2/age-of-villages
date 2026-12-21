@@ -139,7 +139,7 @@ namespace AgeOfVillages.Sim
         {
             var f = s.Map.Features;
             var st = s.Lane.Events;
-            int n = f != null && f.Events != null && d.mapEvents != null && d.mapEvents.enabled ? f.Events.Length : 0;
+            int n = f != null && f.Events != null && d.mapEvents != null && d.mapEvents.enabled && !SeatSystem.Active(s) ? f.Events.Length : 0;
             st.Sites = new MapEventSiteState[n];
             for (int i = 0; i < n; i++)
             {
@@ -447,6 +447,7 @@ namespace AgeOfVillages.Sim
                 {
                     case MapEventPhase.Idle:
                         if (s.Tick < st.NextStart - def.warningTicks) break;
+                        if (!ObjectiveSystem.Clear(s, def.warningTicks + Length(def, site))) { st.NextStart = s.Tick + 1 + def.warningTicks; break; } // a big fight goes first
                         st.Phase = MapEventPhase.Warning;
                         if (st.NextStart < s.Tick + 1) st.NextStart = s.Tick + 1;
                         if (def.kind == Strikes) PickMarks(s, def, site, st);
@@ -500,6 +501,17 @@ namespace AgeOfVillages.Sim
                         else End(s, i, def);
                         break;
                 }
+            }
+        }
+
+        // About how long one run lasts, from its start to its end.
+        static int Length(MapEventDef def, MapEventSite site)
+        {
+            switch (def.kind)
+            {
+                case Closure: return def.activeTicks;
+                case Strikes: return def.volleys * def.volleyGapTicks;
+                default: return (int)((LongestLine(site) + def.length) / Math.Max(1, def.speed));
             }
         }
 
@@ -707,7 +719,7 @@ namespace AgeOfVillages.Sim
             h.Add(e.Events.Count);
             foreach (var x in e.Events)
             {
-                h.Add(x.Tick); h.Add((int)x.Kind); h.Add(x.Site); h.Add(x.UnitId); h.Add(x.Owner); h.Add(x.HeroIndex); h.Add(x.Damage);
+                h.Add(x.Tick); h.Add((int)x.Kind); h.Add(x.Site); h.Add(x.UnitId); h.Add(Camps.InSum(x.Owner)); h.Add(x.HeroIndex); h.Add(x.Damage);
                 h.Add(x.Killed); h.Add(x.At.X); h.Add(x.At.Y);
             }
         }

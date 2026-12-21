@@ -14,16 +14,16 @@ namespace AgeOfVillages.View.Tests
     public class AudiologTest
     {
         static readonly string[] Nations = { "compact", "saints", "kin", "dominion" };
-        string[] kept;
+        KeptPrefs kept;
 
-        [SetUp] public void SetUp() { kept = Audiologs.Keep(); Audiologs.Restore(new[] { "", "" }); }
+        [SetUp] public void SetUp() { kept = new KeptPrefs(); Audiologs.Restore(new[] { "", "" }); }
 
         [TearDown]
         public void TearDown()
         {
-            Audiologs.Restore(kept);
             AudiologPlayer.ForceAuto = null;
             if (AudiologPlayer.Instance != null) Object.DestroyImmediate(AudiologPlayer.Instance.gameObject);
+            kept.Dispose(); // last: the player may still write what it heard
         }
 
         [Test]

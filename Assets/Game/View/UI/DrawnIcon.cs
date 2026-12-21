@@ -17,7 +17,12 @@ namespace AgeOfVillages.View
             "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
             "workers", "building", "up", "down", "even", "check",
+            "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "waterwagon", "ammocrate", "hitchingpost", // wells
             "plan", "like", "quest", "set", "pair", // loop-town
+            // match screen redesign: the build cards are pictures, so every building has its own
+            "house", "farm", "homestead", "windmill", "sawmill", "lumbercamp", "goldmine", "mine", "depot", "saloon", "generator",
+            "sheriff", "range", "stable", "teslaworkshop", "watchtower", "gatlingtower", "sharpshootertower", "gate", "freightdepot",
+            "scrappost", "switchhouse", "croupierspost", "lightningrod", "brazier", "patch", "dynamite", "bugle", "lastround",
             "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
         };
 
@@ -126,6 +131,29 @@ namespace AgeOfVillages.View
                     Star(p, P(0.5f, 0.3f), 0.2f * s);
                     Star(p, P(0.24f, 0.72f), 0.15f * s);
                     Star(p, P(0.76f, 0.72f), 0.15f * s);
+                    break;
+                case "bathhouse": case "waterwagon": // a drop
+                    Poly(p, true, P(0.5f, 0.08f), P(0.7f, 0.42f), P(0.78f, 0.62f), P(0.68f, 0.84f), P(0.5f, 0.92f), P(0.32f, 0.84f), P(0.22f, 0.62f), P(0.3f, 0.42f));
+                    break;
+                case "apothecary": // a bottle
+                    Poly(p, false, P(0.42f, 0.1f), P(0.58f, 0.1f), P(0.58f, 0.34f), P(0.74f, 0.5f), P(0.74f, 0.9f), P(0.26f, 0.9f), P(0.26f, 0.5f), P(0.42f, 0.34f), P(0.42f, 0.1f));
+                    Rect(p, 0.32f, 0.6f, 0.36f, 0.24f, P, true);
+                    break;
+                case "clocktower": // a clock face
+                    Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
+                    Line(p, P(0.5f, 0.5f), P(0.5f, 0.24f));
+                    Line(p, P(0.5f, 0.5f), P(0.68f, 0.6f));
+                    break;
+                case "livery": case "hitchingpost": // a horseshoe
+                    Line(p, P(0.3f, 0.88f), P(0.2f, 0.6f), P(0.22f, 0.32f), P(0.36f, 0.14f), P(0.64f, 0.14f), P(0.78f, 0.32f), P(0.8f, 0.6f), P(0.7f, 0.88f));
+                    break;
+                case "powderhouse": case "ammocrate": // three cartridges
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = 0.16f + i * 0.25f;
+                        Rect(p, x, 0.4f, 0.17f, 0.48f, P, true);
+                        Poly(p, true, P(x, 0.36f), P(x + 0.085f, 0.12f), P(x + 0.17f, 0.36f));
+                    }
                     break;
                 case "docsoffice": // a doctor's cross in a ring
                     Circle(p, P(0.5f, 0.5f), 0.38f * s, false);
@@ -253,6 +281,130 @@ namespace AgeOfVillages.View
                     Rect(p, 0.62f, 0.4f, 0.28f, 0.42f, P, false);
                     Line(p, P(0.38f, 0.6f), P(0.62f, 0.6f));
                     Circle(p, P(0.5f, 0.6f), 0.06f * s, true);
+                    break;
+                // ---- Match screen redesign: a picture for each building and each power ----
+                case "house": // a gable and a door
+                    Line(p, P(0.1f, 0.5f), P(0.5f, 0.14f), P(0.9f, 0.5f));
+                    Line(p, P(0.2f, 0.44f), P(0.2f, 0.88f), P(0.8f, 0.88f), P(0.8f, 0.44f));
+                    Rect(p, 0.42f, 0.6f, 0.16f, 0.28f, P, true);
+                    break;
+                case "farm": case "homestead": // an ear of wheat
+                    Line(p, P(0.5f, 0.94f), P(0.5f, 0.2f));
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float y = 0.24f + i * 0.15f;
+                        Poly(p, true, P(0.5f, y + 0.12f), P(0.3f, y + 0.04f), P(0.28f, y - 0.08f), P(0.46f, y));
+                        Poly(p, true, P(0.5f, y + 0.12f), P(0.7f, y + 0.04f), P(0.72f, y - 0.08f), P(0.54f, y));
+                    }
+                    break;
+                case "windmill": // a wind pump: four blades on a pole
+                    Line(p, P(0.36f, 0.92f), P(0.5f, 0.38f), P(0.64f, 0.92f));
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float a = i * Mathf.PI / 3f, b = a + 0.5f;
+                        var c0 = P(0.5f, 0.36f);
+                        Poly(p, true, c0, c0 + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.3f * s, c0 + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * 0.3f * s);
+                    }
+                    break;
+                case "sawmill": // a round saw
+                    Circle(p, P(0.5f, 0.5f), 0.26f * s, false);
+                    Circle(p, P(0.5f, 0.5f), 0.07f * s, true);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4f;
+                        var c0 = P(0.5f, 0.5f);
+                        Poly(p, true, c0 + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.26f * s, c0 + new Vector2(Mathf.Cos(a + 0.2f), Mathf.Sin(a + 0.2f)) * 0.42f * s, c0 + new Vector2(Mathf.Cos(a + 0.5f), Mathf.Sin(a + 0.5f)) * 0.26f * s);
+                    }
+                    break;
+                case "lumbercamp": // an axe
+                    Line(p, P(0.26f, 0.9f), P(0.62f, 0.2f));
+                    Poly(p, true, P(0.5f, 0.2f), P(0.66f, 0.1f), P(0.92f, 0.3f), P(0.84f, 0.5f), P(0.56f, 0.36f));
+                    break;
+                case "goldmine": case "mine": // a pick
+                    Line(p, P(0.5f, 0.22f), P(0.5f, 0.92f));
+                    Poly(p, true, P(0.06f, 0.46f), P(0.24f, 0.2f), P(0.5f, 0.1f), P(0.76f, 0.2f), P(0.94f, 0.46f), P(0.7f, 0.32f), P(0.5f, 0.28f), P(0.3f, 0.32f));
+                    break;
+                case "depot": case "freightdepot": // a crate
+                    Rect(p, 0.14f, 0.22f, 0.72f, 0.62f, P, false);
+                    Line(p, P(0.14f, 0.42f), P(0.86f, 0.42f));
+                    Line(p, P(0.14f, 0.64f), P(0.86f, 0.64f));
+                    Line(p, P(0.38f, 0.22f), P(0.38f, 0.84f));
+                    Line(p, P(0.62f, 0.22f), P(0.62f, 0.84f));
+                    break;
+                case "saloon": // a mug with foam
+                    Rect(p, 0.2f, 0.36f, 0.44f, 0.5f, P, false);
+                    Line(p, P(0.64f, 0.46f), P(0.84f, 0.48f), P(0.84f, 0.72f), P(0.64f, 0.74f));
+                    Circle(p, P(0.28f, 0.28f), 0.1f * s, true); Circle(p, P(0.42f, 0.24f), 0.12f * s, true); Circle(p, P(0.57f, 0.28f), 0.1f * s, true);
+                    break;
+                case "generator": case "teslaworkshop": case "lightningrod": // a bolt, on its coil or its rod
+                    Poly(p, true, P(0.58f, 0.04f), P(0.24f, 0.52f), P(0.46f, 0.52f), P(0.36f, 0.94f), P(0.76f, 0.4f), P(0.53f, 0.4f));
+                    if (key == "teslaworkshop") { Line(p, P(0.1f, 0.3f), P(0.1f, 0.7f)); Line(p, P(0.9f, 0.3f), P(0.9f, 0.7f)); }
+                    else if (key == "lightningrod") Line(p, P(0.12f, 0.94f), P(0.88f, 0.94f));
+                    break;
+                case "sheriff": Star(p, P(0.5f, 0.52f), 0.42f * s); break;
+                case "range": // crossed irons over a mark
+                    Circle(p, P(0.5f, 0.5f), 0.4f * s, false);
+                    Circle(p, P(0.5f, 0.5f), 0.22f * s, false);
+                    Circle(p, P(0.5f, 0.5f), 0.08f * s, true);
+                    break;
+                case "stable": // a horseshoe
+                    Line(p, P(0.3f, 0.88f), P(0.2f, 0.6f), P(0.22f, 0.32f), P(0.36f, 0.14f), P(0.64f, 0.14f), P(0.78f, 0.32f), P(0.8f, 0.6f), P(0.7f, 0.88f));
+                    Line(p, P(0.22f, 0.88f), P(0.38f, 0.88f)); Line(p, P(0.62f, 0.88f), P(0.78f, 0.88f));
+                    break;
+                case "watchtower": // a platform on legs
+                    Poly(p, true, P(0.2f, 0.2f), P(0.5f, 0.04f), P(0.8f, 0.2f));
+                    Rect(p, 0.26f, 0.3f, 0.48f, 0.16f, P, true);
+                    Line(p, P(0.32f, 0.46f), P(0.2f, 0.94f)); Line(p, P(0.68f, 0.46f), P(0.8f, 0.94f)); Line(p, P(0.27f, 0.7f), P(0.73f, 0.7f));
+                    break;
+                case "gatlingtower": // three barrels
+                    for (int i = 0; i < 3; i++) Line(p, P(0.36f, 0.3f + i * 0.14f), P(0.94f, 0.3f + i * 0.14f));
+                    Circle(p, P(0.26f, 0.44f), 0.19f * s, true);
+                    Line(p, P(0.28f, 0.6f), P(0.14f, 0.92f)); Line(p, P(0.28f, 0.6f), P(0.5f, 0.92f));
+                    break;
+                case "sharpshootertower": // a sight
+                    Circle(p, P(0.5f, 0.5f), 0.3f * s, false);
+                    Line(p, P(0.5f, 0.06f), P(0.5f, 0.4f)); Line(p, P(0.5f, 0.6f), P(0.5f, 0.94f));
+                    Line(p, P(0.06f, 0.5f), P(0.4f, 0.5f)); Line(p, P(0.6f, 0.5f), P(0.94f, 0.5f));
+                    break;
+                case "gate": // two posts, a bar and the open leaf
+                    Line(p, P(0.16f, 0.92f), P(0.16f, 0.16f), P(0.84f, 0.16f), P(0.84f, 0.92f));
+                    Line(p, P(0.3f, 0.36f), P(0.5f, 0.44f), P(0.5f, 0.92f), P(0.3f, 0.84f), P(0.3f, 0.36f));
+                    break;
+                case "scrappost": // a sling's fork
+                    Line(p, P(0.5f, 0.92f), P(0.5f, 0.54f), P(0.24f, 0.18f)); Line(p, P(0.5f, 0.54f), P(0.76f, 0.18f));
+                    Line(p, P(0.24f, 0.18f), P(0.5f, 0.34f), P(0.76f, 0.18f));
+                    break;
+                case "switchhouse": // a parting of rails
+                    Line(p, P(0.36f, 0.94f), P(0.36f, 0.06f)); Line(p, P(0.36f, 0.6f), P(0.8f, 0.1f));
+                    Circle(p, P(0.36f, 0.6f), 0.09f * s, true);
+                    break;
+                case "croupierspost": // a wheel with a pointer
+                    Circle(p, P(0.5f, 0.56f), 0.34f * s, false);
+                    for (int i = 0; i < 3; i++) { float a = i * Mathf.PI / 3f; var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.34f * s; Line(p, P(0.5f, 0.56f) - v, P(0.5f, 0.56f) + v); }
+                    Poly(p, true, P(0.42f, 0.04f), P(0.58f, 0.04f), P(0.5f, 0.24f));
+                    break;
+                case "brazier": // a fire in a bowl
+                    Poly(p, true, P(0.5f, 0.06f), P(0.68f, 0.34f), P(0.6f, 0.54f), P(0.4f, 0.54f), P(0.32f, 0.34f));
+                    Line(p, P(0.18f, 0.56f), P(0.28f, 0.74f), P(0.72f, 0.74f), P(0.82f, 0.56f));
+                    Line(p, P(0.36f, 0.74f), P(0.28f, 0.94f)); Line(p, P(0.64f, 0.74f), P(0.72f, 0.94f));
+                    break;
+                case "patch": // a broad cross
+                    Poly(p, true, P(0.38f, 0.14f), P(0.62f, 0.14f), P(0.62f, 0.38f), P(0.86f, 0.38f), P(0.86f, 0.62f), P(0.62f, 0.62f),
+                        P(0.62f, 0.86f), P(0.38f, 0.86f), P(0.38f, 0.62f), P(0.14f, 0.62f), P(0.14f, 0.38f), P(0.38f, 0.38f));
+                    break;
+                case "dynamite": // three sticks, a band and a lit fuse
+                    for (int i = 0; i < 3; i++) Rect(p, 0.2f + i * 0.19f, 0.38f, 0.15f, 0.52f, P, true);
+                    Line(p, P(0.48f, 0.38f), P(0.52f, 0.2f), P(0.7f, 0.16f));
+                    Star(p, P(0.8f, 0.14f), 0.12f * s);
+                    break;
+                case "bugle": // a bugle
+                    Line(p, P(0.08f, 0.5f), P(0.66f, 0.42f));
+                    Poly(p, true, P(0.64f, 0.4f), P(0.92f, 0.2f), P(0.92f, 0.66f), P(0.64f, 0.48f));
+                    Line(p, P(0.24f, 0.5f), P(0.26f, 0.72f), P(0.52f, 0.7f), P(0.54f, 0.46f));
+                    break;
+                case "lastround": // a filled glass
+                    Line(p, P(0.22f, 0.16f), P(0.3f, 0.86f), P(0.7f, 0.86f), P(0.78f, 0.16f), P(0.22f, 0.16f));
+                    Poly(p, true, P(0.26f, 0.44f), P(0.74f, 0.44f), P(0.69f, 0.82f), P(0.31f, 0.82f));
                     break;
                 default:
                     Star(p, P(0.5f, 0.52f), 0.4f * s);

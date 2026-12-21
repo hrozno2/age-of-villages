@@ -152,7 +152,7 @@ namespace AgeOfVillages.View
         /// <summary>The lane's short word on its freight button: North, Main, South on three lanes.</summary>
         public static string LaneWord(int lane, int laneCount)
         {
-            var names = PlayHints.LaneNames;
+            var names = HeroNames.LaneNames;
             if (laneCount == 1) return "Send";
             if (laneCount == names.Length && lane >= 0 && lane < names.Length)
             {
@@ -354,7 +354,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || kind != PeopleKind.Supply || m.Defs.peoples.supply.freight == null || m.Defs.train == null) return null;
             var s = m.State; var d = m.Defs; var f = d.peoples.supply.freight;
-            string where = lane < s.Map.Lanes.Length && s.Map.Lanes.Length == PlayHints.LaneNames.Length ? PlayHints.LaneNames[lane] : "the lane";
+            string where = s.Map.TownHalls.Length > 2 ? "the Spire road" : lane < s.Map.Lanes.Length && s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "the lane";
             var c = new CardInfo { Title = f.name + ": " + where, Icon = "boon", Gold = f.costGold };
             c.Effects.Add("A freight runs the lane from your town, " + HudArt.Seconds(f.warningTicks) + " s after the call");
             c.Effects.Add("Each enemy fighter or hero on the lane as it passes takes " + (d.train.damageFlat * f.trainDamagePercent / 100) + " + "

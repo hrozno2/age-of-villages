@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     {
         public static string Key(string raceId) { return "unlock.race." + raceId; }
 
-        public static bool Unlocked(string raceId) { return !string.IsNullOrEmpty(raceId) && PlayerPrefs.GetInt(Key(raceId), 0) != 0; }
+        public static bool Unlocked(string raceId) { return !string.IsNullOrEmpty(raceId) && (PlayerPrefs.GetInt(Key(raceId), 0) != 0 || (raceId == CampaignRaces.Hags && CampaignUnlocks.LongWinter)); } // the covens open with the bonus campaign
 
         /// <summary>Unlocks the race; true when it was locked until now.</summary>
         public static bool Unlock(string raceId)

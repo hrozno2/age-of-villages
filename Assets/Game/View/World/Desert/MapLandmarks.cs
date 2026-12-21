@@ -200,6 +200,27 @@ namespace AgeOfVillages.View
                         Ground(LandmarkKind.WindPump, P(16, -13), 1.6f, 250f, 1f);
                         Ground(LandmarkKind.Corral, P(6, 20), 3.3f, 110f, 2.7f);
                         break;
+                    // Content wave. The freight's water stops and the wire beside the cut.
+                    case MapLayout.IronhorseCut:
+                        Ground(LandmarkKind.WaterTower, P(-13, 16), 1.8f, 45f, 1f);
+                        Ground(LandmarkKind.WaterTower, P(13, -16), 1.8f, 225f, 1f);
+                        Ground(LandmarkKind.Corral, P(22, 18), 3.3f, 45f, 2.7f);
+                        if (!OnRock(LandmarkKind.HoodooSisters, P(-8, 56), 1, MesaHead)) Ground(LandmarkKind.HoodooSisters, P(-20, 18), 2.6f, 30f, 0f);
+                        OnRock(LandmarkKind.HoodooSisters, P(8, -56), 1, MesaHead);
+                        Telegraph(P(-44, 8), P(44, 8));
+                        break;
+                    // The mill pond's old paddle boat and the fairground round it.
+                    case MapLayout.Wheelhouse:
+                        Afloat(LandmarkKind.Riverboat, P(0, -62), 3.8f, 1.0f);
+                        Afloat(LandmarkKind.Riverboat, P(0, 62), 3.8f, 1.0f);
+                        Ground(LandmarkKind.GallowsTree, P(-30, 12), 2.2f, 35f, 1f);
+                        Ground(LandmarkKind.WindPump, P(30, -12), 1.6f, 200f, 1f);
+                        Ground(LandmarkKind.Arcade, P(28, 14), 2.4f, 20f, 1f);
+                        break;
+                    case MapLayout.BlackSpire:
+                        Ground(LandmarkKind.GallowsTree, P(-50, 14), 2.2f, 35f, 1f);
+                        Ground(LandmarkKind.GallowsTree, P(50, -14), 2.2f, 200f, 1f);
+                        break;
                     case MapLayout.AshfallCaldera:
                     {
                         bool big = OnRock(LandmarkKind.CinderCone, P(0, 28), 2, 2.6f) || OnRock(LandmarkKind.CinderCone, P(0, 28), 1, 2.1f);

@@ -340,9 +340,9 @@
 #build-bar .build-button__key { top: 3px; right: 3px; }
 
 /* Info card rows: label left, value right, the value cut short rather than pushed out. */
-#selection-slot .info-row { overflow: hidden; }
-#selection-slot .info-row__value { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#selection-slot .info-row__key { flex-shrink: 0; margin-right: 6px; }
+#building-slot .info-row { overflow: hidden; }
+#building-slot .info-row__value { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#building-slot .info-row__key { flex-shrink: 0; margin-right: 6px; }
 
 /* loop-shop round: build paths, the shelf strip and the supply wagon, the hand-out flash */
 .shop-paths { flex-direction: column; margin: 1px 0; }

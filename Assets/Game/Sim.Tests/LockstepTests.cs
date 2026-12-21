@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim.Tests
 
         struct Line { public int From, To, Due; public string Text; }
 
-        static Machine[] Start(int[] sides, int seed)
+        static Machine[] Start(int[] sides, int seed, MapLayout layout = MapLayout.ThreeLanes)
         {
             var defs = TestWorld.LoadDefs();
             bool anyOn0 = false, anyOn1 = false;
@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < sides.Length; i++)
             {
                 var m = new Machine();
-                m.Session = new MatchSession(MapLayout.ThreeLanes, seed, 1, 0, defs) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
+                m.Session = new MatchSession(layout, seed, MatchSession.DefaultTeamSize(layout), 0, defs) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
                 m.Net = new Lockstep(sides, i);
                 m.Hands = new BotController(sides[i], seed + 100 + i);
                 all[i] = m;
@@ -36,7 +36,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Runs every machine for a number of rounds; each round a machine tries one step. Lines arrive 0 to 4 rounds late.
-        static void Run(Machine[] all, int rounds, int leaver = -1, int leaveAtRound = -1)
+        static void Run(Machine[] all, int rounds, int leaver = -1, int leaveAtRound = -1, int resigner = -1, int resignAtRound = -1)
         {
             var wire = new List<Line>();
             var rng = new System.Random(7);
@@ -48,6 +48,7 @@ namespace AgeOfVillages.Sim.Tests
             }
             for (round = 0; round < rounds; round++)
             {
+                if (round == resignAtRound) all[resigner].Net.Add(new Resign { Player = 1 });
                 if (round == leaveAtRound)
                 {
                     all[leaver].Gone = true;
@@ -116,6 +117,26 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var m in all) Assert.LessOrEqual(System.Math.Abs(m.Session.Match.State.Tick - t0), Lockstep.DefaultDelay + 5);
         }
 
+        // The map and the teams of five a LAN match is played with: the same match everywhere, and it ends the same way
+        // for everybody on a side.
+        [TestCase(new[] { 0, 1 }, TestName = "BadlandsForTwo")]
+        [TestCase(new[] { 0, 1, 1 }, TestName = "BadlandsForThree")]
+        [TestCase(new[] { 0, 1, 0, 1 }, TestName = "BadlandsForFour")]
+        public void AMatchOfFivesIsWonAndLostBySide(int[] sides)
+        {
+            var all = Start(sides, 16, MapLayout.Badlands);
+            Run(all, 1000, resigner: 1, resignAtRound: 900); // one run: a second one would lose the lines under way
+            AssertTogether(all, 600);
+            for (int i = 0; i < all.Length; i++)
+            {
+                var s = all[i].Session.Match.State;
+                Assert.AreEqual(Winner.Player0, s.Winner, "machine " + i);
+                Assert.AreEqual(sides[i] == 0, Sides.Won(s, sides[i]), "machine " + i);
+                Assert.AreEqual(all[0].Session.Match.State.Tick, s.Tick);
+                Assert.AreEqual(all[0].Session.Match.Checksum(), all[i].Session.Match.Checksum());
+            }
+        }
+
         [Test]
         public void TheMatchGoesOnWhenSomeoneLeaves()
         {
@@ -123,6 +144,43 @@ namespace AgeOfVillages.Sim.Tests
             Run(all, 1200, leaver: 2, leaveAtRound: 400);
             AssertTogether(all, 900);
             Assert.IsTrue(all[0].Net.IsDropped(2));
+        }
+
+        // The host has used every order of the one who left, a slower machine has not: both must hand the town to the
+        // bot on the same tick, with a tick the bots think on in between.
+        [Test]
+        public void ASlowerMachineHandsTheLeaversTownToTheBotOnTheSameTick()
+        {
+            const int host = 0, slow = 1, leaver = 2;
+            var all = Start(new[] { 0, 0, 1 }, 15);
+            for (int i = 0; i < all.Length; i++)
+            {
+                int from = i;
+                all[i].Net.Send = text => { for (int to = 0; to < all.Length; to++) if (to != from && !all[to].Gone) all[to].Net.Receive(from, text); };
+            }
+            int think = 10 * MatchSession.BotThinkInterval;
+            for (int guard = 0; guard < 2000 && all[slow].Session.Match.State.Tick < think - 1; guard++)
+                foreach (var m in all) if (m.Session.Match.State.Tick < think - 1) m.Net.TryStep(m.Session);
+            while (all[host].Net.TryStep(all[host].Session)) { }
+            var hs = all[host].Session.Match.State; var ss = all[slow].Session.Match.State;
+            Assert.Greater(hs.Tick, think, "the host is past the bots' tick");
+            Assert.LessOrEqual(ss.Tick, think, "the slow machine is not");
+            Assert.AreEqual(slow, all[host].Net.WaitingFor(hs.Tick));
+
+            // As LanGame does it: the host names the tick, everyone drops the leaver from it.
+            all[leaver].Gone = true;
+            int drop = all[host].Net.LastFrom(leaver) + 1, stood = hs.Tick;
+            all[host].Net.Drop(leaver, drop);
+            all[slow].Net.Drop(leaver, drop);
+            for (int round = 0; round < 600; round++) { all[host].Net.TryStep(all[host].Session); all[slow].Net.TryStep(all[slow].Session); }
+            while (ss.Tick < hs.Tick && all[slow].Net.TryStep(all[slow].Session)) { }
+            while (hs.Tick < ss.Tick && all[host].Net.TryStep(all[host].Session)) { }
+            Assert.Greater(hs.Tick, think + 300);
+            Assert.AreEqual(-1, all[host].Net.DesyncPeer, "split at " + all[host].Net.DesyncTick);
+            Assert.AreEqual(-1, all[slow].Net.DesyncPeer, "split at " + all[slow].Net.DesyncTick);
+            Assert.AreEqual(hs.Tick, ss.Tick);
+            Assert.AreEqual(all[host].Session.Match.Checksum(), all[slow].Session.Match.Checksum());
+            Assert.AreEqual(stood, drop, "the first tick the leaver sent nothing for");
         }
 
         [Test]

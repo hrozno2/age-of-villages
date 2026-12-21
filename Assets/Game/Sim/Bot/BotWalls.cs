@@ -51,6 +51,15 @@ namespace AgeOfVillages.Sim
             return WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
 
+        /// <summary>What a bot that will wall its town keeps in stock for the first wall while it has none.</summary>
+        internal TechPrice Saving(MatchState s, GameDefs d, int player)
+        {
+            if (ModeIn(s, d) != BotWallMode.Ring || s.Tick < d.fort.botWallStartTicks || FortSystem.Side(s, player).Level > 0) return default;
+            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return default;
+            var price = FortSystem.LevelPrice(d, 1);
+            return new TechPrice { Wood = price.Wood + d.fort.botWallReserveWood, Gold = price.Gold + d.fort.botWallReserveGold };
+        }
+
         bool WallFocus(GameDefs d) { return !string.IsNullOrEmpty(Focus) && Focus == d.fort.botFocus; }
 
         /// <summary>The Town Wall level this bot builds up to.</summary>
@@ -169,9 +178,15 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player)
         {
+            return TownWallOutline(s, d, player, TownGrowth.Step(s, d, player));
+        }
+
+        /// <summary>Land round: the same line for a town of this hall tier, as many tiles further out as its ground grew.</summary>
+        public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player, int tier)
+        {
             var list = new List<KeyValuePair<TilePos, bool>>();
             if (!FortSystem.Active(s, d)) return list;
-            int gap = d.fort.wallGap > 0 ? d.fort.wallGap : d.walls.botRingGap;
+            int gap = (d.fort.wallGap > 0 ? d.fort.wallGap : d.walls.botRingGap) + TownGrowth.Reach(s, d, tier);
             int chamfer = d.fort.wallChamfer > 0 ? d.fort.wallChamfer : d.walls.botChamfer;
             int gate = Walls.GateDef(s);
             foreach (var p in MakePlan(s, d, player, gap, chamfer, d.fort.wallRoadGateTier, false, out _, out _, true))
@@ -187,18 +202,21 @@ namespace AgeOfVillages.Sim
             var r = d.walls;
             var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
             var o = map.TownHalls[player];
-            // The side frame: player 0's own coordinates; player 1's turned half a circle, so both lay out the same ring.
-            bool far = o.X * 2 + hall.width > map.Width;
-            int lowX = far ? map.Width - o.X - hall.width : o.X, lowY = far ? map.Height - o.Y - hall.height : o.Y;
+            // The side frame: player 0's own coordinates; player 1's turned half a circle, so both lay out the same ring
+            // (a town in another corner is flipped on the axis it is far along).
+            bool farX = o.X * 2 + hall.width > map.Width, farY = o.Y * 2 + hall.height > map.Height;
+            int lowX = farX ? map.Width - o.X - hall.width : o.X, lowY = farY ? map.Height - o.Y - hall.height : o.Y;
             int lx = lowX + hall.width - 1 + gap, ly = lowY + hall.height - 1 + gap, c = chamfer;
 
             var ring = new List<TilePos>();
             // Forest cannot be built on but lets units through, so each leg steps around it: per tile the nearest
             // non-forest offset across the leg (inward first), joined to the previous one so the line stays closed.
             int prev = 0;
-            for (int x = 0; x <= lx - c; x++)
+            bool middle = SeatSystem.Active(s) && lowX > lx - lowX + c && lowY > ly - lowY + c; // a town away from the edges
+            if (middle) { FullRing(ring, o.X + hall.width / 2, o.Y + hall.height / 2, hall.width / 2 + gap, c); farX = farY = false; }
+            for (int x = 0; x <= lx - c && !middle; x++)
             {
-                int off = straight ? 0 : Around(map, far, x, ly, false, lowY + hall.height);
+                int off = straight ? 0 : Around(map, farX, farY, x, ly, false, lowY + hall.height);
                 for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
                 {
                     if (prev != off && x > 0) AddUnique(ring, new TilePos(x - 1, ly + k)); // the join, on both columns
@@ -206,11 +224,11 @@ namespace AgeOfVillages.Sim
                 }
                 prev = off;
             }
-            for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(lx - c + k, ly - k));
+            for (int k = 1; k < c && !middle; k++) AddUnique(ring, new TilePos(lx - c + k, ly - k));
             prev = 0;
-            for (int y = ly - c; y >= 0; y--)
+            for (int y = ly - c; y >= 0 && !middle; y--)
             {
-                int off = straight ? 0 : Around(map, far, lx, y, true, lowX + hall.width);
+                int off = straight ? 0 : Around(map, farX, farY, lx, y, true, lowX + hall.width);
                 for (int k = System.Math.Min(prev, off); k <= System.Math.Max(prev, off); k++)
                 {
                     if (prev != off) AddUnique(ring, new TilePos(lx + k, y + 1)); // the join, on both rows
@@ -218,12 +236,13 @@ namespace AgeOfVillages.Sim
                 }
                 prev = off;
             }
-            for (int i = 0; i < ring.Count; i++) ring[i] = far ? new TilePos(map.Width - 1 - ring[i].X, map.Height - 1 - ring[i].Y) : ring[i];
+            for (int i = 0; i < ring.Count; i++) ring[i] = new TilePos(farX ? map.Width - 1 - ring[i].X : ring[i].X, farY ? map.Height - 1 - ring[i].Y : ring[i].Y);
 
             int wallDef = Walls.WallDef(s), gateDef = Walls.GateDef(s), towerDef = DefIndex.Building(d, "watchtower");
             var gates = new List<int>();
             for (int lane = 0; lane < map.Lanes.Length; lane++)
             {
+                if (!Lanes.Ends(s, lane, player)) continue;
                 int best = -1;
                 long bestDist = long.MaxValue;
                 for (int i = 0; i < ring.Count; i++)
@@ -282,6 +301,20 @@ namespace AgeOfVillages.Sim
             return plan;
         }
 
+        // The whole ring round a town away from the map's edges: a square of half-width r with its corners cut by c, walked
+        // round once from the middle of its lower side.
+        static void FullRing(List<TilePos> ring, int cx, int cy, int r, int c)
+        {
+            for (int x = -(r - c); x <= r - c; x++) AddUnique(ring, new TilePos(cx + x, cy - r));
+            for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(cx + r - c + k, cy - r + k));
+            for (int y = -(r - c); y <= r - c; y++) AddUnique(ring, new TilePos(cx + r, cy + y));
+            for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(cx + r - k, cy + r - c + k));
+            for (int x = r - c; x >= -(r - c); x--) AddUnique(ring, new TilePos(cx + x, cy + r));
+            for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(cx - r + c - k, cy + r - k));
+            for (int y = r - c; y >= -(r - c); y--) AddUnique(ring, new TilePos(cx - r, cy + y));
+            for (int k = 1; k < c; k++) AddUnique(ring, new TilePos(cx - r + k, cy - r + c - k));
+        }
+
         // An inside tile beside the ring, two tiles (Chebyshev) from the gate, not on the ring, the plan or a building, nor
         // straight in front of the gate; nearest the hall centre, then first in row-major order. (-1, -1) for none.
         static TilePos TowerSpot(MatchState s, GameDefs d, int player, List<TilePos> ring, TilePos gate, List<Piece> plan)
@@ -328,7 +361,7 @@ namespace AgeOfVillages.Sim
 
         // The offset across a ring leg (negative is toward the hall) of the nearest non-forest tile to the side-frame
         // tile (fx, fy), within 6 tiles, inward first, never nearer the hall than one tile beyond `hallEdge`; 0 for none.
-        static int Around(MapDef map, bool far, int fx, int fy, bool vertical, int hallEdge)
+        static int Around(MapDef map, bool farX, bool farY, int fx, int fy, bool vertical, int hallEdge)
         {
             for (int k = 0; k <= 6; k++)
                 for (int sign = -1; sign <= 1; sign += 2)
@@ -336,7 +369,7 @@ namespace AgeOfVillages.Sim
                     int off = k * sign;
                     int x = vertical ? fx + off : fx, y = vertical ? fy : fy + off;
                     if ((vertical ? x : y) <= hallEdge) continue;
-                    int mx = far ? map.Width - 1 - x : x, my = far ? map.Height - 1 - y : y;
+                    int mx = farX ? map.Width - 1 - x : x, my = farY ? map.Height - 1 - y : y;
                     if (!map.InBounds(mx, my)) continue;
                     if (map.At(mx, my) != Terrain.Forest) return off;
                     if (k == 0) break;

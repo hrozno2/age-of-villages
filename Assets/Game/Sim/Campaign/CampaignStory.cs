@@ -132,14 +132,36 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 if (!Story) return Ending.None;
                 int sworn = UnityCount(UnityState.Sworn), taken = UnityCount(UnityState.Taken);
+                if (!Strict && sworn + taken < RivalCount) return Ending.LastMarch;
                 return taken == 0 ? Ending.OpenHand : sworn == 0 ? Ending.IronRoad : Ending.LongTable;
             }
         }
 
-        /// <summary>The Black Spire falls to no single nation: only the player may attack it, and only under the Banner.</summary>
+        /// <summary>The Black Spire falls to no single nation: only the player may attack it, and only under the Banner (or on a last march, see <see cref="LastMarch"/>).</summary>
         public bool SpireBarred(int f, int territory)
         {
-            return Story && territory == Spire && !IsElder(f) && !(f == State.Player && BannerFlying);
+            return Story && territory == Spire && !IsElder(f) && !(f == State.Player && (BannerFlying || LastMarch));
+        }
+
+        /// <summary>
+        /// Whether the player may march on this region from where it stands: next to its own land, or The Black Spire when
+        /// the road to it is open. The Spire has one neighbour, so that road is open to a last march from anywhere, and
+        /// under the Banner also once the Dread is full or a sworn nation holds the land before it. Without this, a player
+        /// shut in behind a rival that holds the rest of the map could never end the campaign.
+        /// </summary>
+        public bool Reaches(int territory) { return Borders(State.Player, territory) || (territory == Spire && RoadOpen); }
+
+        bool RoadOpen
+        {
+            get
+            {
+                if (LastMarch) return true;
+                if (!BannerFlying) return false;
+                if (State.Dread >= Rules.DreadCap) return true;
+                foreach (int k in Defs.Territories[Spire].Links)
+                    if (UnityOf(State.Owner[k]) == UnityState.Sworn) return true;
+                return false;
+            }
         }
 
         /// <summary>Everything that keeps this rival from swearing now, in the order a screen would list it; empty when it will.</summary>
@@ -194,12 +216,14 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>
         /// The region the player would hand this rival for its oath: the poorest one next to the rival's land, never the
-        /// player's capital; with none next to it, the poorest anywhere. -1 with nothing to give.
+        /// player's capital; with none next to it, the poorest anywhere. -1 with nothing to give (its last region
+        /// is never handed over).
         /// </summary>
         public int CedeRegion(int f)
         {
             int p = State.Player, cap = Capital(p), best = -1, bestWorth = 0;
             bool bestNear = false;
+            if (Held(p) <= 1) return -1;
             for (int i = 0; i < State.Owner.Length; i++)
             {
                 if (State.Owner[i] != p || i == cap || (Story && i == Spire)) continue;
@@ -331,7 +355,10 @@ namespace AgeOfVillages.Sim.Campaign
                 return;
             }
             int p = State.Player, taken = UnityCount(UnityState.Taken);
-            int dread = State.Dread + Rules.DreadPerTurn + Rules.DreadPerTaken * taken;
+            int rise = Rules.DreadPerTurn + Rules.DreadPerTaken * taken;
+            var dif = Difficulty;
+            if (dif != null) rise = System.Math.Max(1, Percent(rise, dif.DreadPercent));
+            int dread = State.Dread + rise;
             if (dread > Rules.DreadCap) dread = Rules.DreadCap;
             if (dread != State.Dread) { State.Dread = dread; Add(EventKind.Dread, Elder, -1, -1, dread, "", -1); }
             int unrest = 0;
@@ -413,16 +440,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (best >= 0) { State.Fort[best]++; Add(EventKind.Fortified, e, -1, best, State.Fort[best], "", -1); }
             }
             if (Roll(100) >= Rules.ElderStrikeChance + State.Dread * Rules.ElderStrikePerDread / 100) return false;
-            var homes = Homes(e);
-            int target = -1, top = int.MinValue;
-            for (int i = 0; i < TerritoryCount; i++)
-            {
-                if (State.Owner[i] == e || !Borders(e, i)) continue;
-                int chance = AttackChance(MakeBattle(e, i, 0, -1, -1));
-                if (chance < Rules.ElderMinChance) continue;
-                int score = chance / 10 + Defs.Territories[i].Gold + (homes.Contains(i) ? 100 : 0);
-                if (score > top) { top = score; target = i; }
-            }
+            int target = KeepWord(e, ElderTarget(e), false); // what it announced (CampaignIntent.cs)
             return target >= 0 && StartAttack(e, target);
         }
     }

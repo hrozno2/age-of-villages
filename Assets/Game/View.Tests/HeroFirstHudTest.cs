@@ -121,7 +121,7 @@ namespace AgeOfVillages.View.Tests
             var cell = root.Q("shop-item-" + it.id);
             Assert.IsNotNull(cell);
             using (var enter = PointerEnterEvent.GetPooled()) { enter.target = cell; cell.SendEvent(enter); }
-            yield return null;
+            yield return Until(() => HoverCard.Open); // it opens once the pointer has rested there
             Assert.IsTrue(HoverCard.Open, "hovering the item opens the card");
             string text = HoverCard.Shown.AllText();
             StringAssert.Contains(it.name, text);
@@ -137,13 +137,19 @@ namespace AgeOfVillages.View.Tests
             var tier = root.Q("cell-buy-tier");
             Assert.IsNotNull(tier, "the hall's action row has its tier button");
             using (var enter = PointerEnterEvent.GetPooled()) { enter.target = tier; tier.SendEvent(enter); }
-            yield return null;
+            yield return Until(() => HoverCard.Open);
             text = HoverCard.Shown.AllText();
             var price = TownTech.TierPrice(d, 2);
             StringAssert.Contains("Become a " + BuyPanel.TierName(d, 2), text);
             StringAssert.Contains(price.Wood + " wood", text);
             StringAssert.Contains("Hero Shop items unlock", text);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        static IEnumerator Until(System.Func<bool> done)
+        {
+            float giveUp = Time.realtimeSinceStartup + 2f;
+            while (!done() && Time.realtimeSinceStartup < giveUp) yield return null;
         }
 
         static int HallId(MatchState s) { return s.Occupancy.BuildingAt(s.Map.TownHalls[0]); }

@@ -138,6 +138,7 @@ namespace AgeOfVillages.View
             if (m.Defs.buildings[buildingDef].id == Placement.TownHallId) return;
             // Where the Town Wall is bought whole, a wall or gate piece is not placed by hand (the sim refuses it).
             if (Walls.IsPieceDef(m.State, buildingDef) && FortSystem.Active(m.State, m.Defs)) return;
+            if (!TrainingSystem.Unlocked(m.State, m.Defs, "build:" + m.Defs.buildings[buildingDef].id)) return; // not shown in this lesson yet
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
@@ -192,7 +193,12 @@ namespace AgeOfVillages.View
             if (mouse == null || cam == null) return;
 
             Pointer = mouse.position.ReadValue();
-            PointerOverUi = IsOverUi(Pointer);
+            // A press the HUD took must not reach the world under it. The HUD acts on its own event, which may close the
+            // panel that was pressed (a boon is picked, a card goes) before this runs: what was under the pointer a frame
+            // ago counts too.
+            bool over = IsOverUi(Pointer);
+            PointerOverUi = over || wasOverUi;
+            wasOverUi = over;
             bool leftDown = mouse.leftButton.isPressed, rightDown = mouse.rightButton.isPressed;
             leftPressed = leftDown && !leftWasDown;
             bool rightPressed = rightDown && !rightWasDown;
@@ -208,17 +214,33 @@ namespace AgeOfVillages.View
             }
 
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            // Demolish: a right-click on a planned building of ours cancels it; Delete cancels or demolishes the selected one.
+            if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m))) rightPressed = false;
+            if (!Active && SelectedBuildingId != 0 && keyboard != null && keyboard.deleteKey.wasPressedThisFrame)
+                DemolishActions.DeleteKey(runner, m.State, m.Defs, runner.HumanPlayer, SelectedBuildingId);
             if (escape || rightPressed)
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
             }
 
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
 
-            if (SelectedBuildingId != 0 && !Exists(m.State, SelectedBuildingId)) Select(0);
+            if (SelectedBuildingId != 0 && (!Exists(m.State, SelectedBuildingId) || (FogOfWar.On && !buildingViews.TryGetSeen(SelectedBuildingId, out _)))) Select(0);
+        }
+
+        // Right-click on a food, wood or gold place: the builder gathers there by hand; again on the same place: stops.
+        bool GatherAt(Match m)
+        {
+            if (!GroundPoint(Pointer, out var at)) return false;
+            var s = m.State;
+            int me = runner.HumanPlayer;
+            int point = HandGather.PointAt(s, m.Defs, new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)));
+            if (point < 0 || !HandGather.May(s, m.Defs, me, point)) return false;
+            runner.Enqueue(new GatherByHand { Player = me, Point = s.Builders[me].HandPoint == point + 1 ? -1 : point });
+            return true;
         }
 
         void UpdatePlacing(Match m, Keyboard keyboard)
@@ -289,7 +311,7 @@ namespace AgeOfVillages.View
         {
             if (result != PlacementResult.Ok) return "";
             int point = Gathering.PointAt(s, d, def, origin);
-            if (point >= 0)
+            if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {
                 int cap = Gathering.Capacity(s, d, runner.HumanPlayer, point);
                 if (cap <= 1) return "";
@@ -322,6 +344,31 @@ namespace AgeOfVillages.View
             return false;
         }
 
+        // The panels that cover the world whole, gaps and all.
+        static readonly string[] SolidPanels =
+        {
+            "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "team-calls", "score-header", "resource-strip",
+            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName,
+        };
+        readonly List<VisualElement> solid = new List<VisualElement>();
+        VisualElement solidRoot;
+        bool wasOverUi;
+        float solidAgain;
+
+        void FindSolid(VisualElement root)
+        {
+            solid.Clear();
+            foreach (var n in SolidPanels) { var e = root.Q(n); if (e != null) solid.Add(e); }
+            solidRoot = root;
+            solidAgain = Time.unscaledTime + 1f; // the HUD's parts may have been built anew
+        }
+
+        static bool Shows(VisualElement e)
+        {
+            for (var p = e.hierarchy.parent; p != null; p = p.hierarchy.parent) if (p.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
+
         /// <summary>True when the HUD takes a pointer at this screen position (Input System coordinates), so a click
         /// there never places, selects or reaches the world.</summary>
         public bool IsOverUi(Vector2 screen)
@@ -333,7 +380,23 @@ namespace AgeOfVillages.View
             // UI Toolkit's screen space has its origin top-left; the Input System's is bottom-left.
             var panelPos = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
             var picked = panel.Pick(panelPos);
-            return picked != null;
+            if (picked != null) return true;
+            // The gaps inside a panel are panel too, though nothing in them takes the pointer.
+            if (solidRoot != root || Time.unscaledTime >= solidAgain) FindSolid(root);
+            for (int i = 0; i < solid.Count; i++)
+            {
+                var e = solid[i];
+                if (e.panel != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.Contains(panelPos) && Shows(e)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The building under the pointer now (0: none), and the ground there (false: none), for what shows on hover.</summary>
+        public int BuildingUnderPointer() { return runner.Match != null && cam != null ? PickBuilding(runner.Match) : 0; }
+        public bool PointerGround(out Vector3 at)
+        {
+            at = default;
+            return cam != null && GroundPoint(Pointer, out at);
         }
 
         // The nearest building whose box (footprint by model height) the pointer's ray passes through.
@@ -346,7 +409,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Hp <= 0 || !buildingViews.TryGet(b.Id, out var view) || view == null) continue;
+                if (b.Hp <= 0 || !buildingViews.TryGetSeen(b.Id, out var view)) continue; // fog of war: no click on what is out of sight
                 var bd = m.Defs.buildings[b.Def];
                 float h = Mathf.Max(0.4f, view.Parts.Height * view.Parts.Body.localScale.y);
                 var box = new Bounds(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height) + Vector3.up * (h * 0.5f),
@@ -414,12 +477,32 @@ namespace AgeOfVillages.View
             ground.End();
         }
 
+        GameObject suggestion;
+
+        /// <summary>Tutorial: stands a ghost of this building where the player may put it; -1 takes it away.</summary>
+        public void Suggest(int buildingDef, TilePos origin)
+        {
+            if (suggestion != null) { Destroy(suggestion); suggestion = null; }
+            var m = runner.Match;
+            if (m == null || buildingDef < 0 || buildingDef >= m.Defs.buildings.Count) return;
+            var bd = m.Defs.buildings[buildingDef];
+            // A model of its own: the ghost under the pointer may be the same building at the same time.
+            ghosts.TryGetValue(buildingDef, out var own);
+            ghostRenderers.TryGetValue(buildingDef, out var ownParts);
+            ghosts.Remove(buildingDef);
+            suggestion = GhostFor(bd);
+            suggestion.name = "Suggested " + bd.id;
+            if (own != null) { ghosts[buildingDef] = own; ghostRenderers[buildingDef] = ownParts; } else ghosts.Remove(buildingDef);
+            suggestion.transform.localPosition = WorldSpace.FootprintCenter(origin, bd.width, bd.height);
+            suggestion.SetActive(true);
+        }
+
         GameObject GhostFor(BuildingDef bd)
         {
             int key = DefIndex.Building(runner.Match.Defs, bd.id);
             if (ghosts.TryGetValue(key, out var go) && go != null) return go;
             var art = ViewArt.Require();
-            go = PlaceholderModels.Building(bd.id, runner.HumanPlayer);
+            go = PlaceholderModels.Building(LandView.Look(runner.Match.Defs, bd.id), runner.HumanPlayer);
             go.name = "Ghost " + bd.id;
             go.transform.SetParent(transform, false);
             var parts = go.GetComponent<ModelParts>();

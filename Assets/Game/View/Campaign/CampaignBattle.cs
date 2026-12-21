@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO;
 using AgeOfVillages.Sim;
 using AgeOfVillages.Sim.Campaign;
 using UnityEngine;
@@ -23,7 +25,7 @@ namespace AgeOfVillages.View
         public static bool ReturnToCampaign;
 
         /// <summary>
-        /// The final battle's hook. Null today: the final battle (a <see cref="BattleSetup"/> with Final set) is fought
+        /// The final battle's hook. Set by <see cref="FinalBattle"/>. When null, the final battle (a <see cref="BattleSetup"/> with Final set) is fought
         /// like any other, on the Spire's own layout with the hags' city bonus on the defender's side and every nation
         /// under the Banner's bonus on the player's. The lane that builds the five-seat map (four allied towns against
         /// the hags' city) sets this to launch that match instead; it gets the setup (Joined and JoinedSworn name the
@@ -33,10 +35,22 @@ namespace AgeOfVillages.View
         public static System.Action<BattleSetup> FinalBattleLauncher;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; }
+        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; drill = false; }
 
         /// <summary>Any match that is not a campaign battle clears the hand-off.</summary>
-        public static void Clear() { Fighting = null; }
+        public static void Clear() { Fighting = null; drill = false; }
+
+        static bool drill; // a training chapter's battle: the mission has a seed of its own
+
+        /// <summary>A training chapter's battle, fought as one small mission of training.json.</summary>
+        public static void StartLesson(BattleSetup b, string mission)
+        {
+            if (b == null) return;
+            Result = null;
+            MatchLaunch.StartMission(mission); // clears the hand-off
+            Fighting = b;
+            drill = true;
+        }
 
         /// <summary>Loads the match scene for this battle.</summary>
         public static void Start(BattleSetup b)
@@ -44,28 +58,71 @@ namespace AgeOfVillages.View
             if (b == null) return;
             if (b.Final && FinalBattleLauncher != null)
             {
-                Result = null;
+                Forget();
                 SkirmishSetup.Last = null;
                 Fighting = b;
                 FinalBattleLauncher(b);
+                Fighting = b; // a launcher starts the match by MatchLaunch.StartNew, which clears it
                 return;
             }
             b.TryLayout(out var layout);
-            Result = null;
+            Forget();
             MatchLaunch.StartNew(layout, b.Seed);
             SkirmishSetup.Last = null;
             Fighting = b;
         }
 
+        /// <summary>The save extra that marks a match as a campaign battle: the battle's seed.</summary>
+        public const string SaveKey = "campaignBattle";
+        const string ResultFile = "campaign-result.sav";
+        static string ResultPath { get { return Path.Combine(SaveSlots.Root, ResultFile); } }
+
+        /// <summary>
+        /// The match calls this the moment it ends, so the result is on disk before any button is pressed: quitting
+        /// from the end screen no longer loses it. The campaign screen takes it when the campaign is next opened.
+        /// </summary>
+        public static void Record(Winner winner, int humanPlayer, int matchSeed)
+        {
+            // A save loaded over the battle is another match: its winner is not the battle's.
+            if (Fighting == null || (!drill && Fighting.Seed != matchSeed) || winner == Winner.None) return;
+            Result = BattleResult.From(winner, humanPlayer, Fighting.PlayerAttacks);
+            ResultSeed = Fighting.Seed;
+            if (drill) return; // a training chapter keeps nothing on disk
+            try { File.WriteAllText(ResultPath, ResultSeed.ToString(CultureInfo.InvariantCulture) + (Result.PlayerWon ? " won" : " lost")); }
+            catch (System.Exception e) { Debug.LogWarning("The battle's result could not be written: " + e.Message); }
+        }
+
+        static void Forget()
+        {
+            Result = null;
+            try { if (File.Exists(ResultPath)) File.Delete(ResultPath); }
+            catch (System.Exception e) { Debug.LogWarning("The battle's old result could not be removed: " + e.Message); }
+        }
+
+        /// <summary>
+        /// A save has been loaded: when it is the battle the saved campaign still waits for, the match is that battle
+        /// again (its end screen goes back to the campaign); any other save is an ordinary match.
+        /// </summary>
+        public static void Resume(SaveFile save)
+        {
+            Fighting = null;
+            string mark = save != null ? save.Extra(SaveKey) : null;
+            if (!int.TryParse(mark, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed) || seed != save.Seed) return;
+            var asset = Resources.Load<TextAsset>("campaign");
+            CampaignGame game = null;
+            try { game = asset != null ? CampaignSaveSystem.Load(CampaignDefs.Parse(asset.text), out _) : null; }
+            catch (System.Exception e) { Debug.LogWarning("Campaign data: " + e.Message); }
+            var pending = game != null ? game.State.Pending : null;
+            if (pending == null || pending.Seed != seed) return; // settled since, or another campaign
+            Fighting = pending;
+            if (save.Winner == Winner.None) Forget(); // it is being fought again from here
+            else Record(save.Winner, save.HumanPlayer, seed);
+        }
+
         /// <summary>The match's end screen calls this: records who won and opens the campaign again.</summary>
         public static void Finish(Winner winner, int humanPlayer, int matchSeed)
         {
-            // A save loaded over the battle is another match: its winner is not the battle's.
-            if (Fighting != null && Fighting.Seed == matchSeed && winner != Winner.None)
-            {
-                Result = BattleResult.From(winner, humanPlayer);
-                ResultSeed = Fighting.Seed;
-            }
+            Record(winner, humanPlayer, matchSeed);
             Fighting = null;
             ReturnToCampaign = true;
             MatchLaunch.ToMenu();
@@ -74,9 +131,9 @@ namespace AgeOfVillages.View
         /// <summary>Leaving a battle unfinished: it stays pending in the campaign.</summary>
         public static void Abandon()
         {
-            Fighting = null;
             ReturnToCampaign = true;
-            MatchLaunch.ToMenu();
+            MatchLaunch.ToMenu(); // its autosave is marked as this battle, so this comes before letting go of it
+            Fighting = null;
         }
 
         /// <summary>Takes the stored result if it belongs to this battle; null otherwise.</summary>
@@ -85,8 +142,24 @@ namespace AgeOfVillages.View
             var r = Result;
             int seed = ResultSeed;
             Result = null;
-            if (r == null || pending == null || pending.Seed != seed) return null;
+            if (pending == null) return null;
+            if (r == null) r = Recorded(out seed);
+            if (r == null || pending.Seed != seed) return null;
             return r;
+        }
+
+        // The result left on disk by a game that was closed on the end screen; null without one.
+        static BattleResult Recorded(out int seed)
+        {
+            seed = 0;
+            try
+            {
+                if (!File.Exists(ResultPath)) return null;
+                var parts = File.ReadAllText(ResultPath).Trim().Split(' ');
+                if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out seed)) return null;
+                return new BattleResult { PlayerWon = parts[1] == "won" };
+            }
+            catch (System.Exception e) { Debug.LogWarning("The battle's result could not be read: " + e.Message); return null; }
         }
 
         /// <summary>The factions of the battle's match by player (the human is humanPlayer); null without a battle.</summary>

@@ -57,23 +57,98 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             effects = GetComponent<CombatEffects>();
             if (GetComponent<TownLife>() == null) gameObject.AddComponent<TownLife>();
+            FogOfWar.AddTo(gameObject);
+            if (GetComponent<TownClutter>() == null) gameObject.AddComponent<TownClutter>();
         }
 
         void OnEnable()
         {
             runner.MatchStarted += Rebuild;
             runner.Ticked += Sync;
+            FogOfWar.Changed += OnFog;
         }
 
         void OnDisable()
         {
             runner.MatchStarted -= Rebuild;
             runner.Ticked -= Sync;
+            FogOfWar.Changed -= OnFog;
         }
 
         void Start() { Sync(); }
 
-        public bool TryGet(int id, out BuildingView view) { return views.TryGetValue(id, out view); }
+        /// <summary>The building's view. Fog of war: false for one the viewer has never seen; see
+        /// <see cref="BuildingView.InSight"/> for whether it is in sight now.</summary>
+        public bool TryGet(int id, out BuildingView view)
+        {
+            if (!views.TryGetValue(id, out view)) return false;
+            if (view == null || view.Known || !FogOfWar.On) return true;
+            view = null;
+            return false;
+        }
+
+        /// <summary>The building's view whatever the fog says (replays and cutscenes, which play without it).</summary>
+        public bool TryGetAny(int id, out BuildingView view) { return views.TryGetValue(id, out view); }
+
+        /// <summary>The building's view if it is in the viewer's sight now: for bars, badges and clicks.</summary>
+        public bool TryGetSeen(int id, out BuildingView view) { return TryGet(id, out view) && view != null && view.InSight; }
+
+        // Fog of war: buildings that fell out of sight, still standing as the viewer last saw them until somebody looks.
+        readonly List<BuildingView> remembered = new List<BuildingView>();
+
+        /// <summary>Enemy buildings that are gone, which the viewer does not know yet (for the minimap).</summary>
+        public List<BuildingView> Remembered { get { return remembered; } }
+
+        // The fog went on or off: without it everything shows as it is, and nothing is remembered.
+        void OnFog()
+        {
+            if (!FogOfWar.On)
+            {
+                foreach (var v in views.Values) if (v != null) { v.InSight = true; if (!v.gameObject.activeSelf) v.gameObject.SetActive(true); }
+                for (int i = 0; i < remembered.Count; i++) if (remembered[i] != null) remembered[i].gameObject.SetActive(false);
+            }
+            else
+            {
+                foreach (var v in views.Values) if (v != null && !v.Known) v.gameObject.SetActive(false);
+                for (int i = 0; i < remembered.Count; i++) if (remembered[i] != null) remembered[i].gameObject.SetActive(true);
+            }
+            shownDirty = true;
+            Sync();
+        }
+
+        // Whether this building is in sight, kept on its view; one seen for the first time appears.
+        static bool Look(BuildingView view, Building b, BuildingDef def)
+        {
+            view.InSight = FogOfWar.SeesBuilding(b, def);
+            // What shows while the fog is off (a cutscene) is not known for that once it is back.
+            if (view.InSight && FogOfWar.On) view.Known = view.Scouted = true;
+            if (view.InSight && !view.gameObject.activeSelf) view.gameObject.SetActive(true);
+            return view.InSight;
+        }
+
+        // As it stood when the match began: finished, sound, at its first level, no lights on.
+        static readonly Building startOf = new Building();
+
+        static void StartLook(BuildingView view, Building b, BuildingDef def)
+        {
+            startOf.Id = b.Id; startOf.Owner = b.Owner; startOf.Def = b.Def; startOf.Origin = b.Origin; startOf.Lane = b.Lane;
+            startOf.Hp = def.hp; startOf.Complete = true; startOf.BuildProgress = def.buildTicks;
+            view.Level = 1;
+            view.Apply(startOf, def, def.hp, def.hp, false);
+            view.AsStart = true;
+        }
+
+        void Recall()
+        {
+            for (int i = remembered.Count - 1; i >= 0; i--)
+            {
+                var r = remembered[i];
+                if (r != null && !FogOfWar.SeesAny(r.transform.localPosition, r.Parts.Footprint)) continue;
+                if (r != null) Destroy(r.gameObject);
+                remembered.RemoveAt(i);
+                shownDirty = true;
+            }
+        }
 
         /// <summary>Draws every building again (a faction skin was forced, a test).</summary>
         public void Redraw() { Rebuild(); }
@@ -85,6 +160,8 @@ namespace AgeOfVillages.View
             seenAt.Clear();
             foreach (var r in ruins) if (r != null) r.Clear();
             ruins.Clear();
+            foreach (var r in remembered) if (r != null) r.Clear();
+            remembered.Clear();
             shownDirty = true;
             Sync();
         }
@@ -102,8 +179,16 @@ namespace AgeOfVillages.View
             return ids;
         }
 
+        // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
+        bool closeUp;
+
         void Sync()
         {
+            if (closeUp != PlaceholderModels.DrawsCloseUp)
+            {
+                closeUp = PlaceholderModels.DrawsCloseUp;
+                if (views.Count > 0) { Rebuild(); return; }
+            }
             var m = runner.Match;
             if (m == null) return;
             var s = m.State;
@@ -116,6 +201,13 @@ namespace AgeOfVillages.View
                 if (b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
                 int links = 0, gateLinks = 0, wallLevel = 0;
+                // Fog of war: out of sight it stands as last seen.
+                if (views.TryGetValue(b.Id, out var known) && known != null && !Look(known, b, def) && known.Known)
+                {
+                    if (!known.Scouted && !known.AsStart) StartLook(known, b, def);
+                    seenAt[b.Id] = stamp;
+                    continue;
+                }
                 bool piece = Walls.IsPieceDef(s, b.Def);
                 if (piece) links = Links(s, b, out gateLinks, out wallLevel);
                 if (views.TryGetValue(b.Id, out var view) && view != null && piece
@@ -135,18 +227,48 @@ namespace AgeOfVillages.View
                     view = null;
                     shownDirty = true;
                 }
+                // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
+                int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
+                // A camp whose site is used up is drawn boarded up, a homestead as its field; asked once a second.
+                bool worn = view != null ? view.Worn : LandView.Worn(s, d, b);
+                if (view != null && s.Tick >= view.WornAt) { worn = LandView.Worn(s, d, b); view.WornAt = s.Tick + 10; }
+                bool rebuilt = view != null && (view.Tier != tier || view.Worn != worn);
+                if (rebuilt)
+                {
+                    Destroy(view.gameObject);
+                    views.Remove(b.Id);
+                    view = null;
+                    shownDirty = true;
+                }
                 if (view == null)
                 {
                     views.Remove(b.Id);
-                    view = Create(b, def, piece, links, gateLinks, wallLevel);
+                    view = Create(b, def, piece, links, gateLinks, wallLevel, tier, worn);
+                    if (rebuilt && effects != null) effects.Dust(view.transform.position, 1.4f, 12);
                     views.Add(b.Id, view);
+                    if (!Look(view, b, def))
+                    {
+                        if (def.laneTier > 0)
+                        {
+                            // What every match starts with is no news: it stands there, as it did at the start.
+                            view.Known = true;
+                            StartLook(view, b, def);
+                            seenAt[b.Id] = stamp;
+                            continue;
+                        }
+                        view.gameObject.SetActive(false);
+                    }
                     shownDirty = true;
                 }
                 seenAt[b.Id] = stamp;
-                // Levels (and the hall's tier) show as a slightly bigger building.
-                view.Level = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : TownTech.Level(s, b);
-                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low) && effects != null)
+                view.AsStart = false;
+                // Levels show as a slightly bigger building; a hall's tier is its own model.
+                view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
+                int left = Demolition.TicksLeft(s, b.Id); // demolish: the building comes down under its scaffold
+                view.Teardown = left <= 0 ? 0f : Mathf.Clamp01(1f - left / (float)Demolition.TeardownTicks(d));
+                if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low && TownClutter.Hearth(b, def)) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
+                if (!piece) LayWalk(view, s, d, b, def);
                 if (def.towerDamage > 0 && b.Complete)
                 {
                     // The gun follows the rule the tower shoots by, every tick, and fires from its muzzle.
@@ -163,21 +285,67 @@ namespace AgeOfVillages.View
                 int id = stale[i];
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
-                    view.Collapse(effects);
-                    ruins.Add(view);
+                    if (view.InSight || !FogOfWar.On) { view.Collapse(effects); ruins.Add(view); }
+                    // Out of sight: it stands in memory until somebody looks. A lane tower's fall is told to both sides.
+                    else if (view.Known && d.buildings[view.Def].id != Placement.TownHallId && d.buildings[view.Def].laneTier > 0) { view.Collapse(null); ruins.Add(view); }
+                    else if (view.Known) remembered.Add(view);
+                    else Destroy(view.gameObject);
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
                 shownDirty = true;
             }
+            if (remembered.Count > 0 && FogOfWar.On) Recall();
         }
 
-        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel)
+        // ---- The street between the buildings (PlaceholderModels.Boardwalk): looks only, the rules never hear of it. ----
+
+        // Lays this building's boardwalk again when the town round it has changed: it joins two fronts in line, up to two
+        // tiles apart, over open ground.
+        void LayWalk(BuildingView view, MatchState s, GameDefs d, Building b, BuildingDef def)
+        {
+            bool off = !b.Complete || def.towerDamage > 0 || TownLife.Detail == GraphicsQuality.Level.Low;
+            int seen = off ? -2 : s.Occupancy.Version * 2 + (s.Buildings.Count & 1);
+            if (seen == view.WalkSeen) return;
+            view.WalkSeen = seen;
+            int walk = -1;
+            if (!off)
+            {
+                int x = b.Origin.X, y = b.Origin.Y;
+                for (int gap = 0; gap <= 2; gap++)
+                {
+                    int nx = x + def.width + gap;
+                    int id = s.Map.InBounds(nx, y) ? s.Occupancy.BuildingAt(new TilePos(nx, y)) : 0;
+                    if (id == 0) { if (!OpenTile(s, nx, y)) break; continue; }
+                    for (int i = 0; i < s.Buildings.Count; i++)
+                    {
+                        var o = s.Buildings[i];
+                        if (o.Id != id) continue;
+                        if (o.Owner == b.Owner && o.Origin.Y == y && d.buildings[o.Def].towerDamage <= 0 && !Walls.IsPieceDef(s, o.Def)) walk = gap;
+                        break;
+                    }
+                    break;
+                }
+            }
+            if (walk == view.WalkGap) return;
+            view.WalkGap = walk;
+            if (view.Walk != null) Destroy(view.Walk);
+            view.Walk = walk < 0 ? null : PlaceholderModels.WalkTo(view.transform, new Vector2(def.width, def.height), walk, b.Id, FactionLook.Of(s, b.Owner));
+        }
+
+        static bool OpenTile(MatchState s, int x, int y)
+        {
+            if (!s.Map.InBounds(x, y) || s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) return false;
+            var t = s.Map.At(x, y);
+            return t == Sim.Terrain.Grass || t == Sim.Terrain.Dirt;
+        }
+
+        BuildingView Create(Building b, BuildingDef def, bool piece, int links, int gateLinks, int wallLevel, int tier, bool worn)
         {
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(def.id, b.Owner, skin);
+                : PlaceholderModels.Building(tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, b.Def, worn), b.Owner, skin, b.Id & 1023);
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -196,7 +364,10 @@ namespace AgeOfVillages.View
             }
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
-            view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel;
+            view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
+            // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
+            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
+            view.Worn = worn; view.WornAt = s.Tick + 10 + b.Id % 10;
             return view;
         }
 
@@ -205,9 +376,9 @@ namespace AgeOfVillages.View
         // only where neither side of that corner does, so the chamfer reads as one run and an L as a corner.
         static readonly int[] LinkX = { 1, 0, -1, 0, 1, -1, -1, 1 }, LinkY = { 0, 1, 0, -1, 1, 1, -1, -1 };
         static readonly int[] DiagA = { 0, 2, 2, 0 }, DiagB = { 1, 1, 3, 3 };
-        readonly HashSet<long>[] ringTiles = { new HashSet<long>(), new HashSet<long>() };
-        readonly FortSide[] ringSide = new FortSide[2];
-        readonly int[] ringCount = { -1, -1 };
+        readonly HashSet<long>[] ringTiles = { new HashSet<long>(), new HashSet<long>(), new HashSet<long>(), new HashSet<long>(), new HashSet<long>() };
+        readonly FortSide[] ringSide = new FortSide[Sides.MaxSeats];
+        readonly int[] ringCount = { -1, -1, -1, -1, -1 };
 
         int Links(MatchState s, Building b, out int gateLinks, out int level)
         {
@@ -215,7 +386,7 @@ namespace AgeOfVillages.View
             var f = FortSystem.Side(s, b.Owner);
             level = f != null ? f.Level : 0;
             int o = b.Owner;
-            bool town = level > 0 && f.Ring.Count > 0 && o >= 0 && o < 2;
+            bool town = level > 0 && f.Ring.Count > 0 && o >= 0 && o < ringSide.Length;
             if (town && (f != ringSide[o] || f.Ring.Count != ringCount[o]))
             {
                 ringTiles[o].Clear();

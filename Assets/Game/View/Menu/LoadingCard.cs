@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             var hud = FindAnyObjectByType<HudController>();
             if (hud == null) return;
             if (hud.GetComponent<LoadingCard>() == null) hud.gameObject.AddComponent<LoadingCard>();
-            if (hud.GetComponent<TutorialOverlay>() == null) hud.gameObject.AddComponent<TutorialOverlay>();
+            if (hud.GetComponent<TrainingOverlay>() == null) hud.gameObject.AddComponent<TrainingOverlay>();
         }
 
         void Awake() { runner = FindAnyObjectByType<MatchRunner>(); }
@@ -66,11 +66,12 @@ namespace AgeOfVillages.View
             var root = doc != null ? doc.rootVisualElement : null;
             if (root == null) return;
             screen = MenuUi.Box("loading-screen", root, "loading-screen");
-            var card = MenuUi.Box("menu-card panel-paper loading-card", screen, "loading-card");
-            title = MenuUi.Text("LOADING THE SAVED MATCH", "menu-heading menu-heading--ink", card, "loading-title");
+            var card = MenuUi.Box("menu-card loading-card", screen, "loading-card");
+            Wood.Nail(card);
+            title = MenuUi.Text("Loading the saved match", "menu-heading", card, "loading-title");
             var bar = MenuUi.Box("loading-bar", card);
             fill = MenuUi.Box("loading-bar__fill", bar);
-            line = MenuUi.Text("Loading the saved match...", "menu-body", card, "loading-line");
+            line = MenuUi.Text("One moment...", "menu-body", card, "loading-line");
             buttons = MenuUi.Box("menu-row menu-row--end hidden", card);
             buttons.Add(MenuUi.Button("loading-menu", "Main menu", MatchLaunch.ToMenu, false));
             buttons.Add(MenuUi.Button("loading-play", "Play a new match", Dismiss, true));
@@ -113,14 +114,14 @@ namespace AgeOfVillages.View
             screen.BringToFront();
             if (runner.IsLoading)
             {
-                if (failed) { failed = false; buttons.AddToClassList("hidden"); title.text = "LOADING THE SAVED MATCH"; }
+                if (failed) { failed = false; buttons.AddToClassList("hidden"); title.text = "Loading the saved match"; }
                 screen.RemoveFromClassList("hidden");
                 float p = runner.IsReplaying ? Mathf.Clamp01(runner.LoadProgress) : 1f;
                 fill.style.width = Length.Percent(p * 100f);
                 var path = runner.ReplayPath;
                 string what = path == SaveFile.LoadPath.ReplayDamaged ? "The save is damaged: rebuilding it from its orders... "
                     : path == SaveFile.LoadPath.ReplaySnapshotUnreadable ? "Rebuilding the save from its orders... " : "Replaying an old-format save... ";
-                line.text = runner.IsReplaying ? what + Mathf.FloorToInt(p * 100f) + "%  (Esc to cancel)" : "Loading the saved match...";
+                line.text = runner.IsReplaying ? what + Mathf.FloorToInt(p * 100f) + "%  (Esc to cancel)" : "One moment...";
                 var keyboard = Keyboard.current;
                 if (runner.IsReplaying && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Cancel();
                 return;

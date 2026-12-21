@@ -218,7 +218,7 @@ namespace AgeOfVillages.Sim
             if (across != 0) return across > 0 ? 1 : -1;
             Vec2i home;
             if (u.Owner == Camps.Neutral && u.Slot >= 0 && u.Slot < s.Lane.Camps.Length) home = Camps.Centre(s, u.Slot);
-            else if (u.Owner == 0 || u.Owner == 1) home = Defence.HallCentre(s, d, u.Owner);
+            else if (u.Owner >= 0 && u.Owner < s.Players.Length) home = Defence.HallCentre(s, d, u.Owner);
             else return 1;
             Project(s, home, out _, out long h);
             return h >= 0 ? 1 : -1;
@@ -236,6 +236,7 @@ namespace AgeOfVillages.Sim
                 case TrainPhase.Idle:
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
+                        if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((Length(s) + r.length) / r.speed))) { t.NextRun = s.Tick + 1 + r.warningTicks; break; } // a big fight goes first
                         t.Phase = TrainPhase.Warning;
                         t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }
@@ -348,14 +349,15 @@ namespace AgeOfVillages.Sim
                         own.Mode = HeroMode.Dead;
                         own.UnitId = 0;
                         own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
+                        SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
                         var credit = TeamSystem.Of(s, own); if (credit != null) credit.LastKiller = -1; // wiring: the train credits nobody
                         TeamSystem.HeroDied(s, own);
                         MatchStats.HeroDied(s, own); // loss-feedback round
+                        BattleMissions.HeroDied(s, own); // campaign
                     }
                     continue;
                 }
-                var slots = s.Players[u.Owner].SlotUnitId;
-                if (u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id) slots[u.Slot] = 0;
+                Board.FreeSlot(s, u); // a turned fighter frees its slot on the board it was turned from
             }
             s.Units.RemoveRange(kept, s.Units.Count - kept);
         }
@@ -401,7 +403,7 @@ namespace AgeOfVillages.Sim
             h.Add(t.Events.Count);
             foreach (var e in t.Events)
             {
-                h.Add(e.Tick); h.Add((int)e.Kind); h.Add(e.UnitId); h.Add(e.Owner); h.Add(e.HeroIndex); h.Add(e.Damage); h.Add(e.Dir); h.Add(e.Killed);
+                h.Add(e.Tick); h.Add((int)e.Kind); h.Add(e.UnitId); h.Add(Camps.InSum(e.Owner)); h.Add(e.HeroIndex); h.Add(e.Damage); h.Add(e.Dir); h.Add(e.Killed);
             }
         }
 

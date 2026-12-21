@@ -22,6 +22,8 @@ namespace AgeOfVillages.View
         /// <summary>wiring: a request to the viewer's own town, and what it names (-1 for none): the shop item, the
         /// building, the unit for the board; Tier asks name the item that needs the next hall tier.</summary>
         public bool Ask, AskTier;
+        /// <summary>Land round: a click on the line moves the view to At.</summary>
+        public bool Jump;
         public int AskItem, AskBuilding, AskUnit;
     }
 
@@ -60,7 +62,7 @@ namespace AgeOfVillages.View
         readonly List<TowerMark> towers = new List<TowerMark>();
         bool bossUp, sundown, alertOn;
         int noonSteps;
-        readonly int[] bossKills = new int[2];
+        readonly int[] bossKills = new int[Sides.MaxSeats];
 
         public IReadOnlyList<TowerMark> Towers { get { return towers; } }
 
@@ -69,10 +71,11 @@ namespace AgeOfVillages.View
         /// <summary>The side's kills: the other side's hero deaths seen since the match started.</summary>
         public int Kills(int side) { return side == 0 || side == 1 ? kills[side] : 0; }
 
+        /// <summary>The side's standing towers (the player's side counts its allies').</summary>
         public int TowersStanding(int owner)
         {
             int n = 0;
-            for (int i = 0; i < towers.Count; i++) if (towers[i].Owner == owner && towers[i].Standing) n++;
+            for (int i = 0; i < towers.Count; i++) if (HudArt.Team(towers[i].Owner) == owner && towers[i].Standing) n++;
             return n;
         }
 
@@ -104,10 +107,11 @@ namespace AgeOfVillages.View
             {
                 var h = s.Heroes[i];
                 bool now = h.UnitId != 0 && HeroSystem.HeroUnit(s, h) != null;
+                if (alive[i] && !now && SeatSystem.IsOut(s, h.Owner)) { alive[i] = false; continue; } // its town fell: one poster says so (SiegeHud), not five
                 if (alive[i] && !now)
                 {
                     deaths[i]++;
-                    int other = 1 - h.Owner;
+                    int other = 1 - HudArt.Team(h.Owner);
                     if (other == 0 || other == 1) kills[other]++;
                     string name = HeroName(d, h.Def);
                     Raise(MatchEventKind.HeroDied, h.Owner, h.Def, name + " fell", "", Vector3.zero);
@@ -128,9 +132,10 @@ namespace AgeOfVillages.View
                 var b = Find(s, t.Id);
                 if (b != null && b.Hp > 0) continue;
                 t.Standing = false;
+                if (SeatSystem.IsOut(s, t.Owner)) continue; // gone with its town
                 string lane = HeroNames.Lane(s.Map, t.Lane, false);
-                bool ours = t.Owner == runner.HumanPlayer;
-                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : ": their tower fell"), t.At);
+                bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
+                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
             }
 
             if (s.Lane != null)
@@ -139,7 +144,7 @@ namespace AgeOfVillages.View
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
                 if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, "The Thunderbird has risen", "Over the arroyo", Vector3.zero);
                 bossUp = up;
-                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++)
+                for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
                         Raise(MatchEventKind.BossTaken, side, -1, "The Thunderbird is taken",
@@ -181,7 +186,7 @@ namespace AgeOfVillages.View
                 level[i] = h.Level;
                 // QA 2 M5: deaths so far come from the sim, so a loaded match (or one joined late) counts on from them.
                 deaths[i] = KillCredit.Deaths(s, h);
-                int other = 1 - h.Owner;
+                int other = 1 - HudArt.Team(h.Owner);
                 if (other == 0 || other == 1) kills[other] += deaths[i];
             }
             towers.Clear();
@@ -204,7 +209,7 @@ namespace AgeOfVillages.View
                 bossUp = boss >= 0 && s.Lane.Camps[boss].Up;
                 sundown = s.Lane.Sundown;
                 noonSteps = LaneSystem.EndingRulesApply(s) ? LaneSystem.HighNoonSteps(s, d) : 0;
-                for (int side = 0; side < 2 && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
+                for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
             }
             alertOn = townAlert != null && !townAlert.ClassListContains("hidden");
         }

@@ -26,7 +26,6 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         PlacementController placement;
-        TutorialOverlay tutorial;
         VisualElement line;
         Label text;
         Button fix, close;
@@ -47,6 +46,9 @@ namespace AgeOfVillages.View
 
         public static bool Showing { get { return current != null && current.line != null && !current.line.ClassListContains("hidden"); } }
 
+        /// <summary>The words on the prompt's button ("" when hidden or without one).</summary>
+        public static string FixText { get { return Showing ? current.shownFix : ""; } }
+
         /// <summary>The building the fix button places (-1: none).</summary>
         public static int FixBuilding { get { return current != null ? current.fixBuilding : -1; } }
 
@@ -55,7 +57,6 @@ namespace AgeOfVillages.View
             current = this;
             runner = matchRunner;
             placement = Object.FindAnyObjectByType<PlacementController>();
-            tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
             var old = root.Q(RegionName);
             if (old != null) old.RemoveFromHierarchy();
             line = HudArt.Box("region hero-prompt hidden", null, RegionName);
@@ -102,19 +103,30 @@ namespace AgeOfVillages.View
         /// <summary>The part built last (for tests).</summary>
         public static HeroPrompt Current { get { return current; } }
 
+        int pickedTick = -1, pickedBuild = -1, pickedShop;
+        bool pickedQuiet;
+        Match pickedMatch;
+        string pickedMsg = "", pickedLabel = "";
+        PromptKind pickedKind;
+
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || line == null) return;
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
-            if (tutorial == null) tutorial = Object.FindAnyObjectByType<TutorialOverlay>();
-            Track(s, d, me);
-            string msg = "", label = "";
-            int build = -1, shop = 0;
-            var k = PromptKind.None;
-            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || (tutorial != null && tutorial.Active) || ResourceWarning.Urgent;
-            if (!quiet) k = Pick(s, d, me, out msg, out label, out build, out shop);
+            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || runner.Mission != null || ResourceWarning.Urgent;
+            // What the prompt says follows the sim: worked out again once per tick, not every frame (its words were garbage).
+            if (s.Tick != pickedTick || quiet != pickedQuiet || !ReferenceEquals(m, pickedMatch))
+            {
+                pickedTick = s.Tick; pickedQuiet = quiet; pickedMatch = m;
+                Track(s, d, me);
+                pickedMsg = pickedLabel = ""; pickedBuild = -1; pickedShop = 0; pickedKind = PromptKind.None;
+                if (!quiet) pickedKind = Pick(s, d, me, out pickedMsg, out pickedLabel, out pickedBuild, out pickedShop);
+            }
+            string msg = pickedMsg, label = pickedLabel;
+            int build = pickedBuild, shop = pickedShop;
+            var k = pickedKind;
             if (k != PromptKind.None && k == dismissed && s.Tick < dismissedUntil) { k = PromptKind.None; msg = label = ""; build = -1; shop = 0; }
             kind = k; fixBuilding = build; fixShop = shop;
             line.EnableInClassList("hidden", msg.Length == 0);
@@ -192,7 +204,7 @@ namespace AgeOfVillages.View
 
             // 3. No hero item yet while the enemy's heroes have some.
             int noItems = (hr != null && hr.promptNoItemsMinute > 0 ? hr.promptNoItemsMinute : 6) * 600;
-            int theirs = MatchStats.Items(s, 1 - me);
+            int theirs = MatchStats.Items(s, Sides.Rival(s, me));
             if (s.Tick >= noItems && MatchStats.Items(s, me) == 0 && theirs > 0)
             {
                 var b = ShopSystem.BuildingOf(s, me);
@@ -247,9 +259,10 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             var old = root.Q(ButtonName);
             if (old != null) old.RemoveFromHierarchy();
+            current = this;
             button = null; shown = null; shownTick = int.MinValue; Text = "";
-            var strip = root.Q("resource-strip");
-            var notices = strip != null ? strip.Q(className: "notice-chips") : null;
+            // Match screen redesign: with the food it spends, beside Buy and Sell, under the stock while it is hovered.
+            var notices = root.Q("bar-trade-food") ?? root.Q(className: "notice-chips");
             if (notices == null) return;
             button = new Button(Send) { name = ButtonName, focusable = false };
             button.ClearClassList();
@@ -257,13 +270,18 @@ namespace AgeOfVillages.View
             button.AddToClassList("feast-button");
             button.AddToClassList("hidden");
             label = HudArt.Text("", "bar-trade__text", button);
-            notices.Insert(0, button);
+            notices.Add(button);
             HoverCard.Attach(button, () =>
             {
                 var m = runner != null ? runner.Match : null;
                 return m == null || !EconSystem.Active(m.State, m.Defs) ? null : EconActions.FeastCard(m.State, m.Defs, runner.HumanPlayer);
             });
         }
+
+        static FeastButton current;
+
+        /// <summary>Holds the feast, as the button does (the message list offers it).</summary>
+        public static void Press() { if (current != null) current.Send(); }
 
         void Send()
         {
@@ -332,15 +350,15 @@ namespace AgeOfVillages.View
         {
             var sum = new MatchSummary();
             var a = MatchStats.Of(s, me);
-            var b = MatchStats.Of(s, 1 - me);
+            var b = MatchStats.Of(s, Sides.Rival(s, me));
             if (a == null || b == null) return sum;
             var r = d.summary ?? new SummaryRules();
             int end = s.Tick;
             bool ten = s.Tick >= MatchStats.TenMinutes;
             int itemsA = ten && a.ItemsAtTen >= 0 ? a.ItemsAtTen : MatchStats.Items(s, me);
-            int itemsB = ten && b.ItemsAtTen >= 0 ? b.ItemsAtTen : MatchStats.Items(s, 1 - me);
+            int itemsB = ten && b.ItemsAtTen >= 0 ? b.ItemsAtTen : MatchStats.Items(s, Sides.Rival(s, me));
             string itemsWhen = ten ? "at 10:00" : "at the end";
-            int levelA = Level(s, me), levelB = Level(s, 1 - me);
+            int levelA = Level(s, me), levelB = Level(s, Sides.Rival(s, me));
             int soldierA = When(a.FirstSoldiersTick, end), soldierB = When(b.FirstSoldiersTick, end);
             int buildA = When(a.FirstUnitBuildingTick, end), buildB = When(b.FirstUnitBuildingTick, end);
 
@@ -353,7 +371,7 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Time with a full store", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
-                Paths(s, me, out string pa, out int fa); Paths(s, 1 - me, out string pb, out int fb);
+                Paths(s, me, out string pa, out int fa); Paths(s, Sides.Rival(s, me), out string pb, out int fb);
                 sum.Rows.Add(Row("Builds picked · marks · full", pa, pb, fa - fb, 1));
             }
 

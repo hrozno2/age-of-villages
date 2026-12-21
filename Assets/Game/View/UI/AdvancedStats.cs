@@ -96,11 +96,9 @@ namespace AgeOfVillages.View
             if (oldToggle != null) oldToggle.RemoveFromHierarchy();
 
             var head = HudArt.Box("stats-board__head", board, "stats-head");
-            HudArt.Text("ADVANCED STATS", "caption stats-board__title", head);
+            HudArt.Text("Statistics", "caption stats-board__title", head);
             HudArt.Text("I or Esc closes", "stats-board__hint", head);
-            var close = new Button(() => SetOpen(false)) { name = CloseButton, text = "x", focusable = false };
-            close.AddToClassList("stats-board__close");
-            head.Add(close);
+            head.Add(PanelKit.Close(CloseButton, () => SetOpen(false)));
 
             var body = new ScrollView(ScrollViewMode.Vertical) { name = "stats-body" };
             body.AddToClassList("stats-board__body");
@@ -112,17 +110,17 @@ namespace AgeOfVillages.View
             var town = HudArt.Box("stats-col", cols, "stats-col-town");
 
             // Teams
-            var t = Section(teams, "TEAMS", "stats-teams");
+            var t = Section(teams, "Teams", "stats-teams");
             string[] keys = { "Level", "Items", "Hero gold", "Towers", "Kills" };
             for (int i = 0; i < keys.Length; i++) tally[i] = Row(t, keys[i], "stats-tally-" + i);
             moraleMount = HudArt.Box("stats-morale", t, "stats-morale");
-            HudArt.Text("THEIR FIVE", "caption stats-sub", t);
+            HudArt.Text("Their five", "caption stats-sub", t);
             for (int i = 0; i < enemies.Length; i++) enemies[i] = HudArt.Text("", "stats-line", t, "stats-enemy-" + i);
-            var r = Section(teams, "RECENT", "stats-recent-section");
+            var r = Section(teams, "Recent", "stats-recent-section");
             recentBox = HudArt.Box("stats-recent", r, "stats-recent");
 
             // Heroes
-            var h = Section(heroes, "HEROES", "stats-heroes");
+            var h = Section(heroes, "Heroes", "stats-heroes");
             for (int i = 0; i < heroHead.Length; i++)
             {
                 var box = HudArt.Box("stats-hero", h, "stats-hero-" + i);
@@ -132,7 +130,7 @@ namespace AgeOfVillages.View
             }
 
             // Economy, Town, Defence
-            var e = Section(town, "ECONOMY", "stats-economy");
+            var e = Section(town, "Economy", "stats-economy");
             Move(keep["food-rate"], Row(e, "Food per minute", null));
             Move(keep["wood-rate"], Row(e, "Wood per minute", null));
             Move(keep["gold-rate"], Row(e, "Gold per minute", null));
@@ -151,18 +149,19 @@ namespace AgeOfVillages.View
             helps[1] = Row(e, "Hired hands", "stats-help-hire");
             helps[2] = Row(e, "Provisions", "stats-help-provisions");
 
-            var tw = Section(town, "TOWN", "stats-town");
+            var tw = Section(town, "Town", "stats-town");
             compMount = HudArt.Box("stats-comp", tw, "stats-comp");
             Move(keep["comp-readout"], compMount);
             hall = Row(tw, "Hall", "stats-hall");
             plan = Row(tw, "Town plan", "stats-plan");
-            var df = Section(town, "DEFENCE", "stats-defence");
+            var df = Section(town, "Defence", "stats-defence");
             wall = Row(df, "Town Wall", "stats-wall");
             sections = Row(df, "Sections", "stats-sections");
             escorts = Row(df, "Escorts", "stats-escorts");
             fortified = Row(df, "Fortified camps", "stats-fortified");
             Move(keep["chat-strip"], moraleMount);
 
+            PanelKit.Frame(board);
             if (board.parent != hud) hud.Add(board);
             // The button sits under the score, where the you-against-them strip was.
             toggleRegion = HudArt.Box("region stats-toggle", null, ToggleName);
@@ -302,7 +301,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             var s = m.State; var d = m.Defs;
             shownTick = s.Tick;
-            int me = runner.HumanPlayer, them = 1 - me;
+            int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             bool team = s.Players.Length > 1 && s.Heroes.Length > 0;
 
             // Teams
@@ -321,6 +320,7 @@ namespace AgeOfVillages.View
                 enemies[i].EnableInClassList("hidden", h == null);
                 if (h == null) continue;
                 var u = HeroSystem.HeroUnit(s, h);
+                if (FogOfWar.HidesHero(s, h)) { Set(enemies[i], Name(d, h) + "  ·  Out of sight"); continue; }
                 string hp = u != null ? "  ·  " + (u.Hp * 100 / Mathf.Max(1, u.MaxHp)) + "% health" : "";
                 Set(enemies[i], Name(d, h) + "  Lv " + h.Level + hp + "  ·  " + Doing(h, u));
             }

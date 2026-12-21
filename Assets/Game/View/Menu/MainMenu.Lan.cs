@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
             SkirmishSetup.Last = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
             };
             var defs = DefsLoader.Load();
             var factions = MatchWiring.Factions(defs, 0, seed);
@@ -63,6 +63,7 @@ namespace AgeOfVillages.View
                 // (thunder on Thunderhead Strand, ash in the caldera...). The id goes out in the start line, so every
                 // machine plays the same weather whatever its own menu last picked.
                 Weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor), BotLevel = MatchWiring.BotLevel() ?? "",
+                HouseRules = houseRules ?? "", BigFights = bigFights,
             };
             SkirmishSetup.Last = keep;
             HookLan();
@@ -78,15 +79,15 @@ namespace AgeOfVillages.View
         {
             HookLan();
             Showing = Screen.Lan;
-            var card = OpenCenter("fe-sheet fe-leather fe-lan", "lan-card");
+            var card = OpenCenter("fe-sheet fe-lan", "lan-card");
             FrontendArt.Trim(card);
-            Head(card, "JOIN A LAN GAME", "Two to four people on the same network. One hosts from the Skirmish screen (Host on LAN); the others join here.");
+            Head(card, "Join a LAN game", "One of you hosts from the Skirmish screen; the rest join here.");
             var form = MenuUi.Box("fe-lan__form", card);
             MenuUi.Text("Your name", "fe-lan__label", form);
             lanName = new TextField { name = "lan-name", value = LanName(), maxLength = 16 };
             lanName.AddToClassList("fe-lan__field");
             form.Add(lanName);
-            MenuUi.Text("The host's address (shown on the host's screen)", "fe-lan__label", form);
+            MenuUi.Text("The host's address, as their screen shows it", "fe-lan__label", form);
             lanAddress = new TextField { name = "lan-address", value = PlayerPrefs.GetString(LanAddressKey, ""), maxLength = 64 };
             lanAddress.AddToClassList("fe-lan__field");
             form.Add(lanAddress);
@@ -118,7 +119,7 @@ namespace AgeOfVillages.View
         public void ShowLanLobby()
         {
             Showing = Screen.Lan;
-            var card = OpenCenter("fe-sheet fe-leather fe-lan", "lan-card");
+            var card = OpenCenter("fe-sheet fe-lan", "lan-card");
             FrontendArt.Trim(card);
             bool host = LanGame.IsHost;
             var setup = LanGame.Setup;
@@ -129,7 +130,7 @@ namespace AgeOfVillages.View
                 sub = at.Count > 0 ? "The others join at " + string.Join(" or ", at) + "." : "No network found: the others cannot join yet.";
             }
             else sub = "Waiting for the host to start.";
-            Head(card, "LAN GAME", sub);
+            Head(card, "LAN game", sub);
             if (setup != null)
                 MenuUi.Text(LanSummary(setup), "fe-lan__setup", card, "lan-setup");
 
@@ -151,7 +152,7 @@ namespace AgeOfVillages.View
                 {
                     if (p.Side != sideIndex) continue;
                     n++;
-                    MenuUi.Text(p.Name + (p.Id == LanGame.LocalId ? " (you)" : "") + (p.Id == 0 ? " - host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
+                    MenuUi.Text(p.Name + (p.Id == LanGame.LocalId ? " (you)" : "") + (p.Id == 0 ? ", host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
                 }
                 if (n == 0) MenuUi.Text("The bot", "fe-lan__person fe-lan__person--bot", col, "lan-bot-" + sideIndex);
                 if (n > 1) MenuUi.Text("These " + n + " run the town together.", "menu-hint", col);
@@ -169,12 +170,14 @@ namespace AgeOfVillages.View
             FrontendArt.Skin(card);
         }
 
-        static string LanSummary(LanSetup s)
+        string LanSummary(LanSetup s)
         {
             var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
             if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
+            if (!string.IsNullOrEmpty(s.HouseRules)) parts.Add("house rules: " + AgeOfVillages.Sim.HouseRules.Names(defs, s.HouseRules));
+            if (!s.BigFights) parts.Add("no big fights");
             if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
-            return string.Join("  -  ", parts);
+            return string.Join(", ", parts);
         }
 
         void LeaveLan()

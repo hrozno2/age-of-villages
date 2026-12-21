@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
         public SupportHero[] Heroes = new SupportHero[0];
         /// <summary>One per player.</summary>
         public SupportSide[] Sides = new SupportSide[0];
+        /// <summary>Team calls work without a Telegraph Office (from <see cref="MatchSetup.OpenCalls"/>); in the checksum only when on.</summary>
+        public bool OpenCalls;
         // Galloping copies of the hero defs, rebuilt from GallopPercent; derived, left out of the checksum.
         [NotSaved] internal UnitDef[] GallopDefs = new UnitDef[0];
         [NotSaved] internal int[] GallopDefPercent = new int[0];
@@ -92,6 +94,8 @@ namespace AgeOfVillages.Sim
         public int callSharedTicks;
         /// <summary>Telegraph Office: call cooldowns in percent, per level.</summary>
         public List<int> telegraphCooldownPercent;
+        /// <summary>Open calls: the cooldowns in percent while the side has no Telegraph Office.</summary>
+        public int openCallCooldownPercent;
         /// <summary>A hero answers Group up or Take the Thunderbird at this hp percent or more, by stance (Bold, Steady, Careful).</summary>
         public List<int> callAnswerHpPercent;
         /// <summary>A Bold hero at this hp percent or more ignores Back off.</summary>
@@ -456,7 +460,7 @@ namespace AgeOfVillages.Sim
         // ---- The tick ----
 
         /// <summary>Runs right after HeroSystem.Step: perks, grit, gallop, calls.</summary>
-        internal static void Step(MatchState s, GameDefs d)
+        public static void Step(MatchState s, GameDefs d)
         {
             if (d.heroes == null || d.heroes.Count == 0 || s.Support.Heroes.Length != s.Heroes.Length) return;
             var r = Rules(d);
@@ -478,8 +482,8 @@ namespace AgeOfVillages.Sim
                 int speed = CPerk(s, h.Owner, Coach, r.stagecoachSpeedPercent);
                 if (speed <= 0) g.Gallop = 0;
                 else if (Defence.InZone(s, d, h.Owner, hero.Pos)) g.Gallop = r.stagecoachGallopTicks;
-                else if (g.Gallop > 0) g.Gallop--;
-                g.GallopPercent = g.Gallop > 0 ? speed : 0;
+                else if (g.Gallop > 0 && !Outworks.OnRoad(s, d, h.Owner, hero.Pos)) g.Gallop--; // land round: the Relay station
+                g.GallopPercent = Math.Max(g.Gallop > 0 ? speed : 0, WellSystem.MountPercent(s, h)); // the Livery's fresh horse
             }
             for (int p = 0; p < s.Players.Length; p++) BankStep(s, d, p);
             TeamCalls.Step(s, d);
@@ -612,6 +616,7 @@ namespace AgeOfVillages.Sim
                 h.Add(g.Grit); h.Add(g.GritRemainder); h.Add(g.RespawnRemainder); h.Add(g.XpRemainder);
                 h.Add(g.Gallop); h.Add(g.GallopPercent); h.Add(g.Refills); h.Add(g.Answering);
             }
+            if (st.OpenCalls) h.Add(true);
             h.Add(st.Sides.Length);
             foreach (var side in st.Sides)
             {

@@ -12,20 +12,22 @@ namespace AgeOfVillages.Sim
         {
             for (int p = 0; p < s.Players.Length; p++)
             {
+                if (SeatSystem.IsOut(s, p)) continue;
                 Board.AutoEnlist(s, d, p);
                 Board.Refresh(s, d, p);
                 var player = s.Players[p];
                 player.WaveCountdown--;
                 if (player.WaveCountdown > 0) continue;
                 player.WaveCountdown = d.rules.waveIntervalTicks;
-                SpawnWave(s, d, p);
+                if (!Bargains.BeastInstead(s, d, p)) SpawnWave(s, d, p);
             }
         }
 
         /// <summary>
         /// The tile a slot's unit is meant to appear on, before any building in the way is accounted for. The back
         /// row stands just outside the hall's edge (or corner) that faces the map centre, each row in front of it one
-        /// tile further out, so the front row is nearest the enemy; columns run sideways along that edge.
+        /// tile further out, so the front row is nearest the enemy; columns run sideways along that edge. A town with
+        /// several roads of its own (the final battle's city) faces each slot's road instead of the map centre.
         /// </summary>
         public static TilePos SpawnTile(MatchState s, GameDefs d, int player, int slot)
         {
@@ -35,6 +37,13 @@ namespace AgeOfVillages.Sim
             // Hall centre to map centre, in half-tiles so odd sizes stay exact.
             long dx = s.Map.Width - (origin.X * 2L + hall.width);
             long dy = s.Map.Height - (origin.Y * 2L + hall.height);
+            bool hub = LaneRoutes.Active(s) && SeatSystem.Active(s) && Lanes.OfSeat(s, player) > 1; // the final battle's city, with a road on every side
+            if (hub)
+            {
+                var gate = LaneStart(s.Map, Lanes.OfSlot(s, d, player, slot), origin, hall);
+                dx = gate.X * 2L + 1 - (origin.X * 2L + hall.width);
+                dy = gate.Y * 2L + 1 - (origin.Y * 2L + hall.height);
+            }
             int fx = Facing(dx, dy), fy = Facing(dy, dx);
             if (fx == 0 && fy == 0) fy = 1; // a hall at the exact centre faces +Y
 
@@ -43,7 +52,7 @@ namespace AgeOfVillages.Sim
             int sx = -fy, sy = fx; // sideways: the facing turned a quarter
             // On a map with lanes, columns run from the first lane's side of the hall to the last lane's, so each
             // creep starts on its own lane's side; maps without lanes keep the quarter turn as it is.
-            if (LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
+            if (!hub && LaneRoutes.Active(s) && s.Map.Lanes.Length > 1)
             {
                 var first = LaneStart(s.Map, 0, origin, hall);
                 var last = LaneStart(s.Map, s.Map.Lanes.Length - 1, origin, hall);
@@ -88,10 +97,11 @@ namespace AgeOfVillages.Sim
                 if (!player.SlotActive[slot] || IsAlive(s, player.SlotUnitId[slot])) continue;
                 int defIndex = player.BoardSlots[slot];
                 var def = d.units[defIndex];
-                int lane = Lanes.OfSlot(d, s.Map, slot);
+                int lane = Lanes.OfSlot(s, d, p, slot);
                 int star = Board.Star(s, p, slot);
                 int costFood = FactionSystem.UnitCost(s, d, p, defIndex, def.costFood * 1000 * Board.Weight(d, star)); // factions round
                 int costGold = FactionSystem.UnitCost(s, d, p, defIndex, def.costGold * 1000 * Board.Weight(d, star));
+                costFood = Bargains.FighterCost(s, d, p, costFood); costGold = Bargains.FighterCost(s, d, p, costGold); // peoples round, Hag Covens
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.
                 if (!FreeTileNear(s, d, p, lane, SpawnTile(s, d, p, slot), claimed, out var tile)) continue;
@@ -102,12 +112,14 @@ namespace AgeOfVillages.Sim
                 int starPercent = Fusion.StarPercent(d, star);
                 int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
                 if (plainHp < 1) plainHp = 1;
+                plainHp = SeatSystem.Guarded(s, p, plainHp); // the final battle's city
                 int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
                 if (maxHp < 1) maxHp = 1;
                 int speed = 100 + speedPercent;
                 int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
                 int plainDamage = Scale(Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), starPercent), d.rules.creepPercent);
                 if (plainDamage < 1) plainDamage = 1;
+                plainDamage = SeatSystem.Guarded(s, p, plainDamage);
                 int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
                 if (damage < 1) damage = 1;
                 var u = new Unit
@@ -129,10 +141,14 @@ namespace AgeOfVillages.Sim
                 FactionSystem.Spawned(s, d, u); // factions round
                 RaceSystem.Spawned(s, d, u); // races round
                 SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
+                Lattice.Spawned(s, d, u); // Ancient Elves
+                Bargains.Spawned(s, d, u); // peoples round, Hag Covens
                 WeatherSystem.Spawned(s, u); // weather round
+                StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
                 s.Units.Add(u);
                 player.SlotUnitId[slot] = u.Id;
             }
+            StormAnswers.AfterWave(s, p); // content wave
             CampaignMatchHook.AfterWave(s, p, s.NextEntityId != firstId); // campaign-sim
         }
 
@@ -174,7 +190,7 @@ namespace AgeOfVillages.Sim
         // lanes that field is the slot lane's (see LaneRoutes). Ties go to the first in row-major order within the
         // smallest square ring. Rings widen until no farther ring can be
         // nearer. False when no tile qualifies.
-        static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
+        internal static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
             var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);

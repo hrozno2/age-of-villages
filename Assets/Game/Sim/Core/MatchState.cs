@@ -4,7 +4,7 @@ namespace AgeOfVillages.Sim
 {
     public enum Resource : byte { None, Food, Wood, Gold }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
-    public enum Winner : byte { None, Player0, Player1, Draw }
+    public enum Winner : byte { None, Player0, Player1, Draw, Player2, Player3, Player4 }
     public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group, Jungle }
     public enum HeroStance : byte { Bold, Steady, Careful }
     public enum HeroFocus : byte { Push, Hunt, Points, Guard }
@@ -18,6 +18,8 @@ namespace AgeOfVillages.Sim
         public List<Unit> Units;
         public CapturePoint[] Points;
         public Builder[] Builders;
+        /// <summary>Teams, focus and fallen towns of a match with more than two seats; empty with two (see <see cref="SeatSystem"/>).</summary>
+        public SeatState Seats = new SeatState();
         /// <summary>Heroes per player, 1..<see cref="Teams.MaxSize"/>.</summary>
         public int TeamSize;
 
@@ -42,6 +44,8 @@ namespace AgeOfVillages.Sim
         public StatsState Stats = new StatsState();
         /// <summary>campaign-sim: the first-wave boost a campaign battle gave; empty otherwise (see <see cref="CampaignMatchHook"/>).</summary>
         public BoostState Boost = new BoostState();
+        /// <summary>Campaign: the battle's goal as it stands; untouched unless the setup names a mission (see <see cref="BattleMissions"/>).</summary>
+        public BattleMissionState Mission = new BattleMissionState();
         /// <summary>Objectives lane: the map objective's rounds and the random events; off unless the setup names one.</summary>
         public ObjectiveState Objective = new ObjectiveState();
         /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
@@ -50,11 +54,25 @@ namespace AgeOfVillages.Sim
         public int[] Races = new int[0];
         /// <summary>Peoples round: each people's signature mechanic (see <see cref="PeoplesSystem"/>): the Ruckus meter and the Supply Line's roads and freights.</summary>
         public PeoplesState Peoples = new PeoplesState();
+        /// <summary>Content wave: the Night Freight, the Wheel and the storm answers (see <see cref="FrontierSystem"/>).</summary>
+        public FrontierState Frontier = new FrontierState();
+        public LandState Land = new LandState(); // land round: what is left in the ground; off on the old maps
+        /// <summary>The acts, the openings and the late things (see <see cref="PaceSystem"/>).</summary>
+        public PaceState Pace = new PaceState();
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
+        public LatticeState Lattice = new LatticeState(); // Ancient Elves
+        public HandState Hand = new HandState(); // the Sheriff's Hand: off unless the setup asks for it (see SheriffsHand)
+        public BargainState Bargains = new BargainState(); // peoples round, Hag Covens: empty unless the race plays (see Bargains)
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>
         [NotSaved] public WeatherDef Weather;
+        /// <summary>House rules: which ones this match plays and what they keep (see <see cref="AgeOfVillages.Sim.HouseRules"/>); untouched in a match with none.</summary>
+        public HouseRuleState HouseRules = new HouseRuleState();
         /// <summary>Weather mechanics round: the gust blowing and the lightning strikes so far; untouched unless the weather has wind or lightning.</summary>
         public StormState Storm = new StormState();
+        /// <summary>The tutorial mission playing (see <see cref="TrainingSystem"/>); untouched in any other match.</summary>
+        public TrainingState Training = new TrainingState();
+        /// <summary>Buildings being torn down by their owners (see <see cref="Demolition"/>); empty in matches without it.</summary>
+        public DemolishState Demolish = new DemolishState();
         // Weather mechanics round: copies of unit defs with the weather's speed and range in them (see WeatherSystem.Stats).
         [NotSaved] internal List<KeyValuePair<UnitDef, UnitDef>> WeatherDefs;
         /// <summary>
@@ -133,6 +151,8 @@ namespace AgeOfVillages.Sim
         public int Slot;
         /// <summary>The lane the hero belongs to; its unit carries the same lane.</summary>
         public int Lane;
+        /// <summary>The final battle: percent on hp and damage all match long (the same as SeatState.Guard, which the checksum has); 0 else.</summary>
+        public int Guard;
         /// <summary>Index into the defs' heroes.</summary>
         [SaveDef(DefList.Hero)] public int Def;
         /// <summary>Entity id of the living hero unit, or 0 while dead.</summary>
@@ -240,6 +260,12 @@ namespace AgeOfVillages.Sim
         public int Owner;
         public Vec2i Pos;
         public List<BuildOrder> Queue;
+
+        /// <summary>The resource point the builder gathers from by hand, plus one; 0 for none (see <see cref="HandGather"/>).</summary>
+        public int HandPoint;
+        /// <summary>Milli-units in the builder's arms and what they are, and the ticks spent on the next load.</summary>
+        public int HandCarry, HandTimer;
+        public Resource HandKind;
 
         // Path cache for BuilderSystem, rebuilt when the head order or Occupancy.Version changes.
         // Derived from the fields above and the command history, so it is left out of the checksum.

@@ -142,6 +142,8 @@ namespace AgeOfVillages.View.Tests
             var m = runner.Match; var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             Assert.IsTrue(Groves.Plays(s, me));
             var panel = root.Q(GrovesGalleriesHud.PanelName);
+            Object.FindAnyObjectByType<HudController>().State.SetTown(true); // the peoples' panels stand in the town drawer
+            yield return null; yield return null;
             Assert.IsNotNull(panel);
             yield return Until(() => GrovesGalleriesHud.LastText.Length > 0, 5f);
             Assert.AreEqual(DisplayStyle.Flex, panel.resolvedStyle.display);
@@ -222,6 +224,8 @@ namespace AgeOfVillages.View.Tests
             var m = runner.Match; var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             Assert.IsTrue(Galleries.Plays(s, me));
             var panel = root.Q(GrovesGalleriesHud.PanelName);
+            Object.FindAnyObjectByType<HudController>().State.SetTown(true); // the peoples' panels stand in the town drawer
+            yield return null; yield return null;
             yield return Until(() => GrovesGalleriesHud.LastText.Length > 0, 5f);
             StringAssert.Contains("No Gallery Mouths yet", GrovesGalleriesHud.LastText);
             Assert.AreEqual(DisplayStyle.None, root.Q<Button>("peoples-regrow").resolvedStyle.display);

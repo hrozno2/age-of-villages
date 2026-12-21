@@ -12,29 +12,34 @@
     <ui:Style src="HudTownPlan.uss" />
     <!-- HUD theme round: the one visual language over every chunk sheet (colours, type, frames, states, motion). -->
     <ui:Style src="HudSkin.uss" />
-    <!-- The pause menu's settings, the loading card and the tutorial overlay (Menu/). -->
+    <!-- The pause menu's settings, the loading card and the lessons (Menu/). -->
     <ui:Style src="../Menu/Menu.uss" />
     <!-- The design system: every colour, size, gap and corner by name, and the buttons, tooltip and numbers both the
          HUD and the menus share. Last, so its names are the ones every sheet above resolves. -->
     <ui:Style src="Theme.uss" />
+    <!-- The match screen (2026-12-20 redesign): the console, the messages, the board by trail, the panels. Last of all. -->
+    <ui:Style src="HudMatchScreen.uss" />
+    <ui:Style src="Panels.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <!-- Labels anchored to the world (synergy preview, placement reason, queue numbers), filled from code. -->
         <ui:VisualElement name="world-labels" class="world-labels" picking-mode="Ignore" />
 
-        <!-- Top left: the team. The comp read-out (a slot the team-comps branch fills), then the roster tiles. -->
+        <!-- Top left: the faces with what each is doing, then the next wave by trail. -->
         <ui:VisualElement name="team-column" class="region team-column" picking-mode="Ignore">
             <ui:VisualElement name="comp-readout" class="comp-readout panel-wood" picking-mode="Ignore" />
             <ui:VisualElement name="roster-mount" class="roster-mount panel-wood" picking-mode="Ignore" />
+            <!-- The next wave by trail: WaveTimer fills the timer, MatchScreen the three trails. -->
+            <ui:VisualElement name="wave-section" class="wave-section" picking-mode="Ignore">
+                <ui:VisualElement name="wave-timer" class="wave-timer" picking-mode="Ignore" />
+                <ui:VisualElement name="wave-lanes" class="wave-lanes" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Left, under the team: the telegraph-tape feed, newest on top. -->
+        <!-- The one place for messages, over the minimap: at most three lines, the newest at the bottom. -->
         <ui:VisualElement name="event-feed" class="region event-feed" picking-mode="Ignore" />
 
-        <!-- Bottom left: the minimap; beside it the team calls (the chat branch adds its sim calls to team-call-slot). -->
+        <!-- Bottom left: the minimap. -->
         <ui:VisualElement name="minimap" class="region minimap panel-wood" />
-        <ui:VisualElement name="team-calls" class="region team-calls" picking-mode="Ignore">
-            <ui:VisualElement name="team-call-slot" class="team-call-slot" picking-mode="Ignore" />
-        </ui:VisualElement>
 
         <!-- Top centre: score, clock, High noon and the boss timer. -->
         <ui:VisualElement name="score-header" class="region score-header panel-wood" picking-mode="Ignore" />
@@ -47,7 +52,7 @@
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-food" />
                         <ui:VisualElement class="stat__body">
-                            <ui:Label text="FOOD" class="caption" />
+                            <ui:Label text="Food" class="caption" />
                             <ui:VisualElement class="stat__row">
                                 <ui:Label name="food-value" text="0" class="stat__value" />
                                 <ui:Label name="food-rate" text="" class="stat__rate" />
@@ -57,7 +62,7 @@
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-wood" />
                         <ui:VisualElement class="stat__body">
-                            <ui:Label text="WOOD" class="caption" />
+                            <ui:Label text="Wood" class="caption" />
                             <ui:VisualElement class="stat__row">
                                 <ui:Label name="wood-value" text="0" class="stat__value" />
                                 <ui:Label name="wood-rate" text="" class="stat__rate" />
@@ -67,7 +72,7 @@
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-gold" />
                         <ui:VisualElement class="stat__body">
-                            <ui:Label text="GOLD" class="caption" />
+                            <ui:Label text="Gold" class="caption" />
                             <ui:VisualElement class="stat__row">
                                 <ui:Label name="gold-value" text="0" class="stat__value" />
                                 <ui:Label name="gold-rate" text="" class="stat__rate" />
@@ -78,7 +83,7 @@
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-people" />
                         <ui:VisualElement class="stat__body">
-                            <ui:Label text="WORKERS / PEOPLE / HOUSING" class="caption" />
+                            <ui:Label text="People / housing" class="caption" />
                             <ui:VisualElement class="stat__row">
                                 <ui:Label name="population-value" text="0 / 0 / 0" class="stat__value" />
                                 <!-- People neither enlisted nor assigned; warning colour at 0 while a building is short. -->
@@ -91,14 +96,14 @@
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-enlisted" />
                         <ui:VisualElement class="stat__body">
-                            <ui:Label text="ENLISTED" class="caption" />
+                            <ui:Label text="Enlisted" class="caption" />
                             <ui:Label name="enlisted-value" text="0" class="stat__value" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <!-- Economy notices as chips beside the numbers they are about (EndScreen adds the save note here). -->
                 <ui:VisualElement name="top" class="notice-chips" picking-mode="Ignore">
-                    <ui:Label name="starving" text="NO FOOD - YOUR PEOPLE ARE STARVING" class="starving chip hidden" picking-mode="Ignore" />
+                    <ui:Label name="starving" text="No food: your people are starving" class="starving chip hidden" picking-mode="Ignore" />
                     <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
                     <ui:Label name="free-note" text="" class="free-note chip hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
@@ -113,11 +118,10 @@
             <ui:Label name="hero-toast" text="" class="free-note hero-toast hidden" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Top right: the army header (wave timer and march), then the board under it (B). -->
+        <!-- Over the console's right end, opened by B: the board by trail, and where the waves march. -->
         <ui:VisualElement name="army-column" class="region army-column" picking-mode="Ignore">
             <ui:VisualElement name="army-header" class="army-header panel-wood" picking-mode="Ignore">
                 <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
-                    <ui:VisualElement name="wave-timer" class="wave-timer" picking-mode="Ignore" />
                     <ui:VisualElement name="target-bar" class="target-bar" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <!-- "Sets up:" (the hero the wave helps); filled when waves are chosen for abilities. -->
@@ -129,7 +133,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Bottom right: the selection, one of the hero panel and the building card. -->
+        <!-- Beside the faces, opened by a click on one: a hero's full card. -->
         <ui:VisualElement name="selection-slot" class="region selection-slot" picking-mode="Ignore">
             <!-- HeroPanel fills the buttons; the labels are here. -->
             <ui:VisualElement name="hero-panel" class="hero-panel panel-wood">
@@ -152,19 +156,19 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="hero-stats" class="hero-panel__stats" picking-mode="Ignore">
                     <ui:VisualElement class="hero-stat">
-                        <ui:Label text="DAMAGE" class="caption" />
+                        <ui:Label text="Damage" class="caption" />
                         <ui:Label name="hero-damage" text="0" class="hero-stat__value" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hero-stat">
-                        <ui:Label text="RANGE" class="caption" />
+                        <ui:Label text="Range" class="caption" />
                         <ui:Label name="hero-range" text="0" class="hero-stat__value" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hero-stat">
-                        <ui:Label text="DEATHS" class="caption" />
+                        <ui:Label text="Deaths" class="caption" />
                         <ui:Label name="hero-deaths" text="0" class="hero-stat__value" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hero-stat hero-panel__row">
-                        <ui:Label text="PURSE" class="caption hero-panel__key" />
+                        <ui:Label text="Purse" class="caption hero-panel__key" />
                         <ui:VisualElement class="hero-stat__row">
                             <ui:Label name="hero-purse" text="0" class="hero-panel__value hero-stat__value" />
                             <ui:VisualElement class="stat__icon icon-gold hero-panel__coin" />
@@ -175,57 +179,25 @@
                 <ui:VisualElement class="hero-panel__lower" picking-mode="Ignore">
                     <ui:VisualElement name="hero-items" class="hero-panel__items" picking-mode="Ignore" />
                     <ui:VisualElement class="hero-panel__doing" picking-mode="Ignore">
-                        <ui:Label text="NEXT ITEM" class="caption" />
+                        <ui:Label text="Next item" class="caption" />
                         <ui:Label name="hero-next-item" text="" class="hero-panel__next" />
-                        <ui:Label name="hero-intent-caption" text="DOING" class="caption" />
+                        <ui:Label name="hero-intent-caption" text="Doing" class="caption" />
                         <ui:Label name="hero-intent" text="" class="hero-panel__intent" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="hero-panel__controls" picking-mode="Ignore">
                     <ui:VisualElement class="hero-panel__control">
-                        <ui:Label text="STANCE" class="caption hero-panel__caption" />
+                        <ui:Label text="Stance" class="caption hero-panel__caption" />
                         <ui:VisualElement name="hero-stances" class="hero-panel__buttons" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hero-panel__control">
-                        <ui:Label text="FOCUS" class="caption hero-panel__caption" />
+                        <ui:Label text="Focus" class="caption hero-panel__caption" />
                         <ui:VisualElement name="hero-focuses" class="hero-panel__buttons" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Space: next hero" class="hero-panel__hint" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:VisualElement name="info-card" class="info-card panel-paper hidden">
-                <ui:Label name="info-name" text="Building" class="info-card__name" />
-                <ui:Label name="info-status" text="" class="info-card__status" />
-                <!-- The town focus the building feeds and what the comp wants from it; filled by the team-comps branch. -->
-                <ui:Label name="info-focus" text="" class="info-card__focus hidden" />
-                <ui:VisualElement class="info-card__rule" />
-                <ui:ScrollView name="info-body" class="info-card__body" mode="Vertical" horizontal-scroller-visibility="Hidden">
-                    <ui:VisualElement class="info-row">
-                        <ui:Label text="Health" class="info-row__key" />
-                        <ui:Label name="info-hp" text="" class="info-row__value" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="info-workers-row" class="info-row">
-                        <ui:Label text="Workers" class="info-row__key" />
-                        <ui:Label name="info-workers" text="" class="info-row__value" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="info-row">
-                        <ui:Label name="info-output-key" text="Output" class="info-row__key" />
-                        <ui:Label name="info-output" text="" class="info-row__value" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="info-row">
-                        <ui:Label text="Power" class="info-row__key" />
-                        <ui:Label name="info-power" text="" class="info-row__value" />
-                    </ui:VisualElement>
-                    <!-- What a producer makes now, at full staffing, and with each bonus it can get. -->
-                    <ui:Label name="info-output-detail" text="" class="info-card__detail hidden" />
-                    <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
-                    <!-- WorkersPanel fills this. -->
-                    <ui:VisualElement name="info-workers-panel" class="info-card__section hidden" />
-                    <!-- MarketPanel fills this. -->
-                    <ui:VisualElement name="info-market" class="info-card__section hidden" />
-                </ui:ScrollView>
-            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Right column: the Hero Shop (G), over the board's and the selection's space. ShopPanel fills it. -->
@@ -234,9 +206,51 @@
         <!-- Right, spectating: the enemy five, only while the builder panels are collapsed. -->
         <ui:VisualElement name="enemy-column" class="region enemy-column" picking-mode="Ignore" />
 
-        <!-- Bottom centre: the build bar (HUD theme round: the resource strip moved to the top, under the score). -->
-        <ui:VisualElement name="build-dock" class="region build-dock" picking-mode="Ignore">
-            <ui:VisualElement name="build-bar" class="build-bar panel-wood" />
+        <!-- Bottom: the console. The team calls, what can be built (or the selected building's card in its place), your hand. -->
+        <ui:VisualElement name="build-dock" class="region build-dock panel-wood" picking-mode="Position">
+            <ui:VisualElement name="team-calls" class="team-calls console-section" picking-mode="Ignore">
+                <ui:VisualElement name="team-call-slot" class="team-call-slot" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="build-bar" class="build-bar console-section" />
+            <ui:VisualElement name="building-slot" class="building-slot console-section" picking-mode="Ignore">
+                <ui:VisualElement name="info-card" class="info-card hidden">
+                    <!-- Its name, level, health and state; then what it makes and who works there; then what it can do. -->
+                    <ui:VisualElement name="info-side" class="info-side" picking-mode="Ignore">
+                        <ui:Label name="info-name" text="Building" class="info-card__name" />
+                        <ui:Label name="info-status" text="" class="info-card__status" />
+                        <!-- The town focus the building feeds and what the comp wants from it; filled by the team-comps branch. -->
+                        <ui:Label name="info-focus" text="" class="info-card__focus hidden" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="info-card__rule" />
+                    <ui:ScrollView name="info-body" class="info-card__body" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                        <ui:VisualElement class="info-row">
+                            <ui:Label text="Health" class="info-row__key" />
+                            <ui:Label name="info-hp" text="" class="info-row__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="info-workers-row" class="info-row">
+                            <ui:Label text="Workers" class="info-row__key" />
+                            <ui:Label name="info-workers" text="" class="info-row__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="info-row">
+                            <ui:Label name="info-output-key" text="Output" class="info-row__key" />
+                            <ui:Label name="info-output" text="" class="info-row__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="info-row">
+                            <ui:Label text="Power" class="info-row__key" />
+                            <ui:Label name="info-power" text="" class="info-row__value" />
+                        </ui:VisualElement>
+                        <!-- What a producer makes now, at full staffing, and with each bonus it can get. -->
+                        <ui:Label name="info-output-detail" text="" class="info-card__detail hidden" />
+                        <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
+                        <!-- WorkersPanel fills this. -->
+                        <ui:VisualElement name="info-workers-panel" class="info-card__section hidden" />
+                        <!-- MarketPanel fills this. -->
+                        <ui:VisualElement name="info-market" class="info-card__section hidden" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <!-- The Sheriff's Hand: HandHud fills it; not there in a match without the powers. -->
+            <ui:VisualElement name="hand-section" class="hand-section console-section" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Held Tab: the scoreboard over the world box only. -->

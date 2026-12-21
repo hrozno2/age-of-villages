@@ -120,6 +120,14 @@ namespace AgeOfVillages.View
         public const string WeatherKey = "skirmish.weather";
         /// <summary>The layout the stored weather was picked for; on any other map the map's own weather is the start.</summary>
         public const string WeatherForKey = "skirmish.weatherFor";
+        /// <summary>House rules: their ids joined by "+"; empty for none.</summary>
+        public string HouseRules = "";
+        public const string HouseRulesKey = "skirmish.houserules";
+        /// <summary>Big fights: a contested event every few minutes, on both towns; on unless switched off.</summary>
+        public bool BigFights = true;
+        /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>
+        public bool FogOfWar = true;
+        public const string FogOfWarKey = "skirmish.fogofwar";
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
         public Difficulty Difficulty = Difficulty.Regular;

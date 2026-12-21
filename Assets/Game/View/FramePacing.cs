@@ -34,7 +34,9 @@ namespace AgeOfVillages.View
             int hz = Mathf.Max(1, (int)System.Math.Round(Screen.currentResolution.refreshRateRatio.value));
             // The editor's Game view ignores vsync unless its own VSync box is ticked, and a frame cap is ignored
             // while vsync is on: so in the editor the cap alone is used.
-            int vsync = Application.isEditor ? 0 : relaxed && hz >= 2 * Cap ? hz / Cap : 1;
+            // Relaxed on a faster display: vsync off and a plain 60 cap. Waiting for every second refresh (vSyncCount 2)
+            // fell to 20 to 30 fps on a 120 Hz Mac when a paused frame ran a little long (20 Dec 2026, perf runs).
+            int vsync = Application.isEditor ? 0 : relaxed && hz >= 2 * Cap ? 0 : 1;
             // Never capped below the display while playing: 60 is the floor the game must hold, not its ceiling.
             int target = relaxed ? Cap : Mathf.Max(Cap, hz);
             if (vsync == shownVsync && target == shownTarget && QualitySettings.vSyncCount == vsync && Application.targetFrameRate == target) return;

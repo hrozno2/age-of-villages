@@ -67,7 +67,7 @@ namespace AgeOfVillages.Sim
                 if (!b.Complete || b.Owner != player) continue;
                 int points = d.buildings[b.Def].growthPoints;
                 if (points <= 0) continue;
-                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Growth) + FactionSystem.GrowthPercent(s, d, player); // factions round
+                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Growth) + FactionSystem.GrowthPercent(s, d, player) + Openings.GrowthPercent(s, d, player); // factions round
                 if (percent < 0) percent = 0;
                 p.GrowthProgress += points * percent / 100;
             }
@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim
 
         static void Starve(PlayerState p, GameDefs d)
         {
-            if (p.Population <= 0) { p.StarveProgress = 0; return; }
+            if (p.Population <= d.rules.starveFloor) { p.StarveProgress = 0; return; }
             p.StarveProgress++;
             if (p.StarveProgress >= d.rules.starveIntervalTicks)
             {

@@ -102,7 +102,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("Water Rights", ObjectiveHud.LastBanner, "the round was announced");
             foreach (var size in Sizes) yield return AtSize(hud, size, "objective-warning", CheckReadout);
 
-            runner.DebugFastForward(defs.timing.firstStartTicks + 400 - s.Tick);
+            runner.DebugFastForward(defs.timing.firstStartTicks + 100 - s.Tick);
             yield return null; yield return null;
             Assert.AreEqual(ObjectivePhase.Active, s.Objective.Phase, "the round is on");
             foreach (var size in Sizes) yield return AtSize(hud, size, "objective-round", (root, screen, at) =>

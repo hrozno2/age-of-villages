@@ -39,6 +39,9 @@ namespace AgeOfVillages.View
         /// <summary>Map looks round: the landmark pieces of the last build.</summary>
         public int LandmarkCount { get; private set; }
 
+        /// <summary>Rock round: the standing rock of the last build (tests read its counts and places).</summary>
+        public RockScape Rock { get; private set; }
+
         /// <summary>Where each scattered prop and set piece stands (map xz).</summary>
         public readonly List<Vector2> Placed = new List<Vector2>();
 
@@ -105,6 +108,7 @@ namespace AgeOfVillages.View
                     groundMat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
                     groundMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     MapLook.Of(m.State.Map).Apply(groundMat); // weather maps round: the layout's zone colours
+                    GroundMaterials.Dress(groundMat, MapLook.Of(m.State.Map));
                     Bake(new Vector2(wind.x, wind.z));
                     Swap(r, groundMat);
                     GroundDressed = true;
@@ -120,6 +124,7 @@ namespace AgeOfVillages.View
                     hillsMat.SetVector("_WindDir", new Vector4(wind.x, wind.z, 0, 0));
                     hillsMat.SetFloat("_MaskMode", 1f);
                     MapLook.Of(m.State.Map).Apply(hillsMat);
+                    GroundMaterials.Dress(hillsMat, MapLook.Of(m.State.Map));
                     Swap(r, hillsMat);
                 }
             }
@@ -128,14 +133,28 @@ namespace AgeOfVillages.View
                 // Map looks round: on the plain lit ground the hills beyond the map still take the layout's colour
                 // (snow, ash, sea-grey, prairie gold) instead of the desert tile.
                 var hillLook = MapLook.Of(m.State.Map);
+                // Low graphics: the paint with the materials' colours only, for less than the plain lit shader costs.
+                var lite = Resources.Load<Shader>("DesertGround");
+                var plain = Child("Ground");
+                if (lite != null && lite.isSupported && plain != null)
+                {
+                    var r = plain.GetComponent<MeshRenderer>();
+                    var liteMat = new Material(lite) { name = "Ground, Low (runtime)" };
+                    owned.Add(liteMat);
+                    if (r.sharedMaterial != null) liteMat.SetTexture("_BaseMap", r.sharedMaterial.GetTexture("_BaseMap"));
+                    GroundMaterials.Dress(liteMat, hillLook);
+                    liteMat.EnableKeyword("_GROUND_LITE");
+                    Swap(r, liteMat);
+                }
                 var hills = Child("Hills");
-                if (hills != null && hillLook.HillColor.a > 0f)
+                if (hills != null)
                 {
                     var r = hills.GetComponent<MeshRenderer>();
                     var hillsMat = new Material(art.Ground) { name = "Hills (runtime)" };
                     owned.Add(hillsMat);
-                    hillsMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
-                    hillsMat.SetColor("_BaseColor", hillLook.HillColor);
+                    if (hillLook.HillColor.a > 0f) hillsMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                    else if (r.sharedMaterial != null) hillsMat.SetTexture("_BaseMap", r.sharedMaterial.GetTexture("_BaseMap"));
+                    hillsMat.SetColor("_BaseColor", hillLook.HillColor.a > 0f ? hillLook.HillColor : Over(hillLook.Earth, Palette.Desert));
                     Swap(r, hillsMat);
                 }
             }
@@ -146,18 +165,51 @@ namespace AgeOfVillages.View
             }
 
             var props = new DesertProps(zones, tune, runner.Seed);
+            var forest = Forest.On(gameObject, art.ModelMaterial, "Detailed desert trees");
+            if (forest != null) props.Grove = new Grove();
             props.Build();
+            if (forest != null) foreach (var part in props.Grove.Split(16)) forest.Set(part.Key, part.Value);
             foreach (var kv in props.Meshes)
             {
                 owned.Add(kv.Key);
-                MeshObject(kv.Key.name, kv.Key, art.ModelMaterial, kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                MeshObject(kv.Key.name, kv.Key, Flora.For(kv.Key, art.ModelMaterial), kv.Value ? ShadowCastingMode.On : ShadowCastingMode.Off);
             }
+            if (props.Rock.Chunks.Count > 0)
+            {
+                // Rock round: cliffs, buttresses and rock groups, in the map's own stone.
+                var rockMat = RockLook.Material(MapLook.Of(m.State.Map), art);
+                owned.Add(rockMat);
+                foreach (var chunk in props.Rock.Chunks)
+                {
+                    if (chunk.Value.Tris.Count == 0) continue;
+                    var mesh = chunk.Value.ToMesh("Rock " + chunk.Key);
+                    owned.Add(mesh);
+                    var near = MeshObject(mesh.name, mesh, rockMat, ShadowCastingMode.On);
+                    if (chunk.Value.Far == null || chunk.Value.Far.Tris.Count == 0) continue;
+                    // Zoomed out, the same rock in a quarter of the triangles.
+                    var coarse = chunk.Value.Far.ToMesh(mesh.name + " far");
+                    owned.Add(coarse);
+                    var far = MeshObject(coarse.name, coarse, rockMat, ShadowCastingMode.On);
+                    var lod = near.AddComponent<LODGroup>();
+                    lod.SetLODs(new[] { new LOD(0.5f, new Renderer[] { near.GetComponent<MeshRenderer>() }), new LOD(0f, new Renderer[] { far.GetComponent<MeshRenderer>() }) });
+                    lod.RecalculateBounds();
+                    // The change comes at about 44 units from the camera, whatever the piece's size.
+                    float half = Mathf.Tan((Camera.main != null ? Camera.main.fieldOfView : 45f) * 0.5f * Mathf.Deg2Rad);
+                    float at = Mathf.Clamp(lod.size * Mathf.Max(0.01f, QualitySettings.lodBias) / (2f * 44f * half), 0.05f, 0.98f);
+                    lod.SetLODs(new[] { new LOD(at, new Renderer[] { near.GetComponent<MeshRenderer>() }), new LOD(0f, new Renderer[] { far.GetComponent<MeshRenderer>() }) });
+                }
+            }
+            Rock = props.Rock;
             if (props.Sea != null)
             {
                 // The sea beyond a shore map's edge, in the map's own water colour.
-                var seaMat = new Material(art.Ground) { name = "Sea (runtime)" };
-                seaMat.SetColor("_BaseColor", MapLook.Of(m.State.Map).Water);
-                seaMat.SetFloat("_Smoothness", 0.85f);
+                var seaMat = DesertWater.Body(MapLook.Of(m.State.Map));
+                if (seaMat == null)
+                {
+                    seaMat = new Material(art.Ground) { name = "Sea (runtime)" };
+                    seaMat.SetColor("_BaseColor", MapLook.Of(m.State.Map).Water);
+                    seaMat.SetFloat("_Smoothness", 0.85f);
+                }
                 owned.Add(seaMat);
                 owned.Add(props.Sea);
                 MeshObject("Sea beyond", props.Sea, seaMat, ShadowCastingMode.Off);
@@ -178,6 +230,12 @@ namespace AgeOfVillages.View
             }
             if (tune.sky) BuildSky();
             Built?.Invoke();
+        }
+
+        // The tint that turns a texture of one mean colour into another (never brighter than the texture).
+        static Color Over(Color want, Color have)
+        {
+            return new Color(Mathf.Min(1f, want.r / have.r), Mathf.Min(1f, want.g / have.g), Mathf.Min(1f, want.b / have.b), 1f);
         }
 
         void Bake(Vector2 wind)
@@ -250,7 +308,7 @@ namespace AgeOfVillages.View
         }
 
         // The Town Walls' preset lines, kept clear like the map view keeps them clear of trees.
-        static HashSet<long> WallLine(Match m)
+        internal static HashSet<long> WallLine(Match m)
         {
             var set = new HashSet<long>();
             var s = m.State;

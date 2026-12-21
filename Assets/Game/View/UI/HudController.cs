@@ -226,14 +226,24 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
-                new ObjectiveHud(), // objectives lane: the objective's readout and map markers
+                new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
+                new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
+                new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
+                new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
+                new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
+                new HandHud(), // the Sheriff's Hand: the four powers along the build bar's foot
+                new BargainsHud(), new BargainsPicker(), // peoples round, Hag Covens: the book, its abilities, and the three cards
                 new ResourceTicker(), // HUD theme round: income beside the stocks, +/- pops on a change
                 new AdvancedStats(), // UI declutter round: last, as it moves other parts' elements into its board
                 new Cine.CineAlertChips(), // cine: clickable Watch cards for big moments
                 new Cine.CineNoonBanner(), // cine: High noon declared
+                // Match screen redesign: the wells beside the build tabs, hero chat over their heads, every message in the
+                // one list, and last the part that arranges what all the others built.
+                new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(),
             };
         }
 
@@ -253,7 +263,7 @@ namespace AgeOfVillages.View
                 if (s.Buildings[i].Owner == runner.HumanPlayer) workers += s.Buildings[i].Workers;
             if (workers != shownWorkers || p.Population != shownPopulation || p.PopulationCap != shownCap)
             {
-                populationValue.text = workers + " / " + p.Population + " / " + p.PopulationCap;
+                populationValue.text = p.Population + " / " + p.PopulationCap; // who works, is enlisted or is free: the stock's hover
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
             }
             if (p.Enlisted != shownEnlisted)
@@ -326,7 +336,7 @@ namespace AgeOfVillages.View
             var def = d.buildings[b.Def];
             if (FortSystem.IsTownWallSection(s, d, b)) { FillWallCard(s, d, b); return; }
             infoName.text = def.name;
-            string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
+            string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
             if (!b.Complete)
             {
                 int pct = def.buildTicks > 0 ? b.BuildProgress * 100 / def.buildTicks : 100;
@@ -367,7 +377,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Trades";
-                infoOutput.text = MarketSystem.Live(s, d) ? "on the resource bar, at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
+                infoOutput.text = MarketSystem.Live(s, d) ? "at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -405,8 +415,9 @@ namespace AgeOfVillages.View
             int gates = 0;
             foreach (bool g in f.Gate) if (g) gates++;
             infoName.text = "Town Wall: " + d.fort.wallLevels[Mathf.Clamp(f.Level, 1, d.fort.wallLevels.Count) - 1].name;
-            string owner = b.Owner == runner.HumanPlayer ? "Your town" : "Enemy town";
-            string state = f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
+            string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
+            string state = f.NextTier != 0 ? "moving out to the new edge, " + f.NextRaise + " of " + f.NextRing.Count + " sections up" // land round
+                : f.Raise < f.Ring.Count ? "rising, " + f.Sections + " of " + f.Ring.Count + " sections up"
                 : breaches > 0 ? breaches + (breaches == 1 ? " breach" : " breaches") : "whole";
             infoStatus.text = owner + "  •  " + state;
             infoHp.text = hp + " / " + full;
@@ -430,23 +441,33 @@ namespace AgeOfVillages.View
             if (cam == null) cam = Camera.main;
             long t0 = PerfProbe.Begin();
 
+            long ts = PerfProbe.Begin();
             state.Update(runner, Placement);
             buildMenu.ReadHotkeys();
+            PerfProbe.EndNamed("hud.state", ts); ts = PerfProbe.Begin();
             UpdateResources(m);
+            PerfProbe.EndNamed("hud.resources", ts); ts = PerfProbe.Begin();
             buildMenu.Update(m.State.Players[runner.HumanPlayer], m.Defs);
+            PerfProbe.EndNamed("hud.buildMenu", ts); ts = PerfProbe.Begin();
             UpdateInfoCard(m);
+            PerfProbe.EndNamed("hud.infoCard", ts); ts = PerfProbe.Begin();
             if (cam != null && Root.panel != null)
             {
                 UpdatePlacementLabels(m);
                 UpdateQueueLabels(m);
+                PerfProbe.EndNamed("hud.labels", ts); ts = PerfProbe.Begin();
                 staffMarkers.Update(m, runner.HumanPlayer, cam, Root.panel);
+                PerfProbe.EndNamed("hud.staffMarkers", ts);
             }
             long t1 = PerfProbe.Begin();
             minimap.Update(m, cam);
+            PerfProbe.EndNamed("hud.minimap", t1);
             long t2 = PerfProbe.Begin();
             PerfProbe.End(PerfProbe.Section.Minimap, t1);
             for (int i = 0; i < parts.Length; i++) { long tp = PerfProbe.Begin(); parts[i].Refresh(); PerfProbe.EndNamed(parts[i], tp); }
+            ts = PerfProbe.Begin();
             HoverCard.Refresh();
+            PerfProbe.EndNamed("hud.hoverCard", ts);
             PerfProbe.End(PerfProbe.Section.HudParts, t2);
             PerfProbe.End(PerfProbe.Section.Hud, t0);
         }
@@ -605,9 +626,10 @@ namespace AgeOfVillages.View
                 case PlacementResult.SlingCooldown: return "The sling is not ready: " + HudArt.Clock(HudArt.Seconds(RuckusSystem.SlingWait(m.State, runner.HumanPlayer)));
                 case PlacementResult.NeedsCamp: return "Throw it within " + m.Defs.peoples.ruckus.sling.campReach + " tiles of a camp";
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
+                case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
                 case PlacementResult.TowerCap: return "Tower limit reached (" + m.Defs.fort.towerCap + "): upgrade a tower instead";
-                case PlacementResult.OutpostCap: return "Outpost limit reached (" + m.Defs.fort.outpostCap + ")";
+                case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
                 case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
                 case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
@@ -616,6 +638,15 @@ namespace AgeOfVillages.View
                 case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 case PlacementResult.OnWallLine: return "On the Town Wall's line: build inside or outside it";
                 case PlacementResult.TownWallOnly: return "Here the Town Wall is bought and upgraded as one piece (Defence tab)";
+                // content wave
+                case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
+                case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
+                case PlacementResult.PostCap: return "No more of these: the town has its fill";
+                case PlacementResult.StreetFull: return "Main street is full: raise the town hall for another place";
+                case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round
+                case PlacementResult.OutpostFull: return "This Outpost has no place left (" + m.Defs.land.outworks.places + " of " + m.Defs.land.outworks.places + ")";
+                case PlacementResult.NeedsTrees: return "Build it within " + m.Defs.land.chopReach + " tiles of standing trees"; // land round
+                case PlacementResult.TowerPostsFull: return "This tower has no room for another post";
                 default: return "Can't build that";
             }
         }

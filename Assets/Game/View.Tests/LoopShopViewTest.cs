@@ -102,12 +102,10 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             Assert.Greater(SupplyMoment.Batches, batches, "the hand-out was seen");
             StringAssert.StartsWith("Supplies delivered: ", SupplyMoment.LastBanner);
-            // The banner may wait its turn behind another poster.
-            var title = root.Q<Label>("poster-title");
-            Assert.IsNotNull(title);
-            float giveUp = Time.realtimeSinceStartup + 15f;
-            while (!title.text.StartsWith("SUPPLIES DELIVERED") && Time.realtimeSinceStartup < giveUp) yield return null;
-            StringAssert.StartsWith("SUPPLIES DELIVERED", title.text, "the banner shows");
+            // It is one of the lines in the message list; only the big moments come up in the middle (Announcer.Large).
+            var said = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < EventFeed.Current.Count; i++) said.Add(EventFeed.Current.TextOf(i));
+            Assert.IsTrue(said.Exists(l => l.StartsWith("Supplies delivered")), "the message list says so: " + string.Join(" / ", said));
             LogAssert.NoUnexpectedReceived();
         }
     }

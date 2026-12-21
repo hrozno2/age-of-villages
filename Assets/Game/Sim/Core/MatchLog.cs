@@ -27,9 +27,14 @@ namespace AgeOfVillages.Sim
         // One column per HeroMode; sized from the enum so a new mode can never overrun it.
         static readonly int ModeCount = Enum.GetValues(typeof(HeroMode)).Length;
         int[,] modeTicks;
+        readonly bool[] townOut = new bool[Sides.MaxSeats];
         int highNoon, lastUnitId, shopEvents, trainEvents, chatEvents;
+        int frontierEvents; // content wave: the Night Freight, the Wheel and the storm answers
+        int handEvents; // the Sheriff's Hand
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
+        int ruleEvents; // house rules
+        int fightEvents; // objectives: big fights and the small events between them
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -51,7 +56,11 @@ namespace AgeOfVillages.Sim
             shopEvents = s.Shop != null ? s.Shop.Total : 0;
             trainEvents = s.Lane.Train.Total;
             chatEvents = s.Morale != null ? s.Morale.Chat.Count : 0;
+            frontierEvents = s.Frontier.Total;
+            handEvents = s.Hand.Total;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
+            ruleEvents = s.HouseRules.Total;
+            fightEvents = s.Objective.Dropped + s.Objective.Events.Count;
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -309,20 +318,78 @@ namespace AgeOfVillages.Sim
             }
 
             WeatherLines(s, t);
+            HouseRuleLines(s);
+            FightLines(s);
+            FrontierLines(s, d);
+            HandLines(s);
 
             int noon = LaneSystem.HighNoonSteps(s, d);
             if (noon > highNoon) { highNoon = noon; Emit(new Line(t, "high_noon").N("step", noon)); }
 
+            // The final battle: every town that falls, by whichever way.
+            for (int p = 0; SeatSystem.Active(s) && p < s.Players.Length; p++)
+                if (!townOut[p] && SeatSystem.IsOut(s, p)) { townOut[p] = true; Emit(new Line(t, "town_out").N("player", p).S("reason", s.Players[p].Resigned ? "resigned" : "town hall fell")); }
+
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
-                string reason = s.Lane.Sundown ? "sundown"
+                string reason = s.Lane.Sundown ? "sundown" : SeatSystem.Active(s) ? "one team left"
                     : s.Players[0].Resigned ? "p0 resigned" : s.Players[1].Resigned ? "p1 resigned" : "town hall fell";
                 Snapshot(s, d, t);
                 Emit(new Line(t, "end").S("winner", s.Winner.ToString()).S("reason", reason));
                 return;
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
+        }
+
+        // Objectives: each round announced (with how many each side sends), started and settled, its rewards, and the small events.
+        void FightLines(MatchState s)
+        {
+            var st = s.Objective;
+            var defs = ObjectiveDefs.Shipped;
+            if (!st.On || defs == null) return;
+            if (fightEvents < st.Dropped) fightEvents = st.Dropped;
+            for (; fightEvents < st.Dropped + st.Events.Count; fightEvents++)
+            {
+                var e = st.Events[fightEvents - st.Dropped];
+                bool small = e.Kind == ObjectiveEventKind.EventStart || e.Kind == ObjectiveEventKind.EventEnd;
+                string id = small ? (e.Value >= 0 && e.Value < defs.events.kinds.Count ? defs.events.kinds[e.Value].id : "")
+                    : e.Objective >= 0 && e.Objective < defs.objectives.Count ? defs.objectives[e.Objective].id : "";
+                var line = new Line(e.Tick, small ? "small_event" : "big_fight").S("event", e.Kind.ToString()).S("id", id).N("round", e.Round).N("p", e.Player)
+                    .N("value", e.Value).N("x", e.Pos.X / Geo.Tile).N("y", e.Pos.Y / Geo.Tile);
+                if (e.Kind == ObjectiveEventKind.Start) line.N("sent0", Bits(st.Sent[0])).N("sent1", Bits(st.Sent[1]));
+                Emit(line);
+            }
+        }
+
+        static int Bits(int v) { int n = 0; for (; v != 0; v &= v - 1) n++; return n; }
+
+        // The Sheriff's Hand: every use with what it did, and every blast with whom it hit.
+        void HandLines(MatchState s)
+        {
+            var st = s.Hand;
+            if (handEvents < st.Dropped) handEvents = st.Dropped;
+            for (; handEvents < st.Total; handEvents++)
+            {
+                var e = st.Events[handEvents - st.Dropped];
+                var line = e.Kind == HandEventKind.Blast
+                    ? new Line(e.Tick, "hand_blast").N("p", e.Player).N("heroes", e.Heroes).N("fighters", e.Amount).N("killed", e.Killed)
+                    : new Line(e.Tick, "hand").N("p", e.Player).S("power", e.Power.ToString()).N("hero", e.Hero).N("heroes", e.Heroes).N("amount", e.Amount);
+                Emit(line.N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
+        }
+
+        // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.
+        void HouseRuleLines(MatchState s)
+        {
+            var st = s.HouseRules;
+            if (ruleEvents < st.Dropped) ruleEvents = st.Dropped;
+            for (; ruleEvents < st.Total; ruleEvents++)
+            {
+                var e = st.Events[ruleEvents - st.Dropped];
+                Emit(new Line(e.Tick, "house_rule").S("event", e.Kind.ToString()).N("p", e.Player).N("hero", e.Hero).N("gold", e.Gold)
+                    .N("x", e.At.X / Geo.Tile).N("y", e.At.Y / Geo.Tile));
+            }
         }
 
         // Weather mechanics round: the weather coming on and passing, each gust's direction, and every lightning
@@ -351,8 +418,36 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        // Content wave: one line per event ("night_freight", "switch", "wheel", "rod", ...); who it was about in p, the lane in lane.
+        void FrontierLines(MatchState s, GameDefs d)
+        {
+            var st = s.Frontier;
+            if (frontierEvents < st.Dropped) frontierEvents = st.Dropped;
+            for (; frontierEvents < st.Total; frontierEvents++)
+            {
+                var e = st.Events[frontierEvents - st.Dropped];
+                switch (e.Kind)
+                {
+                    case FrontierEventKind.FreightWarning: Emit(new Line(e.Tick, "freight_warning").N("lane", e.Lane).N("thrower", e.Player)); break;
+                    case FrontierEventKind.FreightRun: Emit(new Line(e.Tick, "freight_run").N("lane", e.Lane).N("thrower", e.Player)); break;
+                    case FrontierEventKind.FreightHit: Emit(new Line(e.Tick, "freight_hit").N("p", e.Player).N("lane", e.Lane).N("hero", e.A).N("killed", e.B)); break;
+                    case FrontierEventKind.SwitchThrown: Emit(new Line(e.Tick, "switch_thrown").N("p", e.Player).N("lane", e.Lane)); break;
+                    case FrontierEventKind.RodStruck: Emit(new Line(e.Tick, "rod_struck").N("p", e.Player).N("lane", e.Lane).N("x", e.A).N("y", e.B)); break;
+                    case FrontierEventKind.ChargedWave: Emit(new Line(e.Tick, "charged_wave").N("p", e.Player).N("lane", e.Lane)); break;
+                    case FrontierEventKind.PowderBlast: break; // one per fallen fighter: the deaths are in the log already
+                    case FrontierEventKind.WellUsed: Emit(new Line(e.Tick, "well_used").N("p", e.Player).N("hero", e.Lane).S("well", d.buildings[e.B].id)); break;
+                    case FrontierEventKind.BottleDrunk: Emit(new Line(e.Tick, "bottle_drunk").N("p", e.Player).N("hero", e.Lane)); break;
+                    case FrontierEventKind.BrigadeHired: Emit(new Line(e.Tick, "brigade_hired").N("p", e.Player)); break;
+                    default:
+                        var w = WheelSystem.Words(d, e.A);
+                        Emit(new Line(e.Tick, e.Kind == FrontierEventKind.WheelDrawn ? "wheel_drawn" : "wheel_ended").N("p", e.Player).S("event", w != null ? w.id : ""));
+                        break;
+                }
+            }
+        }
+
         // Walls round: "sealed" when a town's ring closes, "breach" when a closed ring opens (a piece fell or was lost).
-        readonly bool[] ringClosed = new bool[2];
+        readonly bool[] ringClosed = new bool[Sides.MaxSeats];
 
         void WallEvents(MatchState s, GameDefs d, int t)
         {

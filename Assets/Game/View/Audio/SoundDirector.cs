@@ -40,14 +40,14 @@ namespace AgeOfVillages.View
             this.tuning = tuning;
             peak = clipPeak; seconds = clipSeconds;
             BedAmp = bedAmp;
-            Limiter = new VoiceLimiter(tuning.maxVoices, peak.Length, Mathf.Max(0f, tuning.mixBudget - BedAmp), tuning.minGrant);
+            Limiter = new VoiceLimiter(tuning.maxVoices, peak.Length, Mathf.Max(0f, tuning.mixBudget - BedAmp), tuning.minGrant) { GroupOf = tuning.GroupOf, GroupMax = tuning.GroupMax };
         }
 
-        /// <summary>The most the music and ambience beds add to the mix: two music layers blended, the wind, two emitters.</summary>
+        /// <summary>The most the music and ambience beds add to the mix: two music layers blended, the wind, the weather, two emitters.</summary>
         public static float BedsPeak(AudioTuning t)
         {
             float music = Synth.OneShotPeak * 0.75f * t.music.gain * (1f + t.music.townUnderTension);
-            return music + Beds.BedPeak * (t.ambience.windGain + 2f * t.ambience.emitterGain);
+            return music + Beds.BedPeak * (t.ambience.windGain + t.ambience.weatherGain + 2f * t.ambience.emitterGain);
         }
 
         /// <summary>0..1 loudness of a world sound for this pose, and its stereo pan.</summary>

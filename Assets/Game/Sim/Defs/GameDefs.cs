@@ -17,6 +17,8 @@ namespace AgeOfVillages.Sim
         public List<HeroDef> heroes;
         /// <summary>One rules block per stream (lane, team, tech); a missing block loads as an empty object.</summary>
         public LaneRules lane;
+        /// <summary>The final battle's numbers (see <see cref="Siege"/>); a missing block means none of its extra rules.</summary>
+        public SiegeRules siege;
         public TeamRules team;
         public TechRules tech;
         /// <summary>The gathering round's numbers (resource points, camps, haulers, Depot); a missing block turns gathering off.</summary>
@@ -54,14 +56,27 @@ namespace AgeOfVillages.Sim
         public MapRules maps;
         /// <summary>Factions round: read from its own file, Resources/factions.json (not defs.json); null means no factions.</summary>
         [NonSerialized] public FactionRules factions;
+        /// <summary>The tutorial missions, from their own file, Resources/training.json; null means none.</summary>
+        [NonSerialized] public TrainingRules training;
         /// <summary>Races round: the races and their one trait each (see <see cref="RaceSystem"/>); a missing block means everyone is human.</summary>
         public RaceRules races;
+        /// <summary>Pace: the three acts, the four openings and the late things (see <see cref="PaceSystem"/>); missing or off plays as before.</summary>
+        public PaceRules pace;
+        public FrontierRules frontier; // content wave: Ironhorse Cut, the Wheelhouse and the storm answers (see FrontierSystem)
         public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>
         public WeatherRules weather;
+        /// <summary>House rules: the optional rules a match can be set up with (see <see cref="HouseRules"/>); a missing block means none.</summary>
+        public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
+        public LatticeRules lattice; // Ancient Elves
+        public HandRules hand; // the Sheriff's Hand: the four powers aimed with the mouse (see SheriffsHand)
+        public BargainRules bargains; // peoples round, Hag Covens (see Bargains); a missing block turns it off
+        /// <summary>Cancelling planned buildings and demolishing finished ones (see <see cref="Demolition"/>); a missing block loads with zeros.</summary>
+        public DemolishRules demolish;
         /// <summary>QA round: the bot's levels (see <see cref="BotLevels"/>); a missing block means one level, today's.</summary>
         public QaRules qa;
+        public LandRules land; // land round: growing towns, woods and veins that run out, outposts' buildings
     }
 
     [Serializable]
@@ -77,6 +92,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Playtest 4: wood a town's hall gives per minute while the town has no wood building (finished or
         /// being built) and less wood than the cheapest one costs, so a wrong first build is never a dead end. 0: off.</summary>
         public int reliefWoodPerMinute;
+        /// <summary>Hunger takes nobody once the town is down to this many people, so a starving town can still work its way out.</summary>
+        public int starveFloor;
         /// <summary>Newly gained recruits join the board by themselves only while at least this many people would
         /// still be working afterwards.</summary>
         public int autoEnlistMinWorkers;

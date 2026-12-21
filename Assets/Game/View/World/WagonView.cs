@@ -73,11 +73,13 @@ namespace AgeOfVillages.View
                         carts[cart.Id] = t;
                         rigs[cart.Id] = rig;
                     }
+                    bool sees = !FogOfWar.Hides(p, target); // fog of war
+                    if (t.gameObject.activeSelf != sees) t.gameObject.SetActive(sees);
                     var dir = target - t.position;
                     if (dir.sqrMagnitude > 9f) t.position = target;
                     else t.position = Vector3.MoveTowards(t.position, target, Mathf.Max(step, dir.magnitude * 0.2f));
                     if (dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z)), 0.25f);
-                    if (rigs.TryGetValue(cart.Id, out var r)) Animate(r, t, cart.Items.Count, p == 0 || CratesShown < 0);
+                    if (sees && rigs.TryGetValue(cart.Id, out var r)) Animate(r, t, cart.Items.Count, p == 0 || CratesShown < 0);
                 }
             }
             stale.Clear();
@@ -122,7 +124,7 @@ namespace AgeOfVillages.View
 
         Transform Make(int owner, out Rig rig)
         {
-            var mat = ViewArt.Require().ModelMaterial;
+            var mat = ViewArt.Require().TravelMaterial;
             var root = new GameObject("Supply wagon").transform;
             root.SetParent(transform, false);
             rig = new Rig();

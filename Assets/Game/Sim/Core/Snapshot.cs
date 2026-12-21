@@ -91,6 +91,7 @@ namespace AgeOfVillages.Sim
             w.Object(0, "state", session.Match.State);
             w.Object(0, "bot", session.EnemyBot);
             w.Object(0, "humanBot", session.HumanSideBot);
+            for (int i = 0; i < session.OtherBots.Length; i++) w.Object(0, "seatBot" + i, session.OtherBots[i]); // more than two seats
             w.Raw(0, "pending [");
             foreach (var c in session.Match.Pending) w.Raw(1, CommandText.Write(c));
             w.Raw(0, "]");
@@ -103,7 +104,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static MatchSession Restore(SaveFile save, GameDefs defs, List<string> notes)
         {
-            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather);
+            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training);
             var d = session.Match.Defs;
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));
@@ -115,9 +116,12 @@ namespace AgeOfVillages.Sim
             r.FixedArrays = false;
             if (root.Fields.TryGetValue("bot", out var bot)) r.Apply(bot, session.EnemyBot, "bot");
             if (root.Fields.TryGetValue("humanBot", out var humanBot)) r.Apply(humanBot, session.HumanSideBot, "humanBot");
+            for (int i = 0; i < session.OtherBots.Length; i++)
+                if (root.Fields.TryGetValue("seatBot" + i, out var seatBot)) r.Apply(seatBot, session.OtherBots[i], "seatBot" + i);
             session.BotPlaysHuman = root.Text("botPlaysHuman") == "1";
             session.Recorded.AddRange(save.Commands);
 
+            Camps.RenumberNeutral(s);
             Repair(s, d, r);
             // Caches built from the state: dropped, so they are rebuilt on first use from what was loaded.
             s.FlowFields = null;
@@ -125,6 +129,8 @@ namespace AgeOfVillages.Sim
             Walls.Init(s, d);
             SupportSystem.FitCache(s, d);
             Groves.Ensure(s); // peoples round, Elves: the regrown forest back on the new map, before any path is built
+            if (s.Land != null) s.Land.Full = null;
+            Land.Ensure(s, d); // land round: the felled trees off the new map again
             if (s.Tech != null && s.Tech.Players != null)
                 for (int p = 0; p < s.Tech.Players.Length; p++)
                     if (s.Tech.Players[p] != null && s.Tech.Players[p].Done != null) TownTech.RebuildEffective(s, d, p);
@@ -214,6 +220,15 @@ namespace AgeOfVillages.Sim
                 s.Occupancy.ClearId(b.Id);
                 s.Buildings.RemoveAt(i);
                 r.Note("removed a building whose def no longer exists");
+            }
+            // Walls and gates took a worker until 20 December 2026: a building that asks for fewer people now sends the rest home.
+            foreach (var b in s.Buildings)
+            {
+                int places = d.buildings[b.Def].workers;
+                if (b.Assigned <= places) continue;
+                b.Assigned = places;
+                if (b.Workers > places) b.Workers = places;
+                r.Note("sent workers home from a building that needs fewer now");
             }
             foreach (var bu in s.Builders)
                 if (bu != null && bu.Queue != null && bu.Queue.RemoveAll(o => o.Def < 0 || o.Def >= nb) > 0) r.Note("dropped a build order whose def no longer exists");
@@ -466,7 +481,7 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 string tag = "building " + b.Id;
                 if (b.Owner < 0 || b.Owner >= s.Players.Length) { Bad(tag + " owner " + b.Owner); continue; }
-                if (b.Hp <= 0 && !(def.id == Placement.TownHallId && s.Winner != Winner.None)) Bad(tag + " hp " + b.Hp);
+                if (b.Hp <= 0 && !(def.id == Placement.TownHallId && (s.Winner != Winner.None || SeatSystem.IsOut(s, b.Owner)))) Bad(tag + " hp " + b.Hp);
                 int max = TownTech.MaxHp(s, d, b);
                 if (b.Hp > max) Bad(tag + " hp " + b.Hp + " above " + max);
                 if (b.Assigned < 0 || b.Assigned > def.workers || b.Workers < 0 || b.Workers > b.Assigned || (!b.Complete && b.Assigned > 0)) Bad(tag + " workers");
@@ -587,7 +602,12 @@ namespace AgeOfVillages.Sim
                 if (f.Level < 0 || f.Sections < 0 || f.Lost < 0 || f.Gaps < 0 || f.Sections > f.Ring.Count || (f.Pending != 0 && f.Pending != f.Level + 1)) Bad("wall p" + p + " level");
                 if (f.Level == 0 && f.Ring.Count > 0 && f.Pending == 0) Bad("wall p" + p + " has a ring but no level");
                 foreach (var t in f.Ring) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " ring off the map");
+                if (f.NextRing == null || f.NextGate == null || f.NextRing.Count != f.NextGate.Count || f.NextRaise < 0 || f.NextRaise > f.NextRing.Count) { Bad("wall p" + p + " next ring"); continue; }
+                foreach (var t in f.NextRing) if (!map.InBounds(t.X, t.Y)) Bad("wall p" + p + " next ring off the map");
             }
+            if (s.Land == null || s.Land.Cut == null || s.Land.Taken == null || s.Land.Fallen == null || s.Land.Cut.Count != s.Land.Taken.Count) { Bad("the land lists"); return; }
+            foreach (int t in s.Land.Cut) if (t < 0 || t >= map.Tiles.Length) Bad("a felled tree off the map");
+            foreach (int t in s.Land.Fallen) if (t < 0 || t >= map.Tiles.Length) Bad("a fallen tree off the map");
             if (s.Fort.AlertIds == null || s.Fort.AlertNext == null || s.Fort.AlertIds.Count != s.Fort.AlertNext.Count) Bad("fort alert lists");
             if (s.Econ.RepairIds == null || s.Econ.RepairReady == null || s.Econ.RepairIds.Count != s.Econ.RepairReady.Count) Bad("econ repair lists");
             foreach (var c in s.Lane.Camps) if (c == null || c.RespawnTicks < 0) Bad("a camp");

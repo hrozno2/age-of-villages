@@ -16,6 +16,11 @@ namespace AgeOfVillages.View
         public int Def;
         /// <summary>Wall-edge round: a wall or gate's joins and the Town Wall level its model was drawn for.</summary>
         public int Links, GateLinks, WallLevel;
+        /// <summary>The town hall's tier this model was built for; 0 for any other building.</summary>
+        public int Tier;
+        /// <summary>Whether a camp's site is used up (<see cref="LandView.Worn"/>), and the tick it is asked again.</summary>
+        public bool Worn;
+        public int WornAt;
 
         public ModelParts Parts { get; private set; }
         /// <summary>Buildings lane: the model's live parts (signs, turret, lamps, frame, rubble), or null.</summary>
@@ -50,6 +55,20 @@ namespace AgeOfVillages.View
         /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
         public int Level = 1;
 
+        /// <summary>Fog of war: the viewer has had it in sight once (its model shows from then on), and has it in sight
+        /// now. Out of sight it stands as last seen: no update, no smoke, no bar, no click.</summary>
+        public bool Known, InSight = true;
+        /// <summary>One every match starts with (a hall, a lane tower): shown from the start, in its starting look until
+        /// the viewer has had it in sight (Scouted). AsStart: it wears that look now.</summary>
+        public bool Scouted, AsStart;
+
+        /// <summary>The boardwalk to the next building on its right, the gap it spans (-1 none), and the town it was laid out for.</summary>
+        public GameObject Walk;
+        public int WalkGap = -1, WalkSeen = -1;
+
+        /// <summary>Degrees the model stands off the street's line.</summary>
+        public float Turn;
+
         /// <summary>Seconds rubble lies before it sinks away.</summary>
         public const float RubbleSeconds = 45f;
 
@@ -59,7 +78,7 @@ namespace AgeOfVillages.View
         int collapseStep;
         bool shownComplete, shownPowered, initialised, smokeOn;
         int lastCooldown, lastOutput;
-        float collapseStart = -1f, ruinedAt;
+        float collapseStart = -1f, ruinedAt, nextWisp;
 
         public void Init(int id, int owner, int def, ModelParts parts)
         {
@@ -70,8 +89,13 @@ namespace AgeOfVillages.View
         /// <summary>Brings the drawing up to date with the building's state. Returns true when it just finished.</summary>
         public bool Apply(Building b, BuildingDef def) { return Apply(b, def, b.Hp, def.hp, true); }
 
+        /// <summary>Demolish: 0 while it stands, then rising towards 1 as its teardown runs (set before Apply).</summary>
+        public float Teardown;
+        float shownTeardown;
+
         public bool Apply(Building b, BuildingDef def, int hp, int maxHp, bool smokeAllowed)
         {
+            if (Teardown > 0f || shownTeardown > 0f) { ShowTeardown(); if (Teardown > 0f) return false; }
             Complete = b.Complete;
             Powered = b.Powered;
             Working = b.Complete && (def.workers <= 0 || b.Workers > 0);
@@ -120,12 +144,14 @@ namespace AgeOfVillages.View
         void Stage(float progress)
         {
             float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+            var stands = Quaternion.Euler(0f, Turn, 0f);
+            if (collapseStart < 0f) Parts.Body.localRotation = stands;
             bool staged = Life != null && Life.Frame != null && progress < 1f;
             if (staged)
             {
                 const float frameEnd = 0.35f;
                 float frame = Mathf.Clamp01(progress / frameEnd);
-                Life.Frame.SetActive(progress < 0.85f);
+                Life.Frame.SetActive(progress < 0.6f); // then the walls have closed round it
                 Life.Frame.transform.localScale = new Vector3(grow, Mathf.Lerp(0.08f, 1f, frame) * grow, grow);
                 bool walls = progress >= frameEnd;
                 Parts.Body.gameObject.SetActive(walls);
@@ -142,7 +168,24 @@ namespace AgeOfVillages.View
             Parts.Body.localScale = new Vector3(grow, grow, grow);
             if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = Vector3.one;
             if (collapseStart < 0f)
-                Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, 0f, -3.5f) : Quaternion.identity;
+                Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, Turn, -3.5f) : stands;
+        }
+
+        // Demolish: the scaffold goes back up, the smoke stops and the body sinks and leans as it is taken apart.
+        void ShowTeardown()
+        {
+            if (Mathf.Approximately(Teardown, shownTeardown)) return;
+            bool on = Teardown > 0f;
+            if (Parts.Scaffold != null) { Parts.Scaffold.SetActive(on); Parts.Scaffold.transform.localScale = Vector3.one; }
+            Parts.Spinning = !on;
+            Parts.SetSmoking(false);
+            smokeOn = false;
+            float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+            Parts.Body.gameObject.SetActive(true);
+            Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(1f, 0.15f, Teardown) * grow, grow);
+            if (collapseStart < 0f) Parts.Body.localRotation = Quaternion.Euler(4f * Teardown, Turn, -6f * Teardown);
+            shownTeardown = Teardown;
+            if (!on) { initialised = false; shownProgress = -1f; } // back to normal: redraw everything
         }
 
         /// <summary>True on the tick a tower's cooldown restarts, which is the tick it fired.</summary>
@@ -197,6 +240,7 @@ namespace AgeOfVillages.View
                 effects.Debris(transform.position + Vector3.up * Parts.Height * 0.5f, size, 10 + (int)(size * 8f));
                 effects.Ring(transform.position, size * 1.4f, Palette.Dust, 0.8f);
             }
+            if (Walk != null) { Destroy(Walk); Walk = null; }
             Parts.SetSmoking(false);
             Parts.Spinning = false;
             if (Parts.Glow != null) Parts.Glow.SetActive(false);
@@ -218,6 +262,12 @@ namespace AgeOfVillages.View
             {
                 // The rubble lies, then settles into the ground and is gone.
                 float left = ruinedAt + RubbleSeconds - ViewClock.Time;
+                // Thin smoke off the ashes for the first half minute.
+                if (effects != null && left > 15f && ViewClock.Time >= nextWisp && TownLife.Detail != GraphicsQuality.Level.Low)
+                {
+                    nextWisp = ViewClock.Time + 0.7f;
+                    effects.Puff(transform.position + new Vector3(Mathf.Sin(ViewClock.Time * 3f) * 0.3f, 0.4f, 0.1f), 0.2f, 1, Palette.Smoke);
+                }
                 if (left <= 0f) { Destroy(gameObject); return; }
                 if (left < 3f && Life != null && Life.Rubble != null) Life.Rubble.transform.localPosition = new Vector3(0f, -(3f - left) * 0.12f, 0f);
                 return;
@@ -243,7 +293,7 @@ namespace AgeOfVillages.View
             float shake = t < 0.35f ? Mathf.Sin(ViewClock.Time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
             float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
             Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
-            Parts.Body.localRotation = Quaternion.Euler(sink * 11f, 0f, sink * 7f);
+            Parts.Body.localRotation = Quaternion.Euler(sink * 11f, Turn, sink * 7f);
             if (Life != null && Life.Rubble != null && t > 0.5f)
             {
                 // The heap shows under the falling walls for the last half.

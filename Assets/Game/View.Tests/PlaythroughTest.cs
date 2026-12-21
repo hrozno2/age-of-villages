@@ -61,6 +61,7 @@ namespace AgeOfVillages.View.Tests
                 problems.Add("t" + at + " " + type + ": " + text + "\n" + stack + "  after: " + string.Join(" | ", trail));
             };
             string rootBefore = SaveSlots.RootOverride;
+            var kept = new KeptPrefs();
             var lastSetup = typeof(SkirmishSetup).GetProperty("Last");
             SaveSlots.RootOverride = Path.Combine(dir, "saves-" + name); // never the player's own saves
             LogAssert.ignoreFailingMessages = true;
@@ -149,6 +150,7 @@ namespace AgeOfVillages.View.Tests
                 Application.logMessageReceived -= onLog;
                 LogAssert.ignoreFailingMessages = false;
                 SaveSlots.RootOverride = rootBefore;
+                kept.Dispose();
                 MatchRunner.StartSeed = null;
                 lastSetup.GetSetMethod(true).Invoke(null, new object[] { null });
                 string line = "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + " races " + string.Join("/", races) + " weather " + (weather == "" ? "none" : weather) + ": " + end + "\n"
@@ -161,7 +163,7 @@ namespace AgeOfVillages.View.Tests
         /// <summary>
         /// A whole campaign on the real screen: turns by the auto-player, every few turns a battle fought for real in the
         /// match scene and carried back, every card opened, save and continue every ten turns, and the final battle fought
-        /// when the Banner flies. AOV_CAMPAIGN_FACTION, AOV_PLAY_SEED, AOV_CAMPAIGN_BATTLES (real battles, default 2).
+        /// when the Banner flies or the Dread is full (a second try at it is settled by rule). AOV_CAMPAIGN_FACTION, AOV_PLAY_SEED, AOV_CAMPAIGN_BATTLES (real battles, default 2).
         /// </summary>
         [UnityTest, Timeout(4 * 60 * 60 * 1000)]
         public IEnumerator ACampaignPlaysItselfToAnEnding()
@@ -185,12 +187,13 @@ namespace AgeOfVillages.View.Tests
                 if (seen.Add(text.Split('\n')[0]) && problems.Count < 20) problems.Add(type + " (" + doing + "): " + text + "\n" + stack);
             };
             string rootBefore = SaveSlots.RootOverride;
+            var kept = new KeptPrefs(KeptKeys());
             bool glacian = RaceUnlocks.Unlocked("glacian"), ancient = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace);
             SaveSlots.RootOverride = Path.Combine(dir, "saves-" + name);
             LogAssert.ignoreFailingMessages = true;
             Application.logMessageReceived += onLog;
             string end = "unfinished";
-            int fought = 0, beats = 0, finds = 0, recordings = 0;
+            int fought = 0, finals = 0, beats = 0, finds = 0, recordings = 0;
             var heard = new HashSet<string>();
             float started = Time.realtimeSinceStartup;
             try
@@ -215,9 +218,9 @@ namespace AgeOfVillages.View.Tests
                         else if (screen.CardShown == CampaignScreen.Card.Battle)
                         {
                             var b = g.State.Pending;
-                            if (b != null && (b.Final || (battlesLeft > 0 && g.State.Turn % 4 == 1)))
+                            if (b != null && ((b.Final && finals == 0) || (battlesLeft > 0 && g.State.Turn % 4 == 1 && !b.Final)))
                             {
-                                if (!b.Final) battlesLeft--;
+                                if (b.Final) finals++; else battlesLeft--;
                                 fought++;
                                 doing = "battle, turn " + g.State.Turn + (b.Final ? " (final)" : "");
                                 Cine.CineSettings.ForceAuto = null; // the battle itself runs without cutscenes
@@ -243,7 +246,7 @@ namespace AgeOfVillages.View.Tests
                     if (g.State.Turn % 7 == 0) for (int i = 0; i < g.TerritoryCount; i++) { screen.SelectRegion(i); screen.RegionTip(i); screen.AttackBlock(i); }
                     int was = g.State.Turn;
                     var targets = g.Targets(g.Player);
-                    if (g.BannerFlying && screen.AttackBlock(g.Spire) == null) { screen.Attack(g.Spire); continue; }
+                    if ((g.BannerFlying || g.LastMarch) && screen.AttackBlock(g.Spire) == null) { screen.Attack(g.Spire); continue; }
                     if (battlesLeft > 0 && g.State.Turn % 4 == 1 && targets.Count > 0 && screen.AttackBlock(targets[0]) == null) { screen.Attack(targets[0]); if (screen.CardShown != CampaignScreen.Card.None) continue; }
                     if (g.State.Turn % 2 == 0) { CampaignAutoPlayer.PlayTurn(g); screen.Refresh(); }
                     else screen.EndTurn();
@@ -275,11 +278,19 @@ namespace AgeOfVillages.View.Tests
                 SaveSlots.RootOverride = rootBefore;
                 if (!glacian) RaceUnlocks.Forget("glacian");
                 if (!ancient) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+                if (AudiologPlayer.Instance != null) UnityEngine.Object.DestroyImmediate(AudiologPlayer.Instance.gameObject);
+                kept.Dispose();
                 File.AppendAllText(Path.Combine(dir, "play.log"), "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + ": " + end + ", " + fought + " real battles, "
                     + beats + " story cards, " + finds + " finds, " + recordings + " recordings, " + (int)(Time.realtimeSinceStartup - started) + " s\n"
                     + (problems.Count == 0 ? "" : "  " + string.Join("\n  ", problems) + "\n"));
             }
             if (problems.Count > 0) Assert.Fail(problems.Count + " problems in " + name + ":\n" + string.Join("\n", problems));
+        }
+
+        static string[] KeptKeys()
+        {
+            var keys = new List<string>(KeptPrefs.Campaign) { GameSettings.TutorialOfferedKey };
+            return keys.ToArray();
         }
 
         // The recordings the last turn found: each has words and a speaker, and can be played. How many there were.

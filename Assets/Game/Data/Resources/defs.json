@@ -10,6 +10,7 @@
     "foodPerPersonPerMinute": 6,
     "growthThreshold": 6000,
     "starveIntervalTicks": 50,
+    "starveFloor": 3,
     "capturePointRadius": 3,
     "captureTicks": 50,
     "pointGoldPerMinute": 90,
@@ -61,6 +62,8 @@
     "sundownTicks": 24000,
     "structureDamagePercent": 250,
     "hallDamagePercent": 800,
+    "loneHeroStructurePercent": 10,
+    "loneHeroRange": 9000,
     "campUnits": [
       { "id": "coyote", "name": "Coyote", "hp": 140, "damage": 9, "range": 1000, "cooldownTicks": 10, "speed": 160, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
       { "id": "grizzly", "name": "Grizzly", "hp": 360, "damage": 18, "range": 1100, "cooldownTicks": 12, "speed": 130, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
@@ -87,6 +90,38 @@
     "bossBuffTicks": 1500,
     "bossBuffDamagePercent": 40,
     "bossBuffStructurePercent": 50
+  },
+  "siege": {
+    "sundownTeam": 1,
+    "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 20, "bannerTicks": 6000, "bannerPercent": 20, "tithesGold": 600, "tithesFood": 600, "weather": "fog",
+    "musterStartTicks": 3000, "musterEveryTicks": 1800, "musterTicks": 900,
+    "teamSize": 5, "cityBotLevel": "", "allyBotLevel": "",
+    "cityRaces": ["hag", "orc"],
+    "city": {
+      "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 100,
+      "buildings": [
+        { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "goldmine", "count": 2 }, { "id": "sawmill", "count": 1 },
+        { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
+        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "docsoffice", "count": 1 },
+        { "id": "trainingyard", "count": 1 }, { "id": "bank", "count": 1 }, { "id": "market", "count": 1 }, { "id": "gatlingtower", "count": 4 }
+      ],
+      "text": "A finished city behind black water: its wall stands, its streets are full and its champions are grown"
+    },
+    "volunteers": { "gold": 50, "wood": 0, "food": 0, "people": 2, "text": "Volunteers from the free towns: willing, and not much else" },
+    "nations": [
+      { "faction": "dominion", "race": "human",
+        "sworn": { "guardPercent": 15, "gold": 300, "wood": 100, "people": 4, "buildings": [ { "id": "smithy", "count": 1 } ], "text": "A full war chest and a smithy already lit" },
+        "taken": { "guardPercent": 5, "gold": 150, "text": "A war chest, half of it spent on the way" } },
+      { "faction": "saints", "race": "human",
+        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "docsoffice", "count": 1 } ], "text": "A doctor's office and a first charge with heart in it" },
+        "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "A first charge that does as it is told" } },
+      { "faction": "compact", "race": "human",
+        "sworn": { "guardPercent": 15, "gold": 100, "wood": 300, "people": 4, "buildings": [ { "id": "house", "count": 1 }, { "id": "watchtower", "count": 2 } ], "text": "Timber, a house and two watchtowers, built on the road" },
+        "taken": { "guardPercent": 5, "wood": 150, "buildings": [ { "id": "watchtower", "count": 1 } ], "text": "Timber and one watchtower" } },
+      { "faction": "kin", "race": "elf",
+        "sworn": { "guardPercent": 15, "gold": 100, "food": 100, "people": 2, "heroLevel": 3, "text": "Riders who have fought hags before: heroes of level 3" },
+        "taken": { "guardPercent": 5, "gold": 50, "heroLevel": 2, "text": "Heroes of level 2, watching the door" } }
+    ]
   },
   "buildings": [
     {
@@ -1078,6 +1113,7 @@
     "callCooldownTicks": [1200, 900, 1800],
     "callSharedTicks": 300,
     "telegraphCooldownPercent": [100, 80, 60],
+    "openCallCooldownPercent": 150,
     "callAnswerHpPercent": [30, 50, 70],
     "backOffBoldStayPercent": 70,
     "backOffHoldRange": 3000,
@@ -1522,6 +1558,8 @@
     "haulerLoad": 12,
     "haulerSpeed": 120,
     "loadTicks": 45,
+    "handLoad": 10,
+    "handLoadTicks": 45,
     "downTicks": 150,
     "deliverReach": 600,
     "raidReach": 10000,
@@ -1538,7 +1576,7 @@
     "gateId": "gate",
     "pieces": [
       { "id": "wall", "name": "Wall", "category": "Defence", "focus": "defensive", "width": 1, "height": 1, "costWood": 4, "costGold": 0, "buildTicks": 12, "hp": 2000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [] },
-      { "id": "gate", "name": "Gate", "category": "Defence", "focus": "defensive", "width": 1, "height": 1, "costWood": 25, "costGold": 20, "buildTicks": 30, "hp": 1500, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [] }
+      { "id": "gate", "name": "Gate", "category": "Defence", "focus": "defensive", "width": 1, "height": 1, "costWood": 25, "costGold": 20, "buildTicks": 30, "hp": 1500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [] }
     ],
     "wallPathCost": 40,
     "gatePathCost": 20,
@@ -1562,6 +1600,49 @@
     "botReserveWood": 60,
     "botReserveGold": 60,
     "botPiecesPerThink": 3
+  },
+  "land": {
+    "townRadius": [14, 17, 20],
+    "treeWood": 60,
+    "treeWoodMax": 240,
+    "siteAmount": [3000, 4000, 6000, 8000],
+    "siteRadius": 8,
+    "homeSpentPercent": 25, "spentYieldPercent": 15,
+    "fieldPercent": 25,
+    "wildFoodPerMinute": 100,
+    "chopReach": 7,
+    "clearEveryTicks": 120,
+    "warnPercent": 25,
+    "botWoodInReach": 600,
+    "botWoodTiles": 56,
+    "outworks": {
+      "outpostsByTier": [1, 2, 4],
+      "places": 3,
+      "reachTiles": 5,
+      "siteTiles": 8,
+      "boostPercent": 35,
+      "deepShaftPercent": 50,
+      "roadTiles": 6,
+      "botFromTicks": 4200,
+      "kinds": [
+        { "role": "store", "look": "", "text": "By an Outpost: loads are handed in here, no long walk home",
+          "building": { "id": "storehouse", "name": "Storehouse", "category": "Economy", "width": 2, "height": 2, "costWood": 80, "costGold": 10, "buildTicks": 120, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "bunk", "look": "", "text": "By an Outpost: four more people work at the nearest camp there",
+          "building": { "id": "bunkhouse", "name": "Bunkhouse", "category": "Economy", "width": 2, "height": 2, "costWood": 60, "costGold": 20, "buildTicks": 120, "hp": 400, "workers": 4, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "wood", "look": "", "text": "By an Outpost: 25% more out of this site's wood",
+          "building": { "id": "sawpit", "name": "Sawpit", "category": "Economy", "width": 2, "height": 2, "costWood": 70, "costGold": 30, "buildTicks": 120, "hp": 400, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "gold", "look": "", "text": "By an Outpost: 25% more out of this site's gold",
+          "building": { "id": "stampmill", "name": "Stamp mill", "category": "Economy", "width": 2, "height": 2, "costWood": 90, "costGold": 20, "buildTicks": 140, "hp": 400, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "ranch", "look": "", "text": "By an Outpost: food that never runs out",
+          "building": { "id": "ranch", "name": "Ranch", "category": "Economy", "width": 3, "height": 2, "costWood": 80, "costGold": 20, "buildTicks": 140, "hp": 450, "workers": 3, "housing": 0, "requiresTerrain": "", "produces": "Food", "outputPerMinute": 70, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "guard", "look": "", "text": "By an Outpost: shoots raiders",
+          "building": { "id": "picket", "name": "Guard post", "category": "Defence", "width": 1, "height": 1, "costWood": 60, "costGold": 40, "buildTicks": 100, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 6000, "towerDamage": 14, "towerCooldownTicks": 10, "modifiers": [] } },
+        { "role": "relay", "look": "", "text": "By an Outpost: heroes riding between town and here keep their horse",
+          "building": { "id": "relaystation", "name": "Relay station", "category": "Support", "width": 2, "height": 2, "costWood": 60, "costGold": 40, "buildTicks": 120, "hp": 400, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } },
+        { "role": "shaft", "look": "", "text": "By an Outpost: a spent vein gives half again",
+          "building": { "id": "deepshaft", "name": "Deep shaft", "category": "Economy", "width": 2, "height": 2, "costWood": 120, "costGold": 40, "buildTicks": 200, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "modifiers": [] } }
+      ]
+    }
   },
   "fort": {
     "wallLevels": [
@@ -2393,11 +2474,11 @@
       { "id": "scope", "name": "Marksman's Scope", "tier": 2, "family": "sight", "costWood": 30, "costGold": 70, "ticks": 450, "price": 240, "parts": ["spyglass", "horseshoe"], "attackSpeedPercent": 22 },
       { "id": "telegraphkey", "name": "Telegraph Key", "tier": 2, "family": "gadget", "costWood": 30, "costGold": 80, "ticks": 450, "price": 250, "parts": ["blastingcaps", "spyglass"], "cooldownPercent": 20, "damage": 4 },
       { "id": "dynamite", "name": "Dynamite Bundle", "tier": 2, "family": "powder", "costWood": 30, "costGold": 60, "ticks": 450, "price": 230, "parts": ["blastingcaps", "trailknife"], "towerDamagePercent": 60, "damage": 6 },
-      { "id": "hangmanrifle", "name": "Hangman's Rifle", "tier": 3, "family": "weapon", "costWood": 80, "costGold": 200, "ticks": 700, "price": 1100, "parts": ["pearlgrips", "scope"], "damage": 28, "attackSpeedPercent": 15 },
-      { "id": "ironclad", "name": "Ironclad Duster", "tier": 3, "family": "coat", "costWood": 100, "costGold": 180, "ticks": 700, "price": 870, "parts": ["buffalocoat", "dustercoat"], "hp": 750, "regenPercent": 3, "hazardWardPercent": 80 },
-      { "id": "lightningcoil", "name": "Lightning Coil", "tier": 3, "family": "gadget", "costWood": 80, "costGold": 180, "ticks": 700, "price": 850, "parts": ["telegraphkey", "trailknife"], "cooldownPercent": 35, "damage": 10 },
-      { "id": "ponyexpress", "name": "Pony Express Saddle", "tier": 3, "family": "horse", "costWood": 80, "costGold": 180, "ticks": 700, "price": 850, "parts": ["saddle", "spurs"], "speed": 55, "hp": 250, "attackSpeedPercent": 10 },
-      { "id": "nitrocrate", "name": "Nitro Crate", "tier": 3, "family": "powder", "costWood": 80, "costGold": 160, "ticks": 700, "price": 1000, "parts": ["dynamite", "buffalocoat"], "towerDamagePercent": 120, "hp": 200 }
+      { "id": "hangmanrifle", "name": "Hangman's Rifle", "tier": 3, "family": "weapon", "costWood": 80, "costGold": 150, "ticks": 700, "price": 1100, "parts": ["pearlgrips", "scope"], "damage": 28, "attackSpeedPercent": 15 },
+      { "id": "ironclad", "name": "Ironclad Duster", "tier": 3, "family": "coat", "costWood": 100, "costGold": 135, "ticks": 700, "price": 870, "parts": ["buffalocoat", "dustercoat"], "hp": 750, "regenPercent": 3, "hazardWardPercent": 80 },
+      { "id": "lightningcoil", "name": "Lightning Coil", "tier": 3, "family": "gadget", "costWood": 80, "costGold": 135, "ticks": 700, "price": 850, "parts": ["telegraphkey", "trailknife"], "cooldownPercent": 35, "damage": 10 },
+      { "id": "ponyexpress", "name": "Pony Express Saddle", "tier": 3, "family": "horse", "costWood": 80, "costGold": 135, "ticks": 700, "price": 850, "parts": ["saddle", "spurs"], "speed": 55, "hp": 250, "attackSpeedPercent": 10 },
+      { "id": "nitrocrate", "name": "Nitro Crate", "tier": 3, "family": "powder", "costWood": 80, "costGold": 120, "ticks": 700, "price": 1000, "parts": ["dynamite", "buffalocoat"], "towerDamagePercent": 120, "hp": 200 }
     ],
     "wishLists": [
       { "role": "carry", "items": ["trailknife", "spyglass", "dustercoat", "pearlgrips", "scope", "hangmanrifle"] },
@@ -2665,25 +2746,86 @@
       "bot": { "depotFromTicks": 1500, "depotMinTraining": 1, "siteScore": 25, "freightLead": 3 }
     }
   },
+  "frontier": {
+    "wells": {
+      "placesByTier": [2, 3, 4], "perKind": 2, "outerPlaces": 2, "innerPlaces": 1, "towerReach": 4,
+      "seekTicks": 150, "seekHpPercent": 75, "seekGritPercent": 40, "drinkHpPercent": 30, "botFromTicks": 2400, "botTowerFromTicks": 3600,
+      "foremanWood": 200, "foremanGold": 250, "foremanClear": 8,
+      "kinds": [
+        {"building": {"id": "bathhouse", "name": "Bathhouse", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 90, "buildTicks": 150, "hp": 500, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": false, "reach": 2500, "seek": 14000, "text": "Heroes wash up: health and grit at once", "hpPercent": [40, 55, 70], "grit": [40, 60, 80], "rechargeTicks": [300, 240, 180]},
+        {"building": {"id": "apothecary", "name": "Apothecary", "category": "Support", "width": 2, "height": 2, "costWood": 60, "costGold": 120, "buildTicks": 150, "hp": 450, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": false, "reach": 2500, "seek": 14000, "text": "Hands each hero a bottle for when they are nearly down", "bottleHpPercent": [25, 35, 45], "rechargeTicks": [450, 350, 250]},
+        {"building": {"id": "clocktower", "name": "Clock Tower", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 140, "buildTicks": 200, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": false, "reach": 2500, "seek": 14000, "text": "Heroes passing have their ability ready again", "readyPercent": [60, 80, 100], "rechargeTicks": [500, 400, 300]},
+        {"building": {"id": "livery", "name": "Livery", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 80, "buildTicks": 150, "hp": 500, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": false, "reach": 2500, "seek": 14000, "text": "A fresh horse: faster until the hero is hit", "speedPercent": [30, 40, 50], "speedTicks": 300, "rechargeTicks": [150, 100, 60]},
+        {"building": {"id": "powderhouse", "name": "Powder House", "category": "Support", "width": 2, "height": 2, "costWood": 60, "costGold": 130, "buildTicks": 150, "hp": 450, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": false, "reach": 2500, "seek": 14000, "text": "Fresh powder: heroes hit harder for a while", "damagePercent": [12, 16, 20], "damageTicks": 450, "rechargeTicks": [250, 200, 150]},
+        {"building": {"id": "waterwagon", "name": "Water Wagon", "category": "Defence", "width": 1, "height": 1, "costWood": 40, "costGold": 40, "buildTicks": 60, "hp": 220, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": true, "reach": 2500, "seek": 8000, "text": "By a lane tower: a drink for a hurt hero", "hpPercent": [15, 20, 25], "grit": [15, 20, 25], "rechargeTicks": [450, 400, 350]},
+        {"building": {"id": "ammocrate", "name": "Ammunition Crate", "category": "Defence", "width": 1, "height": 1, "costWood": 30, "costGold": 50, "buildTicks": 60, "hp": 220, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": true, "reach": 2500, "seek": 8000, "text": "By a lane tower: heroes hit harder for a while", "damagePercent": [10, 13, 16], "damageTicks": 200, "rechargeTicks": [400, 350, 300]},
+        {"building": {"id": "hitchingpost", "name": "Hitching Post", "category": "Defence", "width": 1, "height": 1, "costWood": 40, "costGold": 30, "buildTicks": 60, "hp": 220, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}, "byTower": true, "reach": 2500, "seek": 8000, "text": "By a lane tower: a spare horse to ride on", "speedPercent": [20, 25, 30], "speedTicks": 200, "rechargeTicks": [400, 350, 300]}
+      ]
+    },
+    "freight": {
+      "name": "Night Freight",
+      "firstRunTicks": 2400, "intervalTicks": 2400, "warningTicks": 100, "lane": 1,
+      "speed": 600, "length": 22000, "halfWidth": 1800, "damagePercent": 100, "throwerPercent": 50,
+      "dodgeLeadTicks": 13, "dodgeMargin": 800,
+      "switchHouse": {
+        "building": {"id": "switchhouse", "name": "Switch House", "category": "Support", "width": 2, "height": 1, "costWood": 70, "costGold": 50, "buildTicks": 110, "hp": 450, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "railReach": 5, "cap": 1, "costGold": 80, "cooldownTicks": 1200, "botFromTicks": 1600, "botLead": 2
+      }
+    },
+    "wheel": {
+      "name": "The Wheel", "eventTicks": 600, "snakeEyesTicks": 150,
+      "events": [
+        {"id": "powdernight", "name": "Powder Night", "text": "Every fighter that falls goes off like a keg and hurts whoever stands near it, friend or enemy."},
+        {"id": "gravecall", "name": "Gravecall", "text": "The dead rise at the ruins and walk the nearest road against the town they rose by."},
+        {"id": "goldrain", "name": "Gold Rain", "text": "Every building costs 40% less."},
+        {"id": "deadcalm", "name": "Dead Calm", "text": "The weather stops, and fighters and heroes of both towns mend."},
+        {"id": "doublestakes", "name": "Double Stakes", "text": "Heroes earn twice the purse for every kill."},
+        {"id": "snakeeyes", "name": "Snake Eyes", "text": "No tower fires. It only lasts 15 seconds, so go now."}
+      ],
+      "powderDamage": 35, "powderRadius": 2000,
+      "graveUnit": "deputy", "graveCount": 3, "graveHpPercent": 70, "graveDamagePercent": 80,
+      "goldRainPercent": 40, "stakesPercent": 200, "calmHealPercent": 2, "calmEveryTicks": 20,
+      "croupier": {
+        "building": {"id": "croupierspost", "name": "Croupier's Post", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 130, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "cap": 2, "botFromTicks": 2600
+      }
+    },
+    "storm": {
+      "rod": {
+        "building": {"id": "lightningrod", "name": "Lightning Rod", "category": "Defence", "width": 1, "height": 1, "costWood": 30, "costGold": 40, "buildTicks": 60, "hp": 300, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "radius": 6000, "towerReach": 6, "cap": 3, "botFromTicks": 1300, "botCount": 2
+      },
+      "brazier": {
+        "building": {"id": "brazier", "name": "Brazier", "category": "Defence", "width": 1, "height": 1, "costWood": 40, "costGold": 0, "buildTicks": 40, "hp": 200, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+        "radius": 5000, "towerReach": 6, "cap": 4, "botFromTicks": 1700, "botCount": 2
+      },
+      "rodWavePercent": 15,
+      "brigade": { "name": "Bucket Brigade", "text": "Buckets by every door: embers no longer harm your buildings.", "costWood": 80, "costGold": 60, "botFromTicks": 3000 },
+      "emberEveryTicks": 50, "emberDamage": 12, "emberFloorPercent": 60, "lavaReach": 2,
+      "fireproof": [ "bank", "smithy", "generator", "lightningrod", "brazier", "goldmine", "mine" ]
+    }
+  },
   "races": {
     "races": [
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
       { "id": "elf", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
       { "id": "orc", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 4% more health.", "buildingHpPercent": 0, "fighterHpPercent": 4, "heroXpPercent": 0, "heroNames": [] },
-      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] }
+      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "ancient_elf", "locked": true, "lockedText": "Asleep in the ice. Wake them in the campaign.", "name": "Ancient Elves", "blurb": "The last of the Elvenkin who did not fall. Keepers of white stone and gold wire, they slept frozen under the great tree until someone came.", "traitName": "Few and Old", "traitText": "Heroes earn 5% more experience; the town's fighters have 5% less health.", "buildingHpPercent": 0, "fighterHpPercent": -5, "heroXpPercent": 5, "heroNames": [] },
+      { "id": "hag", "locked": true, "lockedText": "Their cupboards are shut. Win The Race for Kade, by any ending, to open one.", "name": "Hag Covens", "blurb": "Three old covens from the bogs in Bomyardia's south. They sang the sleepers to sleep, they never shout, and they keep their word exactly.", "traitName": "Bound Debtors", "traitText": "Every wave fighter that falls pays the town 2 gold.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "fallenGold": 2, "heroNames": [] }
     ]
   },
   "weather": {
     "weather": [
       { "id": "clear", "name": "Clear", "blurb": "Fine weather. No effects.", "startTick": 0, "onTicks": 0, "offTicks": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": 0 },
       { "id": "dust", "name": "Dust Storm", "blurb": "Wind and stinging sand. Fighters sent out in it are weaker.", "startTick": 1200, "onTicks": 300, "offTicks": 600, "fighterHpPercent": -6, "heroXpPercent": 0, "buildingHpPercent": 0, "rangedRangePercent": -15 },
-      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6, "moveSpeedPercent": -15 },
+      { "id": "snow", "name": "Blizzard", "blurb": "Deep snow. Packed walls stand firmer, and heroes learn slower.", "startTick": 2400, "onTicks": 400, "offTicks": 800, "fighterHpPercent": 0, "heroXpPercent": -5, "buildingHpPercent": 6, "moveSpeedPercent": -15, "cold": true },
       { "id": "heat", "name": "Heat Wave", "blurb": "Hard sun. Heroes learn faster, and fighters sent out in it are weaker.", "startTick": 3600, "onTicks": 350, "offTicks": 500, "fighterHpPercent": -4, "heroXpPercent": 4, "buildingHpPercent": 0, "workSpeedPercent": -15 },
       { "id": "rain", "name": "Heavy Rain", "blurb": "Rain soaks the footings. Buildings are weaker while it falls.", "startTick": 4800, "onTicks": 500, "offTicks": 400, "fighterHpPercent": 0, "heroXpPercent": 0, "buildingHpPercent": -5, "moveSpeedPercent": -10 },
-      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5, "rangedRangePercent": -10 },
-      { "id": "thunder", "name": "Thunderhead", "blurb": "A black anvil of cloud over the range. Rain blurs every sight, and lightning hunts whoever is out in it.", "startTick": 1500, "onTicks": 450, "offTicks": 600, "rangedRangePercent": -10, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800 },
+      { "id": "ash", "name": "Ashfall", "blurb": "Ash in the air. Fighters and buildings are both weaker.", "startTick": 6000, "onTicks": 450, "offTicks": 700, "fighterHpPercent": -5, "heroXpPercent": 0, "buildingHpPercent": -5, "rangedRangePercent": -10, "embers": true },
+      { "id": "thunder", "name": "Thunderhead", "blurb": "A black anvil of cloud over the range. Rain blurs every sight, and lightning hunts whoever is out in it.", "startTick": 1500, "onTicks": 450, "offTicks": 600, "rangedRangePercent": -10, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800, "fordDamagePerSecond": 6 },
       { "id": "twister", "name": "Twister Season", "blurb": "The sky goes green and the wind takes the plain. Every gust blows its own way, shoving anyone caught in the open and throwing shots wide.", "startTick": 1800, "onTicks": 350, "offTicks": 550, "rangedDamagePercent": -20, "windPush": 20 },
-      { "id": "snowfall", "name": "High Country Snow", "blurb": "Quiet, heavy snow off the peaks. Nothing breaks, but every step and every load takes longer.", "startTick": 2000, "onTicks": 500, "offTicks": 500, "moveSpeedPercent": -20, "workSpeedPercent": -20 },
+      { "id": "snowfall", "name": "High Country Snow", "blurb": "Quiet, heavy snow off the peaks. Nothing breaks, but every step and every load takes longer.", "startTick": 2000, "onTicks": 500, "offTicks": 500, "moveSpeedPercent": -20, "workSpeedPercent": -20, "cold": true },
       { "id": "fog", "name": "Gulch Fog", "blurb": "Cold fog pools in the low ground. Nobody can shoot what they cannot see.", "startTick": 900, "onTicks": 400, "offTicks": 500, "rangedRangePercent": -30 }
     ],
     "rangedMinRange": 2000,
@@ -2746,5 +2888,211 @@
     "botBehindTiles": 4,
     "botSinkholeEnemies": 4,
     "botReserveGold": 150
+  },
+  "houseRules": {
+    "rules": [
+      { "id": "gold_rush", "name": "Gold Rush Fever", "shortName": "Gold Rush", "blurb": "Gold pours in, and fallen heroes drop some of theirs." },
+      { "id": "bounty_board", "name": "The Bounty Board", "shortName": "Bounty Board", "blurb": "The richest hero on each side is Wanted. Bring it down for a free upgrade." },
+      { "id": "eclipse", "name": "Eclipse", "shortName": "Eclipse", "blurb": "The sun stays gone. Ranged fighters see less far away from lit buildings." }
+    ],
+    "goldRush": {
+      "townGoldPercent": 50, "purseGoldPercent": 50,
+      "sackPursePercent": 40, "sackMinGold": 20, "sackLifeTicks": 900, "maxSacks": 12,
+      "fetchTiles": 40, "fetchDangerTiles": 6
+    },
+    "bounty": { "firstTick": 1200, "everyTicks": 1500, "markTicks": 1350, "maxFreeSteps": 3, "huntReach": 9000 },
+    "eclipse": {
+      "rangedRangePercent": -25, "litTiles": 5,
+      "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
+    }
+  },
+  "pace": {
+    "on": false,
+    "firstWaveTicks": 750,
+    "pickFromTicks": 1200,
+    "pickGapTicks": 400,
+    "firstTierWood": 180,
+    "firstTierGold": 220,
+    "firstTierTicks": 600,
+    "botSaveTierTicks": [0, 2100, 5400],
+    "buildings": [
+      { "tier": 2, "ids": ["range", "stable", "saloon", "market", "watchtower", "meetinghouse", "windmill", "depot", "freightdepot"] },
+      { "tier": 3, "ids": ["generator", "teslaworkshop", "gatlingtower", "sharpshootertower"] }
+    ],
+    "research": [
+      { "tier": 2, "ids": ["weapons1", "coats1", "tinstars", "longbarrels", "freshhorses"] },
+      { "tier": 3, "ids": ["weapons2", "weapons3", "coats2", "coats3", "overcharge"] }
+    ],
+    "helpsTier": 2,
+    "wallTier": 2,
+    "escortTier": 3,
+    "starThreeTier": 3,
+    "acts": [
+      { "name": "Settle", "text": "Found the town" },
+      { "name": "Grow", "text": "New in town: range, stable, saloon, marketplace, watchtower, Meeting House, windmill" },
+      { "name": "Boomtown", "text": "New in town: power, the big turrets, a landmark and the siege train" }
+    ],
+    "openings": {
+      "list": [
+        { "building": "homestead", "name": "Homestead", "text": "People come 40% faster", "growthPercent": 40, "botWeight": 25, "botFirst": ["homestead", "lumbercamp", "house", "mine"] },
+        { "building": "lumbercamp", "name": "Lumber camp", "text": "Buildings cost 15% less and rise 30% faster", "costPercent": -15, "workPercent": 30, "botWeight": 25, "botFirst": ["lumbercamp", "homestead", "house", "mine"] },
+        { "building": "mine", "name": "Mine", "text": "Each hero starts with 60 gold for a first item; gold buys food", "heroStake": 60, "buysFood": true, "botWeight": 25, "botFirst": ["mine", "lumbercamp", "homestead", "house"] },
+        { "building": "sheriff", "name": "Sheriff's Office", "text": "A posse rides out to clear monster camps, which pay the town food and gold", "posse": true, "botWeight": 25, "botFirst": ["sheriff", "lumbercamp", "homestead", "house"] }
+      ],
+      "posseUnit": { "id": "rider", "name": "Posse rider", "hp": 300, "damage": 16, "range": 3000, "cooldownTicks": 10, "speed": 200, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      "posseLooks": "rider",
+      "posseCount": 4,
+      "posseFirstTicks": 200,
+      "posseBackTicks": 900,
+      "posseHpPercentPerAct": 50,
+      "campFood": 50,
+      "campGold": 35,
+      "foodLot": 100,
+      "foodGold": 40,
+      "foodWaitTicks": 100
+    },
+    "masterworks": {
+      "tier": 3,
+      "price": 2000,
+      "timeoutTicks": 600,
+      "list": [
+        { "id": "lastword", "name": "The Last Word", "text": "Every hit also strikes the enemies round the target for 60%; 20% more damage", "families": ["weapon"], "damagePercent": 20, "cleavePercent": 60, "cleaveRadius": 1800 },
+        { "id": "widowscoat", "name": "The Widow's Coat", "text": "When it would fall, the hero stands up again with half its health; once in 90 seconds", "families": ["coat"], "windPercent": 50, "windTicks": 900 },
+        { "id": "oldthunder", "name": "Old Thunder", "text": "Every 6 seconds lightning strikes the 5 nearest enemies", "families": ["gadget", "trinket"], "stormTicks": 60, "stormRadius": 5000, "stormTargets": 5, "stormPercent": 200 },
+        { "id": "palehorse", "name": "The Pale Horse", "text": "The hero and everyone riding with it move 25% faster; 10% more damage", "families": ["horse"], "damagePercent": 10, "auraRadius": 5000, "auraSpeed": 25 },
+        { "id": "judgement", "name": "Judgement Day", "text": "80% more damage to buildings, 15% to everything else", "families": ["sight", "powder"], "damagePercent": 15, "buildingPercent": 65 },
+        { "id": "mercybell", "name": "The Mercy Bell", "text": "Friends nearby take 15% less damage and heal 1% of their health a second", "families": ["trinket", "coat"], "auraRadius": 4000, "auraArmor": 15, "auraHeal": 1 }
+      ]
+    },
+    "siegeTrain": {
+      "tier": 3,
+      "costWood": 200,
+      "costGold": 250,
+      "purseGold": 1500,
+      "warnTicks": 200,
+      "waitTicks": 1500,
+      "unit": { "id": "siegetrain", "name": "Siege train", "hp": 14000, "damage": 160, "range": 5000, "cooldownTicks": 20, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
+      "looks": "deputy",
+      "guardRadius": 4000,
+      "guardPercent": 20,
+      "stopGold": 200,
+      "weight": 4
+    },
+    "landmarks": {
+      "giftGold": 10,
+      "giftTicks": 3,
+      "list": [
+        { "focus": "sustain", "text": "Heroes come back 40% sooner after a fall and heal wherever they are", "respawnPercent": 40, "healPercent": 5,
+          "building": { "id": "hospital", "name": "Mercy Hospital", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "siege", "text": "Sends a siege train by itself every 4 minutes, for nothing", "trainTicks": 2400,
+          "building": { "id": "ironworks", "name": "The Ironworks", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "jungle", "text": "Heroes and soldiers deal 18% more damage", "damagePercent": 18,
+          "building": { "id": "trophylodge", "name": "Trophy Lodge", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
+        { "focus": "defensive", "text": "The town's buildings and lane towers take 35% less damage, and the towers mend themselves", "guardPercent": 35, "mendPercent": 3,
+          "building": { "id": "citadel", "name": "The Citadel", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } }
+      ]
+    }
+  },
+  "lattice": {
+    "race": "ancient_elf",
+    "name": "The Lattice",
+    "cardText": "Any three Spires in reach of each other close a triangle. Inside, buildings mend, towers reach further, fighters march out shielded and the ground pays gold. Break one Spire and it opens. Recall stands a fallen tower up; the Sweep turns enemy fighters.",
+    "spire": { "id": "latticespire", "name": "Spire", "category": "Town", "width": 1, "height": 1, "costWood": 40, "costGold": 70, "buildTicks": 120, "hp": 260, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "prebuilt": true },
+    "maxSpires": 7,
+    "linkTiles": 12,
+    "minAreaTiles": 12,
+    "goldPer100TilesPerMinute": 110,
+    "maxGoldPerMinute": 200,
+    "payEveryTicks": 50,
+    "mendPercent": 1,
+    "mendEveryTicks": 50,
+    "towerRangePercent": 10,
+    "shieldPercent": 12,
+    "recallName": "Recall",
+    "recallTicks": 150,
+    "recallHpPercent": 40,
+    "recallCooldownTicks": 1500,
+    "recallCostGold": 60,
+    "maxFallen": 12,
+    "sweepName": "The Sweep",
+    "sweepReachTiles": 20,
+    "sweepWarningTicks": 15,
+    "sweepTicks": 30,
+    "sweepLengthTiles": 8,
+    "sweepHalfWidth": 1800,
+    "sweepMax": 5,
+    "sweepTurnTicks": 100,
+    "sweepCooldownTicks": 2400,
+    "sweepCostGold": 140,
+    "botSpires": 7,
+    "botReserveGold": 120,
+    "botRecallEnemyTiles": 8,
+    "botSweepEnemies": 2
+  },
+  "hand": {
+    "name": "The Sheriff's Hand", "sightRange": 9000,
+    "patchUp": { "name": "Patch Up", "text": "Heals your heroes in the circle.", "costFood": 100, "cooldownTicks": 1800, "radius": 2500, "healFlat": 100, "healPercent": 22 },
+    "dynamite": { "name": "Dynamite Drop", "text": "Lands after a moment. Hurts enemy heroes and fighters in the circle, not buildings. They see the mark too.", "costWood": 120, "cooldownTicks": 1800, "radius": 2500, "fuseTicks": 15,
+      "heroFlat": 160, "heroPercent": 20, "fighterFlat": 90, "fighterPercent": 25,
+      "noticeTicks": 4, "stepMargin": 400, "stepPercent": [20, 35, 55], "weakHpPercent": 40, "weakStepPercent": 15,
+      "tempers": [ { "id": "tryhard", "percent": 15 }, { "id": "tilter", "percent": -10 }, { "id": "egocarry", "percent": -15 }, { "id": "veteran", "percent": 20 }, { "id": "troll", "percent": -5 } ] },
+    "bugle": { "name": "Bugle", "text": "Your heroes near the mark ride to it.", "cooldownTicks": 1500, "hearRange": 12000, "rideTicks": 80, "arriveRange": 2500 },
+    "lastRound": { "name": "Last Round", "text": "A fallen hero gets up at your Town Hall at once. It costs more the more the hero owns, and its next wait is longer.", "costGold": 120, "costGoldPerLevel": 15, "worthPercent": 8, "cooldownTicks": 1800, "nextWaitTicks": 250 },
+    "botSense": { "fightRange": 7000, "heroWorth": 4, "finishWorth": 3, "standingWorth": 2, "fighterWorth": 1, "siegeWaitTicks": 100 },
+    "bots": [
+      { "id": "easy", "everyTicks": 30, "chancePercent": 6, "reserveFood": 100, "reserveWood": 150, "reserveGold": 250, "patchBelowPercent": 35, "dynamiteScore": 4, "aimErrorTiles": 2, "readsStanding": false, "bugleHelpers": 0, "lastRoundWaitTicks": 250 },
+      { "id": "newplayer", "everyTicks": 20, "chancePercent": 3, "reserveFood": 100, "reserveWood": 150, "reserveGold": 300, "patchBelowPercent": 30, "dynamiteScore": 4, "aimErrorTiles": 2, "readsStanding": false, "bugleHelpers": 0, "lastRoundWaitTicks": 300 },
+      { "id": "normal", "everyTicks": 10, "chancePercent": 12, "reserveFood": 60, "reserveWood": 100, "reserveGold": 150, "patchBelowPercent": 40, "dynamiteScore": 7, "aimErrorTiles": 1, "readsStanding": false, "bugleHelpers": 1, "lastRoundWaitTicks": 200 },
+      { "id": "hard", "everyTicks": 10, "chancePercent": 60, "reserveFood": 40, "reserveWood": 60, "reserveGold": 80, "patchBelowPercent": 45, "dynamiteScore": 8, "aimErrorTiles": 0, "readsStanding": true, "bugleHelpers": 1, "lastRoundWaitTicks": 150 }
+    ]
+  },
+  "bargains": {
+    "race": "hag",
+    "name": "The Bargain",
+    "cardText": "A Ledger House opens the book: three Bargains at a time, each a strong gift with a price, both for the whole match. Sign up to four. Black water hides your fighters from towers; Called In drags a hurt, rich enemy hero to your door.",
+    "ledger": {"id": "ledgerhouse", "name": "Ledger House", "category": "Town", "width": 2, "height": 2, "costWood": 90, "costGold": 60, "buildTicks": 150, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+    "maxBargains": 4,
+    "offers": 3,
+    "signWaitTicks": 1200,
+    "pageTicks": 1800,
+    "list": [
+      {"id": "blood", "name": "A Little Blood", "boon": "One hero hits 30% harder.", "price": "That hero loses 1% of its health each second in a fight.", "needsHero": true, "heroDamagePercent": 30, "heroBleedPercent": 1, "botRank": 55, "botFocuses": ["jungle"]},
+      {"id": "procession", "name": "The Long Procession", "boon": "Your waves are 25% larger, at no cost.", "price": "Your towers hit 25% weaker.", "wavePercent": 25, "towerDamagePercent": -25, "botRank": 65, "botFocuses": ["siege"]},
+      {"id": "beast", "name": "A Beast on a String", "boon": "A great beast walks your lane. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60, "botFocuses": ["siege", "jungle"]},
+      {"id": "years", "name": "Borrowed Years", "boon": "Your heroes come back 25% sooner.", "price": "Your heroes earn 12% less experience.", "heroRespawnPercent": -25, "heroXpPercent": -12, "botRank": 0},
+      {"id": "purse", "name": "The Heavy Purse", "boon": "400 gold, in your hand, now.", "price": "Your fighters cost 20% more.", "goldNow": 400, "fighterCostPercent": 20, "botRank": 30},
+      {"id": "thorns", "name": "The Thorn Fence", "boon": "Your towers hit 30% harder.", "price": "Your fighters have 12% less health.", "towerDamagePercent": 30, "fighterHpPercent": -12, "botRank": 35, "botFocuses": ["defensive"]},
+      {"id": "teeth", "name": "Sharper Teeth", "boon": "Your fighters hit 20% harder.", "price": "Your haulers walk 25% slower.", "fighterDamagePercent": 20, "haulerSpeedPercent": -25, "botRank": 50, "botFocuses": ["siege"]},
+      {"id": "roll", "name": "The Debtors' Roll", "boon": "Each fallen fighter pays 4 more gold.", "price": "Your fighters hit 10% weaker.", "fallenGold": 4, "fighterDamagePercent": -10, "botRank": 40, "botFocuses": ["defensive", "sustain"]},
+      {"id": "study", "name": "Quick Study", "boon": "One hero earns 25% more experience.", "price": "That hero stays down 30% longer when it falls.", "needsHero": true, "heroXpPercent": 25, "heroRespawnPercent": 30, "botRank": 45, "botFocuses": ["sustain"]}
+    ],
+    "beastUnit": "deputy",
+    "beastHp": 1100,
+    "beastDamage": 34,
+    "beastReturnTicks": 1200,
+    "blackWaterName": "Black water",
+    "blackWaterRadius": 3,
+    "blackWaterTicks": 600,
+    "blackWaterCooldownTicks": 1800,
+    "blackWaterCostGold": 60,
+    "blackWaterSpeedPercent": 55,
+    "blackWaterShoreTiles": 2,
+    "blackWaterLedgerTiles": 6,
+    "blackWaterReachTiles": 12,
+    "calledInName": "Called In",
+    "calledInHpPercent": 25,
+    "calledInCostGold": 150,
+    "calledInCooldownTicks": 3000,
+    "calledInStunTicks": 15,
+    "botLedgerFromTicks": 1200,
+    "botReserveGold": 100,
+    "botFocusBonus": 30,
+    "botPoolUnits": 4,
+    "botSigners": ["roamer", "diver", "siege", "mage", "healer", "support", "tank"]
+  },
+  "demolish": {
+    "cancelRefundMinPercent": 50,
+    "demolishRefundPercent": 25,
+    "demolishTicks": 50
   }
 }

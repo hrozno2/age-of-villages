@@ -21,15 +21,15 @@ namespace AgeOfVillages.View
     // The roofs, awnings and signs in a side's colour are never repainted, and the snow and greenery leave them showing.
     public static partial class PlaceholderModels
     {
-        /// <summary>The people whose look this owner's buildings take: "orc", "elf", "glacian", or empty for the human town.</summary>
+        /// <summary>The people whose look this owner's buildings take: "orc", "elf", "glacian", "hag", or empty for the human town.</summary>
         public static string BuildingRace(int owner)
         {
             var r = RaceOf(owner);
-            return r == "orc" || r == "elf" || r == "glacian" ? r : "";
+            return r == "orc" || r == "elf" || r == "glacian" || r == LatticeRace || r == "hag" ? r : "";
         }
 
         // Wall and gate pieces must meet their neighbours edge to edge, so they keep the shared shape.
-        static bool RaceLooks(string id) { return id != "wall" && id != "gate"; }
+        static bool RaceLooks(string id) { return id != "wall" && id != "gate" && id != "latticespire"; }
 
         // The cache key's race part: empty for the human town, so those keys (and meshes) are the ones from before.
         static string RaceKey(int owner)
@@ -42,26 +42,29 @@ namespace AgeOfVillages.View
 
         static Swatch[] RaceRemap(string race)
         {
+            if (echoNow) return EchoRemap(); // Ancient Elves: a recalled tower
             switch (race)
             {
                 case "orc":
                     // Dark heavy timber, rust-red fronts and trim, hide roofs, ochre cloth.
                     return orcRemap ?? (orcRemap = MakeRemap(
                         Swatch.Weathered, Swatch.TimberDark, Swatch.Plank, Swatch.Timber, Swatch.Paint, Swatch.Copper,
-                        Swatch.Shingle, Swatch.Leather, Swatch.Stone, Swatch.RockDark, Swatch.Adobe, Swatch.Mesa,
+                        Swatch.Shingle, Swatch.Leather, Swatch.Cedar, Swatch.Leather, Swatch.Stone, Swatch.RockDark, Swatch.Adobe, Swatch.Mesa,
                         Swatch.Brick, Swatch.Mesa, Swatch.Canvas, Swatch.Hay, Swatch.Brass, Swatch.Copper));
                 case "elf":
                     // Birch-white boards, deep green trim, fronts and (where a roof is not the side's colour) roofs.
                     return elfRemap ?? (elfRemap = MakeRemap(
                         Swatch.Timber, Swatch.Birch, Swatch.Weathered, Swatch.Birch, Swatch.Adobe, Swatch.Birch,
                         Swatch.Plank, Swatch.Canvas, Swatch.TimberDark, Swatch.Leaf, Swatch.Paint, Swatch.Leaf,
-                        Swatch.Shingle, Swatch.Leaf, Swatch.Stone, Swatch.Rock, Swatch.Brick, Swatch.MesaLight));
+                        Swatch.Shingle, Swatch.Leaf, Swatch.Cedar, Swatch.Leaf, Swatch.Stone, Swatch.Rock, Swatch.Brick, Swatch.MesaLight));
                 case "glacian":
                     // Blue-grey ice stone for every wall and board, darker stone for footings, beams and slates, snow-white fronts.
                     return glacianRemap ?? (glacianRemap = MakeRemap(
                         Swatch.Weathered, Swatch.IceStone, Swatch.Timber, Swatch.IceStone, Swatch.Adobe, Swatch.IceStone,
                         Swatch.TimberDark, Swatch.IceDark, Swatch.Stone, Swatch.IceDark, Swatch.Brick, Swatch.IceDark,
-                        Swatch.Shingle, Swatch.IceDark, Swatch.Plank, Swatch.SkinGlacian, Swatch.Paint, Swatch.Snow));
+                        Swatch.Shingle, Swatch.IceDark, Swatch.Cedar, Swatch.IceDark, Swatch.Plank, Swatch.SkinGlacian, Swatch.Paint, Swatch.Snow));
+                case LatticeRace: return LatticeRemap();
+                case "hag": return HagRemap(); // Hag Covens
                 default:
                     return null;
             }
@@ -73,6 +76,9 @@ namespace AgeOfVillages.View
             var map = new Swatch[Swatches.Count];
             for (int i = 0; i < map.Length; i++) map[i] = (Swatch)i;
             for (int i = 0; i + 1 < pairs.Length; i += 2) map[(int)pairs[i]] = pairs[i + 1];
+            // A people builds in its own stuff: no tin, and none of the human town's body colours.
+            map[(int)Swatch.Tin] = map[(int)Swatch.Shingle];
+            for (var c = Swatch.BarnRed; c <= Swatch.Sage; c++) map[(int)c] = map[(int)Swatch.Weathered];
             return map;
         }
 
@@ -91,7 +97,7 @@ namespace AgeOfVillages.View
                 {
                     // Squat and wide, the walls leaning in a little towards the top.
                     float k = 1.02f + 0.05f * (1f - t);
-                    return new Vector3(p.x * k, p.y * 0.86f, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.81f, p.z * k);
                 }
                 case "elf":
                 {
@@ -101,23 +107,45 @@ namespace AgeOfVillages.View
                 }
                 case "glacian":
                 {
-                    // Thick walls: the lower part slopes out to the ground, the roofs keep their height.
+                    // Thick walls: the lower part slopes out to the ground, everything sits a little lower.
                     float k = 1f + 0.09f * Mathf.Clamp01(1f - t / 0.4f);
-                    return new Vector3(p.x * k, p.y, p.z * k);
+                    return new Vector3(p.x * k, p.y * 0.95f, p.z * k);
                 }
+                case LatticeRace: return LatticeWarp(p, t);
+                case "hag": return HagWarp(p, warpHeight); // Hag Covens
                 default:
                     return p;
             }
         }
 
-        static void WarpList(List<Vector3> list)
+        static void WarpList(List<Vector3> list, System.Func<Vector3, Vector3> warp)
         {
-            for (int i = 0; i < list.Count; i++) list[i] = WarpPoint(list[i]);
+            for (int i = 0; i < list.Count; i++) list[i] = warp(list[i]);
         }
 
-        static void WarpList(List<LivePart> list)
+        static void WarpList(List<LivePart> list, System.Func<Vector3, Vector3> warp)
         {
-            for (int i = 0; i < list.Count; i++) { var p = list[i]; p.Pivot = WarpPoint(p.Pivot); list[i] = p; }
+            for (int i = 0; i < list.Count; i++) { var p = list[i]; p.Pivot = warp(p.Pivot); list[i] = p; }
+        }
+
+        // Moves the still meshes through a function, and the pivot of everything that moves or burns with them.
+        static void Reshape(Spec s, System.Func<Vector3, Vector3> warp)
+        {
+            body.Warp(warp);
+            glow.Warp(warp);
+            lit.Warp(warp);
+            // The moving parts keep their own shape (a blade, a gun, a sign) and move with the walls they hang on.
+            for (int i = 0; i < s.Spinners.Count; i++) { var sp = s.Spinners[i]; sp.Position = warp(sp.Position); s.Spinners[i] = sp; }
+            for (int i = 0; i < s.Flaps.Count; i++) { var f = s.Flaps[i]; f.Pivot = warp(f.Pivot); s.Flaps[i] = f; }
+            WarpList(s.Flags, warp);
+            WarpList(s.Smoke, warp);
+            WarpList(life.Swings, warp);
+            WarpList(life.Rockers, warp);
+            WarpList(life.Heads, warp);
+            if (life.HasTurret) life.Turret.Pivot = warp(life.Turret.Pivot);
+            WarpList(life.Forges, warp);
+            WarpList(life.Sparks, warp);
+            WarpList(life.Lamps, warp);
         }
 
         /// <summary>
@@ -133,29 +161,16 @@ namespace AgeOfVillages.View
             bool roofed = false;
             var roof = new RoofBox();
             float plainTop = 0f, plainWide;
-            if (race != "orc")
+            if (plainTwin != null) { roofed = plainTwin.Roofed; roof = plainTwin.Roof; plainTop = plainTwin.PlainTop; }
+            else if (race != "orc")
             {
                 body.Extent(out plainTop, out plainWide);
                 roofed = FindRoof(s, fp, out roof);
+                s.Roofed = roofed; s.Roof = roof; s.PlainTop = plainTop;
             }
             warpRace = race;
             warpHeight = h;
-            System.Func<Vector3, Vector3> warp = WarpPoint;
-            body.Warp(warp);
-            glow.Warp(warp);
-            lit.Warp(warp);
-            // The moving parts keep their own shape (a blade, a gun, a sign) and move with the walls they hang on.
-            for (int i = 0; i < s.Spinners.Count; i++) { var sp = s.Spinners[i]; sp.Position = WarpPoint(sp.Position); s.Spinners[i] = sp; }
-            for (int i = 0; i < s.Flaps.Count; i++) { var f = s.Flaps[i]; f.Pivot = WarpPoint(f.Pivot); s.Flaps[i] = f; }
-            WarpList(s.Flags);
-            WarpList(s.Smoke);
-            WarpList(life.Swings);
-            WarpList(life.Rockers);
-            WarpList(life.Heads);
-            if (life.HasTurret) life.Turret.Pivot = WarpPoint(life.Turret.Pivot);
-            WarpList(life.Forges);
-            WarpList(life.Sparks);
-            WarpList(life.Lamps);
+            Reshape(s, WarpPoint);
             h = WarpPoint(new Vector3(0f, h, 0f)).y;
             if (race == "orc")
             {
@@ -165,7 +180,7 @@ namespace AgeOfVillages.View
             }
             float k = Mathf.Clamp(Mathf.Min(fp.x, fp.y) * 0.5f, 0.75f, 1.3f);
             if (roofed) roof = Warped(roof);
-            float tip = race == "elf" ? ElfTown(fp, k, roofed, roof, h, plainTop) : GlacianTown(fp, k, roofed, roof, h);
+            float tip = race == LatticeRace ? LatticeTown(fp, k, roofed, roof, h) : race == "elf" ? ElfTown(fp, k, roofed, roof, h, plainTop) : race == "hag" ? HagTown(fp, k, roofed, roof, HagStilts(warpHeight)) : GlacianTown(fp, k, roofed, roof, h, plainTop);
             // A spire or a shard stands well over the building; its bars and scaffold rise only part of the way with it.
             if (tip - 0.15f > h) h = Mathf.Min(tip - 0.15f, h * 1.2f);
         }
@@ -253,7 +268,7 @@ namespace AgeOfVillages.View
             lenX = x1 - x0;
             lenZ = z1 - z0;
             float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f, cy = body.HeightAt(cx, cz);
-            if (cy >= p.y - 0.1f) p = new Vector3(cx, Mathf.Max(cy, p.y - drop), cz);
+            if (cy >= p.y - 0.1f) p = new Vector3(cx, Mathf.Clamp(cy, p.y - drop, p.y + 0.1f), cz); // a flagpole there is not the roof
         }
 
         // A people's marker post in a back corner, for a low building with no roof to crown (a field, a yard): its top.
@@ -543,7 +558,7 @@ namespace AgeOfVillages.View
         static readonly Vector3[] snowV = new Vector3[25];
 
         /// <summary>Dresses the building in body (already in glacian proportions) as a glacian one; returns the height of its tip.</summary>
-        static float GlacianTown(Vector2 fp, float k, bool roofed, RoofBox r, float h)
+        static float GlacianTown(Vector2 fp, float k, bool roofed, RoofBox r, float h, float plainTop)
         {
             float tall = Mathf.Max(0.3f * h, 0.5f * k);
             if (!roofed)
@@ -556,6 +571,8 @@ namespace AgeOfVillages.View
                 return at.y + 0.08f * k + tall;
             }
             var p = r.P;
+            // The shards stand over anything on the plain roof, a flagpole too.
+            tall = Mathf.Clamp(plainTop + 0.2f - p.y, tall, tall * 1.8f);
             var dir = r.AlongX ? Vector3.right : Vector3.forward;
             var cross = r.AlongX ? Vector3.forward : Vector3.right;
             bool ridge = !r.Pointed;
@@ -592,15 +609,17 @@ namespace AgeOfVillages.View
             }
 
             // Snow rolled along the eaves, hanging out past the roof's edge: both eaves of a ridge roof, all four of a cap.
-            if (r.AlongX || (r.Pointed && !r.Stepped))
+            // The lane towers (the only tall pointed roofs on a 2 x 2 plot) are round: a straight roll would hang in the air.
+            bool round = r.Pointed && fp.x == 2f && p.y > 3.2f;
+            if (!round && (r.AlongX || (r.Pointed && !r.Stepped)))
             {
-                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z0), Vector3.back, k);
-                EaveRoll(new Vector3(r.X0, 0f, r.Z1), new Vector3(r.X1, 0f, r.Z1), Vector3.forward, k);
+                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z0), Vector3.back, k, p.y);
+                EaveRoll(new Vector3(r.X0, 0f, r.Z1), new Vector3(r.X1, 0f, r.Z1), Vector3.forward, k, p.y);
             }
-            if (!r.AlongX || (r.Pointed && !r.Stepped))
+            if (!round && (!r.AlongX || (r.Pointed && !r.Stepped)))
             {
-                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X0, 0f, r.Z1), Vector3.left, k);
-                EaveRoll(new Vector3(r.X1, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z1), Vector3.right, k);
+                EaveRoll(new Vector3(r.X0, 0f, r.Z0), new Vector3(r.X0, 0f, r.Z1), Vector3.left, k, p.y);
+                EaveRoll(new Vector3(r.X1, 0f, r.Z0), new Vector3(r.X1, 0f, r.Z1), Vector3.right, k, p.y);
             }
             // Under a cupola, snow along the lower ridge either side of it.
             if (r.Stepped)
@@ -668,11 +687,13 @@ namespace AgeOfVillages.View
         }
 
         // A roll of snow along one eave of the roof (from a to b, y unset), hanging outward past the edge.
-        static void EaveRoll(Vector3 a, Vector3 b, Vector3 outward, float k)
+        static void EaveRoll(Vector3 a, Vector3 b, Vector3 outward, float k, float top)
         {
             var mid = (a + b) * 0.5f - outward * 0.07f;
             float y = body.HeightAt(mid.x, mid.z);
-            if (y < 0.5f || (b - a).sqrMagnitude < 0.09f) return;
+            // A flag or a chimney over the middle of the eave: look to either side of it.
+            if (y > top - 0.02f) y = body.HeightAt(Mathf.Lerp(a.x, b.x, 0.3f) - outward.x * 0.07f, Mathf.Lerp(a.z, b.z, 0.3f) - outward.z * 0.07f);
+            if (y < 0.5f || y > top || (b - a).sqrMagnitude < 0.09f) return;
             var along = (b - a).normalized * 0.03f;
             var lift = outward * 0.05f + Vector3.up * (y - 0.03f);
             body.Beam(a - along + lift, b + along + lift, 0.14f * k, Swatch.Snow);

@@ -43,8 +43,25 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class Camps
     {
-        /// <summary>The owner of every neutral unit.</summary>
-        public const int Neutral = 2;
+        /// <summary>The owner of every neutral unit: above every seat (<see cref="Sides.MaxSeats"/>).</summary>
+        public const int Neutral = 7;
+        /// <summary>What saves and checksums from before the five-seat maps have for <see cref="Neutral"/>.</summary>
+        internal const int OldNeutral = 2;
+
+        /// <summary>An owner as the checksum counts it: the neutral one under its old number, so no checksum moved with it.</summary>
+        internal static int InSum(int owner) { return owner == Neutral ? OldNeutral : owner; }
+
+        /// <summary>A two-seat match read from an older save: its monsters get today's neutral owner.</summary>
+        internal static void RenumberNeutral(MatchState s)
+        {
+            if (s.Players.Length > OldNeutral) return;
+            foreach (var u in s.Units) if (u.Owner == OldNeutral) u.Owner = Neutral;
+            if (s.Lane == null) return;
+            var train = s.Lane.Train.Events;
+            for (int i = 0; i < train.Count; i++) if (train[i].Owner == OldNeutral) { var e = train[i]; e.Owner = Neutral; train[i] = e; }
+            var events = s.Lane.Events.Events;
+            for (int i = 0; i < events.Count; i++) if (events[i].Owner == OldNeutral) { var e = events[i]; e.Owner = Neutral; events[i] = e; }
+        }
 
         public static bool IsNeutral(Unit u) { return u != null && u.Owner == Neutral; }
 
@@ -71,9 +88,9 @@ namespace AgeOfVillages.Sim
         internal static void Init(MatchState s, GameDefs d)
         {
             var l = s.Lane;
-            l.BuffTicks = new int[2];
-            l.CampsCleared = new int[2];
-            l.BossKills = new int[2];
+            l.BuffTicks = new int[s.Players.Length];
+            l.CampsCleared = new int[s.Players.Length];
+            l.BossKills = new int[s.Players.Length];
             var sites = s.Map.Camps;
             if (sites == null || !Configured(d) || !LaneRoutes.Active(s)) { l.Camps = new Camp[0]; return; }
             var list = new List<Camp>();
@@ -233,27 +250,33 @@ namespace AgeOfVillages.Sim
             camp.Up = false;
             camp.RespawnTicks = Math.Max(1, kind.respawnTicks);
             if (!reward) return;
+            bool posse = !kind.boss && Posse.CampFell(s, d, dead.Pos); // pace: a Sheriff's town is paid
             long r = (long)d.lane.campRewardRadius * Geo.Tile, rSq = r * r;
             // The nearest living hero of each side; soak round two: when both sides' nearest stand exactly as far, the
             // tie goes to side (tick + camp slot) % 2 rather than always to player 0 (s.Heroes lists player 0 first).
+            // With more than two seats the tie goes to the lower seat.
             long near0 = long.MaxValue, near1 = long.MaxValue;
+            int side = -1;
             foreach (var h in s.Heroes)
             {
                 var hu = HeroSystem.HeroUnit(s, h);
-                if (hu == null || hu.Hp <= 0 || (h.Owner != 0 && h.Owner != 1)) continue;
+                if (hu == null || hu.Hp <= 0) continue;
                 long dist = Geo.DistSq(hu.Pos, dead.Pos);
                 if (dist > rSq) continue;
-                if (h.Owner == 0) near0 = Math.Min(near0, dist); else near1 = Math.Min(near1, dist);
+                if (h.Owner == 0) near0 = Math.Min(near0, dist);
+                else if (dist < near1) { near1 = dist; side = h.Owner; }
             }
             if (near0 == long.MaxValue && near1 == long.MaxValue) return;
-            int side = near0 < near1 ? 0 : near1 < near0 ? 1 : (int)(((long)s.Tick + dead.Slot) & 1);
+            if (near0 < near1) side = 0;
+            else if (near0 == near1) side = s.Players.Length > 2 ? 0 : (int)(((long)s.Tick + dead.Slot) & 1);
             s.Lane.CampsCleared[side]++;
+            if (!posse) Posse.Pay(s, d, side);
             foreach (var h in s.Heroes)
             {
                 if (h.Owner != side) continue;
                 var hu = HeroSystem.HeroUnit(s, h);
                 if (hu == null || hu.Hp <= 0 || (!kind.boss && Geo.DistSq(hu.Pos, dead.Pos) > rSq)) continue;
-                h.Purse += TeamComps.CampAmount(s, side, kind.purse) * 1000;
+                h.Purse += WheelSystem.Purse(s, d, TeamComps.CampAmount(s, side, kind.purse)) * 1000;
                 HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
             }
             if (!kind.boss) return;
@@ -391,7 +414,7 @@ namespace AgeOfVillages.Sim
             {
                 h.Add(c.Kind); h.Add(c.Pos.X); h.Add(c.Pos.Y); h.Add(c.Up); h.Add(c.RespawnTicks); h.Add(c.FirstId);
             }
-            for (int p = 0; p < 2; p++) { h.Add(l.BuffTicks[p]); h.Add(l.CampsCleared[p]); h.Add(l.BossKills[p]); }
+            for (int p = 0; p < l.BuffTicks.Length; p++) { h.Add(l.BuffTicks[p]); h.Add(l.CampsCleared[p]); h.Add(l.BossKills[p]); }
         }
 
         internal static void Validate(GameDefs d, List<string> errors)

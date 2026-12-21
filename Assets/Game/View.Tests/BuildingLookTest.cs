@@ -28,9 +28,10 @@ namespace AgeOfVillages.View.Tests
         {
             PlaceholderModels.SetRaces(null);
             FactionLook.ClearForced();
+            TownLife.Forced = null;
         }
 
-        static readonly string[] Races = { "orc", "elf", "glacian" };
+        static readonly string[] Races = { "orc", "elf", "glacian", "ancient_elf", "hag" };
         static readonly string[] Kinds = { "townhall", "house", "smithy", "watchtower", "farm" };
 
         struct Look
@@ -83,6 +84,10 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Paused = true;
+            yield return null;
+
+            // The plain models: a people's dressing is counted on them (the close-up ones turn every box into boards).
+            TownLife.Forced = GraphicsQuality.Level.Low;
             yield return null;
 
             // No races: the human town, and it is the very mesh an all-human match draws.
@@ -163,7 +168,7 @@ namespace AgeOfVillages.View.Tests
 
             // Every people's house has its own outline: no two alike within 0.15 on every side.
             var peoples = new List<string>(houses.Keys);
-            Assert.AreEqual(4, peoples.Count, "a house measured for each people");
+            Assert.AreEqual(Races.Length + 1, peoples.Count, "a house measured for each people");
             for (int m = 0; m < peoples.Count; m++)
                 for (int n = m + 1; n < peoples.Count; n++)
                     Assert.GreaterOrEqual(BoxGap(houses[peoples[m]], houses[peoples[n]]), 0.15f,
@@ -210,7 +215,7 @@ namespace AgeOfVillages.View.Tests
                 cam.CopyFrom(Camera.main);
                 cam.enabled = false;
                 var rt = new RenderTexture(1600, 900, 24);
-                foreach (var race in new[] { "human", "orc", "elf", "glacian" })
+                foreach (var race in new[] { "human", "orc", "elf", "glacian", "hag" })
                 {
                     PlaceholderModels.SetRaces(new[] { race, race });
                     yield return TownLookViewTest.Lineup(cam, rt, 0, "lineup-race-" + race, FactionLook.Compact, TownLookViewTest.LineupIds);

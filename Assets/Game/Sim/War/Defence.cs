@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     /// guard spot on a square ring GuardRingGap tiles out from the hall's footprint, spread evenly round it with the
     /// front row facing the map centre, moved to the nearest free tile in the zone when a building stands there, and
     /// never on the ring of tiles right beside the hall (the builder's door). While defending, units engage any enemy
-    /// unit inside the build zone (buildZoneRadius from the hall centre) and never step out of the zone after one.
+    /// unit inside the build zone (TownGrowth.Radius from the hall centre) and never step out of the zone after one.
     /// Spots are derived from the occupancy grid and cached by its version, so they are left out of the checksum.
     /// </summary>
     public static class Defence
@@ -15,11 +15,11 @@ namespace AgeOfVillages.Sim
         // How far from its ring tile a spot may move to find a free tile.
         const int SpotSearch = 6;
 
-        /// <summary>True when the point is within buildZoneRadius tiles of the centre of the player's town hall.</summary>
+        /// <summary>True when the point is within the build zone's radius of the centre of the player's town hall.</summary>
         public static bool InZone(MatchState s, GameDefs d, int player, Vec2i p)
         {
             if (player < 0 || player >= s.Map.TownHalls.Length) return false;
-            long r = (long)d.rules.buildZoneRadius * Geo.Tile;
+            long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile;
             return Geo.DistSq(p, HallCentre(s, d, player)) <= r * r;
         }
 
@@ -40,12 +40,12 @@ namespace AgeOfVillages.Sim
             at = default(Vec2i);
             if (player < 0 || player >= s.Map.TownHalls.Length) return false;
             var centre = HallCentre(s, d, player);
-            long r = (long)d.rules.buildZoneRadius * Geo.Tile, best = r * r;
+            long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile, best = r * r;
             int bestId = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Owner == player || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
                 long dist = Geo.DistSq(u.Pos, centre);
                 if (dist > best || (dist == best && bestId != 0 && u.Id > bestId)) continue;
                 best = dist; bestId = u.Id; at = u.Pos;
@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
         internal static void ZoneWindow(MatchState s, GameDefs d, int player, out int x0, out int y0, out int x1, out int y1)
         {
             var c = HallCentre(s, d, player);
-            int r = d.rules.buildZoneRadius + 1;
+            int r = TownGrowth.Radius(s, d, player) + 1;
             x0 = Clamp(c.X / Geo.Tile - r, 0, s.Map.Width - 1);
             x1 = Clamp(c.X / Geo.Tile + r, 0, s.Map.Width - 1);
             y0 = Clamp(c.Y / Geo.Tile - r, 0, s.Map.Height - 1);

@@ -308,11 +308,11 @@ namespace AgeOfVillages.Sim
                 if (!died) continue;
                 Change(s, d, h, r.ownDeath);
                 ForSide(s, d, h.Owner, r.mateDeath, h);
-                ForSide(s, d, Sides.Rival(s, h.Owner), r.kill, null);
+                Foes(s, d, h.Owner, r.kill);
                 Say(s, d, h, ChatEvent.Died, true, -1, -1, -1, h.Lane, -1, 0);
                 var mate = Speaker(s, h.Owner, h.Index, s.Tick + 1);
                 if (mate != null) Say(s, d, mate, ChatEvent.MateDied, false, -1, -1, -1, h.Lane, h.Index, 0);
-                var killer = Speaker(s, Sides.Rival(s, h.Owner), -1, s.Tick + i);
+                var killer = Speaker(s, KillerSide(s, h), -1, s.Tick + i);
                 if (killer != null) Say(s, d, killer, ChatEvent.Kill, true, -1, -1, -1, h.Lane, h.Index, 0);
             }
         }
@@ -330,10 +330,10 @@ namespace AgeOfVillages.Sim
                     if (now < st.Towers[k])
                     {
                         ForSide(s, d, p, r.towerLost, null);
-                        ForSide(s, d, Sides.Rival(s, p), r.towerTaken, null);
+                        Foes(s, d, p, r.towerTaken);
                         var loser = Speaker(s, p, -1, s.Tick);
                         if (loser != null) Say(s, d, loser, ChatEvent.TowerLost, true, -1, -1, -1, lane, -1, 0);
-                        var taker = Speaker(s, Sides.Rival(s, p), -1, s.Tick + 3);
+                        var taker = Speaker(s, LaneFoe(s, p, lane), -1, s.Tick + 3);
                         if (taker != null) Say(s, d, taker, ChatEvent.TowerTaken, true, -1, -1, -1, lane, -1, 0);
                     }
                     st.Towers[k] = now;
@@ -342,7 +342,7 @@ namespace AgeOfVillages.Sim
                 if (bosses > st.Bosses[p])
                 {
                     ForSide(s, d, p, r.bossTaken, null);
-                    ForSide(s, d, Sides.Rival(s, p), r.bossLost, null);
+                    Foes(s, d, p, r.bossLost);
                     var winner = Speaker(s, p, -1, s.Tick);
                     if (winner != null) Say(s, d, winner, ChatEvent.BossTaken, true, -1, -1, -1, -1, -1, 0);
                     var other = Speaker(s, Sides.Rival(s, p), -1, s.Tick + 5);
@@ -469,7 +469,7 @@ namespace AgeOfVillages.Sim
             int home = Signatures.Blocks(s, d, h, next) ? Signatures.MissingHome(s, d, h) : -1;
             if (home >= 0 && sp != null)
             {
-                if (!Placed(s, h.Owner, home) && Fresh(d, m, AskKind.Building, home, next)) { Set(m, AskKind.Building, home, next, -1); return true; }
+                if (!Placed(s, h.Owner, home) && PaceSystem.IsOpen(s, d, h.Owner, home) && Fresh(d, m, AskKind.Building, home, next)) { Set(m, AskKind.Building, home, next, -1); return true; }
             }
             else if (next >= 0 && sp != null && ShopSystem.BuildingOf(s, h.Owner) != null)
             {
@@ -479,7 +479,7 @@ namespace AgeOfVillages.Sim
                 if (locked == ShopResult.NeedsBuilding)
                 {
                     int b = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, d.shop.items[blocker].family));
-                    if (b >= 0 && !Placed(s, h.Owner, b) && Fresh(d, m, AskKind.Building, b, next)) { Set(m, AskKind.Building, b, next, -1); return true; }
+                    if (b >= 0 && !Placed(s, h.Owner, b) && PaceSystem.IsOpen(s, d, h.Owner, b) && Fresh(d, m, AskKind.Building, b, next)) { Set(m, AskKind.Building, b, next, -1); return true; }
                 }
                 else if (locked == ShopResult.NeedsTier)
                 {
@@ -496,7 +496,7 @@ namespace AgeOfVillages.Sim
             if (unit < 0) return false;
             if (owned) { if (!Fresh(d, m, AskKind.Bond, unit, -1)) return false; Set(m, AskKind.Bond, unit, -1, lane); return true; }
             int maker = Unlocks(d, d.units[unit].id);
-            if (maker >= 0 && !Placed(s, h.Owner, maker) && Fresh(d, m, AskKind.Building, maker, -1)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
+            if (maker >= 0 && !Placed(s, h.Owner, maker) && PaceSystem.IsOpen(s, d, h.Owner, maker) && Fresh(d, m, AskKind.Building, maker, -1)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
             return false;
         }
 
@@ -604,7 +604,7 @@ namespace AgeOfVillages.Sim
             for (int slot = 0; slot < board.Length; slot++)
             {
                 if (board[slot] < 0) continue;
-                if (!any && Lanes.OfSlot(d, s.Map, slot) != h.Lane) continue;
+                if (!any && Lanes.OfSlot(s, d, h.Owner, slot) != h.Lane) continue;
                 if (SlotBonded(d, hero, board[slot], slot)) return true;
             }
             return false;
@@ -696,6 +696,29 @@ namespace AgeOfVillages.Sim
             var p = PersonalityOf(s, d, h);
             int scaled = delta * (p == null ? 100 : delta > 0 ? p.gainPercent : p.lossPercent) / 100;
             m.Morale = Math.Max(d.morale.min, Math.Min(d.morale.max, m.Morale + scaled));
+        }
+
+        // Every town against the player's.
+        static void Foes(MatchState s, GameDefs d, int player, int delta)
+        {
+            for (int p = 0; p < s.Players.Length; p++) if (Sides.Hostile(s, player, p)) ForSide(s, d, p, delta, null);
+        }
+
+        // Who boasts of a kill: the other town, and with more than two the one whose hero is credited with it.
+        static int KillerSide(MatchState s, HeroState dead)
+        {
+            var t = SeatSystem.Active(s) ? TeamSystem.Of(s, dead) : null;
+            int by = t != null && t.LastKiller >= 0 && t.LastKiller < s.Heroes.Length ? s.Heroes[t.LastKiller].Owner : -1;
+            return by >= 0 && Sides.Hostile(s, by, dead.Owner) ? by : Sides.Rival(s, dead.Owner);
+        }
+
+        // Who boasts of a tower: the other town, and with more than two the one at the lane's other end.
+        static int LaneFoe(MatchState s, int player, int lane)
+        {
+            if (!SeatSystem.Active(s) || lane >= s.Map.Lanes.Length) return Sides.Rival(s, player);
+            var l = s.Map.Lanes[lane];
+            int foe = Sides.Hostile(s, player, l.A) ? l.A : l.B;
+            return Sides.Hostile(s, player, foe) && !SeatSystem.IsOut(s, foe) ? foe : Sides.Rival(s, player);
         }
 
         static void ForSide(MatchState s, GameDefs d, int player, int delta, HeroState except)

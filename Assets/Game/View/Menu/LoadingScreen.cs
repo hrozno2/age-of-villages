@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     {
         public sealed class Info
         {
-            public string Heading = "RIDING OUT", Title, Objective, Tip, Line;
+            public string Heading = "Riding out", Title, Objective, Tip, Line;
             public bool HasMap;
             public MapLayout Layout;
             public int Seed;
@@ -36,12 +36,14 @@ namespace AgeOfVillages.View
 
         public static Info ForSave(string line)
         {
-            return new Info { Heading = "BACK IN THE SADDLE", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
+            return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
         }
+
+        const float MapWide = 380f;
 
         public static VisualElement Build(VisualElement host, Info info)
         {
-            var card = MenuUi.Box("menu-card fe-sheet fe-leather fe-loading", host, "menu-loading");
+            var card = MenuUi.Box("menu-card fe-sheet fe-loading", host, "menu-loading");
             FrontendArt.Trim(card);
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
@@ -58,6 +60,7 @@ namespace AgeOfVillages.View
                 if (tex != null)
                 {
                     pic.style.backgroundImage = new StyleBackground(tex);
+                    frame.style.height = MapWide * tex.height / Mathf.Max(1, tex.width); // the frame fits the picture
                     card.RegisterCallback<DetachFromPanelEvent>(_ => Object.Destroy(tex));
                 }
             }
@@ -70,19 +73,17 @@ namespace AgeOfVillages.View
 
             var side = MenuUi.Box("fe-loading__side", body);
             MenuUi.Text(info.Title ?? "", "fe-map-title fe-loading__title", side, "loading-title");
-            var obj = MenuUi.Box("fe-objective", side);
-            MenuUi.Text("OBJECTIVE", "fe-key-label", obj);
-            MenuUi.Text(info.Objective ?? "", "fe-body fe-objective__line", obj, "loading-objective");
+            MenuUi.Text(info.Objective ?? "", "fe-body fe-objective__line", side, "loading-objective");
             if (info.HasMap)
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
-                Side(vs, info.PlayerFaction, "YOU");
-                MenuUi.Text("VS", "fe-versus__vs", vs);
-                Side(vs, info.RivalFaction, "THE RIVAL");
+                Side(vs, info.PlayerFaction, "You");
+                MenuUi.Text("against", "fe-versus__vs", vs);
+                Side(vs, info.RivalFaction, "The rival");
             }
 
-            var tip = MenuUi.Box("fe-tip fe-paper", card, "loading-tip");
-            MenuUi.Text("TIP", "fe-tip__key", tip);
+            var tip = MenuUi.Box("fe-tip", card, "loading-tip");
+            MenuUi.Text("Tip", "fe-tip__key", tip);
             MenuUi.Text(info.Tip ?? "", "fe-tip__line", tip, "loading-tip-line");
 
             var bar = MenuUi.Box("fe-bar", card);
@@ -105,7 +106,7 @@ namespace AgeOfVillages.View
             emblem.AddToClassList("fe-versus__emblem");
             box.Add(emblem);
             MenuUi.Text(who, "fe-key-label fe-versus__who", box);
-            MenuUi.Text(f != null ? f.name : (who == "YOU" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
+            MenuUi.Text(f != null ? f.name : (who == "You" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
         }
     }
 }

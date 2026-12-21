@@ -11,7 +11,8 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class AudiologStrip
     {
-        static readonly Color Brass = new Color(0.81f, 0.65f, 0.3f), Cream = new Color(0.96f, 0.91f, 0.8f), Dim = new Color(0.76f, 0.68f, 0.53f), Dark = new Color(0.1f, 0.06f, 0.035f, 0.94f);
+        // The wood look's colours (Wood.uss), set here because the machine also stands in the match.
+        static readonly Color Brass = new Color(0.85f, 0.68f, 0.32f), Cream = new Color(0.97f, 0.93f, 0.82f), Dim = new Color(0.79f, 0.7f, 0.55f), Dark = new Color(0.118f, 0.075f, 0.043f, 0.96f), Edge = new Color(0.06f, 0.03f, 0.016f);
 
         readonly UIDocument host;
         readonly bool match, docked;
@@ -31,7 +32,7 @@ namespace AgeOfVillages.View
             docked = home != host.rootVisualElement;
             Box = new VisualElement { name = "audiolog" };
             var s = Box.style;
-            if (docked) { s.flexGrow = 1; s.flexShrink = 1; s.flexBasis = 0; s.height = SlotHeight; s.justifyContent = Justify.Center; }
+            if (docked) { s.flexGrow = 1; s.flexShrink = 1; s.flexBasis = 0; s.height = Length.Percent(100); s.justifyContent = Justify.Center; }
             else
             {
                 s.position = Position.Absolute;
@@ -41,7 +42,8 @@ namespace AgeOfVillages.View
             }
             s.backgroundColor = Dark;
             s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
-            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = Brass;
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = Edge;
+            s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 3;
             s.paddingLeft = s.paddingRight = 10; s.paddingTop = docked ? 2 : 7; s.paddingBottom = docked ? 2 : 8;
             s.unityFontDefinition = FontDefinition.FromSDFFont(GameFont.Asset);
 
@@ -56,7 +58,7 @@ namespace AgeOfVillages.View
             title = Text(names, 15, Cream, FontStyle.Bold);
             who = Text(names, 13, Dim, FontStyle.Normal);
 
-            words = Text(docked ? names : Box, docked ? 13 : 14, Cream, FontStyle.Italic);
+            words = Text(docked ? names : Box, docked ? 13 : 14, Cream, FontStyle.Normal);
             words.name = "audiolog-words";
             if (!docked) { words.style.marginTop = 5; words.style.minHeight = match ? 54 : 36; }
 
@@ -71,7 +73,7 @@ namespace AgeOfVillages.View
             var foot = docked ? Row(head) : Row(Box);
             foot.style.flexShrink = 0;
             if (docked) foot.style.marginLeft = 8;
-            play = Button(foot, "audiolog-play", "Play", onPlay, true);
+            play = Button(foot, "audiolog-play", "Play", onPlay, true); // a brass edge, not gold: gold is the panel's next step
             next = Button(foot, "audiolog-next", "Next", onNext, false);
             close = Button(foot, "audiolog-close", "Close", onClose, false);
             home.Add(Box);
@@ -80,10 +82,10 @@ namespace AgeOfVillages.View
         const float SlotHeight = 62f;
 
         /// <summary>The place a menu sheet keeps free for the machine.</summary>
-        public static VisualElement Slot()
+        public static VisualElement Slot(float height = SlotHeight)
         {
             var e = new VisualElement { name = "audiolog-slot", pickingMode = PickingMode.Ignore };
-            e.style.flexGrow = 1; e.style.flexShrink = 1; e.style.flexBasis = 0; e.style.height = SlotHeight;
+            e.style.flexGrow = 1; e.style.flexShrink = 1; e.style.flexBasis = 0; e.style.height = height;
             e.style.flexDirection = FlexDirection.Row;
             e.style.marginLeft = 16; e.style.marginRight = 12;
             return e;
@@ -116,8 +118,8 @@ namespace AgeOfVillages.View
             var speaker = logs.Who(log);
             bool loaded = p.Current != null;
             string name = speaker != null ? speaker.name : "";
-            Set(title, docked ? log.title + "  -  " + name : log.title);
-            Set(who, match ? name : docked ? log.place : name + "  -  " + log.place);
+            Set(title, docked ? log.title + ", " + name : log.title);
+            Set(who, match ? name : docked ? log.place : name + ", " + log.place);
             if (docked) Show(who, !loaded);
             Show(words, loaded); Show(bar, loaded); Show(close, loaded);
             if (loaded)
@@ -187,8 +189,9 @@ namespace AgeOfVillages.View
             s.paddingLeft = s.paddingRight = 10; s.paddingTop = s.paddingBottom = 3; s.marginRight = 6;
             s.marginLeft = s.marginTop = s.marginBottom = 0;
             s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
-            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new Color(0.43f, 0.31f, 0.13f);
-            Color rest = main ? new Color(0.48f, 0.14f, 0.09f) : new Color(0.2f, 0.12f, 0.07f), over = main ? new Color(0.6f, 0.2f, 0.13f) : new Color(0.32f, 0.2f, 0.11f);
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = main ? Brass : new Color(0.42f, 0.28f, 0.15f);
+            s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 3;
+            Color rest = new Color(0.23f, 0.137f, 0.082f), over = new Color(0.35f, 0.21f, 0.12f);
             s.backgroundColor = rest;
             b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = over);
             b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = rest);

@@ -192,6 +192,28 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Delete();
         }
 
+        // No name on the map covers another name, the price, or anyone's flag.
+        void NamesAreClear(CampaignMapView map, int regions, string when)
+        {
+            var seen = root.Query<Label>(className: "campaign-plate-name").Where(l => !l.ClassListContains("hidden")).ToList();
+            Assert.Greater(seen.Count, 2, when + ": names are shown");
+            var price = root.Q<Label>("campaign-price");
+            var frame = root.Q("campaign-map-viewport").worldBound;
+            for (int i = 0; i < seen.Count; i++)
+            {
+                var a = seen[i].worldBound;
+                if (!price.ClassListContains("hidden")) Assert.IsFalse(price.worldBound.Overlaps(a), when + ": the price covers " + seen[i].text);
+                for (int j = i + 1; j < seen.Count; j++) Assert.IsFalse(a.Overlaps(seen[j].worldBound), when + ": " + seen[i].text + " covers " + seen[j].text);
+                for (int k = 0; k < regions; k++)
+                {
+                    var f = map.FlagOnMap(k);
+                    if (f.width <= 0f) continue;
+                    f.position += frame.position;
+                    Assert.IsFalse(a.Overlaps(f), when + ": " + seen[i].text + " covers the flag of region " + k);
+                }
+            }
+        }
+
         // The war table: who holds what is on the plates, the legend and the tooltip; what can be attacked is marked;
         // the map zooms; a rival's march is drawn. With AOV_TEXT_SHOTS=<folder> the map is written there at three sizes.
         [UnityTest, Timeout(240000)]
@@ -208,6 +230,10 @@ namespace AgeOfVillages.View.Tests
             var map = screen.Map;
             int p = game.Player;
             Assert.IsNotNull(map, "the map is there");
+            Assert.Greater(map.Zoom, 1.5f, "the map opens close up, on the player's lands");
+            Click(root.Q<Button>("campaign-zoom-all"));
+            yield return null;
+            Assert.AreEqual(1f, map.Zoom, 0.001f, "Whole map shows all of it");
 
             // The legend: the player first, then each rival, then the unclaimed land, each with its count.
             var legend = root.Q("campaign-legend");
@@ -218,7 +244,8 @@ namespace AgeOfVillages.View.Tests
             int unheld = 0;
             for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) < 0) unheld++;
             Assert.AreEqual("Unclaimed  " + unheld, root.Q<Label>("campaign-legend-count-none").text);
-            StringAssert.Contains(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-legend-reach").text, "the attack's price is on the map");
+            StringAssert.Contains("in reach", root.Q<Label>("campaign-legend-reach").text);
+            Assert.IsTrue(root.Q<Label>("campaign-price").ClassListContains("hidden"), "the price waits until a region is picked");
 
             // Plates carry names, not numbers; the player's own are marked, far land is dimmed, land in reach is not.
             int capital = game.Capital(p);
@@ -248,29 +275,39 @@ namespace AgeOfVillages.View.Tests
             map.HideTip();
             Assert.IsTrue(root.Q("campaign-map-tip").ClassListContains("hidden"));
 
-            // Picking a region in reach shows the price on the trail into it.
+            // Picking a region in reach: its name shows, the price stays on the card and in the panel.
             screen.SelectRegion(target);
             yield return null;
             Assert.IsTrue(root.Q<Button>("campaign-marker-" + game.Defs.Territories[target].Id).ClassListContains("campaign-plate--selected"));
-            Assert.AreEqual(game.AttackFoodCost(p) + " food", root.Q<Label>("campaign-price").text);
-            Assert.IsFalse(root.Q<Label>("campaign-price").ClassListContains("hidden"));
+            Assert.IsTrue(root.Q<Label>("campaign-price").ClassListContains("hidden"), "no price tag on the map");
+            Assert.IsFalse(root.Q<Label>("campaign-name-" + game.Defs.Territories[target].Id).ClassListContains("hidden"), "the picked region shows its name");
 
-            // Zoom: in, and back out to the whole map; the map never shrinks below its frame.
-            float wide = root.Q("campaign-map-content").resolvedStyle.width;
-            Assert.Greater(wide, 300f);
+            yield return null; // the map's size follows its frame by one layout
+            NamesAreClear(map, game.TerritoryCount, "the whole map");
+            map.ZoomBy(2.4f); map.Table.LookAt(capital);
+            yield return null; yield return null;
+            NamesAreClear(map, game.TerritoryCount, "zoomed in");
+            map.ZoomBy(0.01f);
+            yield return null;
+
+            // Zoom: in, and back out to the whole table; its picture fills the frame all the while.
+            Assert.Greater(root.Q("campaign-map-content").resolvedStyle.width, 300f);
+            Assert.IsTrue(map.Table.Ready, "the land is there");
+            float apart = Apart(map, capital, far);
             map.ZoomBy(2f);
             yield return null;
             Assert.AreEqual(2f, map.Zoom, 0.001f);
-            Assert.AreEqual(wide * 2f, root.Q("campaign-map-content").resolvedStyle.width, 1f);
-            Click(root.Q<Button>("campaign-zoom-out"));
-            Click(root.Q<Button>("campaign-zoom-out"));
-            Click(root.Q<Button>("campaign-zoom-out"));
+            Assert.Greater(Apart(map, capital, far), apart * 1.5f, "the towns move apart");
+            for (int k = 0; k < 3; k++) Click(root.Q<Button>("campaign-zoom-out"));
             yield return null;
             Assert.AreEqual(1f, map.Zoom, 0.001f);
-            Assert.AreEqual(wide, root.Q("campaign-map-content").resolvedStyle.width, 1f);
-            var frame = root.Q("campaign-map-viewport").worldBound;
-            var land = root.Q("campaign-map-content").worldBound;
-            Assert.IsTrue(land.xMin <= frame.xMin + 1f && land.xMax >= frame.xMax - 1f && land.yMin <= frame.yMin + 1f && land.yMax >= frame.yMax - 1f, "the map fills its frame: " + land + " in " + frame);
+            Assert.AreEqual(apart, Apart(map, capital, far), 0.01f);
+            for (int i = 0; i < game.TerritoryCount; i++)
+            {
+                var at = map.Table.Project(map.Table.Site(i));
+                Assert.IsTrue(at.x > 0f && at.x < 1f && at.y > 0f && at.y < 1f, "region " + i + " is in view at zoom 1");
+                if (map.Table.Hover < 0) Assert.AreEqual(i, map.Table.Pick(new Vector2(at.x, at.y)), "a click on a town picks its region");
+            }
 
             // Taking a region moves it to the player's count; after a turn the rivals' marches are drawn.
             int marches = 0, turnsPlayed = 0;
@@ -333,6 +370,8 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Delete();
             menu.ShowTitle();
         }
+
+        static float Apart(CampaignMapView map, int a, int b) { return Vector2.Distance(map.Table.Project(map.Table.Site(a)), map.Table.Project(map.Table.Site(b))); }
 
         static IEnumerator Settle()
         {
@@ -438,7 +477,7 @@ namespace AgeOfVillages.View.Tests
             // The Banner card: each rival's standing and demand; the oath when it can be sworn.
             Click(root.Q<Button>("campaign-banner"));
             Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown);
-            foreach (var id in new[] { "dominion", "saints", "kin" }) Assert.AreEqual("APART", root.Q<Label>("campaign-unity-state-" + id).text, id);
+            foreach (var id in new[] { "dominion", "saints", "kin" }) Assert.AreEqual("Apart", root.Q<Label>("campaign-unity-state-" + id).text, id);
             Assert.IsNull(root.Q("campaign-unity-elder"), "the Pact is no nation");
             StringAssert.Contains("food", root.Q<Label>("campaign-unity-asks-kin").text);
             Assert.IsFalse(root.Q<Button>("campaign-swear-" + F("dominion")).enabledSelf);
@@ -447,7 +486,7 @@ namespace AgeOfVillages.View.Tests
             Click(root.Q<Button>("campaign-swear-" + kin));
             Assert.AreEqual(UnityState.Sworn, game.UnityOf(kin));
             Assert.AreEqual(CampaignScreen.Card.Banner, screen.CardShown, "the card stays open and shows the oath");
-            Assert.AreEqual("SWORN", root.Q<Label>("campaign-unity-state-kin").text);
+            Assert.AreEqual("Sworn", root.Q<Label>("campaign-unity-state-kin").text);
             Assert.IsNull(root.Q<Button>("campaign-swear-" + kin));
 
             // The other two by force: the Banner flies, the story says so, and the Spire opens as the final battle.
@@ -463,7 +502,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(root.Q<Button>("campaign-attack").enabledSelf);
             Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Spire));
             Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
-            Assert.AreEqual("THE FINAL BATTLE", root.Q<Label>("campaign-card-title").text);
+            Assert.AreEqual("The final battle", root.Q<Label>("campaign-card-title").text);
             StringAssert.Contains("(sworn)", root.Q<Label>("campaign-battle-joined").text);
             StringAssert.Contains("(taken)", root.Q<Label>("campaign-battle-joined").text);
 
@@ -475,7 +514,7 @@ namespace AgeOfVillages.View.Tests
             screen.ReadDiscovery();
             Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
             Assert.AreEqual(CampaignScreen.View.Victory, screen.Showing);
-            Assert.AreEqual("THE LONG TABLE", root.Q<Label>("campaign-card-title").text);
+            Assert.AreEqual("The long table", root.Q<Label>("campaign-card-title").text);
             StringAssert.Contains("Long Winter", root.Q<Label>("campaign-end-unlock").text);
             Assert.IsTrue(CampaignUnlocks.LongWinter);
             Assert.IsFalse(CampaignSaveSystem.HasSave);
@@ -487,6 +526,88 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
             if (!hadElves) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
             if (!hadWinter) CampaignUnlocks.ForgetLongWinter();
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
+        // Esc on the story card, or closing the game behind it, must not cost the player the people they woke.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnUnlockIsGivenBeforeItsCardIsRead()
+        {
+            bool had = RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace);
+            RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.StartNew("compact", 5);
+            yield return null;
+            Clear(screen);
+            int glade = screen.Game.Defs.Territory("t29"), p = screen.Game.Player;
+            screen.Game.State.DiscoveredBy[glade] = p;
+            screen.Game.State.DiscoveredOrder.Add(glade);
+            screen.Game.State.Beats.Add((int)StoryBeat.Elves);
+            CampaignSaveSystem.Save(screen.Game);
+            menu.ShowTitle();
+            screen = Open();
+            screen.ContinueGame();
+            screen.Refresh();
+            Assert.IsTrue(RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace), "unlocked though no card was read");
+            if (!had) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
+            CampaignSaveSystem.Delete();
+            menu.ShowTitle();
+        }
+
+        // The whole way round that used to lose a battle: saved, loaded again, finished, and the game closed on the end
+        // screen without pressing anything.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AResumedBattleCountsEvenWhenTheGameIsClosedOnItsEndScreen()
+        {
+            CampaignSaveSystem.Delete();
+            yield return OpenMenu();
+            var screen = Open();
+            screen.PickDifficulty("easy");
+            screen.StartNew("compact", 9);
+            yield return null;
+            var game = screen.Game;
+            Assert.AreEqual("easy", game.Difficulty.Id);
+            int target = game.Targets(game.Player)[0];
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(target));
+            Assert.IsNotNull(root.Q<Label>("campaign-battle-goal"), "the card names the goal");
+            Assert.IsNotNull(root.Q<Label>("campaign-battle-reason"));
+            int seed = game.State.Pending.Seed;
+            screen.FightBattle();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.IsNotNull(runner);
+            Assert.IsNotNull(runner.Match.State.Mission.Spec, "the match has the battle's goal");
+            runner.DebugFastForward(20);
+            Assert.IsTrue(runner.Save(SaveSlots.Auto, false));
+
+            MatchLaunch.StartLoad(SaveSlots.Auto);
+            Assert.IsNull(CampaignBattle.Fighting);
+            yield return null;
+            yield return null;
+            runner = null;
+            giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && CampaignBattle.Fighting == null) yield return null;
+            Assert.IsNotNull(CampaignBattle.Fighting, "the loaded match is the campaign's battle again");
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            Assert.AreEqual(seed, runner.Session.Seed);
+            Assert.IsNotNull(runner.Match.State.Mission.Spec);
+
+            runner.Enqueue(new Resign { Player = 1 - runner.HumanPlayer });
+            giveUp = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < giveUp && runner.Match.State.Winner == Winner.None) { runner.DebugFastForward(2); yield return null; }
+            Assert.IsTrue(Sides.Won(runner.Match.State, runner.HumanPlayer));
+
+            // The game is closed here: what was only in memory is gone.
+            typeof(CampaignBattle).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+            yield return OpenMenu();
+            screen = Open();
+            screen.ContinueGame();
+            yield return null;
+            Assert.AreEqual(screen.Game.Player, screen.Game.Owner(target), "the win took the region");
             CampaignSaveSystem.Delete();
             menu.ShowTitle();
         }
@@ -516,7 +637,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(weather, runner.Session.Weather, "the land's weather");
             Assert.AreEqual("saints", runner.Session.Factions[runner.HumanPlayer], "the player's faction");
             Assert.IsNotNull(CampaignBattle.Fighting);
-            if (weather != null)
+            if (weather != null && weather != "clear") // "clear" is no weather: nothing is coming, so the line stays hidden
             {
                 yield return null;
                 yield return null;

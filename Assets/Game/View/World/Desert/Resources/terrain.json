@@ -7,18 +7,19 @@
   "medium": {
     "groundShader": true, "propDensity": 0.75, "smallProps": true, "setPieces": true,
     "sky": true, "mountains": true, "water": true, "heatShimmer": false,
-    "lizards": 3, "dustDevils": 1, "tumbleweeds": 3, "buzzards": 4, "laneDust": 2, "campSmoke": 3
+    "lizards": 3, "dustDevils": 1, "tumbleweeds": 3, "buzzards": 4, "laneDust": 5, "campSmoke": 3
   },
   "high": {
     "groundShader": true, "propDensity": 1.0, "smallProps": true, "setPieces": true,
     "sky": true, "mountains": true, "water": true, "heatShimmer": true,
-    "lizards": 6, "dustDevils": 2, "tumbleweeds": 4, "buzzards": 5, "laneDust": 3, "campSmoke": 4
+    "lizards": 6, "dustDevils": 2, "tumbleweeds": 4, "buzzards": 5, "laneDust": 8, "campSmoke": 4
   },
   "windHeading": 68,
-  "cloudShadow": 0.22, "cloudScale": 70, "cloudSpeed": 1.6,
-  "sunPitch": 31, "sunYaw": 58, "sunIntensity": 1.62, "shadowStrength": 0.8,
-  "sunColor": [1.0, 0.8, 0.6],
-  "gradeWeight": 1, "gradeSaturation": 6, "gradeContrast": 12,
-  "gradeHighlights": [1.04, 1.0, 0.93, 0.02],
-  "gradeShadows": [0.96, 0.98, 1.05, -0.02]
+  "veil": 0.4,
+  "cloudShadow": 0.2, "cloudScale": 210, "cloudSpeed": 1.6,
+  "sunPitch": 36, "sunYaw": 58, "sunIntensity": 1.75, "shadowStrength": 0.84,
+  "sunColor": [1.0, 0.89, 0.76],
+  "gradeWeight": 1, "exposure": 0.26, "gradeSaturation": -18, "gradeContrast": 15,
+  "gradeHighlights": [0.99, 0.97, 0.93, 0.0],
+  "gradeShadows": [0.95, 0.99, 1.09, 0.0]
 }

@@ -38,6 +38,9 @@ namespace AgeOfVillages.Sim
         public int sundownTicks;
         /// <summary>Integration pass: percent of the damage a lane tower (tier 1, 2) and the hall (tier 3) take on a map with lanes; 0 means 100.</summary>
         public int structureDamagePercent, hallDamagePercent;
+        /// <summary>On a map with one road, where all five heroes meet every tower together: the percent of a hero's damage
+        /// a tower or hall takes while none of the hero's soldiers stands within loneHeroRange (milli-tiles); 0 means 100.</summary>
+        public int loneHeroStructurePercent, loneHeroRange;
         /// <summary>Neutral camps (see <see cref="Camps"/>): the monsters, the camp kinds (the boss is one), how far a camp
         /// chases (milli-tiles) and in what radius (tiles) heroes share a clear.</summary>
         public List<UnitDef> campUnits;
@@ -90,7 +93,7 @@ namespace AgeOfVillages.Sim
         /// <summary>High noon and Sundown apply only on a map with lanes, so OneLane and ThreeLanes do not move.</summary>
         public static bool EndingRulesApply(MatchState s)
         {
-            return LaneRoutes.Active(s);
+            return LaneRoutes.Active(s) && !TrainingSystem.On(s); // a tutorial mission has no sundown
         }
 
         /// <summary>0 before High noon (or without lanes); 1 from its first tick, one more every highNoonStepTicks.</summary>
@@ -115,6 +118,21 @@ namespace AgeOfVillages.Sim
             int p = d.lane == null ? 0 : tier >= 3 ? d.lane.hallDamagePercent : d.lane.structureDamagePercent;
             if (p <= 0 || damage <= 0 || tier <= 0 || !EndingRulesApply(s)) return damage;
             return (int)((long)damage * p / 100);
+        }
+
+        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, on a map with one road.</summary>
+        public static int LoneHeroDamage(MatchState s, GameDefs d, Unit u, Building b, int damage)
+        {
+            int p = d.lane == null ? 0 : d.lane.loneHeroStructurePercent;
+            if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0) return damage;
+            if (s.Map.Lanes == null || s.Map.Lanes.Length != 1 || !EndingRulesApply(s)) return damage;
+            long reach = (long)d.lane.loneHeroRange * d.lane.loneHeroRange;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var v = s.Units[i];
+                if (v.Owner == u.Owner && !v.IsHero && v.Hp > 0 && Geo.DistSq(v.Pos, u.Pos) <= reach) return damage;
+            }
+            return (int)System.Math.Max(1L, (long)damage * p / 100);
         }
 
         /// <summary>A creep's damage after High noon; heroes are not scaled. At least 1 when the damage was.</summary>

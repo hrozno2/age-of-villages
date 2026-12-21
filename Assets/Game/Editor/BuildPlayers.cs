@@ -11,10 +11,12 @@ namespace AgeOfVillages.EditorTools
     /// Player builds for a release, from the command line (see Tools/build-release.sh):
     /// Unity -batchmode -quit -projectPath . -executeMethod AgeOfVillages.EditorTools.BuildPlayers.All
     /// Output goes to Builds/&lt;platform&gt;/ (ignored by git). AOV_BUILD_ONLY=mac|windows|linux builds one.
+    /// AOV_VERSION=X.Y.Z makes a numbered release: the game carries that version and a stamp (StreamingAssets/release.txt)
+    /// without which it never updates itself (GameFolder.cs). The project's own version is put back afterwards.
     /// </summary>
     public static class BuildPlayers
     {
-        const string Product = "AgeOfVillages";
+        const string Product = "AgeOfVillages", Stamps = "Assets/StreamingAssets", Stamp = Stamps + "/" + View.Updates.GameFolder.StampName;
 
         public static void All()
         {
@@ -24,14 +26,33 @@ namespace AgeOfVillages.EditorTools
             bool timing = Environment.GetEnvironmentVariable("AOV_FRAME_TIMING") == "1";
             bool hadTiming = PlayerSettings.enableFrameTimingStats;
             if (timing) PlayerSettings.enableFrameTimingStats = true;
+            string release = Environment.GetEnvironmentVariable("AOV_VERSION") ?? "", hadVersion = PlayerSettings.bundleVersion;
+            if (release.Length > 0 && !View.Updates.GameVersion.TryParse(release, out _)) throw new ArgumentException("AOV_VERSION is not X.Y.Z: " + release);
+            bool madeFolder = !Directory.Exists(Stamps);
             var failed = new List<string>();
             try
             {
+                // A stamp left by a build that was cut off must not get into an ordinary one.
+                AssetDatabase.DeleteAsset(Stamp);
+                if (release.Length > 0)
+                {
+                    PlayerSettings.bundleVersion = release;
+                    Directory.CreateDirectory(Stamps);
+                    File.WriteAllText(Stamp, View.Updates.GameFolder.StampHead + release + "\n");
+                    AssetDatabase.Refresh();
+                }
                 if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + Product + ".app")) failed.Add("mac");
                 if (Wanted(only, "windows") && !Build(BuildTarget.StandaloneWindows64, "windows/" + Product + ".exe")) failed.Add("windows");
                 if (Wanted(only, "linux") && !Build(BuildTarget.StandaloneLinux64, "linux/" + Product + ".x86_64")) failed.Add("linux");
             }
-            finally { PlayerSettings.enableFrameTimingStats = hadTiming; }
+            finally
+            {
+                PlayerSettings.enableFrameTimingStats = hadTiming;
+                PlayerSettings.bundleVersion = hadVersion;
+                AssetDatabase.DeleteAsset(Stamp);
+                if (madeFolder) AssetDatabase.DeleteAsset(Stamps);
+                AssetDatabase.SaveAssets();
+            }
             if (failed.Count > 0)
             {
                 Debug.LogError("Release build failed for: " + string.Join(", ", failed));

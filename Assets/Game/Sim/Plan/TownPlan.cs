@@ -75,7 +75,7 @@ namespace AgeOfVillages.Sim
         public static bool Active(MatchState s, GameDefs d)
         {
             return d.plan != null && d.plan.heroes != null && d.plan.heroes.Count > 0 && s.Map.Layout == MapLayout.Badlands
-                && s.TeamSize == Teams.MaxSize && s.Plan != null && s.Plan.Heroes.Length == s.Heroes.Length;
+                && (s.TeamSize == Teams.MaxSize || TrainingSystem.On(s)) && s.Plan != null && s.Plan.Heroes.Length == s.Heroes.Length;
         }
 
         /// <summary>The plan entry of a hero def, or null.</summary>
@@ -117,7 +117,7 @@ namespace AgeOfVillages.Sim
             st.Sides = new PlanSide[0];
             st.Heroes = new PlanHeroState[0];
             var r = d.plan;
-            if (r == null || r.heroes == null || r.heroes.Count == 0 || s.Map.Layout != MapLayout.Badlands || s.TeamSize != Teams.MaxSize) return;
+            if (r == null || r.heroes == null || r.heroes.Count == 0 || s.Map.Layout != MapLayout.Badlands || (s.TeamSize != Teams.MaxSize && !TrainingSystem.On(s))) return;
             int sets = r.sets == null ? 0 : r.sets.Count, pairs = r.pairs == null ? 0 : r.pairs.Count;
             st.Sides = new PlanSide[s.Players.Length];
             for (int p = 0; p < st.Sides.Length; p++) st.Sides[p] = new PlanSide { Sets = new bool[sets], Pairs = new bool[pairs] };
@@ -275,8 +275,7 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings)
                     {
                         if (b.Owner != p || !b.Complete || b.Hp <= 0 || !Gathering.IsCamp(d, b.Def)) continue;
-                        int point = Gathering.PointOf(s, d, b);
-                        if (point >= 0 && !Placement.InZone(s, d, p, s.Map.ResourcePoints[point].Pos)) have++;
+                        if (Gathering.SiteOf(s, d, b, out var site) && !Placement.InZone(s, d, p, site)) have++;
                     }
                     break;
             }
@@ -376,7 +375,7 @@ namespace AgeOfVillages.Sim
         {
             if (!u.IsHero) return 0;
             var h = Teams.Of(s, u);
-            return HeroPercent(s, h, HeroDamage) + (building ? HeroPercent(s, h, HeroStructure) : 0);
+            return HeroPercent(s, h, HeroDamage) + WellSystem.DamagePercent(s, h) + (building ? HeroPercent(s, h, HeroStructure) : 0);
         }
 
         /// <summary>Damage queued for each unit this tick, lowered for heroes by their HeroTough percent (at most 60).</summary>

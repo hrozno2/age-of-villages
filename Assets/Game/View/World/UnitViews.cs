@@ -23,6 +23,8 @@ namespace AgeOfVillages.View
         readonly List<UnitView> live = new List<UnitView>();
         UnitView[] builders = new UnitView[0];
         int stamp;
+        MarkNeeds needs;
+        byte[] near = new byte[0];
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
 
         /// <summary>Milliseconds spent animating the figures last frame (for the frame-time test).</summary>
@@ -42,24 +44,51 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             buildings = GetComponent<BuildingViews>();
             effects = GetComponent<CombatEffects>();
+            needs = MarkNeeds.On(gameObject);
             if (GetComponent<UnitMarks>() == null) gameObject.AddComponent<UnitMarks>();
+            FogOfWar.AddTo(gameObject);
         }
 
         void OnEnable()
         {
             runner.MatchStarted += Rebuild;
             runner.Ticked += Sync;
+            FogOfWar.Changed += OnFog;
         }
 
         void OnDisable()
         {
             runner.MatchStarted -= Rebuild;
             runner.Ticked -= Sync;
+            FogOfWar.Changed -= OnFog;
         }
 
         void Start() { if (builders.Length == 0) Rebuild(); }
 
-        public bool TryGet(int id, out UnitView view) { return views.TryGetValue(id, out view); }
+        /// <summary>The figure of a unit the viewer may see: false for one out of sight in the fog of war.</summary>
+        public bool TryGet(int id, out UnitView view)
+        {
+            if (!views.TryGetValue(id, out view)) return false;
+            if (view == null || !view.Fogged) return true;
+            view = null;
+            return false;
+        }
+
+        /// <summary>The figure of a unit whatever the fog says (replays and cutscenes, which play without it).</summary>
+        public bool TryGetAny(int id, out UnitView view) { return views.TryGetValue(id, out view); }
+
+        // The fog went on or off: every figure shows or goes at once.
+        void OnFog()
+        {
+            foreach (var v in views.Values) if (v != null) { v.Look(!FogOfWar.Hides(v.Owner, v.Current), true); Show(v); }
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) { builders[i].Look(!FogOfWar.Hides(i, builders[i].Current), true); Show(builders[i]); }
+        }
+
+        void Show(UnitView v)
+        {
+            bool to = !hidden && !v.Fogged;
+            if (v.gameObject.activeSelf != to) v.gameObject.SetActive(to);
+        }
 
         bool hidden;
 
@@ -73,8 +102,8 @@ namespace AgeOfVillages.View
             {
                 if (hidden == value) return;
                 hidden = value;
-                foreach (var v in views.Values) if (v != null) v.gameObject.SetActive(!value);
-                for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].gameObject.SetActive(!value);
+                foreach (var v in views.Values) if (v != null) Show(v);
+                for (int i = 0; i < builders.Length; i++) if (builders[i] != null) Show(builders[i]);
                 for (int i = 0; i < dying.Count; i++) if (dying[i] != null) dying[i].gameObject.SetActive(!value);
             }
         }
@@ -117,6 +146,8 @@ namespace AgeOfVillages.View
                 view.Init(-1 - p, p, -1, go.GetComponent<ModelParts>(), WorldSpace.FromMilli(s.Builders[p].Pos), 0);
                 view.Setup(PlaceholderModels.BuilderId, !FigureStyle.Low);
                 view.Fx = effects;
+                view.Look(!FogOfWar.Hides(p, view.Current), true);
+                Show(view);
                 builders[p] = view;
             }
             Sync();
@@ -138,6 +169,8 @@ namespace AgeOfVillages.View
                 var at = WorldSpace.FromMilli(b.Pos);
                 v.Working = b.Queue.Count > 0 && (at - v.Current).sqrMagnitude < 1e-6f;
                 v.Step(at);
+                v.Look(!FogOfWar.Hides(p, at));
+                Show(v);
             }
 
             bool changed = false;
@@ -145,18 +178,24 @@ namespace AgeOfVillages.View
             {
                 var u = s.Units[i];
                 var at = WorldSpace.FromMilli(u.Pos);
+                if (views.TryGetValue(u.Id, out var other) && other != null && other.Owner != u.Owner) { Destroy(other.gameObject); views.Remove(u.Id); } // Ancient Elves: the Sweep turned it, or it went back
                 if (!views.TryGetValue(u.Id, out var view))
                 {
-                    view = Create(u, UnitStats.Of(s, d, u).id, at);
+                    view = Create(u, BargainsText.Figure(s, u, UnitStats.Of(s, d, u).id), at);
                     views.Add(u.Id, view);
                     changed = true;
                 }
                 view.Step(at);
+                view.Look(!FogOfWar.Hides(u.Owner, at));
+                Show(view);
                 var hero = view.Bars != null ? Teams.Of(s, u) : null;
                 if (hero != null)
                 {
                     view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
                     view.Bars.Stack(StackOf(s, i));
+                    // What it has from the town's buildings: a fresh horse, fresh powder, a bottle for the road.
+                    var well = WellSystem.Hero(s, hero);
+                    view.Show(WellSystem.MountPercent(s, hero) > 0, WellSystem.DamagePercent(s, hero) > 0, well != null && well.Bottle > 0);
                 }
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
@@ -177,9 +216,13 @@ namespace AgeOfVillages.View
                 int id = stale[i];
                 if (views.TryGetValue(id, out var view) && view != null)
                 {
-                    view.Die();
-                    dying.Add(view);
-                    if (effects != null && !hidden) effects.Dust(view.Current, 0.6f, 5);
+                    if (view.Fogged) Destroy(view.gameObject); // nobody saw it fall
+                    else
+                    {
+                        view.Die();
+                        dying.Add(view);
+                        if (effects != null && !hidden) effects.Dust(view.Current, 0.7f, 6);
+                    }
                 }
                 views.Remove(id);
                 seenAt.Remove(id);
@@ -190,8 +233,51 @@ namespace AgeOfVillages.View
                 live.Clear();
                 foreach (var v in views.Values) live.Add(v);
             }
+            Mark(s);
             clock.Stop();
             LastSyncMs = clock.Elapsed.TotalMilliseconds;
+        }
+
+        // Whose marks stand out: figures with someone of another side within a few tiles (so a mixed fight reads by shape
+        // and colour), and the one under the pointer. Sides present are noted per square of the map, so it costs one
+        // pass over the units.
+        const int Square = 3 * Geo.Tile;
+
+        void Mark(MatchState s)
+        {
+            int w = s.Map.Width * Geo.Tile / Square + 3, h = s.Map.Height * Geo.Tile / Square + 3;
+            if (near.Length != w * h) near = new byte[w * h];
+            System.Array.Clear(near, 0, near.Length);
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (u.Hp > 0) near[Cell(u.Pos, w, h)] |= (byte)(1 << (u.Owner & 7));
+            }
+            int hovered = 0;
+            float best = 0.8f;
+            for (int i = 0; i < s.Units.Count; i++)
+            {
+                var u = s.Units[i];
+                if (!views.TryGetValue(u.Id, out var v) || v == null) continue;
+                int c = Cell(u.Pos, w, h), sides = 0;
+                for (int dy = -w; dy <= w; dy += w) sides |= near[c + dy - 1] | near[c + dy] | near[c + dy + 1];
+                v.MarkStrong = GroundMarks.Always || (sides & ~(1 << (u.Owner & 7))) != 0;
+                if (!needs.OnGround) continue;
+                // The pointer's ray meets the ground behind a figure's feet, so its whole height counts.
+                var off = needs.Ground - v.Current;
+                off.z -= Mathf.Clamp(off.z, 0f, v.Parts.Height * 0.7f);
+                off.y = 0f;
+                float far = off.magnitude;
+                if (far < best) { best = far; hovered = u.Id; }
+            }
+            needs.HoveredUnit = hovered;
+            if (hovered != 0) views[hovered].MarkStrong = true;
+            for (int p = 0; p < builders.Length; p++) if (builders[p] != null) builders[p].MarkStrong = GroundMarks.Always;
+        }
+
+        static int Cell(Vec2i at, int w, int h)
+        {
+            return Mathf.Clamp(at.Y / Square + 1, 1, h - 2) * w + Mathf.Clamp(at.X / Square + 1, 1, w - 2);
         }
 
         // QA 2: heroes standing together each get their level label and bar a row higher than the hero before them
@@ -221,8 +307,10 @@ namespace AgeOfVillages.View
             view.Fx = effects;
             view.LastHp = u.Hp;
             if (!u.IsHero && u.Star > 1) go.transform.localScale = Vector3.one * (u.Star >= 3 ? 1.4f : 1.2f);
+            if (defId == "grizzly" && u.Owner != Camps.Neutral) go.transform.localScale = Vector3.one * 1.6f; // Hag Covens: the beast on a string is a great one
             if (u.IsHero) view.Bars = HeroBars.Attach(view);
-            if (hidden) go.SetActive(false);
+            view.Look(!FogOfWar.Hides(u.Owner, at), true);
+            Show(view);
             return view;
         }
 
@@ -295,7 +383,7 @@ namespace AgeOfVillages.View
                 case Weapon.Shotgun:
                 {
                     // A short spread of pellets and a big flash.
-                    effects.Muzzle(from, target, 0.32f, Pellet);
+                    effects.Muzzle(from, target, 0.4f, Pellet);
                     var side = Vector3.Cross(Vector3.up, target - from).normalized;
                     int n = low ? 2 : 3;
                     for (int k = 0; k < n; k++)
@@ -317,7 +405,7 @@ namespace AgeOfVillages.View
                 {
                     // Rifles and pistols: a muzzle flash and a tracer.
                     bool rifle = view.Weapon == Weapon.Rifle;
-                    effects.Muzzle(from, target, rifle ? 0.3f : 0.22f, Tracer);
+                    effects.Muzzle(from, target, rifle ? 0.36f : 0.28f, Tracer);
                     // Races round: an orc's pistol throws a fist, not a bullet.
                     bool fist = !rifle && !neutral && PlaceholderModels.RaceOf(view.Owner) == "orc";
                     effects.Shot(from, target, fist ? CombatEffects.Kind.Fist : CombatEffects.Kind.Bullet, fist ? Palette.SkinOrc : Palette.Flash);
@@ -334,8 +422,9 @@ namespace AgeOfVillages.View
             clock.Restart();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread();
             float alpha = runner.TickAlpha, dt = ViewClock.Delta;
-            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) builders[i].Render(alpha, dt);
-            for (int i = 0; i < live.Count; i++) if (live[i] != null) live[i].Render(alpha, dt);
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null && !builders[i].Fogged) builders[i].Render(alpha, dt);
+            for (int i = 0; i < live.Count; i++) if (live[i] != null && !live[i].Fogged) live[i].Render(alpha, dt);
+            Contacts();
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 if (dying[i] == null) { dying.RemoveAt(i); continue; }
@@ -345,5 +434,33 @@ namespace AgeOfVillages.View
             clock.Stop();
             LastRenderMs = clock.Elapsed.TotalMilliseconds;
         }
+
+        QuadBatch contact;
+
+        // A soft dark patch under every figure on screen, longer the way it faces for a horse or a beast: it stands on the
+        // ground also where the sun's shadow is thin or falls on something dark. One draw for all of them.
+        void Contacts()
+        {
+            if (contact == null) contact = new QuadBatch("Contact shade", transform, ViewArt.Require().Soft);
+            contact.Begin();
+            for (int i = 0; i < live.Count; i++) if (live[i] != null) Shade(live[i]);
+            for (int i = 0; i < builders.Length; i++) if (builders[i] != null) Shade(builders[i]);
+            contact.End();
+        }
+
+        void Shade(UnitView v)
+        {
+            if (!v.IsVisible || v.Fogged || v.Weapon == Weapon.Flyer) return;
+            var t = v.transform;
+            float h = v.Parts.Height;
+            bool legs4 = v.Gait != Gait.Biped;
+            var ahead = t.forward * (legs4 ? h * 0.42f : 0.27f);
+            var side = t.right * (legs4 ? h * 0.2f : 0.23f);
+            ahead.y = side.y = 0f;
+            var at = t.position + Vector3.up * 0.025f;
+            contact.Quad(at - side - ahead, at - side + ahead, at + side + ahead, at + side - ahead, ContactTone);
+        }
+
+        static readonly Color32 ContactTone = new Color32(42, 30, 20, 150);
     }
 }

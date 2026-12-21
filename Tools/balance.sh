@@ -8,6 +8,7 @@
 #   BAL_P0=newplayer BAL_P1=hard BAL_SWAP=1      each seat's bot level (defs.json "qa"; unset = today's bot);
 #                                                BAL_SWAP=1 swaps the seats on odd seeds, to cancel seat bias
 #   BAL_RACES=orc,human                          each seat's race id (defs.json "races"); unset = no races, as before
+#   BAL_HAND=1                                   the Sheriff's Hand, the four powers, on both seats (unset = off)
 #   BAL_SET="shopLoop.pick.markItems=2;shopLoop.paths[rawhide].signature.effects[0].full=1"
 #                                                try defs changes without editing defs.json
 #

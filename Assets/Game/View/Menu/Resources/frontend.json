@@ -38,7 +38,9 @@
     { "id": "human", "plays": "The organiser. Build a Freight Depot early, keep its roads clear, and your fighters march out stronger." },
     { "id": "elf", "plays": "The patient settler. Leave the forest standing and it pays you; regrow it in the enemy's path and move your camp out of trouble." },
     { "id": "orc", "plays": "The brawler. Pick fights and keep them going: a loud town builds faster and hits harder." },
-    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." }
+    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." },
+    { "id": "ancient_elf", "plays": "The surveyor. Three Spires make the ground between them work for you." },
+    { "id": "hag", "plays": "The dealmaker. Raise the Ledger House, read all three cards, and take the price your best hero will never feel." }
   ],
   "tips": [
     "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",
@@ -96,6 +98,7 @@
     { "id": "mute", "name": "M,  -  =", "line": "Mute, volume down and up" },
     { "id": "save", "name": "F5  F9", "line": "Quick save and quick load" },
     { "id": "stats", "name": "I", "line": "Advanced stats board" },
+    { "id": "hand", "name": "Q  W  E  R", "line": "The Sheriff's Hand in a match (the arrows move the view)" },
     { "id": "nav", "name": "Arrows  Enter", "line": "Move between buttons and press one (a gamepad works too)" }
   ]
 }

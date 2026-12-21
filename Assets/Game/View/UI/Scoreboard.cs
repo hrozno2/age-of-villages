@@ -48,17 +48,18 @@ namespace AgeOfVillages.View
             var s = m.State;
             var d = m.Defs;
             int me = runner.HumanPlayer;
+            PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
-            HudArt.Text("SCOREBOARD", "scoreboard__heading", title);
+            HudArt.Text("Scoreboard", "scoreboard__heading", title);
             HudArt.Text("hold Tab", "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
-                int side = k == 0 ? me : 1 - me;
+                int side = k == 0 ? me : Sides.Rival(s, me);
                 var head = HudArt.Box("scoreboard__side " + (side == me ? "scoreboard__side--ally" : "scoreboard__side--enemy"), board);
                 head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
-                foreach (var c in new[] { "HERO|sb-hero", "LANE|sb-lane", "LV|sb-num", "K/D/A|sb-num", "GOLD|sb-gold", "ITEMS|sb-items", "RESPAWN|sb-num" })
+                foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
                 {
                     var parts = c.Split('|');
                     HudArt.Text(parts[0], "caption " + parts[1], cols);
@@ -68,7 +69,7 @@ namespace AgeOfVillages.View
                     var h = s.Heroes[i];
                     if (h.Owner != side) continue;
                     var r = new Row { Hero = i, Slots = new VisualElement[ItemSlots], SlotItem = new int[ItemSlots] };
-                    var line = HudArt.Box("scoreboard__row", board, "scoreboard-row-" + i);
+                    var line = HudArt.Box("scoreboard__row" + (rows.Count % 2 == 1 ? " scoreboard__row--odd" : ""), board, "scoreboard-row-" + i);
                     var who = HudArt.Box("sb-hero sb-who", line);
                     r.Portrait = new HeroPortrait(side == me, "portrait--small");
                     who.Add(r.Portrait.Root);
@@ -99,7 +100,7 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             for (int k = 0; k < 2; k++)
             {
-                int side = k == 0 ? me : 1 - me;
+                int side = k == 0 ? me : Sides.Rival(s, me);
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
@@ -114,13 +115,14 @@ namespace AgeOfVillages.View
                 bool alive = HeroSystem.HeroUnit(s, h) != null;
                 r.Portrait.Show(d, h, alive);
                 var plan = TeamSystem.Of(s, h);
-                r.Lane.text = HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+                bool hidden = FogOfWar.On && !HudArt.Friend(h.Owner, me); // fog of war: where theirs mean to go and what they hold is their business
+                r.Lane.text = hidden ? "?" : HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
                 r.Level.text = h.Level.ToString();
                 // wiring: kills and assists from the sim's kill credit; deaths as the HUD counted them.
                 r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
                 int worth = h.Purse / 1000;
                 if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) worth += d.shop.items[it].price;
-                r.Gold.text = (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
+                r.Gold.text = hidden ? "?" : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
                 ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);

@@ -44,6 +44,30 @@ namespace AgeOfVillages.View
         public string Name = "", Text = "";
     }
 
+    /// <summary>One territory's battle in words: why it is fought, what wins it, and what is different there.</summary>
+    public sealed class CampaignBattleText
+    {
+        public string Reason = "", Goal = "", Twist = "";
+        /// <summary>The twist as the defender sees it, where that differs.</summary>
+        public string DefendTwist = "";
+    }
+
+    /// <summary>
+    /// A leader's character in a sentence, and what it says before a battle, by the battle's goal: Own when it is the
+    /// player's own leader, Foe when it is the one across the field. Turned is its line once it has changed its mind.
+    /// </summary>
+    public sealed class CampaignLeaderText
+    {
+        public string Name = "", Title = "", Character = "", Turned = "";
+        public readonly Dictionary<string, string> Own = new Dictionary<string, string>(), Foe = new Dictionary<string, string>();
+    }
+
+    /// <summary>A difficulty's name and line on the new campaign screen.</summary>
+    public sealed class CampaignDifficultyText
+    {
+        public string Name = "", Text = "";
+    }
+
     /// <summary>An ending's title and text.</summary>
     public sealed class CampaignEndingText
     {
@@ -72,6 +96,14 @@ namespace AgeOfVillages.View
         public readonly Dictionary<string, CampaignTreasureText> Treasures = new Dictionary<string, CampaignTreasureText>();
         /// <summary>By faction id: the leader's demand before swearing to the Banner, in a sentence.</summary>
         public readonly Dictionary<string, string> Demands = new Dictionary<string, string>();
+
+        /// <summary>Battles by territory id, leaders by faction id (and "hags", "glacians", "elves"), difficulties by id.</summary>
+        public readonly Dictionary<string, CampaignBattleText> Battles = new Dictionary<string, CampaignBattleText>();
+        public readonly Dictionary<string, CampaignLeaderText> Leaders = new Dictionary<string, CampaignLeaderText>();
+        public readonly Dictionary<string, CampaignDifficultyText> Difficulties = new Dictionary<string, CampaignDifficultyText>();
+        /// <summary>The short name of each goal, by its id ("hall", "towers", ...), and the words for defending.</summary>
+        public readonly Dictionary<string, string> Goals = new Dictionary<string, string>();
+        public string DefendTitle = "", DefendGoal = "";
 
         static CampaignText cached;
 
@@ -172,8 +204,47 @@ namespace AgeOfVillages.View
             if (dm != null)
                 foreach (var kv in dm) if (kv.Value is string line) t.Demands[kv.Key] = line;
 
+            var bs = CineJson.Obj(root, "battles");
+            if (bs != null)
+                foreach (var kv in bs)
+                    t.Battles[kv.Key] = new CampaignBattleText { Reason = CineJson.Str(kv.Value, "reason") ?? "", Goal = CineJson.Str(kv.Value, "goal") ?? "", Twist = CineJson.Str(kv.Value, "twist") ?? "", DefendTwist = CineJson.Str(kv.Value, "defendTwist") ?? "" };
+            Words(CineJson.Obj(root, "battleGoals"), t.Goals);
+            var df = new Dictionary<string, string>();
+            Words(CineJson.Obj(root, "battleDefend"), df);
+            df.TryGetValue("title", out t.DefendTitle); df.TryGetValue("goal", out t.DefendGoal);
+            t.DefendTitle = t.DefendTitle ?? ""; t.DefendGoal = t.DefendGoal ?? "";
+            var ls = CineJson.Obj(root, "leaders");
+            if (ls != null)
+                foreach (var kv in ls)
+                {
+                    var l = new CampaignLeaderText
+                    {
+                        Name = CineJson.Str(kv.Value, "name") ?? "", Title = CineJson.Str(kv.Value, "title") ?? "",
+                        Character = CineJson.Str(kv.Value, "character") ?? "", Turned = CineJson.Str(kv.Value, "turned") ?? "",
+                    };
+                    Words(CineJson.Obj(kv.Value, "own"), l.Own);
+                    Words(CineJson.Obj(kv.Value, "foe"), l.Foe);
+                    if (l.Name.Length == 0 && t.Factions.TryGetValue(kv.Key, out var of)) { l.Name = of.Leader; l.Title = of.Title; }
+                    t.Leaders[kv.Key] = l;
+                }
+            var dd = CineJson.Obj(root, "difficulties");
+            if (dd != null)
+                foreach (var kv in dd)
+                    t.Difficulties[kv.Key] = new CampaignDifficultyText { Name = CineJson.Str(kv.Value, "name") ?? "", Text = CineJson.Str(kv.Value, "text") ?? "" };
+
             return t;
         }
+
+        static void Words(Dictionary<string, object> from, Dictionary<string, string> into)
+        {
+            if (from == null) return;
+            foreach (var kv in from) if (kv.Value is string line) into[kv.Key] = line;
+        }
+
+        public CampaignBattleText Battle(string territoryId) { return territoryId != null && Battles.TryGetValue(territoryId, out var b) ? b : new CampaignBattleText(); }
+        public CampaignLeaderText Leader(string id) { return id != null && Leaders.TryGetValue(id, out var l) ? l : new CampaignLeaderText(); }
+        public CampaignDifficultyText Difficulty(string id) { return id != null && Difficulties.TryGetValue(id, out var d) ? d : new CampaignDifficultyText { Name = Pretty(id) }; }
+        public string GoalName(string goal) { return goal != null && Goals.TryGetValue(goal, out var g) ? g : ""; }
 
         public CampaignStoryText StoryBeat(string key)
         {

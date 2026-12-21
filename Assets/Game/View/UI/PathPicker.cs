@@ -64,18 +64,15 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             panel = HudArt.Box("region path-picker hidden", null, RegionName);
             panel.pickingMode = PickingMode.Position;
-            tabsRow = HudArt.Box("path-picker__tabs", panel, "path-picker-tabs");
+            PanelKit.Frame(panel);
             var head = HudArt.Box("path-picker__head", panel);
             var words = HudArt.Box("path-picker__words", head);
             title = HudArt.Text("", "path-picker__title", words, "path-picker-title");
             sub = HudArt.Text("", "path-picker__sub", words, "path-picker-sub");
-            var close = new Button(Close) { name = "path-picker-close", focusable = false, text = "x" };
-            close.ClearClassList();
-            close.AddToClassList("hero-prompt__close");
-            close.AddToClassList("path-picker__close");
-            head.Add(close);
+            head.Add(PanelKit.Close("path-picker-close", Close));
+            tabsRow = HudArt.Box("path-picker__tabs", panel, "path-picker-tabs");
             cards = HudArt.Box("path-picker__cards", panel, "path-picker-cards");
-            town = HudArt.Text("", "path-picker__town", panel, "path-picker-town");
+            town = HudArt.Text("", "path-picker__town action-button__hidden", panel, "path-picker-town");
             var hud = root.Q("hud") ?? root;
             hud.Add(panel);
             hudRoot = hud;
@@ -172,10 +169,10 @@ namespace AgeOfVillages.View
             var sp = Player(m);
             if (!Signatures.Active(d) || sp == null || s.Winner != Winner.None) { panel.AddToClassList("hidden"); return; }
             if (sentAt.Length != sp.Path.Length) { sentAt = new int[sp.Path.Length]; for (int k = 0; k < sentAt.Length; k++) sentAt[k] = int.MinValue; }
-            // A new ask opens the panel (on the hero asking longest when none is shown).
+            // Match screen redesign: a new ask no longer opens the panel over the fight. The hero's face is marked and the
+            // message list offers the pick (MatchNews); Open does the rest.
             int asked = 0;
             for (int k = 0; k < sp.Path.Length && k < sp.AskedAt.Length; k++) if (sp.AskedAt[k] >= 0) asked++;
-            if (asked > askedSeen && NextAsking(m, -1) >= 0) { if (!open) slot = -1; open = true; manual = false; }
             askedSeen = asked;
             // Opened by an ask: it follows the heroes still asking (one that picked itself is passed over) and closes
             // when none is left.
@@ -204,7 +201,7 @@ namespace AgeOfVillages.View
                 var t = tabs[k];
                 var hk = Teams.At(s, runner.HumanPlayer, k);
                 if (hk == null) continue;
-                t.Name.text = HudArt.ShortName(MatchEvents.HeroName(d, hk.Def));
+                PanelKit.Set(t.Name, HudArt.ShortName(MatchEvents.HeroName(d, hk.Def)));
                 bool locked = Signatures.Locked(s, d, hk);
                 var p = Signatures.PathOf(s, d, hk);
                 bool asks = sp.AskedAt[k] >= 0 && Waiting(s, sp, k);
@@ -214,7 +211,7 @@ namespace AgeOfVillages.View
                 else if (!Waiting(s, sp, k)) state = "Picked";
                 else if (asks) state = "Asks · " + HudArt.Seconds(System.Math.Max(0, sp.AskedAt[k] + r.timeoutTicks - s.Tick)) + " s";
                 else state = "Pick a build";
-                t.State.text = state;
+                PanelKit.Set(t.State, state);
                 t.Box.EnableInClassList("path-tab--asking", asks);
                 t.Box.EnableInClassList("path-tab--picked", p != null);
                 t.Box.EnableInClassList("path-tab--locked", locked);
@@ -223,14 +220,14 @@ namespace AgeOfVillages.View
             var h = Teams.At(s, runner.HumanPlayer, slot);
             if (h.Def != shownDef || slot != shownSlot) Fill(m, h);
             string name = MatchEvents.HeroName(d, h.Def);
-            title.text = name + ": pick a build";
+            PanelKit.Set(title, name + ": pick a build");
             if (sp.Path[slot] < 0 && sp.AskedAt[slot] >= 0)
             {
                 int left = sp.AskedAt[slot] + r.timeoutTicks - s.Tick;
-                sub.text = "Wait " + HudArt.Seconds(System.Math.Max(0, left)) + " s and the hero picks one. A build locks at " + r.lockItems + " items.";
+                PanelKit.Set(sub, "The hero picks one itself in " + HudArt.Seconds(System.Math.Max(0, left)) + " s");
             }
-            else if (sp.Path[slot] < 0) sub.text = "A build locks at " + r.lockItems + " items of it.";
-            else sub.text = "You can change it until the hero owns " + r.lockItems + " items of it.";
+            else if (sp.Path[slot] < 0) PanelKit.Set(sub, "It locks at " + r.lockItems + " items");
+            else PanelKit.Set(sub, "You can change it until " + r.lockItems + " items");
             int chosen = sp.Path[slot];
             for (int k = 0; k < shown.Length; k++)
             {
@@ -254,8 +251,6 @@ namespace AgeOfVillages.View
                 }
                 string line = PathFacts.TownLine(s, d, runner.HumanPlayer, out int missing);
                 if (town.text != line) town.text = line;
-                town.EnableInClassList("hidden", line.Length == 0);
-                town.EnableInClassList("path-picker__town--missing", missing > 0);
             }
         }
 
@@ -284,6 +279,13 @@ namespace AgeOfVillages.View
             }
         }
 
+        CardInfo PathCard(int path)
+        {
+            var m = runner != null ? runner.Match : null;
+            var h = m != null && slot >= 0 ? Teams.At(m.State, runner.HumanPlayer, slot) : null;
+            return h != null && path < BuildPaths.Count(m.Defs, h.Def) ? PathFacts.Card(m.State, m.Defs, runner.HumanPlayer, h, path) : null;
+        }
+
         void Fill(Match m, HeroState h)
         {
             var s = m.State; var d = m.Defs;
@@ -303,19 +305,31 @@ namespace AgeOfVillages.View
                 c.Box.AddToClassList(PathFacts.KindClass(p.kind).Replace("path-kind--", "path-card--")); // HUD theme round
                 // HUD theme round: kind, name, what the signature does, its home building and the next item, so the
                 // three cards differ at a glance.
-                PathFacts.KindTag(p.kind, c.Box, "path-card-kind-" + k);
-                c.Name = HudArt.Text(p.name, "path-card__name", c.Box, "path-card-name-" + k);
-                c.Text = HudArt.Text(p.signature != null ? p.signature.text : "", "path-card__text", c.Box, "path-card-text-" + k);
-                c.Home = HudArt.Text("", "path-card__home", c.Box, "path-card-home-" + k);
-                c.Next = HudArt.Text("", "path-card__next", c.Box, "path-card-next-" + k);
+                // The picture of its kind and its name big, one sentence, then its home and its six items. The rest (what
+                // comes next, when it locks) is the hover card.
+                var top = HudArt.Box("path-card__top", c.Box, "path-card-top-" + k);
+                top.pickingMode = PickingMode.Position;
+                HoverCard.Attach(top, () => PathCard(pick));
+                var head = HudArt.Box("path-card__head", top);
+                var picture = HudArt.Box("path-card__picture", head);
+                picture.Add(HudArt.Icon(PathFacts.KindIcon(p.kind), "path-card__kind-image"));
+                var words = HudArt.Box("path-card__words", head);
+                c.Name = HudArt.Text(p.name, "path-card__name", words, "path-card-name-" + k);
+                HudArt.Text(string.IsNullOrEmpty(p.kind) ? "Utility" : p.kind, "path-card__kind", words, "path-card-kind-" + k);
+                c.Text = HudArt.Text(p.signature != null ? p.signature.text : "", "path-card__text", top, "path-card-text-" + k);
                 var icons = HudArt.Box("path-card__items", c.Box);
                 var items = BuildPaths.Items(s, d, h.Def, k);
                 for (int i = 0; i < items.Length; i++)
                 {
-                    var icon = HudArt.Icon(HudArt.Item(d.shop.items[items[i]]), "path-card__item");
-                    icon.EnableInClassList("path-card__item--stage", i == 2 || i == 5);
-                    icons.Add(icon);
+                    int item = items[i];
+                    var slotBox = HudArt.Box("pn-slot path-card__item", icons);
+                    slotBox.EnableInClassList("path-card__item--stage", i == 2 || i == 5);
+                    slotBox.pickingMode = PickingMode.Position;
+                    slotBox.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                    HoverCard.Attach(slotBox, () => runner.Match != null ? GameCards.ForItem(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, item) : null);
                 }
+                c.Home = HudArt.Text("", "path-card__home", c.Box, "path-card-home-" + k);
+                c.Next = HudArt.Text("", "action-button__hidden", c.Box, "path-card-next-" + k);
                 cards.Add(c.Box);
                 shown[k] = c;
             }

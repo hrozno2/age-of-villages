@@ -23,6 +23,7 @@ namespace AgeOfVillages.EditorTools
         const string Folder = "Assets/Game/View/Art/Generated";
         const string UnlitShader = "AgeOfVillages/ViewUnlit";
         const string LitShader = "Universal Render Pipeline/Lit";
+        const string ModelShader = "AgeOfVillages/Weathered";
         const string UiFolder = "Assets/Game/View/UI";
 
         [MenuItem("Age of Villages/Rebuild Match Scene")]
@@ -39,7 +40,7 @@ namespace AgeOfVillages.EditorTools
             // A stylesheet imported before its images existed keeps a broken reference until it is imported again.
             AssetDatabase.ImportAsset(UiFolder + "/Hud.uss", ImportAssetOptions.ForceUpdate);
 
-            var models = Lit("Models", atlas, 0.12f);
+            var models = Weathered("Models", atlas);
             var ground = Lit("Ground", null, 0.02f);
             var hills = Lit("Hills", desert, 0.02f);
             var glow = Unlit("Glow", null, Palette.ElectricGlow, BlendMode.One, BlendMode.Zero, true, CullMode.Back, 2000, false);
@@ -187,6 +188,19 @@ namespace AgeOfVillages.EditorTools
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // The strengths are the shader's own defaults; change them on the material to tune the look.
+        static Material Weathered(string name, Texture2D atlas)
+        {
+            var shader = Shader.Find(ModelShader);
+            if (shader == null) throw new System.InvalidOperationException("Shader " + ModelShader + " was not found.");
+            var mat = Replace(name, shader);
+            mat.SetTexture("_BaseMap", atlas);
+            mat.EnableKeyword("_WEATHERED");
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         static Material Lit(string name, Texture2D baseMap, float smoothness)

@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             column.Clear();
             boundTo = m;
             var s = m.State;
-            int them = 1 - runner.HumanPlayer;
+            int them = Sides.Rival(s, runner.HumanPlayer);
             var head = HudArt.Box("enemy-column__head panel-wood", column);
             HudArt.Text("AMBUSH", "caption", head);
             tiles = new Tile[s.TeamSize];
@@ -66,12 +66,22 @@ namespace AgeOfVillages.View
             if (m == null || column == null || !hud.ClassListContains("hud--collapsed")) return;
             if (boundTo != m || tiles.Length != m.State.TeamSize) Make(m);
             var s = m.State;
-            int them = 1 - runner.HumanPlayer;
+            int them = Sides.Rival(s, runner.HumanPlayer);
             for (int slot = 0; slot < tiles.Length; slot++)
             {
                 var h = Teams.At(s, them, slot);
                 if (h == null) continue;
                 var t = tiles[slot];
+                // Fog of war: out of sight the health stays as last seen, and nothing says what the hero is up to.
+                bool hidden = FogOfWar.HidesHero(s, h);
+                t.Fill.parent.style.opacity = hidden ? 0.4f : 1f;
+                if (hidden)
+                {
+                    t.Portrait.Show(m.Defs, h, true);
+                    if (t.Hp == int.MinValue || t.Hp == 0) { t.Fill.style.width = Length.Percent(100f); t.Hp = int.MinValue; }
+                    t.Intent.text = "Out of sight";
+                    continue;
+                }
                 var u = HeroSystem.HeroUnit(s, h);
                 t.Portrait.Show(m.Defs, h, u != null);
                 int hp = u != null ? u.Hp : 0;

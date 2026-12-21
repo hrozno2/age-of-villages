@@ -1,127 +1,11 @@
-/* Main menu, map picker, team screen, settings, loading card and the tutorial overlay. Same plank-and-parchment
-   look as the HUD (Hud.uss); sizes at the 1600 x 900 reference. */
+@import url("../UI/Wood.uss");
 
-.menu {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    color: var(--text);
-    font-size: var(--size-body);
-}
+/* The menu's plain parts, shared by the main menu and by the cards a match shows (pause, settings, loading, tutorial).
+   The look (boards, buttons, hover cards) is UI/Wood.uss; the front end's screens are Frontend.uss. */
 
-.menu-side {
-    position: absolute;
-    left: 64px;
-    top: 80px;
-    bottom: 80px;
-    width: 390px;
-    padding: 28px 30px 22px 30px;
-    background-color: rgba(42, 27, 16, 0.96);
-}
+.menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--w-text); font-size: 14px; }
 
-.menu-title {
-    font-size: 44px;
-    -unity-font-style: bold;
-    letter-spacing: 3px;
-    color: var(--brass-light);
-    text-shadow: 2px 3px 0 rgba(0, 0, 0, 0.65);
-    white-space: normal;
-    padding: 0;
-    margin: 0;
-}
-
-.menu-tagline {
-    font-size: var(--size-label);
-    color: var(--text-dim);
-    -unity-font-style: italic;
-    padding: 0;
-    margin: 4px 0 0 0;
-}
-
-.menu-heading {
-    font-size: 30px;
-    -unity-font-style: bold;
-    letter-spacing: 3px;
-    color: var(--brass-light);
-    padding: 0;
-    margin: 0;
-}
-
-.menu-heading--ink {
-    color: var(--paper-ink);
-    -unity-text-align: middle-center;
-    margin-bottom: 6px;
-}
-
-.menu-side .info-card__rule {
-    margin: 16px 0 14px 0;
-    background-color: rgba(201, 160, 67, 0.55);
-}
-
-.menu-side .menu-button {
-    align-self: stretch;
-    margin: 5px 0;
-    font-size: 20px;
-    padding: 10px 18px;
-}
-
-.menu-side .menu-button:disabled {
-    opacity: 0.45;
-}
-
-.menu-hint {
-    font-size: var(--size-small);
-    color: var(--text-dim);
-    white-space: normal;
-    padding: 0 4px;
-    margin: -2px 0 8px 0;
-}
-
-.menu-grow {
-    flex-grow: 1;
-}
-
-.menu-foot {
-    font-size: var(--size-small);
-    color: var(--text-dim);
-    -unity-font-style: italic;
-    white-space: normal;
-    padding: 0;
-    margin: 0;
-}
-
-.menu-caption {
-    position: absolute;
-    right: 40px;
-    bottom: 26px;
-    font-size: 16px;
-    -unity-font-style: italic;
-    color: var(--text);
-    text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.7);
-    background-color: rgba(20, 12, 7, 0.55);
-    border-radius: var(--radius);
-    padding: 4px 10px;
-    margin: 0;
-}
-
-.menu-side .menu-button--slot {
-    font-size: var(--size-body);
-    white-space: normal;
-    -unity-text-align: middle-left;
-}
-
-.menu-button--broken {
-    border-color: var(--bad);
-}
-
-.menu-button--small {
-    min-width: 0;
-    font-size: var(--size-body);
-    padding: 4px 12px;
-    margin: 2px 3px;
-}
+.menu-side { position: absolute; left: 0; top: 0; bottom: 0; width: 600px; }
 
 .menu-center {
     position: absolute;
@@ -134,380 +18,43 @@
     background-color: rgba(14, 8, 4, 0.5);
 }
 
-.menu-card {
-    padding: 22px 30px 20px 30px;
-    max-width: 1460px;
-    align-items: stretch;
-}
+.menu-card { padding: 30px 34px; max-width: 1460px; align-items: stretch; }
+.menu-grow { flex-grow: 1; }
+.menu-row { flex-direction: row; align-items: center; margin-top: 12px; }
+.menu-row--end { justify-content: flex-end; }
+.menu-heading { font-size: 24px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0; }
+.menu-body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 8px 0; }
+.menu-hint { font-size: 13px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 
-.menu-offer, .menu-loading {
-    width: 520px;
-}
-
-.menu-body {
-    font-size: var(--size-label);
-    color: var(--paper-ink);
-    white-space: normal;
-    -unity-text-align: middle-center;
-    padding: 0;
-    margin: 8px 0 14px 0;
-}
-
-.menu-sub {
-    font-size: var(--size-body);
-    color: var(--paper-ink-dim);
-    -unity-text-align: middle-center;
-    -unity-font-style: italic;
-    padding: 0;
-    margin: 0 0 12px 0;
-}
-
-.menu-row {
-    flex-direction: row;
-    align-items: center;
-    margin-top: 12px;
-}
-
-.menu-row--end {
-    justify-content: flex-end;
-}
-
-.menu-label {
-    font-size: var(--size-label);
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 0 8px 0 6px;
-}
-
-.menu-seed {
-    width: 150px;
-    margin: 0 6px 0 0;
-}
-
-.menu-seed > .unity-text-field__input {
-    background-color: var(--paper-light);
-    border-color: var(--brass-dark);
-    border-width: 2px;
-    border-radius: var(--radius);
-    color: var(--paper-ink);
-    font-size: var(--size-label);
-    -unity-font-style: bold;
-    padding: 4px 8px;
-}
-
-/* ---------- Map picker ---------- */
-
-.map-row {
-    flex-direction: row;
-    align-items: stretch;
-}
-
-.map-card {
-    width: 300px;
-    margin: 6px 8px;
-    padding: 12px;
-    background-color: rgba(58, 39, 24, 0.12);
-    border-width: 2px;
-    border-color: rgba(122, 90, 34, 0.6);
-    border-radius: var(--radius);
-    color: var(--paper-ink);
-    align-items: stretch;
-    justify-content: flex-start;
-    transition-property: border-color, background-color, translate;
-    transition-duration: 0.12s;
-}
-
-.map-card:hover {
-    background-color: rgba(58, 39, 24, 0.2);
-    border-color: var(--brass);
-}
-
-.map-card--featured {
-    width: 360px;
-}
-
-.map-card--picked {
-    border-width: 3px;
-    border-color: var(--ally);
-    background-color: rgba(224, 112, 46, 0.14);
-}
-
-.map-card__ribbon {
+.menu-caption {
     position: absolute;
-    right: 14px;
-    top: 14px;
-    font-size: var(--size-caption);
-    -unity-font-style: bold;
-    letter-spacing: 2px;
-    color: var(--text);
-    background-color: var(--ally-dark);
-    padding: 3px 8px;
+    right: 40px;
+    bottom: 28px;
+    font-size: 14px;
+    color: var(--w-text);
+    background-color: rgba(30, 19, 11, 0.85);
     border-radius: 3px;
+    padding: 6px 12px;
     margin: 0;
 }
 
-.map-card__preview {
-    height: 210px;
-    background-color: #2A1B10;
-    -unity-background-scale-mode: scale-to-fit;
-    border-radius: 4px;
-    border-width: 2px;
-    border-color: var(--brass-dark);
-}
+.menu-seed { width: 150px; margin: 0 8px 0 0; }
 
-.map-card--featured .map-card__preview {
-    height: 250px;
-}
+/* ---------------- Settings (main menu and pause) ---------------- */
 
-.map-card__title {
-    font-size: 24px;
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 10px 0 2px 0;
-}
+.settings { align-self: stretch; }
+.settings__row { flex-direction: row; align-items: center; margin: 3px 0; }
+.settings__key { font-size: 14px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0; }
+.settings__gap { flex-grow: 1; min-width: 12px; }
+.settings__value { min-width: 116px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); padding: 0; margin: 0; }
+.wood-panel .settings .settings__switch { min-width: 128px; font-size: 14px; padding: 4px 10px; margin: 2px 3px; }
+.wood-panel .settings .menu-button--small { min-width: 34px; }
 
-.map-card__line {
-    font-size: var(--size-body);
-    color: var(--paper-ink-dim);
-    white-space: normal;
-    padding: 0;
-    margin: 0 0 8px 0;
-}
+.pause-card .settings { min-width: 430px; }
+.pause-card .settings .settings__key,
+.pause-card .settings .settings__value { color: var(--w-text); }
 
-.map-card__chips {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.map-chip {
-    font-size: var(--size-small);
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    background-color: rgba(122, 90, 34, 0.22);
-    border-radius: 3px;
-    padding: 2px 7px;
-    margin: 2px 4px 2px 0;
-}
-
-/* ---------- Team screen ---------- */
-
-.team-grid {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: center;
-    align-items: stretch;
-}
-
-.hero-card {
-    width: 246px;
-    flex-shrink: 1;
-    min-width: 0;
-    margin: 6px;
-    padding: 12px 14px;
-    background-color: rgba(255, 250, 235, 0.35);
-    border-width: 2px;
-    border-color: rgba(122, 90, 34, 0.6);
-    border-radius: var(--radius);
-}
-
-.hero-card__head {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 8px;
-}
-
-.portrait--menu {
-    width: 68px;
-    height: 68px;
-    border-width: 3px;
-}
-
-.hero-card__names {
-    margin-left: 12px;
-    flex-shrink: 1;
-}
-
-.hero-card__name {
-    font-size: 21px;
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    white-space: normal;
-    padding: 0;
-    margin: 0;
-}
-
-.hero-card__role {
-    font-size: var(--size-small);
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    color: var(--ally-ink);
-    padding: 0;
-    margin: 2px 0 0 0;
-}
-
-.hero-card__fights {
-    font-size: var(--size-body);
-    color: var(--paper-ink);
-    white-space: normal;
-    padding: 0;
-    margin: 0 0 10px 0;
-}
-
-.hero-card__town {
-    border-top-width: 2px;
-    border-color: rgba(122, 90, 34, 0.45);
-    padding-top: 8px;
-    flex-grow: 1;
-}
-
-.hero-card__key {
-    font-size: var(--size-caption);
-    -unity-font-style: bold;
-    letter-spacing: 1.5px;
-    color: var(--paper-ink-dim);
-    padding: 0;
-    margin: 0 0 3px 0;
-}
-
-.hero-card__tip {
-    font-size: var(--size-body);
-    color: var(--paper-ink);
-    white-space: normal;
-    padding: 0;
-    margin: 0;
-}
-
-.team-enemy {
-    flex-direction: row;
-    align-items: center;
-    margin: 12px 6px 0 6px;
-    padding: 8px 12px;
-    border-left-width: 4px;
-    border-color: var(--enemy);
-    background-color: rgba(61, 134, 214, 0.1);
-}
-
-.team-enemy__key {
-    font-size: var(--size-caption);
-    -unity-font-style: bold;
-    letter-spacing: 1.5px;
-    color: var(--enemy-ink);
-    padding: 0;
-    margin: 0 12px 0 0;
-}
-
-.team-enemy__line {
-    font-size: var(--size-body);
-    color: var(--paper-ink);
-    white-space: normal;
-    flex-shrink: 1;
-    padding: 0;
-    margin: 0;
-}
-
-/* wiring: the drawn comp and the town it wants, above the hero cards. */
-.team-comp {
-    flex-direction: column;
-    align-items: stretch;
-    flex-grow: 0;
-    flex-shrink: 0;
-    margin: 0 6px 6px 6px;
-    padding: 8px 12px;
-    border-left-width: 4px;
-    border-color: var(--ally-ink);
-    background-color: rgba(255, 250, 235, 0.3);
-}
-
-.team-comp__who { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin: 0 0 2px 0; }
-.team-comp__who .team-comp__key { margin-right: 10px; margin-bottom: 3px; }
-.team-comp__key { color: var(--ally-ink); margin: 0; }
-
-.team-comp__name {
-    font-size: 21px;
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 0;
-}
-
-.team-comp__line, .team-comp__wants {
-    font-size: var(--size-body);
-    color: var(--paper-ink);
-    white-space: normal;
-    flex-shrink: 0;
-    flex-grow: 0;
-    padding: 0;
-    margin: 0;
-}
-
-.team-comp__wants { -unity-font-style: bold; }
-
-/* ---------- Settings ---------- */
-
-.settings {
-    align-self: stretch;
-}
-
-.settings__row {
-    flex-direction: row;
-    align-items: center;
-    margin: 3px 0;
-}
-
-.settings__key {
-    font-size: var(--size-body);
-    -unity-font-style: bold;
-    padding: 0;
-    margin: 0;
-}
-
-.settings__gap {
-    flex-grow: 1;
-    min-width: 12px;
-}
-
-.settings__value {
-    min-width: 116px;
-    font-size: var(--size-body);
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    padding: 0;
-    margin: 0;
-}
-
-.settings__switch {
-    min-width: 128px;
-    font-size: var(--size-body);
-    padding: 4px 10px;
-    margin: 2px 3px;
-}
-
-.pause-card .settings__key, .pause-card .settings__value {
-    color: var(--paper-ink);
-}
-
-.pause-card .settings {
-    min-width: 430px;
-}
-
-.menu-side .settings .menu-button {
-    align-self: auto;
-    margin: 2px 3px;
-    font-size: var(--size-body);
-    padding: 4px 10px;
-}
-
-.menu-side .settings .menu-button--small {
-    min-width: 34px;
-}
-
-.menu-side .settings .settings__switch {
-    min-width: 128px;
-}
-
-/* ---------- Loading card (in the match) ---------- */
+/* ---------------- Loading a save ---------------- */
 
 .loading-screen {
     position: absolute;
@@ -520,82 +67,28 @@
     background-color: rgba(20, 12, 7, 0.92);
 }
 
-.loading-card {
-    width: 560px;
-}
+.loading-card { width: 560px; }
+.loading-bar { height: 14px; margin: 16px 0 4px 0; background-color: var(--w-leather); border-width: 1px; border-color: var(--w-edge); border-radius: 3px; }
+.loading-bar__fill { height: 100%; width: 0; background-color: var(--w-brass); border-radius: 2px; }
 
-.loading-bar {
-    height: 16px;
-    margin: 12px 10px 0 10px;
-    background-color: rgba(46, 32, 21, 0.25);
-    border-width: 2px;
-    border-color: var(--brass-dark);
-    border-radius: var(--radius);
-}
+/* ---------------- Lessons (the tutorial missions) ---------------- */
 
-.loading-bar__fill {
-    height: 100%;
-    width: 0;
-    background-color: var(--ally);
-}
+/* What a lesson has not shown yet. */
+#hud .training-off { display: none; }
 
-/* ---------- Tutorial ---------- */
+.training-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.training-glow { position: absolute; border-width: 4px; border-color: #FFD978; border-radius: 4px; background-color: rgba(255, 217, 120, 0.14); }
 
-.tutorial-layer {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-}
-
-.tutorial-glow {
-    position: absolute;
-    border-width: 4px;
-    border-color: #FFD978;
-    border-radius: 8px;
-    background-color: rgba(255, 217, 120, 0.16);
-}
-
-.tutorial-card {
-    position: absolute;
-    width: 360px;
-    padding: 12px 16px 12px 16px;
-    border-width: 3px;
-    border-color: var(--brass);
-}
-
-.tutorial-card__top {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.tutorial-card__counter {
-    font-size: var(--size-caption);
-    -unity-font-style: bold;
-    letter-spacing: 1.5px;
-    color: var(--paper-ink-dim);
-    padding: 0;
-    margin: 0;
-}
-
-.tutorial-card__title {
-    font-size: 22px;
-    -unity-font-style: bold;
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 6px 0 4px 0;
-}
-
-.tutorial-card__body {
-    font-size: var(--size-body);
-    color: var(--paper-ink);
-    white-space: normal;
-    padding: 0;
-    margin: 0;
-}
-
-.tutorial-card .menu-row {
-    margin-top: 8px;
-}
+/* The deputy's line: the top left corner, where no lesson has a panel and no scene plays. */
+.training-card { position: absolute; left: 16px; top: 16px; width: 380px; padding: 20px 24px; }
+.training-card > .wood-inset, .training-done > .wood-inset { left: 12px; top: 12px; right: 12px; bottom: 12px; }
+/* Over the campaign's map it lies along the top, on the sheet's own header. */
+.training-card--campaign { left: auto; right: 6%; top: 3%; width: 600px; }
+.training-card--result { border-color: var(--w-good); }
+.training-card__top { flex-direction: row; justify-content: space-between; align-items: center; }
+.training-card__speaker, .training-card__count { font-size: 14px; color: var(--w-dim); padding: 0; margin: 0; }
+.training-card__line { font-size: 16px; color: var(--w-text); white-space: normal; padding: 0; margin: 8px 0 0 0; }
+.training-card .menu-row { margin-top: 8px; }
+.training-done { position: absolute; left: 50%; top: 24%; width: 620px; margin-left: -310px; padding: 28px 36px; }
+.training-done__title { font-size: 24px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 4px 0; }
+.training-done .menu-row { margin-top: 16px; }

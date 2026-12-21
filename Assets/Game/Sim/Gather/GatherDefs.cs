@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public int botSafeTiles;  // the bot builds no camp or Depot with an enemy within this many tiles of the point
         /// <summary>Bot: from tick [t - 1] on it saves for hall tier t (the build order, research and levels keep its price in stock); 0 or missing: never.</summary>
         public List<int> botSaveTierTicks;
+        /// <summary>Whole units the builder gathers by hand in one trip, and the ticks a load takes; 0: the builder cannot (see <see cref="HandGather"/>).</summary>
+        public int handLoad, handLoadTicks;
         /// <summary>Camps one point in the owner's own build zone takes (outlying points take one); 0 or 1: one.</summary>
         public int homeCampCap;
         /// <summary>A home camp's yield by its place on the point (oldest first), in percent; the last entry holds for later ones.</summary>

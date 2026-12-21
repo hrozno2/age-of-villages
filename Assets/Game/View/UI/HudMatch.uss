@@ -362,3 +362,54 @@
 .tape--enemy { border-color: #2A1B10; border-left-color: var(--enemy); }
 .tape--chat { background-color: #E3D3B0; }
 .tape--link { border-right-color: var(--brass); }
+
+/* ---------- Big fights: the line and the card ---------- */
+
+.objective-readout {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 10px;
+    background-color: rgba(42, 27, 16, 0.94);
+    border-width: 1px;
+    border-color: var(--brass);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.objective-readout:hover { border-color: var(--brass-light); background-color: rgba(92, 62, 30, 0.96); }
+.objective-readout__title,
+.objective-readout__status,
+.objective-readout__timer { font-size: 14px; margin: 0; padding: 0; white-space: nowrap; flex-shrink: 0; }
+.objective-readout__title { color: #FFF3DA; -unity-font-style: bold; margin-right: 8px; }
+.objective-readout__status { color: #E6D3AE; flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.objective-readout__timer { color: var(--brass-light); -unity-font-style: bold; margin-left: 8px; }
+.objective-readout__bar { position: absolute; bottom: 0; height: 3px; width: 0; }
+.objective-readout__bar--ally { left: 0; background-color: var(--ally); }
+.objective-readout__bar--enemy { right: 0; background-color: var(--enemy); }
+
+.fight-card {
+    padding: 6px 10px;
+    background-color: rgba(42, 27, 16, 0.96);
+    border-width: 2px;
+    border-color: #F5C25A;
+    border-radius: 4px;
+}
+.fight-card__title { font-size: 17px; -unity-font-style: bold; color: #FFF3DA; margin: 0; padding: 0; -unity-text-align: middle-center; }
+.fight-card__line { font-size: 13px; color: #E6D3AE; margin: 0; padding: 0; -unity-text-align: middle-center; white-space: normal; }
+.fight-card__count { color: var(--brass-light); }
+.fight-card__row { flex-direction: row; margin: 5px 0; }
+.fight-card__choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 3px;
+    padding: 4px 8px;
+    border-width: 1px;
+    border-color: var(--brass);
+    border-radius: 3px;
+    background-color: rgba(92, 62, 30, 0.96);
+}
+.fight-card__choice--default { border-width: 2px; border-color: #F5C25A; }
+.fight-card__choice:hover { background-color: rgba(132, 92, 44, 0.98); }
+.fight-card__head { flex-direction: row; align-items: center; }
+.key-badge.fight-card__key { min-width: 18px; height: 18px; margin: 0 6px 0 0; -unity-text-align: middle-center; }
+.fight-card__words { font-size: 15px; -unity-font-style: bold; color: #FFF3DA; margin: 0; padding: 0; }
+.fight-card__sub { font-size: 13px; color: #E6D3AE; margin: 2px 0 0 0; padding: 0; white-space: normal; -unity-text-align: upper-left; }

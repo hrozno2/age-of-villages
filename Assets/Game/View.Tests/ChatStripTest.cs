@@ -33,9 +33,7 @@ namespace AgeOfVillages.View.Tests
 
             foreach (var h in runner.Match.State.Heroes) h.Purse = 900 * 1000; // direct test write: purses to ask with
             yield return SimWait.Ticks(runner, 60);
-            int said = 0;
-            root.Q("event-feed").Query(className: "tape--chat").ForEach(_ => said++);
-            Assert.Greater(said, 0, "heroes have said something in the feed");
+            Assert.IsNotEmpty(HeroSpeech.Last, "heroes have said something, over their heads");
 
             AdvancedStats.Current.SetOpen(true); // where the morale row shows now
             yield return null; yield return null;

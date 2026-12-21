@@ -83,10 +83,10 @@ namespace AgeOfVillages.View.Tests
             side.BountyTicks = 600; side.Provisions = true; // direct test write: a bounty running, provisions on
             side.Step = 2; side.DiscountOn = true; // direct test write: the catch-up discount open and on
             yield return SimWait.Ticks(runner, 3);
-            Assert.IsTrue(Shown(root.Q(HelpChips.RowName)), "the chips show");
+            Assert.IsFalse(root.Q(HelpChips.RowName).ClassListContains("hidden"), "the helps run (their times are on the statistics board)");
             StringAssert.StartsWith("Bounty ", root.Q<Label>("help-chip-0").text);
             Assert.AreEqual("Provisions", root.Q<Label>("help-chip-2").text);
-            Assert.IsFalse(Shown(root.Q<Label>("help-chip-1")), "hired hands are not running");
+            Assert.IsTrue(root.Q<Label>("help-chip-1").ClassListContains("hidden"), "hired hands are not running");
             var mark = root.Q<Label>("roster-discount");
             Assert.IsTrue(Shown(mark), "the posse header marks the discount");
             Assert.AreEqual(EconSystem.DiscountPercent(s, m.Defs, 0) + "% off", mark.text);

@@ -1,0 +1,90 @@
+using AgeOfVillages.Sim;
+using AgeOfVillages.Sim.Campaign;
+using UnityEngine;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// A campaign battle's goal in words while it is fought: the line at the start, what changed since, and how it
+    /// ended. The words come from campaign-text.json by territory; the numbers from the match's own mission.
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public static class CampaignGoal
+    {
+        static MatchState seen;
+        static int mine, theirs, troops;
+        static bool toldTime;
+
+        /// <summary>The goal as the player reads it: what to do, or what to hold when defending.</summary>
+        public static string Goal(BattleSetup b)
+        {
+            if (b == null || b.Mission == null) return "";
+            var text = CampaignText.Load();
+            string goal = b.PlayerAttacks ? text.Battle(b.TerritoryId).Goal : text.DefendGoal;
+            int limit = b.Mission.Limit; // the difficulty may have stretched or cut it, so the number is never in the text
+            if (limit <= 0) return goal;
+            return goal + (b.Mission.Goal == MissionGoal.Hold ? " Hold for " : " You have ") + Minutes(limit) + " minutes.";
+        }
+
+        static int Minutes(int ticks) { return Mathf.RoundToInt(ticks * MatchRunner.TickSeconds / 60f); }
+
+        /// <summary>Where the goal stands now ("2 of 4, 11 minutes left"); empty without a mission.</summary>
+        public static string Standing(MatchRunner runner)
+        {
+            var s = runner.Match.State;
+            var m = s.Mission.Spec;
+            if (m == null) return "";
+            string line = "";
+            if (m.Goal != MissionGoal.Hall && m.Goal != MissionGoal.Hold)
+            {
+                int human = runner.HumanPlayer, me = BattleMissions.Progress(s, runner.Match.Defs, human), them = BattleMissions.Progress(s, runner.Match.Defs, 1 - human);
+                if (m.Goal == MissionGoal.Points) line = "You " + me * 100 / Mathf.Max(1, m.Count) + "%, they " + them * 100 / Mathf.Max(1, m.Count) + "%";
+                else line = (m.Side == human || m.Race ? "You " + me : "They " + them) + " of " + m.Count + (m.Race ? ", they " + them : "");
+            }
+            int left = BattleMissions.TicksLeft(s);
+            if (left >= 0) line += (line.Length > 0 ? ". " : "") + Minutes(left) + " minutes left";
+            return line;
+        }
+
+        /// <summary>Something new to tell the player since the last call, or null: the goal itself first, then every step.</summary>
+        public static string News(MatchRunner runner)
+        {
+            var b = CampaignBattle.Fighting;
+            if (b == null || runner == null || runner.Match == null) return null;
+            var s = runner.Match.State;
+            var m = s.Mission.Spec;
+            if (m == null || s.Winner != Winner.None) return null;
+            var d = runner.Match.Defs;
+            int human = runner.HumanPlayer, me = BattleMissions.Progress(s, d, human), them = BattleMissions.Progress(s, d, 1 - human);
+            if (seen != s)
+            {
+                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false;
+                return "Goal: " + Goal(b);
+            }
+            bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Rounds || m.Goal == MissionGoal.Heroes || m.Goal == MissionGoal.Beast;
+            bool moved = counted && ((me != mine && (m.Race || m.Side == human)) || (them != theirs && (m.Race || m.Side != human)));
+            mine = me; theirs = them;
+            if (moved) return "Goal: " + Standing(runner);
+            if (s.Mission.LastTroopsTick != troops)
+            {
+                troops = s.Mission.LastTroopsTick;
+                bool ours = m.Troops[s.Mission.LastTroops].Player == human;
+                return ours ? "Help has arrived at your town hall." : "Fresh enemies have arrived at their town hall.";
+            }
+            int left = BattleMissions.TicksLeft(s);
+            if (!toldTime && left >= 0 && left <= 1200) { toldTime = true; return "Two minutes left."; }
+            return null;
+        }
+
+        /// <summary>How a mission ended the match, for the end screen; null when the hall or sundown decided.</summary>
+        public static string EndLine(MatchState s, int human)
+        {
+            var m = s.Mission.Spec;
+            if (m == null || s.Mission.End == MissionEnd.None) return null;
+            bool won = Sides.Won(s, human);
+            if (m.Goal == MissionGoal.Hold) return won ? "You held out. The attackers have given up." : "They held out, and the day is theirs.";
+            if (s.Mission.End == MissionEnd.TimeUp) return won ? "Time is up, and you were ahead." : "Time is up.";
+            return won ? "You reached the goal." : "The other side reached the goal first.";
+        }
+    }
+}
