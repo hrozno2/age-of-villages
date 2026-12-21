@@ -7,18 +7,19 @@ namespace AgeOfVillages.Sim.Tests
     // Sweep turns an enemy fighter to the elves' side for a while; it keeps its slot on its own town's board. When it died
     // while turned, the dead were taken off and the slot freed on its new owner's board, so its own town's slot still
     // pointed at it.
+    // (Fair sides moved every match with lanes: seeds 1 and 2 have the case now, 7 and 5 had it before.)
     public class TurnedFighterSlotTests
     {
         [Test]
-        public void SnowySawtoothGorgeSeed7FreesTheSlotOfAFighterThatDiedTurnedToTick5100()
+        public void SnowySawtoothGorgeSeed1FreesTheSlotOfAFighterThatDiedTurnedToTick5100()
         {
-            Replay(MapLayout.SawtoothGorge, 7, new[] { "ancient_elf", "orc" }, "snow", 5100);
+            Replay(MapLayout.SawtoothGorge, 1, new[] { "ancient_elf", "orc" }, "snow", 5100);
         }
 
         [Test]
-        public void WheelhouseSeed5FreesTheSlotOfAFighterThatDiedTurnedToTick6200()
+        public void WheelhouseSeed2FreesTheSlotOfAFighterThatDiedTurnedToTick6200()
         {
-            Replay(MapLayout.Wheelhouse, 5, new[] { "ancient_elf", "ancient_elf" }, null, 6200);
+            Replay(MapLayout.Wheelhouse, 2, new[] { "ancient_elf", "ancient_elf" }, null, 6200);
         }
 
         // The soak matrix's spec for that seed (no factions, no fuzz), played past the failing tick, checked every tick.
