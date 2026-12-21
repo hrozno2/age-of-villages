@@ -55,7 +55,7 @@ it is stuck.
 It mixes two kinds of game: the building and economy of a classic strategy game, and the lanes, towers and heroes of a MOBA. The setting is
 Kade, the New World of your own fantasy world Vitroseau: cowboys, railways and gold, with elves, orcs, ice folk and hags.
 
-**Most of your time goes to the town:** streets, buildings and upgrades you can see. Heroes fight, shop and heal by themselves.
+**Most of your time goes to building the base:** placing, ages and upgrades you can see. Heroes fight, shop and heal by themselves.
 
 **The core loop**
 
@@ -590,14 +590,14 @@ You have the last word on both.
 
 ## 21. The road ahead
 
-What we build next, step by step, is in [`plans/2026-12-22-boomtown.md`](plans/2026-12-22-boomtown.md). In short: a town you are proud of, in
-the spirit of a city builder, whose upgrades you can see and which make the heroes stronger.
+What we build next, step by step, is in [`plans/2026-12-22-boomtown.md`](plans/2026-12-22-boomtown.md). In short: a base that is fun to
+build, as in Age of Empires, with ages and upgrades you can see and which make the heroes stronger.
 
 1. Clear the table: review, test and merge what is finished
 2. The simple match, with the "Full game" switch
-3. Seeing what is stuck: the next-step line and the town view
+3. Seeing what is stuck: the next-step line and signs over buildings
 4. Upgrades you can see
-5. Streets you lay yourself
+5. Placing buildings feels good, and the ages are big moments
 6. A choice at a building's third level
 7. The guided first match
 8. The Full game comes back, one part at a time
