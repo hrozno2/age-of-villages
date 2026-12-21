@@ -105,7 +105,9 @@ namespace AgeOfVillages.View
         static Spec SpecFor(string key, System.Func<Spec> build)
         {
             if (specs.TryGetValue(key, out var s) && s.Body != null) return s;
+            long t0 = PerfProbe.Begin();
             s = build();
+            PerfProbe.EndNamed("model made", t0);
             specs[key] = s;
             return s;
         }

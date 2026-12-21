@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading.Tasks;
 using AgeOfVillages.Sim;
 using UnityEngine;
 
@@ -23,14 +24,36 @@ namespace AgeOfVillages.View
         public static string Root { get { return string.IsNullOrEmpty(RootOverride) ? Application.persistentDataPath : RootOverride; } }
         public static string Folder { get { return Path.Combine(Root, "saves"); } }
 
-        public static string PathOf(string slot) { return Path.Combine(Folder, slot + ".sav"); }
+        /// <summary>The slot's file, once a save still on its way there (<see cref="WriteSoon"/>) has arrived.</summary>
+        public static string PathOf(string slot) { Settle(); return Path.Combine(Folder, slot + ".sav"); }
+
+        static Task writing;
+
+        /// <summary>Writes the save on another thread: the text and the disk of a long match take too long for one frame of a
+        /// running game. Whoever asks for a slot's file waits for it. The save must not be changed any more.</summary>
+        public static void WriteSoon(string slot, SaveFile save)
+        {
+            string path = PathOf(slot);
+            writing = Task.Run(() => WriteTo(path, save));
+        }
+
+        static void Settle()
+        {
+            var last = writing;
+            if (last == null) return;
+            writing = null;
+            try { last.Wait(); }
+            catch (AggregateException e) { UnityEngine.Debug.LogWarning("Save failed: " + e.InnerException.Message); }
+        }
 
         public static string Title(string slot) { return slot == Quick ? "Quick save" : slot == Auto ? "Autosave" : slot; }
 
-        public static void Write(string slot, SaveFile save)
+        public static void Write(string slot, SaveFile save) { WriteTo(PathOf(slot), save); }
+
+        static void WriteTo(string path, SaveFile save)
         {
-            Directory.CreateDirectory(Folder);
-            string path = PathOf(slot), temp = path + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp = path + ".tmp";
             File.WriteAllText(temp, save.Write());
             // Replace swaps the files in one step, so a crash never leaves the slot without a save.
             if (File.Exists(path)) File.Replace(temp, path, null);

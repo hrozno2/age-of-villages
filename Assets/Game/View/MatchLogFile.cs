@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace AgeOfVillages.View
 {
@@ -14,6 +15,8 @@ namespace AgeOfVillages.View
     public sealed class MatchLogFile
     {
         readonly List<string> pending = new List<string>();
+        readonly List<string> sending = new List<string>(); // the lines the task under way appends
+        Task<bool> writing;
 
         public string Path { get; private set; }
 
@@ -31,18 +34,44 @@ namespace AgeOfVillages.View
 
         public void Open(string path) { Path = path; Flush(); }
 
+        /// <summary>Appends what is pending, now.</summary>
         public void Flush()
         {
+            if (writing != null) Settle();
+            if (Path != null && pending.Count > 0 && Append(Path, pending)) pending.Clear();
+        }
+
+        /// <summary>The same on another thread (a slow disk must not hold up a frame); skipped while the last one is under way.</summary>
+        public void FlushSoon()
+        {
+            if (writing != null) { if (!writing.IsCompleted) return; Settle(); }
             if (Path == null || pending.Count == 0) return;
+            sending.AddRange(pending);
+            pending.Clear();
+            string path = Path;
+            writing = Task.Run(() => Append(path, sending));
+        }
+
+        // Waits for the task; lines it could not write go out with the next flush.
+        void Settle()
+        {
+            bool done = writing.Result;
+            writing = null;
+            if (!done) pending.InsertRange(0, sending);
+            sending.Clear();
+        }
+
+        static bool Append(string path, List<string> lines)
+        {
             try
             {
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
                 var sb = new StringBuilder();
-                foreach (var l in pending) sb.Append(l).Append('\n');
-                File.AppendAllText(Path, sb.ToString());
-                pending.Clear();
+                foreach (var l in lines) sb.Append(l).Append('\n');
+                File.AppendAllText(path, sb.ToString());
+                return true;
             }
-            catch (IOException) { } // try again on the next flush
+            catch (IOException) { return false; }
         }
     }
 }

@@ -64,14 +64,14 @@ namespace AgeOfVillages.View
         void OnEnable()
         {
             runner.MatchStarted += Rebuild;
-            runner.Ticked += Sync;
+            runner.Ticked += Tick;
             FogOfWar.Changed += OnFog;
         }
 
         void OnDisable()
         {
             runner.MatchStarted -= Rebuild;
-            runner.Ticked -= Sync;
+            runner.Ticked -= Tick;
             FogOfWar.Changed -= OnFog;
         }
 
@@ -181,6 +181,13 @@ namespace AgeOfVillages.View
 
         // Which make of models is on the ground (see PlaceholderModels.DrawsCloseUp).
         bool closeUp;
+
+        void Tick()
+        {
+            long t0 = PerfProbe.Begin();
+            Sync();
+            PerfProbe.EndNamed("BuildingViews.Sync", t0);
+        }
 
         void Sync()
         {
