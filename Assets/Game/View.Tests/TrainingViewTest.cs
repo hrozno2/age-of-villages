@@ -7,6 +7,8 @@ using AgeOfVillages.Sim;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -20,7 +22,7 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public partial class TrainingViewTest
     {
-        static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
+        static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(3440, 1440) };
 
         readonly List<string> problems = new List<string>();
         KeptPrefs kept;
@@ -115,6 +117,23 @@ namespace AgeOfVillages.View.Tests
 
         static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
 
+        // The real key. A test window is never in front, so for the press the keyboard goes to the game all the same.
+        static IEnumerator PressEscape()
+        {
+            var set = InputSystem.settings;
+            var editor = set.editorInputBehaviorInPlayMode; var background = set.backgroundBehavior;
+            set.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            set.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+            bool arrived = false;
+            for (int i = 0; i < 5 && !arrived; i++) { yield return null; arrived = keys.escapeKey.isPressed; }
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return Frames(3);
+            set.editorInputBehaviorInPlayMode = editor; set.backgroundBehavior = background;
+            Assert.IsTrue(arrived, "the key press reached the game (else this test says nothing about Esc)");
+        }
+
         /// <summary>One press of Esc in any step opens the pause menu over the lesson, and its buttons take the clicks.</summary>
         [UnityTest, Timeout(240000)]
         public IEnumerator EscOpensThePauseMenuOverTheLesson([Values("hero", "builds")] string mission)
@@ -129,8 +148,7 @@ namespace AgeOfVillages.View.Tests
             yield return Frames(20);
             var layer = hud.Root.Q("training-layer");
             Assert.IsTrue(Shown(layer), "the lesson shows");
-            end.Escape(Time.frameCount);
-            yield return Frames(4);
+            yield return PressEscape(); // the real key: other readers of Esc have their say too
             Assert.IsTrue(end.MenuOpen, "one Esc opens the menu, whatever the lesson has open");
             Assert.IsFalse(Shown(layer), "the lesson steps aside");
             foreach (var b in hud.Root.Q("pause-menu").Query<Button>().ToList())
@@ -139,8 +157,7 @@ namespace AgeOfVillages.View.Tests
                 var hit = hud.Root.panel.Pick(b.worldBound.center);
                 Assert.IsTrue(hit == b || b.Contains(hit), "nothing lies over " + b.name + " but " + (hit == null ? "nothing takes the click" : hit.name));
             }
-            end.Escape(Time.frameCount);
-            yield return Frames(4);
+            yield return PressEscape();
             Assert.IsFalse(end.MenuOpen);
             Assert.IsFalse(runner.Paused);
             Assert.IsTrue(Shown(layer), "the lesson is back");

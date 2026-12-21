@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             var art = ViewArt.Require();
             glow = new QuadBatch("Hero rings", transform, art.OverlayGlow);
             marks = new QuadBatch("Status marks", transform, art.SoftGlow);
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = GameFont.Face;
             textMaterial = new Material(font.material) { name = "Damage numbers", renderQueue = 3100 };
             text = new QuadBatch("Damage numbers", transform, textMaterial);
         }

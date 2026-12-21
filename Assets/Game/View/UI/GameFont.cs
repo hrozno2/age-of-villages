@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The UI's own font sheets. Without them, UI Toolkit borrows a system font through a 1024 x 1024 glyph sheet sampled
     /// at 90 points, and symbols it lacks go to yet another borrowed sheet. Here the letters come from Unity's built-in
-    /// LegacyRuntime.ttf on a 2048 x 2048 sheet that can grow more sheets, filled up front with every character the game
+    /// <see cref="Face"/> on a 2048 x 2048 sheet that can grow more sheets, filled up front with every character the game
     /// writes, and the few symbols that font lacks (stars, open and filled diamonds, ticks) come from a second sheet the
     /// game also owns, built from a system symbol font when one is installed.
     ///
@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
         public const int SheetSize = 2048, PointSize = 48, Padding = 5;
         public const int SymbolSheetSize = 512;
 
-        /// <summary>Symbols the game writes that LegacyRuntime.ttf does not have.</summary>
+        /// <summary>Symbols the game writes that its own font does not have.</summary>
         public const string Symbols = "★☆◆◇✓✔✗";
 
         /// <summary>System fonts tried, in order, for <see cref="Symbols"/>: macOS, Windows, Linux.</summary>
@@ -108,9 +108,20 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>The game's own letters, the same on every system. Unity's built-in font borrows the system's: on Linux that is
+        /// DejaVu Sans, a sixth wider, and panels measured on a Mac cut their texts there. Liberation Sans has Arial's widths.</summary>
+        public static Font Face
+        {
+            get
+            {
+                var f = Resources.Load<Font>("Fonts/LiberationSans");
+                return f != null ? f : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+        }
+
         static void Build()
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = Face;
             asset = FontAsset.CreateFontAsset(font, PointSize, Padding, GlyphRenderMode.SDFAA, SheetSize, SheetSize,
                 AtlasPopulationMode.Dynamic, true);
             asset.name = "Game font";

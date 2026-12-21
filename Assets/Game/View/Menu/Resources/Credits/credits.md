@@ -11,8 +11,11 @@ Tracks: Slinger Swagger, We Don't Need Railroads, Fetlocks In The Wind, Whiskey 
 # Surfaces
 Photo textures from Poly Haven (polyhaven.com), public domain (CC0), by the Poly Haven team and contributors: weathered planks, corrugated iron, rusty metal, roofs, stone and brick walls, plaster, red earth, mud, dirt, sand, grass, rock faces and cliffs, sandstone, burlap and clay.
 
+# Lettering
+Liberation Sans. Digitized data copyright (c) 2010 Google Corporation; copyright (c) 2012 Red Hat, Inc. SIL Open Font License 1.1: scripts.sil.org/OFL
+
 # Engine
-Made with Unity, with Unity's own packages and its built-in font.
+Made with Unity and Unity's own packages.
 
 # Artificial intelligence
 Much of this game was made with AI tools. See "How AI was used".
