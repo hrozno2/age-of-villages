@@ -63,6 +63,11 @@ namespace AgeOfVillages.View
                 if (f != null) f.EnableInClassList(OffClass, !fuse);
             }
             foreach (var n in Extras) { var e = hud.Q(n); if (e != null) e.AddToClassList(OffClass); }
+            // The sheet keeps its numbers on the stats board; a lesson that has shown the purse shows that one row.
+            var stats = hud.Q("hero-stats");
+            if (stats != null) stats.style.display = TrainingSystem.Unlocked(s, d, "ui:purse") ? DisplayStyle.Flex : StyleKeyword.Null;
+            var coin = hud.Q(className: "hero-panel__coin");
+            if (coin != null) coin.EnableInClassList(OffClass, !TrainingSystem.Unlocked(s, d, "ui:purse"));
             var recipes = hud.Q("shop-by-item");
             if (recipes != null) recipes.RemoveFromClassList("hidden");
         }
@@ -75,6 +80,8 @@ namespace AgeOfVillages.View
         public static void Clear(VisualElement hud)
         {
             hud.Query<VisualElement>(className: OffClass).ForEach(e => e.RemoveFromClassList(OffClass));
+            var stats = hud.Q("hero-stats");
+            if (stats != null) stats.style.display = StyleKeyword.Null;
         }
 
         static readonly HashSet<string> Whole = new HashSet<string> { "hero-focuses", "hero-stances", "hero-items", "shop-panel", "board-panel", "info-workers-panel" };
