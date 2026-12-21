@@ -271,3 +271,8 @@ Draft, to be agreed before building:
 - Skip one tip, skip all tips, and stop at any time; the match goes on as a normal one. A save remembers how far the tips are.
 - The eight short lessons go, or stay as a list to look things up (owner decides).
 - Test: a clumsy newcomer bot finishes the match; no stretch longer than ten seconds without something to do.
+
+## Found while playing (owner, 21 Dec 2026), first after the weekly reset
+
+1. **The corner gates cannot be defended.** The building area is round (`TownGrowth`, `Placement` OutOfZone), the Town Wall a square around it: in its corners there is ground inside your own wall where no tower may stand. Proposal: everything inside your own standing Town Wall counts as town ground for towers and wall work, and the ground marks show it. On Badlands only (golden rows of the old layouts stay); bots learn it; balance check over 120 seeds.
+2. **Star badges hide the soldiers.** Eight soldiers in a gate are a pile of star plates. Proposal: small stars without a plate, one shared badge for a close group ("6 x 2 stars"), full badges only for the one under the pointer.
