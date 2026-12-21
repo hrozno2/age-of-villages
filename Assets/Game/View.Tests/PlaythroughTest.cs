@@ -46,8 +46,7 @@ namespace AgeOfVillages.View.Tests
             bool monkey = Env("AOV_PLAY_MONKEY", "1") != "0";
             string name = layout + "-s" + seed;
 
-            float signIn = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < signIn) yield return null;
+            yield return null;
 
             var problems = new List<string>();
             var seen = new HashSet<string>();
@@ -175,8 +174,7 @@ namespace AgeOfVillages.View.Tests
             int seed = int.Parse(Env("AOV_PLAY_SEED", "1"), CultureInfo.InvariantCulture);
             int battlesLeft = int.Parse(Env("AOV_CAMPAIGN_BATTLES", "2"), CultureInfo.InvariantCulture);
             string name = "campaign-" + faction + "-s" + seed;
-            float signIn = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < signIn) yield return null;
+            yield return null;
 
             var problems = new List<string>();
             var seen = new HashSet<string>();

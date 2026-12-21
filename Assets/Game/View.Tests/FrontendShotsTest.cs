@@ -26,10 +26,9 @@ namespace AgeOfVillages.View.Tests
         readonly Dictionary<string, int> savedInts = new Dictionary<string, int>();
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             savedInts.Clear();
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
             if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);

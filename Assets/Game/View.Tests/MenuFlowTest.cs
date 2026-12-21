@@ -18,10 +18,9 @@ namespace AgeOfVillages.View.Tests
         readonly Dictionary<string, string> savedPrefs = new Dictionary<string, string>();
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             Keep(MatchAudio.MasterKey); Keep(MatchAudio.MutedKey); Keep(GameSettings.EdgePanKey); Keep(GameSettings.TutorialOfferedKey);
             Keep(GameSettings.QualityKey);
         }

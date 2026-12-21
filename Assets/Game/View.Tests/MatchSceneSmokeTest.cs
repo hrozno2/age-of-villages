@@ -11,14 +11,12 @@ namespace AgeOfVillages.View.Tests
 {
     public class MatchSceneSmokeTest
     {
-        // The project's startup services (Assets/PlayerAuthentication) sign in when Play mode starts and log the
-        // result. Waiting for that here keeps its log out of the test's own log scope, so NoUnexpectedReceived
+        // One frame, so what Play mode logs as it starts stays out of the test's own log scope and NoUnexpectedReceived
         // judges only what the match scene logs.
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         [UnityTest]

@@ -32,10 +32,9 @@ namespace AgeOfVillages.View.Tests
         void Check(bool ok, string what) { if (!ok && problems.Count < 1000) problems.Add(what); }
 
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         [TearDown]

@@ -7,7 +7,8 @@ Global constraints that bind every task (verbatim from the plan):
 - No combat unit can be selected or ordered by the player.
 - Every number that affects balance comes from `Assets/Game/Data/Resources/defs.json`, not from code.
 - Desktop only, mouse and keyboard.
-- Do not touch `Assets/PlayerAuthentication`, `Assets/PlayerSave`, `Assets/LiveOps`, `Assets/Editor/BlenderModelImport.cs`, `Tools/`, `Art/`.
+- No accounts, sign-in or online services: the project template's sign-in, cloud save and online switch are removed (owner, 21 Dec 2026). The one thing a released game fetches by itself is the public update page on GitHub. Do not add another without the owner's yes.
+- Do not touch `Assets/Editor/BlenderModelImport.cs`, `Tools/`, `Art/`.
 - Never hand-edit `Packages/manifest.json`, `.unity`, `.prefab` or `.asset` files.
 - Every `.cs` or asset is committed with its `.meta`. `Library/`, `Temp/`, `Logs/`, `UserSettings/` are never committed.
 Controller ruling (binding): MovementSystem owns ALL unit movement, including walking toward a combat target that is out of range; CombatSystem only chooses targets, attacks, fires towers and removes the dead.

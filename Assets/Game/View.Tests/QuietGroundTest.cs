@@ -30,8 +30,7 @@ namespace AgeOfVillages.View.Tests
         [UnitySetUp]
         public IEnumerator Before()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
             had = PlayerPrefs.HasKey(GroundMarks.Key);
             kept = PlayerPrefs.GetInt(GroundMarks.Key, 0);
             GroundMarks.SetAlways(false);

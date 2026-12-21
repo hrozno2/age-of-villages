@@ -20,12 +20,11 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class AudioTest
     {
-        // As in MatchSceneSmokeTest: let the project's startup sign-in log before the scene test's log scope starts.
+        // As in MatchSceneSmokeTest: one frame, so startup logs stay out of the scene test's own log scope.
         [UnitySetUp]
-        public IEnumerator WaitForStartupSignIn()
+        public IEnumerator WaitForStartup()
         {
-            float giveUp = Time.realtimeSinceStartup + 30f;
-            while (!PlayerAuthentication.SignedIn.IsCompleted && Time.realtimeSinceStartup < giveUp) yield return null;
+            yield return null;
         }
 
         static string ShotDir { get { var d = Environment.GetEnvironmentVariable("AOV_SOUND_SHOTS"); return string.IsNullOrEmpty(d) ? null : d; } }
