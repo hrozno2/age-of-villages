@@ -1,0 +1,92 @@
+<!doctype html><meta charset=utf8><style>
+:root{--bg:rgba(17,19,23,.94);--bg2:#1d2127;--bg3:#2a2f37;--line:#3b414b;--brass:#c9a35a;--t:#f2ede2;--d:#a7a79f;--you:#ee7d3c;--foe:#5b9fe8;--good:#8fd47a;--bad:#ff6a55;--wood:#d99a5e;--food:#b5d46a;--gold:#f4c64e}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;font:600 16px/1.25 "Helvetica Neue",Arial,sans-serif;color:var(--t);background:#111}
+#w{position:absolute;inset:0;background:url(world.png) center/cover}
+.p{position:absolute;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.d{color:var(--d);font-weight:500}.b{color:var(--brass)}.row{display:flex;align-items:center}
+svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em}
+.k{position:absolute;top:3px;left:5px;font-size:13px;color:var(--brass)}
+/* top */
+#score{left:50%;transform:translateX(-50%);top:0;height:52px;border-top:0;border-radius:0 0 8px 8px;padding:0 22px;gap:20px;font-size:24px}
+#score small{font-size:15px;color:var(--d);font-weight:500}
+#next{left:50%;transform:translateX(-50%);top:58px;height:34px;padding:0 14px;gap:10px;font-size:16px}
+#res{right:0;top:0;height:52px;border-top:0;border-right:0;border-radius:0 0 0 8px;padding:0 20px;gap:26px;font-size:21px}
+#res small{font-size:14px;font-weight:500;margin-left:4px}
+/* heroes */
+#heroes{left:12px;top:12px;background:none;border:0;width:66px}
+.h{width:62px;height:62px;border-radius:50%;margin-bottom:22px;position:relative;border:2px solid #111;box-shadow:0 0 0 2px var(--you);background:url(old.png);background-size:2208px}
+.h i{position:absolute;left:4px;right:4px;bottom:-12px;height:7px;background:#111;border:1px solid #000;border-radius:3px;overflow:hidden}.h i:before{content:"";display:block;height:100%;background:var(--good);width:var(--v)}
+.h b{position:absolute;right:-6px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#111;font-size:13px;text-align:center;line-height:22px}
+.h em{position:absolute;right:-9px;top:-5px;width:22px;height:22px;border-radius:50%;background:var(--brass);color:#111;font:700 15px/22px Arial;text-align:center}
+/* bottom */
+#mini{left:0;bottom:0;width:318px;height:318px;border-radius:0 8px 0 0;padding:8px}
+#mini div{width:100%;height:100%;background:url(old.png);background-size:2410px;background-position:-22.5px -1028.5px;border-radius:3px}
+#news{left:12px;bottom:332px;width:400px;background:none;border:0}
+#news .n{background:rgba(17,19,23,.86);border-left:4px solid var(--c);border-radius:4px;padding:8px 12px;margin-top:6px;gap:10px;font-size:16px}
+#news button,.btn{margin-left:auto;background:var(--brass);color:#16130c;border:0;border-radius:4px;font:700 14px Arial;padding:6px 12px;white-space:nowrap}
+#con{left:318px;right:0;bottom:0;height:168px;border-radius:0;border-left:0;border-bottom:0;padding:14px 20px;gap:26px;display:flex;align-items:stretch}
+.cap{font-size:14px;color:var(--d);font-weight:500;margin-bottom:8px;display:flex;justify-content:space-between;gap:16px}
+.grid{display:flex;gap:8px}.c{position:relative;width:88px;height:106px;background:var(--bg2);border:1px solid var(--line);border-radius:5px;text-align:center;padding-top:20px}
+.c svg{font-size:40px;stroke-width:1.6;color:#e2d3b1}.c p{position:absolute;bottom:6px;left:0;right:0;font-size:14px;display:flex;gap:8px;justify-content:center}
+.c.on{border-color:var(--brass);background:var(--bg3)}.c.no{opacity:.45}
+.sep{width:1px;background:var(--line)}
+.tabs span{padding:0 0 0 0;margin-right:18px}.tabs .on{color:var(--t);border-bottom:2px solid var(--brass)}
+.lane{width:104px;background:var(--bg2);border:1px solid var(--line);border-top:4px solid var(--lc);border-radius:5px;padding:7px 8px;font-size:15px}
+.dots{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:7px}.dots i{height:18px;border-radius:3px;background:#12151a;border:1px dashed #454b55}.dots i.s{border:0;background:var(--lc);opacity:.9}
+.pw{width:74px;height:74px;border-radius:50%;margin-top:6px;padding-top:15px}.pw svg{font-size:36px}.pw p{bottom:-24px}.pw .k{left:29px;top:-9px;background:#111;border:1px solid var(--line);border-radius:3px;padding:0 5px}
+/* tip */
+.tip{padding:16px 18px;width:370px;font-weight:500;font-size:16px;box-shadow:0 8px 30px rgba(0,0,0,.5);border-color:var(--brass)}.tip h3{font-size:20px;margin-bottom:4px}.tip hr{border:0;border-top:1px solid var(--line);margin:11px 0}
+/* board */
+#board{right:20px;bottom:184px;width:900px;padding:18px 22px}
+#board h2{font-size:22px}.cols{display:flex;gap:14px;margin-top:14px}.col{flex:1;background:var(--bg2);border:1px solid var(--line);border-top:6px solid var(--lc);border-radius:6px;padding:12px}
+.col h3{font-size:19px;display:flex;justify-content:space-between}.col .r{display:flex;gap:8px;margin-top:9px;align-items:center}.col .r span{width:52px;font-size:14px;color:var(--d);font-weight:500}
+.sl{width:78px;height:66px;border:1px dashed #505762;border-radius:5px;background:#14171c;text-align:center;padding-top:8px;font-size:13px}.sl svg{font-size:27px;display:block;margin:0 auto 3px}.sl.f{border:1px solid var(--lc);background:#242a32}
+.tray{margin-top:14px;display:flex;gap:8px;align-items:center}.tray .sl{border-style:solid;border-color:var(--brass)}
+.hide{display:none}
+</style><link rel=stylesheet href=wood.css><svg class=hide><defs>
+<symbol id=house viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+<symbol id=farm viewBox="0 0 24 24"><path d="M12 21V8M12 12c-4 0-5-3-5-5 3 0 5 2 5 5zm0 0c4 0 5-3 5-5-3 0-5 2-5 5zM12 17c-4 0-5-2-5-4 3 0 5 1 5 4zm0 0c4 0 5-2 5-4-3 0-5 1-5 4zM5 21h14"/></symbol>
+<symbol id=axe viewBox="0 0 24 24"><path d="M6 21 16 7M13 4c3-1 7 1 8 5l-4 2-5-4z"/></symbol>
+<symbol id=pick viewBox="0 0 24 24"><path d="M5 21 15 9M8 4c5 0 10 4 12 10M8 4l2 3M20 14l-3-2"/></symbol>
+<symbol id=star viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.500 4.200 1.200 6L12 16.500l-5.300 3 1.200-6L3.400 9.300l6-.7z"/></symbol>
+<symbol id=tower viewBox="0 0 24 24"><path d="M6 21 8 10h8l2 11M6 4v6h12V4h-3v2h-2V4h-2v2H9V4zM11 21v-5h2v5"/></symbol>
+<symbol id=anvil viewBox="0 0 24 24"><path d="M3 8h5v-2h13c0 4-3 5-6 5v4l3 4H7l3-4v-4c-4 0-7-1-7-3z"/></symbol>
+<symbol id=heart viewBox="0 0 24 24"><path d="M12 5v14M5 12h14M4 4h16v16H4z"/></symbol>
+<symbol id=dyn viewBox="0 0 24 24"><path d="M6 10h4v10H6zM10 10h4v10h-4zM14 10h4v10h-4zM12 10c0-4 2-6 5-6M17 4l2-1M17 4l2 2M5 15h14"/></symbol>
+<symbol id=horn viewBox="0 0 24 24"><path d="M3 10v4l11 4V6zM14 8c5 0 7-2 7-2v12s-2-2-7-2M6 15v4h3v-3"/></symbol>
+<symbol id=up viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></symbol>
+<symbol id=man viewBox="0 0 24 24"><path d="M6 8h12M8 8c0-5 8-5 8 0M9 8c0 5 6 5 6 0M5 21c0-9 14-9 14 0"/></symbol>
+<symbol id=gun viewBox="0 0 24 24"><path d="M2 9h14l3-2h2v5h-4l-1 7h-4l1-7H2z"/></symbol>
+<symbol id=train viewBox="0 0 24 24"><path d="M4 17V8h10v9M14 11h5l1 6M3 17h18M6 8V4h3v4"/><circle cx=8 cy=19 r=2 /><circle cx=17 cy=19 r=2 /></symbol>
+</defs></svg>
+<div id=w></div>
+<div id=heroes class=p></div>
+<div id=score class="p row"><span style="color:var(--you)">4</span><small><svg><use href=#tower /></svg> 7</small><span>6:12</span><small><svg><use href=#tower /></svg> 6</small><span style="color:var(--foe)">3</span></div>
+<div id=next class="p row"><svg class=b style="font-size:22px"><use href=#train /></svg>Payroll Train<span class=d>middle wash</span><span class=b>0:48</span></div>
+<div id=res class="p row"><span style="color:var(--food)"><svg><use href=#farm /></svg> 199<small>+12</small></span><span style="color:var(--wood)"><svg><use href=#axe /></svg> 250<small>+30</small></span><span style="color:var(--gold)"><svg><use href=#star /></svg> 200<small>+18</small></span><span><svg><use href=#man /></svg> 6<small class=d>/ 8</small></span></div>
+<div id=news class=p></div>
+<div id=mini class=p><div></div></div>
+<div id=con class=p>
+ <div><div class="cap tabs"><div><span class=on>Build</span><span>Upgrade</span></div></div><div class=grid id=build></div></div>
+ <div class=sep></div>
+ <div><div class=cap>Your hand</div><div class=grid style="gap:16px" id=hand></div></div>
+ <div class=sep></div>
+ <div style="margin-left:auto"><div class=cap><span>Next wave <b style="color:var(--t)">0:26</b></span><span>Board <span class=b>B</span></span></div><div class=grid id=lanes></div></div>
+</div>
+<div id=extra></div>
+<script>
+const $=q=>document.querySelector(q),u=i=>`<svg><use href=#${i} /></svg>`,s=location.hash.slice(1);
+const hp=[86,42,100,71,95],need=[0,1,0,0,0];$('#heroes').innerHTML=[66,169,272,375,478].map((y,i)=>`<div class=h style="--v:${hp[i]}%;background-position:${-50*1.15+29}px ${-y*1.15+29}px"><i></i><b>${[3,2,3,4,3][i]}</b>${need[i]?'<em>!</em>':''}</div>`).join('');
+const cost=(w,g)=>`<p>${w?`<span style="color:var(--wood)">${w}</span>`:''}${g?`<span style="color:var(--gold)">${g}</span>`:''}</p>`;
+$('#build').innerHTML=[['house',40],['farm',50],['axe',50],['pick',80],['star',100,60],['tower',60,120,'no'],['anvil',100,80]].map((b,i)=>`<div class="c ${b[3]||''} ${s=='hover'&&i==4?'on':''}"><span class=k>${i+1}</span>${u(b[0])}${cost(b[1],b[2])}</div>`).join('');
+$('#hand').innerHTML=[['heart','Q','<span style="color:var(--food)">60</span>'],['dyn','W','<span style="color:var(--wood)">50</span>'],['horn','E','<span class=d>ready</span>'],['up','R','<span style="color:var(--gold)">120</span>','no']].map(b=>`<div class="c pw ${b[3]||''}"><span class=k>${b[1]}</span>${u(b[0])}<p>${b[2]}</p></div>`).join('');
+const L=[['North','#e0b04a',3],['Middle','#d06a4a',2],['South','#6fb3a8',0]];
+$('#lanes').innerHTML=L.map(l=>`<div class=lane style="--lc:${l[1]}">${l[0]}<div class=dots>${[0,1,2,3].map(i=>`<i class="${i<l[2]?'s':''}"></i>`).join('')}</div></div>`).join('');
+const N={def:[['var(--brass)','3 people have no work','Put to work']],board:[['var(--brass)','South has no soldiers for the next wave']],hover:[['var(--d)','The Marshal reached level 4'],['var(--bad)','Your south tower is under attack','Look']]}[s||'def'];
+$('#news').innerHTML=N.map(n=>`<div class="n row" style="--c:${n[0]}">${n[1]}${n[2]?`<button>${n[2]}</button>`:''}</div>`).join('');
+if(s=='hover')$('#extra').innerHTML=`<div class="p tip" style="left:600px;bottom:184px"><h3>Sheriff's Office</h3><span class=d>Deputies join your waves.</span><hr><span style="color:var(--wood)">100 wood</span> &nbsp; <span style="color:var(--gold)">60 gold</span> &nbsp; <span class=d>15 s, 1 worker</span><hr><span style="color:var(--good)">The Marshal wants this: +6% damage</span><br><span class=d>Best beside a House.</span></div>
+<div class="p tip" style="left:92px;top:96px;width:330px"><h3>The Outlaw <span class=d style="font-size:15px">level 2</span></h3><span class=d>Roaming the south trail</span><hr>Health 480 / 1150<br>Purse <span style="color:var(--gold)">64 gold</span>, next: Silver Spurs 70<hr><span style="color:var(--brass)">Needs you: pick a build</span><br><span class=d>Click to open the full card</span></div>`;
+if(s=='board'){const S=(i,n)=>i?`<div class="sl f">${u(i)}${n}</div>`:'<div class=sl></div>';
+const R=[[['star','Deputy'],['star','Deputy'],0,0,['gun','Gunner'],0],[['star','Deputy'],0,['gun','Gunner'],0,0,0],[0,0,0,0,0,0]];
+$('#extra').innerHTML=`<div id=board class=p><div class=row style="justify-content:space-between"><h2>Who marches where</h2><span class=d>Drag a soldier into a trail. They ride at 0:26.</span></div><div class=cols>${L.map((l,i)=>`<div class=col style="--lc:${l[1]}"><h3>${l[0]} trail<span class=d style="font-size:15px">${['The Wrangler','The Tinkerer','The Marshal'][i]}</span></h3>${['Front','Middle','Back'].map((r,j)=>`<div class=r><span>${r}</span>${S(...(R[i][j*2]||[]))}${S(...(R[i][j*2+1]||[]))}</div>`).join('')}</div>`).join('')}</div><div class=tray><span class=d style="margin-right:8px">Waiting</span><div class=sl>${u('star')}Deputy</div><div class=sl>${u('gun')}Gunner</div><button class=btn>Fill for me</button></div></div>`}
+</script>

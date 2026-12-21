@@ -148,7 +148,8 @@ Window > General > Test Runner.
 
 ## Releases and updates
 
-A release build looks at the public playtest page (`hrozno2/age-of-villages-playtest`) when the main menu opens. If a
+A release build looks at this page's latest release when the main menu opens (versions up to 0.3.1 look at
+`hrozno2/age-of-villages-playtest`, where every release goes too). If a
 newer version is there it downloads it in the background, checks its size and sha256, and puts it in place on
 "Restart to update" or when the game closes; the copy before it is kept in the game's data folder under
 `updates/previous/game`, with a log in `updates/helper.log`. Settings > "Update by itself" turns that into a notice only.
@@ -160,8 +161,9 @@ To publish version X.Y.Z:
 1. Write the public notes in `docs/releases/X.Y.Z.md` and commit everything.
 2. `Tools/build-release.sh X.Y.Z` (three platforms; Unity closed on this folder), then
    `git checkout -- Assets/Settings ProjectSettings` for what Unity touched.
-3. `Tools/publish-playtest.sh X.Y.Z` checks the zips and shows what would go out; nothing is sent.
-4. `Tools/publish-playtest.sh X.Y.Z --yes` publishes it. Installed copies find it the next time they start.
+3. Push `main`, then `Tools/publish-playtest.sh X.Y.Z` checks the zips and shows what would go out on both pages;
+   nothing is sent.
+4. `Tools/publish-playtest.sh X.Y.Z --yes` publishes it on both. Installed copies find it the next time they start.
 
 People who play on a LAN all need the same version; a different one is turned away with both numbers.
 

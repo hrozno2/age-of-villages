@@ -237,12 +237,13 @@ try {
   if (-not [IO.Directory]::Exists($game)) { Failed 'the game is no longer where it was'; exit 1 }
   if (-not [IO.Directory]::Exists($fresh)) { Failed 'the new copy is gone'; Again; exit 1 }
 
-  # 1: the new copy beside the old (copied when it is on another disk; the old one is untouched).
+  # 1: the new copy beside the old, which is untouched. Copied, never moved: the update folder is in AppData\LocalLow,
+  # whose files Windows trusts little, and moved files would keep that mark. A program with it runs with hardly any
+  # rights: it cannot keep its settings or update itself again. Copies take the rights of the folder they come into.
   try {
     Gone $next
     Gone $last
-    if ([IO.Path]::GetPathRoot($fresh) -eq [IO.Path]::GetPathRoot($next)) { Rename-To $fresh $next }
-    else { Copy-Item -LiteralPath $fresh -Destination $next -Recurse -Force }
+    Copy-Item -LiteralPath $fresh -Destination $next -Recurse -Force
     if (-not [IO.File]::Exists([IO.Path]::Combine($next, $program))) { throw 'the new copy is not whole' }
   } catch {
     Failed ""the new copy could not be put beside the game: $_""
@@ -273,6 +274,7 @@ try {
 
   try {
     if ([IO.File]::Exists($result)) { [IO.File]::Delete($result) }
+    try { Gone $fresh } catch { }
     $previous = [IO.Path]::Combine($work, 'previous')
     Gone $previous
     [void][IO.Directory]::CreateDirectory($previous)

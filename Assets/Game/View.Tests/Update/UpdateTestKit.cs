@@ -45,10 +45,11 @@ namespace AgeOfVillages.View.Tests
                 string at = Path.Combine(root, "Contents", "MacOS");
                 Directory.CreateDirectory(at);
                 File.WriteAllText(Path.Combine(at, "age of villages"), program);
-                Run("/bin/chmod", "755 \"age of villages\"", at);
+                bool unix = Path.DirectorySeparatorChar == '/';
+                if (unix) Run("/bin/chmod", "755 \"age of villages\"", at);
                 Directory.CreateDirectory(Path.Combine(root, "Contents", "Frameworks", "A"));
                 File.WriteAllText(Path.Combine(root, "Contents", "Frameworks", "A", "lib"), "lib");
-                Run("/bin/ln", "-s A Current", Path.Combine(root, "Contents", "Frameworks"));
+                if (unix) Run("/bin/ln", "-s A Current", Path.Combine(root, "Contents", "Frameworks"));
                 File.WriteAllText(Path.Combine(root, "Contents", "Info.plist"),
                     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>age of villages</string>"
                     + "<key>CFBundleIdentifier</key><string>test.age-of-villages.updater</string><key>CFBundlePackageType</key><string>APPL</string>"
@@ -72,6 +73,8 @@ namespace AgeOfVillages.View.Tests
         public readonly FileTable Files = new FileTable();
         public readonly Dictionary<string, string> Moves = new Dictionary<string, string>();
         public readonly HashSet<string> Stalls = new HashSet<string>();
+        /// <summary>When not 0, every answer is this refusal (403 or 429: GitHub's limit on questions).</summary>
+        public volatile int Refuse;
         public readonly string Url;
         readonly HttpListener listener = new HttpListener();
         readonly List<HttpListenerContext> held = new List<HttpListenerContext>();
@@ -104,6 +107,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     var c = listener.GetContext();
                     string path = c.Request.Url.AbsolutePath;
+                    if (Refuse != 0) { c.Response.StatusCode = Refuse; c.Response.Close(); continue; }
                     if (Stalls.Contains(path)) { held.Add(c); continue; }
                     if (Moves.TryGetValue(path, out string to)) { c.Response.StatusCode = 302; c.Response.Headers["Location"] = to; c.Response.Close(); continue; }
                     var b = Files[path];

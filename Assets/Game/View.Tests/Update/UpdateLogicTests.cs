@@ -42,7 +42,7 @@ namespace AgeOfVillages.View.Tests
         const string Sha = "3a5a9adb5e72a06455d4334b9fa3c681bc2e30c66a2082e0b2e40249312d7f6b";
 
         static string Json(string tag = "v0.3.1", string extra = "", string file = "AgeOfVillages-0.3.1-mac.zip", string digest = "\"sha256:" + Sha + "\"", string size = "1234",
-            string url = "https://github.com/hrozno2/age-of-villages-playtest/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip", string state = "uploaded")
+            string url = "https://github.com/hrozno2/age-of-villages/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip", string state = "uploaded")
         {
             return "{\"url\":\"x\",\"tag_name\":\"" + tag + "\",\"author\":{\"login\":\"a\",\"id\":1}," + extra + "\"draft\":" + (extra.Contains("DRAFT") ? "true" : "false") + ",\"prerelease\":" + (extra.Contains("PRE") ? "true" : "false")
                 + ",\"assets\":[{\"name\":\"AgeOfVillages-0.3.1-linux.zip\",\"state\":\"uploaded\",\"size\":5,\"digest\":null,\"browser_download_url\":\"https://github.com/x\"},"
@@ -85,9 +85,10 @@ namespace AgeOfVillages.View.Tests
             {
                 Json(digest: "null"), Json(digest: "\"\""), Json(digest: "\"md5:" + Sha + "\""), Json(digest: "\"sha256:" + Sha.Substring(1) + "\""), Json(digest: "\"sha256:" + Sha.Replace('a', 'g') + "\""),
                 Json(size: "0"), Json(size: "-4"), Json(size: "99999999999"), Json(state: "new"), Json(file: "AgeOfVillages-0.3.0-mac.zip"),
-                Json(url: "http://github.com/hrozno2/age-of-villages-playtest/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
-                Json(url: "https://github.com/someone/age-of-villages-playtest/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
-                Json(url: "https://github.com.evil.example/hrozno2/age-of-villages-playtest/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
+                Json(url: "http://github.com/hrozno2/age-of-villages/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
+                Json(url: "https://github.com/someone/age-of-villages/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
+                Json(url: "https://github.com/hrozno2/age-of-villages-playtest/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
+                Json(url: "https://github.com.evil.example/hrozno2/age-of-villages/releases/download/v0.3.1/AgeOfVillages-0.3.1-mac.zip"),
             };
             foreach (var json in bad) { Assert.IsNull(Choose(json, out var newer), json); Assert.AreEqual("0.3.1", newer.Value.ToString()); }
             Assert.IsNull(Choose(Json(), out _, system: GameSystem.Windows), "no file for Windows");
@@ -311,9 +312,9 @@ namespace AgeOfVillages.View.Tests
 
         // ---------------- A whole round ----------------
 
-        UpdateFlow Flow(UpdateTestServer server, string game, GameSystem system)
+        UpdateFlow Flow(UpdateTestServer server, string game, GameSystem system, string current = "0.3.0")
         {
-            return new UpdateFlow(V("0.3.0"), system, game, Path.Combine(dir, "updates"))
+            return new UpdateFlow(V(current), system, game, Path.Combine(dir, "updates"))
             {
                 Read = JsonUtility.FromJson<ReleaseInfo>, Feed = new Uri(server.Url + "latest"), FeedAllowed = Here, DownloadAllowed = Here, AddressOf = o => new Uri(server.Url + "zip"),
                 Log = t => Console.WriteLine(t),
@@ -323,7 +324,7 @@ namespace AgeOfVillages.View.Tests
         static string Feed(byte[] zip, string system, string sha = null)
         {
             string name = "AgeOfVillages-0.3.1-" + system + ".zip";
-            return Json(file: name, size: zip.Length.ToString(), digest: "\"sha256:" + (sha ?? Hash(zip)) + "\"", url: "https://github.com/hrozno2/age-of-villages-playtest/releases/download/v0.3.1/" + name)
+            return Json(file: name, size: zip.Length.ToString(), digest: "\"sha256:" + (sha ?? Hash(zip)) + "\"", url: "https://github.com/hrozno2/age-of-villages/releases/download/v0.3.1/" + name)
                 .Replace("AgeOfVillages-0.3.1-linux.zip\",\"state\":\"uploaded\",\"size\":5", "other\",\"state\":\"uploaded\",\"size\":5");
         }
 
@@ -343,6 +344,14 @@ namespace AgeOfVillages.View.Tests
                 server.Files["/latest"] = Encoding.UTF8.GetBytes("<html>not json");
                 Run(() => flow.Run(true, CancellationToken.None));
                 Assert.AreEqual(UpdateStep.Quiet, flow.Status.Step);
+
+                foreach (int code in new[] { 403, 429, 500 })
+                {
+                    server.Refuse = code;
+                    Run(() => flow.Run(true, CancellationToken.None));
+                    Assert.AreEqual(UpdateStep.Quiet, flow.Status.Step, "turned away: nothing is said");
+                }
+                server.Refuse = 0;
 
                 server.Files["/latest"] = Encoding.UTF8.GetBytes(Feed(zip, "windows"));
                 Run(() => flow.Run(false, CancellationToken.None));
@@ -374,6 +383,35 @@ namespace AgeOfVillages.View.Tests
                 StringAssert.Contains("folder of its own", flow.Status.Line);
                 Assert.IsNull(flow.Install(false, out _));
             }
+        }
+
+        /// <summary>The game's page moved after 0.3.1: copies up to then ask the old page, later ones the new. The same release is on both.</summary>
+        [Test]
+        public void ACopyFromBeforeTheMoveAndOneFromAfterItBothFindTheNextRelease()
+        {
+            Assert.AreEqual("https://api.github.com/repos/hrozno2/age-of-villages/releases/latest", ReleaseFeed.Latest);
+            Assert.AreEqual("https://github.com/hrozno2/age-of-villages/releases/latest", ReleaseFeed.Page);
+            string made = UpdateTestKit.FakeGame(Path.Combine(dir, "made"), GameSystem.Linux, "0.3.2"), zipAt = Path.Combine(dir, "new.zip");
+            ZipFile.CreateFromDirectory(made, zipAt);
+            var zip = File.ReadAllBytes(zipAt);
+            const string name = "AgeOfVillages-0.3.2-linux.zip";
+            foreach (var (page, other) in new[] { (ReleaseFeed.OldRepository, ReleaseFeed.Repository), (ReleaseFeed.Repository, ReleaseFeed.OldRepository) })
+                using (var server = new UpdateTestServer())
+                {
+                    string at = Path.Combine(dir, page.Replace('/', '-'));
+                    var flow = Flow(server, UpdateTestKit.FakeGame(at, GameSystem.Linux, "0.3.1"), GameSystem.Linux, "0.3.1");
+                    flow.Repository = page;
+                    server.Files["/zip"] = zip;
+                    string Release(string repository) { return "{\"tag_name\":\"v0.3.2\",\"assets\":[{\"name\":\"" + name + "\",\"state\":\"uploaded\",\"size\":" + zip.Length + ",\"digest\":\"sha256:" + Hash(zip)
+                        + "\",\"browser_download_url\":\"https://github.com/" + repository + "/releases/download/v0.3.2/" + name + "\"}]}"; }
+                    server.Files["/latest"] = Encoding.UTF8.GetBytes(Release(other));
+                    Run(() => flow.Run(true, CancellationToken.None));
+                    Assert.AreEqual(UpdateStep.Failed, flow.Status.Step, page + ": only its own files");
+                    server.Files["/latest"] = Encoding.UTF8.GetBytes(Release(page));
+                    Run(() => flow.Run(true, CancellationToken.None));
+                    Assert.AreEqual(UpdateStep.Ready, flow.Status.Step, page);
+                    Assert.AreEqual("0.3.2", flow.Status.Newer);
+                }
         }
 
         [Test]

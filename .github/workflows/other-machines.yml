@@ -1,0 +1,80 @@
+# Runs a public release on a Windows and a Linux machine, and lets an older one update itself there and on a Mac.
+# Started by hand only (Actions > Other machines > Run workflow), so by nobody without write access. No secrets.
+# What it shows and what it cannot: docs/OTHER-MACHINES.md
+name: Other machines
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "The newest published version (X.Y.Z)", required: true, type: string }
+      older: { description: "An older published version, which should update itself to the newest one", required: true, type: string, default: "0.3.1" }
+permissions:
+  contents: read
+concurrency: { group: other-machines, cancel-in-progress: true }
+env:
+  # Read from the environment only, never pasted into a script; fetch.sh refuses anything but X.Y.Z.
+  VERSION: ${{ inputs.version }}
+  OLDER: ${{ inputs.older }}
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb openbox xdotool wmctrl imagemagick vulkan-tools mesa-vulkan-drivers libgl1-mesa-dri libgl1 libglu1-mesa
+      - run: bash Tools/other-machines/linux.sh "$VERSION" "$OLDER" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: linux, path: out, retention-days: 14 }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - shell: powershell
+        run: Tools/other-machines/windows.ps1 $env:VERSION $env:OLDER out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: windows, path: out, retention-days: 14 }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - run: bash Tools/other-machines/mac.sh "$VERSION" "$OLDER" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: mac, path: out, retention-days: 14 }
+  # The updater's own tests, with the real helper scripts, where those scripts run.
+  updater-tests:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/SimTests
+            Tools/other-machines
+            Assets/Game/Sim
+            Assets/Game/Sim.Tests
+            Assets/Game/View/Update
+            Assets/Game/View.Tests/Update
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb libgl1-mesa-dri libgl1 libglu1-mesa
+      - shell: bash
+        env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_ROLL_FORWARD: Major }
+        run: |
+          case "$RUNNER_OS" in Windows) system=windows; at="$(cygpath -m "$RUNNER_TEMP")" ;; macOS) system=mac; at="$RUNNER_TEMP" ;; *) system=linux; at="$RUNNER_TEMP" ;; esac
+          export AOV_REAL_NEW="$(bash Tools/other-machines/fetch.sh "$VERSION" $system "$at/new")"
+          old="$(bash Tools/other-machines/fetch.sh "$OLDER" $system "$at/old")"
+          export AOV_REAL_OLD="$HOME/Games/Age of Villages"; mkdir -p "$AOV_REAL_OLD"
+          case $system in mac) ditto -x -k "$old" "$AOV_REAL_OLD" ;; windows) /c/Windows/System32/tar.exe -xf "$old" -C "$(cygpath -w "$AOV_REAL_OLD")" ;; *) unzip -q "$old" -d "$AOV_REAL_OLD" ;; esac
+          if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
+          if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
+          dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"

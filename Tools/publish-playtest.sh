@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Puts a built version on the public playtest page, where every installed copy of the game finds it and updates itself.
+# Puts a built version on the game's public page, where every installed copy finds it and updates itself, and the same
+# files on the old playtest page, because versions up to 0.3.1 look there.
 # Usage: Tools/publish-playtest.sh <X.Y.Z> [--notes file] [--yes]
 #   Without --yes it only checks and shows what it would do; nothing is sent.
 #   The notes are read from docs/releases/<X.Y.Z>.md unless --notes names another file. They are public.
 # Build first, from the same commit: Tools/build-release.sh <X.Y.Z>
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-repo="hrozno2/age-of-villages-playtest"
+main="hrozno2/age-of-villages" old="hrozno2/age-of-villages-playtest"
+repos=("$main" "$old") # made public in this order
 version="" notes="" yes=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,30 +37,48 @@ for p in mac windows linux; do
   files+=("$zip")
 done
 
-# The public page, read without an account.
-latest="$(curl -fsS --max-time 20 -H "User-Agent: AgeOfVillages-Publisher" "https://api.github.com/repos/$repo/releases/latest" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')" || stop "could not read the playtest page"
-python3 - "$latest" "$version" <<'P' || stop "$version is not newer than $latest, so no game would take it"
+# Both pages, read without an account.
+for repo in "${repos[@]}"; do
+  latest="$(curl -fsS --max-time 20 -H "User-Agent: AgeOfVillages-Publisher" "https://api.github.com/repos/$repo/releases/latest" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')" || stop "could not read the latest release of $repo"
+  python3 - "$latest" "$version" <<'P' || stop "$version is not newer than $latest on $repo, so no game would take it"
 import re, sys
 old, new = (tuple(map(int, t.lstrip("v").split("."))) if re.fullmatch(r"v?\d+\.\d+\.\d+", t) else (0, 0, 0) for t in sys.argv[1:])
 sys.exit(not new > old)
 P
+  echo "Release $tag on https://github.com/$repo (public; now $latest)"
+done
+# On the game's own page the tag names the commit it was built from, so that commit has to be there.
+curl -fsS --max-time 20 -o /dev/null -H "User-Agent: AgeOfVillages-Publisher" "https://api.github.com/repos/$main/commits/$head" 2>/dev/null \
+  || stop "commit ${head:0:7} is not on https://github.com/$main yet; push it first"
+tagged="$(git -C "$here" ls-remote "https://github.com/$main.git" "refs/tags/$tag" "refs/tags/$tag^{}" | tail -1 | cut -f1)" || stop "could not read the tags of $main"
+[ -z "$tagged" ] || [ "$tagged" = "$head" ] || stop "the tag $tag on $main is already another commit (${tagged:0:7})"
 
-echo "Release $tag on https://github.com/$repo (public; now $latest)"
+hash_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 echo "Title: Age of Villages $tag (playtest)"
-for f in "${files[@]}"; do echo "  $(basename "$f")  $(stat -f %z "$f") bytes  sha256 $(shasum -a 256 "$f" | cut -d' ' -f1)"; done
+for f in "${files[@]}"; do echo "  $(basename "$f")  $(wc -c <"$f" | tr -d ' ') bytes  sha256 $(hash_of "$f")"; done
 echo "Notes ($notes):"
 sed 's/^/  | /' "$notes"
-if [ "$yes" != 1 ]; then echo; echo "Nothing was sent. Add --yes to publish this."; exit 0; fi
+if [ "$yes" != 1 ]; then echo; echo "Nothing was sent. Add --yes to publish this on both pages."; exit 0; fi
 
 command -v gh >/dev/null || stop "the gh command is missing"
-gh release view "$tag" --repo "$repo" >/dev/null 2>&1 && stop "$tag is already there (perhaps a draft from an earlier try)"
-# A draft first: no game sees the release until every file is up and checked.
-gh release create "$tag" "${files[@]}" --repo "$repo" --draft --title "Age of Villages $tag (playtest)" --notes-file "$notes"
-up="$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[] | "\(.name) \(.digest)"')"
-for f in "${files[@]}"; do
-  want="$(basename "$f") sha256:$(shasum -a 256 "$f" | cut -d' ' -f1)"
-  grep -qxF "$want" <<<"$up" || stop "GitHub's copy of $(basename "$f") differs; $tag stays a draft, look at it there"
+for repo in "${repos[@]}"; do
+  gh release view "$tag" --repo "$repo" >/dev/null 2>&1 && stop "$tag is already on $repo (perhaps a draft from an earlier try)"
 done
-gh release edit "$tag" --repo "$repo" --draft=false --prerelease=false --latest
-echo "Published: https://github.com/$repo/releases/tag/$tag"
+# Drafts first, on both: no game sees the release until every file is up and checked in both places.
+for repo in "${repos[@]}"; do
+  at=(); [ "$repo" = "$main" ] && at=(--target "$head")
+  gh release create "$tag" "${files[@]}" --repo "$repo" ${at[@]+"${at[@]}"} --draft --title "Age of Villages $tag (playtest)" --notes-file "$notes" \
+    || stop "the upload to $repo failed; delete the drafts of $tag before trying again"
+done
+for repo in "${repos[@]}"; do
+  up="$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[] | "\(.name) \(.digest)"')" || stop "could not read the draft on $repo; $tag stays a draft on both"
+  for f in "${files[@]}"; do
+    grep -qxF "$(basename "$f") sha256:$(hash_of "$f")" <<<"$up" || stop "the copy of $(basename "$f") on $repo differs; $tag stays a draft on both, look at it there"
+  done
+done
+for repo in "${repos[@]}"; do
+  gh release edit "$tag" --repo "$repo" --draft=false --prerelease=false --latest \
+    || stop "$repo still has $tag as a draft. Finish by hand: gh release edit $tag --repo $repo --draft=false --latest"
+  echo "Published: https://github.com/$repo/releases/tag/$tag"
+done
