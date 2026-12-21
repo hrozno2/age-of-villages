@@ -277,7 +277,8 @@ namespace AgeOfVillages.View
             if (HandView.CancelOnEscape(frame)) return; // the Sheriff's Hand: Esc drops the aim first
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
-            if (MatchScreen.CloseOnEscape(frame)) return; // then a hero's card, the team calls or the town drawer
+            // then a hero's card, the team calls or the town drawer; in a lesson those are the lesson's, and Esc is the way out
+            if (runner.Mission == null && MatchScreen.CloseOnEscape(frame)) return;
             OpenMenu();
         }
 

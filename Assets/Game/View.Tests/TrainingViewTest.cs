@@ -114,6 +114,37 @@ namespace AgeOfVillages.View.Tests
 
         static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
 
+        /// <summary>One press of Esc in any step opens the pause menu over the lesson, and its buttons take the clicks.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator EscOpensThePauseMenuOverTheLesson([Values("hero", "builds")] string mission)
+        {
+            yield return OpenMenu();
+            MatchLaunch.StartMission(mission);
+            yield return WaitForMatch();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var end = Object.FindAnyObjectByType<EndScreen>();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return Size(hud.GetComponent<UIDocument>(), Sizes[0]);
+            yield return Frames(20);
+            var layer = hud.Root.Q("training-layer");
+            Assert.IsTrue(Shown(layer), "the lesson shows");
+            end.Escape(Time.frameCount);
+            yield return Frames(4);
+            Assert.IsTrue(end.MenuOpen, "one Esc opens the menu, whatever the lesson has open");
+            Assert.IsFalse(Shown(layer), "the lesson steps aside");
+            foreach (var b in hud.Root.Q("pause-menu").Query<Button>().ToList())
+            {
+                if (!Shown(b)) continue;
+                var hit = hud.Root.panel.Pick(b.worldBound.center);
+                Assert.IsTrue(hit == b || b.Contains(hit), "nothing lies over " + b.name + " but " + (hit == null ? "nothing takes the click" : hit.name));
+            }
+            end.Escape(Time.frameCount);
+            yield return Frames(4);
+            Assert.IsFalse(end.MenuOpen);
+            Assert.IsFalse(runner.Paused);
+            Assert.IsTrue(Shown(layer), "the lesson is back");
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator EveryStepShowsOnlyWhatWasTaught([ValueSource(nameof(Missions))] string mission)
         {

@@ -289,7 +289,9 @@ namespace AgeOfVillages.View
 
         bool Covered()
         {
-            if (endScreen == null) endScreen = GetComponent<EndScreen>() ?? FindAnyObjectByType<EndScreen>();
+            // Not with ??: in the editor a missing component is no real null, so the pause menu was never found and lay under the lesson.
+            if (endScreen == null) endScreen = GetComponent<EndScreen>();
+            if (endScreen == null) endScreen = FindAnyObjectByType<EndScreen>();
             if (loadingCard == null) loadingCard = GetComponent<LoadingCard>();
             return (endScreen != null && endScreen.MenuOpen) || (loadingCard != null && loadingCard.Shown) || runner.Match.State.Winner != Winner.None;
         }
