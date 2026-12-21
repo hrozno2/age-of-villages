@@ -69,6 +69,8 @@ namespace AgeOfVillages.View
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
             c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
+            if (d.shop.purseCraftGold == 1) c.Effects.Add("Made for a hero while the town is short of gold: the hero pays the " + it.costGold + " gold to craft it too, if its purse holds both");
+            else if (d.shop.purseCraftGold == 2) c.Effects.Add("Made for a hero: it pays the " + it.costGold + " gold to craft it too, if its purse holds both; else the town does");
             if (it.parts != null && it.parts.Count > 0)
             {
                 var names = new List<string>();

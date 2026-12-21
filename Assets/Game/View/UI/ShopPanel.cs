@@ -543,7 +543,13 @@ namespace AgeOfVillages.View
                 var it = d.shop.items[first];
                 int pct = sp.Progress * 100 / (System.Math.Max(1, it.ticks) * 100);
                 string note = pct >= 100 ? ", shelf full" : b.Workers <= 0 ? ", no crafters" : "";
-                PanelKit.Set(queueHead, it.name + " " + System.Math.Min(100, pct) + "%" + note);
+                string second = "";
+                if (sp.Queue.Count > 1 && ShopSystem.Benches(s, d, player) > 1)
+                {
+                    var also = d.shop.items[sp.Queue[1]];
+                    second = " and " + also.name + " " + System.Math.Min(100, sp.Progress2 / System.Math.Max(1, also.ticks)) + "%";
+                }
+                PanelKit.Set(queueHead, it.name + " " + System.Math.Min(100, pct) + "%" + second + note);
                 queueBar.style.width = Length.Percent(Mathf.Min(100, pct));
             }
             while (queueIcons.Count < sp.Queue.Count - 1)
@@ -801,7 +807,13 @@ namespace AgeOfVillages.View
                 return (long)h.Purse >= ShopSystem.Price(d, sp, next) ? it.name + " on the shelf: home or wagon hands it over"
                     : it.name + " on the shelf, needs hero gold (" + h.Purse / 1000 + " of " + ShopSystem.PriceGold(d, sp, next) + ")";
             if (sp.Wagon.Cart != null && ShopSystem.PendingItem(sp, h.Slot, next)) return it.name + " is on the supply wagon";
-            if (QueuedFor(sp, h.Slot, next)) return "Crafting " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
+            if (QueuedFor(sp, h.Slot, next))
+            {
+                bool now = false;
+                for (int i = 0; i < sp.Queue.Count && i < sp.QueueFor.Count && i < ShopSystem.Benches(s, d, player); i++)
+                    if (sp.Queue[i] == next && sp.QueueFor[i] == h.Slot) now = true;
+                return "Crafting " + it.name + (now ? " now" : ", in the queue");
+            }
             string why = PathWhy(s, d, player, sp, h, next);
             return why.Length > 0 ? "Next " + it.name + ": " + why : "Next " + it.name + ": starts soon";
         }
@@ -839,6 +851,8 @@ namespace AgeOfVillages.View
                 var p = s.Players[player];
                 var st = d.shop.items[step];
                 int w = st.costWood + d.shop.autoReserveWood - p.Wood / 1000, g = st.costGold + d.shop.autoReserveGold - p.Gold / 1000;
+                if (step == next && ShopSystem.PursePays(s, d, sp, h, next)) g = 0; // the hero pays the gold itself
+                if (w <= 0 && g <= 0) return "";
                 return "town needs " + (w > 0 && g > 0 ? w + " wood, " + g + " gold" : w > 0 ? w + " more wood" : g + " more gold");
             }
             if (r == ShopResult.QueueFull) return "the craft queue is full";
