@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
             var look = Look;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Menu ground paint", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[n * n];
-            var trail = Color.Lerp(look.Trail, new Color(0.88f, 0.78f, 0.68f), 0.6f); var rut = look.TrailRut;
+            var trail = Color.Lerp(look.Trail, new Color(0.78f, 0.65f, 0.54f), 0.75f); var rut = look.TrailRut;
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
                     c = Color.Lerp(c, Red(c), (0.8f - 0.62f * g) * (1f - 0.72f * t));
                     // Hooves, wheels and rain: small darker scuffs everywhere.
                     float scuff = Mathf.PerlinNoise(x * 1.7f + 5f, z * 1.7f + 31f) * Mathf.PerlinNoise(x * 0.31f + 2f, z * 0.31f + 3f);
-                    px[j * n + i] = c * ((0.96f + 0.22f * t) * (1f - 0.4f * (1f - 0.7f * t) * DesertZones.Step(0.2f, 0.5f, scuff)));
+                    px[j * n + i] = c * ((0.96f + 0.04f * t) * (1f - 0.4f * (1f - 0.7f * t) * DesertZones.Step(0.2f, 0.5f, scuff)));
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);
@@ -118,9 +118,9 @@ namespace AgeOfVillages.View
                     else M.GrassTuft(k, at, yaw, 0.7f + 0.6f * (float)rng.NextDouble(), i, roll < 0.6f ? M.SageGrey : M.Straw, roll > 0.85f);
                     placed++;
                 }
-                else if (roll > 0.9f && roll < 0.93f)
+                else if (roll > 0.9f && roll < 0.907f)
                 {
-                    M.Cactus(k, at, yaw, 1.2f + 0.8f * (float)rng.NextDouble(), i);
+                    M.Cactus(k, at, yaw, 0.75f + 0.55f * (float)rng.NextDouble(), i);
                     placed++;
                 }
                 else if (roll > 0.93f)
@@ -222,6 +222,7 @@ namespace AgeOfVillages.View
         /// foot of fallen rock running out into the plain.</summary>
         static void Mesa(RockMesh m, Vector3 at, float radius, float tall, System.Random rng, int id)
         {
+            rng = new System.Random(id * 7919); // the same rock at every launch: these stand where the picture needs them
             float turn = (float)rng.NextDouble() * 6.28f;
             var shape = new RockShape { Radius = radius, Depth = 0.85f, Height = tall * 0.6f, Sides = Low ? 22 : 42, Layers = Low ? 4 : 8,
                 Crease = 0.26f, Ledge = 0.09f, Square = 4.2f, Block = 0.95f };
