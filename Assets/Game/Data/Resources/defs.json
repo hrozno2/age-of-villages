@@ -2906,7 +2906,7 @@
       "rangedRangePercent": -25, "litTiles": 5,
       "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
     },
-    "stream": { "everyTicks": 30, "most": 90, "rewardPercent": 30, "levelPercent": 40, "allTicks": 200, "allWaitTicks": 1200, "botAllFromTick": 3000 }
+    "stream": { "everyTicks": 30, "most": 90, "rewardPercent": 30, "levelPercent": 40, "towerPercent": 40, "allTicks": 200, "allWaitTicks": 1200, "botAllFromTick": 3000, "noonTicks": 6000 }
   },
   "pace": {
     "on": false,

@@ -223,10 +223,10 @@ namespace AgeOfVillages.View
             if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map), HouseRules.On(s, HouseRule.Eclipse))); }
             var lane = m.Defs.lane;
             float noon = 0f, dusk = 0f;
-            if (lane != null && LaneSystem.EndingRulesApply(s) && lane.highNoonStartTicks > 0 && lane.sundownTicks > lane.highNoonStartTicks)
+            if (lane != null && LaneSystem.EndingRulesApply(s) && LaneSystem.HighNoonStart(s, m.Defs) > 0 && lane.sundownTicks > LaneSystem.HighNoonStart(s, m.Defs))
             {
                 float tick = s.Tick + runner.TickAlpha;
-                float n0 = lane.highNoonStartTicks;
+                float n0 = LaneSystem.HighNoonStart(s, m.Defs);
                 noon = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 * 0.6f, n0, tick));
                 dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
             }

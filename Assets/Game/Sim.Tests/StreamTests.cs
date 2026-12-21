@@ -120,6 +120,18 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AFallenTowerMakesTheAttackersOnThatTrailStronger()
+        {
+            var m = New();
+            Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 0, 1));
+            m.State.Buildings.First(b => b.Owner == 1 && b.Lane == 1 && m.Defs.buildings[b.Def].laneTier == 1).Hp = 0;
+            m.Tick();
+            Assert.AreEqual(1, Stream.FallenTowers(m.State, m.Defs, 0, 1));
+            Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 0, 0), "not on the other trails");
+            Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 1, 1), "not for the side that lost it");
+        }
+
+        [Test]
         public void SoldiersFillTheTrailInsteadOfWalkingInFile()
         {
             var m = New();

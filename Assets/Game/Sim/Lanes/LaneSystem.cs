@@ -96,12 +96,16 @@ namespace AgeOfVillages.Sim
             return LaneRoutes.Active(s) && !TrainingSystem.On(s); // a tutorial mission has no sundown
         }
 
+        /// <summary>The tick High noon begins: earlier in the core game, whose even streams would hold each other for ever.</summary>
+        public static int HighNoonStart(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.noonTicks : d.lane.highNoonStartTicks; }
+
         /// <summary>0 before High noon (or without lanes); 1 from its first tick, one more every highNoonStepTicks.</summary>
         public static int HighNoonSteps(MatchState s, GameDefs d)
         {
             var r = d.lane;
-            if (!EndingRulesApply(s) || s.Tick < r.highNoonStartTicks) return 0;
-            return (s.Tick - r.highNoonStartTicks) / r.highNoonStepTicks + 1;
+            int start = HighNoonStart(s, d);
+            if (!EndingRulesApply(s) || s.Tick < start) return 0;
+            return (s.Tick - start) / r.highNoonStepTicks + 1;
         }
 
         /// <summary>The share of damage a shielded lane structure takes, weakening each High noon step, at most 100.</summary>
@@ -160,7 +164,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Ticks until High noon starts, never below 0 (for the HUD).</summary>
         public static int TicksToHighNoon(MatchState s, GameDefs d)
         {
-            return System.Math.Max(0, d.lane.highNoonStartTicks - s.Tick);
+            return System.Math.Max(0, HighNoonStart(s, d) - s.Tick);
         }
 
         /// <summary>Ticks until Sundown, never below 0 (for the HUD).</summary>

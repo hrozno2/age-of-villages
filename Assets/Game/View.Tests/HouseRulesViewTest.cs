@@ -277,6 +277,13 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
 
+            var shop = ShopSystem.BuildingOf(s, me);
+            Object.FindAnyObjectByType<PlacementController>().Select(shop.Id);
+            for (int f = 0; f < 12; f++) yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("shop-by-item")), "one page of items");
+            Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("shop-view-hero")), "no layout by hero");
+            yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
+
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             var mine = s.Units.Where(u => u.Owner == me && !u.IsHero).ToList();
             Assert.Greater(mine.Count, 10);

@@ -233,7 +233,7 @@ namespace AgeOfVillages.Sim
                     break;
                 case HouseRule.Stream:
                     sb.Append("no waves; each soldier building sends one soldier every ").Append(r.stream.everyTicks / WeatherSystem.TicksPerSecond)
-                        .Append(" seconds down the trail you pick; the first one is free; a higher level sends stronger ones");
+                        .Append(" seconds down the trail you pick; the first one is free; a higher level sends stronger ones, and so does each enemy tower down on the trail");
                     break;
             }
             return sb.ToString();
@@ -287,7 +287,7 @@ namespace AgeOfVillages.Sim
             {
                 var t = r.stream;
                 if (t == null) errors.Add("houseRules.stream is missing");
-                else if (t.everyTicks < 1 || t.most < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks) errors.Add("houseRules.stream: everyTicks, most and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative");
+                else if (t.everyTicks < 1 || t.most < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.noonTicks >= d.lane.sundownTicks) errors.Add("houseRules.stream: everyTicks, most and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

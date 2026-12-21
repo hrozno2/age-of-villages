@@ -13,10 +13,14 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
+        /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
+        public int towerPercent;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
+        /// <summary>The tick High noon begins in this mode.</summary>
+        public int noonTicks;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -127,6 +131,19 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>How many of the enemy's towers on this trail are down.</summary>
+        public static int FallenTowers(MatchState s, GameDefs d, int player, int lane)
+        {
+            int n = 0;
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && Sides.Hostile(s, t.Owner, player)) n++;
+            foreach (var b in s.Buildings)
+            {
+                int tier = d.buildings[b.Def].laneTier;
+                if ((tier == 1 || tier == 2) && b.Lane == lane && b.Hp > 0 && Sides.Hostile(s, b.Owner, player)) n--;
+            }
+            return n < 0 ? 0 : n;
+        }
+
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
         public static bool Works(GameDefs d, Building b)
         {
@@ -144,7 +161,7 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
             WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
             return true;
         }
@@ -181,7 +198,17 @@ namespace AgeOfVillages.Sim
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
-            if (!On(s) || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            if (!On(s)) return;
+            // Spare gold and wood become stronger soldiers.
+            if (s.Tick % 50 == player)
+                foreach (var post in s.HouseRules.Posts)
+                {
+                    var b = s.Buildings.Find(x => x.Id == post.Building);
+                    if (b == null || b.Owner != player || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    break;
+                }
+            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = -1, bestHp = int.MaxValue;
             for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
             {

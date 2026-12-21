@@ -171,7 +171,10 @@ namespace AgeOfVillages.View
             }
             int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
             for (int i = 0; i < count; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
-            SetView(byItem);
+            // The core game has one queue to fill from one page of items; the heroes' faces show who wants what.
+            bool core = Stream.On(runner.Match.State);
+            tabs.EnableInClassList("hidden", core);
+            SetView(byItem || core);
 
             (root.Q("shop-slot") ?? hud).Add(panel);
         }
