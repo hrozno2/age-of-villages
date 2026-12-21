@@ -67,6 +67,9 @@ namespace AgeOfVillages.View
         {
             HumanPlayer = humanPlayer;
             units.Clear(); buildings.Clear();
+            // Room for a late match, so nothing grows (and leaves garbage) in the middle of one.
+            units.EnsureCapacity(512); buildings.EnsureCapacity(512);
+            if (stale.Capacity < 128) stale.Capacity = 128;
             var s = m.State; var d = m.Defs;
             stamp = 0;
             foreach (var u in s.Units) units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Pos = WorldSpace.FromMilli(u.Pos), Hero = u.IsHero };

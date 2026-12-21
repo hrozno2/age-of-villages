@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         AudioTuning tuning;
         AudioEvents events;
         AudioEngine engine;
-        readonly List<AudioEvent> pending = new List<AudioEvent>(64);
+        readonly List<AudioEvent> pending = new List<AudioEvent>(256);
 
         /// <summary>The master volume 0..1 and mute, as stored in PlayerPrefs.</summary>
         public float Master { get; private set; }

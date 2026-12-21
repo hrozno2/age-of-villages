@@ -24,6 +24,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             levels.Clear(); haulers.Clear();
+            levels.EnsureCapacity(256); haulers.EnsureCapacity(256);
             if (s.Tech != null) foreach (var b in s.Tech.Buildings) levels[b.BuildingId] = b.Level;
             foreach (var h in s.Gather.Haulers) haulers[h.Id] = (byte)h.State;
             int n = s.Players.Length;

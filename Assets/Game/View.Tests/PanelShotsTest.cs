@@ -99,7 +99,7 @@ namespace AgeOfVillages.View.Tests
             for (int y = 0; y < m.State.Map.Height && !any; y++)
                 for (int x = 0; x < m.State.Map.Width && !any; x++)
                     if (AgeOfVillages.Sim.Placement.Validate(m.State, m.Defs, 0, def, new TilePos(x, y)) == PlacementResult.Ok) { spot = new TilePos(x, y); any = true; }
-            if (!any) { Debug.Log("[panels] no place for " + id); yield break; } // not on this map: no picture
+            if (!any) { TestContext.WriteLine("[panels] no place for " + id); yield break; } // not on this map: no picture
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = def, Origin = spot });
             Building b = null;
             for (int i = 0; i < 40 && (b == null || !b.Complete); i++)
