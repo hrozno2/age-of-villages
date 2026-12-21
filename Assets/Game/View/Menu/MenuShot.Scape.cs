@@ -38,13 +38,13 @@ namespace AgeOfVillages.View
                     float g = Grassy(x, z);
                     c = Color.Lerp(c, Color.Lerp(look.Grass, look.GrassDark, Mathf.PerlinNoise(x * 0.2f, z * 0.2f)), g);
                     float t = trodden(x, z);
-                    c = Color.Lerp(c, trail, t * 0.9f);
+                    c = Color.Lerp(c, trail, t);
                     float r = Mathf.PerlinNoise(x * 0.9f + 11f, z * 0.9f) * t;
                     if (r > 0.55f) c = Color.Lerp(c, rut, (r - 0.55f) * 1.6f);
                     float stone = Mathf.SmoothStep(0.62f, 0.8f, Mathf.PerlinNoise(x * 0.07f + 40f, z * 0.07f + 9f)) * (1f - t);
                     c = Color.Lerp(c, look.VergeStone, stone * 0.7f);
 // Red earth where it is bare, sand on the trodden ways, the sage kept grey-green.
-                    c = Color.Lerp(c, Red(c), (0.8f - 0.62f * g) * (1f - 0.45f * t));
+                    c = Color.Lerp(c, Red(c), (0.8f - 0.62f * g) * (1f - 0.72f * t));
                     // Hooves, wheels and rain: small darker scuffs everywhere.
                     float scuff = Mathf.PerlinNoise(x * 1.7f + 5f, z * 1.7f + 31f) * Mathf.PerlinNoise(x * 0.31f + 2f, z * 0.31f + 3f);
                     px[j * n + i] = c * (1.08f - 0.42f * Mathf.SmoothStep(0.22f, 0.6f, scuff));
@@ -290,15 +290,15 @@ namespace AgeOfVillages.View
             var grade = profile.Add<ColorAdjustments>(false);
             grade.contrast.Override(14f);
             grade.saturation.Override(4f);
-            grade.postExposure.Override(dusk ? 0.42f : 0.34f);
+            grade.postExposure.Override(dusk ? 0.5f : 0.4f);
             grade.colorFilter.Override(Color.white);
             // Blue-violet in the shade, only a breath of warmth in the light: the sun brings that itself.
             var split = profile.Add<SplitToning>(false);
-            split.shadows.Override(new Color(0.42f, 0.45f, 0.62f));
+            split.shadows.Override(new Color(0.45f, 0.48f, 0.57f));
             split.highlights.Override(new Color(0.54f, 0.51f, 0.47f));
             split.balance.Override(0f);
             var smh = profile.Add<ShadowsMidtonesHighlights>(false);
-            smh.shadows.Override(new Vector4(0.97f, 0.98f, 1.06f, 0.03f));
+            smh.shadows.Override(new Vector4(0.98f, 1f, 1.03f, 0.05f));
             if (focus > 0f && GraphicsQuality.Current == GraphicsQuality.Level.High) // not in the high view (focus < 0)
             {
                 var dof = profile.Add<DepthOfField>(false);

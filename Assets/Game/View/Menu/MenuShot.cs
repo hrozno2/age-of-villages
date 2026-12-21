@@ -227,10 +227,10 @@ namespace AgeOfVillages.View
             bool dusk = Time == TimeOfDay.Dusk, noon = Time == TimeOfDay.Noon;
             mat.SetColor("_Zenith", dusk ? Rgb(0x35496E) : noon ? Rgb(0x4F7FB4) : Rgb(0x466488));
             mat.SetColor("_Upper", dusk ? Rgb(0x6D6C97) : noon ? Rgb(0x8FB0CC) : Rgb(0x8583A6));
-            mat.SetColor("_Rose", dusk ? Rgb(0xC58C95) : noon ? Rgb(0xD8CDBB) : Rgb(0xD9A29A));
-            mat.SetColor("_Gold", noon ? Rgb(0xF2E4C4) : Rgb(0xFFD08A));
-            mat.SetColor("_CloudLit", noon ? Rgb(0xFFF6E8) : Rgb(0xFFB08C));
-            mat.SetColor("_CloudDark", dusk ? Rgb(0x565B80) : Rgb(0x727895));
+            mat.SetColor("_Rose", dusk ? Rgb(0xC58C95) : noon ? Rgb(0xD8CDBB) : Rgb(0xD59A8C));
+            mat.SetColor("_Gold", noon ? Rgb(0xF2E4C4) : Rgb(0xF5B566));
+            mat.SetColor("_CloudLit", noon ? Rgb(0xFFF6E8) : Rgb(0xFFA47A));
+            mat.SetColor("_CloudDark", dusk ? Rgb(0x565B80) : Rgb(0x666E8E));
             mat.SetFloat("_Clouds", noon ? 0.6f : 1f);
             const int sides = 32, rings = 10;
             const float radius = 520f;

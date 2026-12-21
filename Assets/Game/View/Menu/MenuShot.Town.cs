@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             // Layered buttes: two great ones close behind the town on either side of the sun's gap, others between and
             // beyond, each paler in the haze, and low tablelands all along the horizon so the plain never ends in a line.
             var near = new RockMesh();
-            Mesa(near, new Vector3(4f, -1f, 92f), 15f, 34f, rng, 900);
+            Mesa(near, new Vector3(5f, -1f, 94f), 14f, 26f, rng, 900);
             Mesa(near, new Vector3(74f, -1f, 84f), 16f, 32f, rng, 920);
             Mesa(near, new Vector3(-52f, -1f, 80f), 14f, 30f, rng, 940);
             RockObject(near, "Buttes", art, false);
@@ -143,7 +143,7 @@ namespace AgeOfVillages.View
             }
 
             // The big near shapes: the railway's water tower standing half out of the picture on the right, two privies, a rail fence.
-            k.Push(new Vector3(7.6f, 0f, -3.6f), 24f, 1.55f);
+            k.Push(new Vector3(8.15f, 0f, -3.4f), 24f, 1.55f);
             PlaceholderModels.WaterTower(k, Vector3.zero, 0f, 7);
             k.Pop();
             Privy(k, new Vector3(4.5f, 0f, -3.7f), 196f);
@@ -175,10 +175,7 @@ namespace AgeOfVillages.View
             Locomotive(k, Vector3.zero);
             for (int i = 0; i < 4; i++)
             {
-                var car = new Vector3(-6.3f - i * 2.75f, 0f, 0f);
-                k.Block(car + new Vector3(0f, 0.3f, 0f), new Vector3(2.4f, i == 2 ? 0.6f : 1.15f, 1.05f), i % 2 == 0 ? Swatch.TeamRedDark : Swatch.Plank, Swatch.Shingle);
-                if (i != 2) k.Block(car + new Vector3(0f, 1.45f, 0f), new Vector3(2.5f, 0.08f, 1.2f), Swatch.TimberDark);
-                k.Block(car + new Vector3(0f, 0.12f, 0f), new Vector3(2.3f, 0.2f, 0.9f), Swatch.Iron);
+                Car(k, new Vector3(-6.3f - i * 2.75f, 0f, 0f), i);
             }
             k.Pop();
             k.Pop();
@@ -198,7 +195,7 @@ namespace AgeOfVillages.View
             {
                 k.Push(at, 0f, 1.3f); PlaceholderModels.TelegraphPole(k, Vector3.zero, 25f, 1.5f, (int)(at.x * 10f)); k.Pop();
                 k.Blob(at + Vector3.up * 3.35f, Vector3.one * 0.11f, 8, 5, Swatch.SkinGlacian);
-                Halo(art, at + Vector3.up * 3.37f, 1.5f, new Color(0.3f, 0.62f, 1f) * 0.9f);
+                Halo(art, at + Vector3.up * 3.37f, 1.2f, new Color(0.3f, 0.6f, 1f) * 0.36f);
             }
             PlaceholderModels.Wire(k, new Vector3(1.6f, 2.85f, 0.6f), new Vector3(11.2f, 2.85f, 6.9f), 0.4f);
             Add(k, "Town props", art);
@@ -206,6 +203,41 @@ namespace AgeOfVillages.View
         }
 
         const float EngineX = 3.2f;
+
+        // A goods wagon: planked sides with their posts, a sliding door, a roof with a walk along it, bogies; the third is open and loaded.
+        static void Car(MeshKit k, Vector3 at, int i)
+        {
+            bool open = i == 2;
+            float tall = open ? 0.5f : 1.2f;
+            var side = i % 2 == 0 ? Swatch.TeamRedDark : Swatch.Plank;
+            k.Push(at);
+            k.Block(new Vector3(0f, 0.34f, 0f), new Vector3(2.4f, 0.1f, 1.02f), Swatch.TimberDark);
+            k.Block(new Vector3(0f, 0.44f, 0f), new Vector3(2.34f, tall, 0.98f), side, open ? Swatch.TimberDark : side);
+            for (int p = 0; p <= 6; p++)
+                k.Block(new Vector3(-1.15f + p * 0.383f, 0.42f, -0.5f), new Vector3(0.06f, tall + 0.04f, 0.05f), p % 6 == 0 ? Swatch.Iron : Swatch.TimberDark);
+            for (int row = 1; row < (open ? 2 : 4); row++) k.Block(new Vector3(0f, 0.42f + row * 0.29f, -0.495f), new Vector3(2.32f, 0.022f, 0.02f), Swatch.TimberDark);
+            if (open)
+                for (int l = 0; l < 5; l++) k.Beam(new Vector3(-1.05f, 1.0f + 0.13f * (l % 2), -0.34f + l * 0.17f), new Vector3(1.05f, 1.0f + 0.13f * (l % 2), -0.34f + l * 0.17f), 0.17f, l % 2 == 0 ? Swatch.Timber : Swatch.Weathered);
+            else
+            {
+                k.Block(new Vector3(0.05f, 0.46f, -0.53f), new Vector3(0.74f, tall - 0.08f, 0.05f), i % 2 == 0 ? Swatch.Timber : Swatch.TeamRedDark);
+                k.Beam(new Vector3(-0.3f, 0.5f, -0.57f), new Vector3(0.4f, 0.46f + tall - 0.14f, -0.57f), 0.045f, Swatch.TimberDark);
+                k.Beam(new Vector3(-1.1f, 0.47f + tall, -0.56f), new Vector3(1.1f, 0.47f + tall, -0.56f), 0.045f, Swatch.Iron);
+                k.Taper(new Vector3(0f, 0.44f + tall, 0f), new Vector2(2.5f, 1.16f), new Vector2(2.44f, 0.5f), 0.17f, Swatch.Shingle, Swatch.Weathered, Vector2.zero);
+                k.Block(new Vector3(0f, 0.62f + tall, 0f), new Vector3(2.5f, 0.04f, 0.3f), Swatch.Weathered);
+            }
+            for (int b = -1; b <= 1; b += 2)
+            {
+                k.Block(new Vector3(b * 0.78f, 0.2f, 0f), new Vector3(0.62f, 0.12f, 0.86f), Swatch.Iron);
+                for (int w = -1; w <= 1; w += 2)
+                {
+                    k.Push(Matrix4x4.TRS(new Vector3(b * 0.78f + w * 0.2f, 0.24f, -0.46f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                    k.Cylinder(new Vector3(0f, -0.03f, 0f), 0.17f, 0.17f, 0.07f, 12, Swatch.Iron, Swatch.FeltBlack);
+                    k.Pop();
+                }
+            }
+            k.Pop();
+        }
 
         // A plank privy: a box, a lean-to roof, a door with its frame.
         static void Privy(MeshKit k, Vector3 at, float yaw)
@@ -220,7 +252,7 @@ namespace AgeOfVillages.View
                 k.Block(new Vector3(0.42f, 0f, x), new Vector3(0.04f, 1.2f, 0.205f), i % 2 == 0 ? Swatch.Timber : Swatch.Weathered);
             }
             k.Block(new Vector3(0f, 0f, 0f), new Vector3(0.8f, 1.1f, 0.68f), Swatch.TimberDark);
-            k.Push(Matrix4x4.TRS(new Vector3(0f, 1.27f, 0f), Quaternion.Euler(-14f, 0f, 0f), Vector3.one));
+            k.Push(Matrix4x4.TRS(new Vector3(0f, 1.27f, 0f), Quaternion.Euler(13f, 0f, 0f), Vector3.one));
             for (int i = 0; i < 5; i++) k.Block(new Vector3(-0.42f + i * 0.21f, 0.01f * (i % 2), 0f), new Vector3(0.2f, 0.05f, 1.06f), i % 2 == 0 ? Swatch.Shingle : Swatch.Weathered);
             k.Pop();
             k.Block(new Vector3(0f, 0.05f, -0.39f), new Vector3(0.5f, 1.08f, 0.03f), Swatch.Timber);
@@ -284,7 +316,7 @@ namespace AgeOfVillages.View
                 k.Beam(at + Vector3.up * 1.9f, at + Vector3.up * 2.18f + arm * 0.8f, 0.03f, Swatch.TimberDark);
                 k.Block(at + Vector3.up * 1.92f + arm, new Vector3(0.17f, 0.22f, 0.17f), Swatch.Brass);
                 var head = at + Vector3.up * 2.03f + arm;
-                var glow = Halo(art, head, 1.1f, new Color(1f, 0.62f, 0.28f) * (dusk ? 1f : 0.8f));
+                var glow = Halo(art, head, 1.1f, new Color(1f, 0.6f, 0.3f) * (dusk ? 0.42f : 0.34f));
                 if (Low || i == 4) continue;
                 var l = glow.AddComponent<UnityEngine.Light>();
                 l.type = LightType.Point;
@@ -312,11 +344,11 @@ namespace AgeOfVillages.View
         {
             bool dusk = Time == TimeOfDay.Dusk;
             toSun = Quaternion.Euler(dusk ? -3.2f : -4.2f, SunAz, 0f) * Vector3.forward;
-            const float keyFrom = 82f;
+            const float keyFrom = 97f;
             if (sun != null)
             {
-                sun.color = dusk ? new Color(1f, 0.72f, 0.52f) : new Color(1f, 0.8f, 0.6f);
-                sun.intensity = dusk ? 2.5f : 2.9f;
+                sun.color = dusk ? new Color(1f, 0.75f, 0.53f) : new Color(1f, 0.82f, 0.6f);
+                sun.intensity = dusk ? 3.0f : 3.5f;
                 sun.shadows = Low ? LightShadows.Hard : LightShadows.Soft;
                 sun.shadowStrength = 0.94f;
                 sun.transform.rotation = Quaternion.Euler(dusk ? 17f : 20f, keyFrom + 180f, 0f);
@@ -324,15 +356,15 @@ namespace AgeOfVillages.View
             if (fill != null)
             {
                 // The sky behind the camera, so the fronts in the shade still read.
-                fill.color = new Color(0.62f, 0.7f, 0.95f);
-                fill.intensity = dusk ? 0.42f : 0.38f;
+                fill.color = new Color(0.74f, 0.78f, 0.92f);
+                fill.intensity = dusk ? 0.6f : 0.58f;
                 fill.transform.rotation = Quaternion.Euler(38f, 12f, 0f);
             }
             if (rim != null) rim.enabled = false;
-            RenderSettings.ambientSkyColor = dusk ? new Color(0.44f, 0.49f, 0.72f) : new Color(0.5f, 0.56f, 0.76f);
-            RenderSettings.ambientEquatorColor = dusk ? new Color(0.46f, 0.43f, 0.56f) : new Color(0.52f, 0.48f, 0.57f);
+            RenderSettings.ambientSkyColor = dusk ? new Color(0.44f, 0.5f, 0.66f) : new Color(0.5f, 0.57f, 0.7f);
+            RenderSettings.ambientEquatorColor = dusk ? new Color(0.48f, 0.46f, 0.52f) : new Color(0.55f, 0.52f, 0.54f);
             RenderSettings.ambientGroundColor = dusk ? new Color(0.3f, 0.24f, 0.27f) : new Color(0.36f, 0.28f, 0.28f);
-            RenderSettings.fogColor = dusk ? new Color(0.68f, 0.55f, 0.63f) : new Color(0.78f, 0.66f, 0.68f);
+            RenderSettings.fogColor = dusk ? new Color(0.68f, 0.58f, 0.63f) : new Color(0.78f, 0.69f, 0.69f);
             skyTop = Rgb(0x466488);
             skyHorizon = RenderSettings.fogColor;
             if (cam != null) cam.backgroundColor = skyHorizon;
@@ -384,7 +416,7 @@ namespace AgeOfVillages.View
             Card("Haze", new Vector3(20f, 3f, 128f), side, 420f, 30f, With(Color.Lerp(cool, warm, 0.25f), 0.42f), art.Soft);
             var dir = toSun.normalized;
             var face = Quaternion.LookRotation(dir);
-            Card("Sun glow", townCam + dir * 300f, face, 170f, 120f, new Color(1f, 0.74f, 0.46f) * 0.42f, art.SoftGlow);
+            Card("Sun glow", townCam + dir * 300f, face, 170f, 120f, new Color(1f, 0.7f, 0.4f) * 0.2f, art.SoftGlow);
             if (Low) return;
             var from = townCam + dir * 66f;
             for (int i = 0; i < 5; i++)

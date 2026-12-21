@@ -79,7 +79,7 @@ Shader "AgeOfVillages/MenuSky"
                 float2 p = float2(az, el);
                 float wind = _Time.y * 0.0006;
                 float here = Bank(p, wind), under = Bank(p - float2(0, 0.016), wind);
-                half cover = smoothstep(0.5, 0.62, here + 0.05 * smoothstep(0.04, 0.16, up)) * smoothstep(0.012, 0.05, up);
+                half cover = smoothstep(0.46, 0.58, here + 0.05 * smoothstep(0.04, 0.16, up)) * smoothstep(0.012, 0.05, up);
                 half lit = saturate((here - under) * 5.0 + 0.42);
                 half thin = 1.0h - smoothstep(0.55, 0.72, here);
                 half3 bank = lerp(_CloudDark.rgb, _CloudLit.rgb * (0.8h + 0.75h * near), saturate(lit * (0.45h + 0.75h * near) + thin * 0.25h));
@@ -89,7 +89,7 @@ Shader "AgeOfVillages/MenuSky"
                 col = lerp(col, _CloudLit.rgb * (0.9h + 0.3h * near), streak * 0.3h * _Clouds * smoothstep(0.05, 0.12, up) * (1.0h - cover));
 
                 float s = saturate(dot(d, sun));
-                col += _Gold.rgb * (pow(s, 5000.0) * 5.0 + pow(s, 420.0) * 0.55 + pow(s, 40.0) * 0.16);
+                col += _Gold.rgb * (pow(s, 6000.0) * 4.0 + pow(s, 500.0) * 0.4 + pow(s, 40.0) * 0.06);
                 return half4(col * _Bright, 1);
             }
             ENDHLSL
