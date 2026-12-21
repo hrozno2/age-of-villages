@@ -258,3 +258,16 @@ Still to design and build:
 ## Wood pack (CC0, loafbrr), parked on feature/wood-pack
 The owner found the pack's whole houses worse than our own buildings with photo textures (20 Dec, 21:50). Kept for parts:
 the two-storey false front with a gallery (pack Build_5) could become a saloon or hotel variant. Credit it again if any part ships.
+
+## Next up: the lessons as one match (owner, 21 Dec 2026)
+
+The owner's words: "rework tutorials where i just watch, lets make all the tutorials one after another as a part of a standard match."
+
+Draft, to be agreed before building:
+- One guided match on Badlands against the gentlest bot. It is a normal match with the normal screen; it can be won.
+- The deputy brings up one thing at a time, when the match gives a reason for it: hero and orders, workers, Sheriff's Office and board, the wave clock, a raid that is really coming (wall and tower), items and a build, the push on the enemy hall.
+- No scene resets the town, nothing is staged to be lost, and nobody waits for a scene: while something is on its way there is always something to do.
+- A panel appears when it is first needed and then stays.
+- Skip one tip, skip all tips, and stop at any time; the match goes on as a normal one. A save remembers how far the tips are.
+- The eight short lessons go, or stay as a list to look things up (owner decides).
+- Test: a clumsy newcomer bot finishes the match; no stretch longer than ten seconds without something to do.
