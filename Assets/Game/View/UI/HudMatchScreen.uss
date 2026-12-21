@@ -564,7 +564,6 @@
     border-radius: 3px;
     overflow: visible;
 }
-#roster-mount .roster-tile:last-child { margin-bottom: 0; }
 #roster-mount .roster-tile:hover { background-color: #3B2415; border-color: #F3D891; }
 #roster-mount .roster-tile.selected { border-color: #F3D891; background-color: #4A2D1A; }
 #roster-mount .roster-tile.roster-tile--can-buy { border-color: #D9AD52; }
@@ -667,7 +666,6 @@
     border-left-width: 4px; border-radius: 2px;
     background-color: rgba(26, 16, 9, 0.94);
 }
-.wave-lane:first-child { margin-left: 0; }
 .wave-lane:hover { background-color: #3B2415; }
 .wave-lane__name, .wave-lane__count { font-size: 13px; color: var(--text); margin: 0; padding: 0; height: 15px; -unity-text-align: middle-left; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
 .wave-lane__name { color: var(--text-dim); }

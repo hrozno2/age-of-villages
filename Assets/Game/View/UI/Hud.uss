@@ -1654,7 +1654,7 @@
 /* Stars over a fused creep. */
 .star-badge {
     padding: 0 4px 1px 4px;
-    font-size: var(--size-small);
+    font-size: var(--text-sm); /* 13 px: the HUD's small is 12.5 */
     color: #FFD75E;
     border-color: var(--brass);
 }
