@@ -303,35 +303,57 @@ namespace AgeOfVillages.Sim
         /// would reach. A Depot keeps clear of the town's buildings and they keep clear of it: one walled in on all
         /// four sides supplies nothing.
         /// </summary>
-        internal static int SiteScore(MatchState s, GameDefs d, int player, int def, int x, int y)
+        internal sealed class SiteScorer
         {
-            var r = Rules(d);
-            int depot = PeoplesSystem.DepotDef(s, d);
-            if (r == null || r.bot == null || r.bot.siteScore == 0 || depot < 0) return 0;
-            if (def == depot) return Touches(s, d, player, def, x, y, -1) ? -DoorstepScore : 0;
-            if (!Active(s)) return 0;
-            int score = Touches(s, d, player, def, x, y, depot) ? -DoorstepScore : 0;
-            if (!IsTraining(d, def) && !IsHeroBuilding(d, def)) return score;
-            var c = Ensure(s, d);
-            if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) return score;
-            return BestBeside(c.Dist[player], s.Map.Width, s.Map, new TilePos(x, y), d.buildings[def]) >= 0 ? score + r.bot.siteScore : score;
+            MatchState s;
+            GameDefs d;
+            int player, def;
+            // The buildings a site must not touch, and whether a road to this def's site counts.
+            readonly List<Building> clearOf = new List<Building>();
+            bool roads;
+            int[] dist;
+
+            public void Prepare(MatchState s, GameDefs d, int player, int def)
+            {
+                this.s = s; this.d = d; this.player = player; this.def = def;
+                clearOf.Clear(); roads = false; dist = null;
+                var r = Rules(d);
+                int depot = PeoplesSystem.DepotDef(s, d);
+                if (r == null || r.bot == null || r.bot.siteScore == 0 || depot < 0) return;
+                if (def != depot && !Active(s)) return;
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var o = s.Buildings[i];
+                    if (o.Owner == player && o.Hp > 0 && (def == depot || o.Def == depot)) clearOf.Add(o);
+                }
+                roads = def != depot && (IsTraining(d, def) || IsHeroBuilding(d, def));
+            }
+
+            public int At(int x, int y)
+            {
+                var b = d.buildings[def];
+                int score = 0;
+                for (int i = 0; i < clearOf.Count; i++)
+                {
+                    var o = clearOf[i];
+                    var od = d.buildings[o.Def];
+                    // Corners count.
+                    if (x > o.Origin.X + od.width || x + b.width < o.Origin.X || y > o.Origin.Y + od.height || y + b.height < o.Origin.Y) continue;
+                    score = -DoorstepScore;
+                    break;
+                }
+                if (!roads) return score;
+                if (dist == null)
+                {
+                    var c = Ensure(s, d);
+                    if (player < 0 || player >= c.HasDepot.Length || !c.HasDepot[player]) { roads = false; return score; }
+                    dist = c.Dist[player];
+                }
+                return BestBeside(dist, s.Map.Width, s.Map, new TilePos(x, y), b) >= 0 ? score + Rules(d).bot.siteScore : score;
+            }
         }
 
         const int DoorstepScore = 1000;
-
-        // Whether the footprint at x, y touches one of the player's buildings of this kind (-1: of any kind). Corners count.
-        static bool Touches(MatchState s, GameDefs d, int player, int def, int x, int y, int kind)
-        {
-            var b = d.buildings[def];
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var o = s.Buildings[i];
-                if (o.Owner != player || o.Hp <= 0 || (kind >= 0 && o.Def != kind)) continue;
-                var od = d.buildings[o.Def];
-                if (x <= o.Origin.X + od.width && x + b.width >= o.Origin.X && y <= o.Origin.Y + od.height && y + b.height >= o.Origin.Y) return true;
-            }
-            return false;
-        }
 
         internal static void Step(MatchState s, GameDefs d)
         {

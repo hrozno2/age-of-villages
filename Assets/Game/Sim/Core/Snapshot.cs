@@ -125,6 +125,7 @@ namespace AgeOfVillages.Sim
             Repair(s, d, r);
             // Caches built from the state: dropped, so they are rebuilt on first use from what was loaded.
             s.FlowFields = null;
+            s.Open = null;
             s.WallGrid = null;
             Walls.Init(s, d);
             SupportSystem.FitCache(s, d);

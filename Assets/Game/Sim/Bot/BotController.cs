@@ -81,6 +81,7 @@ namespace AgeOfVillages.Sim
         // not rescanned until the map's buildings change.
         [SaveByDef(DefList.Building)] int[] noSiteVersion;
         [NotSaved] readonly List<Candidate> candidates = new List<Candidate>();
+        [NotSaved] readonly SiteScorer sites = new SiteScorer();
         [SaveDerived] bool[] slotTaken;
         // Badlands: per hero slot, the tick of the bot's last focus command for it.
         int[] focusSetTick;
@@ -412,6 +413,7 @@ namespace AgeOfVillages.Sim
         {
             origin = default(TilePos);
             if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, out origin); // D2: a windmill goes on a field
+            if (Placement.Never(s, d, def)) return false;
             var b = d.buildings[def];
             var map = s.Map;
             var hallOrigin = map.TownHalls[player];
@@ -430,21 +432,16 @@ namespace AgeOfVillages.Sim
             int reach = TownGrowth.Radius(s, d, player) + 1;
             int cx = (int)(hx / 2), cy = (int)(hy / 2);
             candidates.Clear();
-            for (int y = cy - reach - b.height; y <= cy + reach; y++)
-                for (int x = cx - reach - b.width; x <= cx + reach; x++)
+            int x0 = cx - reach - b.width, y0 = cy - reach - b.height, x1 = cx + reach, y1 = cy + reach;
+            sites.Prepare(s, d, player, def, x0, y0, x1 + b.width, y1 + b.height, CorridorHalfWidth, PairSiteWeight);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
                 {
-                    if (!Fits(s, d, b, needsTerrain, required, x, y)) continue;
-                    if (b.requiresPower && !NearOwnGenerator(s, d, b, x, y)) continue;
-                    var at = new TilePos(x, y);
-                    var preview = Modifiers.Preview(s, d, player, def, at);
-                    int score = 0;
-                    for (int i = 0; i < preview.Count; i++) score += preview[i].Percent;
-                    score += PairSiteScore(s, d, def, at); // loop-town: neighbour pairs
-                    score += SupplyLine.SiteScore(s, d, player, def, x, y); // peoples round: within road reach of the Depot
+                    if (!sites.Fits(x, y)) continue;
                     long dx = x * 2L + b.width - hx, dy = y * 2L + b.height - hy;
                     candidates.Add(new Candidate
                     {
-                        X = x, Y = y, Score = score, Dist = dx * dx + dy * dy, SideY = y * side, SideX = x * side,
+                        X = x, Y = y, Score = sites.Score(x, y), Dist = dx * dx + dy * dy, SideY = y * side, SideX = x * side,
                     });
                 }
 
@@ -455,56 +452,6 @@ namespace AgeOfVillages.Sim
                 if (Placement.Validate(s, d, player, def, at) != PlacementResult.Ok) continue;
                 origin = at;
                 return true;
-            }
-            return false;
-        }
-
-        // On the map, in the zone, on free tiles of the right terrain, off the corridor. Buildings that need no
-        // terrain stay off fertile soil and gold veins; buildings that do are let into the corridor, as their
-        // ground is where it is.
-        bool Fits(MatchState s, GameDefs d, BuildingDef b, bool needsTerrain, Terrain required, int x, int y)
-        {
-            var map = s.Map;
-            if (x < 0 || y < 0 || x > map.Width - b.width || y > map.Height - b.height) return false;
-            for (int ty = y; ty < y + b.height; ty++)
-                for (int tx = x; tx < x + b.width; tx++)
-                {
-                    var t = new TilePos(tx, ty);
-                    if (s.Occupancy.BuildingAt(t) != 0 || !Placement.InZone(s, d, player, t)) return false;
-                    var terrain = map.At(tx, ty);
-                    if (terrain == Terrain.Forest) return false;
-                    if (needsTerrain) { if (terrain != required) return false; }
-                    else if (terrain == Terrain.Fertile || terrain == Terrain.GoldVein) return false;
-                    if (!needsTerrain && InCorridor(s, d, tx, ty)) return false;
-                }
-            return true;
-        }
-
-        // Ahead of the hall centre toward the map centre, and within CorridorHalfWidth tiles of that line.
-        bool InCorridor(MatchState s, GameDefs d, int x, int y)
-        {
-            var map = s.Map;
-            var origin = map.TownHalls[player];
-            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
-            // All in half-tiles from the hall centre.
-            long vx = map.Width - (origin.X * 2L + hall.width), vy = map.Height - (origin.Y * 2L + hall.height);
-            long tx = x * 2L + 1 - (origin.X * 2L + hall.width), ty = y * 2L + 1 - (origin.Y * 2L + hall.height);
-            if (tx * vx + ty * vy <= 0) return false;
-            long cross = tx * vy - ty * vx;
-            long half = CorridorHalfWidth * 2L;
-            return cross * cross <= half * half * (vx * vx + vy * vy);
-        }
-
-        // Within power range of one of the player's generators, built or still a site.
-        bool NearOwnGenerator(MatchState s, GameDefs d, BuildingDef b, int x, int y)
-        {
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var g = s.Buildings[i];
-                var gd = d.buildings[g.Def];
-                if (g.Owner != player || gd.powerRadius <= 0) continue;
-                if (Modifiers.Gap(x, b.width, g.Origin.X, gd.width) <= gd.powerRadius
-                    && Modifiers.Gap(y, b.height, g.Origin.Y, gd.height) <= gd.powerRadius) return true;
             }
             return false;
         }

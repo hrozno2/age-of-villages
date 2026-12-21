@@ -243,11 +243,14 @@ namespace AgeOfVillages.Sim
             return new BoonDef { id = k >= 0 && k < Ids.Length ? Ids[k] : "", name = k >= 0 && k < Ids.Length ? Ids[k] : "", text = "" };
         }
 
+        /// <summary>An old support building, on a map with the Meeting House.</summary>
+        internal static bool RetiredHere(MatchState s, GameDefs d, int def) { return HouseOn(s, d) && IsSupport(d, def); }
+
         /// <summary>The Placement checks of the round: one Meeting House per player, and no old support building, on Badlands.</summary>
         public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def)
         {
             if (!HouseOn(s, d)) return PlacementResult.Ok;
-            if (IsSupport(d, def)) return PlacementResult.Retired;
+            if (RetiredHere(s, d, def)) return PlacementResult.Retired;
             if (def != HouseDef(d)) return PlacementResult.Ok;
             if (House(s, d, player) != null) return PlacementResult.HouseCap;
             if (s.Builders != null && player < s.Builders.Length && s.Builders[player].Queue != null)

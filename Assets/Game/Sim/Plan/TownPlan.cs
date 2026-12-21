@@ -308,25 +308,37 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static bool WouldPair(MatchState s, GameDefs d, int p, int pairIndex, int def, TilePos origin)
         {
+            var near = new List<Building>();
+            PairPartners(s, d, p, pairIndex, def, near);
+            foreach (var o in near) if (Pairs(d, pairIndex, def, origin.X, origin.Y, o)) return true;
+            return false;
+        }
+
+        /// <summary>The player's buildings that would make this pair with one of this def close enough to them, added to the list.</summary>
+        internal static void PairPartners(MatchState s, GameDefs d, int p, int pairIndex, int def, List<Building> partners)
+        {
             var r = d.plan;
-            if (r == null || r.pairs == null || pairIndex < 0 || pairIndex >= r.pairs.Count) return false;
+            if (r == null || r.pairs == null || pairIndex < 0 || pairIndex >= r.pairs.Count) return;
             var pair = r.pairs[pairIndex];
-            if (pair.onField) return false;
+            if (pair.onField) return;
             int[] a = s.Plan.PairA.Length > pairIndex ? s.Plan.PairA[pairIndex] : Defs(d, pair.a);
             int[] b = s.Plan.PairB.Length > pairIndex ? s.Plan.PairB[pairIndex] : Defs(d, pair.b);
             bool inA = Array.IndexOf(a, def) >= 0, inB = Array.IndexOf(b, def) >= 0;
-            if (!inA && !inB) return false;
-            var me = d.buildings[def];
+            if (!inA && !inB) return;
             foreach (var o in s.Buildings)
             {
                 if (o.Owner != p || o.Hp <= 0) continue;
-                bool other = (inA && Array.IndexOf(b, o.Def) >= 0) || (inB && Array.IndexOf(a, o.Def) >= 0);
-                if (!other) continue;
-                var od = d.buildings[o.Def];
-                if (Close(Modifiers.Gap(origin.X, me.width, o.Origin.X, od.width),
-                    Modifiers.Gap(origin.Y, me.height, o.Origin.Y, od.height), pair.gap)) return true;
+                if ((inA && Array.IndexOf(b, o.Def) >= 0) || (inB && Array.IndexOf(a, o.Def) >= 0)) partners.Add(o);
             }
-            return false;
+        }
+
+        /// <summary>Whether a building of this def at x, y stands close enough to the partner for the pair.</summary>
+        internal static bool Pairs(GameDefs d, int pairIndex, int def, int x, int y, Building partner)
+        {
+            var me = d.buildings[def];
+            var od = d.buildings[partner.Def];
+            return Close(Modifiers.Gap(x, me.width, partner.Origin.X, od.width),
+                Modifiers.Gap(y, me.height, partner.Origin.Y, od.height), d.plan.pairs[pairIndex].gap);
         }
 
         // Gap 1 is touching edge to edge, as the buildings' AdjacentBuilding modifiers count it; more is a radius.

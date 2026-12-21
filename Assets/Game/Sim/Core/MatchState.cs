@@ -90,6 +90,10 @@ namespace AgeOfVillages.Sim
         // Occupancy.Version changes. Derived from checksummed state, so it is left out of the checksum.
         [NotSaved] internal FlowFieldCache FlowFields;
 
+        // Which open tiles hang together, for Placement: derived from Occupancy and the wall grid and cached by
+        // Occupancy.Version, so left out of the checksum.
+        [NotSaved] internal OpenGround Open;
+
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
         [NotSaved] internal CombatSystem.CombatScratch Combat;
 

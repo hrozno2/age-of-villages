@@ -297,11 +297,12 @@ namespace AgeOfVillages.Sim
                     queue[tail++] = i;
                 }
             if (tail == 0) return false;
+            var way = WayOut.Of(s, d, player);
             while (head < tail)
             {
                 int c = queue[head++];
                 int cx = c % w, cy = c / w;
-                if (Far(s, d, player, cx, cy)) return false;
+                if (way.At(cx, cy)) return false;
                 for (int k = 0; k < 4; k++)
                 {
                     int nx = cx + Placement.Dx[k], ny = cy + Placement.Dy[k];
@@ -321,11 +322,33 @@ namespace AgeOfVillages.Sim
         /// </summary>
         internal static bool Far(MatchState s, GameDefs d, int player, int x, int y)
         {
-            if (Placement.InZone(s, d, player, new TilePos(x, y))) return false;
-            if (s.WallGrid == null || d.walls == null) return true;
-            var c = Defence.HallCentre(s, d, player);
-            long r = (long)(TownGrowth.Radius(s, d, player) + d.walls.openMarginTiles) * Geo.Tile;
-            return Geo.DistSq(Geo.TileCenter(new TilePos(x, y)), c) > r * r;
+            return WayOut.Of(s, d, player).At(x, y);
+        }
+
+        /// <summary><see cref="Far"/> for one player, to ask about many tiles.</summary>
+        internal struct WayOut
+        {
+            Placement.Zone zone;
+            bool margin;
+            Vec2i centre;
+            long r2;
+
+            public static WayOut Of(MatchState s, GameDefs d, int player)
+            {
+                var way = new WayOut { zone = Placement.Zone.Of(s, d, player) };
+                if (s.WallGrid == null || d.walls == null) return way;
+                long r = (long)(TownGrowth.Radius(s, d, player) + d.walls.openMarginTiles) * Geo.Tile;
+                way.margin = true;
+                way.centre = Defence.HallCentre(s, d, player);
+                way.r2 = r * r;
+                return way;
+            }
+
+            public bool At(int x, int y)
+            {
+                if (zone.Contains(x, y)) return false;
+                return !margin || Geo.DistSq(Geo.TileCenter(new TilePos(x, y)), centre) > r2;
+            }
         }
 
         static bool Free(MatchState s, int x, int y, TilePos extra)

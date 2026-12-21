@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    // The shortcuts that keep a tick short (repaired flow fields, Placement's pieces of open ground, the bots' site
+    // scores) must give exactly what working everything out again gives.
+    public class SmoothTickTests
+    {
+        static bool Free(Match m, int x, int y, int size)
+        {
+            for (int dy = 0; dy < size; dy++)
+                for (int dx = 0; dx < size; dx++)
+                    if (!m.State.Map.InBounds(x + dx, y + dy) || m.State.Occupancy.BuildingAt(new TilePos(x + dx, y + dy)) != 0) return false;
+            return true;
+        }
+
+        // Puts up or pulls down one building somewhere, the same way in every match given.
+        static void Change(Random rng, params Match[] matches)
+        {
+            var m = matches[0];
+            if (rng.Next(4) == 0)
+            {
+                int k = rng.Next(m.State.Buildings.Count);
+                if (m.Defs.buildings[m.State.Buildings[k].Def].id == Placement.TownHallId || m.Defs.buildings[m.State.Buildings[k].Def].laneTier > 0) return;
+                foreach (var each in matches)
+                {
+                    var b = each.State.Buildings[k];
+                    each.State.Occupancy.Clear(b, each.Defs.buildings[b.Def]);
+                    each.State.Buildings.RemoveAt(k);
+                }
+                return;
+            }
+            int kind = rng.Next(5);
+            string id = kind == 0 ? "watchtower" : kind == 1 && Walls.Active(m.State) ? m.Defs.walls.wallId : kind == 2 && Walls.Active(m.State) ? m.Defs.walls.gateId : "house";
+            int owner = rng.Next(2);
+            for (int tries = 0; tries < 50; tries++)
+            {
+                // Mostly near a hall, where the towns are dense.
+                var hall = m.State.Map.TownHalls[rng.Next(2)];
+                bool near = rng.Next(3) > 0;
+                int x = near ? hall.X - 14 + rng.Next(30) : rng.Next(m.State.Map.Width), y = near ? hall.Y - 14 + rng.Next(30) : rng.Next(m.State.Map.Height);
+                if (!Free(m, x, y, 2)) continue;
+                foreach (var each in matches) TestWorld.CompleteBuilding(each, owner, id, x, y);
+                return;
+            }
+        }
+
+        static List<FlowField> Fields(Match m, TilePos[] spots)
+        {
+            var s = m.State;
+            var list = new List<FlowField>();
+            for (int p = 0; p < 2; p++)
+            {
+                for (int t = 0; t < Targets.Count(s); t++) list.Add(FlowField.Get(s, m.Defs, p, t));
+                for (int l = 0; l < s.Map.Lanes.Length; l++) list.Add(FlowField.GetLane(s, m.Defs, p, l));
+                foreach (var at in spots) list.Add(FlowField.GetHaulPoint(s, m.Defs, p, at));
+                foreach (var b in s.Buildings) if (b.Owner == p) { list.Add(FlowField.GetHaul(s, m.Defs, p, b)); break; }
+            }
+            return list;
+        }
+
+        [TestCase(MapLayout.ThreeLanes)]
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.AshfallCaldera)]
+        public void ARepairedFlowFieldIsTheOneBuiltFromNothing(MapLayout layout)
+        {
+            var rng = new Random(2); // this one also meets a new route whose start is itself bettered (a crash once)
+            var live = TestWorld.NewMatch(1, layout);
+            var fresh = TestWorld.NewMatch(1, layout);
+            var map = live.State.Map;
+            var spots = new[] { new TilePos(map.Width / 3, map.Height / 2), new TilePos(map.Width / 2, map.Height / 4) };
+            for (int round = 0; round < 60; round++)
+            {
+                int changes = 1 + rng.Next(round % 3 == 0 ? 30 : 2); // many at once: new routes that start from several places
+                for (int i = 0; i < changes; i++) Change(rng, live, fresh);
+                if (round % 3 == 1) // the ground itself changes, seen only with the next change of the buildings
+                {
+                    int tile = rng.Next(map.Tiles.Length);
+                    var kind = (Terrain)rng.Next(Enum.GetValues(typeof(Terrain)).Length);
+                    map.Tiles[tile] = kind; fresh.State.Map.Tiles[tile] = kind;
+                    live.State.Occupancy.Touch();
+                    live.State.Tick++;
+                }
+                if (rng.Next(3) == 0) continue; // the fields miss some changes
+                foreach (var f in Fields(live, spots)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round);
+            }
+            // The other match has the same buildings and never built a field until now.
+            var a = Fields(live, spots);
+            var b = Fields(fresh, spots);
+            for (int i = 0; i < a.Count; i++)
+                for (int y = 0; y < map.Height; y++)
+                    for (int x = 0; x < map.Width; x++)
+                    {
+                        var t = new TilePos(x, y);
+                        if (a[i] == null) { Assert.IsNull(b[i]); continue; }
+                        TilePos p = a[i].Next(t), q = b[i].Next(t);
+                        if (a[i].Cost(t) != b[i].Cost(t) || p.X != q.X || p.Y != q.Y) Assert.Fail(layout + " field " + i + " differs at " + x + "," + y);
+                    }
+        }
+
+        [Test]
+        public void ANewHouseCostsTheFlowFieldsLittleWork()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.Badlands);
+            var s = m.State;
+            var spots = new[] { new TilePos(40, 40) };
+            long before = FlowField.Worked(s);
+            int fields = Fields(m, spots).FindAll(f => f != null).Count;
+            long first = FlowField.Worked(s) - before;
+            Assert.Greater(first, 10000L * fields / 2, "each kind of field covers the map once");
+            // Far from every lane, at the edge of the map, nobody's route changes by much.
+            TestWorld.CompleteBuilding(m, 0, "house", 120, 4);
+            before = FlowField.Worked(s);
+            Fields(m, spots);
+            Assert.Less(FlowField.Worked(s) - before, first / 20, "one house must not cost the fields the whole map again");
+        }
+
+        // Placement's last two checks the plain way: fill the open ground from the hall's sides and from the builder with
+        // the site built, and look at what was reached.
+        static PlacementResult Plain(Match m, int player, int def, TilePos at)
+        {
+            var s = m.State;
+            int w = s.Map.Width, h = s.Map.Height;
+            var b = m.Defs.buildings[def];
+            Func<int, int, bool> open = (x, y) => Placement.Walkable(s, x, y) && !(x >= at.X && y >= at.Y && x < at.X + b.width && y < at.Y + b.height);
+            Func<List<int>, bool[]> fill = from =>
+            {
+                var reached = new bool[w * h];
+                var queue = new Queue<int>(from);
+                foreach (int i in from) reached[i] = true;
+                while (queue.Count > 0)
+                {
+                    int c = queue.Dequeue(), x = c % w, y = c / w;
+                    foreach (int k in new[] { 0, 1, 2, 3 })
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        if (!open(nx, ny) || reached[ny * w + nx]) continue;
+                        reached[ny * w + nx] = true;
+                        queue.Enqueue(ny * w + nx);
+                    }
+                }
+                return reached;
+            };
+            long far = (long)(TownGrowth.Radius(s, m.Defs, player) + (Walls.Active(s) ? m.Defs.walls.openMarginTiles : 0)) * Geo.Tile;
+            var centre = Defence.HallCentre(s, m.Defs, player);
+            Func<bool[], bool> leadsOut = reached =>
+            {
+                for (int i = 0; i < reached.Length; i++)
+                    if (reached[i] && !Placement.InZone(s, m.Defs, player, new TilePos(i % w, i / w))
+                        && (!Walls.Active(s) || Geo.DistSq(Geo.TileCenter(new TilePos(i % w, i / w)), centre) > far * far)) return true;
+                return false;
+            };
+            Func<TilePos, BuildingDef, List<int>> beside = (o, d) =>
+            {
+                var list = new List<int>();
+                for (int y = o.Y; y < o.Y + d.height; y++) { if (open(o.X - 1, y)) list.Add(y * w + o.X - 1); if (open(o.X + d.width, y)) list.Add(y * w + o.X + d.width); }
+                for (int x = o.X; x < o.X + d.width; x++) { if (open(x, o.Y - 1)) list.Add((o.Y - 1) * w + x); if (open(x, o.Y + d.height)) list.Add((o.Y + d.height) * w + x); }
+                return list;
+            };
+            if (!leadsOut(fill(beside(s.Map.TownHalls[player], m.Defs.buildings[TestWorld.Def(m, Placement.TownHallId)])))) return PlacementResult.BlocksTownHall;
+            var walked = fill(new List<int> { s.Builders[player].Pos.Y / Geo.Tile * w + s.Builders[player].Pos.X / Geo.Tile });
+            if (!beside(at, b).Exists(i => walked[i]) || !leadsOut(walked)) return PlacementResult.Unreachable;
+            foreach (var order in s.Builders[player].Queue)
+                if (!beside(order.Origin, m.Defs.buildings[order.Def]).Exists(i => walked[i])) return PlacementResult.Unreachable;
+            return PlacementResult.Ok;
+        }
+
+        [TestCase(MapLayout.ThreeLanes, 3)]
+        [TestCase(MapLayout.ThreeLanes, 8)]
+        [TestCase(MapLayout.Badlands, 5)]
+        public void PlacementSealsAndStrandsAsAFullFillSays(MapLayout layout, int seed)
+        {
+            var rng = new Random(seed);
+            int checkedSites = 0;
+            var seen = new int[3];
+            for (int round = 0; round < 14; round++)
+            {
+                var m = TestWorld.NewMatch(1, layout);
+                TestWorld.Give(m, 0, 100000, 100000, 100000);
+                var s = m.State;
+                var hall = s.Map.TownHalls[0];
+                int house = TestWorld.Def(m, "house");
+                // A ring of towers round the hall with a few gaps, and some houses in and about it: narrow ways and pockets.
+                int r = 5 + rng.Next(3);
+                for (int y = hall.Y + 1 - r; y <= hall.Y + 1 + r; y++)
+                    for (int x = hall.X + 1 - r; x <= hall.X + 1 + r; x++)
+                        if (Math.Max(Math.Abs(x - hall.X - 1), Math.Abs(y - hall.Y - 1)) == r && rng.Next(100) >= 6 && Free(m, x, y, 1)) TestWorld.CompleteBuilding(m, 0, "watchtower", x, y);
+                for (int k = 0; k < 8; k++)
+                {
+                    int x = hall.X - 8 + rng.Next(18), y = hall.Y - 8 + rng.Next(18);
+                    if (Free(m, x, y, 2)) TestWorld.CompleteBuilding(m, 0, "house", x, y);
+                }
+                // The builder where it starts, or somewhere else, now and then on a building; sometimes with an order waiting.
+                if (round % 3 > 0) s.Builders[0].Pos = Geo.TileCenter(new TilePos(hall.X - 8 + rng.Next(20), hall.Y - 8 + rng.Next(20)));
+                if (round % 4 == 1) s.Builders[0].Queue.Add(new BuildOrder { Def = s.Buildings[s.Buildings.Count - 1].Def, Origin = s.Buildings[s.Buildings.Count - 1].Origin });
+                for (int y = hall.Y - 10; y <= hall.Y + 11; y++)
+                    for (int x = hall.X - 10; x <= hall.X + 11; x++)
+                    {
+                        if (!Free(m, x, y, 2)) continue;
+                        bool atRing = Math.Abs(Math.Max(Math.Abs(x - hall.X - 1), Math.Abs(y - hall.Y - 1)) - r) <= 1;
+                        if (!atRing && rng.Next(6) > 0) continue;
+                        var at = new TilePos(x, y);
+                        var got = Placement.Validate(s, m.Defs, 0, house, at);
+                        if (got != PlacementResult.Ok && got != PlacementResult.BlocksTownHall && got != PlacementResult.Unreachable) continue;
+                        Assert.AreEqual(Plain(m, 0, house, at), got, layout + " round " + round + " at " + x + "," + y);
+                        checkedSites++;
+                        seen[got == PlacementResult.Ok ? 0 : got == PlacementResult.Unreachable ? 1 : 2]++;
+                    }
+            }
+            Assert.Greater(checkedSites, 60, "enough sites came down to the last two checks");
+            Assert.Greater(seen[0], 0, "some were fine");
+            if (layout == MapLayout.Badlands) Assert.Greater(seen[1], 0, "some left the builder no way");
+            Assert.Greater(seen[2], 0, "some shut the hall in");
+        }
+
+        [Test]
+        public void TheSiteScoreIsTheSumOfThePreview()
+        {
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            for (int i = 0; i < 2500; i++) session.Step();
+            var m = session.Match;
+            var hall = m.State.Map.TownHalls[0];
+            foreach (var id in new[] { "saloon", "smithy", "windmill", "livery" }) TestWorld.CompleteBuilding(m, 0, id, hall.X + 40, hall.Y + 40);
+            TestWorld.CompleteBuilding(m, 0, "house", hall.X + 43, hall.Y + 40);
+            var sum = new Modifiers.PreviewSum();
+            int different = 0;
+            for (int def = 0; def < m.Defs.buildings.Count; def++)
+            {
+                sum.Prepare(m.State, m.Defs, 0, def);
+                for (int y = hall.Y - 12; y <= hall.Y + 46; y += 2)
+                    for (int x = hall.X - 12; x <= hall.X + 46; x += 1)
+                    {
+                        int plain = 0;
+                        foreach (var p in Modifiers.Preview(m.State, m.Defs, 0, def, new TilePos(x, y))) plain += p.Percent;
+                        if (plain != 0) different++;
+                        if (plain != sum.At(x, y)) Assert.Fail(m.Defs.buildings[def].id + " at " + x + "," + y + ": " + sum.At(x, y) + " for " + plain);
+                    }
+            }
+            Assert.Greater(different, 20, "some sites had something to score");
+        }
+    }
+}

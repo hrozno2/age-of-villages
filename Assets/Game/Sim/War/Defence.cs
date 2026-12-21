@@ -110,13 +110,14 @@ namespace AgeOfVillages.Sim
 
             int slots = SlotCount(d), cols = d.rules.boardCols > 0 ? d.rules.boardCols : 1;
             var spots = new TilePos[slots];
+            var zone = Placement.Zone.Of(s, d, player);
             // Slot k sits k/slots of the way round; the front row is centred on the facing tile.
             int shift = (cols - 1) * perimeter / (2 * slots);
             for (int k = 0; k < slots; k++)
             {
                 int index = ((facing + k * perimeter / slots - shift) % perimeter + perimeter) % perimeter;
                 var ideal = RingTile(x0, y0, w, h, index);
-                spots[k] = FreeSpot(s, d, player, hall, ideal, spots, k);
+                spots[k] = FreeSpot(s, zone, hall, o, ideal, spots, k);
             }
             return spots;
         }
@@ -136,20 +137,19 @@ namespace AgeOfVillages.Sim
 
         // The tile nearest the ideal one that is on the map, in the zone, free of buildings, off the hall's door ring
         // and not already another slot's spot; ties go to the first in row-major order. The ideal tile when none is.
-        static TilePos FreeSpot(MatchState s, GameDefs d, int player, BuildingDef hall, TilePos ideal, TilePos[] taken, int count)
+        static TilePos FreeSpot(MatchState s, Placement.Zone zone, BuildingDef hall, TilePos o, TilePos ideal, TilePos[] taken, int count)
         {
-            var o = s.Map.TownHalls[player];
             var best = ideal;
             long bestDist = long.MaxValue;
             for (int y = ideal.Y - SpotSearch; y <= ideal.Y + SpotSearch; y++)
                 for (int x = ideal.X - SpotSearch; x <= ideal.X + SpotSearch; x++)
                 {
-                    if (!Placement.Walkable(s, x, y) || !Placement.InZone(s, d, player, new TilePos(x, y))) continue;
-                    if (x >= o.X - 1 && x <= o.X + hall.width && y >= o.Y - 1 && y <= o.Y + hall.height) continue;
-                    if (Taken(taken, count, x, y)) continue;
                     long dx = x - ideal.X, dy = y - ideal.Y;
                     long dist = dx * dx + dy * dy;
-                    if (dist < bestDist) { bestDist = dist; best = new TilePos(x, y); }
+                    if (dist >= bestDist || !Placement.Walkable(s, x, y) || !zone.Contains(x, y)) continue;
+                    if (x >= o.X - 1 && x <= o.X + hall.width && y >= o.Y - 1 && y <= o.Y + hall.height) continue;
+                    if (Taken(taken, count, x, y)) continue;
+                    bestDist = dist; best = new TilePos(x, y);
                 }
             return best;
         }

@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             }
             g.Applied = g.Regrown.Count;
             g.TerrainVersion++;
+            map.TileChanges++;
         }
 
         /// <summary>Land round: somebody felled the tree on this tile; a regrown one is no longer the grove's.</summary>
