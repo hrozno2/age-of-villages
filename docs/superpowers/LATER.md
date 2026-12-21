@@ -276,3 +276,8 @@ Draft, to be agreed before building:
 
 1. **The corner gates cannot be defended.** The building area is round (`TownGrowth`, `Placement` OutOfZone), the Town Wall a square around it: in its corners there is ground inside your own wall where no tower may stand. Proposal: everything inside your own standing Town Wall counts as town ground for towers and wall work, and the ground marks show it. On Badlands only (golden rows of the old layouts stay); bots learn it; balance check over 120 seeds.
 2. **Star badges hide the soldiers.** Eight soldiers in a gate are a pile of star plates. Proposal: small stars without a plate, one shared badge for a close group ("6 x 2 stars"), full badges only for the one under the pointer.
+3. **The peoples screen (Skirmish) is redone** (owner, 21 Dec: "we need locked races locked for campaign, and the icons and design here is really bad. we need to redo this tomorrow").
+   - Glacians, Ancient Elves and Hag Covens stay locked until the campaign opens them, and look it: a dark silhouette, a lock, one line on how to open them, nothing about their powers yet. To confirm with the owner: does "locked for campaign" also mean the campaign itself must not offer them before?
+   - Portraits: the flat clip-art heads go. Use the real figures and buildings of each people, rendered by the game in its own light (as the building cards do).
+   - Text: one sentence a people and three short points (icon and a few words) in place of a paragraph; details on hover.
+   - Use the width: large picture of the chosen people with its town, small cards for the rest. Check at 1366x768, 1920x1080 and 3440x1440.
