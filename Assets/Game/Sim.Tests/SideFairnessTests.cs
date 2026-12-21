@@ -118,8 +118,13 @@ namespace AgeOfVillages.Sim.Tests
                     var at = new[] { new Vec2i(70500, 70500), new Vec2i(68500, 68500) };
                     prey.Pos = hunter == 0 ? at[0] : Turn(map, at[0]);
                     chaser.Pos = hunter == 0 ? at[1] : Turn(map, at[1]);
-                    prey.MaxHp = 1000000; prey.Hp = 50000; chaser.MaxHp = chaser.Hp = 1000000;
-                    for (int t = 0; t < 60; t++) { int was = prey.Hp; m.Tick(); lost[hunter] += Math.Max(0, was - prey.Hp); }
+                    int hurt = prey.MaxHp / 5; // low enough to run, topped up so that it keeps running
+                    for (int t = 0; t < 60; t++)
+                    {
+                        prey.Hp = hurt; chaser.Hp = chaser.MaxHp;
+                        m.Tick();
+                        lost[1 - hunter] += Math.Max(0, hurt - prey.Hp);
+                    }
                 }
             TestContext.Out.WriteLine("health lost to seat 0 / seat 1: " + lost[0] + " / " + lost[1]);
             Assert.Greater(Math.Min(lost[0], lost[1]), 0);
