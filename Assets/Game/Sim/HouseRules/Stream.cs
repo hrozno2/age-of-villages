@@ -348,6 +348,60 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
+        // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
+        static int Pushed(MatchState s, GameDefs d, int player)
+        {
+            int best = -1, bestGap = 0;
+            long near = 16L * Geo.Tile * 16L * Geo.Tile;
+            for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+            {
+                Building own = null;
+                foreach (var b in s.Buildings) if (b.Owner == player && b.Lane == lane && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && (own == null || d.buildings[b.Def].laneTier < d.buildings[own.Def].laneTier)) own = b;
+                if (own == null) continue;
+                var at = Geo.TileCenter(own.Origin);
+                int theirs = 0, ours = 0;
+                foreach (var u in s.Units)
+                {
+                    if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > near) continue;
+                    if (u.Owner == player) ours++; else if (Sides.Hostile(s, u.Owner, player)) theirs++;
+                }
+                if (theirs - ours > bestGap + 4) { best = lane; bestGap = theirs - ours; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The bot's next building once its build order is done: a turret while it has fewer than half as many as soldier
+        /// buildings, else a kind of soldier building or workshop it lacks, else another copy of the cheapest, else nothing.
+        /// </summary>
+        public static int BotNextBuilding(MatchState s, GameDefs d, int player)
+        {
+            var r = d.houseRules.stream;
+            int posts = 0, towers = 0;
+            foreach (var b in s.Buildings)
+                if (b.Owner == player)
+                {
+                    if (Trains(d, b.Def)) posts++;
+                    else if (d.buildings[b.Def].towerDamage > 0 && d.buildings[b.Def].laneTier == 0) towers++;
+                }
+            int tower = DefIndex.Building(d, "watchtower");
+            bool rich = s.Players[player].Gold > 1500000 && s.Players[player].Wood > 1000000;
+            if (tower >= 0 && (towers < posts / 2 || rich) && towers < FortSystem.TowerCap(s, d)) return tower;
+            int best = -1, bestCost = int.MaxValue;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int def = 0; def < d.buildings.Count; def++)
+                {
+                    if (!Counted(d, def) || !Offered(s, d, def) || AtCap(s, d, player, def) || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
+                    if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
+                    FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+                    if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
+                }
+                if (best >= 0) return best;
+            }
+            return -1;
+        }
+
         /// <summary>How many living soldiers the building keeps going.</summary>
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
@@ -362,11 +416,13 @@ namespace AgeOfVillages.Sim
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
+                int pushed = Pushed(s, d, player); // a trail where the enemy pushes against its own tower comes first
+                if (pushed >= 0) main = pushed;
                 foreach (var post in s.HouseRules.Posts)
                 {
                     var b = s.Buildings.Find(x => x.Id == post.Building);
                     if (b == null || b.Owner != player) continue;
-                    int want = n % 2 == 0 ? main : (main + 1 + n / 2) % lanes;
+                    int want = n % 4 == 3 ? lanes : n % 2 == 0 ? main : (main + 1 + n / 2) % lanes; // every fourth one splits
                     n++;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });

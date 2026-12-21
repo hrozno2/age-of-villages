@@ -390,7 +390,7 @@ public void MeasureTheStream()
                         sb.Append(" " + Count(m, p, l) + "s" + st.HouseRules.Posts.Count(x => x.Lane == l && st.Buildings.Any(b => b.Id == x.Building && b.Owner == p)) + "b" + (2 - Stream.FallenTowers(st, d, 1 - p, l)) + "t");
                     sb.Append(" hall " + st.Buildings.Where(b => b.Owner == p && d.buildings[b.Def].laneTier >= 3).Sum(b => b.Hp)
                         + " wall " + st.Buildings.Count(b => b.Owner == p && b.Def == DefIndex.Building(d, d.walls.wallId)) + " guns " + st.Buildings.Count(b => b.Owner == p && d.buildings[b.Def].towerDamage > 0 && d.buildings[b.Def].laneTier == 0)
-                        + " level " + string.Join(",", st.Heroes.Where(h => h.Owner == p).Select(h => h.Level)));
+                        + " level " + string.Join(",", st.Heroes.Where(h => h.Owner == p).Select(h => h.Level)) + " stock " + st.Players[p].Wood / 1000 + "w/" + st.Players[p].Gold / 1000 + "g kinds " + st.Buildings.Where(b => b.Owner == p && !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Select(b => b.Def).Distinct().Count() + " ups " + st.HouseRules.Upgraded.Count(u => u / 1000 == p) + " split " + st.HouseRules.Posts.Count(x => x.Lane == 3 && st.Buildings.Any(b => b.Id == x.Building && b.Owner == p)));
                 }
                 System.Console.WriteLine(sb);
             }

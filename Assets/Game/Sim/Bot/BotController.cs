@@ -327,7 +327,7 @@ namespace AgeOfVillages.Sim
 
         void Build(MatchState s, GameDefs d, List<Command> output)
         {
-            if (s.Builders[player].Queue.Count > 0) return;
+            if (s.Builders[player].Queue.Count > (Stream.On(s) ? 2 : 0)) return; // the core game: up to three in hand, so a rich town keeps building
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
@@ -337,7 +337,8 @@ namespace AgeOfVillages.Sim
             var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
             if (level != null && s.Tick < level.soldiersFromTicks && BotLevels.IsSoldierBuilding(d, def)) return; // QA round: late soldiers
             int idle = level != null && b.costGold > 0 ? level.idleGold : 0; // QA round: gold left idle
-            if (p.Wood < (b.costWood + save.Wood) * 1000L || p.Gold < (b.costGold + save.Gold + idle) * 1000L) return; // wait for it
+            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
+            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold + idle) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -375,6 +376,7 @@ namespace AgeOfVillages.Sim
                     return def;
                 step++;
             }
+            if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player); if (more >= 0 && MaySite(s, more)) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
             return -1;
         }
 

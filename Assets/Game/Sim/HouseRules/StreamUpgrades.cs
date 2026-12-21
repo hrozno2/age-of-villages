@@ -101,7 +101,7 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             var p = s.Players[player];
-            if (p.Gold < 300000 || p.Wood < 200000) return;
+            if (p.Gold < 150000 || p.Wood < 120000) return;
             for (int i = 0; i < List(d).Count; i++)
                 foreach (var b in s.Buildings)
                 {
