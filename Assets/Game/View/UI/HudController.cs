@@ -392,7 +392,7 @@ namespace AgeOfVillages.View
             }
 
             bool needsPower = def.requiresPower;
-            infoPower.text = b.Powered ? "Powered" : needsPower ? "Unpowered (needs power)" : "Unpowered";
+            infoPower.text = b.Powered ? "Powered" : needsPower ? "No power: build a Generator beside it" : "Unpowered";
             infoPower.EnableInClassList("powered", b.Powered);
 
             string mods = "";
