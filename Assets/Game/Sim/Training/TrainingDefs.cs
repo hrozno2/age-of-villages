@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim
         public bool slot;
         /// <summary>A battle of the campaign's training: played from its map, never in the tutorial's list.</summary>
         public bool hidden;
+        /// <summary>A lesson not ready yet: in the list as "coming soon", and never started from it or picked as the next one.</summary>
+        public bool soon;
         /// <summary>The lane towers standing at the start, as "owner tier x y"; no others are built.</summary>
         public List<string> towers;
         /// <summary>Actions run once when the match is made (see <see cref="TrainingSystem"/>).</summary>

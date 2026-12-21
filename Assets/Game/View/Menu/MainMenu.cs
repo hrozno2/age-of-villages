@@ -340,6 +340,9 @@ namespace AgeOfVillages.View
             FrontendArt.Trim(card);
             Head(card, "First time in town?", null);
             MenuUi.Text("A few short lessons show the job, one thing at a time. You can leave them at any point.", "fe-body", card);
+            int soon = 0;
+            foreach (var m in TrainingProgress.Missions(defs)) if (m.soon) soon++;
+            if (soon > 0) MenuUi.Text(soon + " of the lessons are coming soon; the others are ready.", "fe-sub", card, "menu-offer-soon");
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
             row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));

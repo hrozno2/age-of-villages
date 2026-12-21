@@ -31,14 +31,19 @@ namespace AgeOfVillages.View
         public static MissionDef Next(GameDefs d, string mission)
         {
             var list = Missions(d);
-            for (int i = 0; i < list.Count - 1; i++) if (list[i].id == mission) return list[i + 1];
+            for (int i = 0; i < list.Count - 1; i++)
+                if (list[i].id == mission)
+                {
+                    for (int j = i + 1; j < list.Count; j++) if (!list[j].soon) return list[j];
+                    return null;
+                }
             return null;
         }
 
         /// <summary>The first mission not done yet, or null when all are.</summary>
         public static MissionDef FirstOpen(GameDefs d)
         {
-            foreach (var m in Missions(d)) if (!Done(m.id)) return m;
+            foreach (var m in Missions(d)) if (!m.soon && !Done(m.id)) return m;
             return null;
         }
     }

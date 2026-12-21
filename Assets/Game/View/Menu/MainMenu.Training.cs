@@ -18,6 +18,13 @@ namespace AgeOfVillages.View
             foreach (var m in TrainingProgress.Missions(defs))
             {
                 string id = m.id;
+                if (m.soon)
+                {
+                    var later = FrontendUi.Button("lesson-" + id, m.number + ".  " + m.concept + ": coming soon", () => { }, false, "menu-button--slot fe-slot");
+                    later.SetEnabled(false);
+                    list.Add(later);
+                    continue;
+                }
                 bool done = TrainingProgress.Done(id);
                 list.Add(FrontendUi.Button("lesson-" + id, m.number + ".  " + m.concept + (done ? ", done: play it again" : ""),
                     () => StartLesson(id), next != null && next.id == id, "menu-button--slot fe-slot"));
@@ -31,7 +38,7 @@ namespace AgeOfVillages.View
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             var m = TrainingDefs.Find(defs, id);
-            if (m == null) return;
+            if (m == null || m.soon) return;
             Leave(() => MatchLaunch.StartMission(id), new LoadingScreen.Info
             {
                 Heading = "Lesson " + m.number, Title = m.concept, Line = m.name, Objective = "Watch, do one thing, and see what it changes.",
@@ -44,7 +51,7 @@ namespace AgeOfVillages.View
         {
             var m = TrainingProgress.FirstOpen(defs);
             var all = TrainingProgress.Missions(defs);
-            if (m == null && all.Count > 0) m = all[0];
+            if (m == null) foreach (var a in all) if (!a.soon) { m = a; break; }
             if (m != null) StartLesson(m.id);
         }
     }
