@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var spec = new SoakHarness.Spec
             {
-                Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
+                Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2, Fog = false, // the match as it was found, before blind bots
                 Races = races, Factions = new string[] { null, null }, Weather = weather,
                 MaxTicks = until + 1, CheckEvery = 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
             };

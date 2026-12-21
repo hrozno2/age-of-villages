@@ -60,7 +60,8 @@ namespace AgeOfVillages.Sim
         /// <summary>The version of the side's own grid of buildings, and the sum it stands for.</summary>
         public int GridVersion, GridSum;
         /// <summary>How often the set of known buildings changed, and what GridSum was last worked out from.</summary>
-        [NotSaved] internal int KnownChanges, FromVersion = int.MinValue, FromKnown, FromOut;
+        [NotSaved] internal int KnownChanges, FromVersion = int.MinValue, FromKnown;
+        [NotSaved] internal ulong FromRest;
     }
 
     /// <summary>The bots' blindness in this match (see <see cref="Blind"/>); off, and out of the checksum, without fog.</summary>
@@ -175,23 +176,21 @@ namespace AgeOfVillages.Sim
         /// </summary>
         internal static void Settle(MatchState s, GameDefs d, BlindSide side)
         {
-            int gone = 0; // fallen towns
-            for (int p = 0; p < s.Players.Length; p++) if (SeatSystem.IsOut(s, p)) gone |= 1 << p;
-            if (side.FromVersion == s.Occupancy.Version && side.FromKnown == side.KnownChanges && side.FromOut == gone) return;
-            side.FromVersion = s.Occupancy.Version; side.FromKnown = side.KnownChanges; side.FromOut = gone;
+            // The few numbers first, every time: a sum left standing when one of them moved would come out otherwise after a load.
             var h = Match.Fnv.Start();
-            h.Add(gone);
+            for (int p = 0; p < s.Players.Length; p++) { h.Add(SeatSystem.IsOut(s, p)); h.Add(TownTech.HallTier(s, p)); }
+            h.Add(s.Land.Version);
+            h.Add(s.Groves.Regrown.Count);
+            var sites = s.Lane.Events.Sites;
+            for (int i = 0; i < sites.Length; i++) h.Add(sites[i].Phase == MapEventPhase.Active);
+            if (side.FromVersion == s.Occupancy.Version && side.FromKnown == side.KnownChanges && side.FromRest == h.Value) return;
+            side.FromVersion = s.Occupancy.Version; side.FromKnown = side.KnownChanges; side.FromRest = h.Value;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, side.Seat)) { h.Add(b.Id); h.Add(b.Origin.X); h.Add(b.Origin.Y); }
             }
             foreach (var b in side.Buildings) { h.Add(b.Id); h.Add(b.Origin.X); h.Add(b.Origin.Y); }
-            for (int p = 0; p < s.Players.Length; p++) h.Add(TownTech.HallTier(s, p));
-            h.Add(s.Land.Version);
-            h.Add(s.Groves.Regrown.Count);
-            var sites = s.Lane.Events.Sites;
-            for (int i = 0; i < sites.Length; i++) if (sites[i] != null) h.Add((int)sites[i].Phase);
             int sum = (int)(h.Value ^ (h.Value >> 32));
             if (sum == side.GridSum) return;
             side.GridSum = sum;

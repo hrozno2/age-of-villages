@@ -477,6 +477,24 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(again.Match.Checksum(), replayed.Match.Checksum());
         }
 
+        /// <summary>A match with races, weather and map events saved at many moments plays on the same (the soak found one that did not).</summary>
+        [TestCase(MapLayout.CrownMesa, "glacian", "orc", "twister", 2)]
+        [TestCase(MapLayout.Wheelhouse, "human", "elf", "thunder", 1)]
+        public void ASaveAtAnyMomentPlaysOnTheSame(MapLayout layout, string race0, string race1, string weather, int seed)
+        {
+            var live = new MatchSession(layout, seed, 5, 0, TestWorld.LoadDefs(), races: new[] { race0, race1 }, weather: weather, fog: true) { BotPlaysHuman = true };
+            for (int stop = 551; stop <= 5000; stop += 250)
+            {
+                Run(live, stop);
+                var twin = Twin(live);
+                for (int i = 0; i < 12; i++)
+                {
+                    live.Step(); twin.Step();
+                    Assert.AreEqual(live.Match.Checksum(), twin.Match.Checksum(), "saved at " + stop + ", tick " + live.Match.State.Tick);
+                }
+            }
+        }
+
         /// <summary>A bot that reads its view between ticks changes nothing: over the LAN only one machine may run it.</summary>
         [Test]
         public void ReadingAViewLeavesNoTrace()
