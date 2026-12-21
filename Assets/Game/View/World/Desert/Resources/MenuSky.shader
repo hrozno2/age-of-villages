@@ -82,7 +82,7 @@ Shader "AgeOfVillages/MenuSky"
                 half cover = smoothstep(0.46, 0.58, here + 0.05 * smoothstep(0.04, 0.16, up)) * smoothstep(0.012, 0.05, up);
                 half lit = saturate((here - under) * 5.0 + 0.42);
                 half thin = 1.0h - smoothstep(0.55, 0.72, here);
-                half3 bank = lerp(_CloudDark.rgb, _CloudLit.rgb * (0.8h + 0.75h * near), saturate(lit * (0.45h + 0.75h * near) + thin * 0.25h));
+                half3 bank = lerp(_CloudDark.rgb, _CloudLit.rgb * (0.95h + 0.85h * near), saturate(lit * (0.45h + 0.75h * near) + thin * 0.25h));
                 col = lerp(col, bank, saturate(cover * _Clouds * 0.9h));
                 // Thin high streaks.
                 half streak = smoothstep(0.52, 0.72, SAMPLE_TEXTURE2D_LOD(_NoiseMap, sampler_NoiseMap, p * float2(0.55, 13.0) + float2(0.13 + az * 0.3, az * 0.9), 0).a);

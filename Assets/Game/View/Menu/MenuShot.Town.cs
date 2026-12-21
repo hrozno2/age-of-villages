@@ -83,12 +83,12 @@ namespace AgeOfVillages.View
         {
             var p = new Vector2(x, z);
             float d = Along(Street, p) + (Mathf.PerlinNoise(x * 0.7f, z * 0.7f) - 0.5f) * 0.9f;
-            float t = 1f - Mathf.SmoothStep(1f, 2.1f, d);
-            t *= 1f - 0.4f * (1f - Mathf.SmoothStep(0.1f, 0.3f, Mathf.Abs(d - 0.62f)));
+            float t = 1f - Mathf.SmoothStep(0.9f, 1.7f, d);
+            t *= 1f - 0.55f * (1f - Mathf.SmoothStep(0.08f, 0.26f, Mathf.Abs(d - 0.6f)));
             if (x < -12f || x > 34f || z > 32f) return t;
-            t = Mathf.Max(t, 0.95f * (1f - Mathf.SmoothStep(2.4f, 4.6f, (p - Square).magnitude + (Mathf.PerlinNoise(x * 0.5f + 9f, z * 0.5f) - 0.5f) * 2f)));
+            t = Mathf.Max(t, 0.95f * (1f - Mathf.SmoothStep(2.0f, 3.5f, (p - Square).magnitude + (Mathf.PerlinNoise(x * 0.5f + 9f, z * 0.5f) - 0.5f) * 2f)));
             t = Mathf.Max(t, 0.7f * (1f - Mathf.SmoothStep(0.5f, 1.3f, Along(Lane, p))));
-            foreach (var l in Lots) t = Mathf.Max(t, 0.5f * (1f - Mathf.SmoothStep(1.6f, 3.2f, (p - new Vector2(l.X, l.Z)).magnitude + (Mathf.PerlinNoise(x * 0.8f + 3f, z * 0.8f) - 0.5f) * 1.4f)));
+            foreach (var l in Lots) t = Mathf.Max(t, 0.4f * (1f - Mathf.SmoothStep(1.3f, 2.3f, (p - new Vector2(l.X, l.Z)).magnitude + (Mathf.PerlinNoise(x * 0.8f + 3f, z * 0.8f) - 0.5f) * 1.4f)));
             return t;
         }
 
@@ -191,13 +191,13 @@ namespace AgeOfVillages.View
                 if (last.HasValue) PlaceholderModels.Wire(k, last.Value, top, 0.35f);
                 last = top;
             }
-            foreach (var at in new[] { new Vector3(1.6f, 0f, 0.6f), new Vector3(11.2f, 0f, 6.9f) })
+            foreach (var at in new[] { new Vector3(-0.9f, 0f, -0.1f), new Vector3(11.2f, 0f, 6.9f) })
             {
                 k.Push(at, 0f, 1.3f); PlaceholderModels.TelegraphPole(k, Vector3.zero, 25f, 1.5f, (int)(at.x * 10f)); k.Pop();
                 k.Blob(at + Vector3.up * 3.35f, Vector3.one * 0.11f, 8, 5, Swatch.SkinGlacian);
                 Halo(art, at + Vector3.up * 3.37f, 1.2f, new Color(0.3f, 0.6f, 1f) * 0.36f);
             }
-            PlaceholderModels.Wire(k, new Vector3(1.6f, 2.85f, 0.6f), new Vector3(11.2f, 2.85f, 6.9f), 0.4f);
+            PlaceholderModels.Wire(k, new Vector3(-0.9f, 2.85f, -0.1f), new Vector3(11.2f, 2.85f, 6.9f), 0.4f);
             Add(k, "Town props", art);
             Lamps(art);
         }
@@ -361,7 +361,7 @@ namespace AgeOfVillages.View
         {
             var k = new MeshKit();
             bool dusk = Time == TimeOfDay.Dusk;
-            var posts = new[] { new Vector3(1.9f, 0f, 3.4f), new Vector3(2.6f, 0f, 7.6f), new Vector3(7.0f, 0f, 1.7f), new Vector3(9.7f, 0f, 8.3f), new Vector3(16.2f, 0f, 9.9f), new Vector3(1.5f, 0f, -2.2f) };
+            var posts = new[] { new Vector3(1.9f, 0f, 3.4f), new Vector3(2.6f, 0f, 7.6f), new Vector3(7.0f, 0f, 1.7f), new Vector3(9.7f, 0f, 8.3f), new Vector3(16.2f, 0f, 9.9f) };
             for (int i = 0; i < posts.Length; i++)
             {
                 var at = posts[i];
@@ -402,7 +402,7 @@ namespace AgeOfVillages.View
             const float keyFrom = 97f;
             if (sun != null)
             {
-                sun.color = dusk ? new Color(1f, 0.75f, 0.53f) : new Color(1f, 0.82f, 0.6f);
+                sun.color = dusk ? new Color(1f, 0.77f, 0.6f) : new Color(1f, 0.84f, 0.66f);
                 sun.intensity = dusk ? 3.0f : 3.5f;
                 sun.shadows = Low ? LightShadows.Hard : LightShadows.Soft;
                 sun.shadowStrength = 0.94f;
@@ -416,7 +416,7 @@ namespace AgeOfVillages.View
                 fill.transform.rotation = Quaternion.Euler(38f, 12f, 0f);
             }
             if (rim != null) rim.enabled = false;
-            RenderSettings.ambientSkyColor = dusk ? new Color(0.44f, 0.5f, 0.66f) : new Color(0.5f, 0.57f, 0.7f);
+            RenderSettings.ambientSkyColor = dusk ? new Color(0.42f, 0.5f, 0.74f) : new Color(0.48f, 0.57f, 0.8f);
             RenderSettings.ambientEquatorColor = dusk ? new Color(0.48f, 0.46f, 0.52f) : new Color(0.55f, 0.52f, 0.54f);
             RenderSettings.ambientGroundColor = dusk ? new Color(0.3f, 0.24f, 0.27f) : new Color(0.36f, 0.28f, 0.28f);
             RenderSettings.fogColor = dusk ? new Color(0.68f, 0.58f, 0.63f) : new Color(0.78f, 0.69f, 0.69f);
@@ -462,7 +462,7 @@ namespace AgeOfVillages.View
             // Low over the near roofs, looking up the street: near backs at the bottom, the square in the middle, the line
             // and its train behind, the buttes over it all.
             townCam = new Vector3(0f, 5.4f, -14f);
-            townLook = townCam + Quaternion.Euler(10.5f, 0f, 0f) * Vector3.forward * 20f;
+            townLook = townCam + Quaternion.Euler(9.5f, 0f, 0f) * Vector3.forward * 20f;
             TownPlace(0f);
             Grade(-1f);
             var art = ViewArt.Require();

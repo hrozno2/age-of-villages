@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
             var look = Look;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Menu ground paint", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[n * n];
-            var trail = look.Trail; var rut = look.TrailRut;
+            var trail = Color.Lerp(look.Trail, new Color(0.88f, 0.78f, 0.68f), 0.6f); var rut = look.TrailRut;
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
@@ -90,7 +90,7 @@ namespace AgeOfVillages.View
         static Color Red(Color c)
         {
             float v = (c.r + c.g + c.b) / 3f;
-            return new Color(Mathf.Min(1f, v * 1.27f), v * 0.76f, v * 0.56f);
+            return new Color(Mathf.Min(1f, v * 1.2f), v * 0.79f, v * 0.64f);
         }
 
         /// <summary>How much grass grows here (0 bare earth, 1 a thick patch), the same for the paint and the tufts.</summary>
