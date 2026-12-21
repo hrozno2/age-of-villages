@@ -637,7 +637,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(weather, runner.Session.Weather, "the land's weather");
             Assert.AreEqual("saints", runner.Session.Factions[runner.HumanPlayer], "the player's faction");
             Assert.IsNotNull(CampaignBattle.Fighting);
-            if (weather != null)
+            if (weather != null && weather != "clear") // "clear" is no weather: nothing is coming, so the line stays hidden
             {
                 yield return null;
                 yield return null;
