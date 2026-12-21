@@ -75,3 +75,4 @@ jobs:
           if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
           if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
           dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
+# (testing: started by a push to its own branch)

@@ -31,7 +31,7 @@ new=$("$here/fetch.sh" "$version" linux "$work") && put "$new" "$work/new" || { 
 measure plain 200 1366 768 || fail "$version did not play"
 measure vulkan 200 1366 768 -force-vulkan
 # Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
-late=21 measure processor 240 320 180 -perfRender scale=0.25,shadowRes=256
+late=14 measure processor 240 320 180 -perfRender scale=0.25,shadowRes=256
 mkdir -p "$out/batch"; (cd "$work/new" && timeout 20 ./AgeOfVillages.x86_64 -batchmode -nographics -logFile "$out/batch/player.txt"); note "batch: exit $? (124 = still running after 20 s, as it should)"
 
 # ---------------- The older one updates itself ----------------

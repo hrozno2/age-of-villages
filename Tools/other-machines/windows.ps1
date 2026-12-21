@@ -62,7 +62,7 @@ if (-not (Measure-Game 'plain' 200 (Size 1024 700) @())) { Fail "$Version did no
 # Unity itself keeps processors with four threads or fewer on Direct3D 11; this one asks for 12.
 [void](Measure-Game 'd3d12' 200 (Size 1024 700) @('-force-d3d12'))
 # Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
-[void](Measure-Game 'processor' 240 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256') 21)
+[void](Measure-Game 'processor' 240 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256') 14)
 New-Item -ItemType Directory -Force "$Out\batch" | Out-Null
 $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList '-batchmode', '-nographics', '-logFile', "`"$Out\batch\player.txt`"" -PassThru; $null = $p.Handle
 if ($p.WaitForExit(20000)) { Note "batch: ended with $($p.ExitCode)" } else { Note 'batch: still running after 20 s, as it should'; $p.Kill() }
@@ -109,6 +109,10 @@ foreach ($one in $game, "$game\AgeOfVillages.exe", $own) { & icacls $one 2>&1 | 
 $p = Get-Process AgeOfVillages -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($p) { Note "double click: runs, integrity $([Win]::Integrity($p))"; $p.Kill(); $p.WaitForExit() } else { Note 'double click: it does not run (see the picture)' }
 $p = Begin-Game 'update-second-start'   # what the updated copy says, and with which rights it runs
+if ([Win]::Integrity($p) -lt 8192) {
+  # The updater in 0.3.0 and 0.3.1 did this (UpdateHelper, step 1); no later one may.
+  if ([version]$Older -le [version]'0.3.1') { Note 'the updated copy runs with hardly any rights: known of updates made by 0.3.0 and 0.3.1' } else { Fail 'the updated copy runs with hardly any rights' }
+}
 $p.Kill(); $p.WaitForExit()
 
 Note "--- $Older, 'Restart to update', from another disk and a folder with other letters"
