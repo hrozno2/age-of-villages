@@ -319,7 +319,8 @@ namespace AgeOfVillages.Sim
         {
             if (!Active(s, d)) return PlacementResult.Ok;
             if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
-            if (IsCappedTower(s, d, def) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
+            // A tutorial mission has no tower limit: a player who built towers in the wrong places can still build the one it shows.
+            if (IsCappedTower(s, d, def) && !TrainingSystem.On(s) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
