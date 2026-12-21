@@ -1,13 +1,24 @@
 # Age of Villages
 
-A proof of concept for a Wild West town-building RTS. You grow a frontier town against one bot: farms feed your
-people, sawmills and gold mines pay for buildings, and where you put each building matters (a windmill beside a
-farm, a smithy beside a Sheriff's Office). Your army is not commanded directly. You arrange unit tokens on a
-formation board, and every wave the town fields one unit per filled slot, paid in food and gold, and marches it on
-the target you pick. Destroy the enemy town hall to win. The game runs on a deterministic simulation in plain C#
-(`Assets/Game/Sim`); Unity only draws it (`Assets/Game/View`).
+A Wild West strategy game. You build and supply a frontier town; five heroes fight for it on their own, on three
+trails, and your town's workshops make the items their builds need. Destroy the enemy town hall to win. There are
+skirmishes on 14 maps, a campaign, and lessons that teach it step by step.
 
-![Two towns at the start of a fight](docs/screenshots/towns.jpg)
+## Play it
+
+**[Download the latest version](https://github.com/hrozno2/age-of-villages/releases/latest)** for Mac, Windows or
+Linux, unzip it and run it. The release page says how to open it the first time. It is a test version: tell us what
+breaks from the game's Esc menu ("Report a bug" or "Send match log").
+
+![A town in a match](docs/screenshots/match-0.3.1.jpg)
+
+The rest of this page is for people who want to look at the project itself. The rules run as a deterministic
+simulation in plain C# (`Assets/Game/Sim`); Unity only draws it (`Assets/Game/View`). Parts of the description below
+are from the first prototype and are being rewritten.
+
+**Rights.** The code, the art and the world of Vitroseau belong to the game's creator, all rights reserved. Music and
+textures by others are listed under Credits with their own licences. How AI was used is written in the game and in
+[ai-use.md](Assets/Game/View/Menu/Resources/Credits/ai-use.md).
 
 ## Requirements
 
