@@ -41,6 +41,20 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
+        /// Whether this seat's town lies in the far half of a two-seat map with lanes, which is its mirror through the
+        /// centre: a tie that the near town settles by the lowest row and column, this one settles by the highest, so
+        /// that both towns' people choose alike. False on every other map (their matches play as they always have), and
+        /// for the neutral owner.
+        /// </summary>
+        public static bool Far(MatchState s, int player)
+        {
+            var halls = s.Map.TownHalls;
+            if (halls.Length != 2 || s.Map.Lanes == null || s.Map.Lanes.Length == 0 || (uint)player >= 2u) return false;
+            var a = halls[player]; var b = halls[1 - player];
+            return a.Y > b.Y || (a.Y == b.Y && a.X > b.X);
+        }
+
+        /// <summary>
         /// Writes the seats hostile to the player into the buffer, lowest seat first, and returns how many there are.
         /// The buffer is the caller's (keep one of <see cref="MaxSeats"/>); seats that do not fit are counted but not written.
         /// </summary>

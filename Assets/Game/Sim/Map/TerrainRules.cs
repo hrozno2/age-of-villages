@@ -94,21 +94,21 @@ namespace AgeOfVillages.Sim
             return s.Map.Features != null && s.Map.Features.AnyBlockedNow && Blocks(s, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile));
         }
 
-        /// <summary>Walks a stranded unit straight toward the nearest open tile (4-connected search, ties up, right, down, left).</summary>
+        /// <summary>Walks a stranded unit straight toward the nearest open tile (4-connected search, the first in scan order wins, for the far town's units the last).</summary>
         public static void WadeOut(MatchState s, Unit u, int speed)
         {
             const int R = 8, N = 2 * R + 1;
             var start = new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile);
-            int found = -1;
+            int found = -1, side = Sides.Far(s, u.Owner) ? -1 : 1;
             // Rings of growing Chebyshev radius; within a ring the first in scan order wins.
             for (int r = 1; r <= R && found < 0; r++)
                 for (int dy = -r; dy <= r && found < 0; dy++)
                     for (int dx = -r; dx <= r; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
-                        int x = start.X + dx, y = start.Y + dy;
+                        int x = start.X + dx * side, y = start.Y + dy * side;
                         if (!s.Map.InBounds(x, y) || s.Map.Features.BlockedAt(x, y) || s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) continue;
-                        found = (dy + R) * N + dx + R;
+                        found = (dy * side + R) * N + dx * side + R;
                         break;
                     }
             if (found < 0) return;

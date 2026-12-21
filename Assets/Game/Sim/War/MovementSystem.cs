@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class MovementSystem
     {
-        const int SeparationRange = 400, MaxPush = 40;
+        const int SeparationRange = 400, MaxPush = 40, TurnTicks = 32;
         // Push directions for two units on the very same spot, about 1000 long, picked from their ids.
         static readonly int[] PushX = { 1000, 707, 0, -707, -1000, -707, 0, 707 };
         static readonly int[] PushY = { 0, 707, 1000, 707, 0, -707, -1000, -707 };
@@ -23,9 +23,16 @@ namespace AgeOfVillages.Sim
         {
             Formations.Prepare(s, d); // loop-town: creeps' places round their hero
             MapEventSystem.Sync(s, d); // map events round: a strip an event has shut
-            for (int i = 0; i < s.Units.Count; i++)
+            // Whoever moves second closes on where its quarry already is, and gets its shot; whoever moves first sees it step
+            // out of range again. So on the two-seat maps with lanes the sides take turns at moving first, TurnTicks at a time
+            // (turns of one tick would let every runner of the same speed get away).
+            bool turns = s.Players.Length == 2 && LaneRoutes.Active(s);
+            int first = s.Tick / TurnTicks & 1;
+            for (int k = 0; k < (turns ? 2 * s.Units.Count : s.Units.Count); k++)
             {
+                int i = k % s.Units.Count;
                 var u = s.Units[i];
+                if (turns && (u.Owner == first) != (k < s.Units.Count)) continue;
                 WeatherSystem.Blow(s, d, u); // weather mechanics round: the wind pushes first, so the unit can walk back into range
                 var was = u.Pos;
                 Move(s, d, u);
@@ -142,7 +149,7 @@ namespace AgeOfVillages.Sim
         {
             const int R = 4, N = 2 * R + 1;
             var start = TileOf(u.Pos);
-            int site = s.Occupancy.BuildingAt(start);
+            int site = s.Occupancy.BuildingAt(start), side = Sides.Far(s, u.Owner) ? -1 : 1; // ties as seen from its own town
             var parent = new int[N * N];
             for (int i = 0; i < parent.Length; i++) parent[i] = -1;
             var queue = new int[N * N];
@@ -154,7 +161,7 @@ namespace AgeOfVillages.Sim
                 int cx = c % N, cy = c / N;
                 for (int k = 0; k < 4; k++)
                 {
-                    int nx = cx + OffX[k], ny = cy + OffY[k];
+                    int nx = cx + OffX[k] * side, ny = cy + OffY[k] * side;
                     if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
                     int n = ny * N + nx;
                     if (parent[n] >= 0) continue;
@@ -317,6 +324,7 @@ namespace AgeOfVillages.Sim
                     {
                         int k = (int)(((uint)a.Id * 3u + (uint)b.Id) % 8u);
                         dx = PushX[k]; dy = PushY[k]; dist = 1000;
+                        if (Sides.Far(s, a.Owner)) { dx = -dx; dy = -dy; }
                     }
                     int px = (int)(dx * push / dist), py = (int)(dy * push / dist);
                     TryMove(s, a, -px, -py);

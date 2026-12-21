@@ -377,7 +377,7 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The ring scan behind <see cref="BuilderStart"/>: the in-bounds tile next to the hall with no building on it
-        /// that lies closest to the map centre, first in scan order on ties. With skipUnits, a tile a living unit
+        /// that lies closest to the map centre, first in scan order on ties (the far town's, last). With skipUnits, a tile a living unit
         /// stands on is not free either. False, with best left at the hall's origin, when no ring tile is free.
         /// </summary>
         internal static bool NearestRingTile(MatchState s, TilePos origin, BuildingDef hall, bool skipUnits, out TilePos best)
@@ -386,9 +386,12 @@ namespace AgeOfVillages.Sim
             long cx = map.Width, cy = map.Height; // centre, in half-tiles
             best = origin;
             long bestDist = long.MaxValue;
-            for (int y = origin.Y - 1; y <= origin.Y + hall.height; y++)
-                for (int x = origin.X - 1; x <= origin.X + hall.width; x++)
+            bool far = map.TownHalls.Length == 2 && Sides.Far(s, origin.X == map.TownHalls[1].X && origin.Y == map.TownHalls[1].Y ? 1 : 0);
+            int w = hall.width + 2, h = hall.height + 2;
+            for (int k = 0; k < w * h; k++)
                 {
+                    int i = far ? w * h - 1 - k : k; // the far town's scan runs the other way round
+                    int x = origin.X - 1 + i % w, y = origin.Y - 1 + i / w;
                     var t = new TilePos(x, y);
                     if (!map.InBounds(x, y) || s.Occupancy.BuildingAt(t) != 0 || (skipUnits && UnitOn(s, t))) continue;
                     long dx = x * 2 + 1 - cx, dy = y * 2 + 1 - cy;

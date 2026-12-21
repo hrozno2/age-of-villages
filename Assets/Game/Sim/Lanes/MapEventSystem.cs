@@ -284,7 +284,7 @@ namespace AgeOfVillages.Sim
         // ---- Hero AI ----
 
         // Whether p is where site i is about to hit (within `lead` ticks), and if so the way out.
-        static bool Danger(MatchState s, GameDefs d, int i, Vec2i p, long margin, int lead, out Vec2i away)
+        static bool Danger(MatchState s, GameDefs d, int i, int owner, Vec2i p, long margin, int lead, out Vec2i away)
         {
             away = p;
             var f = s.Map.Features;
@@ -309,7 +309,7 @@ namespace AgeOfVillages.Sim
                     long ticks = along <= front ? 0 : (along - front + def.speed - 1) / Math.Max(1, def.speed);
                     if (wait + ticks > lead) continue;
                     // With carry the band may be wide (a river): leave the terrain by the nearest way. Otherwise step off the side.
-                    if (mask != 0 && NearestOff(s, d, p, mask, false, out away)) return true;
+                    if (mask != 0 && NearestOff(s, d, owner, p, mask, false, out away)) return true;
                     // Off the nearer side, or out past the line's end when that is nearer (a wide front).
                     if (edge - Math.Abs(across) <= len + margin - along) away = PointAt(a, b, along, (across >= 0 ? 1 : -1) * (edge + 500));
                     else away = PointAt(a, b, len + margin + 500, across);
@@ -339,7 +339,7 @@ namespace AgeOfVillages.Sim
                 if (st.Phase != MapEventPhase.Warning || st.NextStart - s.Tick > lead) return false;
                 int tx = p.X / Geo.Tile, ty = p.Y / Geo.Tile;
                 if (!s.Map.InBounds(tx, ty) || !InZone(s, d, i, ty * s.Map.Width + tx)) return false;
-                NearestOff(s, d, p, i, true, out away);
+                NearestOff(s, d, owner, p, i, true, out away);
                 return true;
             }
             return false;
@@ -351,18 +351,19 @@ namespace AgeOfVillages.Sim
         }
 
         // The centre of the nearest open tile off the terrain mask (or, byZone, outside closure zone `key`), by rings.
-        static bool NearestOff(MatchState s, GameDefs d, Vec2i p, int key, bool byZone, out Vec2i to)
+        static bool NearestOff(MatchState s, GameDefs d, int owner, Vec2i p, int key, bool byZone, out Vec2i to)
         {
             to = p;
             int sx = p.X / Geo.Tile, sy = p.Y / Geo.Tile;
             const int R = 10;
+            int side = Sides.Far(s, owner) ? -1 : 1; // ties as seen from the owner's town
             long best = long.MaxValue;
             for (int r = 1; r <= R && best == long.MaxValue; r++)
                 for (int dy = -r; dy <= r; dy++)
                     for (int dx = -r; dx <= r; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
-                        int x = sx + dx, y = sy + dy;
+                        int x = sx + dx * side, y = sy + dy * side;
                         if (!s.Map.InBounds(x, y) || TerrainRules.IsBlocking(s.Map.At(x, y)) || s.Occupancy.BuildingAt(new TilePos(x, y)) != 0) continue;
                         if (byZone ? InZone(s, d, key, y * s.Map.Width + x) : (key & (1 << (int)s.Map.At(x, y))) != 0) continue;
                         var c = Geo.TileCenter(new TilePos(x, y));
@@ -384,7 +385,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < f.Events.Length; i++)
             {
                 var def = Def(d, f.Events[i]);
-                if (def != null && Danger(s, d, i, u.Pos, def.dodgeMargin, def.dodgeLeadTicks, out to)) return true;
+                if (def != null && Danger(s, d, i, u.Owner, u.Pos, def.dodgeMargin, def.dodgeLeadTicks, out to)) return true;
             }
             to = u.Pos;
             return false;
@@ -399,8 +400,8 @@ namespace AgeOfVillages.Sim
             {
                 var def = Def(d, f.Events[i]);
                 if (def == null) continue;
-                if (!Danger(s, d, i, u.Pos, def.dodgeMargin, def.dodgeLeadTicks, out _)) continue;
-                if (Danger(s, d, i, was, def.dodgeMargin, def.dodgeLeadTicks, out _)) continue;
+                if (!Danger(s, d, i, u.Owner, u.Pos, def.dodgeMargin, def.dodgeLeadTicks, out _)) continue;
+                if (Danger(s, d, i, u.Owner, was, def.dodgeMargin, def.dodgeLeadTicks, out _)) continue;
                 u.Pos = was;
                 return;
             }

@@ -193,6 +193,7 @@ namespace AgeOfVillages.Sim
         internal static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
+            int side = Sides.Far(s, player) ? -1 : 1; // the far town's scan runs the other way round
             var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);
             int maxRing = map.Width > map.Height ? map.Width : map.Height;
             bool found = false;
@@ -201,10 +202,10 @@ namespace AgeOfVillages.Sim
             for (int r = 0; r <= maxRing; r++)
             {
                 if (found && (long)r * r > bestDist) break;
-                for (int y = ideal.Y - r; y <= ideal.Y + r; y++)
-                    for (int x = ideal.X - r; x <= ideal.X + r; x++)
+                for (int j = -r; j <= r; j++)
+                    for (int i = -r; i <= r; i++)
                     {
-                        int ex = x - ideal.X, ey = y - ideal.Y;
+                        int ex = i * side, ey = j * side, x = ideal.X + ex, y = ideal.Y + ey;
                         if ((ex < 0 ? -ex : ex) != r && (ey < 0 ? -ey : ey) != r) continue; // only the ring
                         if (!Placement.Walkable(s, x, y) || Claimed(claimed, x, y)) continue;
                         if (field != null && field.Cost(new TilePos(x, y)) == FlowField.Unreachable) continue;

@@ -57,6 +57,7 @@ namespace AgeOfVillages.Sim
             int size = s.TeamSize < 1 ? 1 : s.TeamSize;
             int start = h.Slot * ring / size;
             int first = Teams.First(s, h.Owner);
+            bool far = Sides.Far(s, h.Owner); // the far town's ring is walked from the opposite corner
             for (int k = 0; k < ring; k++)
             {
                 int i = (start + k) % ring;
@@ -65,6 +66,7 @@ namespace AgeOfVillages.Sim
                 else if (i < w + ht) t = new TilePos(x1, y0 + i - w);
                 else if (i < 2 * w + ht) t = new TilePos(x1 - (i - w - ht), y1);
                 else t = new TilePos(x0, y1 - (i - 2 * w - ht));
+                if (far) t = new TilePos(x0 + x1 - t.X, y0 + y1 - t.Y);
                 if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0) continue;
                 bool taken = false;
                 for (int slot = 0; slot < s.TeamSize && !taken; slot++)
