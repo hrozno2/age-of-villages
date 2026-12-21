@@ -133,7 +133,7 @@ namespace AgeOfVillages.View
         static void Research(ActionContext c, List<BuildingAction> into)
         {
             var d = c.D;
-            if (d.tech == null || d.tech.research == null) return;
+            if (d.tech == null || d.tech.research == null || Stream.On(c.S)) return;
             var list = new List<int>();
             TownTech.ResearchSoldBy(d, c.B.Def, list);
             foreach (int r0 in list)

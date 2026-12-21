@@ -103,6 +103,7 @@ namespace AgeOfVillages.Sim
 
             if (u.Cooldown > 0 || Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) return;
             u.Cooldown = RuckusSystem.Struck(s, d, u, u.CooldownTicks); // peoples round: the Ruckus rises; a roaring town's fighters are ready sooner
+            if (StreamKinds.Helps(s, d, u)) return; // the core game: helpers keep their distance and hurt nobody
             int damage = u.Damage;
             // Stream A: High noon scales damage here
             damage = LaneSystem.CreepDamage(s, d, u, damage);
@@ -120,6 +121,8 @@ namespace AgeOfVillages.Sim
             damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
+            damage = StreamSpoils.Damage(s, d, u, damage); // the core game: soldiers beside a hero, buffs, the legend
+            if (targetUnit >= 0) damage = StreamSpoils.Taken(s, d, s.Units[targetUnit], damage);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
@@ -207,6 +210,7 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle) continue;
+                if (StreamKinds.OutOfReach(s, d, def, e)) continue; // the core game: it flies
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;

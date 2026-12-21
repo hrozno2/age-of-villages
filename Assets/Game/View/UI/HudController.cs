@@ -229,6 +229,7 @@ namespace AgeOfVillages.View
                 new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new StreamHud(), // the core game: the next step, with a button
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy

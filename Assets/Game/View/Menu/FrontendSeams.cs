@@ -123,6 +123,8 @@ namespace AgeOfVillages.View
         /// <summary>House rules: their ids joined by "+"; empty for none.</summary>
         public string HouseRules = "";
         public const string HouseRulesKey = "skirmish.houserules";
+        /// <summary>A build made for trying the core game (Tools/build-release.sh core), told by the mark it leaves.</summary>
+        public static bool CoreFirst { get { return !Application.isEditor && System.IO.File.Exists(System.IO.Path.Combine(Application.streamingAssetsPath, "core.txt")); } }
         /// <summary>Big fights: a contested event every few minutes, on both towns; on unless switched off.</summary>
         public bool BigFights = true;
         /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>

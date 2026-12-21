@@ -18,6 +18,7 @@ namespace AgeOfVillages.Sim
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
             if (b.id == TownHallId || b.laneTier > 0 || !string.IsNullOrEmpty(b.upgradeOf) || b.prebuilt) return PlacementResult.UnknownBuilding;
+            if (!Stream.Offered(s, d, def)) return PlacementResult.UnknownBuilding; // the core game keeps to its own few buildings
             if (!FactionSystem.Offered(s, d, player, def)) return PlacementResult.UnknownBuilding; // factions round: another faction's own building
             if (b.hallTier > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier;
 

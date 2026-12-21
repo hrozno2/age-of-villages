@@ -402,6 +402,23 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
+                // The core game's soldiers: a known figure with what it is for on its back, a wagon and an airship.
+                case "medic": Deputy(team, dark); f.Block(new Vector3(0f, 0.5f, -0.17f), new Vector3(0.26f, 0.28f, 0.12f), Swatch.Canvas); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.06f, 0.2f, 0.03f), Swatch.BarnRed); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.2f, 0.06f, 0.03f), Swatch.BarnRed); height = 0.86f; break;
+                case "hawker": Deputy(team, dark); f.Blob(new Vector3(0.2f, 0.78f, 0f), new Vector3(0.06f, 0.09f, 0.11f), 7, 4, Swatch.TimberDark); f.Block(new Vector3(0.2f, 0.8f, -0.02f), new Vector3(0.34f, 0.02f, 0.1f), Swatch.TimberDark); height = 0.95f; break;
+                case "ammomule": Rider(team, dark); f.Block(new Vector3(0.2f, 0.52f, -0.2f), new Vector3(0.16f, 0.2f, 0.26f), Swatch.Plank); f.Block(new Vector3(-0.2f, 0.52f, -0.2f), new Vector3(0.16f, 0.2f, 0.26f), Swatch.Plank); height = 1.12f; break;
+                case "tonicseller": Gunslinger(team, dark); f.Blob(new Vector3(0f, 0.56f, -0.2f), new Vector3(0.11f, 0.2f, 0.11f), 8, 5, Swatch.Canvas); height = 0.9f; break;
+                case "ironwagon":
+                    f.Block(new Vector3(0f, 0.42f, 0f), new Vector3(0.62f, 0.4f, 1.05f), Swatch.Iron, team);
+                    f.Block(new Vector3(0f, 0.72f, 0.1f), new Vector3(0.36f, 0.22f, 0.5f), Swatch.Iron, dark);
+                    f.Block(new Vector3(0f, 0.72f, 0.55f), new Vector3(0.09f, 0.09f, 0.5f), Swatch.TimberDark);
+                    for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.36f : -0.36f, 0.2f, w < 2 ? 0.34f : -0.34f), new Vector3(0.06f, 0.2f, 0.2f), 10, 5, Swatch.TimberDark);
+                    height = 0.95f; break;
+                case "airship":
+                    f.Blob(new Vector3(0f, 1.75f, 0f), new Vector3(0.36f, 0.34f, 0.85f), 12, 8, Swatch.Canvas);
+                    f.Blob(new Vector3(0f, 1.75f, 0f), new Vector3(0.375f, 0.355f, 0.16f), 12, 6, team);
+                    f.Block(new Vector3(0f, 1.24f, 0.05f), new Vector3(0.24f, 0.16f, 0.5f), Swatch.Plank);
+                    f.Block(new Vector3(0f, 1.8f, -0.8f), new Vector3(0.04f, 0.5f, 0.24f), dark);
+                    height = 2.1f; break;
                 default: if (!Swamp(id, out height)) { Deputy(team, dark); height = 0.86f; } break; // hazards round: the bayou's creatures
             }
             mounted = false;
@@ -433,6 +450,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
+            id = Figure(id);
             // The graphics level may have changed since the figure was made; either level's pieces fit it.
             string key = id + ":" + owner;
             if (!rigSpecs.TryGetValue(key + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(key, out rig) && !rigSpecs.TryGetValue(key + ":high", out rig) && !rigSpecs.TryGetValue(key + ":light", out rig)) return null;

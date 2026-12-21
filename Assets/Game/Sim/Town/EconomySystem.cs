@@ -111,6 +111,7 @@ namespace AgeOfVillages.Sim
                 assigned[b.Owner] -= take;
             }
 
+            if (Stream.On(s)) Stream.Staff(s, d, assigned, available); // the core game: somebody in every soldier building first
             for (int n = 0; n < s.Buildings.Count * (lean ? 2 : 1); n++)
             {
                 int i = n % s.Buildings.Count;

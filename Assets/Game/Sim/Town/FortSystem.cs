@@ -276,6 +276,7 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d) || f == null) return FortResult.Unavailable;
             if (f.Level == 0) return FortResult.NoWall;
             if (Missing(s, d, player, f) <= 0) return FortResult.NothingToRepair;
+            if (Stream.On(s) && s.HouseRules.WallWait[player] > 0) return FortResult.Busy; // the core game: a broken wall stays open for a while
             return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
@@ -553,6 +554,7 @@ namespace AgeOfVillages.Sim
                 if (sections < f.Sections)
                 {
                     f.Lost += f.Sections - sections;
+                    if (Stream.On(s)) s.HouseRules.WallWait[p] = d.houseRules.stream.brokenWallTicks;
                     Event(s, FortEventKind.WallBreached, p, 0, new TilePos(0, 0), f.Level);
                 }
                 f.Sections = sections;

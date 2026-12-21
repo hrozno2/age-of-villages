@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
         public static int RadiusAt(MatchState s, GameDefs d, int tier)
         {
             if (!On(s, d)) return d.rules.buildZoneRadius;
-            var list = d.land.townRadius;
+            var list = Stream.On(s) ? d.houseRules.stream.townRadius : d.land.townRadius;
             return list[Math.Max(1, Math.Min(tier, list.Count)) - 1];
         }
 

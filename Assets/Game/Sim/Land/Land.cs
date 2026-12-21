@@ -338,9 +338,10 @@ namespace AgeOfVillages.Sim
             int got = need;
             if (h.Kind == Resource.Wood)
             {
-                if (h.Tree > 0) got = Take(s, h.Tree - 1, need);
+                if (Stream.On(s)) { if (h.Tree > 0) Take(s, h.Tree - 1, need / 4); } // the core game: woods last four times as long, veins and herds for ever
+                else if (h.Tree > 0) got = Take(s, h.Tree - 1, need);
             }
-            else if (point >= 0) s.Land.PointLeft[point] = Math.Max(0, s.Land.PointLeft[point] - need);
+            else if (point >= 0 && !Stream.On(s)) s.Land.PointLeft[point] = Math.Max(0, s.Land.PointLeft[point] - need);
             Count(s, d, h.Owner, h.Kind, new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile), got);
             return got;
         }
@@ -360,7 +361,7 @@ namespace AgeOfVillages.Sim
             else if (kind != Resource.Wood && s.Land.PointLeft[point] > 0)
             {
                 got = Math.Min(want, s.Land.PointLeft[point]);
-                s.Land.PointLeft[point] -= got;
+                if (!Stream.On(s)) s.Land.PointLeft[point] -= got;
             }
             else got = want * SpentPercent(s, d, kind, point) / 100;
             var at = tree >= 0 ? new TilePos(tree % s.Map.Width, tree / s.Map.Width) : s.Map.ResourcePoints[point].Pos;

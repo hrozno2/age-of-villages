@@ -64,9 +64,13 @@ namespace AgeOfVillages.View
             return go;
         }
 
+        /// <summary>The figure a monster of the core game borrows until it has its own; any other id is its own.</summary>
+        public static string Figure(string id) { return id == "flyer" ? "thunderbird" : id == "redghost" ? "hollowback" : id; }
+
         /// <summary>A unit figure of this def id (or <see cref="BuilderId"/>) for this owner, standing at its root.</summary>
         public static GameObject Unit(string id, int owner)
         {
+            id = Figure(id);
             var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
             return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
         }

@@ -128,15 +128,19 @@ namespace AgeOfVillages.Sim
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
-            bool placedAsk = OpeningBuild(s, d, output); // pace: its founding buildings first
-            if (!placedAsk) placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
-            if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
-            if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
-            if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
-            Stream.Bot(s, d, player, output); // the soldier stream: everything onto one trail
-            if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
-            if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
-            if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
+            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail
+            bool placedAsk = false;
+            if (!Stream.On(s)) // the core game has only its own build order
+            {
+                placedAsk = OpeningBuild(s, d, output); // pace: its founding buildings first
+                if (!placedAsk) placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+                if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
+                if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
+                if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
+                if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
+                if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
+                if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
+            }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
@@ -306,6 +310,7 @@ namespace AgeOfVillages.Sim
         void ResolveFocus(MatchState s, GameDefs d)
         {
             focusResolved = true;
+            if (Stream.On(s)) { order = d.houseRules.stream.botOrder.ToArray(); return; }
             string id = Focus;
             if (id == null)
             {

@@ -151,9 +151,116 @@ namespace AgeOfVillages.Sim.Tests
             var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
             for (int i = 0; i < 2500; i++) s.Step();
             Assert.IsNotEmpty(s.Match.State.HouseRules.Posts);
-            var back = SaveFile.Load(SaveFile.Parse(SaveFile.From(s).Write()), TestWorld.LoadDefs(), out string error);
-            Assert.IsNotNull(back, error);
+            var file = SaveFile.Parse(SaveFile.From(s).Write());
+            var notes = new System.Collections.Generic.List<string>();
+            var back = SaveFile.Load(file, TestWorld.LoadDefs(), null, out string error, notes);
+            Assert.IsNotNull(back, error + " NOTES " + string.Join("; ", notes));
+            Assert.AreEqual("Snapshot", file.LoadedBy.ToString(), string.Join("; ", notes));
             Assert.AreEqual(s.Match.Checksum(), back.Match.Checksum());
+        }
+
+        [Test]
+        public void EveryKindMarchesFromItsOwnBuilding()
+        {
+            var m = New();
+            Rich(m);
+            m.State.Tech.Players[0].HallTier = 3;
+            foreach (var k in m.Defs.houseRules.stream.kinds)
+            {
+                Rich(m);
+                m.State.Players[0].Population = 60;
+                var b = m.Defs.buildings.First(x => x.unlocksUnit == k.unit);
+                Put(m, 0, b.id);
+                int unit = DefIndex.Unit(m.Defs, k.unit);
+                for (int i = 0; i < 900 && !m.State.Units.Any(u => u.Owner == 0 && !u.IsHero && u.Def == unit); i++) m.Tick();
+                Assert.IsTrue(m.State.Units.Any(u => u.Owner == 0 && !u.IsHero && u.Def == unit), k.unit + " comes out of the " + b.name);
+            }
+        }
+
+        [Test]
+        public void TheNormalGameHasNoneOfTheCoreGamesBuildings()
+        {
+            var m = New(false);
+            Assert.AreEqual(-1, DefIndex.Building(m.Defs, "church"));
+            var core = New();
+            foreach (var id in new[] { "saloon", "market", "generator", "bathhouse", "outpost", "depot" })
+                Assert.IsFalse(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
+            Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, "church")));
+        }
+
+        [Test]
+        public void AMedicMendsAndHurtsNobody()
+        {
+            var m = New();
+            var hero = HeroSystem.HeroUnit(m.State, m.State.Heroes[0]);
+            m.State.Units.Add(new Unit { Id = 900000, Owner = 0, Def = DefIndex.Unit(m.Defs, "medic"), Pos = hero.Pos, Hp = 50, MaxHp = 50, Damage = 12, CooldownTicks = 10 });
+            m.State.Units.Add(new Unit { Id = 900001, Owner = 0, Def = 0, Pos = hero.Pos, Hp = 20, MaxHp = 90, Damage = 1, CooldownTicks = 10 });
+            Run(m, 25);
+            Assert.Greater(m.State.Units.First(u => u.Id == 900001).Hp, 40);
+        }
+
+        [Test]
+        public void AHawkSeesUntilNobodyFeedsIt()
+        {
+            var m = New();
+            var at = Geo.TileCenter(new TilePos(m.State.Map.Width / 2, m.State.Map.Height / 2));
+            var u = new Unit { Id = 900000, Owner = 0, Def = DefIndex.Unit(m.Defs, "hawker"), Pos = at, Hp = 5000, MaxHp = 5000, Damage = 1, CooldownTicks = 10, Lane = 1 };
+            m.State.Units.Add(u);
+            Run(m, 40);
+            Assert.AreEqual(1, m.State.HouseRules.Hawks.Count(h => h.Owner == 0));
+            u.Hp = 0;
+            Run(m, m.Defs.houseRules.stream.hawkFoodTicks + 20);
+            Assert.AreEqual(0, m.State.HouseRules.Hawks.Count(h => h.Owner == 0), "hungry hawks leave");
+        }
+
+        [Test]
+        public void ABuffIsForOneHeroAndRunsOut()
+        {
+            var m = New();
+            Run(m, 2);
+            m.State.HouseRules.Spoils[0].Stock[0] = 2;
+            m.Enqueue(new BrewBuff { Player = 0, Brew = 0, Hero = 1 });
+            var r = m.Defs.houseRules.stream.brews[0];
+            Run(m, r.ticks + 2);
+            var h = Teams.At(m.State, 0, 1);
+            Assert.AreEqual(0, m.State.HouseRules.BuffOf[h.Index]);
+            Assert.AreEqual(1, m.State.HouseRules.Spoils[0].Stock[0]);
+            Assert.AreEqual(SpoilResult.HasBuff, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 1), "one buff a hero");
+            Assert.AreEqual(SpoilResult.Ok, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 2));
+            Run(m, r.lastTicks + 2);
+            Assert.AreEqual(-1, m.State.HouseRules.BuffOf[h.Index]);
+        }
+
+        [Test]
+        public void TheRedGhostComesOnceAndItsPrizeNeedsLevelSix()
+        {
+            var m = New();
+            m.State.Tick = m.Defs.houseRules.stream.ghostTick;
+            foreach (var c in m.State.Lane.Camps) if (m.Defs.lane.campKinds[c.Kind].boss) c.Up = false;
+            Run(m, 3);
+            var camp = m.State.Lane.Camps.First(c => m.Defs.lane.campKinds[c.Kind].boss);
+            Assert.AreEqual("redghost", m.Defs.lane.campKinds[camp.Kind].id);
+            Assert.IsTrue(camp.Up);
+            StreamSpoils.Cleared(m.State, m.Defs, 0, camp);
+            Assert.AreEqual("flyer", m.Defs.lane.campKinds[camp.Kind].id, "after it the flyer is back");
+            Assert.AreEqual(SpoilResult.HeroTooYoung, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 0));
+            Teams.At(m.State, 0, 0).Level = 6;
+            m.Enqueue(new ForgeLegend { Player = 0, Hero = 0 });
+            Run(m, m.Defs.houseRules.stream.legend.ticks + 2);
+            Assert.IsTrue(StreamSpoils.Wears(m.State, Teams.At(m.State, 0, 0)));
+            Assert.AreEqual(SpoilResult.None, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 1), "one a match");
+        }
+
+        // A player who only gives a few orders: the same orders played again land on the same match.
+        [TestCase("stream")]
+        [TestCase(null)]
+        public void AReplayLandsOnTheSameMatch(string rules)
+        {
+            var s = new MatchSession(MapLayout.Badlands, 37161, 5, 0, SoakHarness.Defs(), houseRules: rules, openCalls: true);
+            for (int i = 0; i < 3000; i++) s.Step();
+            var r = new Replay(SaveFile.Parse(SaveFile.From(s).Write()), SoakHarness.Defs());
+            r.Advance(5000);
+            Assert.IsTrue(r.Matches);
         }
 
         // How many soldiers a match carries and what a tick costs then: run it by name.

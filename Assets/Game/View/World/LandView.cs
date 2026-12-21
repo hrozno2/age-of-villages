@@ -69,6 +69,11 @@ namespace AgeOfVillages.View
         {
             if (d.land != null && d.land.outworks != null)
                 foreach (var k in d.land.outworks.kinds) if (k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
+            if (d.houseRules != null && d.houseRules.stream != null) // the core game's buildings
+            {
+                foreach (var k in d.houseRules.stream.kinds) if (k.building != null && k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
+                foreach (var w in d.houseRules.stream.workshops) if (w.building != null && w.building.id == id && !string.IsNullOrEmpty(w.look)) return w.look;
+            }
             return id;
         }
 

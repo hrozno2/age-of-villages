@@ -2906,7 +2906,67 @@
       "rangedRangePercent": -25, "litTiles": 5,
       "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
     },
-    "stream": { "everyTicks": 30, "perBuilding": 16, "rewardPercent": 30, "levelPercent": 40, "towerPercent": 40, "allTicks": 200, "allWaitTicks": 1200, "botAllFromTick": 3000, "noonTicks": 6000 }
+    "stream": {
+      "everyTicks": 30,
+      "perBuilding": 16,
+      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "watchtower"],
+      "rewardPercent": 30,
+      "levelPercent": 40,
+      "towerPercent": 40,
+      "allTicks": 200,
+      "allWaitTicks": 1200,
+      "botAllFromTick": 3000,
+      "noonTicks": 6000,
+      "kinds": [
+        {"unit": "deputy", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["tank"], "text": "Defender: tough, holds the trail. Helps your tank.", "look": ""},
+        {"unit": "gunslinger", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["carry", "siege"], "text": "Damage from afar: beats defenders and shoots down airships. Helps your shooter.", "look": ""},
+        {"unit": "rider", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["roamer", "diver"], "text": "Fast: goes for shooters and healers first. Helps your rider.", "look": ""},
+        {"unit": "sparker", "school": "magic", "everyTicks": 0, "help": "", "flies": false, "heroes": ["mage"], "text": "Magic that hits a whole group. Helps your mage.", "look": ""},
+        {"unit": "medic", "school": "help", "everyTicks": 45, "help": "heal", "flies": false, "heroes": ["support", "healer"], "text": "Healer: mends the most hurt friend beside it. Helps your healer.", "look": "chapel", "soldier": {"id": "medic", "name": "Medic", "hp": 90, "damage": 20, "range": 3500, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "church", "name": "Church", "category": "Military", "width": 2, "height": 2, "costWood": 90, "costGold": 90, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "medic", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "hawker", "school": "help", "everyTicks": 200, "help": "hawk", "flies": false, "heroes": [], "text": "Eyes: puts out hawks that see through the fog, and feeds them. Weak: protect it.", "look": "telegraph", "soldier": {"id": "hawker", "name": "Hawker", "hp": 70, "damage": 1, "range": 5000, "cooldownTicks": 10, "speed": 110, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "hawkhouse", "name": "Hawk House", "category": "Military", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "hawker", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "ironwagon", "school": "body", "everyTicks": 100, "help": "", "flies": false, "heroes": ["tank", "siege"], "text": "Tank: very tough, slow, breaks towers.", "look": "stagecoach", "soldier": {"id": "ironwagon", "name": "Iron Wagon", "hp": 620, "damage": 34, "range": 1500, "cooldownTicks": 18, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "building": {"id": "wagonworks", "name": "Wagon Works", "category": "Military", "width": 2, "height": 2, "costWood": 160, "costGold": 180, "buildTicks": 200, "hp": 800, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ironwagon", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "airship", "school": "magic", "everyTicks": 110, "help": "", "flies": true, "heroes": ["mage"], "text": "Flies: only shooters, magic and towers can hit it.", "look": "clocktower", "soldier": {"id": "airship", "name": "Airship", "hp": 240, "damage": 34, "range": 2600, "cooldownTicks": 18, "speed": 120, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "skydock", "name": "Sky Dock", "category": "Military", "width": 2, "height": 2, "costWood": 180, "costGold": 240, "buildTicks": 220, "hp": 700, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "airship", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "ammomule", "school": "help", "everyTicks": 90, "help": "ammo", "flies": false, "heroes": [], "text": "Ammunition: every hero beside it hits harder.", "look": "powderhouse", "soldier": {"id": "ammomule", "name": "Ammo Mule", "hp": 130, "damage": 1, "range": 4000, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "cartridgeworks", "name": "Cartridge Works", "category": "Military", "width": 2, "height": 2, "costWood": 100, "costGold": 100, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ammomule", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "tonicseller", "school": "help", "everyTicks": 90, "help": "grit", "flies": false, "heroes": [], "text": "Tonic: every hero beside it has its ability back sooner.", "look": "apothecary", "soldier": {"id": "tonicseller", "name": "Tonic Seller", "hp": 100, "damage": 1, "range": 4000, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "tonicshop", "name": "Tonic Shop", "category": "Military", "width": 2, "height": 2, "costWood": 90, "costGold": 110, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "tonicseller", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}}
+      ],
+      "workshops": [
+        {"id": "smithy", "school": "body", "look": "", "percent": 15},
+        {"id": "conjurer", "school": "magic", "look": "docsoffice", "percent": 15, "building": {"id": "conjurer", "name": "Magic Workshop", "category": "Military", "width": 2, "height": 2, "costWood": 100, "costGold": 120, "buildTicks": 150, "hp": 600, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"id": "church", "school": "help", "look": "", "percent": 15}
+      ],
+      "shootsUp": 2000,
+      "helpEveryTicks": 10,
+      "helpReach": 7000,
+      "helpPercent": 3,
+      "ammoPercent": 5,
+      "helpMost": 40,
+      "gritMilli": 1500,
+      "hawkFoodTicks": 300,
+      "hawkFeedReach": 9000,
+      "hawkApart": 9000,
+      "hawkSight": 12000,
+      "monsterUnits": [
+        {"id": "flyer", "name": "The Tombstone Flyer", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []},
+        {"id": "redghost", "name": "The Red Ghost", "hp": 6500, "damage": 70, "range": 1800, "cooldownTicks": 12, "speed": 170, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}
+      ],
+      "monsters": [
+        {"id": "flyer", "unit": "flyer", "count": 1, "xp": 250, "purse": 150, "firstSpawnTicks": 3000, "respawnTicks": 3000, "boss": true},
+        {"id": "redghost", "unit": "redghost", "count": 1, "xp": 500, "purse": 300, "firstSpawnTicks": 1, "respawnTicks": 3000, "boss": true}
+      ],
+      "dragon": "flyer",
+      "ghost": "redghost",
+      "ghostTick": 9000,
+      "brews": [
+        {"name": "Coyote Tonic", "ingredient": "coyote teeth", "text": "20% more damage for 90 seconds", "from": ["small", "stalkers"], "ticks": 150, "lastTicks": 900, "damagePercent": 20, "armorPercent": 0},
+        {"name": "Bearskin Salve", "ingredient": "bear fat", "text": "20% less damage taken for 90 seconds", "from": ["large", "lurker", "hollowback"], "ticks": 150, "lastTicks": 900, "damagePercent": 0, "armorPercent": 20},
+        {"name": "Storm Brew", "ingredient": "flyer's feather", "text": "35% more damage and 25% less taken for 2 minutes", "from": ["flyer"], "ticks": 300, "lastTicks": 1200, "damagePercent": 35, "armorPercent": 25}
+      ],
+      "legend": {"name": "The Ghost's Saddle", "text": "50% more damage and 25% less taken, for the rest of the match", "ticks": 600, "heroLevel": 6, "damagePercent": 50, "armorPercent": 25},
+      "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
+      "brokenWallTicks": 900,
+      "townRadius": [16, 19, 22],
+      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "church", "house", "sheriff", "smithy", "house", "stable", "teslaworkshop", "house", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church"]
+    }
   },
   "pace": {
     "on": false,

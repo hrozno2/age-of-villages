@@ -215,6 +215,7 @@ namespace AgeOfVillages.Sim
 
         static MatchState CreateState(MatchSetup setup, GameDefs defs)
         {
+            Stream.Extend(defs, setup); // the core game's own soldiers and buildings, before anything counts them
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
             var map = Land.Own(setup.Map, defs); // land round: its own tiles, as trees fall

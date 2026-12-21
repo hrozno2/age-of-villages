@@ -44,6 +44,7 @@ namespace AgeOfVillages.View
 
         public static Style Of(string id)
         {
+            id = PlaceholderModels.Figure(id);
             switch (id)
             {
                 case "deputy": return new Style { Weapon = Weapon.Shotgun, Gait = Gait.Biped, Stride = 0.95f, AimTurn = 22f };

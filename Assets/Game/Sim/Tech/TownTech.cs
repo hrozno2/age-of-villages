@@ -241,7 +241,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the player can start this research at this building now; the checks run in the order below.</summary>
         public static TechResult CheckResearch(MatchState s, GameDefs d, int player, int buildingId, int research)
         {
-            if (research < 0 || research >= ResearchCount(d)) return TechResult.Unknown;
+            if (research < 0 || research >= ResearchCount(d) || Stream.On(s)) return TechResult.Unknown; // the core game's workshops grow by level only
             var b = Find(s, buildingId);
             if (b == null || player < 0 || player >= s.Players.Length) return TechResult.Unknown;
             if (b.Owner != player) return TechResult.NotOwned;

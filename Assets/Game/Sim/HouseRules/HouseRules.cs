@@ -54,6 +54,13 @@ namespace AgeOfVillages.Sim
         public List<StreamPost> Posts = new List<StreamPost>();
         /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
+        public List<Hawk> Hawks = new List<Hawk>();
+        /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
+        public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
+        public SpoilSide[] Spoils = new SpoilSide[0];
+        public bool GhostCame;
+        /// <summary>Per player: ticks until its broken wall can be rebuilt.</summary>
+        public int[] WallWait = new int[2];
         /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>
         public int[] FreeBuilding = new int[2];
 
@@ -144,7 +151,7 @@ namespace AgeOfVillages.Sim
                 st.Banked = new int[n]; st.Marked = new int[n]; st.MarkTicks = new int[n]; st.FreeSteps = new int[n]; st.Claimed = new int[n];
                 for (int p = 0; p < n; p++) st.Marked[p] = -1;
             }
-            if (On(s, HouseRule.Stream)) Stream.Init(s);
+            if (On(s, HouseRule.Stream)) Stream.Init(s, d);
             if (On(s, HouseRule.BountyBoard)) s.HouseRules.NextPosting = d.houseRules.bounty.firstTick;
         }
 
@@ -287,6 +294,7 @@ namespace AgeOfVillages.Sim
             {
                 var t = r.stream;
                 if (t == null) errors.Add("houseRules.stream is missing");
+                else if (t.buildings == null || t.buildings.Count == 0 || t.buildings.Exists(x => DefIndex.Building(d, x) < 0)) errors.Add("houseRules.stream.buildings must name buildings");
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.noonTicks >= d.lane.sundownTicks) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
             }
             var c = r.eclipse;

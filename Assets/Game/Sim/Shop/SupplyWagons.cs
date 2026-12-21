@@ -51,13 +51,13 @@ namespace AgeOfVillages.Sim
             return sp == null ? null : sp.Wagon;
         }
 
-        static WagonRules Rules(GameDefs d) { return d.shopLoop != null ? d.shopLoop.wagon : null; }
+        static WagonRules Rules(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.carrier : d.shopLoop != null ? d.shopLoop.wagon : null; }
 
         /// <summary>Whether the wagon can be sent now.</summary>
         public static WagonResult Check(MatchState s, GameDefs d, int player)
         {
             var sp = ShopSystem.Of(s, player);
-            var r = Rules(d);
+            var r = Rules(s, d);
             if (sp == null || r == null || ShopSystem.BuildingOf(s, player) == null) return WagonResult.NoShop;
             if (sp.Wagon.Cart != null) return WagonResult.Out;
             if (sp.Wagon.Cooldown > 0) return WagonResult.Cooldown;
@@ -85,7 +85,7 @@ namespace AgeOfVillages.Sim
         {
             if (Check(s, d, player) != WagonResult.Ok) return;
             var sp = ShopSystem.Of(s, player);
-            var r = Rules(d);
+            var r = Rules(s, d);
             var p = s.Players[player];
             p.Wood -= r.costWood * 1000;
             p.Gold -= r.costGold * 1000;
@@ -123,11 +123,11 @@ namespace AgeOfVillages.Sim
             var side = sp.Wagon;
             if (side.Cooldown > 0) side.Cooldown--;
             var cart = side.Cart;
-            var r = Rules(d);
+            var r = Rules(s, d);
             if (cart == null || r == null) return;
             if (Raided(s, d, player, cart))
             {
-                Unload(s, sp, cart);
+                if (!Stream.On(s)) Unload(s, sp, cart); // the core game: the load is lost with its carrier
                 side.Cart = null;
                 side.Lost++;
                 if (cart.Escorted) side.LostEscorted++;
@@ -319,7 +319,7 @@ namespace AgeOfVillages.Sim
                 u.Cooldown = u.CooldownTicks;
                 int dmg = u.Damage > 0 ? u.Damage : 1;
                 // Balance3: hauler escorts ride with the wagon: it takes part of the damage and the deputy shoots back.
-                var r = Rules(d);
+                var r = Rules(s, d);
                 if (cart.Escorted && r != null && r.escortPercent > 0)
                 {
                     dmg = Math.Max(1, dmg * r.escortPercent / 100);

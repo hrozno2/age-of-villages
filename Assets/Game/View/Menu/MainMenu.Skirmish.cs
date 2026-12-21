@@ -83,6 +83,7 @@ namespace AgeOfVillages.View
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
+            if (SkirmishSetup.CoreFirst) houseRules = Stream.Id; // the test game always opens on the core game
         }
 
         WeatherDef WeatherOf(string id)

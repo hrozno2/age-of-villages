@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                b.Powered = false;
+                b.Powered = Stream.On(s) && b.Complete; // the core game needs no power
                 if (!IsRunning(s, d, b)) continue;
                 Burn(s.Players[b.Owner], d.buildings[b.Def], b);
                 running.Add(b);

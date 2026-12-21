@@ -279,9 +279,10 @@ namespace AgeOfVillages.Sim
                 h.Purse += WheelSystem.Purse(s, d, TeamComps.CampAmount(s, side, kind.purse)) * 1000;
                 HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
             }
+            if (Stream.On(s)) StreamSpoils.Cleared(s, d, side, camp); // the core game: ingredients and the legend
             if (!kind.boss) return;
             s.Lane.BossKills[side]++;
-            s.Lane.BuffTicks[side] = d.lane.bossBuffTicks;
+            if (!Stream.On(s)) s.Lane.BuffTicks[side] = d.lane.bossBuffTicks;
         }
 
         /// <summary>Whether the player's heroes and creeps carry the Thunderbird's buff now.</summary>

@@ -107,6 +107,7 @@ namespace AgeOfVillages.View
                 // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
                 if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
                 if (s != null && Outworks.Of(d, i) != null && !Outworks.On(s, d)) continue; // land round
+                if (s != null && !Stream.Offered(s, d, i)) continue; // the core game's few
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }

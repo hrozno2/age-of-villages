@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
         /// <summary>How many places there are to ask <see cref="EyeAt"/> about.</summary>
         public int Places(MatchState s)
         {
-            return s.Units.Count + s.Buildings.Count + 2 * s.Players.Length; // a master builder and a supply wagon for each seat
+            return s.Units.Count + s.Buildings.Count + s.HouseRules.Hawks.Count + 2 * s.Players.Length; // a master builder and a supply wagon for each seat
         }
 
         /// <summary>The eye at one place (0 to <see cref="Places"/>) if this side has one there.</summary>
@@ -93,6 +93,12 @@ namespace AgeOfVillages.Sim
                 return true;
             }
             place -= s.Buildings.Count;
+            if (place < s.HouseRules.Hawks.Count) // the core game's hawks
+            {
+                var hawk = s.HouseRules.Hawks[place];
+                return !Sides.Hostile(s, hawk.Owner, player) && Point(hawk.Pos, d.houseRules.stream.hawkSight, percent, out eye);
+            }
+            place -= s.HouseRules.Hawks.Count;
             int seat = place / 2;
             if (Sides.Hostile(s, seat, player)) return false;
             if (place % 2 == 0) return s.Builders != null && seat < s.Builders.Length && Point(s.Builders[seat].Pos, defs.builder, percent, out eye);
