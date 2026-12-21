@@ -83,12 +83,12 @@ namespace AgeOfVillages.View
         {
             var p = new Vector2(x, z);
             float d = Along(Street, p) + (Mathf.PerlinNoise(x * 0.7f, z * 0.7f) - 0.5f) * 0.9f;
-            float t = 1f - Mathf.SmoothStep(0.9f, 1.7f, d);
-            t *= 1f - 0.55f * (1f - Mathf.SmoothStep(0.08f, 0.26f, Mathf.Abs(d - 0.6f)));
+            float t = 1f - DesertZones.Step(0.9f, 1.7f, d);
+            t *= 1f - 0.55f * (1f - DesertZones.Step(0.08f, 0.26f, Mathf.Abs(d - 0.6f)));
             if (x < -12f || x > 34f || z > 32f) return t;
-            t = Mathf.Max(t, 0.95f * (1f - Mathf.SmoothStep(2.0f, 3.5f, (p - Square).magnitude + (Mathf.PerlinNoise(x * 0.5f + 9f, z * 0.5f) - 0.5f) * 2f)));
-            t = Mathf.Max(t, 0.7f * (1f - Mathf.SmoothStep(0.5f, 1.3f, Along(Lane, p))));
-            foreach (var l in Lots) t = Mathf.Max(t, 0.4f * (1f - Mathf.SmoothStep(1.3f, 2.3f, (p - new Vector2(l.X, l.Z)).magnitude + (Mathf.PerlinNoise(x * 0.8f + 3f, z * 0.8f) - 0.5f) * 1.4f)));
+            t = Mathf.Max(t, 0.95f * (1f - DesertZones.Step(2.0f, 3.5f, (p - Square).magnitude + (Mathf.PerlinNoise(x * 0.5f + 9f, z * 0.5f) - 0.5f) * 2f)));
+            t = Mathf.Max(t, 0.7f * (1f - DesertZones.Step(0.5f, 1.3f, Along(Lane, p))));
+            foreach (var l in Lots) t = Mathf.Max(t, 0.4f * (1f - DesertZones.Step(1.3f, 2.3f, (p - new Vector2(l.X, l.Z)).magnitude + (Mathf.PerlinNoise(x * 0.8f + 3f, z * 0.8f) - 0.5f) * 1.4f)));
             return t;
         }
 

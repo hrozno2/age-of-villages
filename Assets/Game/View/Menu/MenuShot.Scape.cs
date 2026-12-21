@@ -34,20 +34,20 @@ namespace AgeOfVillages.View
                 {
                     float x = GroundX0 + (i + 0.5f) / n * GroundW, z = GroundZ0 + (j + 0.5f) / n * GroundD;
                     float big = Mathf.PerlinNoise(x * 0.018f + 3.1f, z * 0.018f + 7.7f);
-                    var c = Color.Lerp(look.Earth, look.EarthDark, Mathf.SmoothStep(0.35f, 0.8f, big) * 0.6f);
+                    var c = Color.Lerp(look.Earth, look.EarthDark, DesertZones.Step(0.35f, 0.8f, big) * 0.6f);
                     float g = Grassy(x, z);
                     c = Color.Lerp(c, Color.Lerp(look.Grass, look.GrassDark, Mathf.PerlinNoise(x * 0.2f, z * 0.2f)), g);
                     float t = trodden(x, z);
                     c = Color.Lerp(c, trail, t);
                     float r = Mathf.PerlinNoise(x * 0.9f + 11f, z * 0.9f) * t;
                     if (r > 0.55f) c = Color.Lerp(c, rut, (r - 0.55f) * 1.6f);
-                    float stone = Mathf.SmoothStep(0.62f, 0.8f, Mathf.PerlinNoise(x * 0.07f + 40f, z * 0.07f + 9f)) * (1f - t);
+                    float stone = DesertZones.Step(0.62f, 0.8f, Mathf.PerlinNoise(x * 0.07f + 40f, z * 0.07f + 9f)) * (1f - t);
                     c = Color.Lerp(c, look.VergeStone, stone * 0.7f);
 // Red earth where it is bare, sand on the trodden ways, the sage kept grey-green.
                     c = Color.Lerp(c, Red(c), (0.8f - 0.62f * g) * (1f - 0.72f * t));
                     // Hooves, wheels and rain: small darker scuffs everywhere.
                     float scuff = Mathf.PerlinNoise(x * 1.7f + 5f, z * 1.7f + 31f) * Mathf.PerlinNoise(x * 0.31f + 2f, z * 0.31f + 3f);
-                    px[j * n + i] = c * ((0.96f + 0.22f * t) * (1f - 0.4f * (1f - 0.7f * t) * Mathf.SmoothStep(0.2f, 0.5f, scuff)));
+                    px[j * n + i] = c * ((0.96f + 0.22f * t) * (1f - 0.4f * (1f - 0.7f * t) * DesertZones.Step(0.2f, 0.5f, scuff)));
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);
@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
         static float Grassy(float x, float z)
         {
             float a = Mathf.PerlinNoise(x * 0.06f + 1.7f, z * 0.06f + 5.3f) * 0.7f + Mathf.PerlinNoise(x * 0.21f, z * 0.21f + 2f) * 0.3f;
-            return Mathf.SmoothStep(0.42f, 0.62f, a);
+            return DesertZones.Step(0.42f, 0.62f, a);
         }
 
         // Grass and low bushes where the paint says grass grows, and loose stones in drifts.
