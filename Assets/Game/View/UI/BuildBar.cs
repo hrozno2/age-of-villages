@@ -336,7 +336,7 @@ namespace AgeOfVillages.View
             button.ClearClassList();
             button.AddToClassList("build-button");
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
-            BuildingPictures.Ask(bd.id, button);
+            BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 
             var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
             key.AddToClassList("build-button__key");
@@ -437,6 +437,7 @@ namespace AgeOfVillages.View
                     string w = free ? "Free" : needWood.ToString(), g = free ? "" : needGold.ToString();
                     if (woodCosts[i].text != w) woodCosts[i].text = w;
                     if (goldCosts[i].text != g) goldCosts[i].text = g;
+                    goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
                 }
                 bool woodShort = p.Wood < needWood * 1000, goldShort = p.Gold < needGold * 1000;
                 bool affordable = !woodShort && !goldShort;

@@ -392,7 +392,7 @@ namespace AgeOfVillages.View
                 infoOutput.text = "—";
             }
 
-            bool needsPower = def.requiresPower;
+            bool needsPower = def.requiresPower && !Stream.On(runner.Match.State);
             infoPower.text = b.Powered ? "Powered" : needsPower ? "No power: build a Generator beside it" : "Unpowered";
             infoPower.EnableInClassList("powered", b.Powered);
 

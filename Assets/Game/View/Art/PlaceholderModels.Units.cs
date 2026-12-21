@@ -414,11 +414,11 @@ namespace AgeOfVillages.View
                     for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.36f : -0.36f, 0.2f, w < 2 ? 0.34f : -0.34f), new Vector3(0.06f, 0.2f, 0.2f), 10, 5, Swatch.TimberDark);
                     height = 0.95f; break;
                 case "airship":
-                    f.Blob(new Vector3(0f, 1.75f, 0f), new Vector3(0.36f, 0.34f, 0.85f), 12, 8, Swatch.Canvas);
-                    f.Blob(new Vector3(0f, 1.75f, 0f), new Vector3(0.375f, 0.355f, 0.16f), 12, 6, team);
-                    f.Block(new Vector3(0f, 1.24f, 0.05f), new Vector3(0.24f, 0.16f, 0.5f), Swatch.Plank);
-                    f.Block(new Vector3(0f, 1.8f, -0.8f), new Vector3(0.04f, 0.5f, 0.24f), dark);
-                    height = 2.1f; break;
+                    f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.36f, 0.34f, 0.85f), 12, 8, Swatch.Canvas);
+                    f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.375f, 0.355f, 0.16f), 12, 6, team);
+                    f.Block(new Vector3(0f, 2.14f, 0.05f), new Vector3(0.24f, 0.16f, 0.5f), Swatch.Plank);
+                    f.Block(new Vector3(0f, 2.7f, -0.8f), new Vector3(0.04f, 0.5f, 0.24f), dark);
+                    height = 3f; break;
                 default: if (!Swamp(id, out height)) { Deputy(team, dark); height = 0.86f; } break; // hazards round: the bayou's creatures
             }
             mounted = false;

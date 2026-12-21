@@ -267,6 +267,10 @@ namespace AgeOfVillages.View.Tests
             bar.SelectTab(2);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
+            bar.SelectTab(4);
+            for (int f = 0; f < 40; f++) yield return null;
+            yield return Shot(hudDoc, "core-support", 1366, 768, true);
+            bar.SelectTab(0);
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(6000);
@@ -298,6 +302,13 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("shop-by-item")), "one page of items");
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("shop-view-hero")), "no layout by hero");
             yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
+            int slot = 0;
+            while (slot < 4 && StreamSpoils.CheckBrew(s, runner.Match.Defs, me, 2, slot) != SpoilResult.Ok) slot++;
+            var brew = hud.Root.Q<Button>("brew-2-" + slot);
+            Assert.IsTrue(HudOverlapTest.Shown(brew), "a buff can be given from the shop");
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = brew; brew.SendEvent(e); }
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(2, s.HouseRules.Spoils[me].Brew);
 
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             var kinds = runner.Match.Defs.houseRules.stream.kinds;

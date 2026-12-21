@@ -1,0 +1,84 @@
+using System.Text;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The core game's part of the Hero Shop: the legendary item and the buffs there are ingredients for, each with a
+    /// button for every hero; what is brewing, and where ingredients come from while there are none (see StreamSpoils).
+    /// </summary>
+    public sealed class SpoilsStrip
+    {
+        readonly MatchRunner runner;
+        readonly VisualElement box;
+        string shown;
+
+        public SpoilsStrip(VisualElement into, MatchRunner matchRunner)
+        {
+            runner = matchRunner;
+            box = HudArt.Box("pn-well", into, "shop-spoils");
+            box.style.flexShrink = 0;
+            box.style.paddingLeft = box.style.paddingRight = 8; box.style.paddingTop = box.style.paddingBottom = 6;
+        }
+
+        public void Refresh(MatchState s, GameDefs d, int player)
+        {
+            var r = d.houseRules.stream;
+            var side = s.HouseRules.Spoils[player];
+            var key = new StringBuilder();
+            key.Append(side.LegendWon).Append(side.LegendFor).Append(side.LegendHero).Append(side.Brew).Append('|');
+            foreach (int n in side.Stock) key.Append(n).Append(',');
+            for (int h = 0; h < s.TeamSize; h++)
+            {
+                key.Append((int)StreamSpoils.CheckLegend(s, d, player, h));
+                for (int b = 0; b < r.brews.Count; b++) key.Append((int)StreamSpoils.CheckBrew(s, d, player, b, h));
+            }
+            if (key.ToString() == shown) return;
+            shown = key.ToString();
+            box.Clear();
+            if (side.LegendWon) Row(s, d, player, r.legend.name + ": " + r.legend.text, -1);
+            else if (side.LegendFor >= 0) Line(r.legend.name + " is being made for " + Name(s, d, player, side.LegendFor));
+            else if (side.LegendHero >= 0) Line(Name(s, d, player, side.LegendHero) + " wears " + r.legend.name);
+            if (side.Brew >= 0) Line(r.brews[side.Brew].name + " is brewing for " + Name(s, d, player, side.BrewFor));
+            bool any = false;
+            for (int b = r.brews.Count - 1; b >= 0; b--)
+                if (side.Stock[b] > 0) { any = true; Row(s, d, player, r.brews[b].name + " (" + side.Stock[b] + "): " + r.brews[b].text, b); }
+            if (!any && side.Brew < 0) Line("Buffs: clear a camp or the Tombstone Flyer for ingredients");
+        }
+
+        void Line(string words)
+        {
+            var l = new Label(words) { pickingMode = PickingMode.Ignore };
+            l.style.color = HudArt.Cream; l.style.fontSize = 14; l.style.whiteSpace = WhiteSpace.Normal;
+            box.Add(l);
+        }
+
+        // One prize and a button for each hero; brew -1 is the legendary item.
+        void Row(MatchState s, GameDefs d, int player, string words, int brew)
+        {
+            Line(words);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row; row.style.flexWrap = Wrap.Wrap; row.style.marginBottom = 4;
+            for (int h = 0; h < s.TeamSize; h++)
+            {
+                int slot = h;
+                var result = brew < 0 ? StreamSpoils.CheckLegend(s, d, player, slot) : StreamSpoils.CheckBrew(s, d, player, brew, slot);
+                var b = new Button(() => runner.Enqueue(brew < 0 ? (Command)new ForgeLegend { Player = player, Hero = slot } : new BrewBuff { Player = player, Brew = brew, Hero = slot }))
+                    { name = (brew < 0 ? "legend-" : "brew-" + brew + "-") + slot, focusable = false };
+                b.ClearClassList();
+                b.AddToClassList("trade-button");
+                b.style.marginRight = 4; b.style.marginTop = 3;
+                var l = new Label(Name(s, d, player, slot) + (result == SpoilResult.HasBuff ? " (has one)" : result == SpoilResult.HeroTooYoung ? " (level " + d.houseRules.stream.legend.heroLevel + ")" : "")) { pickingMode = PickingMode.Ignore };
+                l.AddToClassList("trade-button__text");
+                b.Add(l);
+                b.SetEnabled(result == SpoilResult.Ok);
+                row.Add(b);
+            }
+            box.Add(row);
+        }
+
+        static string Name(MatchState s, GameDefs d, int player, int slot) { return d.heroes[Teams.At(s, player, slot).Def].name.Replace("The ", ""); }
+    }
+}
