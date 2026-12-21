@@ -9,6 +9,11 @@
 #                                                BAL_SWAP=1 swaps the seats on odd seeds, to cancel seat bias
 #   BAL_RACES=orc,human                          each seat's race id (defs.json "races"); unset = no races, as before
 #   BAL_HAND=1                                   the Sheriff's Hand, the four powers, on both seats (unset = off)
+#   BAL_FAR=1                                    seat 0 plays the far town: a lean that moves with it is the map's, one that
+#                                                stays is the rules' order of work (BAL_SWAP only swaps the bots' levels)
+#   BAL_TURN=1                                   the whole map turned half a circle: a lean that changes with it comes from
+#                                                a tie decided by where on the map something lies
+#   BAL_COMPS=revival,revival BAL_TICKS=4801     each seat's comp (unset = drawn from the seed); stop after so many ticks
 #   BAL_SET="shopLoop.pick.markItems=2;shopLoop.paths[rawhide].signature.effects[0].full=1"
 #                                                try defs changes without editing defs.json
 #

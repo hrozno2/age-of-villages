@@ -31,6 +31,12 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
             public int MaxTicks = 30000;
+            /// <summary>Which seat the ground favours, told from which seat the rules favour: seat 0 plays the far town (BAL_FAR=1), see <see cref="FarSide"/>.</summary>
+            public bool Far;
+            /// <summary>The whole map turned half a circle (BAL_TURN=1), see <see cref="Turned"/>.</summary>
+            public bool Turn;
+            /// <summary>Each seat's comp (BAL_COMPS=revival,revival); null: drawn from the seed, as in a game.</summary>
+            public string[] Comps;
         }
 
         public sealed class Hero
@@ -55,6 +61,8 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>Land round: whole units taken from the ground per side (p * 3 + resource), at home and outside, by minute 12 and by the end.</summary>
             public int[] Home12 = new int[6], Away12 = new int[6], HomeEnd = new int[6], AwayEnd = new int[6];
             public int Felled;
+            /// <summary>At the early minute, per side: hero kills, enemy lane towers down, hero items' price, town worth of buildings up.</summary>
+            public int[] Kills8 = new int[2], Towers8 = new int[2], Items8 = new int[2], Built8 = new int[2];
             public int[] PurseEnd = new int[2], GoldEnd = new int[2];
             public int FirstTower = -1;
             public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
@@ -89,6 +97,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
                 Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"),
+                Far = Env("BAL_FAR", 0) != 0, Turn = Env("BAL_TURN", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000), Comps = EnvS("BAL_COMPS")?.Split(','),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -134,6 +143,67 @@ namespace AgeOfVillages.Sim.Tests
             return w;
         }
 
+        /// <summary>The same ground with the seats' towns changed over: seat 0 in the far corner. A lean that goes with it is the
+        /// map's (or a tie decided by position); one that stays with the seat is the order of work in the rules.</summary>
+        public static MapDef FarSide(MapDef map, GameDefs d)
+        {
+            var near = map.TownHalls[0];
+            System.Array.Reverse(map.TownHalls);
+            foreach (var l in map.Lanes) System.Array.Reverse(l.Waypoints);
+            // Built in the order owner, lane, tier, as every map lists them.
+            for (int i = 0; i < map.LaneTowers.Length; i++) map.LaneTowers[i].Owner = 1 - map.LaneTowers[i].Owner;
+            map.LaneTowers = map.LaneTowers.OrderBy(t => t.Owner).ThenBy(t => t.Lane).ThenBy(t => t.Tier).ToArray();
+            MoveShop(map, d, near);
+            return map;
+        }
+
+        /// <summary>
+        /// The whole map turned half a circle, lanes, towers, camps, sites and events with it: seat 0 starts in the far
+        /// corner of what is, tile for tile, the same map. A match on it plays out as the plain one turned round, unless
+        /// a rule decides a tie by where on the map something lies (<see cref="SideFairnessTests"/> finds the first).
+        /// </summary>
+        public static MapDef Turned(MapDef map, GameDefs d)
+        {
+            int w = map.Width, h = map.Height;
+            var hall = d.buildings[DefIndex.Building(d, Placement.TownHallId)];
+            TilePos T(TilePos p) { return new TilePos(w - 1 - p.X, h - 1 - p.Y); }
+            TilePos O(TilePos p, int bw, int bh) { return new TilePos(w - p.X - bw, h - p.Y - bh); }
+            var near = map.TownHalls[0];
+            var m = new MapDef
+            {
+                Layout = map.Layout, Width = w, Height = h, Tiles = map.Tiles.Reverse().ToArray(), Teams = map.Teams,
+                TownHalls = map.TownHalls.Select(p => O(p, hall.width, hall.height)).ToArray(),
+                Points = map.Points.Select(T).ToArray(), Arroyo = map.Arroyo.Select(T).ToArray(),
+                Lanes = map.Lanes.Select(l => new LaneDef { A = l.A, B = l.B, Waypoints = l.Waypoints.Select(T).ToArray() }).ToArray(),
+                LaneTowers = map.LaneTowers.Select(t => { t.Origin = O(t.Origin, 2, 2); return t; }).ToArray(),
+                Camps = map.Camps?.Select(c => { c.Pos = T(c.Pos); return c; }).ToArray(),
+                ResourcePoints = map.ResourcePoints?.Select(p => { p.Pos = T(p.Pos); return p; }).ToArray(),
+            };
+            if (map.Features != null)
+            {
+                var f = map.Features;
+                m.Features = new MapFeatures
+                {
+                    Shape = f.Shape, Variant = f.Variant,
+                    Points = f.Points.Select(p => { p.Pos = T(p.Pos); return p; }).ToArray(),
+                    Crossings = f.Crossings.Select(c => new Crossing { Id = c.Id, Bridge = c.Bridge, Lane = c.Lane, Centre = T(c.Centre), Tiles = c.Tiles.Select(t => w * h - 1 - t).OrderBy(t => t).ToArray() }).ToArray(),
+                    Events = f.Events.Select(e => new MapEventSite { Event = e.Event, Radius = e.Radius, Focus = T(e.Focus), Lines = e.Lines.Select(l => new MapLine { From = T(l.From), To = T(l.To) }).ToArray() }).ToArray(),
+                };
+                m.Features.Index(m);
+            }
+            MoveShop(m, d, near);
+            return m;
+        }
+
+        // The shops are laid out from seat 0's hall: the same two places when seat 0 has the other one.
+        static void MoveShop(MapDef map, GameDefs d, TilePos near)
+        {
+            var shop = d.shop?.building;
+            if (shop == null) return;
+            d.shop.siteOffsetX = map.Width - (near.X + d.shop.siteOffsetX) - shop.width - map.TownHalls[0].X;
+            d.shop.siteOffsetY = map.Height - (near.Y + d.shop.siteOffsetY) - shop.height - map.TownHalls[0].Y;
+        }
+
         /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
         /// the human side's bot, seed + 7919; the enemy thinks first).</summary>
         public static Match1 Play(Spec spec, int seed, string level0, string level1)
@@ -144,7 +214,10 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand }, defs);
+                var map = MapGenerator.Create(spec.Layout, seed);
+                if (spec.Turn) map = Turned(map, defs);
+                if (spec.Far) map = FarSide(map, defs);
+                var m = new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand, Comps = spec.Comps }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
@@ -185,6 +258,14 @@ namespace AgeOfVillages.Sim.Tests
                             {
                                 if (s.Tick <= 7200) { r.Home12[q] = s.Land.Home[q] / 1000; r.Away12[q] = s.Land.Away[q] / 1000; }
                                 r.HomeEnd[q] = s.Land.Home[q] / 1000; r.AwayEnd[q] = s.Land.Away[q] / 1000; r.Felled = s.Land.Felled;
+                            }
+                        if (minute == EarlyMinute)
+                            for (int p = 0; p < 2; p++)
+                            {
+                                foreach (var h in s.Heroes)
+                                    if (h.Owner == p) { r.Kills8[p] += KillCredit.Kills(s, h); foreach (var it in h.Items) r.Items8[p] += m.Defs.shop.items[it].price; }
+                                r.Towers8[p] = towersAtStart[1 - p] - Towers(s, m.Defs, 1 - p);
+                                foreach (var b in s.Buildings) if (b.Owner == p && b.Complete) r.Built8[p]++;
                             }
                         int k = Array.IndexOf(Minutes, minute);
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
@@ -330,6 +411,7 @@ namespace AgeOfVillages.Sim.Tests
             var sb = new StringBuilder();
             sb.Append("## Balance batch: ").Append(spec.Layout).Append(", seeds ").Append(spec.From).Append("..").Append(spec.From + spec.Seeds - 1)
                 .Append(", levels p0 ").Append(spec.Level0 ?? "normal").Append(" / p1 ").Append(spec.Level1 ?? "normal").Append(spec.Swap ? " (seats swapped on odd seeds)" : "")
+                .Append(spec.Far ? ", seat 0 in the far town" : "").Append(spec.Turn ? ", the map turned round" : "")
                 .Append(spec.Set != null ? ", set " + spec.Set : "").Append('\n');
             foreach (var r in results.Where(r => r.Error != null)) sb.Append("ERROR seed ").Append(r.Seed).Append(": ").Append(r.Error.GetType().Name).Append(' ').Append(r.Error.Message).Append('\n');
             if (ok.Count == 0) { sum.Text = sb.ToString(); return sum; }
@@ -375,6 +457,11 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| matches | ").Append(ok.Count).Append(sum.Errors > 0 ? " (" + sum.Errors + " threw)" : "").Append(" |\n");
             sb.Append("| wins p0 / p1 / draw | ").Append(sum.Wins0).Append(" / ").Append(sum.Wins1).Append(" / ").Append(sum.Draws).Append(" |\n");
             foreach (var kv in levelWins) sb.Append("| level ").Append(kv.Key).Append(" wins | ").Append(kv.Value.won).Append(" of ").Append(kv.Value.played).Append(" (").Append(Pct(kv.Value.won, kv.Value.played).Trim()).Append(") |\n");
+            sb.Append("| ahead at minute ").Append(EarlyMinute).Append(": p0 / p1 / even | ").Append(ok.Count(r => Ahead(r, EarlyMinute) == 0)).Append(" / ")
+                .Append(ok.Count(r => Ahead(r, EarlyMinute) == 1)).Append(" / ").Append(ok.Count(r => Ahead(r, EarlyMinute) < 0)).Append(" |\n");
+            for (int p = 0; p < 2; p++)
+                sb.Append("| seat ").Append(p).Append(" at minute ").Append(EarlyMinute).Append(": hero kills / towers taken / items' price / buildings | ").Append(ok.Sum(r => r.Kills8[p]) * 10 / ok.Count / 10.0)
+                    .Append(" / ").Append(ok.Sum(r => r.Towers8[p]) * 100 / ok.Count / 100.0).Append(" / ").Append(ok.Sum(r => r.Items8[p]) / ok.Count).Append(" / ").Append(ok.Sum(r => r.Built8[p]) * 10 / ok.Count / 10.0).Append(" |\n");
             sb.Append("| ended by Sundown | ").Append(ok.Count(r => r.Sundown)).Append(" |\n");
             var mo = minutes.OrderBy(x => x).ToList();
             sb.Append("| length min / p25 / median / p75 / max (minutes) | ").Append(mo[0]).Append(" / ").Append(mo[mo.Count / 4]).Append(" / ").Append(sum.MedianMinutes)
