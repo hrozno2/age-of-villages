@@ -231,6 +231,7 @@ namespace AgeOfVillages.View
             Session = session;
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
+            autosaveDue = false;
             TickAlpha = 0f;
             Paused = false;
             Held = false;
@@ -263,12 +264,13 @@ namespace AgeOfVillages.View
             int ticks = 0, cap = MaxTicksPerFrame * speed;
             while (accumulator >= TickSeconds && ticks < cap)
             {
-                if (!StepOnce()) { accumulator = Mathf.Min(accumulator, TickSeconds); break; } // LAN: waiting for the others' orders
+                if (!StepOnce(true)) { accumulator = Mathf.Min(accumulator, TickSeconds); break; } // LAN: waiting for the others' orders
                 accumulator -= TickSeconds;
                 ticks++;
             }
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
+            AutosaveIfDue(ticks > 0);
         }
 
         readonly Foreman foreman = new Foreman();
@@ -281,7 +283,21 @@ namespace AgeOfVillages.View
             return card != null && card.Shown;
         }
 
-        bool StepOnce()
+        // An autosave that fell due in a running frame waits for the next frame with no tick in it: the match stands still
+        // between ticks, so it is the same save, and its cost does not come on top of the tick's.
+        bool autosaveDue;
+        int autosaveWait;
+
+        void AutosaveIfDue(bool ticked)
+        {
+            if (!autosaveDue || (ticked && ++autosaveWait < 5)) return;
+            autosaveDue = false; autosaveWait = 0;
+            long t0 = PerfProbe.Begin();
+            Save(SaveSlots.Auto, false, true);
+            PerfProbe.EndNamed("autosave", t0);
+        }
+
+        bool StepOnce(bool running = false)
         {
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
@@ -292,14 +308,14 @@ namespace AgeOfVillages.View
             PerfProbe.EndNamed("sim", t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None)
             {
-                t0 = PerfProbe.Begin();
-                Save(SaveSlots.Auto, false, true);
-                PerfProbe.EndNamed("autosave", t0);
+                autosaveDue = true; autosaveWait = 0;
+                if (!running) AutosaveIfDue(false);
             }
             // The tick the match ends on: the autosave becomes the ended match, so Continue opens its end screen
             // (Play again, Main menu) instead of resuming an older autosave of a match that is over.
             if (wasOn && Match.State.Winner != Winner.None)
             {
+                autosaveDue = false;
                 Save(SaveSlots.Auto, false);
                 CampaignBattle.Record(Match.State.Winner, HumanPlayer, Session.Seed); // campaign: the result is safe whatever the player presses next
             }

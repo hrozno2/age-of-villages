@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
                 TreesFallen = 0;
                 lightKey = 0; heapAt = 0f;
                 foreach (var f in heaps) if (f != null) { Destroy(f.sharedMesh); Destroy(f.gameObject); }
-                heaps = new MeshFilter[m.State.Map.ResourcePoints.Length];
+                heaps = new MeshFilter[m.State.Map.ResourcePoints != null ? m.State.Map.ResourcePoints.Length : 0]; // a map without sites has none
                 heapKeys = new int[heaps.Length];
                 Show(light, null);
                 if (on) Sites(m, int.MaxValue);
