@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// DEBUG: a player started with <c>-perfLog &lt;file&gt;</c> measures itself and quits. It runs the phases in
     /// <c>-perfPhases</c> (default <c>title,early,late,paused</c>): the title screen, a Badlands bot-vs-bot match at
-    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21), and that match paused with the
+    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21; <c>-perfMap</c> names another map), and that match paused with the
     /// pause menu up. <c>-perfQuality n</c> forces a Unity quality level, <c>-perfGraphics Low|Medium|High</c> a graphics level (not stored), <c>-perfRender scale=0.7,cascades=2,...</c> single render settings. Each phase warms up for 4 s and then logs one line a second for <c>-perfSeconds</c> (default 20):
     /// fps, the frame's CPU and GPU time (when frame timing stats are on), draw calls, batches, set-pass calls,
     /// triangles, GC bytes a frame, this process's CPU use, the sim tick and the HUD, and the player loop's costliest
@@ -124,6 +124,7 @@ namespace AgeOfVillages.View
                 if (args[i] == "-perfPhases") log.phases = args[i + 1].Split(',');
                 if (args[i] == "-perfSeconds") log.seconds = float.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-perfLateMinute") log.lateMinute = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
+                if (args[i] == "-perfMap" && System.Enum.TryParse(args[i + 1], out MapLayout map)) log.layout = map;
                 if (args[i] == "-perfRender") log.render = args[i + 1];
                 if (args[i] == "-perfGraphics") log.graphics = System.Array.IndexOf(GraphicsQuality.Names, args[i + 1]);
                 if (args[i] == "-perfQuality") log.quality = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
@@ -358,6 +359,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         string abort;
         int ticksSeen;
+        MapLayout layout = MapLayout.Badlands; // -perfMap: BlackSpire is the final battle, five towns
 
         IEnumerator Enter(string phase)
         {
@@ -369,7 +371,7 @@ namespace AgeOfVillages.View
                     break;
                 case "early":
                 case "human":
-                    MatchLaunch.StartNew(MapLayout.Badlands, 7);
+                    MatchLaunch.StartNew(layout, 7);
                     for (int f = 0; f < 5; f++) yield return null;
                     runner = FindAnyObjectByType<MatchRunner>();
                     if (runner == null) { abort = "no match runner"; yield break; }
@@ -377,7 +379,7 @@ namespace AgeOfVillages.View
                     runner.DebugFastForward(1200);
                     break;
                 case "late":
-                    if (runner == null) { MatchLaunch.StartNew(MapLayout.Badlands, 7); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
+                    if (runner == null) { MatchLaunch.StartNew(layout, 7); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
                     if (runner == null) { abort = "no match runner"; yield break; }
                     runner.DebugBotPlaysHuman = true;
                     int target = lateMinute * 600;
