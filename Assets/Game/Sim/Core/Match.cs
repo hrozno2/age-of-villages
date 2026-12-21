@@ -75,6 +75,7 @@ namespace AgeOfVillages.Sim
             TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
             s.Tick++;
+            Blind.Step(s, Defs); // blind bots: every side looks round; nothing without fog
         }
 
         // Validates and applies one command; anything invalid is dropped silently.
@@ -195,7 +196,11 @@ namespace AgeOfVillages.Sim
         void Place(int player, int defIndex, TilePos origin)
         {
             var s = State;
-            if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
+            if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok)
+            {
+                Blind.Refused(s, Defs, player, defIndex, origin); // blind bots: it learns why; nothing without fog
+                return;
+            }
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
             FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
@@ -364,6 +369,7 @@ namespace AgeOfVillages.Sim
             PaceSystem.Init(s, defs); // pace: last, once every building is known
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
             TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
+            Blind.Init(s, defs, setup); // blind bots: nothing without fog; last, when everything stands
             return s;
         }
 
@@ -517,6 +523,7 @@ namespace AgeOfVillages.Sim
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays
+            Blind.Checksum(s, ref h); // blind bots: nothing without fog
             return h.Value;
         }
 

@@ -36,5 +36,10 @@ namespace AgeOfVillages.Sim
         public int[] Teams;
         /// <summary>The tutorial mission's id (see <see cref="TrainingSystem"/>); null for an ordinary match.</summary>
         public string Training;
+        /// <summary>Fog of war: the bots, and the heroes that act by themselves, know only what their side sees and is told (see
+        /// <see cref="Blind"/>; not on the two small old layouts). False: they know everything, as before.</summary>
+        public bool Fog;
+        /// <summary>With Fog, per seat the bot level whose memory and guesses its side has; null, or a null entry, is "normal".</summary>
+        public string[] SightLevels;
     }
 }

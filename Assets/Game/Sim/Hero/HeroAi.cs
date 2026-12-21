@@ -67,6 +67,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (!Sides.Hostile(s, b.Owner, player) || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
+                if (!Blind.Knows(s, player, b)) continue; // a tower nobody of the side has seen
                 bool covered = false;
                 for (int k = 0; k < s.Units.Count && !covered; k++)
                 {
@@ -207,6 +208,12 @@ namespace AgeOfVillages.Sim
             if (s.Map.Layout == MapLayout.Badlands && Calm(best) && WagonNear(s, d, h, hero, out var cartAt)) plan = new Plan { Walk = true, To = cartAt, Lane = -1 };
             if (WellSystem.Steer(s, d, h, hero, best, ordered, out var wellAt)) plan = new Plan { Walk = true, To = wellAt, Lane = -1 }; // a ready well it needs
             if (ObjectiveAi.Steer(s, d, h, hero, best, out var objMode, out var objTo)) { best = objMode; plan = new Plan { Walk = true, To = objTo, Lane = -1 }; } // objectives lane
+            // Blind bots: a roamer with nothing better to do goes to look at a lane nobody has seen for a while.
+            if (!ordered && t.Roams && h.Focus == HeroFocus.Push && (best == HeroMode.Lane || best == HeroMode.Group) && BlindGuess.Scout(s, d, h, hero, out var look, out int unseen))
+            {
+                best = HeroMode.Rotate;
+                plan = new Plan { Walk = true, To = look, Lane = unseen };
+            }
             if (SheriffsHand.Steer(s, h, best, out var rideMode, out var rideTo)) { best = rideMode; plan = new Plan { Walk = true, To = rideTo, Lane = -1 }; } // the Sheriff's Hand: a bugle
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
@@ -325,6 +332,12 @@ namespace AgeOfVillages.Sim
                     // Hero-first: a side clearly behind holds its lanes at its own front structure unless heroes go in together.
                     if (s.Map.Layout == MapLayout.Badlands && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && Behind(s, d, h.Owner)
                         && MatesNear(s, h, hero, d.team.dangerRange) + 1 < d.team.pressureRallyHeroes)
+                    {
+                        var own = Lanes.Front(s, d, h.Owner, lane);
+                        if (own != null) plan.To = MovementSystem.NearestPoint(d, own, hero.Pos);
+                    }
+                    // Blind bots: heroes are missing and may be waiting further up: back to the side's own front for now.
+                    if (s.Known != null && h.Focus == HeroFocus.Push && !Camps.Buffed(s, h.Owner) && BlindGuess.Ambush(s, d, h, hero, lane))
                     {
                         var own = Lanes.Front(s, d, h.Owner, lane);
                         if (own != null) plan.To = MovementSystem.NearestPoint(d, own, hero.Pos);
@@ -635,15 +648,16 @@ namespace AgeOfVillages.Sim
         {
             var team = d.team;
             if (s.Map.Layout != MapLayout.Badlands || team == null || team.siegeTowersDown <= 0 || s.Tick < team.siegeStartTicks) return -1;
-            int best = -1, bestDown = 0, bestHp = 0;
+            int best = -1, bestDown = 0, bestHp = 0, bestHeld = 0;
             for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
             {
                 var b = Lanes.NextEnemyStructure(s, d, owner, lane);
                 if (b == null) continue;
                 int down = d.buildings[b.Def].laneTier - 1;
                 if (down < team.siegeTowersDown) continue;
-                if (best >= 0 && (down < bestDown || (down == bestDown && b.Hp >= bestHp))) continue;
-                best = lane; bestDown = down; bestHp = b.Hp;
+                int held = BlindGuess.Defenders(s, d, b); // blind bots: the lane it thinks the emptiest (0 without fog)
+                if (best >= 0 && (down < bestDown || (down == bestDown && (held > bestHeld || (held == bestHeld && b.Hp >= bestHp))))) continue;
+                best = lane; bestDown = down; bestHp = b.Hp; bestHeld = held;
             }
             return best;
         }
@@ -828,7 +842,8 @@ namespace AgeOfVillages.Sim
             if (h == null || s.Map.Layout != MapLayout.Badlands || h.Focus != HeroFocus.Push || d.team == null) return -1;
             var hall = Defence.HallCentre(s, d, h.Owner);
             long town = (long)d.team.pressureTownTiles * Geo.Tile;
-            if (Geo.DistSq(hero.Pos, hall) > town * town || !UnderSiege(s, d, h.Owner, out _)) return -1;
+            if (Geo.DistSq(hero.Pos, hall) > town * town || !UnderSiege(Blind.Last(s, d, h.Owner), d, h.Owner, out _)) return -1;
+            var seen = Blind.InSight(s, h.Owner);
             long reachSq = reach * reach, bestDist = 0;
             int bestHero = -1, bestDealt = -1, bestCreep = -1;
             for (int i = 0; i < s.Units.Count; i++)
@@ -836,11 +851,11 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, h.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0) continue;
                 long dist = Geo.DistSq(e.Pos, hero.Pos);
-                if (dist > reachSq) continue;
+                if (dist > reachSq || (seen != null && !seen.Contains(e.Id))) continue;
                 if (e.IsHero)
                 {
                     var et = TeamSystem.Of(s, Teams.Of(s, e));
-                    int dealt = et == null ? 0 : et.Dealt;
+                    int dealt = et == null ? 0 : seen != null ? et.Kills : et.Dealt; // blind bots: the scoreboard has kills, not damage
                     if (dealt > bestDealt || (dealt == bestDealt && e.Id < s.Units[bestHero].Id)) { bestHero = i; bestDealt = dealt; }
                     continue;
                 }

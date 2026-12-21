@@ -65,10 +65,11 @@ namespace AgeOfVillages.Sim
         /// <summary>The Town Wall level this bot builds up to.</summary>
         public int TargetLevel(GameDefs d) { return WallFocus(d) ? d.fort.botFocusLevel : 1; }
 
-        public void Think(int player, Match m, List<Command> output)
+        /// <summary>As the bot asks, on its side's view of the match (<see cref="Blind.For"/>).</summary>
+        public void Think(int player, Match m, List<Command> output) { Think(player, Blind.For(m.State, m.Defs, player), m.Defs, output); }
+
+        public void Think(int player, MatchState s, GameDefs d, List<Command> output)
         {
-            var s = m.State;
-            var d = m.Defs;
             var mode = ModeIn(s, d);
             if (mode == BotWallMode.Off || s.Tick < d.fort.botWallStartTicks) return;
             if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;

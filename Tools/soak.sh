@@ -2,6 +2,7 @@
 # Runs the explicit soak and fuzz tests (Assets/Game/Sim.Tests/SoakTests.cs) in bulk, without Unity.
 # Usage: Tools/soak.sh [TestName ...]   e.g. Tools/soak.sh BadlandsBotMatches WildFuzz
 #   SOAK_SEEDS=40 SOAK_FROM=1 SOAK_THREADS=6 Tools/soak.sh      (matches per test, first seed, parallel matches)
+#   SOAK_FOG=0 plays without fog (the bots see everything); default: fog and blind bots, as in the game.
 # Every match's result line is appended to SOAK_OUT (default: Tools/soak-out/<date>.log); lines starting FAIL
 # are the ones to look at, and "STALLS" lists things that stood still for minutes.
 set -euo pipefail

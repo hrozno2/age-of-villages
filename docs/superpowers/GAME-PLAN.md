@@ -525,7 +525,9 @@ You have the last word on both.
 ## 19. The computer player
 
 - Plays every system in the game, at four levels from new player to hard. **In**
-- It follows the same rules as you. It will not play blind in the fog for now: the fog is for your screen only.
+- It follows the same rules as you, and in a match with fog it is as blind as you: it knows its own town, what its people see, what is told
+  on screen, and what it remembers. It guesses where a missing hero is, goes to look when it knows too little, holds back when heroes are
+  missing, and can be fooled. The level sets how well it remembers and guesses. Your own heroes, when they act by themselves, follow the same rule.
 - **Planned:** harder levels that are cleverer, not richer, and rival towns with a character: the rusher, the hoarder, the fortress, the raider.
 
 ---

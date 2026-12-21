@@ -75,6 +75,10 @@ namespace AgeOfVillages.Sim
         public DemolishState Demolish = new DemolishState();
         // Weather mechanics round: copies of unit defs with the weather's speed and range in them (see WeatherSystem.Stats).
         [NotSaved] internal List<KeyValuePair<UnitDef, UnitDef>> WeatherDefs;
+        /// <summary>Blind bots: what each side sees, remembers and guesses; off without fog (see <see cref="AgeOfVillages.Sim.Blind"/>).</summary>
+        public BlindState Blind = new BlindState();
+        /// <summary>Set only in a view (see <see cref="AgeOfVillages.Sim.Blind.For"/>): whose knowledge this state is. Null in the match itself.</summary>
+        [NotSaved] internal BlindSide Known;
         /// <summary>
         /// TeamSize per player, player 0's first (see <see cref="Teams"/>); never null, and so is none of its entries.
         /// </summary>

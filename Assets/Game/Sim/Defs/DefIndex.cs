@@ -140,6 +140,7 @@ namespace AgeOfVillages.Sim
             TerrainRules.Validate(defs, errors); // hazards round
             MapEventSystem.Validate(defs, errors); // map events round
             TownGrowth.Validate(defs, errors); // land round
+            BlindRules.Validate(defs, errors); // the fog's reaches, and the blind bots
             Land.Validate(defs, errors);
             return errors;
         }

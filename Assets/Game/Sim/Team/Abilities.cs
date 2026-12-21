@@ -178,6 +178,13 @@ namespace AgeOfVillages.Sim
         // A neutral monster the caster may not hit (it is not in the jungle).
         static bool Off(Scratch sc, Unit e) { return e.Owner == Camps.Neutral && !sc.Jungle; }
 
+        // Blind bots: an enemy the caster's side does not see is no mark (a blast still hits whoever stands in it).
+        static bool Unseen(MatchState s, int owner, Unit e)
+        {
+            var seen = Blind.InSight(s, owner);
+            return seen != null && !seen.Contains(e.Id);
+        }
+
         static int Scaled(int value, int bondPercent, int n)
         {
             return (int)((long)value * (100 + (long)bondPercent * n) / 100);
@@ -213,7 +220,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, owner) || e.Hp <= 0 || Off(sc, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, owner) || e.Hp <= 0 || Off(sc, e) || Unseen(s, owner, e)) continue;
                 if (skipPicked && sc.Picked[i] == sc.Stamp) continue;
                 long dist = Geo.DistSq(from, e.Pos);
                 if (dist > maxSq) continue;
@@ -305,14 +312,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e) || Unseen(s, hu.Owner, e)) continue;
                 long dist = Geo.DistSq(hu.Pos, e.Pos);
                 if (dist > rangeSq) continue;
                 int count = 0;
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var o = s.Units[k];
-                    if (Sides.Hostile(s, o.Owner, hu.Owner) && o.Hp > 0 && !Off(sc, o) && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
+                    if (Sides.Hostile(s, o.Owner, hu.Owner) && o.Hp > 0 && !Off(sc, o) && !Unseen(s, hu.Owner, o) && Geo.DistSq(e.Pos, o.Pos) <= radiusSq) count++;
                 }
                 bool better = centre < 0 || count > bestCount
                     || (count == bestCount && (dist < bestDist || (dist == bestDist && e.Id < s.Units[centre].Id)));
@@ -354,7 +361,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (!Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Off(sc, e) || Unseen(s, hu.Owner, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                 if (any < 0 || e.Hp < s.Units[any].Hp || (e.Hp == s.Units[any].Hp && e.Id < s.Units[any].Id)) any = i;
                 if (e.IsHero && (hero < 0 || e.Hp < s.Units[hero].Hp || (e.Hp == s.Units[hero].Hp && e.Id < s.Units[hero].Id))) hero = i;
             }
@@ -375,7 +382,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                if (!e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Unseen(s, hu.Owner, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                 if (pick < 0 || e.Hp < s.Units[pick].Hp || (e.Hp == s.Units[pick].Hp && e.Id < s.Units[pick].Id)) pick = i;
             }
             if (pick < 0) return 0;
@@ -393,7 +400,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var e = s.Units[i];
-                    if (i == pick || !e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
+                    if (i == pick || !e.IsHero || !Sides.Hostile(s, e.Owner, hu.Owner) || e.Hp <= 0 || Unseen(s, hu.Owner, e) || Geo.DistSq(hu.Pos, e.Pos) > rangeSq) continue;
                     if (second < 0 || e.Hp < s.Units[second].Hp || (e.Hp == s.Units[second].Hp && e.Id < s.Units[second].Id)) second = i;
                 }
                 if (second < 0)

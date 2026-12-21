@@ -22,6 +22,8 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>Overnight matrix: race and faction ids per player and the weather id; null as in a plain match.</summary>
             public string[] Races, Factions;
             public string Weather;
+            /// <summary>Fog of war, so blind bots: as a match in the game starts. SOAK_FOG=0 turns it off.</summary>
+            public bool Fog = Environment.GetEnvironmentVariable("SOAK_FOG") != "0";
             /// <summary>Ticks to play at most (Badlands ends at sundown, 24000, by itself).</summary>
             public int MaxTicks = 24100;
             public int CheckEvery = 10;
@@ -124,7 +126,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather, fog: spec.Fog);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }

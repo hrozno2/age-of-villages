@@ -12,10 +12,11 @@ namespace AgeOfVillages.Sim
     {
         readonly List<int> raided = new List<int>();
 
-        public void Think(int player, Match m, List<Command> output)
+        /// <summary>As the bot asks, on its side's view of the match (<see cref="Blind.For"/>).</summary>
+        public void Think(int player, Match m, List<Command> output) { Think(player, Blind.For(m.State, m.Defs, player), m.Defs, output); }
+
+        public void Think(int player, MatchState s, GameDefs d, List<Command> output)
         {
-            var s = m.State;
-            var d = m.Defs;
             if (!FortSystem.Active(s, d) || !Gathering.Active(s, d)) return;
             var r = d.fort;
             var p = s.Players[player];

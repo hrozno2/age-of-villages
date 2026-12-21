@@ -104,7 +104,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static MatchSession Restore(SaveFile save, GameDefs defs, List<string> notes)
         {
-            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training);
+            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, objective: save.Objective, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training, fog: save.Fog);
             var d = session.Match.Defs;
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));
@@ -242,6 +242,12 @@ namespace AgeOfVillages.Sim
                 if (u.Def >= 0 && u.Def < n) continue;
                 s.Units.RemoveAt(i);
                 r.Note("removed a unit whose def no longer exists");
+            }
+
+            foreach (var side in s.Blind.Sides)
+            {
+                side.Buildings.RemoveAll(b => b.Def < 0 || b.Def >= nb);
+                foreach (var k in side.Heroes) k.Items.RemoveAll(x => x < 0 || x >= ni);
             }
 
             int maxLevel = d.rules != null && d.rules.heroLevelXp != null && d.rules.heroLevelXp.Count > 0 ? d.rules.heroLevelXp.Count : int.MaxValue;

@@ -163,13 +163,20 @@ namespace AgeOfVillages.View
 
         // ---------------- the looking ----------------
 
+        /// <summary>Whether the match about to start is played in fog: the setup's switch, and always over the LAN, where
+        /// both machines must play the same match. Its bots are then blind too (<see cref="MatchSetup.Fog"/>).</summary>
+        public static bool ForNewMatch()
+        {
+            var setup = SkirmishSetup.Last;
+            return LanGame.Playing || setup == null || setup.FogOfWar;
+        }
+
         bool Wanted(Match m)
         {
             if (m == null || m.State.Winner != Winner.None) return false;
             if (Force.HasValue) return Force.Value;
             if (MatchLaunch.Tutorial || (Mission && !MissionAsks)) return false;
-            var setup = SkirmishSetup.Last;
-            return setup == null || setup.FogOfWar;
+            return ForNewMatch();
         }
 
         // A cutscene or a replay. A map event's short scene flies over the running match: the fog stays for that one.
@@ -206,9 +213,9 @@ namespace AgeOfVillages.View
         bool Ready()
         {
             if (sight != null && sight.Fits(match.Defs)) return true;
-            if (numbers == null) numbers = JsonUtility.FromJson<SightDefs>(Resources.Load<TextAsset>("sight").text);
+            numbers = match.Defs.sight; // the same numbers the blind bots see by
             var wrong = SightDefs.Validate(numbers, match.Defs);
-            if (wrong.Count > 0) { Debug.LogError("sight.json: " + string.Join("; ", wrong)); enabled = false; return false; }
+            if (wrong.Count > 0) { Debug.LogError("defs.json sight: " + string.Join("; ", wrong)); enabled = false; return false; }
             sight = new Sight(numbers, match.Defs);
             return true;
         }

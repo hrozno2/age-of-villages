@@ -50,6 +50,16 @@ namespace AgeOfVillages.Sim
                 }
         }
 
+        /// <summary>Blind bots: takes over from a side's view the rows of the seats on that side.</summary>
+        internal static void Take(MatchState s, MatchState view, int seat)
+        {
+            var from = view.Team.Pressure;
+            var t = s.Team.Pressure;
+            if (t == null || t.Need.Length != from.Need.Length) t = s.Team.Pressure = new Table { Lanes = from.Lanes, Need = new int[from.Need.Length], FightAt = new Vec2i[from.FightAt.Length] };
+            for (int k = 0; k < from.Need.Length; k++)
+                if (!Sides.Hostile(s, k / from.Lanes, seat)) { t.Need[k] = from.Need[k]; t.FightAt[k] = from.FightAt[k]; }
+        }
+
         internal static int Need(MatchState s, int owner, int lane)
         {
             var t = s.Team.Pressure;

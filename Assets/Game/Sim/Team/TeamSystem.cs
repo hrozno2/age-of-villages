@@ -165,8 +165,12 @@ namespace AgeOfVillages.Sim
             Abilities.CountDown(s);
             TrackHits(s, d);
             bool lanes = s.Map.Lanes.Length > 0;
-            if (lanes) LanePressure.Measure(s, d);
-            foreach (var h in s.Heroes) HeroAi.Decide(s, d, h);
+            if (Blind.On(s)) DecideBlind(s, d);
+            else
+            {
+                if (lanes) LanePressure.Measure(s, d);
+                foreach (var h in s.Heroes) HeroAi.Decide(s, d, h);
+            }
             TrainingSystem.Steer(s, d); // tutorial: heroes stay in the scene
             if (lanes) CountDownRecalls(s);
             if (lanes) PlazaHeal(s, d);
@@ -176,6 +180,19 @@ namespace AgeOfVillages.Sim
                 var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
                 if (u != null) s.Team.Heroes[i].LastHp = u.Hp;
             }
+        }
+
+        // Blind bots: every hero, whoever's side it is on, decides on what its side knows. The lanes' needs others read
+        // (the heroes' chat) are then what each side knows of them too.
+        static void DecideBlind(MatchState s, GameDefs d)
+        {
+            foreach (var side in s.Blind.Sides)
+            {
+                var v = Blind.For(s, d, side.Seat);
+                Blind.MeasureLanes(v, d);
+                LanePressure.Take(s, v, side.Seat);
+            }
+            foreach (var h in s.Heroes) HeroAi.Decide(Blind.Last(s, d, h.Owner), d, h);
         }
 
         // A hit is a drop in hp since the last reading: it ends the hero's quiet, pauses the plaza heal and breaks a

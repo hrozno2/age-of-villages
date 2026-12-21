@@ -23,6 +23,8 @@ namespace AgeOfVillages.Sim.Tests
             public int Seed;
             public string[] Races;
             public string Weather;
+            /// <summary>With fog, so with blind bots.</summary>
+            public bool Fog;
             /// <summary>The checksum at each of <see cref="Checkpoints"/>; once the match has ended, the checksum it ended with.</summary>
             public ulong[] Sums;
             /// <summary>The tick the run stopped at: the last checkpoint, or earlier if the match ended.</summary>
@@ -30,10 +32,10 @@ namespace AgeOfVillages.Sim.Tests
             public Winner Winner;
         }
 
-        static Golden Row(MapLayout layout, ulong a, ulong b, ulong c, int endTick, Winner winner, string[] races = null, string weather = null, int seed = DefaultSeed)
+        static Golden Row(MapLayout layout, ulong a, ulong b, ulong c, int endTick, Winner winner, string[] races = null, string weather = null, int seed = DefaultSeed, bool fog = false)
         {
-            string name = layout.ToString() + (races != null ? " " + string.Join("/", races) : "") + (weather != null ? " " + weather : "") + (seed != DefaultSeed ? " seed " + seed : "");
-            return new Golden { Name = name, Layout = layout, Seed = seed, Races = races, Weather = weather, Sums = new[] { a, b, c }, EndTick = endTick, Winner = winner };
+            string name = layout.ToString() + (races != null ? " " + string.Join("/", races) : "") + (weather != null ? " " + weather : "") + (seed != DefaultSeed ? " seed " + seed : "") + (fog ? " fog" : "");
+            return new Golden { Name = name, Layout = layout, Seed = seed, Races = races, Weather = weather, Fog = fog, Sums = new[] { a, b, c }, EndTick = endTick, Winner = winner };
         }
 
         // One row per MapLayout value, each with the team size a new match in the game uses and comps drawn from the
@@ -63,7 +65,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 if (layout > MapLayout.CrownMesa) continue;
                 bool covered = false;
-                foreach (var r in Rows) if (r.Layout == layout && r.Races == null && r.Weather == null && r.Seed == DefaultSeed) covered = true;
+                foreach (var r in Rows) if (r.Layout == layout && r.Races == null && r.Weather == null && !r.Fog && r.Seed == DefaultSeed) covered = true;
                 Assert.IsTrue(covered, "no golden row for layout " + layout + ": record one");
             }
 
@@ -78,6 +80,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (row.Races != null) actual.Append(", new[] { \"").Append(string.Join("\", \"", row.Races)).Append("\" }");
                 if (row.Weather != null) actual.Append(", \"").Append(row.Weather).Append('"');
                 if (row.Seed != DefaultSeed) actual.Append(", seed: ").Append(row.Seed);
+                if (row.Fog) actual.Append(", fog: true");
                 actual.Append("),\n");
                 same &= got.EndTick == row.EndTick && got.Winner == row.Winner;
                 for (int i = 0; i < got.Sums.Length; i++) same &= got.Sums[i] == row.Sums[i];
@@ -101,7 +104,7 @@ namespace AgeOfVillages.Sim.Tests
         static Golden Play(Golden row)
         {
             var session = new MatchSession(row.Layout, row.Seed, MatchSession.DefaultTeamSize(row.Layout), 0, TestWorld.LoadDefs(),
-                races: row.Races, weather: row.Weather) { BotPlaysHuman = true };
+                races: row.Races, weather: row.Weather, fog: row.Fog) { BotPlaysHuman = true };
             var got = new Golden { Sums = new ulong[Checkpoints.Length] };
             var s = session.Match.State;
             for (int i = 0; i < Checkpoints.Length; i++)

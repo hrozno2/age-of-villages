@@ -122,11 +122,11 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>The match to fight with its bots, as the game starts it.</summary>
-        public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] factions = null, string[] comps = null)
+        public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] factions = null, string[] comps = null, bool fog = false)
         {
             TryLayout(out var layout);
             return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), MatchObjective,
-                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, MatchHouseRules, mission: MatchMission(humanPlayer));
+                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, MatchHouseRules, mission: MatchMission(humanPlayer), fog: fog);
         }
 
         /// <summary>Per match player, the bonus to hand a <see cref="MatchSession"/>.</summary>

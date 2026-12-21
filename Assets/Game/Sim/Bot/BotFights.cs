@@ -22,7 +22,8 @@ namespace AgeOfVillages.Sim
             }
             // The whim: from the objective's own seed, the round and the side, so a replay and both LAN machines agree.
             uint x = (st.Rng ^ (uint)(st.Round * 31 + player + 1)) * 2654435761u;
-            bool hold = fit < c.botRideHeroes || (int)((x >> 16) % 100) < c.botHoldPercent || HeroAi.UnderSiege(s, d, player, out _);
+            bool hold = fit < c.botRideHeroes || (int)((x >> 16) % 100) < c.botHoldPercent || HeroAi.UnderSiege(s, d, player, out _)
+                || BlindGuess.TooStrong(s, d); // blind bots: as far as it can tell
             output.Add(new SetObjectiveCommit { Player = player, Heroes = hold ? 0 : ObjectiveSystem.Riding(s) });
         }
     }

@@ -160,7 +160,7 @@ the switch is `SkirmishSetup.FogOfWar` (on).
 The player's own heroes that went missing on the minimap lay under the objectives' marks, or exactly on each other.
 Fixed on the same branch: marks go under the heads, and heads that stand together fan out.
 
-The skirmish setup has the switch (Fog of war, On or Off). Still open: bots that play blind too (a rules change); what was seen before is not kept in a save;
+The skirmish setup has the switch (Fog of war, On or Off). The bots play blind too since 21 December (`Sim/Sight/Blind*.cs`, numbers in defs.json "blind"). Still open: what was seen before is not kept in a save;
 the enemy's roads and the Lattice's wires show only while in sight and are not remembered.
 
 ## Owner's asks of 2026-12-18 (after the races pass)
@@ -249,7 +249,7 @@ Still to design and build:
 - Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
 
 ## Fog of war, open questions for the owner (20 Dec, night)
-- Should bots play blind too? (rules change; tonight they still see everything)
+- Bots play blind too: answered yes on 21 December, built (on in every match with fog; saves from before play on with bots that see everything)
 - Keep the enemy town's zone outline on the minimap? (kept for now)
 - Scoreboard gold of the enemy shown as "?" (kept for now)
 - Where the fog switch goes in match setup (on by default; no button yet; proposal: Rules step of Skirmish)

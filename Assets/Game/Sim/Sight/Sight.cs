@@ -3,8 +3,8 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// The one place that answers "can this side see this spot?". A side sees round its living units and heroes, its
     /// buildings (a tower further than a house), its master builder and its supply wagon on the road; everybody on a
-    /// side shares it. Whole numbers only and nothing kept between calls but the reaches per type, so the rules may ask
-    /// it as well as the picture: today only the view does, and no checksum knows about it. Hills and trees do not
+    /// side shares it. Whole numbers only and nothing kept between calls but the reaches per type, so the
+    /// picture asks it and the rules do too, for the blind bots (<see cref="Blind"/>). Hills and trees do not
     /// block sight.
     /// </summary>
     public sealed class Sight

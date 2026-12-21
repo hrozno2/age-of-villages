@@ -20,8 +20,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// The fog of war's numbers (Data/Resources/sight.json), apart from defs.json because the rules do not read them
-    /// yet. Reaches are in milli-tiles: a unit's is measured from where it stands, a building's from the nearest edge
+    /// The fog of war's numbers (defs.json "sight"), for the picture and for the blind bots alike. Reaches are in milli-tiles: a unit's is measured from where it stands, a building's from the nearest edge
     /// of its footprint.
     /// </summary>
     [System.Serializable]

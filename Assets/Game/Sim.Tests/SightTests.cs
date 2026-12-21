@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Fog of war: the one question "can this side see this spot" (Sight), its numbers (sight.json), and the grid the
+    // Fog of war: the one question "can this side see this spot" (Sight), its numbers (defs.json "sight"), and the grid the
     // picture is made of (SightMap), which must say the same as the question, tile for tile.
     public class SightTests
     {
-        static SightDefs Numbers() { return JsonUtility.FromJson<SightDefs>(File.ReadAllText("Assets/Game/Data/Resources/sight.json")); }
+        static SightDefs Numbers() { return TestWorld.LoadDefs().sight; }
 
         static Match Played(GameDefs d, int ticks, int seed = 3)
         {

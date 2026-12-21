@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
             string level = r == null || string.IsNullOrEmpty(r.cityBotLevel) ? null : r.cityBotLevel;
             return new MatchSession(layout, seed, r == null ? MatchSession.DefaultTeamSize(layout) : r.teamSize, humanPlayer, defs, MatchRunner.PinComps,
                 plan.Bonuses, factions: plan.Factions, botLevel: level, races: plan.Races, weather: campaign ? Weather(defs, battle) : null,
-                houseRules: campaign ? battle.MatchHouseRules : null, mission: campaign ? battle.MatchMission(0) : null); // the towns under the Banner are side 0, the city side 1
+                houseRules: campaign ? battle.MatchHouseRules : null, mission: campaign ? battle.MatchMission(0) : null, fog: FogOfWar.ForNewMatch()); // the towns under the Banner are side 0, the city side 1
         }
 
         /// <summary>The weather over the final battle: the siege data's, else the region's.</summary>

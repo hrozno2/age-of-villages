@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
+            /// <summary>Fog of war, so blind bots, as in the game (BAL_FOG=0: bots that see everything).</summary>
+            public bool Fog = true;
             public int MaxTicks = 30000;
         }
 
@@ -70,6 +72,10 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
             public int[,] HandUses = new int[2, HandState.Powers];
             public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
+            /// <summary>Hero fights (two of each side together), and per side the attacks two or more heroes began on a lane tower or
+            /// hall: all, those with no enemy hero about, and those into heroes weighing 160% of theirs or more.</summary>
+            public int Fights;
+            public int[] Attacks = new int[2], IntoEmpty = new int[2], IntoStronger = new int[2];
             public Exception Error;
             public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
         }
@@ -88,7 +94,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Fog = Env("BAL_FOG", 1) != 0, Set = EnvS("BAL_SET"),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -134,6 +140,49 @@ namespace AgeOfVillages.Sim.Tests
             return w;
         }
 
+        /// <summary>Counts fights and attacks as they begin, from the match itself (not from what a bot believes), once a second.</summary>
+        sealed class FightWatch
+        {
+            const long Together = 10L * Geo.Tile, About = 14L * Geo.Tile;
+            int lastFight = -1000;
+            readonly Dictionary<int, int> attacked = new Dictionary<int, int>();
+
+            public void Look(MatchState s, GameDefs d, Match1 r)
+            {
+                var up = new List<(Unit u, long w)>();
+                foreach (var h in s.Heroes) { var u = HeroSystem.HeroUnit(s, h); if (u != null) up.Add((u, (long)u.Hp * (d.team.dangerLevelWeight + h.Level))); }
+                foreach (var (c, _) in up)
+                {
+                    int ours = 0, theirs = 0;
+                    foreach (var (u, _) in up) if (Geo.DistSq(u.Pos, c.Pos) <= Together * Together) { if (u.Owner == c.Owner) ours++; else theirs++; }
+                    if (ours < 2 || theirs < 2) continue;
+                    if (s.Tick - lastFight > 100) r.Fights++;
+                    lastFight = s.Tick;
+                    break;
+                }
+                foreach (var b in s.Buildings)
+                {
+                    if (b.Hp <= 0 || d.buildings[b.Def].laneTier <= 0) continue;
+                    int n = 0, held = 0;
+                    long ours = 0, theirs = 0;
+                    foreach (var (u, w) in up)
+                    {
+                        long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, u.Pos), u.Pos);
+                        if (u.Owner == b.Owner) { if (dist <= About * About) { held++; theirs += w; } }
+                        else if (dist <= Together * Together) { n++; ours += w; }
+                    }
+                    if (n < 2) continue;
+                    bool fresh = !attacked.TryGetValue(b.Id, out int last) || s.Tick - last > 200;
+                    attacked[b.Id] = s.Tick;
+                    if (!fresh) continue;
+                    int side = 1 - b.Owner;
+                    r.Attacks[side]++;
+                    if (held == 0) r.IntoEmpty[side]++;
+                    else if (theirs * 100 >= ours * 160) r.IntoStronger[side]++;
+                }
+            }
+        }
+
         /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
         /// the human side's bot, seed + 7919; the enemy thinks first).</summary>
         public static Match1 Play(Spec spec, int seed, string level0, string level1)
@@ -144,7 +193,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand, Fog = spec.Fog, SightLevels = new[] { level0, level1 } }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
@@ -152,11 +201,13 @@ namespace AgeOfVillages.Sim.Tests
                 var wasDead = new bool[s.Heroes.Length];
                 int handSeen = 0;
                 var buffer = new List<Command>();
+                var watch = new FightWatch();
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
                     m.Tick();
+                    if (s.Tick % 10 == 0) watch.Look(s, m.Defs, r);
                     for (; handSeen < s.Hand.Total; handSeen++)
                     {
                         var e = s.Hand.Events[handSeen - s.Hand.Dropped];
@@ -330,7 +381,7 @@ namespace AgeOfVillages.Sim.Tests
             var sb = new StringBuilder();
             sb.Append("## Balance batch: ").Append(spec.Layout).Append(", seeds ").Append(spec.From).Append("..").Append(spec.From + spec.Seeds - 1)
                 .Append(", levels p0 ").Append(spec.Level0 ?? "normal").Append(" / p1 ").Append(spec.Level1 ?? "normal").Append(spec.Swap ? " (seats swapped on odd seeds)" : "")
-                .Append(spec.Set != null ? ", set " + spec.Set : "").Append('\n');
+                .Append(spec.Fog ? ", fog (blind bots)" : ", no fog (bots see everything)").Append(spec.Set != null ? ", set " + spec.Set : "").Append('\n');
             foreach (var r in results.Where(r => r.Error != null)) sb.Append("ERROR seed ").Append(r.Seed).Append(": ").Append(r.Error.GetType().Name).Append(' ').Append(r.Error.Message).Append('\n');
             if (ok.Count == 0) { sum.Text = sb.ToString(); return sum; }
 
@@ -399,6 +450,12 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var pick in new (string what, Func<Match1, string[]> of)[] { ("opening", r => r.Openings), ("landmark", r => r.Landmarks) })
                 foreach (var g in ok.SelectMany(r => new[] { (r, side: 0), (r, side: 1) }).GroupBy(x => pick.of(x.r)[x.side]).OrderBy(g => g.Key, StringComparer.Ordinal))
                     if (g.Key != "-") sb.Append("| ").Append(pick.what).Append(' ').Append(g.Key).Append(": sides, won | ").Append(g.Count()).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.side), g.Count()).Trim()).Append(" |\n");
+            int attacks = ok.Sum(r => r.Attacks[0] + r.Attacks[1]), empty = ok.Sum(r => r.IntoEmpty[0] + r.IntoEmpty[1]), stronger = ok.Sum(r => r.IntoStronger[0] + r.IntoStronger[1]);
+            sb.Append("| hero fights a match, mean | ").Append(ok.Sum(r => r.Fights) * 10 / ok.Count / 10.0).Append(" |\n");
+            sb.Append("| attacks on a tower or hall per side, mean; on an empty place; into a much stronger one | ").Append(attacks * 5 / ok.Count / 10.0).Append("; ")
+                .Append(Pct(empty, attacks).Trim()).Append("; ").Append(Pct(stronger, attacks).Trim()).Append(" |\n");
+            var markAt = ok.SelectMany(r => r.Heroes).Where(h => h.MarkAt >= 0).Select(h => h.MarkAt).ToList();
+            sb.Append("| first mark, median minute (heroes) | ").Append((Median(markAt) / 600.0).ToString("0.0")).Append(" (").Append(markAt.Count).Append(") |\n");
             sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
             if (spec.Hand)
                 for (int p = 0; p < 2; p++)

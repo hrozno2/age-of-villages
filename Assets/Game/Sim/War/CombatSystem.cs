@@ -182,6 +182,7 @@ namespace AgeOfVillages.Sim
             {
                 var e = s.Units[i];
                 if (e.Id != id) continue;
+                if (Blind.On(s) && !Blind.InSight(s, u.Owner).Contains(id)) return -1;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (e.Hp <= 0 || dist > reach * reach || (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos))) return -1;
                 return dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0) ? -1 : i;
@@ -201,6 +202,7 @@ namespace AgeOfVillages.Sim
             int best = -1, bestRange = 0;
             long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
+            var seen = u.IsHero ? Blind.InSight(s, u.Owner) : null; // blind bots: a hero goes only for what its side sees
             bool jungle = u.IsHero ? Teams.Of(s, u).Mode == HeroMode.Jungle : Posse.Rides(s, u); // pace: so does the Sheriff's posse
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -209,6 +211,7 @@ namespace AgeOfVillages.Sim
                 if (e.Owner == Camps.Neutral && !jungle) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
+                if (seen != null && !seen.Contains(e.Id)) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
                 if (best >= 0)
                 {

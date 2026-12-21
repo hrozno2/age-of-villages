@@ -5,8 +5,9 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// The scripted opponent. It plays through the same commands as a person and gets no cheats: each Think reads the
-    /// match as that player could see it (its own stock, queue and board; every building and unit on the map; the
-    /// capture points; never the opponent's stock, queue or board) and appends commands for the caller to enqueue.
+    /// match as that player could see it (<see cref="Blind.For"/>: with fog, what its side sees, is told and remembers;
+    /// without, everything on the map) and appends commands for the caller to enqueue. Everything below reads the state
+    /// Think hands on, never the match itself.
     /// It never writes to the state. Meant to be called once every 10 ticks.
     ///
     /// Building: when the builder's queue is empty it picks the next building and, once affordable, places it on the
@@ -107,12 +108,12 @@ namespace AgeOfVillages.Sim
         /// <summary>Index into <see cref="BotBuildOrders.All"/> of the order this bot follows.</summary>
         public int OrderIndex { get; }
 
-        /// <summary>Appends this tick's commands for the bot's player to output. Reads m.State; never writes it.</summary>
+        /// <summary>Appends this tick's commands for the bot's player to output. Reads its side's view of m.State; never writes it.</summary>
         public void Think(Match m, List<Command> output)
         {
             if (m == null || output == null) return;
-            var s = m.State;
             var d = m.Defs;
+            var s = Blind.For(m.State, d, player); // blind bots: with fog, only what its side sees, is told and remembers
             if (s.Winner != Winner.None || player < 0 || player >= s.Players.Length) return;
             if (noSiteVersion == null || noSiteVersion.Length != d.buildings.Count)
             {
@@ -126,8 +127,8 @@ namespace AgeOfVillages.Sim
             if (!focusResolved) { ResolveFocus(s, d); PaceOrder(s, d); }
             PaceThink(s, d, output); // pace: the late things, food for gold (Pace/BotPace.cs)
             Walls.Focus = focus != null ? focus.id : null;
-            Walls.Think(player, m, output);
-            if (GuardsHoldings) Holdings.Think(player, m, output);
+            Walls.Think(player, s, d, output);
+            if (GuardsHoldings) Holdings.Think(player, s, d, output);
             bool placedAsk = OpeningBuild(s, d, output); // pace: its founding buildings first
             if (!placedAsk) placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
             if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
