@@ -360,6 +360,9 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
+            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
+            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
+            if (save.Layout != Layout) defs = DefsLoader.Load();
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.

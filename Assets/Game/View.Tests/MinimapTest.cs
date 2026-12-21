@@ -39,7 +39,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(DisplayStyle.Flex, mark.resolvedStyle.display, "hall " + i + " shown");
                 Assert.Greater(mark.layout.width, 4f, "hall " + i + " has a size");
                 var expected = hud.Minimap.ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
-                var centre = mark.layout.center;
+                var centre = mark.layout.center - map.contentRect.position; // inside the brass rim
                 Assert.AreEqual(expected.x, centre.x, 2.5f, "hall " + i + " x");
                 Assert.AreEqual(expected.y, centre.y, 2.5f, "hall " + i + " y");
             }

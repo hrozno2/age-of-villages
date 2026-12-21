@@ -257,7 +257,7 @@ namespace AgeOfVillages.View.Tests
             var starving = root.Q<Label>("starving");
             Assert.IsFalse(starving.ClassListContains("hidden"));
             Assert.AreEqual(DisplayStyle.Flex, starving.resolvedStyle.display, "the starving banner is shown");
-            StringAssert.StartsWith("NO FOOD", starving.text);
+            StringAssert.StartsWith("No food", starving.text);
 
             var feeds = root.Q<Label>("feeds-value");
             Assert.AreEqual("feeds 0", feeds.text);

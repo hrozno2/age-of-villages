@@ -53,8 +53,10 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(at.X, 0);
             var before = Chunk(map, at);
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = camp, Origin = at });
-            for (int i = 0; i < 60 && s.Land.Felled < 12; i++) { runner.DebugFastForward(50); yield return null; }
-            Assert.GreaterOrEqual(s.Land.Felled, 12);
+            // The Town Walls' lines are cut before the match starts: count from there.
+            int felled = s.Land.Felled;
+            for (int i = 0; i < 60 && s.Land.Felled < felled + 12; i++) { runner.DebugFastForward(50); yield return null; }
+            Assert.GreaterOrEqual(s.Land.Felled, felled + 12);
             yield return null; yield return null;
             Assert.Greater(view.TreesFallen, 0);
             int frames = 0;

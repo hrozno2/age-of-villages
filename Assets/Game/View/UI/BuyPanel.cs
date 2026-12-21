@@ -52,9 +52,12 @@ namespace AgeOfVillages.View
             // Hero-first round: the card's header, the building's icon, name, level and health.
             var oldHead = card.Q("info-head");
             var name = card.Q<Label>("info-name");
-            if (oldHead != null) { card.Insert(0, name); oldHead.RemoveFromHierarchy(); }
+            // In the card's side column, over the status line; straight in the card it shared the row with what the
+            // building can do and was squeezed to nothing.
+            var side = card.Q("info-side") ?? card;
+            if (oldHead != null) { side.Insert(0, name); oldHead.RemoveFromHierarchy(); }
             head = HudArt.Box("info-head", null, "info-head");
-            card.Insert(0, head);
+            side.Insert(0, head);
             headIcon = new DrawnIcon("building", HudArt.Brass);
             headIcon.AddToClassList("info-head__icon");
             head.Add(headIcon);

@@ -261,7 +261,8 @@
 #build-bar .build-buttons--packed .build-button { margin-right: 3px; }
 /* The building itself, photographed when the match loads (BuildingPictures): as wide as the card, its name and price under it. */
 .build-picture { width: 100%; height: 60px; flex-shrink: 0; border-radius: 2px; }
-#build-bar .build-buttons--dense .build-picture { height: 76px; }
+/* A full tab: the cards are too narrow for two prices side by side, so they stand one over the other. */
+#build-bar .build-buttons--dense .build-picture { height: 61px; }
 #build-bar .build-button--pictured > .drawn-icon { display: none; }
 #build-bar .build-button:hover { background-color: #4A2D1A; border-color: var(--brass-light); }
 #build-bar .build-button.selected { background-color: #6A4424; border-color: #F0D48A; }
@@ -283,7 +284,9 @@
 #build-bar .build-buttons--dense .build-button__name { display: none; }
 #build-bar .build-button__desc { display: none; }
 #build-bar .build-button__cost { margin: 0; justify-content: center; flex-shrink: 0; height: 18px; align-items: center; }
-#build-bar .build-button .cost { margin: 0 3px; }
+#build-bar .build-button .cost { margin: 0 2px; }
+#build-bar .build-buttons--dense .build-button__cost { flex-direction: column; height: 34px; }
+#build-bar .build-buttons--dense .cost { height: 17px; }
 #build-bar .build-button .cost__coin { width: 15px; height: 15px; margin: 0 2px 0 0; }
 #build-bar .build-button .cost__amount { font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; }
 #build-bar .cost--wood .cost__amount { color: var(--wood-c); }
@@ -413,7 +416,7 @@
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
 }
-.info-side { width: 190px; flex-shrink: 0; padding: 2px 8px 0 2px; }
+.info-side { width: 250px; flex-shrink: 0; padding: 2px 8px 0 2px; }
 #building-slot .info-card__name { font-size: 16px; color: var(--brass-light); white-space: normal; }
 #building-slot .info-card__status { font-size: 13px; color: var(--text-dim); white-space: normal; }
 #building-slot .info-card__rule { width: 1px; height: auto; margin: 0 8px 0 0; background-color: rgba(138, 106, 46, 0.5); flex-shrink: 0; }

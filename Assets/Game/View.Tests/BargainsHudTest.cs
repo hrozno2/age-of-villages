@@ -34,7 +34,7 @@ namespace AgeOfVillages.View.Tests
         static void SetLast(SkirmishSetup setup) { typeof(SkirmishSetup).GetProperty("Last").SetValue(null, setup); }
 
         [TearDown]
-        public void ForgetSetup() { SetLast(null); BargainsView.IgnorePointer = false; }
+        public void ForgetSetup() { SetLast(null); BargainsView.IgnorePointer = false; CampaignBattle.Clear(); }
 
         static IEnumerator Until(System.Func<bool> done, float seconds)
         {
@@ -158,6 +158,8 @@ namespace AgeOfVillages.View.Tests
             var m = runner.Match; var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             Assert.IsTrue(Bargains.Plays(s, me));
             var panel = root.Q(BargainsHud.PanelName);
+            Object.FindAnyObjectByType<HudController>().State.SetTown(true); // the peoples' panels stand in the town drawer
+            yield return null; yield return null;
             yield return Until(() => BargainsHud.LastText.Length > 0, 5f);
             StringAssert.Contains("Raise a " + d.bargains.ledger.name, BargainsHud.LastText);
             Assert.IsFalse(BargainsPicker.Current.IsOpen, "no house, no book");
@@ -406,7 +408,7 @@ namespace AgeOfVillages.View.Tests
             var defs = DefsLoader.Load();
             Assert.IsNull(CampaignRaces.For(new BattleSetup { AttackerId = "dominion", DefenderId = "saints" }, defs, 0), "no covens in another nation's battle");
             Assert.AreEqual("hag", CampaignRaces.For(new BattleSetup { Final = true, AttackerId = "dominion", DefenderId = "elder" }, defs, 1)[0], "the final battle is theirs");
-            var battle = new BattleSetup { Layout = "Badlands", Seed = 41, AttackerId = "dominion", DefenderId = "elder", PlayerAttacks = true };
+            var battle = new BattleSetup { Layout = "Badlands", Seed = 41, AttackerId = "dominion", DefenderId = "elder", PlayerAttacks = true, EnemyRace = CampaignRaces.Hags }; // the campaign names the people (CampaignBattles)
             Assert.AreEqual("elder", battle.EnemyFaction);
             CampaignBattle.Start(battle);
             float giveUp = Time.realtimeSinceStartup + 60f;

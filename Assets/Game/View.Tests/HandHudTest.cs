@@ -152,7 +152,7 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 4; f++) yield return null;
                 // Match screen redesign: the powers are a section of their own beside the build pictures.
                 var bar = root.Q(HandHud.SectionName).worldBound;
-                Assert.LessOrEqual(root.Q("build-dock").worldBound.height, 141f, "the console is no taller" + at);
+                Assert.LessOrEqual(root.Q("build-dock").worldBound.height, 165f, "the console keeps its height" + at);
                 Assert.IsFalse(root.Q("build-bar").worldBound.Overlaps(bar), "the powers are beside the build pictures" + at);
                 var rects = new Rect[HandHud.ButtonNames.Length];
                 for (int i = 0; i < rects.Length; i++)

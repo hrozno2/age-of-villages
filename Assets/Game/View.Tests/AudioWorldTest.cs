@@ -73,7 +73,7 @@ namespace AgeOfVillages.View.Tests
             var session = New(out var ev, out var t);
             var s = session.Match.State; var d = session.Match.Defs;
             Building town = null, tower = null;
-            foreach (var b in s.Buildings) if (b.Owner == 0) { if (d.buildings[b.Def].laneTier > 0) tower = b; else if (town == null) town = b; }
+            foreach (var b in s.Buildings) if (b.Owner == 0) { if (d.buildings[b.Def].laneTier > 0) tower = b; else if (town == null && b.Complete && b.Hp > 100) town = b; }
             town.Hp -= 10;
             var heard = Hear(ev, session.Match);
             Assert.AreEqual(1, Count(heard, Sound.AttackAlert), "the town is hit");

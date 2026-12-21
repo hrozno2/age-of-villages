@@ -115,6 +115,11 @@
   {
    "layout": "Wheelhouse",
    "wind": "amb.wind.plains"
+  },
+  {
+   "layout": "BlackSpire",
+   "wind": "amb.wind.snow",
+   "noBirds": true
   }
  ],
  "sounds": [

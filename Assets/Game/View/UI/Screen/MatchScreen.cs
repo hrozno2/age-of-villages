@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         // The weather's line is not one of them: it stays under the clock, where the coming weather can be read at a glance.
         static readonly string[] DrawerRows =
         {
-            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, FrontierHud.RowName, HouseRulesHud.RowName,
+            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, BargainsHud.PanelName, FrontierHud.RowName, HouseRulesHud.RowName,
         };
 
         public static MatchScreen Current { get; private set; }

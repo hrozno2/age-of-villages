@@ -173,6 +173,8 @@ namespace AgeOfVillages.View.Tests
             var m = runner.Match; var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             Assert.IsTrue(Lattice.Plays(s, me));
             var panel = root.Q(LatticeHud.PanelName);
+            Object.FindAnyObjectByType<HudController>().State.SetTown(true); // the peoples' panels stand in the town drawer
+            yield return null; yield return null;
             Assert.IsNotNull(panel);
             yield return Until(() => LatticeHud.LastText.Length > 0, 5f);
             Assert.AreEqual(DisplayStyle.Flex, panel.resolvedStyle.display);

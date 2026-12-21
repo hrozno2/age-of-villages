@@ -43,6 +43,7 @@
 .region.minimap .minimap__map {
     width: 252px;
     height: 252px;
+    flex-shrink: 0; /* square on every screen: the frame's edges round to whole pixels and would squash it */
 }
 
 /* Bottom: the console, from the minimap to the right edge. */
@@ -66,9 +67,9 @@
 
 .region.objective-readout {
     left: 50%;
-    margin-left: -220px;
+    margin-left: -240px;
     top: 52px;
-    width: 440px;
+    width: 480px;
     height: 26px;
 }
 

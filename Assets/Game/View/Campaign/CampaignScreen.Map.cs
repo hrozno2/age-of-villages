@@ -220,6 +220,7 @@ namespace AgeOfVillages.View
             // The region as the table shows it, over its name.
             var view = MenuUi.Box("campaign-region__view", regionBox, "campaign-region-view");
             var picture = new VisualElement { name = "campaign-region-picture", pickingMode = PickingMode.Ignore };
+            picture.AddToClassList("fe-bleed"); // the whole map's picture, cut to the box by its parent
             picture.style.position = Position.Absolute;
             view.Add(picture);
             view.RegisterCallback<GeometryChangedEvent>(_ => mapView?.ShowPickedIn(view, picture));

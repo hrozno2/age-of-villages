@@ -61,7 +61,7 @@ namespace AgeOfVillages.View.Tests
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             Assert.IsNotNull(root.Q<Button>("build-townwall"), "the build bar offers the Town Wall");
             var p = m.State.Players[me];
-            p.Wood += 1000; p.Gold += 1000;
+            p.Wood += 1000 * 1000; p.Gold += 1000 * 1000;
             Assert.AreEqual(FortResult.Ok, FortSystem.CheckBuy(m.State, m.Defs, me));
             runner.Enqueue(new BuyTownWall { Player = me });
             var f = FortSystem.Side(m.State, me);
@@ -99,7 +99,7 @@ namespace AgeOfVillages.View.Tests
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var p = m.State.Players[me];
-            p.Wood += 1000; p.Gold += 1000;
+            p.Wood += 1000 * 1000; p.Gold += 1000 * 1000;
 
             // Before the purchase: the hall's wall action card says where it stands and its hover shows the line.
             placement.Select(Hall(m, me).Id);

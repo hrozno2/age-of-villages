@@ -61,8 +61,9 @@ namespace AgeOfVillages.View.Tests
 
             var mm = hud.Root.Q("minimap-map");
             var corner = hud.Minimap.ToMinimap(new Vector3(128, 0, 0));
-            Assert.AreEqual(mm.layout.width, corner.x, 1.5f);
-            Assert.AreEqual(mm.layout.height, corner.y, 1.5f);
+            // Inside the map's brass rim.
+            Assert.AreEqual(mm.contentRect.width, corner.x, 1.5f);
+            Assert.AreEqual(mm.contentRect.height, corner.y, 1.5f);
 
             rts.LookAt(new Vector3(200, 0, -50), 24);
             Assert.AreEqual(128f, rts.Focus.x, 0.01f);
@@ -86,7 +87,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsNotNull(mark, "hall " + i);
                 Assert.AreEqual(DisplayStyle.Flex, mark.resolvedStyle.display, "hall " + i + " shown");
                 var expected = hud.Minimap.ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
-                var centre = mark.layout.center;
+                var centre = mark.layout.center - root.Q("minimap-map").contentRect.position; // inside the brass rim
                 Assert.AreEqual(expected.x, centre.x, 1.5f, "hall " + i + " x");
                 Assert.AreEqual(expected.y, centre.y, 1.5f, "hall " + i + " y");
             }

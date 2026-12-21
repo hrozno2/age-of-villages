@@ -43,6 +43,9 @@ namespace AgeOfVillages.View
         readonly VisualElement facts;
         VisualElement anchor;
         IVisualElementScheduledItem waiting;
+        // The screen changed under a pointer that rests: whatever came to stand there opens no card until the pointer moves.
+        bool still;
+        Vector2 pointer;
 
         public MenuTip(VisualElement root)
         {
@@ -54,6 +57,12 @@ namespace AgeOfVillages.View
             facts = MenuUi.Box("menu-tip__facts", Card, "menu-tip-facts");
             facts.pickingMode = PickingMode.Ignore;
             Card.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            root.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (((Vector2)e.position - pointer).sqrMagnitude < 1f) return;
+                pointer = e.position;
+                still = false;
+            }, TrickleDown.TrickleDown);
         }
 
         /// <summary>Whether the card shows now.</summary>
@@ -70,7 +79,8 @@ namespace AgeOfVillages.View
             if (had) texts.Remove(target);
             texts.Add(target, text);
             if (had) return target;
-            target.RegisterCallback<PointerEnterEvent>(_ => { if (Current != null) Current.Want(target); });
+            target.RegisterCallback<PointerEnterEvent>(_ => { if (Current != null && !Current.still) Current.Want(target); });
+            target.RegisterCallback<PointerMoveEvent>(_ => { if (Current != null && !Current.still) Current.Want(target); });
             target.RegisterCallback<PointerLeaveEvent>(_ => { if (Current != null) Current.Leave(target); });
             target.RegisterCallback<DetachFromPanelEvent>(_ => { if (Current != null) Current.Leave(target); });
             return target;
@@ -82,7 +92,7 @@ namespace AgeOfVillages.View
         public static bool Has(VisualElement e) { return e != null && texts.TryGetValue(e, out _); }
 
         /// <summary>The ring moved here by key or pad (null: nowhere): its card opens, or the open one goes.</summary>
-        public void Follow(VisualElement e) { if (Has(e)) Want(e); else Hide(); }
+        public void Follow(VisualElement e) { if (e == null) still = true; if (Has(e)) Want(e); else Hide(); }
 
         void Want(VisualElement target)
         {

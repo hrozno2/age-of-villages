@@ -1002,6 +1002,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator GreyedTownWallAndCallButtonsSayWhyOnHover()
         {
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // a skirmish has its calls from the start; any other match needs the Telegraph Desk
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

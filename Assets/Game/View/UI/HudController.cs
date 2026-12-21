@@ -377,7 +377,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Trades";
-                infoOutput.text = MarketSystem.Live(s, d) ? "on the resource bar, at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
+                infoOutput.text = MarketSystem.Live(s, d) ? "at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
