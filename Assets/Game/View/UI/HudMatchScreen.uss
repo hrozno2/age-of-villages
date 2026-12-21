@@ -663,10 +663,10 @@
 #wave-section .wave-timer__seconds { font-size: 14px; -unity-font-style: bold; color: var(--text-bright); margin: 0 auto 0 6px; padding: 0; min-width: 0; -unity-text-align: middle-left; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
 #wave-section .wave-timer__seconds.short { color: var(--bad); }
 #wave-section .wave-timer__row, #wave-section .wave-timer__track { display: none; }
-#wave-section .board-open { width: 20px; height: 18px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
-#wave-section .board-open__text { display: none; }
+#wave-section .board-open { height: 20px; margin: 0; padding: 0 1px 0 6px; background-color: rgba(0, 0, 0, 0.25); border-width: 1px; border-color: var(--brass-dark, #6b4a22); border-radius: 2px; }
+#wave-section .board-open__text { font-size: 13px; margin: 0 4px 0 0; } /* a bare B told nobody what it opens */
 #wave-section .board-open .key-badge { width: 20px; min-width: 0; max-width: 20px; height: 18px; margin: 0; padding: 0; }
-#wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
+#wave-section .board-open:hover, #wave-section .board-open:hover .key-badge { border-color: var(--brass-light); }
 .wave-lanes { flex-direction: row; height: 34px; }
 .wave-lane {
     flex-grow: 1; flex-basis: 0; flex-direction: column; align-items: flex-start; justify-content: center;

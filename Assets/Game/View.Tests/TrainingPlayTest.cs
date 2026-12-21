@@ -83,7 +83,13 @@ namespace AgeOfVillages.View.Tests
                 case "workers.empty": Staff(runner, "lumbercamp", 0, 3); yield break;
                 case "workers.near": Staff(runner, "lumbercamp", 1, 0); Staff(runner, "lumbercamp", 0, 3); yield break;
                 case "workers.alone": foreach (var id in new[] { "lumbercamp", "homestead", "mine" }) Staff(runner, id, 0, 3); yield break;
-                case "soldiers.board": Board(runner, 3); yield break;
+                case "soldiers.board":
+                    // The board is closed: the light is on the button that opens it, and the button opens it.
+                    Assert.IsFalse(Shown(root.Q("board-panel")), "the board starts closed");
+                    Assert.IsTrue(Shown(root.Q("board-open")) && Shown(root.Q("training-glow")) && root.Q("training-glow").worldBound.Overlaps(root.Q("board-open").worldBound), "the lesson lights what opens the board");
+                    Click(root, "board-open"); yield return Frames(3);
+                    Assert.IsTrue(Shown(root.Q("board-panel")), "the board is open");
+                    Board(runner, 3); yield break;
                 case "soldiers.star": yield return Steps(runner, 30); Click(root, "slot-fuse-0"); yield break;
                 case "soldiers.alone": yield return Steps(runner, 30); for (int i = 3; i < 6; i++) Board(runner, i); yield return Frames(2); break;
                 case "defence.alone": foreach (var at in new[] { new TilePos(23, 20), new TilePos(18, 21), new TilePos(21, 18) }) Place(runner, "watchtower", at); yield break;
