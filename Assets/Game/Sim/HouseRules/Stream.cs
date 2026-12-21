@@ -7,8 +7,8 @@ namespace AgeOfVillages.Sim
     [Serializable]
     public class StreamRules
     {
-        /// <summary>Ticks between two soldiers of one building, and how many soldiers a side may have alive.</summary>
-        public int everyTicks, most;
+        /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
+        public int everyTicks, perBuilding;
         /// <summary>Percent of the usual xp and purse a fallen soldier pays: there are many more of them.</summary>
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
@@ -120,12 +120,18 @@ namespace AgeOfVillages.Sim
             }
             for (int i = st.Posts.Count - 1; i >= 0; i--)
                 if (!s.Buildings.Exists(x => x.Id == st.Posts[i].Building)) st.Posts.RemoveAt(i);
+            var most = new int[s.Players.Length];
+            foreach (var post in st.Posts)
+            {
+                var b = s.Buildings.Find(x => x.Id == post.Building);
+                if (Works(d, b)) most[b.Owner] += r.perBuilding;
+            }
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
                 if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
-                if (alive[b.Owner] >= r.most || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane)) continue;
+                if (alive[b.Owner] >= most[b.Owner] || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane)) continue;
                 alive[b.Owner]++;
                 post.Wait = r.everyTicks - 1;
             }
@@ -199,6 +205,22 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             if (!On(s)) return;
+            // One main trail gets every other building: where the most enemy towers are down, else one that changes every
+            // three minutes and is not the other town's.
+            if (s.Tick % 50 == player)
+            {
+                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
+                for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
+                foreach (var post in s.HouseRules.Posts)
+                {
+                    var b = s.Buildings.Find(x => x.Id == post.Building);
+                    if (b == null || b.Owner != player) continue;
+                    int want = n % 2 == 0 ? main : (main + 1 + n / 2) % lanes;
+                    n++;
+                    if (post.Lane == want) continue;
+                    output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
+                }
+            }
             // Spare gold and wood become stronger soldiers.
             if (s.Tick % 50 == player)
                 foreach (var post in s.HouseRules.Posts)

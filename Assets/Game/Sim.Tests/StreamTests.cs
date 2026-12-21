@@ -158,18 +158,36 @@ namespace AgeOfVillages.Sim.Tests
 
         // How many soldiers a match carries and what a tick costs then: run it by name.
         [Test, Explicit]
-        public void MeasureTheStream()
+public void MeasureTheStream()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            int seed = int.TryParse(System.Environment.GetEnvironmentVariable("CORE_SEED"), out int n) ? n : 4;
+            var m = New(true, seed); var st = m.State; var d = m.Defs;
+            var bots = new[] { new BotController(1, seed), new BotController(0, seed + 7919) };
             var w = System.Diagnostics.Stopwatch.StartNew();
-            for (int minute = 1; minute <= 16 && s.Match.State.Winner == Winner.None && w.ElapsedMilliseconds < 60000; minute++)
+            var orders = new System.Collections.Generic.List<Command>();
+            for (int minute = 1; minute <= 40 && st.Winner == Winner.None && w.ElapsedMilliseconds < 80000; minute++)
             {
-                long from = w.ElapsedMilliseconds;
-                for (int i = 0; i < 600; i++) s.Step();
-                var st = s.Match.State;
-                TestContext.Progress.WriteLine("minute " + minute + ": " + (w.ElapsedMilliseconds - from) / 600.0 + " ms a tick, soldiers " + Count(s.Match, 0) + " / " + Count(s.Match, 1)
-                    + ", soldier buildings " + st.HouseRules.Posts.Count + ", buildings " + st.Buildings.Count + ", towers " + string.Join(" ", st.Buildings.Where(b => st.Map.Lanes.Length > 0 && s.Match.Defs.buildings[b.Def].id.EndsWith("ertower")).GroupBy(b => b.Owner).Select(g => g.Key + ":" + g.Count())));
+                for (int i = 0; i < 600; i++)
+                {
+                    orders.Clear();
+                    foreach (var b in bots) b.Think(m, orders);
+                    foreach (var c in orders) m.Enqueue(c);
+                    m.Tick();
+                }
+                if (minute % 3 != 0) continue;
+                var sb = new System.Text.StringBuilder("minute " + minute + " (" + w.ElapsedMilliseconds / 1000 + " s)");
+                for (int p = 0; p < 2; p++)
+                {
+                    sb.Append(" | " + p + ":");
+                    for (int l = 0; l < 3; l++)
+                        sb.Append(" " + Count(m, p, l) + "s" + st.HouseRules.Posts.Count(x => x.Lane == l && st.Buildings.Any(b => b.Id == x.Building && b.Owner == p)) + "b" + (2 - Stream.FallenTowers(st, d, 1 - p, l)) + "t");
+                    sb.Append(" hall " + st.Buildings.Where(b => b.Owner == p && d.buildings[b.Def].laneTier >= 3).Sum(b => b.Hp)
+                        + " wall " + st.Buildings.Count(b => b.Owner == p && b.Def == DefIndex.Building(d, d.walls.wallId)) + " guns " + st.Buildings.Count(b => b.Owner == p && d.buildings[b.Def].towerDamage > 0 && d.buildings[b.Def].laneTier == 0)
+                        + " level " + string.Join(",", st.Heroes.Where(h => h.Owner == p).Select(h => h.Level)));
+                }
+                System.Console.WriteLine(sb);
             }
+            System.Console.WriteLine("winner " + st.Winner);
         }
     }
 }
