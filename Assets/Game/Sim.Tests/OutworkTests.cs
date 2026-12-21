@@ -123,7 +123,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(mine.Workers, 0);
             Lose(m, post);
             TestWorld.Run(m, 2);
-            Assert.AreEqual(0, Land.YieldPercent(s, m.Defs, mine));
+            Assert.AreEqual(m.Defs.land.spentYieldPercent, Land.YieldPercent(s, m.Defs, mine), "the deep shaft lost with its Outpost: back to the spent share, never 0");
             Assert.AreEqual(0, bunk.Assigned, "and its people are free");
             Assert.IsTrue(shaft.Complete);
         }
