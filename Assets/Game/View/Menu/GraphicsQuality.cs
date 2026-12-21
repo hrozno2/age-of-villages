@@ -103,23 +103,38 @@ namespace AgeOfVillages.View
             applied = level;
             appliedLines = Screen.height;
             SetCheapWear(level == Level.Low);
-            if (level == Level.High)
+            if (level == Level.High && reach <= 0f)
             {
                 if (QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
                 ApplyLights();
                 return;
             }
-            var p = level == Level.Low ? LowPreset : MediumPreset;
+            var p = level == Level.Low ? LowPreset : level == Level.Medium ? MediumPreset : new Preset
+            {
+                Scale = authored.renderScale, MaxLines = 1e9f, Cascades = authored.shadowCascadeCount, ShadowRes = authored.mainLightShadowmapResolution,
+                ShadowDistance = authored.shadowDistance, Msaa = authored.msaaSampleCount, Hdr = authored.supportsHDR,
+            };
             if (copy == null) { copy = Object.Instantiate(authored); copy.name = authored.name + " (runtime)"; copy.hideFlags = HideFlags.DontSave; }
             copy.renderScale = Mathf.Clamp(Mathf.Min(p.Scale, p.MaxLines / Mathf.Max(1, Screen.height)), 0.25f, 1f);
             copy.upscalingFilter = UpscalingFilterSelection.Auto;
             copy.shadowCascadeCount = Mathf.Min(p.Cascades, authored.shadowCascadeCount);
             copy.mainLightShadowmapResolution = Mathf.Min(p.ShadowRes, authored.mainLightShadowmapResolution);
-            copy.shadowDistance = Mathf.Min(p.ShadowDistance, authored.shadowDistance);
+            copy.shadowDistance = reach > 0f ? reach : Mathf.Min(p.ShadowDistance, authored.shadowDistance);
             copy.msaaSampleCount = Mathf.Min(p.Msaa, authored.msaaSampleCount);
             copy.supportsHDR = p.Hdr && authored.supportsHDR;
             if (QualitySettings.renderPipeline != copy) QualitySettings.renderPipeline = copy;
             ApplyLights();
+        }
+
+        static float reach;
+
+        /// <summary>For the title's staged scene, which looks further than a match: how far the shadows reach there (m); 0
+        /// gives the level's own distance back. High then runs on the runtime copy, the asset stays as authored.</summary>
+        public static void ReachShadows(float metres)
+        {
+            if (reach == metres) return;
+            reach = metres;
+            if (metres > 0f || hooked) Apply(applied);
         }
 
         // Weathered.shader's variant for Low: one noise sample a pixel, no worn edges, no uneven normals.
@@ -141,6 +156,7 @@ namespace AgeOfVillages.View
             if (authored != null && QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
             foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
             hardened.Clear();
+            reach = 0f;
             applied = Level.High;
             SetCheapWear(false);
             if (copy != null) { Object.DestroyImmediate(copy); copy = null; }
