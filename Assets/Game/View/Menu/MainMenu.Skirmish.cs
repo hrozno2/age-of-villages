@@ -318,6 +318,9 @@ namespace AgeOfVillages.View
         }
 
         // A map's ticket: its picture, its name, and under it the lanes and the weather it starts on.
+        // One people on one map is what gets finished first (owner, 21 Dec 2026); the rest can be played and says so.
+        const string Experimental = "Experimental";
+
         VisualElement MapTab(MapLayout l)
         {
             var tab = FrontendUi.Card("map-" + l, "map-card fe-map-tab sk-ticket", () => PickMap(l));
@@ -327,6 +330,7 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("sk-ticket__words", tab);
             words.pickingMode = PickingMode.Ignore;
             MenuUi.Text(FrontendText.Title(l, text), "fe-map-tab__name", words);
+            if (l != MapLayout.Badlands) MenuUi.Text(Experimental, "sk-experimental", words);
             var blurb = text.Map(l);
             string first = blurb.special != null && blurb.special.Count > 0 ? blurb.special[0] : "";
             var usual = WeatherOf(MapCatalog.DefaultWeather(l));
@@ -336,7 +340,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(usual != null ? usual.name : "Clear", "sk-ticket__line", row);
             MenuTip.On(tab, () =>
             {
-                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description);
+                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description + (l != MapLayout.Badlands ? "\n\nExperimental: playable, but not finished or balanced yet." : ""));
                 if (blurb.special != null) foreach (var c in blurb.special) t.Fact(c, SetupFacts.Hazard(c) ? -1 : 0);
                 return t;
             });
@@ -727,6 +731,7 @@ namespace AgeOfVillages.View
             card.EnableInClassList("fe-race--locked", !playable);
             card.Add(new RaceBust(race.id));
             MenuUi.Text(race.name, "sk-people__name", card);
+            if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
             var chips = MenuUi.Box("fe-chips sk-people__chips", card);
             chips.pickingMode = PickingMode.Ignore;
@@ -739,7 +744,7 @@ namespace AgeOfVillages.View
             }
             MenuTip.On(card, () =>
             {
-                string body = race.blurb;
+                string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
                 if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
                 string plays = fe.Plays(race.id);
                 if (plays.Length > 0) body += "\n\n" + plays;
