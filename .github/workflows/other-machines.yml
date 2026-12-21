@@ -1,16 +1,19 @@
 # Runs a public release on a Windows and a Linux machine, and lets an older one update itself there and on a Mac.
+# Started by hand only (Actions > Other machines > Run workflow), so by nobody without write access. No secrets.
 # What it shows and what it cannot: docs/OTHER-MACHINES.md
 name: Other machines
 on:
-  push:
-    branches: [feature/other-machines]
-    paths: [.github/workflows/other-machines.yml]
+  workflow_dispatch:
+    inputs:
+      version: { description: "The newest published version (X.Y.Z)", required: true, type: string }
+      older: { description: "An older published version, which should update itself to the newest one", required: true, type: string, default: "0.3.1" }
 permissions:
   contents: read
 concurrency: { group: other-machines, cancel-in-progress: true }
 env:
-  VERSION: "0.3.1"
-  OLDER: "0.3.0"
+  # Read from the environment only, never pasted into a script; fetch.sh refuses anything but X.Y.Z.
+  VERSION: ${{ inputs.version }}
+  OLDER: ${{ inputs.older }}
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -75,4 +78,3 @@ jobs:
           if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
           if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
           dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
-# (testing: started by a push to its own branch)
