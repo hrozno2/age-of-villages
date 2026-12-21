@@ -299,6 +299,7 @@ namespace AgeOfVillages.View.Tests
 
             // What the monsters leave, and one of every soldier side by side.
             s.HouseRules.Spoils[me].Stock[2] = 1;
+            s.HouseRules.Spoils[me].Brew = -1; // whatever the computer brewed for us while it played
             s.HouseRules.Spoils[me].LegendWon = true;
             var shop = ShopSystem.BuildingOf(s, me);
             Object.FindAnyObjectByType<PlacementController>().Select(shop.Id);
