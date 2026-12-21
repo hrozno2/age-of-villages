@@ -23,7 +23,7 @@ measure() { # name, seconds allowed, width, height, arguments
   local name="$1" most="$2" w="$3" h="$4" log="$out/$1/perf.txt" code; shift 4
   mkdir -p "$out/$name"
   (cd "$work/new" && timeout -k 5 "$most" ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" \
-    -perfLog "$log" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/$name/player.txt" "$@"); code=$?
+    -perfLog "$log" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute "${late:-6}" -perfGraphics Low -logFile "$out/$name/player.txt" "$@"); code=$?
   if [ $code = 0 ] && grep -q '^= late' "$log" 2>/dev/null; then note "$name: played title, early and late"; else note "$name: exit $code, last line: $(tail -1 "$log" 2>/dev/null | cut -c1-120)"; return 1; fi
 }
 
@@ -31,7 +31,7 @@ new=$("$here/fetch.sh" "$version" linux "$work") && put "$new" "$work/new" || { 
 measure plain 200 1366 768 || fail "$version did not play"
 measure vulkan 200 1366 768 -force-vulkan
 # Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
-measure processor 150 320 180 -perfRender scale=0.25,shadowRes=256
+late=21 measure processor 240 320 180 -perfRender scale=0.25,shadowRes=256
 mkdir -p "$out/batch"; (cd "$work/new" && timeout 20 ./AgeOfVillages.x86_64 -batchmode -nographics -logFile "$out/batch/player.txt"); note "batch: exit $? (124 = still running after 20 s, as it should)"
 
 # ---------------- The older one updates itself ----------------

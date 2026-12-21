@@ -47,9 +47,9 @@ function Fetch($v) { $z = (& 'C:\Program Files\Git\bin\bash.exe' "$($PSScriptRoo
 function Put($zip, $to) { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; Expand-Archive -LiteralPath $zip -DestinationPath $to }
 function Stamp($at) { try { [IO.File]::ReadAllText("$at\AgeOfVillages_Data\StreamingAssets\release.txt").Trim() } catch { 'none' } }
 function Size($w, $h) { @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h") }
-function Measure-Game($name, $most, $size, $more) {
+function Measure-Game($name, $most, $size, $more, $late = 6) {
   New-Item -ItemType Directory -Force "$Out\$name" | Out-Null
-  $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late', '-perfSeconds', '10', '-perfLateMinute', '6', '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
+  $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late', '-perfSeconds', '10', '-perfLateMinute', "$late", '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
   $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList $a -WorkingDirectory "$work\new" -PassThru; $null = $p.Handle
   if (-not $p.WaitForExit($most * 1000)) { Shot "$name-stuck"; $p.Kill(); $p.WaitForExit(); $code = 'stopped' } else { $code = $p.ExitCode }
   $log = if (Test-Path "$Out\$name\perf.txt") { Get-Content "$Out\$name\perf.txt" } else { @() }
@@ -62,7 +62,7 @@ if (-not (Measure-Game 'plain' 200 (Size 1024 700) @())) { Fail "$Version did no
 # Unity itself keeps processors with four threads or fewer on Direct3D 11; this one asks for 12.
 [void](Measure-Game 'd3d12' 200 (Size 1024 700) @('-force-d3d12'))
 # Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
-[void](Measure-Game 'processor' 150 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256'))
+[void](Measure-Game 'processor' 240 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256') 21)
 New-Item -ItemType Directory -Force "$Out\batch" | Out-Null
 $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList '-batchmode', '-nographics', '-logFile', "`"$Out\batch\player.txt`"" -PassThru; $null = $p.Handle
 if ($p.WaitForExit(20000)) { Note "batch: ended with $($p.ExitCode)" } else { Note 'batch: still running after 20 s, as it should'; $p.Kill() }

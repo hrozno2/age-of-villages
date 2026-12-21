@@ -71,7 +71,7 @@ jobs:
           export AOV_REAL_NEW="$(bash Tools/other-machines/fetch.sh "$VERSION" $system "$at/new")"
           old="$(bash Tools/other-machines/fetch.sh "$OLDER" $system "$at/old")"
           export AOV_REAL_OLD="$HOME/Games/Age of Villages"; mkdir -p "$AOV_REAL_OLD"
-          case $system in mac) ditto -x -k "$old" "$AOV_REAL_OLD" ;; *) unzip -q "$old" -d "$AOV_REAL_OLD" ;; esac
+          case $system in mac) ditto -x -k "$old" "$AOV_REAL_OLD" ;; windows) /c/Windows/System32/tar.exe -xf "$old" -C "$(cygpath -w "$AOV_REAL_OLD")" ;; *) unzip -q "$old" -d "$AOV_REAL_OLD" ;; esac
           if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
           if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
           dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
