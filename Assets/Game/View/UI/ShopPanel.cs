@@ -928,7 +928,13 @@ namespace AgeOfVillages.View
             int item = ShopSystem.AutoNext(s, d, player, out int slot, out bool saving);
             var who = slot >= 0 ? Teams.At(s, player, slot) : null;
             if (item >= 0 && who != null)
+            {
+                // Only the town's reserve holds it back: say so, and that a craft by hand goes ahead now.
+                if (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok)
+                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + d.shop.autoReserveWood + " wood and "
+                        + d.shop.autoReserveGold + " gold in reserve (craft it by hand to start now)";
                 return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
+            }
             int poor = 0;
             for (int i = 0; i < sp.Shelf.Count; i++)
             {
