@@ -36,10 +36,12 @@ namespace AgeOfVillages.View.Tests
             settings = null; problems.Clear();
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+            DefsLoader.TestTweak = null;
         }
 
         IEnumerator Start(MapLayout layout, string weather = null)
         {
+            DefsLoader.TestTweak = d => { if (d.pace != null) d.pace.on = true; }; // pace is off in this build; this test is about pace
             MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = layout, Seed = 3, Weather = weather });
             yield return null;
             yield return SimWait.SceneStarted();
