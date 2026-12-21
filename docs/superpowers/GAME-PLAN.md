@@ -55,7 +55,8 @@ it is stuck.
 It mixes two kinds of game: the building and economy of a classic strategy game, and the lanes, towers and heroes of a MOBA. The setting is
 Kade, the New World of your own fantasy world Vitroseau: cowboys, railways and gold, with elves, orcs, ice folk and hags.
 
-**Most of your time goes to building the base:** placing, ages and upgrades you can see. Heroes fight, shop and heal by themselves.
+**Most of your time goes to building the base and conquering unknown lands.** Every land you settle brings the town something better; there are
+no ages. Heroes fight, shop and heal by themselves.
 
 **The core loop**
 
@@ -100,7 +101,7 @@ between good and excellent, never between working and broken.
 | Simple match | Only in the "Full game" (a switch) |
 |---|---|
 | Humans on Badlands, three trails, fog of war | other peoples and maps, marked "Experimental" |
-| town sites that do not run dry | land that runs out, Outposts |
+| town sites that do not run dry; unknown lands to scout, conquer and settle | land that runs out, the places round an Outpost |
 | training buildings, soldiers on the board, no merging | three alike merging into a better one |
 | five heroes whose builds pick themselves; you may change them | provisions, discounts, bounties, escorts |
 | Hero Shop; the supply wagon leaves by itself | sending the wagon by hand |
@@ -122,7 +123,8 @@ The rest of this section describes the Full game. What the simple match keeps of
 
 ### The three acts
 
-A match takes 22 to 28 minutes and ends when a Town Hall falls. Each act opens with the Town Hall's next level. **Tonight**
+A match takes 22 to 28 minutes and ends when a Town Hall falls. Today each act opens with the Town Hall's next level;
+conquered lands take that over. **Tonight**
 
 | | Settle, 0 to 5 min | Grow, 5 to 12 min | Boomtown, from 12 min |
 |---|---|---|---|
@@ -590,15 +592,15 @@ You have the last word on both.
 
 ## 21. The road ahead
 
-What we build next, step by step, is in [`plans/2026-12-22-boomtown.md`](plans/2026-12-22-boomtown.md). In short: a base that is fun to
-build, as in Age of Empires, with ages and upgrades you can see and which make the heroes stronger.
+What we build next, step by step, is in [`plans/2026-12-22-boomtown.md`](plans/2026-12-22-boomtown.md). In short: a small camp conquers
+unknown lands piece by piece, and what it finds there makes the town and the heroes stronger.
 
 1. Clear the table: review, test and merge what is finished
 2. The simple match, with the "Full game" switch
 3. Seeing what is stuck: the next-step line and signs over buildings
-4. Upgrades you can see
-5. Placing buildings feels good, and the ages are big moments
-6. A choice at a building's third level
+4. Unknown lands: scout, conquer, settle, get something better
+5. Upgrades you can see, and placing that feels good
+6. More lands, and a choice at a building's third level
 7. The guided first match
 8. The Full game comes back, one part at a time
 9. After that: fights worth watching, campaign, maps, peoples (after your lore), and the public release
@@ -656,6 +658,7 @@ Settled on 21 December:
 |---|---|
 | Core idea | the town is a factory whose product is a won hero fight |
 | Standard match | the simple one, with fog; everything else behind "Full game" |
+| Growing | by conquering unknown lands, in the spirit of Frostpunk; no ages |
 | Merging soldiers | not in the simple match |
 | Computer opponents | see only what a player would see |
 | `main` on GitHub | gets all finished work, and is the one page for players |

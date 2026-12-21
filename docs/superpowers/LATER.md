@@ -310,7 +310,7 @@ The full wording, with the factory idea and the order of work, is in `GAME-PLAN.
 
 Before any new people, map or system, the base match gets clear. Agreed by the owner on 21 Dec ("most of this is fine, except the fog. keep that"):
 - **Simple match, the standard:** town, people, soldiers on the board, five heroes whose builds pick themselves, wall and towers, three trails, **and fog**. Town sites do not run dry. Three alike soldiers do not merge.
-- **Full game, by a switch:** land that runs out, Outposts, weather with effects, objectives, the four powers, provisions, discounts, bounties, escorts. For new players one of these comes in after each match, with a sentence of its own.
+- **Full game, by a switch:** land that runs out, the places round an Outpost, weather with effects, objectives, the four powers, provisions, discounts, bounties, escorts. For new players one of these comes in after each match, with a sentence of its own.
 - **A next-step line** in every match until it is switched off: what helps most now, and a button for it.
 - **No alarm without an answer:** "Mine empty. You still have 2,300 gold. A new mine can stand here." and the place lights up.
 - Measure: somebody who has never played says after ten minutes what they are doing and why.
