@@ -37,6 +37,7 @@ namespace AgeOfVillages.View
             return true;
         }
 
+        /// <summary>Paints the mask in memory only, so it may run on another thread; <see cref="Show"/> puts it on the ground.</summary>
         public void Paint(List<ClutterSite> sites, ClutterPlan plan, List<Vector4> wild)
         {
             System.Array.Clear(px, 0, px.Length);
@@ -54,6 +55,10 @@ namespace AgeOfVillages.View
                 Line(new Vector2(t.x, t.y), new Vector2(t.z, t.w), 0.44f + 0.09f * use, 0.72f + 0.07f * use);
             }
             for (int i = 0; i < wild.Count; i++) Line(new Vector2(wild[i].x, wild[i].y), new Vector2(wild[i].z, wild[i].w), 0.6f, 0.75f);
+        }
+
+        public void Show()
+        {
             tex.SetPixelData(px, 0);
             tex.Apply(false, false);
         }

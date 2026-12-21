@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AgeOfVillages.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,7 +8,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Draws what people left standing about: the towns' clutter and trodden ground (<see cref="ClutterPlan"/>), planned
-    /// again when a building appears, is finished or goes, and the finds in the wild (<see cref="WildFinds"/>), once per
+    /// again when a building appears, is finished or goes (on another thread: with five towns a plan takes some 30 ms), and the finds in the wild (<see cref="WildFinds"/>), once per
     /// map. Merged into one mesh to a square of the map, with the models' shared material; only squares whose contents
     /// changed are built again, one a frame. The models come from
     /// <see cref="ClutterLibrary"/>. Nothing here has a collider or reaches the match. Medium graphics draws
@@ -36,7 +37,9 @@ namespace AgeOfVillages.View
         TownPaths paths;
         Material worn;
         Square[] squares;
-        int across, stamp, tick = -1;
+        int across, stamp, tick = -1, next;
+        Task work;     // the plan being made, or null
+        bool replan;   // the town has changed since the last plan was begun
         bool wildDue;
         GraphicsQuality.Level level;
         readonly List<ClutterSite> sites = new List<ClutterSite>();
@@ -46,9 +49,9 @@ namespace AgeOfVillages.View
         readonly MeshKit big = new MeshKit(), small = new MeshKit();
 
         /// <summary>The plan in force (null before the first), the wild finds, and the meshes' size, for tests.</summary>
-        public ClutterPlan Plan { get { return plan; } }
+        public ClutterPlan Plan { get { Finish(); return plan; } }
         public List<ClutterPiece> Wild { get { return wild; } }
-        public List<ClutterSite> Sites { get { return sites; } }
+        public List<ClutterSite> Sites { get { Finish(); return sites; } }
         public int Vertices
         {
             get
@@ -105,6 +108,8 @@ namespace AgeOfVillages.View
 
         void Clear()
         {
+            if (work != null) { try { work.Wait(); } catch (System.AggregateException e) { Debug.LogException(e); } work = null; }
+            replan = false;
             if (squares != null) foreach (var q in squares) if (q != null) Drop(q);
             squares = null;
             if (paths != null) paths.Release();
@@ -138,6 +143,7 @@ namespace AgeOfVillages.View
             {
                 wildDue = false;
                 worn = null; // the desert dressing made a new ground material
+                Finish(); // the plan under way reads the finds' trails
                 WildFinds.Plan(zones, runner.Seed, scape != null ? scape.Placed : null, wild, wildTrails);
                 changed = true;
             }
@@ -147,14 +153,20 @@ namespace AgeOfVillages.View
                 int now = Stamp(m);
                 if (now != stamp || level != TownLife.Detail) { stamp = now; level = TownLife.Detail; changed = true; }
             }
-            if (changed) Replan(m);
+            if (changed) replan = true;
+            if (work != null && (all || work.IsCompleted)) Finish();
+            if (replan && work == null) { replan = false; Replan(m); if (all) Finish(); }
             if (worn == null)
             {
                 var ground = mapView.transform.Find("Ground");
                 if (ground != null) { worn = ground.GetComponent<MeshRenderer>().sharedMaterial; paths.Wear(worn, look.Trail); }
             }
-            for (int i = 0; i < squares.Length; i++)
-                if (squares[i] != null && Build(squares[i]) && !all) break;
+            // One square a frame, once round after each plan.
+            while (next < squares.Length)
+            {
+                var q = squares[next++];
+                if (q != null && Build(q) && !all) break;
+            }
         }
 
         void Begin(Match m)
@@ -169,7 +181,7 @@ namespace AgeOfVillages.View
             paths = new TownPaths(zones.MinX, zones.Span);
             across = (m.State.Map.Width + Chunk - 1) / Chunk;
             squares = new Square[across * ((m.State.Map.Height + Chunk - 1) / Chunk)];
-            tick = -1; stamp = 0; worn = null;
+            tick = -1; stamp = 0; worn = null; next = 0;
             wildDue = true;
         }
 
@@ -192,9 +204,9 @@ namespace AgeOfVillages.View
             return now;
         }
 
+        // Notes the towns as they stand and plans them on another thread; Finish takes the plan over.
         void Replan(Match m)
         {
-            float start = Time.realtimeSinceStartup;
             var s = m.State;
             sites.Clear();
             gates.Clear();
@@ -213,12 +225,29 @@ namespace AgeOfVillages.View
                 });
             }
             bool low = level == GraphicsQuality.Level.Low, high = level == GraphicsQuality.Level.High;
-            plan.Make(sites, s.Occupancy, high ? 1f : low ? 0.4f : 0.75f, high ? 1f : low ? 0.15f : 0.6f, gates);
-            paths.Paint(sites, plan, wildTrails);
+            float share = high ? 1f : low ? 0.4f : 0.75f, smallShare = high ? 1f : low ? 0.15f : 0.6f;
+            plan.Look(s.Occupancy);
+            work = Task.Run(() =>
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                plan.Work(sites, share, smallShare, gates);
+                paths.Paint(sites, plan, wildTrails);
+                PlanMs = (float)watch.Elapsed.TotalMilliseconds;
+            });
+        }
+
+        // The plan under way, if any, comes into force: its ground at once, its squares one a frame.
+        void Finish()
+        {
+            if (work == null) return;
+            var done = work;
+            work = null;
+            try { done.Wait(); } catch (System.AggregateException e) { Debug.LogException(e); return; }
+            paths.Show();
             for (int i = 0; i < squares.Length; i++) if (squares[i] != null) squares[i].Pieces.Clear();
             for (int i = 0; i < plan.Pieces.Count; i++) Sort(plan.Pieces[i]);
             for (int i = 0; i < wild.Count; i++) Sort(wild[i]);
-            PlanMs = (Time.realtimeSinceStartup - start) * 1000f;
+            next = 0;
         }
 
         void Sort(in ClutterPiece p)

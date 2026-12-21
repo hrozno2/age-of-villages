@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -41,6 +42,12 @@ namespace AgeOfVillages.View
         byte[] felledShown;
         int landVersion;
         int zoneKey; // land round: the towns' sizes drawn on it
+        // The picture without the zones' outlines, each town's outline (pixels) and the size it was drawn for: a town
+        // that grows has its own outline moved, and nothing else is painted again.
+        Color32[] ground;
+        List<int>[] zoneEdge = new List<int>[0];
+        int[] zoneStep = new int[0];
+        bool[] zoneTiles;
         float marksAt = -1f;
         Camera cam;
         RtsCamera rts;
@@ -58,12 +65,12 @@ namespace AgeOfVillages.View
         readonly VisualElement[] callPins = new VisualElement[MaxPings];
         readonly string[] callGlyph = new string[MaxPings];
         int callNext;
-        readonly System.Collections.Generic.List<VisualElement> heads = new System.Collections.Generic.List<VisualElement>();
-        readonly System.Collections.Generic.List<string> headFace = new System.Collections.Generic.List<string>();
-        readonly System.Collections.Generic.List<VisualElement> towerMarks = new System.Collections.Generic.List<VisualElement>();
-        readonly System.Collections.Generic.List<VisualElement> campMarks = new System.Collections.Generic.List<VisualElement>();
-        readonly System.Collections.Generic.List<Vector3> headAt = new System.Collections.Generic.List<Vector3>();
-        readonly System.Collections.Generic.List<bool> headSeen = new System.Collections.Generic.List<bool>();
+        readonly List<VisualElement> heads = new List<VisualElement>();
+        readonly List<string> headFace = new List<string>();
+        readonly List<VisualElement> towerMarks = new List<VisualElement>();
+        readonly List<VisualElement> campMarks = new List<VisualElement>();
+        readonly List<Vector3> headAt = new List<Vector3>();
+        readonly List<bool> headSeen = new List<bool>();
         Label bossTime;
         VisualElement glyphs, fog;
         Texture2D unseen;
@@ -254,8 +261,13 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             if (camera != cam) { cam = camera; rts = cam != null ? cam.GetComponent<RtsCamera>() : null; }
-            if (terrainFor != s.Map || zoneKey != TownGrowth.Key(s, m.Defs)) BuildTerrain(m);
-            else if (landVersion != s.Land.Version) DrawFelled(s);
+            if (terrainFor != s.Map) BuildTerrain(m);
+            else
+            {
+                bool drawn = zoneKey != TownGrowth.Key(s, m.Defs) && MoveZones(m);
+                if (landVersion != s.Land.Version) drawn |= DrawFelled(s);
+                if (drawn) { terrain.SetPixels32(terrainPixels); terrain.Apply(false, false); }
+            }
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
             if (alertsLive > 0) PulseAlerts();
@@ -497,36 +509,100 @@ namespace AgeOfVillages.View
                 for (int i = 0; i + 1 < roads.Length; i += 2) Line(pixels, w, h, roads[i] * PixelsPerTile, roads[i + 1] * PixelsPerTile, 0.7f, Palette.Iron, 1f);
 
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
-            for (int player = 0; player < m.State.Players.Length; player++)
+            ground = (Color32[])pixels.Clone();
+            int players = m.State.Players.Length;
+            zoneEdge = new List<int>[players]; zoneStep = new int[players]; zoneTiles = new bool[mw * mh];
+            for (int player = 0; player < players; player++)
             {
-                var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
-                for (int ty = 0; ty < mh; ty++)
-                    for (int tx = 0; tx < mw; tx++)
-                    {
-                        if (!InZone(m, player, tx, ty)) continue;
-                        bool l = !InZone(m, player, tx - 1, ty), r = !InZone(m, player, tx + 1, ty);
-                        bool d = !InZone(m, player, tx, ty - 1), u = !InZone(m, player, tx, ty + 1);
-                        for (int k = 0; k < PixelsPerTile; k++)
-                        {
-                            if (l) pixels[(ty * PixelsPerTile + k) * w + tx * PixelsPerTile] = edge;
-                            if (r) pixels[(ty * PixelsPerTile + k) * w + tx * PixelsPerTile + PixelsPerTile - 1] = edge;
-                            if (d) pixels[(ty * PixelsPerTile) * w + tx * PixelsPerTile + k] = edge;
-                            if (u) pixels[(ty * PixelsPerTile + PixelsPerTile - 1) * w + tx * PixelsPerTile + k] = edge;
-                        }
-                    }
+                zoneEdge[player] = new List<int>();
+                zoneStep[player] = TownGrowth.Step(m.State, m.Defs, player);
+                FindEdge(m, player);
+                DrawEdge(player, pixels);
             }
             terrain.SetPixels32(pixels);
-            terrain.Apply(false, !Land.On(m.State));
+            terrain.Apply(false, !Land.On(m.State) && !TownGrowth.On(m.State, m.Defs));
             terrainPixels = pixels; landVersion = m.State.Land.Version;
             BuildUnseen(pixels, w, h);
             map.style.backgroundImage = new StyleBackground(terrain);
         }
 
-        // Land round: felled forest turns from pine to open ground; roads and zone edges drawn over it stay.
-        void DrawFelled(MatchState s)
+        // The pixels of a town's outline: along the inside of its zone's edge.
+        void FindEdge(Match m, int player)
+        {
+            int mw = m.State.Map.Width, mh = m.State.Map.Height, w = mw * PixelsPerTile;
+            var to = zoneEdge[player];
+            to.Clear();
+            // No town is wider than this round its hall.
+            var hall = m.State.Map.TownHalls[player];
+            int reach = TownGrowth.Radius(m.State, m.Defs, player) + 5;
+            int x0 = Mathf.Max(0, hall.X - reach), x1 = Mathf.Min(mw - 1, hall.X + reach), y0 = Mathf.Max(0, hall.Y - reach), y1 = Mathf.Min(mh - 1, hall.Y + reach);
+            System.Array.Clear(zoneTiles, 0, zoneTiles.Length);
+            for (int ty = y0; ty <= y1; ty++)
+                for (int tx = x0; tx <= x1; tx++) zoneTiles[ty * mw + tx] = Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(tx, ty));
+            for (int ty = y0; ty <= y1; ty++)
+                for (int tx = x0; tx <= x1; tx++)
+                {
+                    int i = ty * mw + tx, at = ty * PixelsPerTile * w + tx * PixelsPerTile;
+                    if (!zoneTiles[i]) continue;
+                    bool l = tx == 0 || !zoneTiles[i - 1], r = tx == mw - 1 || !zoneTiles[i + 1];
+                    bool d = ty == 0 || !zoneTiles[i - mw], u = ty == mh - 1 || !zoneTiles[i + mw];
+                    for (int k = 0; k < PixelsPerTile; k++)
+                    {
+                        if (l) to.Add(at + k * w);
+                        if (r) to.Add(at + k * w + PixelsPerTile - 1);
+                        if (d) to.Add(at + k);
+                        if (u) to.Add(at + (PixelsPerTile - 1) * w + k);
+                    }
+                }
+        }
+
+        void DrawEdge(int player, Color32[] pixels)
+        {
+            var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
+            foreach (int i in zoneEdge[player]) pixels[i] = edge;
+        }
+
+        // Land round: a town has grown: its outline moves out. Returns whether the picture changed.
+        bool MoveZones(Match m)
+        {
+            zoneKey = TownGrowth.Key(m.State, m.Defs);
+            bool moved = false;
+            for (int player = 0; player < zoneEdge.Length; player++)
+            {
+                int step = TownGrowth.Step(m.State, m.Defs, player);
+                if (step == zoneStep[player]) continue;
+                zoneStep[player] = step;
+                moved = true;
+                foreach (int i in zoneEdge[player]) { terrainPixels[i] = ground[i]; Grey(i); }
+                FindEdge(m, player);
+            }
+            if (!moved) return false;
+            // Every outline afresh, in the towns' order: where two cross, the later lies on top.
+            for (int player = 0; player < zoneEdge.Length; player++)
+            {
+                DrawEdge(player, terrainPixels);
+                foreach (int i in zoneEdge[player]) Grey(i);
+            }
+            return true;
+        }
+
+        // The black and white picture's pixel after the coloured one's; it goes to the graphics card with the fog's next look.
+        void Grey(int i)
+        {
+            if (unseen == null) return;
+            var px = unseen.GetRawTextureData<Color32>();
+            byte g = Unlit(terrainPixels[i]);
+            px[i] = new Color32(g, g, g, px[i].a);
+        }
+
+        static byte Unlit(Color32 c) { return (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100); }
+
+        // Land round: felled forest turns from pine to open ground; the zones' edges drawn over it stay. Returns whether
+        // the picture changed.
+        bool DrawFelled(MatchState s)
         {
             landVersion = s.Land.Version;
-            if (terrain == null || terrainPixels == null || felledShown == null || !Land.On(s)) return;
+            if (terrain == null || terrainPixels == null || felledShown == null || !Land.On(s)) return false;
             int w = s.Map.Width * PixelsPerTile;
             bool changed = false;
             foreach (int tile in s.Land.Cut)
@@ -542,13 +618,13 @@ namespace AgeOfVillages.View
                     int px = tx * PixelsPerTile + k % PixelsPerTile, py = ty * PixelsPerTile + k / PixelsPerTile;
                     var c = baseColour * (0.92f + 0.12f * Grain(px, py));
                     c.a = 1f;
-                    terrainPixels[py * w + px] = c;
+                    ground[py * w + px] = terrainPixels[py * w + px] = c;
                 }
                 changed = true;
             }
-            if (!changed) return;
-            terrain.SetPixels32(terrainPixels);
-            terrain.Apply(false, false);
+            if (changed)
+                for (int player = 0; player < zoneEdge.Length; player++) DrawEdge(player, terrainPixels);
+            return changed;
         }
 
         // The land in black and white, as clear as the coloured one under it but darker; PaintUnseen lays it on by how
@@ -559,8 +635,7 @@ namespace AgeOfVillages.View
             var px = unseen.GetRawTextureData<Color32>();
             for (int i = 0; i < land.Length; i++)
             {
-                var c = land[i];
-                byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
+                byte g = Unlit(land[i]);
                 px[i] = new Color32(g, g, g, 255);
             }
             unseen.Apply(false);
@@ -650,11 +725,6 @@ namespace AgeOfVillages.View
             terrain = null;
             if (unseen != null) Object.Destroy(unseen);
             unseen = null;
-        }
-
-        static bool InZone(Match m, int player, int x, int y)
-        {
-            return m.State.Map.InBounds(x, y) && Sim.Placement.InZone(m.State, m.Defs, player, new TilePos(x, y));
         }
 
         // A line of the given half-width in texture pixels, laid over what is there at the given strength with a soft

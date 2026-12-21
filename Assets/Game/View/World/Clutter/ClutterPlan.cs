@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
         readonly byte[] near, use;
         readonly int[] who, cost, next, doorAt;
         readonly List<int> queue = new List<int>();
-        Occupancy occupied;
+        readonly int[] built; // the building on each tile when the plan was begun
         List<ClutterSite> sites;
 
         public readonly List<ClutterPiece> Pieces = new List<ClutterPiece>();
@@ -56,7 +56,7 @@ namespace AgeOfVillages.View
             int n = w * h;
             open = new bool[n]; street = new bool[n]; claimed = new bool[n];
             near = new byte[n]; use = new byte[n];
-            who = new int[n]; cost = new int[n]; next = new int[n]; doorAt = new int[n];
+            built = new int[n]; who = new int[n]; cost = new int[n]; next = new int[n]; doorAt = new int[n];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
@@ -73,8 +73,22 @@ namespace AgeOfVillages.View
         /// of the same picture, never another one.</summary>
         public void Make(List<ClutterSite> buildings, Occupancy occupancy, float share, float smallShare, List<TilePos> gates = null)
         {
+            Look(occupancy);
+            Work(buildings, share, smallShare, gates);
+        }
+
+        /// <summary>Notes what is built where, for the <see cref="Work"/> to go by: the match may go on meanwhile.</summary>
+        public void Look(Occupancy occupancy)
+        {
+            for (int y = 0, i = 0; y < h; y++)
+                for (int x = 0; x < w; x++, i++) built[i] = occupancy.BuildingAt(new TilePos(x, y));
+        }
+
+        /// <summary>The planning itself. Reads nothing but its arguments, the zones and what <see cref="Look"/> noted, so
+        /// it may run on another thread.</summary>
+        public void Work(List<ClutterSite> buildings, float share, float smallShare, List<TilePos> gates)
+        {
             sites = buildings;
-            occupied = occupancy;
             Pieces.Clear(); Trails.Clear(); TrailUse.Clear();
             System.Array.Clear(claimed, 0, claimed.Length);
             System.Array.Clear(use, 0, use.Length);
@@ -114,10 +128,10 @@ namespace AgeOfVillages.View
 
         bool Free(int x, int y)
         {
-            return x >= 0 && y >= 0 && x < w && y < h && open[y * w + x] && occupied.BuildingAt(new TilePos(x, y)) == 0;
+            return x >= 0 && y >= 0 && x < w && y < h && open[y * w + x] && built[y * w + x] == 0;
         }
 
-        bool Built(int x, int y) { return occupied.BuildingAt(new TilePos(x, y)) != 0 && near[y * w + x] == 0; }
+        bool Built(int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && built[y * w + x] != 0 && near[y * w + x] == 0; }
 
         // ---- trodden paths ----
 
@@ -310,7 +324,7 @@ namespace AgeOfVillages.View
             for (int k = 0; k < 4; k++)
             {
                 if (x + SideX[k] < 0 || y + SideY[k] < 0 || x + SideX[k] >= w || y + SideY[k] >= h || !Built(x + SideX[k], y + SideY[k])) continue;
-                int beside = occupied.BuildingAt(new TilePos(x + SideX[k], y + SideY[k]));
+                int beside = built[(y + SideY[k]) * w + x + SideX[k]];
                 if (wall < 0 || beside < oldest) { wall = k; oldest = beside; }
             }
             float busy = Busy(x, y);

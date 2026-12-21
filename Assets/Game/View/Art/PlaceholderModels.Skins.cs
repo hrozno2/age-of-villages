@@ -78,22 +78,51 @@ namespace AgeOfVillages.View
         /// <summary>The same in one of the building's looks (see <see cref="Looks"/>).</summary>
         public static GameObject Building(string id, int owner, string skin, int look)
         {
+            string key = SkinnedKey(ref id, owner, ref skin, ref look);
+            var spec = BuildingSpec(key, id, owner, Maker(key, id, owner, skin, look));
+            var go = Assemble(spec, "Building " + id, owner, true);
+            lifeSpecs.TryGetValue(CloseKey(key), out var ls);
+            Dress(go, spec, ls, skin);
+            return go;
+        }
+
+        static string SkinnedKey(ref string id, int owner, ref string skin, ref int look)
+        {
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
             look = Looks(id) > 1 ? look % Looks(id) : 0;
-            string key = "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
-            var spec = BuildingSpec(key, id, owner, () =>
+            return "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
+        }
+
+        static System.Func<Spec> Maker(string key, string id, int owner, string skin, int look)
+        {
+            return () =>
             {
                 variant = look;
                 var sp = BuildBuilding(id, owner, skin);
                 variant = 0;
                 lifeSpecs[body.Fine ? CloseKey(key) : key] = life;
                 return sp;
-            });
-            var go = Assemble(spec, "Building " + id, owner, true);
-            lifeSpecs.TryGetValue(CloseKey(key), out var ls);
-            Dress(go, spec, ls, skin);
-            return go;
+            };
+        }
+
+        /// <summary>Whether this building's model is made already, so that <see cref="Building(string,int,string,int)"/>
+        /// only puts it together. The first of a kind takes many milliseconds.</summary>
+        public static bool BuildingMade(string id, int owner, string skin, int look)
+        {
+            return Made(CloseKey(SkinnedKey(ref id, owner, ref skin, ref look)));
+        }
+
+        /// <summary>Makes one step of the model (the plain twin some peoples' roofs need, then the model itself), for a
+        /// frame of its own. Returns whether it is done.</summary>
+        public static bool MakeBuilding(string id, int owner, string skin, int look)
+        {
+            string key = SkinnedKey(ref id, owner, ref skin, ref look);
+            if (Made(CloseKey(key))) return true;
+            var make = Maker(key, id, owner, skin, look);
+            if (DrawsCloseUp && NeedsTwin(id, owner) && !Made(key)) { SpecFor(key, make); return false; }
+            BuildingSpec(key, id, owner, make);
+            return true;
         }
 
         /// <summary>A section of a town wall in a faction skin (see <see cref="WallSection(bool,int,int,int,int)"/>).</summary>

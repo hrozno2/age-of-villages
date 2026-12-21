@@ -231,6 +231,7 @@ namespace AgeOfVillages.View
             Session = session;
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
+            autosaveDue = false;
             TickAlpha = 0f;
             Paused = false;
             Held = false;
@@ -239,7 +240,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
-            if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { logFile.Flush(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; }
+            if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
             var keyboard = Keyboard.current;
@@ -263,12 +264,13 @@ namespace AgeOfVillages.View
             int ticks = 0, cap = MaxTicksPerFrame * speed;
             while (accumulator >= TickSeconds && ticks < cap)
             {
-                if (!StepOnce()) { accumulator = Mathf.Min(accumulator, TickSeconds); break; } // LAN: waiting for the others' orders
+                if (!StepOnce(true)) { accumulator = Mathf.Min(accumulator, TickSeconds); break; } // LAN: waiting for the others' orders
                 accumulator -= TickSeconds;
                 ticks++;
             }
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
+            AutosaveIfDue(ticks > 0);
         }
 
         readonly Foreman foreman = new Foreman();
@@ -281,7 +283,21 @@ namespace AgeOfVillages.View
             return card != null && card.Shown;
         }
 
-        bool StepOnce()
+        // An autosave that fell due in a running frame waits for the next frame with no tick in it: the match stands still
+        // between ticks, so it is the same save, and its cost does not come on top of the tick's.
+        bool autosaveDue;
+        int autosaveWait;
+
+        void AutosaveIfDue(bool ticked)
+        {
+            if (!autosaveDue || (ticked && ++autosaveWait < 5)) return;
+            autosaveDue = false; autosaveWait = 0;
+            long t0 = PerfProbe.Begin();
+            Save(SaveSlots.Auto, false, true);
+            PerfProbe.EndNamed("autosave", t0);
+        }
+
+        bool StepOnce(bool running = false)
         {
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
@@ -289,16 +305,25 @@ namespace AgeOfVillages.View
             if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
             else Session.Step();
             PerfProbe.End(PerfProbe.Section.Sim, t0);
-            if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None) Save(SaveSlots.Auto, false);
+            PerfProbe.EndNamed("sim", t0);
+            if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None)
+            {
+                autosaveDue = true; autosaveWait = 0;
+                if (!running) AutosaveIfDue(false);
+            }
             // The tick the match ends on: the autosave becomes the ended match, so Continue opens its end screen
             // (Play again, Main menu) instead of resuming an older autosave of a match that is over.
             if (wasOn && Match.State.Winner != Winner.None)
             {
+                autosaveDue = false;
                 Save(SaveSlots.Auto, false);
                 CampaignBattle.Record(Match.State.Winner, HumanPlayer, Session.Seed); // campaign: the result is safe whatever the player presses next
             }
+            t0 = PerfProbe.Begin();
             foreman.Tick(this); // the town foreman: routine orders for the person at this screen
+            PerfProbe.EndNamed("foreman", t0); t0 = PerfProbe.Begin();
             Ticked?.Invoke();
+            PerfProbe.EndNamed("ticked", t0);
             return true;
         }
 
@@ -312,8 +337,9 @@ namespace AgeOfVillages.View
 
         // ---------------- Save and load ----------------
 
-        /// <summary>Writes the match to a slot (with the camera and speed as extras). False, with a notice, if it could not.</summary>
-        public bool Save(string slot, bool announce = true)
+        /// <summary>Writes the match to a slot (with the camera and speed as extras). False, with a notice, if it could not.
+        /// Soon: the file is written on another thread, so a running match does not stop for the disk.</summary>
+        public bool Save(string slot, bool announce = true, bool soon = false)
         {
             if (Session == null || IsLoading) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
@@ -334,7 +360,7 @@ namespace AgeOfVillages.View
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
-            try { SaveSlots.Write(slot, save); }
+            try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
             catch (Exception e)
             {
                 Debug.LogWarning("Save failed: " + e.Message);
@@ -342,7 +368,7 @@ namespace AgeOfVillages.View
                 return false;
             }
             if (log != null) log.Note("save", "slot", slot);
-            if (logFile != null) logFile.Flush();
+            if (logFile != null) { if (soon) logFile.FlushSoon(); else logFile.Flush(); }
             if (announce) Notice?.Invoke("Saved");
             return true;
         }

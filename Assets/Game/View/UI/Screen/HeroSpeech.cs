@@ -35,6 +35,7 @@ namespace AgeOfVillages.View
         {
             this.root = root;
             this.runner = runner;
+            teamColumn = eventFeed = null; railFrame = -1;
             var layer = root.Q("world-labels");
             for (int i = 0; i < Most; i++)
             {
@@ -126,25 +127,37 @@ namespace AgeOfVillages.View
             if (float.IsNaN(w) || w < 1f) w = 240f;
             if (float.IsNaN(h) || h < 1f) h = 40f;
             var box = new Rect(at.x - w * 0.5f - 8f, at.y - h - 8f, w + 16f, h + 16f);
-            foreach (var n in RailParts)
+            if (railFrame != Time.frameCount)
             {
-                var e = root.Q(n);
-                if (e == null || e.resolvedStyle.display == DisplayStyle.None) continue;
-                var r = n == "event-feed" ? Filled(e) : e.worldBound;
-                if (r.width >= 1f && r.height >= 1f && box.Overlaps(r)) return true;
+                railFrame = Time.frameCount;
+                faces = Part(ref teamColumn, "team-column", false);
+                messages = Part(ref eventFeed, "event-feed", true);
             }
-            return false;
+            return Over(box, faces) || Over(box, messages);
         }
 
-        static readonly string[] RailParts = { "team-column", "event-feed" };
+        // The rail's two parts, found once (a search through the whole screen's tree each frame cost more than all the
+        // rest here), and where they stood when last asked, once a frame for all the labels.
+        VisualElement teamColumn, eventFeed;
+        Rect faces, messages;
+        int railFrame = -1;
+
+        Rect Part(ref VisualElement e, string name, bool rowsOnly)
+        {
+            if (e == null || e.panel != root.panel) e = root.Q(name);
+            return e == null || e.resolvedStyle.display == DisplayStyle.None ? new Rect() : rowsOnly ? Filled(e) : e.worldBound;
+        }
+
+        static bool Over(Rect box, Rect r) { return r.width >= 1f && r.height >= 1f && box.Overlaps(r); }
 
         // The message list's region reaches down to the minimap; only its shown rows are in the way.
         static Rect Filled(VisualElement feed)
         {
             var r = new Rect();
             bool any = false;
-            foreach (var c in feed.Children())
+            for (int i = 0; i < feed.childCount; i++)
             {
+                var c = feed[i];
                 if (c.resolvedStyle.display == DisplayStyle.None) continue;
                 var b = c.worldBound;
                 r = any ? Rect.MinMaxRect(Mathf.Min(r.xMin, b.xMin), Mathf.Min(r.yMin, b.yMin), Mathf.Max(r.xMax, b.xMax), Mathf.Max(r.yMax, b.yMax)) : b;
