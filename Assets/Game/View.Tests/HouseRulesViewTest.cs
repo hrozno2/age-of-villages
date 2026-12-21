@@ -256,6 +256,17 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(DisplayStyle.None, hud.Root.Q("wave-timer").resolvedStyle.display, "no wave clock");
             Object.FindAnyObjectByType<BoardPanel>().SetOpen(true);
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
+            Assert.IsNull(runner.Session.Objective, "no big fights");
+            Assert.IsFalse(runner.Session.Hand, "no powers");
+            for (int f = 0; f < 6; f++) yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamHud.RowName)), "the next step is said from the start");
+            StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
+            yield return Shot(hudDoc, "core-start", 1366, 768, true);
+            var bar = hud.BuildBarForTests;
+            foreach (int def in bar.ButtonDefs) Assert.IsTrue(Stream.Offered(s, runner.Match.Defs, def), runner.Match.Defs.buildings[def].id);
+            bar.SelectTab(2);
+            for (int f = 0; f < 40; f++) yield return null;
+            yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(6000);
@@ -277,6 +288,9 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
 
+            // What the monsters leave, and one of every soldier side by side.
+            s.HouseRules.Spoils[me].Stock[2] = 1;
+            s.HouseRules.Spoils[me].LegendWon = true;
             var shop = ShopSystem.BuildingOf(s, me);
             Object.FindAnyObjectByType<PlacementController>().Select(shop.Id);
             for (int f = 0; f < 12; f++) yield return null;
@@ -285,6 +299,14 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
 
             Object.FindAnyObjectByType<PlacementController>().Select(0);
+            var kinds = runner.Match.Defs.houseRules.stream.kinds;
+            var spot = Geo.TileCenter(s.Map.TownHalls[me]);
+            for (int k = 0; k < kinds.Count; k++)
+                s.Units.Add(new Unit { Id = 800000 + k, Owner = me, Def = DefIndex.Unit(runner.Match.Defs, kinds[k].unit), Slot = 0, Lane = 1, Pos = new Vec2i(spot.X + 9000 + k * 1300, spot.Y + 3000), Hp = 500, MaxHp = 500, Damage = 1, CooldownTicks = 10 });
+            yield return SimWait.Ticks(runner, 2);
+            rig.LookAt(WorldSpace.FromMilli(new Vec2i(spot.X + 14500, spot.Y + 3000)), 12f);
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(hudDoc, "core-kinds", 1920, 1080, true);
             var mine = s.Units.Where(u => u.Owner == me && !u.IsHero).ToList();
             Assert.Greater(mine.Count, 10);
             rig.LookAt(WorldSpace.FromMilli(mine[mine.Count / 2].Pos), 24f);

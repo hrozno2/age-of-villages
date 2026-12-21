@@ -429,7 +429,16 @@ namespace AgeOfVillages.View
             for (int i = 0; i < buttons.Count; i++)
             {
                 var bd = d.buildings[buttonDefs[i]];
-                bool woodShort = p.Wood < bd.costWood * 1000, goldShort = p.Gold < bd.costGold * 1000;
+                int needWood = bd.costWood, needGold = bd.costGold;
+                if (match != null && Stream.On(match.State)) // the core game: the first soldier building is free
+                {
+                    FactionSystem.BuildingCost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold);
+                    bool free = needWood == 0 && needGold == 0;
+                    string w = free ? "Free" : needWood.ToString(), g = free ? "" : needGold.ToString();
+                    if (woodCosts[i].text != w) woodCosts[i].text = w;
+                    if (goldCosts[i].text != g) goldCosts[i].text = g;
+                }
+                bool woodShort = p.Wood < needWood * 1000, goldShort = p.Gold < needGold * 1000;
                 bool affordable = !woodShort && !goldShort;
                 if (buttons[i].enabledSelf != affordable)
                 {

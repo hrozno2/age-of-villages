@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         public static void Source(ActionContext c, List<BuildingAction> into)
         {
             var d = c.D;
-            if (!EconSystem.Active(c.S, d) || d.econ.helps == null) return;
+            if (!EconSystem.Active(c.S, d) || d.econ.helps == null || Stream.On(c.S)) return;
             if (c.Def.id == Sim.Placement.TownHallId) { Provisions(c, into); Bounty(c, into); Hire(c, into); FeastAction(c, into); }
             else if (c.B.Owner == c.Player && EconSystem.IsLaneTower(d, c.B)) Repair(c, into);
         }

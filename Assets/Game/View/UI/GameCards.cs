@@ -21,6 +21,13 @@ namespace AgeOfVillages.View
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
                 if (u >= 0) c.Effects.Add("Trains " + d.units[u].name + "s (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
+            if (Stream.On(s))
+            {
+                FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold);
+                if (Stream.NextIsFree(s, d, player, def)) c.Effects.Add("Your first soldier building is free");
+                foreach (var k in d.houseRules.stream.kinds) if (k.unit == bd.unlocksUnit) c.Effects.Add(k.text);
+                foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
+            }
             if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
@@ -52,10 +59,10 @@ namespace AgeOfVillages.View
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
-            if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
+            if (bd.requiresPower && !Stream.On(s)) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
-            if (p.Wood < bd.costWood * 1000 || p.Gold < bd.costGold * 1000) c.Blocked = Short(p, bd.costWood, bd.costGold);
+            if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
             else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + BuyPanel.TierName(d, bd.hallTier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
