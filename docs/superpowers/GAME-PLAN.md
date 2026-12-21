@@ -55,6 +55,8 @@ it is stuck.
 It mixes two kinds of game: the building and economy of a classic strategy game, and the lanes, towers and heroes of a MOBA. The setting is
 Kade, the New World of your own fantasy world Vitroseau: cowboys, railways and gold, with elves, orcs, ice folk and hags.
 
+**Most of your time goes to the town:** streets, buildings and upgrades you can see. Heroes fight, shop and heal by themselves.
+
 **The core loop**
 
 1. **Goes in:** people, food, wood and gold. Three materials, no more.
@@ -588,22 +590,20 @@ You have the last word on both.
 
 ## 21. The road ahead
 
-Easy to understand first, then pretty, then more.
+What we build next, step by step, is in [`plans/2026-12-22-boomtown.md`](plans/2026-12-22-boomtown.md). In short: a town you are proud of, in
+the spirit of a city builder, whose upgrades you can see and which make the heroes stronger.
 
-| Step | What | Done when |
-|---|---|---|
-| **1** | **The simple match:** the standard, with the "Full game" switch and the line that says what is stuck | a match can be won by following the line alone |
-| **2** | **See the factory:** soldiers from their building, the wagon by itself, what it did | you can say why a fight was won or lost |
-| **3** | **The guided first match** | someone new says after ten minutes what they are doing and why |
-| **4** | **Fair and smooth:** even sides, blind computer opponents, heroes who pass their soldiers, corner gates, star badges | 60 or more matches a question, 60 frames a second |
-| **5** | **Looks:** peoples screen, building pictures you can tell apart, light and air, the map review | Humans on Badlands match the target pictures |
-| **6** | **Bring the Full game back,** one part at a time, each through the test in section 1 | each part is missed when it is switched off |
-| **7** | Fights worth watching: showstoppers, level choices, teamwork, announcer | |
-| **8** | Campaign, more maps, more peoples (after your lore) | |
-| **9** | Ready for strangers: real Windows and Linux machines, credits, public release | |
+1. Clear the table: review, test and merge what is finished
+2. The simple match, with the "Full game" switch
+3. Seeing what is stuck: the next-step line and the town view
+4. Upgrades you can see
+5. Streets you lay yourself
+6. A choice at a building's third level
+7. The guided first match
+8. The Full game comes back, one part at a time
+9. After that: fights worth watching, campaign, maps, peoples (after your lore), and the public release
 
-Work of step 4 that is already written is reviewed and merged as it passes, also before step 1. Each step ends with something to play. New
-ideas go on the list in `LATER.md`, not into the step being built.
+New ideas go on the list in `LATER.md`, not into the step being built.
 
 ---
 
@@ -646,7 +646,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Attacking the Spire with fewer than three nations | allowed once the Dread is full, with a warning; on Hard it stays closed | built, being tested |
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
-| The Long Winter | four or five battles instead of six to eight | step 8 |
+| The Long Winter | four or five battles instead of six to eight | after the Full game is back |
 | Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
