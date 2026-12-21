@@ -357,8 +357,7 @@ namespace AgeOfVillages.Sim
                     }
                     continue;
                 }
-                var slots = s.Players[u.Owner].SlotUnitId;
-                if (u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id) slots[u.Slot] = 0;
+                Board.FreeSlot(s, u); // a turned fighter frees its slot on the board it was turned from
             }
             s.Units.RemoveRange(kept, s.Units.Count - kept);
         }

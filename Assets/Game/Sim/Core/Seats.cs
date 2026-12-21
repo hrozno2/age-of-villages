@@ -117,6 +117,7 @@ namespace AgeOfVillages.Sim
             s.Buildings.RemoveRange(kept, s.Buildings.Count - kept);
             s.Builders[player].Queue.Clear();
             s.Gather.Haulers.RemoveAll(h => h.Owner == player);
+            foreach (var u in s.Units) if (u.Owner == player) Board.FreeSlot(s, u); // fighters it had turned free their own town's slot
             s.Units.RemoveAll(u => u.Owner == player);
             var slots = s.Players[player].SlotUnitId;
             Array.Clear(slots, 0, slots.Length);

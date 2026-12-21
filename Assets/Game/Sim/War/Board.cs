@@ -9,6 +9,16 @@ namespace AgeOfVillages.Sim
     {
         public static int Row(GameDefs d, int slot) { return slot / d.rules.boardCols; }
 
+        /// <summary>A soldier leaving the field frees its slot on its town's board. A fighter the Sweep turned
+        /// (<see cref="Lattice.HomeOwner"/>) holds a slot on the board of the town it was turned from, not its owner's.</summary>
+        public static void FreeSlot(MatchState s, Unit u)
+        {
+            int owner = Lattice.HomeOwner(s, u);
+            if (owner < 0 || owner >= s.Players.Length) return;
+            var slots = s.Players[owner].SlotUnitId;
+            if (u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id) slots[u.Slot] = 0;
+        }
+
         public static int Col(GameDefs d, int slot) { return slot % d.rules.boardCols; }
 
         /// <summary>
