@@ -587,6 +587,14 @@ namespace AgeOfVillages.Sim
             return u.Slot >= 0 && u.Slot < slots.Length && slots[u.Slot] == u.Id;
         }
 
+        /// <summary>The town whose board the unit's slot is on: the one it was turned from while the Sweep holds it, else its owner.</summary>
+        public static int HomeOwner(MatchState s, Unit u)
+        {
+            var turned = s.Lattice != null ? s.Lattice.Turned : null;
+            if (turned != null) for (int i = 0; i < turned.Count; i++) if (turned[i].UnitId == u.Id) return turned[i].From;
+            return u.Owner;
+        }
+
         static void SetSide(Unit u, int owner) { u.Owner = owner; u.TargetEntityId = 0; u.Blocker = 0; }
 
         // A turned fighter keeps its place on its own town's board, so that town fields no second one for it.
