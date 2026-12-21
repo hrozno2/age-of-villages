@@ -114,7 +114,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>A camp was cleared by this side.</summary>
-        internal static void Cleared(MatchState s, GameDefs d, int side, Camp camp)
+        public static void Cleared(MatchState s, GameDefs d, int side, Camp camp)
         {
             var r = Rules(d);
             string id = d.lane.campKinds[camp.Kind].id;

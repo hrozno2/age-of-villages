@@ -49,10 +49,11 @@ namespace AgeOfVillages.Sim
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
     public sealed class StreamPost
     {
-        public int Building, Lane, Wait;
+        /// <summary>Lane: a trail, or the number of trails for "all of them in turn"; Turn: how many went out that way.</summary>
+        public int Building, Lane, Wait, Turn;
     }
 
-    /// <summary>Sends the soldiers of one building down this trail from now on.</summary>
+    /// <summary>Sends the soldiers of one building down this trail from now on, or down every trail in turn (Lane: the number of trails).</summary>
     public sealed class SetBuildingLane : Command
     {
         public int BuildingId, Lane;
@@ -159,7 +160,7 @@ namespace AgeOfVillages.Sim
         {
             if (c is SetBuildingLane lane)
             {
-                var b = On(s) && lane.Lane >= 0 && lane.Lane < Lanes.Count(s.Map) ? s.Buildings.Find(x => x.Id == lane.BuildingId) : null;
+                var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? s.Buildings.Find(x => x.Id == lane.BuildingId) : null;
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
@@ -200,7 +201,8 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings.Find(x => x.Id == post.Building);
                 if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
-                if (alive[b.Owner] >= most[b.Owner] || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane)) continue;
+                if (alive[b.Owner] >= most[b.Owner] || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane)) continue;
+                post.Turn++;
                 alive[b.Owner]++;
                 post.Wait = Every(d, r, b) - 1;
             }
@@ -333,7 +335,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
-            foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); }
+            foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
             for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
         }
     }

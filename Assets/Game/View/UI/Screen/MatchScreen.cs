@@ -193,7 +193,7 @@ namespace AgeOfVillages.View
             if (Stream.On(s))
             {
                 foreach (var b in s.Buildings)
-                    if (b.Owner == me && Stream.LaneOf(s, b.Id) == lane) c.Effects.Add(d.buildings[b.Def].name + (Stream.Works(d, b) ? " sends here" : ": not sending now"));
+                    if (b.Owner == me && (Stream.LaneOf(s, b.Id) == lane || Stream.LaneOf(s, b.Id) == Lanes.Count(s.Map))) c.Effects.Add(d.buildings[b.Def].name + (Stream.Works(d, b) ? " sends here" : ": not sending now"));
                 c.Hint = "Click a soldier building to pick its trail.";
                 return c;
             }

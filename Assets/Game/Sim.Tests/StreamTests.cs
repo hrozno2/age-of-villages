@@ -99,6 +99,18 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ABuildingCanSplitItsSoldiersOverAllTrails()
+        {
+            var m = New();
+            var b = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = b.Id, Lane = 3 });
+            Run(m, 340);
+            var each = new[] { Count(m, 0, 0), Count(m, 0, 1), Count(m, 0, 2) };
+            Assert.Greater(each.Min(), 1);
+            Assert.LessOrEqual(each.Max() - each.Min(), 1, "one after the other");
+        }
+
+        [Test]
         public void EverythingGoesDownOneTrailForAWhileAndThenBack()
         {
             var m = New();

@@ -263,7 +263,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
             yield return Shot(hudDoc, "core-start", 1366, 768, true);
             var bar = hud.BuildBar;
-            foreach (int def in bar.ButtonDefs) Assert.IsTrue(Stream.Offered(s, runner.Match.Defs, def), runner.Match.Defs.buildings[def].id);
+            foreach (int def in bar.ButtonDefs) Assert.IsTrue(AgeOfVillages.Sim.Stream.Offered(s, runner.Match.Defs, def), runner.Match.Defs.buildings[def].id);
             bar.SelectTab(2);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
@@ -282,6 +282,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(button, "the trail buttons stand on the card");
             Assert.IsTrue(HudOverlapTest.Shown(button));
             Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>("send-split")), "or down all of them");
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
             yield return Shot(hudDoc, "core-card", 1920, 1080, true);
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
