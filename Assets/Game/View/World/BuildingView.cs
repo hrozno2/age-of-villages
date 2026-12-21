@@ -89,8 +89,13 @@ namespace AgeOfVillages.View
         /// <summary>Brings the drawing up to date with the building's state. Returns true when it just finished.</summary>
         public bool Apply(Building b, BuildingDef def) { return Apply(b, def, b.Hp, def.hp, true); }
 
+        /// <summary>Demolish: 0 while it stands, then rising towards 1 as its teardown runs (set before Apply).</summary>
+        public float Teardown;
+        float shownTeardown;
+
         public bool Apply(Building b, BuildingDef def, int hp, int maxHp, bool smokeAllowed)
         {
+            if (Teardown > 0f || shownTeardown > 0f) { ShowTeardown(); if (Teardown > 0f) return false; }
             Complete = b.Complete;
             Powered = b.Powered;
             Working = b.Complete && (def.workers <= 0 || b.Workers > 0);
@@ -164,6 +169,23 @@ namespace AgeOfVillages.View
             if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = Vector3.one;
             if (collapseStart < 0f)
                 Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, Turn, -3.5f) : stands;
+        }
+
+        // Demolish: the scaffold goes back up, the smoke stops and the body sinks and leans as it is taken apart.
+        void ShowTeardown()
+        {
+            if (Mathf.Approximately(Teardown, shownTeardown)) return;
+            bool on = Teardown > 0f;
+            if (Parts.Scaffold != null) { Parts.Scaffold.SetActive(on); Parts.Scaffold.transform.localScale = Vector3.one; }
+            Parts.Spinning = !on;
+            Parts.SetSmoking(false);
+            smokeOn = false;
+            float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
+            Parts.Body.gameObject.SetActive(true);
+            Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(1f, 0.15f, Teardown) * grow, grow);
+            if (collapseStart < 0f) Parts.Body.localRotation = Quaternion.Euler(4f * Teardown, Turn, -6f * Teardown);
+            shownTeardown = Teardown;
+            if (!on) { initialised = false; shownProgress = -1f; } // back to normal: redraw everything
         }
 
         /// <summary>True on the tick a tower's cooldown restarts, which is the tick it fired.</summary>

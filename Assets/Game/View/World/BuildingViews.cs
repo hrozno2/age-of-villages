@@ -264,6 +264,8 @@ namespace AgeOfVillages.View
                 view.AsStart = false;
                 // Levels show as a slightly bigger building; a hall's tier is its own model.
                 view.Level = tier > 0 ? 1 : TownTech.Level(s, b);
+                int left = Demolition.TicksLeft(s, b.Id); // demolish: the building comes down under its scaffold
+                view.Teardown = left <= 0 ? 0f : Mathf.Clamp01(1f - left / (float)Demolition.TeardownTicks(d));
                 if (view.Apply(b, def, b.Hp, TownTech.MaxHp(s, d, b), TownLife.Detail != GraphicsQuality.Level.Low && TownClutter.Hearth(b, def)) && effects != null)
                     effects.Dust(view.transform.position, 0.9f, 8);
                 if (!piece) LayWalk(view, s, d, b, def);
