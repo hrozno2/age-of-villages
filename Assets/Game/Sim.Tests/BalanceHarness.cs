@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
+            /// <summary>Pace: each seat's opening (BAL_OPENINGS=3,3, indexes into pace.openings.list; swapped with the seats); null: drawn.</summary>
+            public int[] Openings;
             public int MaxTicks = 30000;
         }
 
@@ -94,6 +96,8 @@ namespace AgeOfVillages.Sim.Tests
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
             var races = EnvS("BAL_RACES");
             if (races != null) s.Races = races.Split(',');
+            var openings = EnvS("BAL_OPENINGS");
+            if (openings != null) s.Openings = openings.Split(',').Select(int.Parse).ToArray();
             return s;
         }
 
@@ -147,6 +151,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
+                if (spec.Openings != null) foreach (var b in bots) b.Opening = spec.Openings[spec.Swap && seed % 2 == 1 ? 1 - b.Player : b.Player];
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
@@ -487,7 +492,9 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var r in ok)
                 sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1]).Append(' ').Append(r.Comps[0]).Append('/').Append(r.Comps[1])
                     .Append(" -> ").Append(r.Winner).Append(r.Sundown ? " (sundown)" : "").Append(' ').Append(r.Tick / 600).Append(" min, ").Append(LeadChanges(r))
-                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString()).Append('\n');
+                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString())
+                    .Append(r.Openings[0] == "-" ? "" : ", openings " + r.Openings[0] + "/" + r.Openings[1] + ", act 2 " + (r.ActAt[0, 0] / 600.0).ToString("0.0") + "/" + (r.ActAt[1, 0] / 600.0).ToString("0.0")
+                        + ", act 3 " + (r.ActAt[0, 1] / 600.0).ToString("0.0") + "/" + (r.ActAt[1, 1] / 600.0).ToString("0.0")).Append('\n');
             sum.Text = sb.ToString();
             return sum;
         }

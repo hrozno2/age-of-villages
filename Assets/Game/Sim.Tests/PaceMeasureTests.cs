@@ -30,9 +30,12 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     var x = new List<int>();
                     for (int i = 0; i < spec.Seeds * 4; i++) for (int p = 0; p < 2; p++) if (OpeningOf(spec.From + i / 4, i % 4, p) == o) x.Add(at[i, p]);
+                    var seat = new[] { new List<int>(), new List<int>() };
+                    for (int i = 0; i < spec.Seeds * 4; i++) for (int p = 0; p < 2; p++) if (OpeningOf(spec.From + i / 4, i % 4, p) == o) seat[p].Add(at[i, p]);
+                    foreach (var one in seat) one.Sort();
                     x.Sort();
                     text.Append("  opening ").Append(o).Append(": sides ").Append(x.Count).Append(", p25 ").Append(Min(x[x.Count / 4])).Append(", median ").Append(Min(x[x.Count / 2]))
-                        .Append(", p75 ").Append(Min(x[x.Count * 3 / 4])).Append(", p90 ").Append(Min(x[x.Count * 9 / 10])).Append(", by 7:00 ").Append(x.Count(t => t <= 4200) * 100 / x.Count).Append("%\n");
+                        .Append(", p75 ").Append(Min(x[x.Count * 3 / 4])).Append(", p90 ").Append(Min(x[x.Count * 9 / 10])).Append(", by 7:00 ").Append(x.Count(t => t <= 4200) * 100 / x.Count).Append("%, median by seat ").Append(Min(seat[0][seat[0].Count / 2])).Append(" / ").Append(Min(seat[1][seat[1].Count / 2])).Append('\n');
                 }
                 var trace = Environment.GetEnvironmentVariable("BAL_TRACE");
                 if (string.IsNullOrEmpty(trace)) continue;
