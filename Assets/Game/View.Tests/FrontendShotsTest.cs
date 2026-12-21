@@ -63,7 +63,8 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator EveryFrontEndScreenFitsAtEverySize()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);
-            MenuShot.ForcedSeed = 1000;
+            // AOV_SHOTS_SEED=<n> shows another title shot (its heroes and time of day).
+            MenuShot.ForcedSeed = int.TryParse(System.Environment.GetEnvironmentVariable("AOV_SHOTS_SEED"), out int shotSeed) ? shotSeed : 1000;
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             for (int f = 0; f < 10; f++) yield return null;
             var menu = Object.FindAnyObjectByType<MainMenu>();

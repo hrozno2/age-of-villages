@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
             new Lot("saloon", 0.4f, 6.4f, -46f, true), new Lot("bank", -1.9f, 2.2f, -66f, true),
             new Lot("docsoffice", 8.2f, 10.2f, 10f, true), new Lot("market", 9.0f, 2.6f, 58f),
             new Lot("chapel", 13.4f, 11.4f, 28f), new Lot("smithy", 13.0f, 4.6f, 74f),
-            new Lot("house", -2.6f, 8.4f, 24f), new Lot("house", -6.4f, 5.4f, -30f), new Lot("house", -5.6f, 12.6f, 12f),
+            new Lot("sheriff", -2.5f, 9.0f, -14f), new Lot("heroshop", 11.0f, 11.3f, 16f), new Lot("telegraph", -4.4f, 5.0f, -52f), new Lot("house", -7.6f, 7.4f, -20f), new Lot("house", -5.6f, 12.6f, 12f),
             new Lot("stable", 9.4f, 16.0f, 22f), new Lot("house", 13.8f, 17.2f, -14f), new Lot("house", 18.6f, 13.6f, 40f),
             new Lot("farm", 20.5f, 20f, 10f), new Lot("windmill", 17.2f, 21f, 20f), new Lot("house", 24f, 18f, -20f),
             // Near the camera: backs, big at the bottom of the picture.
@@ -120,7 +120,6 @@ namespace AgeOfVillages.View
             RockObject(far, "Far buttes", art, false);
             Boulders(art, rng, new Vector3(25f, 0f, 28f), 1.6f, 600);
             Boulders(art, rng, new Vector3(-9f, 0f, 27f), 1.9f, 620);
-            if (!Low) Boulders(art, rng, new Vector3(14.6f, 0f, -1.6f), 0.7f, 640);
         }
 
         void TownProps(ViewArt art, System.Random rng)
