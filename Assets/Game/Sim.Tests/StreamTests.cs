@@ -258,6 +258,39 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AnUpgradeMakesItsSoldiersStronger()
+        {
+            var m = New();
+            Rich(m);
+            var b = Put(m, 0, "range");
+            Run(m, 300);
+            var plain = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
+            int rifling = m.Defs.houseRules.stream.upgrades.FindIndex(u => u.id == "rifling");
+            Assert.AreEqual(UpgradeResult.NeedsLevel, StreamUpgrades.Check(m.State, m.Defs, 0, b.Id, rifling));
+            m.State.Tech.Buildings.Add(new BuildingTech { BuildingId = b.Id, Level = 2 });
+            m.Enqueue(new BuyUpgrade { Player = 0, BuildingId = b.Id, Upgrade = rifling });
+            Run(m, m.Defs.houseRules.stream.upgrades[rifling].ticks + 2);
+            Assert.IsTrue(StreamUpgrades.Done(m.State, 0, rifling));
+            m.State.Units.RemoveAll(u => u.Owner == 0 && !u.IsHero); // room for new ones
+            Run(m, 80);
+            var better = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
+            Assert.Greater(better.Damage, plain.Damage * 150 / 100, "level 2 and the upgrade");
+            Assert.AreEqual(plain.MaxHp * 140 / 100, better.MaxHp, 2, "only the level adds health");
+        }
+
+        [Test]
+        public void AGrownHeroShrugsOffSoldiers()
+        {
+            var m = New();
+            var h = m.State.Heroes[0];
+            int young = Stream.HeroToughPercent(m.State, m.Defs, h);
+            h.Level = 10;
+            for (int i = 0; i < 6; i++) h.Items.Add(0);
+            Assert.AreEqual(0, young);
+            Assert.AreEqual(m.Defs.houseRules.stream.toughMost, Stream.HeroToughPercent(m.State, m.Defs, h));
+        }
+
+        [Test]
         public void ABuffIsForOneHeroAndRunsOut()
         {
             var m = New();

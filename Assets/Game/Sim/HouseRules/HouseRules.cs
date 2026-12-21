@@ -55,6 +55,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
         public List<Hawk> Hawks = new List<Hawk>();
+        /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
+        public List<int> Upgraded = new List<int>();
+        public List<UpgradeJob> Researching = new List<UpgradeJob>();
         /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
         public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
         public SpoilSide[] Spoils = new SpoilSide[0];

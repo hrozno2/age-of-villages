@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
         public int botAllFromTick;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
+        public List<StreamUpgrade> upgrades;
         [NonSerialized] internal StreamKind[] byUnit;
         public List<StreamWorkshop> workshops;
         /// <summary>Range from which a shot reaches what flies; how often helpers help, how far, what each gives a hero (percent damage) and the most.</summary>
@@ -40,7 +41,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
-        public int heroSplash, heroSplashPercent, heroSplashPerLevel, abilityPercent, captainReach, captainPercent;
+        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
         /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
         public int eliteEvery, elitePercent;
         [NonSerialized] internal bool boosted;
@@ -169,7 +170,7 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -200,6 +201,7 @@ namespace AgeOfVillages.Sim
                 if (Works(d, b)) most[b.Owner] += Room(d, b);
             }
             StreamKinds.Step(s, d);
+            StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
             foreach (var post in st.Posts)
             {
@@ -254,7 +256,8 @@ namespace AgeOfVillages.Sim
             int better = (elite ? d.houseRules.stream.elitePercent : 0) + d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
-            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, better, better, 0);
+            int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");
+            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, hpBetter, dmgBetter, 0);
             return true;
         }
 
@@ -288,7 +291,19 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
-        public static int HeroSplashPercent(MatchState s, GameDefs d, Unit hero) { var r = d.houseRules.stream; return r.heroSplashPercent + r.heroSplashPerLevel * (Teams.Of(s, hero).Level - 1); }
+        public static int HeroSplashPercent(MatchState s, GameDefs d, Unit hero)
+        {
+            var r = d.houseRules.stream;
+            var h = Teams.Of(s, hero);
+            return r.heroSplashPercent + r.heroSplashPerLevel * (h.Level - 1) + r.heroSplashPerItem * h.Items.Count;
+        }
+
+        /// <summary>Percent less a hero takes from soldiers: grows with its level and its items, up to toughMost.</summary>
+        public static int HeroToughPercent(MatchState s, GameDefs d, HeroState h)
+        {
+            var r = d.houseRules.stream;
+            return Math.Min(r.toughMost, r.toughPerLevel * (h.Level - 1) + r.toughPerItem * h.Items.Count);
+        }
 
         /// <summary>The trail whose next enemy building has the least health left, or -1.</summary>
         public static int WeakTrail(MatchState s, GameDefs d, int player)
@@ -310,6 +325,7 @@ namespace AgeOfVillages.Sim
         {
             if (!On(s)) return;
             StreamSpoils.Bot(s, d, player, output);
+            StreamUpgrades.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
             {
@@ -342,6 +358,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             StreamSpoils.Checksum(s, ref h);
+            StreamUpgrades.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

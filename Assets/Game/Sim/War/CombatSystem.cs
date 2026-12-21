@@ -122,7 +122,7 @@ namespace AgeOfVillages.Sim
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             damage = StreamSpoils.Damage(s, d, u, damage); // the core game: soldiers beside a hero, buffs, the legend
-            if (targetUnit >= 0) damage = StreamSpoils.Taken(s, d, s.Units[targetUnit], damage);
+            if (targetUnit >= 0) damage = StreamSpoils.Taken(s, d, s.Units[targetUnit], damage, u);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers

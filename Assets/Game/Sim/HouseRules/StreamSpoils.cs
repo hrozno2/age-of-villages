@@ -194,11 +194,12 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>What is left of a hit on a hero after its buff and the legendary item.</summary>
-        internal static int Taken(MatchState s, GameDefs d, Unit victim, int damage)
+        internal static int Taken(MatchState s, GameDefs d, Unit victim, int damage, Unit attacker)
         {
             if (!victim.IsHero || !Stream.On(s)) return damage;
             var h = Teams.Of(s, victim);
             int percent = 100, buff = s.HouseRules.BuffOf[h.Index];
+            if (!attacker.IsHero && attacker.Owner != Camps.Neutral) percent -= Stream.HeroToughPercent(s, d, h); // a grown, well-armed hero shrugs soldiers off
             if (buff >= 0) percent -= Rules(d).brews[buff].armorPercent;
             if (Wears(s, h)) percent -= Rules(d).legend.armorPercent;
             return Math.Max(1, (int)((long)damage * percent / 100));
