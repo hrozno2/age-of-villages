@@ -131,6 +131,7 @@ namespace AgeOfVillages.Sim
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
+            else if (u.IsHero && targetUnit >= 0 && Stream.On(s)) Splash(s, u.Owner, aim, d.houseRules.stream.heroSplash, targetUnit, damage * Stream.HeroSplashPercent(s, d, u) / 100, scratch); // the core game: heroes clear soldiers, more with every level
             Masterworks.Cleave(s, d, u, targetUnit, damage, scratch.UnitDamage); // pace
         }
 

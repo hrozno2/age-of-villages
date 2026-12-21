@@ -13,7 +13,8 @@ namespace AgeOfVillages.View
         public static void Source(ActionContext c, List<BuildingAction> into)
         {
             var d = c.D;
-            if (!EconSystem.Active(c.S, d) || d.econ.helps == null || Stream.On(c.S)) return;
+            if (!EconSystem.Active(c.S, d) || d.econ.helps == null) return;
+            if (Stream.On(c.S)) { if (c.B.Owner == c.Player && c.Def.towerDamage > 0) Repair(c, into); return; } // the core game: only repairs, on every tower
             if (c.Def.id == Sim.Placement.TownHallId) { Provisions(c, into); Bounty(c, into); Hire(c, into); FeastAction(c, into); }
             else if (c.B.Owner == c.Player && EconSystem.IsLaneTower(d, c.B)) Repair(c, into);
         }

@@ -413,6 +413,17 @@ namespace AgeOfVillages.View
                     f.Block(new Vector3(0f, 0.72f, 0.55f), new Vector3(0.09f, 0.09f, 0.5f), Swatch.TimberDark);
                     for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.36f : -0.36f, 0.2f, w < 2 ? 0.34f : -0.34f), new Vector3(0.06f, 0.2f, 0.2f), 10, 5, Swatch.TimberDark);
                     height = 0.95f; break;
+                case "gatlingwagon":
+                    f.Block(new Vector3(0f, 0.34f, 0f), new Vector3(0.56f, 0.24f, 0.9f), Swatch.Plank, team);
+                    for (int g = -1; g <= 1; g++) f.Block(new Vector3(g * 0.05f, 0.56f, 0.32f), new Vector3(0.035f, 0.035f, 0.5f), Swatch.Iron);
+                    f.Block(new Vector3(0f, 0.5f, 0.05f), new Vector3(0.2f, 0.16f, 0.2f), Swatch.Iron);
+                    for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.32f : -0.32f, 0.18f, w < 2 ? 0.3f : -0.3f), new Vector3(0.05f, 0.18f, 0.18f), 10, 5, Swatch.TimberDark);
+                    height = 0.75f; break;
+                case "fieldcannon":
+                    f.Block(new Vector3(0f, 0.22f, -0.15f), new Vector3(0.16f, 0.1f, 0.6f), Swatch.TimberDark);
+                    f.Block(new Vector3(0f, 0.36f, 0.12f), new Vector3(0.14f, 0.14f, 0.8f), Swatch.Iron);
+                    for (int w = -1; w <= 1; w += 2) f.Blob(new Vector3(w * 0.26f, 0.26f, 0.05f), new Vector3(0.05f, 0.26f, 0.26f), 12, 5, Swatch.Timber);
+                    height = 0.6f; break;
                 case "airship":
                     f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.36f, 0.34f, 0.85f), 12, 8, Swatch.Canvas);
                     f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.375f, 0.355f, 0.16f), 12, 6, team);

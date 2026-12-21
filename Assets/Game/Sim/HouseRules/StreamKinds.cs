@@ -50,6 +50,12 @@ namespace AgeOfVillages.Sim
         /// <summary>Adds the kinds' own units and buildings to the defs: only for a match that plays the core game.</summary>
         internal static void Extend(GameDefs d)
         {
+            var r0 = Rules(d);
+            if (!r0.boosted && d.heroes != null) // the core game: heroes' abilities do more (once for these defs)
+            {
+                r0.boosted = true;
+                foreach (var h in d.heroes) if (h.ability != null) { h.ability.damage = h.ability.damage * r0.abilityPercent / 100; h.ability.heal = h.ability.heal * r0.abilityPercent / 100; }
+            }
             foreach (var k in Rules(d).kinds)
             {
                 if (New(k.soldier) && DefIndex.Unit(d, k.soldier.id) < 0) d.units.Add(k.soldier);

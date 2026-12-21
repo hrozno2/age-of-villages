@@ -39,6 +39,11 @@ namespace AgeOfVillages.Sim
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks;
+        /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
+        public int heroSplash, heroSplashPercent, heroSplashPerLevel, abilityPercent, captainReach, captainPercent;
+        /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
+        public int eliteEvery, elitePercent;
+        [NonSerialized] internal bool boosted;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
@@ -245,10 +250,11 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
+            bool elite = TownTech.Level(s, b) >= d.tech.maxLevel && s.HouseRules.Posts.Exists(x => x.Building == b.Id && x.Turn % d.houseRules.stream.eliteEvery == d.houseRules.stream.eliteEvery - 1);
+            int better = (elite ? d.houseRules.stream.elitePercent : 0) + d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
-            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
+            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, better, better, 0);
             return true;
         }
 
@@ -280,6 +286,9 @@ namespace AgeOfVillages.Sim
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
             return true;
         }
+
+        /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
+        public static int HeroSplashPercent(MatchState s, GameDefs d, Unit hero) { var r = d.houseRules.stream; return r.heroSplashPercent + r.heroSplashPerLevel * (Teams.Of(s, hero).Level - 1); }
 
         /// <summary>The trail whose next enemy building has the least health left, or -1.</summary>
         public static int WeakTrail(MatchState s, GameDefs d, int player)

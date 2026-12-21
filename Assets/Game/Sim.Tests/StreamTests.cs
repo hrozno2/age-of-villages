@@ -46,8 +46,8 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 600 && Count(m, 0) == 0; i++) m.Tick();
             Assert.AreEqual(1, Count(m, 0), "the first soldier");
             Assert.IsTrue(b.Complete);
-            Run(m, 90);
-            Assert.AreEqual(4, Count(m, 0), "one more every 30 ticks");
+            Run(m, 3 * m.Defs.houseRules.stream.everyTicks);
+            Assert.AreEqual(4, Count(m, 0), "one more every everyTicks");
             Assert.AreEqual(0, Count(m, 1), "the other town has no soldier building");
         }
 
@@ -195,9 +195,9 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(false);
             Assert.AreEqual(-1, DefIndex.Building(m.Defs, "church"));
             var core = New();
-            foreach (var id in new[] { "generator", "bathhouse", "outpost", "depot" })
+            foreach (var id in new[] { "generator", "outpost", "storehouse" })
                 Assert.IsFalse(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
-            foreach (var id in new[] { "church", "saloon", "market" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
+            foreach (var id in new[] { "church", "saloon", "market", "depot", "bathhouse", "gunworks", "foundry" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
         }
 
         [Test]
@@ -223,6 +223,38 @@ namespace AgeOfVillages.Sim.Tests
             u.Hp = 0;
             Run(m, m.Defs.houseRules.stream.hawkFoodTicks + 20);
             Assert.AreEqual(0, m.State.HouseRules.Hawks.Count(h => h.Owner == 0), "hungry hawks leave");
+        }
+
+        [Test]
+        public void TheWallGoesUpOnceAndEveryTowerCanBeMended()
+        {
+            var m = New();
+            Rich(m);
+            m.Enqueue(new BuyTownWall { Player = 0 });
+            Run(m, 3);
+            var f = FortSystem.Side(m.State, 0);
+            Assert.AreEqual(TownGrowth.Tiers(m.State, m.Defs), f.RingTier, "at the town's last edge from the start");
+            m.State.Tech.Players[0].HallTier = 3;
+            Run(m, 20);
+            Assert.AreEqual(0, f.NextTier, "it does not go up again when the town grows");
+            var tower = Put(m, 0, "watchtower");
+            Run(m, 2);
+            tower.Hp = 10;
+            Assert.AreEqual(EconResult.Ok, EconSystem.CheckRepair(m.State, m.Defs, 0, tower.Id));
+        }
+
+        [Test]
+        public void AGrownHeroClearsMoreAndLeadsItsSoldiers()
+        {
+            var m = New();
+            var hero = HeroSystem.HeroUnit(m.State, m.State.Heroes[0]);
+            int young = Stream.HeroSplashPercent(m.State, m.Defs, hero);
+            m.State.Heroes[0].Level = 10;
+            Assert.Greater(Stream.HeroSplashPercent(m.State, m.Defs, hero), young + 60);
+            var near = new Unit { Id = 900000, Owner = 0, Def = 0, Pos = hero.Pos, Hp = 10, MaxHp = 10 };
+            var far = new Unit { Id = 900001, Owner = 0, Def = 0, Pos = new Vec2i(hero.Pos.X + 40000, hero.Pos.Y), Hp = 10, MaxHp = 10 };
+            Assert.IsTrue(StreamSpoils.Captained(m.State, m.Defs, near));
+            Assert.IsFalse(StreamSpoils.Captained(m.State, m.Defs, far));
         }
 
         [Test]

@@ -169,13 +169,28 @@ namespace AgeOfVillages.Sim
         /// <summary>A hero's damage with the soldiers beside it, its buff and the legendary item.</summary>
         internal static int Damage(MatchState s, GameDefs d, Unit u, int damage)
         {
-            if (!u.IsHero || !Stream.On(s)) return damage;
+            if (!Stream.On(s)) return damage;
+            if (!u.IsHero) return Captained(s, d, u) ? (int)((long)damage * (100 + Rules(d).captainPercent) / 100) : damage;
             var h = Teams.Of(s, u);
             int percent = 100 + s.HouseRules.HeroHelp[h.Index];
             int buff = s.HouseRules.BuffOf[h.Index];
             if (buff >= 0) percent += Rules(d).brews[buff].damagePercent;
             if (Wears(s, h)) percent += Rules(d).legend.damagePercent;
             return (int)((long)damage * percent / 100);
+        }
+
+        /// <summary>Whether a living hero of the soldier's side leads it: near by, on its trail.</summary>
+        public static bool Captained(MatchState s, GameDefs d, Unit u)
+        {
+            if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length) return false;
+            long reach = (long)Rules(d).captainReach * Rules(d).captainReach;
+            foreach (var h in s.Heroes)
+            {
+                if (h.Owner != u.Owner || h.UnitId == 0) continue;
+                var hu = HeroSystem.HeroUnit(s, h);
+                if (hu != null && hu.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= reach) return true;
+            }
+            return false;
         }
 
         /// <summary>What is left of a hit on a hero after its buff and the legendary item.</summary>

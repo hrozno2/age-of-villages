@@ -142,7 +142,7 @@ namespace AgeOfVillages.View
             {
                 int boss = BossCamp(s, d);
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
-                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, "The Thunderbird has risen", "Over the arroyo", Vector3.zero);
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " has risen", "Over the arroyo", Vector3.zero);
                 bossUp = up;
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
@@ -220,6 +220,19 @@ namespace AgeOfVillages.View
             if (s.Lane == null) return -1;
             for (int i = 0; i < s.Lane.Camps.Length; i++) if (Camps.IsBoss(s, d, i)) return i;
             return -1;
+        }
+
+        // The boss up now by its name (the core game's own monsters), else the Thunderbird.
+        static string BossName(MatchState s, GameDefs d)
+        {
+            if (s.Lane != null && s.Lane.Camps != null)
+                foreach (var c in s.Lane.Camps)
+                {
+                    var k = d.lane.campKinds[c.Kind];
+                    if (!k.boss || !c.Up) continue;
+                    foreach (var u in d.lane.campUnits) if (u.id == k.unit) return u.name;
+                }
+            return "The Thunderbird";
         }
 
         static Building Find(MatchState s, int id)

@@ -390,7 +390,7 @@ namespace AgeOfVillages.Sim
             var f = Side(s, player);
             Pay(s.Players[player], LevelPrice(d, 1));
             f.Level = 1;
-            f.RingTier = TownGrowth.Step(s, d, player);
+            f.RingTier = Stream.On(s) ? TownGrowth.Tiers(s, d) : TownGrowth.Step(s, d, player); // the core game: one wall, at the town's last edge
             Plan(s, d, player, f.RingTier, f.Ring, f.Gate);
             f.Raise = 0; f.RaiseTimer = 0;
             // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
