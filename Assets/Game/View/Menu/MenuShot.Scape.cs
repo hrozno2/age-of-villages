@@ -130,7 +130,15 @@ namespace AgeOfVillages.View
                 }
             }
             Plants(k, "Grass", art);
-            RockObject(rocks, "Stones", art);
+            if (rocks.Verts.Count == 0) return;
+            // Loose stones are dusty and dull, not the bright rock of the buttes.
+            var dull = new Material(Rock(art)) { name = "Stones (runtime)" };
+            owned.Add(dull);
+            foreach (var id in new[] { "_Deep", "_Dark", "_Mid", "_Light", "_Cap" })
+                if (dull.HasProperty(id)) dull.SetColor(id, Color.Lerp(dull.GetColor(id), new Color(0.5f, 0.41f, 0.36f) * (id == "_Deep" ? 0.4f : id == "_Dark" ? 0.7f : 1f), 0.7f));
+            var mesh = rocks.ToMesh("Stones");
+            owned.Add(mesh);
+            MeshObject("Stones", mesh, dull, true);
         }
 
         // Trees of the badlands (MapFlora's own species): ragged pines, pinyons, junipers, now and then a cottonwood.

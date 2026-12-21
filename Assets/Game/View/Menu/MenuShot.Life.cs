@@ -12,8 +12,11 @@ namespace AgeOfVillages.View
 
         // ---------------- The train ----------------
 
-        const float TrainScale = 1.45f, TrainSpeed = 3.1f, TrainEnters = -42f, TrainLeaves = 66f, TrainPause = 24f;
+        const float TrainScale = 1.45f, TrainSpeed = 2.5f, TrainPause = 22f;
         const float DriverRadius = 0.36f, SmallRadius = 0.2f, CarGap = 2.75f;
+
+        // Half of what the picture shows of the line, however wide the window, and a little over for the camera's drift.
+        float LineReach { get { return 38f * Mathf.Tan(22f * Mathf.Deg2Rad) * (cam != null ? cam.aspect : 1.78f) + 4f; } }
 
         Transform train;
         readonly System.Collections.Generic.List<Transform> cars = new System.Collections.Generic.List<Transform>();
@@ -65,7 +68,7 @@ namespace AgeOfVillages.View
             {
                 steam = Smoke(art);
                 // Steam already trailing when the picture opens: puffs as the last seconds would have left them.
-                for (int i = 1; i < 26; i++) Puff(i * 0.33f);
+                for (int i = 1; i < 18; i++) Puff(i * 0.45f);
             }
             MoveTrain(0f);
         }
@@ -129,11 +132,11 @@ namespace AgeOfVillages.View
             {
                 trainRests -= dt;
                 if (trainRests > 0f) return;
-                trainAt = TrainEnters;
+                trainAt = -LineReach - 4f; // the cowcatcher still outside
                 train.gameObject.SetActive(true);
             }
             trainAt += TrainSpeed * dt;
-            if (trainAt > TrainLeaves)
+            if (trainAt > LineReach + 22f) // the last wagon gone
             {
                 trainRests = TrainPause;
                 train.gameObject.SetActive(false);
@@ -173,15 +176,14 @@ namespace AgeOfVillages.View
         void Puff(float ago)
         {
             var stack = train.parent.TransformPoint(new Vector3(trainAt - TrainSpeed * ago + 1.48f * TrainScale, 2.16f * TrainScale, 0f));
-            if (trainAt - TrainSpeed * ago < TrainEnters) return;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 6; i++)
             {
                 var puff = new ParticleSystem.EmitParams
                 {
-                    position = stack + new Vector3(-0.7f * ago + (Random.value - 0.5f) * (0.25f + ago * 0.3f), ago * 0.75f + Random.value * 0.3f, ago * 0.2f + (Random.value - 0.5f) * (0.2f + ago * 0.3f)),
-                    velocity = new Vector3(0f, 1.1f * Mathf.Exp(-ago) + 0.25f, 0f),
-                    startSize = (0.75f + 0.5f * Random.value) * (1f + ago * 0.22f),
-                    startLifetime = Mathf.Max(1.2f, 6.5f + Random.value * 1.5f - ago * 0.7f),
+                    position = stack + new Vector3(-0.7f * ago + (Random.value - 0.5f) * (0.9f + ago * 0.35f), ago * 0.95f + Random.value * 0.45f, ago * 0.2f + (Random.value - 0.5f) * (0.2f + ago * 0.3f)),
+                    velocity = new Vector3(0f, 0.35f + 0.5f * Random.value, 0f),
+                    startSize = (1.0f + 0.8f * Random.value) * (1f + ago * 0.24f),
+                    startLifetime = Mathf.Max(1.2f, 7f + Random.value * 2f - ago * 0.7f),
                     rotation = Random.value * 360f,
                     applyShapeToPosition = false,
                 };
@@ -199,8 +201,8 @@ namespace AgeOfVillages.View
             main.loop = true; main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startSpeed = 0f;
-            main.startColor = new Color(0.93f, 0.88f, 0.88f, 0.5f);
-            main.maxParticles = 160;
+            main.startColor = new Color(0.96f, 0.91f, 0.9f, 0.42f);
+            main.maxParticles = 220;
             var em = ps.emission; em.enabled = false;
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             vel.x = new ParticleSystem.MinMaxCurve(-0.9f, -0.5f); vel.y = new ParticleSystem.MinMaxCurve(0.3f, 0.6f); vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.35f);

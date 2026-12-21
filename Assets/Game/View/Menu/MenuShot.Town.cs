@@ -118,8 +118,6 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 11; i++)
                 Butte(far, new Vector3(-230f + i * 50f + (float)rng.NextDouble() * 24f, -2f, 330f + (float)rng.NextDouble() * 50f), 26f + 12f * (float)rng.NextDouble(), 13f + 14f * (float)rng.NextDouble(), rng, 1100 + i * 20);
             RockObject(far, "Far buttes", art, false);
-            Boulders(art, rng, new Vector3(25f, 0f, 28f), 1.6f, 600);
-            Boulders(art, rng, new Vector3(-9f, 0f, 27f), 1.9f, 620);
         }
 
         void TownProps(ViewArt art, System.Random rng)
