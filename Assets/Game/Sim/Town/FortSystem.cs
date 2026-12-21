@@ -125,6 +125,8 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class FortSystem
     {
+        /// <summary>How many turrets a town may build: more in the core game, with its many soldiers.</summary>
+        public static int TowerCap(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.towerCap : d.fort.towerCap; }
         const int TicksPerMinute = 600;
 
         /// <summary>True on Badlands with a fort block and the walls round's pieces.</summary>
@@ -321,7 +323,7 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d)) return PlacementResult.Ok;
             if (OnWallLine(s, d, player, def, origin)) return PlacementResult.OnWallLine;
             // A tutorial mission has no tower limit: a player who built towers in the wrong places can still build the one it shows.
-            if (IsCappedTower(s, d, def) && !TrainingSystem.On(s) && Towers(s, d, player) >= d.fort.towerCap) return PlacementResult.TowerCap;
+            if (IsCappedTower(s, d, def) && !TrainingSystem.On(s) && Towers(s, d, player) >= TowerCap(s, d)) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
             if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
