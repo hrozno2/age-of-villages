@@ -29,7 +29,7 @@ namespace AgeOfVillages.View.Updates
                         string now = Newer + " is out. ";
                         if (Problem == GameFolder.Problem.Mixed && System != GameSystem.Mac) return now + "Put the game in a folder of its own to get updates";
                         if (System == GameSystem.Mac) return now + "Move the game to Applications to get updates";
-                        return now + "Move the game to a folder you can change to get updates";
+                        return now + "Download it into a folder of your own"; // moving would not help a Windows copy updated by 0.3.0 or 0.3.1 (UpdateHelper, step 1)
                     case UpdateStep.Downloading: return "Downloading " + Newer + "… " + Percent.ToString(CultureInfo.InvariantCulture) + "%";
                     case UpdateStep.Unpacking: return "Unpacking " + Newer + "…";
                     case UpdateStep.Ready: return Newer + " is ready:";

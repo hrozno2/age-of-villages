@@ -263,7 +263,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void Clear() { if (dir != null) UpdateTestKit.Delete(Path.GetDirectoryName(dir)); }
 
-        static string Rights(string of)
+        internal static string Rights(string of)
         {
             var info = new ProcessStartInfo("icacls.exe", "\"" + of + "\"") { UseShellExecute = false, RedirectStandardOutput = true };
             using (var p = Process.Start(info)) { string s = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return s; }
@@ -300,6 +300,57 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.AreEqual(new[] { Path.GetFileName(old) }, Array.ConvertAll(Directory.GetFileSystemEntries(Path.GetDirectoryName(old)), Path.GetFileName), "only the game is in its place");
             StringAssert.DoesNotContain("Low Mandatory", Rights(exe));
             Assert.IsFalse(File.Exists(Path.Combine(work, "result.txt")));
+        }
+    }
+
+    /// <summary>
+    /// The helper as it is now on two real releases: AOV_REAL_OLD is a folder with an unpacked one, AOV_REAL_NEW the zip
+    /// of the next. The new one is started, so only for a throw-away machine (.github/workflows/other-machines.yml).
+    /// </summary>
+    public class UpdateRealGameTests
+    {
+        [Test]
+        public void ARealReleaseIsSwappedAndStarts()
+        {
+            string folder = Environment.GetEnvironmentVariable("AOV_REAL_OLD"), zip = Environment.GetEnvironmentVariable("AOV_REAL_NEW");
+            if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(zip)) Assert.Ignore("needs two real releases");
+            var system = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? GameSystem.Mac : RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? GameSystem.Windows : GameSystem.Linux;
+            string name = Path.GetFileName(zip), old = system == GameSystem.Mac ? Path.Combine(folder, "AgeOfVillages.app") : folder;
+            Assert.IsTrue(GameVersion.TryParse(name.Split('-')[1], out var version), name);
+            Assert.AreNotEqual(version.ToString(), UpdateTestKit.Version(old, system));
+            // Beside Unity's own data folder: on Windows that is LocalLow, with its marks.
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string work = Path.Combine(home, system == GameSystem.Windows ? "AppData\\LocalLow\\aov-real-test" : ".aov-real-test");
+            Directory.CreateDirectory(work);
+            string packed = Path.Combine(work, name), fresh = Path.Combine(work, "fresh-1");
+            File.Copy(zip, packed, true);
+            if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
+            UpdateUnpack.Unpack(packed, fresh, system);
+            var one = new ProcessStartInfo(system == GameSystem.Windows ? "ping.exe" : "/bin/sleep", system == GameSystem.Windows ? "-n 2 127.0.0.1" : "1") { UseShellExecute = false };
+            using (var game = Process.Start(one))
+            {
+                var h = new UpdateHelper { Version = version, System = system, Game = old, Fresh = GameFolder.Unpacked(fresh, system, version), Work = work, Pid = game.Id, WaitSeconds = 20, Restart = true };
+                using (var p = h.Launch())
+                {
+                    Assert.IsTrue(p.WaitForExit(90000), "the helper ends");
+                    Console.WriteLine(File.ReadAllText(Path.Combine(work, "helper.log")));
+                    Assert.AreEqual(0, p.ExitCode);
+                }
+            }
+            Assert.AreEqual(version.ToString(), UpdateTestKit.Version(old, system));
+            Assert.IsNull(GameFolder.NotTheGame(old, system, version, out _), "it can be updated again");
+            Process running = null;
+            for (int i = 0; i < 50 && running == null; i++)
+            {
+                Thread.Sleep(200);
+                foreach (var p in Process.GetProcesses())
+                    try { if (p.MainModule.FileName.StartsWith(old + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && !p.MainModule.FileName.Contains("CrashHandler")) running = p; } catch (Exception) { }
+            }
+            Assert.IsNotNull(running, "the new copy runs");
+            Thread.Sleep(5000);
+            Assert.IsFalse(running.HasExited, "and goes on running");
+            running.Kill();
+            if (system == GameSystem.Windows) StringAssert.DoesNotContain("Low Mandatory", UpdateSwapWindowsTests.Rights(Path.Combine(old, "AgeOfVillages.exe")));
         }
     }
 }

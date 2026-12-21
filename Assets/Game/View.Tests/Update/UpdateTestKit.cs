@@ -45,10 +45,11 @@ namespace AgeOfVillages.View.Tests
                 string at = Path.Combine(root, "Contents", "MacOS");
                 Directory.CreateDirectory(at);
                 File.WriteAllText(Path.Combine(at, "age of villages"), program);
-                Run("/bin/chmod", "755 \"age of villages\"", at);
+                bool unix = Path.DirectorySeparatorChar == '/';
+                if (unix) Run("/bin/chmod", "755 \"age of villages\"", at);
                 Directory.CreateDirectory(Path.Combine(root, "Contents", "Frameworks", "A"));
                 File.WriteAllText(Path.Combine(root, "Contents", "Frameworks", "A", "lib"), "lib");
-                Run("/bin/ln", "-s A Current", Path.Combine(root, "Contents", "Frameworks"));
+                if (unix) Run("/bin/ln", "-s A Current", Path.Combine(root, "Contents", "Frameworks"));
                 File.WriteAllText(Path.Combine(root, "Contents", "Info.plist"),
                     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>age of villages</string>"
                     + "<key>CFBundleIdentifier</key><string>test.age-of-villages.updater</string><key>CFBundlePackageType</key><string>APPL</string>"

@@ -76,15 +76,11 @@ $save = "$own\saves\quicksave.sav"
 $found = Get-ChildItem $Out -Recurse -Filter *.sav | Select-Object -First 1
 if ($found) { Copy-Item -LiteralPath $found.FullName $save } else { Set-Content -LiteralPath $save 'not a real save' }
 $before = (Get-FileHash -LiteralPath $save).Hash
-# The runner's own account is an administrator with full rights; $plain starts the game with an ordinary player's.
-function Begin-Game($name, [switch]$plain) {
-  if ($plain) {
-    Set-Content -Encoding ascii "$work\start.cmd" "@start `"`" /d `"$game`" `"$game\AgeOfVillages.exe`" $((Size 960 600) -join ' ') -logFile `"$Out\$name.txt`""
-    & runas /trustlevel:0x20000 "cmd /c $work\start.cmd" | Out-Null
-    $p = $null; for ($i = 0; $i -lt 20 -and -not $p; $i++) { Start-Sleep 1; $p = Get-Process AgeOfVillages -ErrorAction SilentlyContinue | Select-Object -First 1 }
-    if (-not $p) { Note 'it could not be started with an ordinary player''s rights' }
-  }
-  if (-not $p) { $p = Start-Process "$game\AgeOfVillages.exe" -ArgumentList ((Size 960 600) + @('-logFile', "`"$Out\$name.txt`"")) -WorkingDirectory $game -PassThru }
+function Begin-Game($name) {
+  # Started directly, not through the shell, which may stop to ask (see the double click below).
+  $info = New-Object Diagnostics.ProcessStartInfo "$game\AgeOfVillages.exe", (((Size 960 600) -join ' ') + " -logFile `"$Out\$name.txt`"")
+  $info.UseShellExecute = $false; $info.WorkingDirectory = $game
+  $p = [Diagnostics.Process]::Start($info)
   $null = $p.Handle
   for ($i = 0; $i -lt 120 -and -not $p.HasExited; $i++) { if ((Test-Path "$Out\$name.txt") -and (Select-String -LiteralPath "$Out\$name.txt" -SimpleMatch 'Updater:' -Quiet)) { break }; Start-Sleep 1 }
   Start-Sleep 4; Shot $name
@@ -100,7 +96,7 @@ function Installed($name) {
 }
 
 Note "--- $Older, closed by its window"
-Put $old $game; $p = Begin-Game 'update-close' -plain
+Put $old $game; $p = Begin-Game 'update-close'
 if (-not (Select-String -LiteralPath "$Out\update-close.txt" -SimpleMatch 'is ready' -Quiet)) { Fail "$Older found no update" }
 [void]$p.CloseMainWindow()
 if (-not $p.WaitForExit(30000)) { Fail 'the window did not close'; $p.Kill() }
@@ -108,7 +104,11 @@ Installed 'update-close'
 Note "after closing: $(Stamp $game)"
 if ((Stamp $game) -ne "Age of Villages $Version") { Fail 'not updated when closed' }
 foreach ($one in $game, "$game\AgeOfVillages.exe", $own) { & icacls $one 2>&1 | Out-File -Append -Encoding utf8 "$Out\rights-after-update.txt" }
-$p = Begin-Game 'update-second-start' -plain   # what the updated copy says, and with which rights it runs
+# As a player would: a double click. Windows asks first when it trusts the file little.
+& explorer.exe "$game\AgeOfVillages.exe"; Start-Sleep 12; Shot 'update-double-click'
+$p = Get-Process AgeOfVillages -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($p) { Note "double click: runs, integrity $([Win]::Integrity($p))"; $p.Kill(); $p.WaitForExit() } else { Note 'double click: it does not run (see the picture)' }
+$p = Begin-Game 'update-second-start'   # what the updated copy says, and with which rights it runs
 $p.Kill(); $p.WaitForExit()
 
 Note "--- $Older, 'Restart to update', from another disk and a folder with other letters"

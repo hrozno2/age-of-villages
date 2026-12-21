@@ -57,9 +57,21 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             Tools/SimTests
+            Tools/other-machines
             Assets/Game/Sim
             Assets/Game/Sim.Tests
             Assets/Game/View/Update
             Assets/Game/View.Tests/Update
-      - run: dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb libgl1-mesa-dri libgl1 libglu1-mesa
+      - shell: bash
         env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_ROLL_FORWARD: Major }
+        run: |
+          case "$RUNNER_OS" in Windows) system=windows; at="$(cygpath -m "$RUNNER_TEMP")" ;; macOS) system=mac; at="$RUNNER_TEMP" ;; *) system=linux; at="$RUNNER_TEMP" ;; esac
+          export AOV_REAL_NEW="$(bash Tools/other-machines/fetch.sh "$VERSION" $system "$at/new")"
+          old="$(bash Tools/other-machines/fetch.sh "$OLDER" $system "$at/old")"
+          export AOV_REAL_OLD="$HOME/Games/Age of Villages"; mkdir -p "$AOV_REAL_OLD"
+          case $system in mac) ditto -x -k "$old" "$AOV_REAL_OLD" ;; *) unzip -q "$old" -d "$AOV_REAL_OLD" ;; esac
+          if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
+          if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
+          dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"

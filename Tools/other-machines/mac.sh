@@ -37,6 +37,12 @@ gone() { for _ in $(seq 1 60); do kill -0 "$1" 2>/dev/null || return 0; sleep 1;
 installed() { for _ in $(seq 1 60); do grep -q installed "$own/updates/helper.log" 2>/dev/null && break; sleep 1; done; sleep 1; cat "$own/updates/helper.log" 2>/dev/null; }
 quit() { osascript -e "tell application \"$game\" to quit" || kill "$pid"; gone "$pid" || { kill -9 "$pid"; gone "$pid"; }; }
 
+# A runner shares its address with many others, and GitHub answers one address 60 questions an hour.
+for _ in $(seq 1 14); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H "User-Agent: AgeOfVillages-Check" https://api.github.com/repos/hrozno2/age-of-villages-playtest/releases/latest)
+  [ "$code" = 200 ] && break; sleep 20
+done
+note "the release page answers $code"
 note "--- $older, closed"
 put "$old"; begin update-close
 grep -q "is ready" "$out/update-close.txt" || fail "$older found no update"
