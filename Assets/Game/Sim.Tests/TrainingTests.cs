@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim.Tests
                 S = new MatchSession(MapLayout.SawtoothGorge, 1, 1, 0, D, training: mission);
             }
 
+            public Play(MatchSession s, GameDefs d) { S = s; D = d; }
+
             public MatchState State { get { return S.Match.State; } }
             public StepDef Step { get { return TrainingSystem.StepOf(State, D); } }
             public string Id { get { return Step == null ? "done" : Step.id; } }
@@ -388,6 +390,52 @@ namespace AgeOfVillages.Sim.Tests
                 Push(without);
                 Assert.IsFalse(Won(without), scene.Item1 + "; " + without.Story());
             }
+        }
+
+        /// <summary>The same gang falls to the hero with the coat however long the player takes to press Push (0 to 100 ticks)
+        /// and however long they took over the scenes before, and beats them without it in all but one try in a hundred.</summary>
+        [Test]
+        public void TheSameGangWinsWithoutTheCoatAndLosesToItWheneverPushIsPressed()
+        {
+            var steps = Defs().training.missions.First(m => m.id == "builds").steps;
+            string Gang(string step) { return string.Join("; ", steps.First(s => s.id == step).start.Where(a => a.StartsWith("gang"))); }
+            string gang = Gang("hurt");
+            Assert.AreEqual(gang, Gang("coat"), "the line says: same gang");
+            string lost = "";
+            int slips = 0, tries = 0;
+            foreach (int before in new[] { 0, 7, 20, 33, 60 })
+            {
+                var p = new Play("builds");
+                while (p.Id != "hurt") { p.Run(before); Act(p, "builds"); p.Finish(p.Id); }
+                slips += Wrong(p, before).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                tries += 101;
+                p.Run(before); Act(p, "builds"); p.Finish("hurt");
+                lost += Wrong(p, before);
+            }
+            Assert.IsEmpty(lost, "with the coat they must win the first time; " + gang);
+            // Without it they win by a hair in a few ticks out of hundreds; the scene then starts over (its "fail").
+            Assert.LessOrEqual(slips * 100, tries, "without the coat they must lose; " + gang);
+        }
+
+        // The delays before Push at which this step does not end as its lines say, each played on from the same save.
+        static string Wrong(Play p, int before)
+        {
+            string text = SaveFile.From(p.S).Write(), wrong = "";
+            int lowest = 100;
+            for (int wait = 0; wait <= 100; wait++)
+            {
+                var d = Defs();
+                var s = SaveFile.Load(SaveFile.Parse(text), d, out var error);
+                Assert.IsNotNull(s, error);
+                var q = new Play(s, d);
+                q.Run(wait);
+                Push(q);
+                bool ok = Won(q);
+                lowest = Math.Min(lowest, q.State.Training.LowHp);
+                if (!ok) wrong += " " + wait;
+            }
+            TestContext.WriteLine(p.Id + ", " + before + " ticks taken before: lowest health " + lowest + "%, wrong at" + (wrong.Length == 0 ? " none" : wrong));
+            return wrong;
         }
     }
 }
