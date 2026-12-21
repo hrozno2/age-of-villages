@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim.Tests
             public bool FuzzEverySide = true;
             /// <summary>Stop at the first broken invariant (else collect up to 20).</summary>
             public bool StopAtFirst = true;
+            /// <summary>Plays without the pace: for a replay of one match from before it.</summary>
+            public bool NoPace;
             public bool WatchStalls = true;
             /// <summary>
             /// Save points per match (at random ticks): the save is parsed and loaded, must load clean (same checksum,
@@ -124,7 +126,9 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
+            var defs = Defs();
+            if (spec.NoPace) defs.pace.on = false;
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, defs, spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }

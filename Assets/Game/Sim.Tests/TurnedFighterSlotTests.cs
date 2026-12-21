@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
                 Races = races, Factions = new string[] { null, null }, Weather = weather,
-                MaxTicks = until + 1, CheckEvery = 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
+                MaxTicks = until + 1, CheckEvery = 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false, NoPace = true,
             };
             // Turned fighters seen last tick, and whether one left the field while still turned (the case replayed).
             var turned = new Dictionary<int, int>();
