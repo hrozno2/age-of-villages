@@ -458,6 +458,11 @@ namespace AgeOfVillages.Sim.Tests
             }
             int picks = heroes.Count(x => x.h.Path != "none"), fulls = heroes.Count(x => x.h.FullAt >= 0), marks = heroes.Count(x => x.h.MarkAt >= 0);
             sb.Append("\nall paths: ").Append(picks).Append(" picks, first mark ").Append(Pct(marks, picks).Trim()).Append(", full ").Append(Pct(fulls, picks).Trim()).Append('\n');
+            // When the full signatures came, in minutes, over the heroes that reached one.
+            var fullAt = heroes.Where(x => x.h.FullAt >= 0).Select(x => x.h.FullAt).OrderBy(x => x).ToList();
+            if (fullAt.Count > 0)
+                sb.Append("full signature minute: p25 ").Append(fullAt[fullAt.Count / 4] / 600).Append(", median ").Append(fullAt[fullAt.Count / 2] / 600)
+                    .Append(", p75 ").Append(fullAt[fullAt.Count * 3 / 4] / 600).Append(" (").Append(fullAt.Count).Append(" heroes)\n");
             // Paths of the roster never picked.
             var defs = SoakHarness.Defs();
             if (defs.shopLoop != null && defs.shopLoop.paths != null)
