@@ -508,9 +508,11 @@ namespace AgeOfVillages.Sim
             GuardSpot(s, d, b, out var at);
             s.Fort.Fortified.Add(b.Id);
             b.Hp += (int)((long)d.buildings[b.Def].hp * d.fort.fortifyHpPercent / 100);
+            b.Hp = Math.Min(b.Hp, TownTech.MaxHp(s, d, b)); // rounding with a lowered max must not leave it above
             int gd = GuardDef(d);
             var g = d.buildings[gd];
             var post = new Building { Id = s.NextEntityId++, Owner = player, Def = gd, Origin = at, Hp = g.hp, BuildProgress = g.buildTicks, Complete = true };
+            post.Hp = TownTech.MaxHp(s, d, post); // rain or ash: a new post stands at the lowered max, not the def's hp
             s.Buildings.Add(post);
             s.Occupancy.Set(post, g);
             Side(s, player).Fortifies++;

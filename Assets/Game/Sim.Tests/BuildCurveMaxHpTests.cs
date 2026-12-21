@@ -2,18 +2,31 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Night 20's soak: under rain (buildings -5%) an unfinished site's hp climbed the build curve to its def's hp, past
-    // the lower max health, and the invariant check stopped the match (Badlands seed 19: mine 159 at 493 of 475).
+    // Night 20's soak: under rain or ash (buildings -5%) a building's hp passed its lowered max health and the invariant
+    // check stopped the match. An unfinished site climbed the build curve to its def's hp (Badlands seed 19: mine 159 at
+    // 493 of 475), and a fortify's new guard post started at its def's hp (Thunderhead Strand seed 19: 450 of 427).
     public class BuildCurveMaxHpTests
     {
         [Test]
         public void RainyBadlandsSeed19KeepsEveryBuildingAtOrUnderItsMaxToTick5060()
         {
+            Replay(MapLayout.Badlands, 19, new[] { "human", "hag" }, 5060);
+        }
+
+        [Test]
+        public void RainyThunderheadStrandSeed19GuardPostsStartAtTheirMaxToTick13990()
+        {
+            Replay(MapLayout.ThunderheadStrand, 19, new[] { "human", "ancient_elf" }, 13990);
+        }
+
+        // The soak matrix's spec for that seed (no factions, no fuzz, rain), played to the failing tick, checked every tick.
+        static void Replay(MapLayout layout, int seed, string[] races, int until)
+        {
             var spec = new SoakHarness.Spec
             {
-                Layout = MapLayout.Badlands, Seed = 19, TeamSize = 5, Human = 1,
-                Races = new[] { "human", "hag" }, Factions = new string[] { null, null }, Weather = "rain",
-                MaxTicks = 5061, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
+                Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
+                Races = races, Factions = new string[] { null, null }, Weather = "rain",
+                MaxTicks = until + 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
             };
             string first = null;
             var r = SoakHarness.Play(spec, session =>
@@ -28,7 +41,7 @@ namespace AgeOfVillages.Sim.Tests
                 }
             });
             Assert.IsNull(r.Error, "threw: " + r.Error);
-            Assert.GreaterOrEqual(r.Tick, 5060, "the match ended early, so the case was not replayed");
+            Assert.GreaterOrEqual(r.Tick, until, "the match ended early, so the case was not replayed");
             Assert.IsNull(first, first);
             Assert.IsEmpty(r.Broken, string.Join("\n", r.Broken));
         }
