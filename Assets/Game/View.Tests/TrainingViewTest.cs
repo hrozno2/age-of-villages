@@ -206,6 +206,12 @@ namespace AgeOfVillages.View.Tests
                         var e = hud.Root.Q(n);
                         if (e != null && Shown(e) && e.worldBound.Overlaps(new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4))) problems.Add("the card covers " + n + at);
                     }
+                    // A panel that is shown has something in it (the small map was an empty frame).
+                    foreach (var n in new[] { "minimap", "board-panel", "shop-panel", "hero-panel", "wave-timer" })
+                    {
+                        var e = hud.Root.Q(n);
+                        if (e != null && Shown(e) && e.childCount > 0 && !e.Children().Any(Shown)) problems.Add("empty panel " + n + at);
+                    }
                     // A taught build button shows what it builds and what it costs, not an empty frame.
                     foreach (var b in hud.Root.Query<Button>(className: "build-button").ToList())
                         if (Shown(b) && !b.Query<Label>().ToList().Any(l => !string.IsNullOrEmpty(l.text) && Shown(l))) problems.Add("empty button " + b.name + at);
