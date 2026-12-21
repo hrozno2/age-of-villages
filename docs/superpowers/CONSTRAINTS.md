@@ -28,3 +28,4 @@ Three streams build in parallel; each has its own system, already wired into the
 Every asset from outside (model, texture, sound, font) gets a line in `Assets/Game/View/Menu/Resources/Credits/credits.md`
 in the same commit: name, author, licence, link. Only CC0 or CC BY, or a licence that allows use in a sold game. Keep
 `ai-use.md` beside it true: when AI is used in a new way, say so there.
+- Write the least code that does the job: no speculative layers, no unused helpers, no wordy comments; early returns and built-in engine methods before own boilerplate (owner, 21 Dec 2026).

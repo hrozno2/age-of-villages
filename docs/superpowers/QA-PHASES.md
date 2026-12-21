@@ -14,6 +14,13 @@ One phase at a time. A phase ends when its fixes are reviewed, merged and green,
 
 Every finding needs a seed, a log line or a picture. Every fix is proved on the seed that failed.
 
+## Cheap by habit
+
+- Bots run by script on GitHub's machines (`Tools/cloud-rules.sh`), not by an agent watching them. A bot that hangs is ended by its watchdog.
+- Critics hand in tables, not prose. Creators get one narrow task each.
+- Pictures are scaled down or cropped before anyone looks at them; never a full 4K frame.
+- Phase 4 looks only at what phases 1 to 3 changed, and only after the tests pass.
+
 ## Phase 0: land what is under way (added by the lead)
 
 Bots that see like the player, the acts, builds that finish, fair maps, heroes that overtake and the last battle's stutter all change how a match plays. Bots measured before they are in would report faults that no longer exist, and miss new ones.
