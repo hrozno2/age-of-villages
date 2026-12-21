@@ -183,9 +183,9 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(false);
             Assert.AreEqual(-1, DefIndex.Building(m.Defs, "church"));
             var core = New();
-            foreach (var id in new[] { "saloon", "market", "generator", "bathhouse", "outpost", "depot" })
+            foreach (var id in new[] { "generator", "bathhouse", "outpost", "depot" })
                 Assert.IsFalse(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
-            Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, "church")));
+            foreach (var id in new[] { "church", "saloon", "market" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
         }
 
         [Test]

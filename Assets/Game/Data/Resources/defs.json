@@ -2909,7 +2909,7 @@
     "stream": {
       "everyTicks": 30,
       "perBuilding": 16,
-      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "watchtower"],
+      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower"],
       "rewardPercent": 30,
       "levelPercent": 40,
       "towerPercent": 40,
@@ -2965,7 +2965,7 @@
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900,
       "townRadius": [16, 19, 22],
-      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "church", "house", "sheriff", "smithy", "house", "stable", "teslaworkshop", "house", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church"]
+      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "teslaworkshop", "house", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church"]
     }
   },
   "pace": {

@@ -262,7 +262,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamHud.RowName)), "the next step is said from the start");
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
             yield return Shot(hudDoc, "core-start", 1366, 768, true);
-            var bar = hud.BuildBarForTests;
+            var bar = hud.BuildBar;
             foreach (int def in bar.ButtonDefs) Assert.IsTrue(Stream.Offered(s, runner.Match.Defs, def), runner.Match.Defs.buildings[def].id);
             bar.SelectTab(2);
             for (int f = 0; f < 40; f++) yield return null;
