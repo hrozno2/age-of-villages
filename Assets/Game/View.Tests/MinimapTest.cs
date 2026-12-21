@@ -48,6 +48,40 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // A town that grows has only its outline moved: the picture must be the one a minimap made now would paint.
+        [UnityTest]
+        public IEnumerator AGrownTownMovesItsOutlineAndNothingElse()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var m = runner.Match;
+            runner.Paused = true;
+            yield return null; yield return null;
+            var before = Picture(hud.Minimap, "minimap-map");
+            for (int tier = 2; tier <= 3; tier++)
+                for (int p = 0; p < 2; p++)
+                {
+                    m.State.Tech.Players[p].HallTier = tier;
+                    yield return null; yield return null;
+                }
+            var moved = Picture(hud.Minimap, "minimap-map");
+            CollectionAssert.AreNotEqual(before, moved, "the outlines moved");
+            var fresh = new Minimap(new VisualElement(), runner);
+            fresh.Update(m, Camera.main);
+            CollectionAssert.AreEqual(Picture(fresh, "minimap-map"), moved, "the coloured land");
+            var fog = Picture(fresh, "minimap-fog");
+            var fogMoved = Picture(hud.Minimap, "minimap-fog");
+            for (int i = 0; i < fog.Length; i++) Assert.AreEqual(fog[i].r, fogMoved[i].r, "the land in black and white, pixel " + i);
+            fresh.Dispose();
+        }
+
+        static Color32[] Picture(Minimap map, string layer)
+        {
+            var e = layer == "minimap-map" ? map.Map : map.Map.Q(layer);
+            return e.style.backgroundImage.value.texture.GetPixels32();
+        }
+
         [UnityTest]
         public IEnumerator ClickingTheMinimapMovesTheCamera()
         {

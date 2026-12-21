@@ -96,7 +96,7 @@ namespace AgeOfVillages.View
             BuildPoints(m);
         }
 
-        int zoneKey; // land round: the towns' sizes the rope was laid for
+        int zoneStep; // land round: the size of the town the rope was laid for
 
         void BuildZone(Match m, int player)
         {
@@ -104,12 +104,15 @@ namespace AgeOfVillages.View
             // with a survey stake at every few corners.
             var s = m.State;
             var map = s.Map;
-            zoneKey = TownGrowth.Key(s, m.Defs);
+            zoneStep = TownGrowth.Step(s, m.Defs, player);
             var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.55f);
             zone.Begin();
             const float y = 0.035f, w = 0.075f;
-            for (int ty = 0; ty < map.Height; ty++)
-                for (int tx = 0; tx < map.Width; tx++)
+            // No town reaches further from its hall's corner than this.
+            var hall = map.TownHalls[player];
+            int reach = TownGrowth.Radius(s, m.Defs, player) + 5;
+            for (int ty = Mathf.Max(0, hall.Y - reach); ty < Mathf.Min(map.Height, hall.Y + reach + 1); ty++)
+                for (int tx = Mathf.Max(0, hall.X - reach); tx < Mathf.Min(map.Width, hall.X + reach + 1); tx++)
                 {
                     if (!Placement.InZone(s, m.Defs, player, new TilePos(tx, ty))) continue;
                     if (!Inside(m, player, tx - 1, ty)) Dash(new Vector3(tx, y, ty), new Vector3(tx, y, ty + 1), w, rope);
@@ -160,7 +163,7 @@ namespace AgeOfVillages.View
             if (cam == null) return;
             var s = m.State;
             var d = m.Defs;
-            if (zoneKey != TownGrowth.Key(s, d)) BuildZone(m, runner.HumanPlayer);
+            if (zoneStep != TownGrowth.Step(s, d, runner.HumanPlayer)) BuildZone(m, runner.HumanPlayer);
             var right = cam.transform.right;
             var up = cam.transform.up;
             zone.Fade(needs.Zone);

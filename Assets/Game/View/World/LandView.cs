@@ -18,10 +18,15 @@ namespace AgeOfVillages.View
         MapView map;
         Camera cam;
         Match shownFor;
-        int landVersion, occupancy, heapKey, lightKey;
+        int landVersion, occupancy, lightKey;
         float heapAt;
         readonly Dictionary<int, int> drawn = new Dictionary<int, int>(); // tile -> 0 tree, 1 stump, 2 built over
-        MeshFilter heaps, light;
+        MeshFilter light;
+        // Each site's heaps are a mesh of their own, so a site that thins out is drawn again alone.
+        MeshFilter[] heaps = new MeshFilter[0];
+        int[] heapKeys = new int[0];
+        MeshKit heapKit;
+        const int SitesPerFrame = 2;
 
         /// <summary>Felled tiles passed on to the map (for tests).</summary>
         public int TreesFallen { get; private set; }
@@ -38,20 +43,25 @@ namespace AgeOfVillages.View
                 shownFor = m;
                 drawn.Clear();
                 TreesFallen = 0;
-                heapKey = 0; lightKey = 0; heapAt = 0f;
-                Show(heaps, null); Show(light, null);
+                lightKey = 0; heapAt = 0f;
+                foreach (var f in heaps) if (f != null) { Destroy(f.sharedMesh); Destroy(f.gameObject); }
+                heaps = new MeshFilter[m.State.Map.ResourcePoints.Length];
+                heapKeys = new int[heaps.Length];
+                Show(light, null);
+                if (on) Sites(m, int.MaxValue);
                 // The scenery was built from this state: what is felled already is drawn so.
                 if (on) foreach (int tile in m.State.Land.Cut) drawn[tile] = Look(m.State, tile);
                 landVersion = m.State.Land.Version; occupancy = m.State.Occupancy.Version;
             }
             if (!on) return;
             Trees(m.State);
-            if (Time.unscaledTime >= heapAt) { heapAt = Time.unscaledTime + 1f; Sites(m); }
+            if (Time.unscaledTime >= heapAt) { if (Sites(m, SitesPerFrame)) heapAt = Time.unscaledTime + 1f; }
         }
 
         void OnDestroy()
         {
-            foreach (var f in new[] { heaps, light }) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
+            foreach (var f in heaps) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
+            if (light != null && light.sharedMesh != null) Destroy(light.sharedMesh);
         }
 
         /// <summary>The model a building wears: an Outpost's building may borrow another's (the data's look).</summary>
@@ -108,27 +118,26 @@ namespace AgeOfVillages.View
 
         // ---------------- Veins and herds ----------------
 
-        void Sites(Match m)
+        // Draws again the sites that have changed, so many at most. Returns whether every site is up to date.
+        bool Sites(Match m, int most)
         {
             var s = m.State;
             var points = s.Map.ResourcePoints;
-            int key = 17;
             for (int i = 0; i < points.Length; i++)
             {
                 if (points[i].Kind == Resource.Wood) continue;
                 int n = Standing(m, i);
-                for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) != 0) key = key * 31 + i * Heaps + k;
-                key = key * 31 + n;
-                if (n == 0 && Bare(s, points[i].Pos)) key = key * 31 + 7;
-            }
-            if (key == heapKey) return;
-            heapKey = key;
-            var kit = new MeshKit();
-            for (int i = 0; i < points.Length; i++)
-            {
-                if (points[i].Kind == Resource.Wood) continue;
-                int n = Standing(m, i);
-                if (n == 0 && Bare(s, points[i].Pos))
+                // Which heaps stand (a bit each), and whether the spent site's own ground shows; the top bit: drawn at all.
+                int key = 1 << 30;
+                for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) == 0) key |= 1 << k;
+                bool spent = n == 0 && Bare(s, points[i].Pos);
+                if (spent) key |= 1 << 29;
+                if (key == heapKeys[i]) continue;
+                if (most-- <= 0) return false;
+                heapKeys[i] = key;
+                if (heapKit == null) heapKit = new MeshKit();
+                var kit = heapKit.Clear();
+                if (spent)
                 {
                     var mid = new Vector3(points[i].Pos.X + 0.5f, 0f, points[i].Pos.Y + 0.5f);
                     mid.y = WorldGround.Height(mid.x, mid.z);
@@ -136,7 +145,7 @@ namespace AgeOfVillages.View
                 }
                 for (int k = 0; k < n; k++)
                 {
-                    if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) != 0) continue;
+                    if ((key & (1 << k)) == 0) continue;
                     var at = Spot(points[i].Pos, k);
                     at.y = WorldGround.Height(at.x, at.z);
                     float big = 0.8f + 0.4f * Noise.Hash(i, k, 5);
@@ -153,8 +162,9 @@ namespace AgeOfVillages.View
                             kit.Blob(at + new Vector3(Mathf.Cos(g * 1.7f) * 0.26f, 0.2f + g * 0.06f, Mathf.Sin(g * 1.7f) * 0.26f) * big, Vector3.one * 0.05f, 4, 3, Swatch.TeamRedDark, 0f, g);
                     }
                 }
+                Show(Filter(ref heaps[i], "Veins and berries"), kit.VertexCount > 0 ? kit.ToMesh("Veins and berries") : null);
             }
-            Show(Filter(ref heaps, "Veins and berries"), kit.VertexCount > 0 ? kit.ToMesh("Veins and berries") : null);
+            return true;
         }
 
         static int Standing(Match m, int point) { return (LandHud.Left(m, point) * Heaps + 99) / 100; }
