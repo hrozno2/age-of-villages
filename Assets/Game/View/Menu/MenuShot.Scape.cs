@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
                     c = Color.Lerp(c, Red(c), (0.8f - 0.62f * g) * (1f - 0.72f * t));
                     // Hooves, wheels and rain: small darker scuffs everywhere.
                     float scuff = Mathf.PerlinNoise(x * 1.7f + 5f, z * 1.7f + 31f) * Mathf.PerlinNoise(x * 0.31f + 2f, z * 0.31f + 3f);
-                    px[j * n + i] = c * (1.08f - 0.42f * Mathf.SmoothStep(0.22f, 0.6f, scuff));
+                    px[j * n + i] = c * ((0.96f + 0.22f * t) * (1f - 0.4f * (1f - 0.7f * t) * Mathf.SmoothStep(0.2f, 0.5f, scuff)));
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);
@@ -114,7 +114,7 @@ namespace AgeOfVillages.View
                 float yaw = (float)rng.NextDouble() * 360f;
                 if (g > 0.3f || roll < 0.25f)
                 {
-                    if (roll < 0.12f) M.Bush(k, at, yaw, 0.9f + 0.7f * (float)rng.NextDouble(), i, roll < 0.06f ? M.JuniperGrey : M.SageGrey);
+                    if (roll < 0.12f) M.Bush(k, at, yaw, 0.55f + 0.5f * (float)rng.NextDouble(), i, roll < 0.06f ? M.JuniperGrey : M.SageGrey);
                     else M.GrassTuft(k, at, yaw, 0.7f + 0.6f * (float)rng.NextDouble(), i, roll < 0.6f ? M.SageGrey : M.Straw, roll > 0.85f);
                     placed++;
                 }
@@ -171,6 +171,7 @@ namespace AgeOfVillages.View
         Material Rock(ViewArt art)
         {
             if (rockMat == null) { rockMat = RockLook.Material(Look, art); owned.Add(rockMat);
+                if (rockMat.HasProperty("_Beds")) rockMat.SetVector("_Beds", new Vector4(0.1f, 0.035f, 0.55f, 1.3f)); // buttes: thick level beds
                 if (rockMat.HasProperty("_Foot")) rockMat.SetColor("_Foot", Red(Color.Lerp(Look.Earth, Look.EarthDark, 0.35f))); }
             return rockMat;
         }
@@ -223,7 +224,7 @@ namespace AgeOfVillages.View
         {
             float turn = (float)rng.NextDouble() * 6.28f;
             var shape = new RockShape { Radius = radius, Depth = 0.85f, Height = tall * 0.6f, Sides = Low ? 22 : 42, Layers = Low ? 4 : 8,
-                Crease = 0.2f, Ledge = 0.07f, Square = 3.6f, Block = 0.75f };
+                Crease = 0.26f, Ledge = 0.09f, Square = 4.2f, Block = 0.95f };
             m.Body(at, turn, shape, id);
             shape.Radius = radius * 0.7f; shape.Height = tall; shape.Square = 5f; shape.Layers = Low ? 5 : 11; shape.Ledge = 0.08f; shape.Crease = 0.24f;
             m.Body(at + new Vector3(radius * 0.08f, 0f, radius * 0.1f), turn + 1f, shape, id + 1);

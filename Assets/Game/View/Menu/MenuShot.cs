@@ -225,8 +225,8 @@ namespace AgeOfVillages.View
             mat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
             mat.SetVector("_SunDir", toSun.normalized);
             bool dusk = Time == TimeOfDay.Dusk, noon = Time == TimeOfDay.Noon;
-            mat.SetColor("_Zenith", dusk ? Rgb(0x35496E) : noon ? Rgb(0x4F7FB4) : Rgb(0x466488));
-            mat.SetColor("_Upper", dusk ? Rgb(0x6D6C97) : noon ? Rgb(0x8FB0CC) : Rgb(0x8583A6));
+            mat.SetColor("_Zenith", dusk ? Rgb(0x35496E) : noon ? Rgb(0x4F7FB4) : Rgb(0x3E608C));
+            mat.SetColor("_Upper", dusk ? Rgb(0x687099) : noon ? Rgb(0x8FB0CC) : Rgb(0x7F88AA));
             mat.SetColor("_Rose", dusk ? Rgb(0xC58C95) : noon ? Rgb(0xD8CDBB) : Rgb(0xD59A8C));
             mat.SetColor("_Gold", noon ? Rgb(0xF2E4C4) : Rgb(0xF5B566));
             mat.SetColor("_CloudLit", noon ? Rgb(0xFFF6E8) : Rgb(0xFFA47A));

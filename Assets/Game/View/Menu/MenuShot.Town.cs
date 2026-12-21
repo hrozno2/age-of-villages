@@ -172,10 +172,10 @@ namespace AgeOfVillages.View
             k.Taper(new Vector3(0f, -0.05f, 0f), new Vector2(260f, 4.6f), new Vector2(260f, 2.4f), 0.6f, Swatch.Stone, Swatch.Stone, Vector2.zero);
             Railway(k, 0f, 125f, 0.55f);
             k.Push(new Vector3(EngineX, 0.6f, 0f), 0f, 1.45f);
-            Locomotive(k, Vector3.zero);
+            Engine(k);
             for (int i = 0; i < 4; i++)
             {
-                Car(k, new Vector3(-6.3f - i * 2.75f, 0f, 0f), i);
+                Car(k, new Vector3(-5.0f - i * 2.75f, 0f, 0f), i);
             }
             k.Pop();
             k.Pop();
@@ -202,7 +202,62 @@ namespace AgeOfVillages.View
             Lamps(art);
         }
 
-        const float EngineX = 3.2f;
+        const float EngineX = 2.7f;
+
+        // The engine and its tender, side on, heading right: an old wood burner with a banded boiler, a bell stack, brass
+        // domes, a lamp, a cab with its windows, driving wheels with their rods and a cowcatcher.
+        static void Engine(MeshKit k)
+        {
+            void Along(Vector3 at, float r0, float r1, float len, int sides, Swatch side, Swatch cap)
+            {
+                k.Push(Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, -90f), Vector3.one));
+                k.Cylinder(Vector3.zero, r0, r1, len, sides, side, cap);
+                k.Pop();
+            }
+            void Wheel(float x, float r)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    k.Push(Matrix4x4.TRS(new Vector3(x, r + 0.04f, side * 0.45f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                    k.Cylinder(new Vector3(0f, -0.04f, 0f), r, r, 0.08f, 18, Swatch.Iron, Swatch.TeamRedDark);
+                    k.Cylinder(new Vector3(0f, -0.055f, 0f), r * 0.3f, r * 0.3f, 0.11f, 8, Swatch.Iron, Swatch.Iron);
+                    k.Pop();
+                }
+            }
+            k.Block(new Vector3(0.1f, 0.42f, 0f), new Vector3(3.3f, 0.1f, 0.8f), Swatch.Iron);
+            Along(new Vector3(-0.6f, 1.0f, 0f), 0.42f, 0.4f, 1.95f, 18, Swatch.FeltBlack, Swatch.Iron);
+            Along(new Vector3(1.35f, 1.0f, 0f), 0.44f, 0.44f, 0.34f, 18, Swatch.Iron, Swatch.FeltBlack);
+            for (int i = 0; i < 5; i++) Along(new Vector3(-0.42f + i * 0.42f, 1.0f, 0f), 0.435f, 0.435f, 0.035f, 18, Swatch.Brass, Swatch.Brass);
+            k.Cylinder(new Vector3(1.48f, 1.38f, 0f), 0.12f, 0.13f, 0.42f, 12, Swatch.Iron, Swatch.Iron);
+            k.Cylinder(new Vector3(1.48f, 1.74f, 0f), 0.13f, 0.31f, 0.3f, 14, Swatch.FeltBlack, Swatch.Iron);
+            k.Cylinder(new Vector3(1.48f, 2.04f, 0f), 0.31f, 0.2f, 0.1f, 14, Swatch.Iron, Swatch.FeltBlack);
+            k.Cylinder(new Vector3(0.72f, 1.36f, 0f), 0.15f, 0.15f, 0.16f, 12, Swatch.Brass, Swatch.Brass);
+            k.Blob(new Vector3(0.72f, 1.52f, 0f), new Vector3(0.15f, 0.12f, 0.15f), 12, 5, Swatch.Brass);
+            k.Cylinder(new Vector3(0.05f, 1.36f, 0f), 0.17f, 0.17f, 0.2f, 12, Swatch.TeamRedDark, Swatch.Brass);
+            k.Blob(new Vector3(0.05f, 1.56f, 0f), new Vector3(0.17f, 0.13f, 0.17f), 12, 5, Swatch.Brass);
+            k.Block(new Vector3(1.78f, 1.38f, 0f), new Vector3(0.22f, 0.26f, 0.24f), Swatch.Brass, Swatch.Iron);
+            // The cab: a red panel below, posts, windows between them, a curved roof.
+            k.Block(new Vector3(-1.05f, 0.5f, 0f), new Vector3(0.9f, 0.62f, 1.02f), Swatch.TeamRedDark);
+            k.Block(new Vector3(-1.05f, 1.12f, 0f), new Vector3(0.8f, 0.52f, 0.86f), Swatch.FeltBlack);
+            for (int i = 0; i < 3; i++)
+                for (int side = -1; side <= 1; side += 2)
+                    k.Block(new Vector3(-1.46f + i * 0.41f, 1.1f, side * 0.48f), new Vector3(0.07f, 0.58f, 0.06f), Swatch.TeamRed);
+            k.Block(new Vector3(-1.05f, 1.1f, -0.52f), new Vector3(0.92f, 0.05f, 0.04f), Swatch.Brass);
+            k.Block(new Vector3(-1.05f, 1.66f, 0f), new Vector3(1.12f, 0.07f, 1.2f), Swatch.TimberDark);
+            k.Taper(new Vector3(-1.05f, 1.73f, 0f), new Vector2(1.08f, 1.0f), new Vector2(1.0f, 0.4f), 0.1f, Swatch.TimberDark, Swatch.Iron, Vector2.zero);
+            Wheel(-1.0f, 0.36f); Wheel(-0.12f, 0.36f); Wheel(0.85f, 0.2f); Wheel(1.35f, 0.2f);
+            k.Beam(new Vector3(-1.05f, 0.3f, -0.53f), new Vector3(0.95f, 0.44f, -0.53f), 0.06f, Swatch.Brass);
+            k.Block(new Vector3(1.1f, 0.4f, -0.46f), new Vector3(0.46f, 0.24f, 0.2f), Swatch.Iron, Swatch.Brass);
+            for (int i = -3; i <= 3; i++) k.Beam(new Vector3(1.75f, 0.5f, i * 0.12f), new Vector3(2.25f - Mathf.Abs(i) * 0.06f, 0.08f, i * 0.07f), 0.05f, Swatch.TeamRedDark);
+            // The tender with its cordwood.
+            k.Block(new Vector3(-2.65f, 0.42f, 0f), new Vector3(1.75f, 0.1f, 0.96f), Swatch.Iron);
+            k.Block(new Vector3(-2.65f, 0.52f, 0f), new Vector3(1.68f, 0.55f, 0.94f), Swatch.TeamRedDark, Swatch.FeltBlack);
+            k.Block(new Vector3(-2.65f, 1.05f, 0f), new Vector3(1.74f, 0.05f, 1.0f), Swatch.Brass);
+            k.Block(new Vector3(-2.65f, 0.72f, -0.48f), new Vector3(1.3f, 0.04f, 0.02f), Swatch.Brass);
+            for (int i = 0; i < 15; i++)
+                k.Beam(new Vector3(-3.35f + (i % 5) * 0.34f, 1.14f + (i / 5) * 0.13f, -0.4f), new Vector3(-3.33f + (i % 5) * 0.34f, 1.15f + (i / 5) * 0.13f, 0.4f), 0.15f, i % 2 == 0 ? Swatch.Timber : Swatch.Weathered);
+            Wheel(-3.15f, 0.2f); Wheel(-2.15f, 0.2f);
+        }
 
         // A goods wagon: planked sides with their posts, a sliding door, a roof with a walk along it, bogies; the third is open and loaded.
         static void Car(MeshKit k, Vector3 at, int i)
@@ -316,7 +371,7 @@ namespace AgeOfVillages.View
                 k.Beam(at + Vector3.up * 1.9f, at + Vector3.up * 2.18f + arm * 0.8f, 0.03f, Swatch.TimberDark);
                 k.Block(at + Vector3.up * 1.92f + arm, new Vector3(0.17f, 0.22f, 0.17f), Swatch.Brass);
                 var head = at + Vector3.up * 2.03f + arm;
-                var glow = Halo(art, head, 1.1f, new Color(1f, 0.6f, 0.3f) * (dusk ? 0.42f : 0.34f));
+                var glow = Halo(art, head, 0.95f, new Color(1f, 0.6f, 0.3f) * (dusk ? 0.75f : 0.6f));
                 if (Low || i == 4) continue;
                 var l = glow.AddComponent<UnityEngine.Light>();
                 l.type = LightType.Point;
@@ -379,10 +434,20 @@ namespace AgeOfVillages.View
             {
                 Figure(Heroes[0], 0, new Vector3(3.9f, 0f, 1.5f), 80f, 0f);
                 Figure(Heroes[1], 1, new Vector3(7.0f, 0f, 3.3f), 250f, 0f);
+                Townsfolk();
                 return;
             }
             Figure(Heroes[0], 0, new Vector3(4.6f, 0f, 1.8f), 190f + (float)rng.NextDouble() * 30f, 0f);
             if (Heroes.Count > 1) Figure(Heroes[1], 0, new Vector3(5.7f, 0f, 2.5f), 200f + (float)rng.NextDouble() * 25f, 0f);
+            Townsfolk();
+        }
+
+        // People about their day: at the saloon, before the doctor's, up the street, by the fence.
+        void Townsfolk()
+        {
+            var at = new[] { new Vector3(1.9f, 0.1f, 5.0f), new Vector3(7.7f, 0f, 8.3f), new Vector3(14.2f, 0f, 7.6f), new Vector3(1.9f, 0f, -0.9f), new Vector3(10.6f, 0f, 6.3f) };
+            var yaw = new[] { 130f, 200f, 250f, 330f, 60f };
+            for (int i = 0; i < (Low ? 2 : at.Length); i++) Figure(PlaceholderModels.BuilderId, 0, at[i], yaw[i], 0f);
         }
 
         void TownFrame(System.Random rng)
@@ -402,7 +467,7 @@ namespace AgeOfVillages.View
             Grade(-1f);
             var art = ViewArt.Require();
             Haze(art);
-            if (!Low) Smoke(art, Quaternion.Euler(0f, 5.7f, 0f) * new Vector3(EngineX + 1.67f, 3.7f, 0f) + new Vector3(0f, 0f, 21.5f));
+            if (!Low) Smoke(art, Quaternion.Euler(0f, 5.7f, 0f) * new Vector3(EngineX + 2.15f, 3.7f, 0f) + new Vector3(0f, 0f, 21.5f));
         }
 
         // Lit dust lying between the layers of the picture, the sun's glow, and faint shafts falling from its gap.
@@ -425,7 +490,7 @@ namespace AgeOfVillages.View
                 float a = -168f + i * 27f;
                 var turn = face * Quaternion.Euler(0f, 0f, a);
                 float len = 40f + 7f * (i % 3);
-                Card("Light shaft", from + turn * new Vector3(len * 0.42f, 0f, 0f), turn, len, 2.2f + 1.5f * (i % 2), new Color(1f, 0.78f, 0.52f) * 0.13f, art.SoftGlow);
+                Card("Light shaft", from + turn * new Vector3(len * 0.42f, 0f, 0f), turn, len, 2.2f + 1.5f * (i % 2), new Color(1f, 0.78f, 0.52f) * 0.3f, art.SoftGlow);
             }
         }
 
