@@ -44,7 +44,7 @@ namespace AgeOfVillages.View
             targetHeight = Height;
             EdgePan = GameSettings.EdgePan;
             pan =new InputAction("Pan", InputActionType.Value);
-            // WASD only in a match without the Sheriff's Hand, whose powers are Q, W, E and R; the arrows always.
+            // The arrows always. WASD when the settings say so, or without the Sheriff's Hand, whose powers are Q, W, E and R.
             letters = new InputAction("Pan by letters", InputActionType.Value);
             letters.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
@@ -132,7 +132,7 @@ namespace AgeOfVillages.View
             // held from the menu, the pointer resting on a screen edge) threw the view tens of tiles from the town.
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
-            if (!HandView.TakesLetters(runner)) move += letters.ReadValue<Vector2>();
+            if (GameSettings.Wasd || !HandView.TakesLetters(runner)) move += letters.ReadValue<Vector2>();
             if (EdgePan && Application.isFocused)
             {
                 // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.

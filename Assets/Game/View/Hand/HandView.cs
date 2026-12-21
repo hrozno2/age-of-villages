@@ -212,7 +212,7 @@ namespace AgeOfVillages.View
             if (kb.escapeKey.wasPressedThisFrame && CancelOnEscape(Time.frameCount)) return;
             if (kb.ctrlKey.isPressed || kb.altKey.isPressed || kb.leftMetaKey.isPressed || kb.rightMetaKey.isPressed || Typing()) return;
             if (kb.qKey.wasPressedThisFrame) Press(HandPower.PatchUp);
-            else if (kb.wKey.wasPressedThisFrame) Press(HandPower.Dynamite);
+            else if ((GameSettings.Wasd ? kb.xKey : kb.wKey).wasPressedThisFrame) Press(HandPower.Dynamite);
             else if (kb.eKey.wasPressedThisFrame) Press(HandPower.Bugle);
             else if (kb.rKey.wasPressedThisFrame) Press(HandPower.LastRound);
         }

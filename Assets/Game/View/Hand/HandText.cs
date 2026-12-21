@@ -8,7 +8,9 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class HandText
     {
-        public static readonly string[] Keys = { "Q", "W", "E", "R" };
+        static readonly string[] keys = { "Q", "W", "E", "R" };
+        /// <summary>The key of a power: the dynamite leaves W to the camera when WASD moves the view.</summary>
+        public static string Key(int power) { return power == 1 && GameSettings.Wasd ? "X" : keys[power]; }
 
         public static string Name(GameDefs d, HandPower p)
         {
@@ -49,7 +51,7 @@ namespace AgeOfVillages.View
         /// <summary>The button's one line: its key, its name, and the price, or the time until it is ready.</summary>
         public static string Button(MatchState s, GameDefs d, int me, HandPower p, bool aiming)
         {
-            string head = Keys[(int)p] + "   " + Name(d, p) + "   ";
+            string head = Key((int)p) + "   " + Name(d, p) + "   ";
             if (aiming) return head + "pick the ground";
             int left = SheriffsHand.CooldownLeft(s, me, p);
             if (left > 0) return head + Clock(left);
@@ -70,7 +72,7 @@ namespace AgeOfVillages.View
         /// <summary>One fallen hero in the Last Round row: the name and the price (the wait is under its face).</summary>
         public static string Fallen(GameDefs d, HeroState h, bool first)
         {
-            return (first ? Keys[(int)HandPower.LastRound] + ": " : "") + HudArt.ShortName(HeroName(d, h)) + ", " + SheriffsHand.LastRoundPrice(d, h) + " gold";
+            return (first ? Key((int)HandPower.LastRound) + ": " : "") + HudArt.ShortName(HeroName(d, h)) + ", " + SheriffsHand.LastRoundPrice(d, h) + " gold";
         }
 
         public static CardInfo Card(MatchState s, GameDefs d, int me, HandPower p)
@@ -102,7 +104,7 @@ namespace AgeOfVillages.View
                     info.Effects.Add("Its next wait is " + HudArt.Seconds(r.lastRound.nextWaitTicks) + " s longer");
                     break;
             }
-            info.Hint = "Ready again after " + CardInfo.Time(SheriffsHand.CooldownOf(d, p)) + ". Press " + Keys[(int)p] + (p == HandPower.LastRound ? ", then pick who gets up." : " to aim, click to use, right click to drop it.");
+            info.Hint = "Ready again after " + CardInfo.Time(SheriffsHand.CooldownOf(d, p)) + ". Press " + Key((int)p) + (p == HandPower.LastRound ? ", then pick who gets up." : " to aim, click to use, right click to drop it.");
             int left = SheriffsHand.CooldownLeft(s, me, p);
             if (left > 0) info.Blocked = "Ready in " + Clock(left);
             else if (p == HandPower.LastRound && SheriffsHand.LongestWait(s, me) < 0) info.Blocked = "None of your heroes is down";

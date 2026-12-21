@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     public static class GameSettings
     {
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
-        public const string QualityKey = "video.quality", EdgePanKey = "camera.edgePan";
+        public const string QualityKey = "video.quality", EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
         public const string TutorialOfferedKey = "tutorial.offered";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         const float DefaultMaster = 0.8f;
@@ -22,6 +22,9 @@ namespace AgeOfVillages.View
         public static bool Muted { get { return PlayerPrefs.GetInt(MatchAudio.MutedKey, 0) != 0; } }
 
         public static bool EdgePan { get { return PlayerPrefs.GetInt(EdgePanKey, 1) != 0; } }
+        /// <summary>W, A, S and D move the view in every match; the dynamite, W otherwise, is on X then.</summary>
+        public static bool Wasd { get { return PlayerPrefs.GetInt(WasdKey, 0) != 0; } }
+        public static void SetWasd(bool on) { PlayerPrefs.SetInt(WasdKey, on ? 1 : 0); }
 
         /// <summary>The town foreman's two jobs (<see cref="Foreman"/>), each on unless switched off.</summary>
         public static bool ForemanMerges { get { return PlayerPrefs.GetInt(ForemanMergeKey, 1) != 0; } }

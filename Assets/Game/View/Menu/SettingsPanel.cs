@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
             Stepper(rows, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
+            Switch(rows, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
             Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
             ForemanRows(rows, refresh);
@@ -71,6 +72,8 @@ namespace AgeOfVillages.View
             var play = Group(left, "Game");
             Switch(play, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off",
                 () => "The map scrolls when the pointer touches the edge of the screen.");
+            Switch(play, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off",
+                () => "W, A, S and D move the view, as the arrow keys do. The dynamite is then on X.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
             Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",

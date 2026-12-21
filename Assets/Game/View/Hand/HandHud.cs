@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
         Label reason;
         readonly Button[] powers = new Button[HandState.Powers];
         readonly VisualElement[] stands = new VisualElement[HandState.Powers];
-        readonly Label[] statuses = new Label[HandState.Powers];
+        readonly Label[] statuses = new Label[HandState.Powers], keys = new Label[HandState.Powers];
         readonly RadialCooldown[] sweeps = new RadialCooldown[HandState.Powers];
         VisualElement list;
         readonly List<Button> fallen = new List<Button>();
@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
                 powers[i].Add(new DrawnIcon(Pictures[i]));
                 sweeps[i] = new RadialCooldown();
                 powers[i].Add(sweeps[i]);
-                HudArt.Text(HandText.Keys[i], "key-badge hand-power__key", stand);
+                keys[i] = HudArt.Text(HandText.Key(i), "key-badge hand-power__key", stand);
                 statuses[i] = HudArt.Text("", "hand-power__status", stand, StatusName + i);
                 HoverCard.Attach(powers[i], () => Playing() ? HandText.Card(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, p) : new CardInfo());
                 powerKey[i] = int.MinValue;
@@ -125,6 +125,7 @@ namespace AgeOfVillages.View
             RefreshReason(on);
             if (!on) return;
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            if (keys[1].text != HandText.Key(1)) keys[1].text = HandText.Key(1); // the setting changed in the pause menu
             bool pick = view.Aiming && view.Power == HandPower.LastRound;
             if (pick != shownPick)
             {

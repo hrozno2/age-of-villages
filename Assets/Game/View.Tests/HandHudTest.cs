@@ -164,7 +164,7 @@ namespace AgeOfVillages.View.Tests
                     var status = root.Q<Label>(HandHud.StatusName + i);
                     Assert.GreaterOrEqual(status.resolvedStyle.fontSize, 13f, b.name + " keeps the text floor");
                     Assert.IsNotEmpty(status.text, b.name + " says its price or wait");
-                    Assert.IsTrue(b.parent.Query<Label>().ToList().Exists(l => l.text == HandText.Keys[i]), b.name + " shows its key");
+                    Assert.IsTrue(b.parent.Query<Label>().ToList().Exists(l => l.text == HandText.Key(i)), b.name + " shows its key");
                     Assert.IsTrue(r.xMin >= bar.xMin - 1f && r.xMax <= bar.xMax + 1f && r.yMin >= bar.yMin - 1f && r.yMax <= bar.yMax + 1f, b.name + " " + r + " is inside the bar " + bar + at);
                     Assert.LessOrEqual(status.worldBound.yMax, bar.yMax + 1f, b.name + "'s words are inside" + at);
                     Assert.LessOrEqual(status.worldBound.width, 72f, b.name + " \"" + status.text + "\" fits" + at);
