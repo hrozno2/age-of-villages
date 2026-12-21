@@ -189,5 +189,37 @@ public void MeasureTheStream()
             }
             System.Console.WriteLine("winner " + st.Winner);
         }
+
+        // Plays a saved match again and says how its stream went: CORE_SAVE=<file>, run by name.
+        [Test, Explicit]
+        public void RetellASavedMatch()
+        {
+            var full = SoakHarness.Defs();
+            full.factions = UnityEngine.JsonUtility.FromJson<FactionRules>(System.IO.File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
+            var r = new Replay(SaveFile.Parse(System.IO.File.ReadAllText(System.Environment.GetEnvironmentVariable("CORE_SAVE"))), full);
+            var st = r.Session.Match.State; var d = r.Session.Match.Defs;
+            int next = 0;
+            while (st.Tick < r.Save.Tick)
+            {
+                r.Advance(1);
+                if (st.Tick < next) continue;
+                next += 300;
+                var sb = new System.Text.StringBuilder("at " + st.Tick / 600 + ":" + (st.Tick / 10 % 60).ToString("00"));
+                for (int p = 0; p < 2; p++)
+                {
+                    sb.Append(" | " + p + ":");
+                    for (int l = 0; l < 3; l++) sb.Append(" " + Count(r.Session.Match, p, l) + "s/" + (2 - Stream.FallenTowers(st, d, 1 - p, l)) + "t");
+                    foreach (var x in st.HouseRules.Posts)
+                    {
+                        var b = st.Buildings.Find(y => y.Id == x.Building);
+                        if (b != null && b.Owner == p) sb.Append(" " + d.buildings[b.Def].id + "@" + x.Lane + "L" + TownTech.Level(st, b) + (Stream.Works(d, b) ? "" : "(off" + (b.Complete ? " w" + b.Workers : "") + ")"));
+                    }
+                    sb.Append(" stock " + st.Players[p].Food / 1000 + "/" + st.Players[p].Wood / 1000 + "/" + st.Players[p].Gold / 1000 + " free " + (st.Players[p].Population - st.Buildings.Where(b => b.Owner == p).Sum(b => b.Assigned)) + " hero " + string.Join(",", st.Heroes.Where(h => h.Owner == p).Select(h => h.Level)));
+                }
+                System.Console.WriteLine(sb);
+            }
+            r.Advance(1);
+            System.Console.WriteLine("at same as saved: " + r.Matches);
+        }
     }
 }
