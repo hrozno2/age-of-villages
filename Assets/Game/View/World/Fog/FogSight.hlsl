@@ -46,6 +46,17 @@ half3 FogFactor(half3 c, half2 sight)
     return lerp(lerp(never, before, sight.y), half3(1, 1, 1), sight.x);
 }
 
+// For the land's own shaders (ground, rock, flora, weathered wood): land never seen gives up its colour as it is lit,
+// pixel by pixel. The fog over the ground works from a half-size copy of the picture, which cannot follow the grain of
+// a photographed surface or the warm sun and cool shade on every lump; after this it has only grey left to darken.
+// Seen before and in sight are left as they are.
+half3 FogUnseenGrey(half3 lit, float3 positionWS)
+{
+    UNITY_BRANCH if (_FogSightMap.w < 0.5) return lit;
+    half2 sight = FogSightAt(positionWS.xz);
+    return lerp(lit, FogGrey(lit).xxx, (1.0h - sight.y) * (1.0h - sight.x));
+}
+
 // For water, which is drawn over the land before the fog: its colour, taken out as far as the fog will take out the
 // colour of the bed under it (the fog only knows the bed's).
 half3 FogUnderneath(half3 col, half3 bed, float2 ground)

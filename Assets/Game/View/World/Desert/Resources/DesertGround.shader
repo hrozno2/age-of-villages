@@ -83,6 +83,7 @@ Shader "AgeOfVillages/DesertGround"
             #pragma multi_compile_instancing
             #pragma multi_compile_local_fragment _ _GROUND_LITE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/View/World/Fog/FogSight.hlsl"
 
             struct Attributes
             {
@@ -159,7 +160,7 @@ Shader "AgeOfVillages/DesertGround"
                     Light sunlight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                     half3 up = normalize(input.normalWS);
                     half3 shone = col * 0.96h * (sunlight.color * (saturate(dot(up, sunlight.direction)) * sunlight.shadowAttenuation * sunlight.distanceAttenuation) + SampleSH(up));
-                    return half4(MixFog(shone, input.fog), 1);
+                    return half4(MixFog(FogUnseenGrey(shone, input.positionWS), input.fog), 1);
                 #else
                 half3 base;
                 half4 zone;
@@ -304,7 +305,7 @@ Shader "AgeOfVillages/DesertGround"
                 half smooth1 = 1.0h - bump.b;
                 spec += pow(saturate(dot(n, halfway)), 6.0h + 60.0h * smooth1 * smooth1) * smooth1 * smooth1 * 0.5h;
                 lit += light.color * spec * shadow * cloudShade;
-                lit = MixFog(lit, input.fog);
+                lit = MixFog(FogUnseenGrey(lit, input.positionWS), input.fog);
                 return half4(lit, 1);
                 #endif
             }

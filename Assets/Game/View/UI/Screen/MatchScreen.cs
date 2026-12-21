@@ -22,9 +22,10 @@ namespace AgeOfVillages.View
         const int Panels = 6;
 
         // The rows that used to hang under the resource strip, each where its part put it; here they stand in one list.
+        // The weather's line is not one of them: it stays under the clock, where the coming weather can be read at a glance.
         static readonly string[] DrawerRows =
         {
-            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, FrontierHud.RowName, HouseRulesHud.RowName, "weather-readout", "weather-wind",
+            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, FrontierHud.RowName, HouseRulesHud.RowName,
         };
 
         public static MatchScreen Current { get; private set; }

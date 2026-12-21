@@ -71,6 +71,7 @@ Shader "AgeOfVillages/Flora"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/View/World/Fog/FogSight.hlsl"
 
             struct Attributes
             {
@@ -166,7 +167,7 @@ Shader "AgeOfVillages/Flora"
                     ambient *= lerp(1.0h, ao.indirectAmbientOcclusion, keep);
                 #endif
                 half3 lit = col * 0.96h * (direct + ambient) + through * light.color * cloudShade;
-                lit = MixFog(lit, input.tint.a);
+                lit = MixFog(FogUnseenGrey(lit, input.positionWS), input.tint.a);
                 return half4(lit, 1);
             }
             ENDHLSL
