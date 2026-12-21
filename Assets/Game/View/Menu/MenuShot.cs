@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
             Build(seed);
         }
 
-        void OnDestroy() { Clear(); }
+        void OnDestroy() { Clear(); GraphicsQuality.ReachShadows(0f); }
 
         void Clear()
         {
@@ -61,6 +61,7 @@ namespace AgeOfVillages.View
         public void Build(int seed)
         {
             Clear();
+            GraphicsQuality.ReachShadows(Low ? 46f : 62f); // the match's shadows end short of the title's middle ground
             ShotSeed = seed;
             looks = 0; rockMat = null;
             var rng = new System.Random(unchecked(seed * 486187739) ^ 0x5bd1e995); // spread neighbouring seeds
@@ -100,7 +101,7 @@ namespace AgeOfVillages.View
                 TownGround(art, rng);
                 TownProps(art, rng);
                 TownFigures(rng);
-                if (!Low) Dust(art, new Vector3(4f, 0.6f, 3f), new Vector3(46f, 2f, 26f), 16f);
+                if (!Low) Dust(art, new Vector3(8f, 0.5f, 12f), new Vector3(44f, 1.2f, 22f), 9f);
                 Sky(art);
                 TownFrame(rng);
                 return;
@@ -211,26 +212,36 @@ namespace AgeOfVillages.View
             rim.transform.LookAt(new Vector3(0.6f, 0.8f, 0f));
         }
 
+        /// <summary>Toward the sun the eye sees (the light that falls may come from further round, as on a film set).</summary>
+        Vector3 toSun = new Vector3(0.4f, 0.07f, 0.9f);
+
         void Sky(ViewArt art)
         {
-            // A dome with the colour graded from the horizon to the zenith, plus a soft sun glow.
+            var shader = Resources.Load<Shader>("MenuSky");
+            if (shader == null || !shader.isSupported) return; // the camera's background colour stands in
+            if (Scene != Backdrop.Town && sun != null) toSun = -sun.transform.forward;
+            var mat = new Material(shader) { name = "Menu sky (runtime)" };
+            owned.Add(mat);
+            mat.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
+            mat.SetVector("_SunDir", toSun.normalized);
+            bool dusk = Time == TimeOfDay.Dusk, noon = Time == TimeOfDay.Noon;
+            mat.SetColor("_Zenith", dusk ? Rgb(0x35496E) : noon ? Rgb(0x4F7FB4) : Rgb(0x466488));
+            mat.SetColor("_Upper", dusk ? Rgb(0x6D6C97) : noon ? Rgb(0x8FB0CC) : Rgb(0x8583A6));
+            mat.SetColor("_Rose", dusk ? Rgb(0xC58C95) : noon ? Rgb(0xD8CDBB) : Rgb(0xD9A29A));
+            mat.SetColor("_Gold", noon ? Rgb(0xF2E4C4) : Rgb(0xFFD08A));
+            mat.SetColor("_CloudLit", noon ? Rgb(0xFFF6E8) : Rgb(0xFFB08C));
+            mat.SetColor("_CloudDark", dusk ? Rgb(0x565B80) : Rgb(0x727895));
+            mat.SetFloat("_Clouds", noon ? 0.6f : 1f);
             const int sides = 32, rings = 10;
-            const float radius = 300f;
+            const float radius = 520f;
             var verts = new List<Vector3>();
-            var cols = new List<Color>();
             var tris = new List<int>();
             for (int r = 0; r <= rings; r++)
-            {
-                float t = r / (float)rings;
-                float el = Mathf.Lerp(-0.08f, 1.45f, t);
-                var c = Color.Lerp(skyHorizon, skyTop, Mathf.Pow(t, 0.7f));
                 for (int s = 0; s <= sides; s++)
                 {
-                    float az = s / (float)sides * Mathf.PI * 2f;
+                    float el = Mathf.Lerp(-0.3f, 1.5f, r / (float)rings), az = s / (float)sides * Mathf.PI * 2f;
                     verts.Add(new Vector3(Mathf.Cos(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Sin(az) * Mathf.Cos(el)) * radius);
-                    cols.Add(c);
                 }
-            }
             for (int r = 0; r < rings; r++)
                 for (int s = 0; s < sides; s++)
                 {
@@ -239,26 +250,23 @@ namespace AgeOfVillages.View
                     tris.Add(i + 1); tris.Add(j + 1); tris.Add(j);
                 }
             var mesh = new Mesh { name = "Menu sky" };
-            mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris, 0);
+            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * radius * 2f);
             owned.Add(mesh);
-            var go = MeshObject("Sky", mesh, art.Overlay, false);
-            go.transform.position = Vector3.zero;
+            MeshObject("Sky", mesh, mat, false);
+        }
 
-            if (sun != null)
-            {
-                var dir = -sun.transform.forward;
-                var glow = new GameObject("Sun glow");
-                glow.transform.SetParent(stage.transform, false);
-                glow.transform.position = dir * 250f;
-                glow.transform.rotation = Quaternion.LookRotation(-dir);
-                var q = Quad(Time == TimeOfDay.Noon ? 30f : Scene == Backdrop.Town ? 90f : 55f, Color.Lerp(sun.color, Color.white, 0.4f) * (Time == TimeOfDay.Dusk ? 0.6f : 1f));
-                owned.Add(q);
-                glow.AddComponent<MeshFilter>().sharedMesh = q;
-                var r = glow.AddComponent<MeshRenderer>();
-                r.sharedMaterial = art.SoftGlow;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-            }
+        static Color Rgb(int v) { return new Color(((v >> 16) & 0xFF) / 255f, ((v >> 8) & 0xFF) / 255f, (v & 0xFF) / 255f); }
+
+        // A soft card in the picture (haze, a shaft of light, a glow): w by h, facing the camera's side.
+        GameObject Card(string name, Vector3 at, Quaternion turn, float w, float h, Color c, Material mat)
+        {
+            var q = Quad(1f, c);
+            owned.Add(q);
+            var go = MeshObject(name, q, mat, false);
+            go.transform.SetPositionAndRotation(at, turn);
+            go.transform.localScale = new Vector3(w, h, 1f);
+            return go;
         }
 
         static Mesh Quad(float size, Color c)
@@ -482,8 +490,8 @@ namespace AgeOfVillages.View
             main.startLifetime = 9f;
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 2.2f);
-            var dust = Color.Lerp(RenderSettings.fogColor, new Color(0.85f, 0.72f, 0.55f), 0.5f);
-            dust.a = 0.18f;
+            var dust = Color.Lerp(RenderSettings.fogColor, new Color(0.9f, 0.78f, 0.68f), 0.5f);
+            dust.a = 0.12f;
             main.startColor = dust;
             main.prewarm = true;
             var emission = ps.emission;
@@ -515,7 +523,7 @@ namespace AgeOfVillages.View
             if (cam == null) return;
             cam.fieldOfView = 34f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 400f;
+            cam.farClipPlane = 600f;
             // Low, looking up at the heroes; the menu card sits on the left, the heroes on the right third.
             float side = (float)(rng.NextDouble() - 0.5) * 0.6f;
             camBase = new Vector3(-0.6f + side, 0.45f + (float)rng.NextDouble() * 0.25f, -5.8f);

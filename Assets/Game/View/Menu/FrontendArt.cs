@@ -55,7 +55,7 @@ namespace AgeOfVillages.View
                     float u = x / (float)(n - 1) * 2f - 1f, v = y / (float)(n - 1) * 2f - 1f;
                     float d = Mathf.Sqrt(u * u * 0.8f + v * v);
                     float a = Mathf.Clamp01((d - 0.55f) / 0.9f);
-                    px[y * n + x] = new Color32(10, 5, 2, (byte)(a * a * 235f));
+                    px[y * n + x] = new Color32(10, 8, 12, (byte)(a * a * 90f));
                 }
             t.SetPixels32(px); t.Apply(false, true);
             return t;
@@ -71,7 +71,7 @@ namespace AgeOfVillages.View
                 float u = x / (float)(n - 1);
                 float a = Mathf.Clamp01(1f - u);
                 a = a * a * (3f - 2f * a);
-                for (int y = 0; y < 4; y++) px[y * n + x] = new Color32(14, 8, 4, (byte)(a * 215f));
+                for (int y = 0; y < 4; y++) px[y * n + x] = new Color32(14, 11, 14, (byte)(a * 165f));
             }
             t.SetPixels32(px); t.Apply(false, true);
             return t;
