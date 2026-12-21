@@ -281,3 +281,11 @@ Draft, to be agreed before building:
    - Portraits: the flat clip-art heads go. Use the real figures and buildings of each people, rendered by the game in its own light (as the building cards do).
    - Text: one sentence a people and three short points (icon and a few words) in place of a paragraph; details on hover.
    - Use the width: large picture of the chosen people with its town, small cards for the rest. Check at 1366x768, 1920x1080 and 3440x1440.
+4. **Ten peoples** (owner, 21 Dec: "lets do 4 in base, add undead, then another 4 unlock throughout campaign, and two are unlocked by playing a couple skirmish matches"). This replaces "seven peoples is enough for now" of 20 December.
+   - From the start (4): Humans, Elves, Orcs, **Undead** (new).
+   - Through the campaign (4): Glacians, Ancient Elves, Hag Covens, **one new**.
+   - By playing skirmishes (2, new): say two matches for the first, five for the second; won or lost.
+   - Draft for the four new ones, from the owner's own list, to be agreed: Undead (the dead of the Dust Calamity: fallen fighters rise again); campaign: Brass Precursors (golems woken from the old machines, few and dear, they come back repaired); skirmish: Dwarves (Ingen engineers: rails, walls, digging) and Horned Folk or Goblins (contracts and gambling, or scrap and swarms). Names and looks original, no other game's.
+   - Every people: one resource twist, one map power, buildings and figures of its own, bot rules, sounds, texts, a lesson tip, balance 45 to 55% over 120 seeds against each other one. That is the largest piece of the list: one people at a time, Undead first, after the seat lean is fixed.
+   - Unlocks are kept on the player's own computer; the screen shows how far one is ("1 of 2 matches").
+   - Open for the owner: which three besides the Undead; whether they exist in Vitroseau and what they are called there.
