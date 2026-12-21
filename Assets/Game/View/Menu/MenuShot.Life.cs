@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             {
                 steam = Smoke(art);
                 // Steam already trailing when the picture opens: puffs as the last seconds would have left them.
-                for (int i = 1; i < 18; i++) Puff(i * 0.45f);
+                for (int i = 1; i < 25; i++) Puff(i * 0.32f);
             }
             MoveTrain(0f);
         }
@@ -166,9 +166,9 @@ namespace AgeOfVillages.View
                 mainRods[i].localPosition = new Vector3(-0.12f, DriverRadius + 0.04f, z * 1.08f) + pin;
                 mainRods[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Asin(Mathf.Clamp((0.12f - pin.y) / 1.05f, -1f, 1f)) * Mathf.Rad2Deg);
             }
-            // Two beats a turn, each a thick puff.
+            // Four beats a turn, each a thick puff.
             if (steam == null) return;
-            chuffed += TrainSpeed * dt / TrainScale / (Mathf.PI * DriverRadius);
+            chuffed += TrainSpeed * dt / TrainScale / (Mathf.PI * DriverRadius * 0.5f);
             while (chuffed >= 1f) { chuffed -= 1f; Puff(0f); }
         }
 
@@ -182,7 +182,7 @@ namespace AgeOfVillages.View
                 {
                     position = stack + new Vector3(-0.7f * ago + (Random.value - 0.5f) * (0.9f + ago * 0.35f), ago * 0.95f + Random.value * 0.45f, ago * 0.2f + (Random.value - 0.5f) * (0.2f + ago * 0.3f)),
                     velocity = new Vector3(0f, 0.35f + 0.5f * Random.value, 0f),
-                    startSize = (1.0f + 0.8f * Random.value) * (1f + ago * 0.24f),
+                    startSize = (1.0f + 0.8f * Random.value) * (1f + ago * 0.12f),
                     startLifetime = Mathf.Max(1.2f, 7f + Random.value * 2f - ago * 0.7f),
                     rotation = Random.value * 360f,
                     applyShapeToPosition = false,
@@ -202,15 +202,15 @@ namespace AgeOfVillages.View
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startSpeed = 0f;
             main.startColor = new Color(0.96f, 0.91f, 0.9f, 0.42f);
-            main.maxParticles = 220;
+            main.maxParticles = 340;
             var em = ps.emission; em.enabled = false;
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             vel.x = new ParticleSystem.MinMaxCurve(-0.9f, -0.5f); vel.y = new ParticleSystem.MinMaxCurve(0.3f, 0.6f); vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.35f);
-            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 3.2f));
+            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.75f, 1f, 4.6f));
             var col = ps.colorOverLifetime; col.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.9f, 0.85f, 0.84f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.4f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.72f, 0.45f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = art.Soft;
@@ -236,12 +236,12 @@ namespace AgeOfVillages.View
         const float Beat = 0.15f; // figures step several times a second and are drawn between the steps, as in a match
         float beat;
 
-        static readonly Vector2[] UpTheStreet = { new Vector2(2.6f, -5.4f), new Vector2(3.0f, -1.6f), new Vector2(3.4f, 1.0f), new Vector2(6.0f, 5.2f), new Vector2(9.6f, 7.2f), new Vector2(15f, 8.2f), new Vector2(20f, 11.4f) };
+        static readonly Vector2[] UpTheStreet = { new Vector2(2.6f, -5.4f), new Vector2(3.0f, -1.6f), new Vector2(2.9f, 1.2f), new Vector2(3.7f, 4.2f), new Vector2(6.6f, 6.0f), new Vector2(9.6f, 7.2f), new Vector2(15f, 8.2f), new Vector2(20f, 11.4f) };
         static readonly Vector2[] BankToHall = { new Vector2(0.4f, 1.6f), new Vector2(1.7f, 2.4f), new Vector2(3.7f, 4.0f), new Vector2(4.4f, 7.0f) };
         static readonly Vector2[] DoctorToMarket = { new Vector2(7.7f, 8.2f), new Vector2(6.4f, 6.4f), new Vector2(6.4f, 4.6f), new Vector2(7.5f, 3.4f) };
-        static readonly Vector2[] SaloonDown = { new Vector2(2.0f, 5.1f), new Vector2(3.3f, 2.7f), new Vector2(2.3f, 0.2f), new Vector2(2.0f, -2.6f) };
+        static readonly Vector2[] SaloonDown = { new Vector2(2.0f, 5.1f), new Vector2(2.4f, 3.0f), new Vector2(1.9f, 0.2f), new Vector2(2.0f, -2.6f) };
         static readonly Vector2[] EastEnd = { new Vector2(17.4f, 9.0f), new Vector2(12.6f, 7.8f), new Vector2(11.4f, 6.0f) };
-        static readonly Vector2[] Ride = { new Vector2(3.0f, -11.5f), new Vector2(3.3f, -3f), new Vector2(3.9f, 0.8f), new Vector2(6.6f, 5.6f), new Vector2(10f, 7.2f), new Vector2(15f, 8.4f), new Vector2(21.5f, 12f), new Vector2(29f, 26f), new Vector2(40f, 60f), new Vector2(47f, 82f) };
+        static readonly Vector2[] Ride = { new Vector2(3.0f, -11.5f), new Vector2(3.3f, -3f), new Vector2(3.0f, 0.8f), new Vector2(4.0f, 4.0f), new Vector2(6.9f, 6.0f), new Vector2(10f, 7.2f), new Vector2(15f, 8.4f), new Vector2(21.5f, 12f), new Vector2(29f, 26f), new Vector2(40f, 60f), new Vector2(47f, 82f) };
 
         void MakePeople()
         {
@@ -285,6 +285,8 @@ namespace AgeOfVillages.View
             var back = Quaternion.Euler(0f, yaw, 0f) * Vector3.back * 0.2f;
             view.Init(-5000 - people.Count * 7, owner, -1, parts, at + back, 0);
             view.Setup(id, !Low);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                if (r.name == "Glow") r.enabled = false;
             // A step into place turns the figure the way it is to look.
             view.Step(at);
             for (int i = 0; i < 12; i++) view.Render(1f, 0.1f);

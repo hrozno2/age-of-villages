@@ -101,7 +101,7 @@ namespace AgeOfVillages.View
         }
 
         // Grass and low bushes where the paint says grass grows, and loose stones in drifts.
-        void Grass(ViewArt art, System.Random rng, Vector2 min, Vector2 max, int count, System.Func<float, float, bool> clear)
+        void Grass(ViewArt art, System.Random rng, Vector2 min, Vector2 max, int count, System.Func<float, float, bool> clear, float stones = 1f)
         {
             var k = new MeshKit();
             var rocks = new RockMesh();
@@ -125,7 +125,7 @@ namespace AgeOfVillages.View
                 }
                 else if (roll > 0.93f)
                 {
-                    rocks.Stone(at, 0.15f + 0.35f * (float)rng.NextDouble(), i, roll > 0.97f);
+                    rocks.Stone(at, stones * (0.15f + 0.35f * (float)rng.NextDouble()), i, roll > 0.97f);
                     placed++;
                 }
             }

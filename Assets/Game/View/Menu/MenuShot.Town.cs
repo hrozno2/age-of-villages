@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
             lamps.Clear();
             TownName = FrontendText.Load().Town(rng.Next(1000));
             DesertSheet(art, Trodden);
-            Grass(art, rng, new Vector2(-9f, -9f), new Vector2(24f, 22f), Low ? 220 : 620, Built);
+            Grass(art, rng, new Vector2(-9f, -9f), new Vector2(24f, 22f), Low ? 220 : 620, Built, 0.4f);
             Grass(art, rng, new Vector2(-24f, 16f), new Vector2(62f, 74f), Low ? 260 : 1500, Built);
             // A few junipers and a cottonwood, no forest: this is dry country.
             Woods(art, rng, new Vector2(-30f, 26f), new Vector2(60f, 70f), Low ? 4 : 10, 1.3f, InTown, 3);
@@ -350,7 +350,7 @@ namespace AgeOfVillages.View
                 k.Beam(at + Vector3.up * 1.9f, at + Vector3.up * 2.18f + arm * 0.8f, 0.03f, Swatch.TimberDark);
                 k.Block(at + Vector3.up * 1.92f + arm, new Vector3(0.17f, 0.22f, 0.17f), Swatch.Brass);
                 var head = at + Vector3.up * 2.03f + arm;
-                var glow = Halo(art, head, 0.95f, new Color(1f, 0.6f, 0.3f) * (dusk ? 0.75f : 0.6f));
+                var glow = Halo(art, head, 0.95f, new Color(1f, 0.6f, 0.3f) * (dusk ? 0.5f : 0.55f));
                 if (Low || i == 4) continue;
                 var l = glow.AddComponent<UnityEngine.Light>();
                 l.type = LightType.Point;
@@ -396,7 +396,7 @@ namespace AgeOfVillages.View
                 fill.transform.rotation = Quaternion.Euler(38f, 12f, 0f);
             }
             if (rim != null) rim.enabled = false;
-            RenderSettings.ambientSkyColor = dusk ? new Color(0.42f, 0.5f, 0.74f) : new Color(0.48f, 0.57f, 0.8f);
+            RenderSettings.ambientSkyColor = dusk ? new Color(0.42f, 0.51f, 0.68f) : new Color(0.48f, 0.57f, 0.8f);
             RenderSettings.ambientEquatorColor = dusk ? new Color(0.48f, 0.46f, 0.52f) : new Color(0.55f, 0.52f, 0.54f);
             RenderSettings.ambientGroundColor = dusk ? new Color(0.3f, 0.24f, 0.27f) : new Color(0.36f, 0.28f, 0.28f);
             RenderSettings.fogColor = dusk ? new Color(0.68f, 0.58f, 0.63f) : new Color(0.78f, 0.69f, 0.69f);
