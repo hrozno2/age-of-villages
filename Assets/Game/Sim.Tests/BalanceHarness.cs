@@ -96,6 +96,7 @@ namespace AgeOfVillages.Sim.Tests
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
             var races = EnvS("BAL_RACES");
             if (races != null) s.Races = races.Split(',');
+            s.MaxTicks = Env("BAL_TICKS", s.MaxTicks); // stop every match there: the lead by seat needs no whole match
             var openings = EnvS("BAL_OPENINGS");
             if (openings != null) s.Openings = openings.Split(',').Select(int.Parse).ToArray();
             return s;
