@@ -407,7 +407,8 @@ namespace AgeOfVillages.Sim.Tests
                     if (step.fail != null && step.fail.Contains("lost"))
                     {
                         string text = SaveFile.From(p.S).Write();
-                        for (int wait = 0; wait <= 100; wait += 4)
+                        // A scene on hold stands still until the first order (TrainingOverlay): hardly any waiting there.
+                        for (int wait = 0; wait <= (step.hold ? 20 : 100); wait += 4)
                         {
                             var d = Defs();
                             var q = new Play(SaveFile.Load(SaveFile.Parse(text), d, out _), d);
