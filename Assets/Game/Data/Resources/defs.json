@@ -2912,11 +2912,11 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "towerPercent": 40,
+      "towerPercent": 80,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
-      "noonTicks": 6000,
+      "noonTicks": 4800,
       "kinds": [
         {"unit": "deputy", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["tank"], "text": "Defender: tough, holds the trail. Helps your tank.", "look": ""},
         {"unit": "gunslinger", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["carry", "siege"], "text": "Damage from afar: beats defenders and shoots down airships. Helps your shooter.", "look": ""},
