@@ -10,6 +10,7 @@ namespace AgeOfVillages.Sim
     {
         public static void Step(MatchState s, GameDefs d)
         {
+            if (Stream.On(s)) { Stream.Step(s, d); return; }
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (SeatSystem.IsOut(s, p)) continue;
@@ -109,47 +110,55 @@ namespace AgeOfVillages.Sim
                 player.Gold -= costGold;
                 claimed.Add(tile);
 
-                int starPercent = Fusion.StarPercent(d, star);
-                int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
-                if (plainHp < 1) plainHp = 1;
-                plainHp = SeatSystem.Guarded(s, p, plainHp); // the final battle's city
-                int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
-                if (maxHp < 1) maxHp = 1;
-                int speed = 100 + speedPercent;
-                int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
-                int plainDamage = Scale(Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), starPercent), d.rules.creepPercent);
-                if (plainDamage < 1) plainDamage = 1;
-                plainDamage = SeatSystem.Guarded(s, p, plainDamage);
-                int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
-                if (damage < 1) damage = 1;
-                var u = new Unit
-                {
-                    Id = s.NextEntityId++,
-                    Owner = p,
-                    Def = defIndex,
-                    Slot = slot,
-                    Lane = lane,
-                    Pos = Geo.TileCenter(tile),
-                    Hp = maxHp,
-                    MaxHp = maxHp,
-                    Damage = damage,
-                    CooldownTicks = cooldown > 1 ? cooldown : 1,
-                    PlainMaxHp = plainHp,
-                    PlainDamage = plainDamage,
-                    Star = star,
-                };
-                FactionSystem.Spawned(s, d, u); // factions round
-                RaceSystem.Spawned(s, d, u); // races round
-                SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
-                Lattice.Spawned(s, d, u); // Ancient Elves
-                Bargains.Spawned(s, d, u); // peoples round, Hag Covens
-                WeatherSystem.Spawned(s, u); // weather round
-                StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
-                s.Units.Add(u);
+                var u = Field(s, d, p, slot, defIndex, lane, star, tile, hpPercent, damagePercent, speedPercent);
                 player.SlotUnitId[slot] = u.Id;
             }
             StormAnswers.AfterWave(s, p); // content wave
             CampaignMatchHook.AfterWave(s, p, s.NextEntityId != firstId); // campaign-sim
+        }
+
+        /// <summary>Puts one soldier on the field with everything its town gives it; the percents are the board's.</summary>
+        internal static Unit Field(MatchState s, GameDefs d, int p, int slot, int defIndex, int lane, int star, TilePos tile, int hpPercent, int damagePercent, int speedPercent)
+        {
+            var def = d.units[defIndex];
+            int starPercent = Fusion.StarPercent(d, star);
+            int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
+            if (plainHp < 1) plainHp = 1;
+            plainHp = SeatSystem.Guarded(s, p, plainHp); // the final battle's city
+            int maxHp = Scale(plainHp, 100 + TownTech.ResearchPercent(s, d, p, "CreepHp", defIndex));
+            if (maxHp < 1) maxHp = 1;
+            int speed = 100 + speedPercent;
+            int cooldown = (int)((long)def.cooldownTicks * 100 / (speed > 1 ? speed : 1));
+            int plainDamage = Scale(Scale(Scale(def.damage, 100 + damagePercent + UnlockerDamagePercent(s, d, p, def.id)), starPercent), d.rules.creepPercent);
+            if (plainDamage < 1) plainDamage = 1;
+            plainDamage = SeatSystem.Guarded(s, p, plainDamage);
+            int damage = Scale(plainDamage, 100 + TownTech.ResearchPercent(s, d, p, "CreepDamage", defIndex));
+            if (damage < 1) damage = 1;
+            var u = new Unit
+            {
+                Id = s.NextEntityId++,
+                Owner = p,
+                Def = defIndex,
+                Slot = slot,
+                Lane = lane,
+                Pos = Geo.TileCenter(tile),
+                Hp = maxHp,
+                MaxHp = maxHp,
+                Damage = damage,
+                CooldownTicks = cooldown > 1 ? cooldown : 1,
+                PlainMaxHp = plainHp,
+                PlainDamage = plainDamage,
+                Star = star,
+            };
+            FactionSystem.Spawned(s, d, u); // factions round
+            RaceSystem.Spawned(s, d, u); // races round
+            SupplyLine.Spawned(s, d, u); // peoples round: a supplied training building's fighters
+            Lattice.Spawned(s, d, u); // Ancient Elves
+            Bargains.Spawned(s, d, u); // peoples round, Hag Covens
+            WeatherSystem.Spawned(s, u); // weather round
+            StormAnswers.Spawned(s, u); // content wave: a struck Lightning Rod charged this lane's wave
+            s.Units.Add(u);
+            return u;
         }
 
         // value * percent / 100, with a negative percent treated as 0.

@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>The house rules the game knows, as bits: a match can play any mix of them.</summary>
     [System.Flags]
-    public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4 }
+    public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
     public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed }
 
@@ -50,6 +50,13 @@ namespace AgeOfVillages.Sim
         public const int Keep = 64;
         public int Total { get { return Dropped + Events.Count; } }
 
+        // The soldier stream (see Stream)
+        public List<StreamPost> Posts = new List<StreamPost>();
+        /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
+        public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
+        /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>
+        public int[] FreeBuilding = new int[2];
+
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
         [NotSaved] internal long LitKey;
@@ -73,7 +80,7 @@ namespace AgeOfVillages.Sim
     {
         public const string GoldRushId = "gold_rush", BountyBoardId = "bounty_board", EclipseId = "eclipse";
         public const char Separator = '+';
-        static readonly string[] Ids = { GoldRushId, BountyBoardId, EclipseId };
+        static readonly string[] Ids = { GoldRushId, BountyBoardId, EclipseId, Stream.Id };
 
         /// <summary>The rule with this id, or None.</summary>
         public static HouseRule Parse(string id)
@@ -115,6 +122,7 @@ namespace AgeOfVillages.Sim
             if (rule == HouseRule.GoldRush && r.goldRush == null) return null;
             if (rule == HouseRule.BountyBoard && r.bounty == null) return null;
             if (rule == HouseRule.Eclipse && r.eclipse == null) return null;
+            if (rule == HouseRule.Stream && r.stream == null) return null;
             for (int i = 0; i < r.rules.Count; i++) if (r.rules[i] != null && Parse(r.rules[i].id) == rule) return r.rules[i];
             return null;
         }
@@ -136,6 +144,7 @@ namespace AgeOfVillages.Sim
                 st.Banked = new int[n]; st.Marked = new int[n]; st.MarkTicks = new int[n]; st.FreeSteps = new int[n]; st.Claimed = new int[n];
                 for (int p = 0; p < n; p++) st.Marked[p] = -1;
             }
+            if (On(s, HouseRule.Stream)) Stream.Init(s);
             if (On(s, HouseRule.BountyBoard)) s.HouseRules.NextPosting = d.houseRules.bounty.firstTick;
         }
 
@@ -182,6 +191,7 @@ namespace AgeOfVillages.Sim
                 h.Add(e.Hauler); h.Add(e.Owner); h.Add(e.Sack); h.Add(e.Carry); h.Add(e.Hero); h.Add(e.At.X); h.Add(e.At.Y);
             }
             h.Add(st.NextPosting);
+            if (On(s, HouseRule.Stream)) Stream.Checksum(s, ref h);
             for (int p = 0; p < st.Marked.Length; p++)
             {
                 h.Add(st.Marked[p]); h.Add(st.MarkTicks[p]); h.Add(st.FreeSteps[p]); h.Add(st.Claimed[p]); h.Add(st.Banked[p]);
@@ -220,6 +230,10 @@ namespace AgeOfVillages.Sim
                 case HouseRule.Eclipse:
                     sb.Append("night all match; ranged fighters and heroes ").Append(Signed(r.eclipse.rangedRangePercent))
                         .Append(" range in the dark; full range within ").Append(r.eclipse.litTiles).Append(" tiles of a working building");
+                    break;
+                case HouseRule.Stream:
+                    sb.Append("no waves; each soldier building sends one soldier every ").Append(r.stream.everyTicks / WeatherSystem.TicksPerSecond)
+                        .Append(" seconds down the trail you pick; the first one is free");
                     break;
             }
             return sb.ToString();
@@ -268,6 +282,12 @@ namespace AgeOfVillages.Sim
                     if (b.firstTick < 0 || b.everyTicks < 1 || b.markTicks < 1 || b.markTicks > b.everyTicks) errors.Add("houseRules.bounty: markTicks must be 1 to everyTicks, and firstTick not negative");
                     if (b.maxFreeSteps < 1 || b.huntReach < 0) errors.Add("houseRules.bounty: maxFreeSteps must be at least 1 and huntReach not negative");
                 }
+            }
+            if ((seen & (int)HouseRule.Stream) != 0)
+            {
+                var t = r.stream;
+                if (t == null) errors.Add("houseRules.stream is missing");
+                else if (t.everyTicks < 1 || t.most < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks) errors.Add("houseRules.stream: everyTicks, most and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative");
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

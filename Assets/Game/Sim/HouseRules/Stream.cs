@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    /// <summary>The soldier stream's numbers (see <see cref="Stream"/>).</summary>
+    [Serializable]
+    public class StreamRules
+    {
+        /// <summary>Ticks between two soldiers of one building, and how many soldiers a side may have alive.</summary>
+        public int everyTicks, most;
+        /// <summary>Percent of the usual xp and purse a fallen soldier pays: there are many more of them.</summary>
+        public int rewardPercent;
+        /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
+        public int allTicks, allWaitTicks;
+        /// <summary>The bot throws everything onto one trail from this tick on.</summary>
+        public int botAllFromTick;
+    }
+
+    /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
+    public sealed class StreamPost
+    {
+        public int Building, Lane, Wait;
+    }
+
+    /// <summary>Sends the soldiers of one building down this trail from now on.</summary>
+    public sealed class SetBuildingLane : Command
+    {
+        public int BuildingId, Lane;
+    }
+
+    /// <summary>Sends every new soldier of the town down one trail for a while.</summary>
+    public sealed class SendAll : Command
+    {
+        public int Lane;
+    }
+
+    /// <summary>
+    /// The core game's soldier stream, as a house rule: no waves and no board. Every working soldier building sends one
+    /// soldier of its kind every stream.everyTicks, for nothing, out of its own door and down the trail it is set to.
+    /// The town's first soldier building is free. For stream.allTicks the whole town can send down one trail.
+    /// </summary>
+    public static class Stream
+    {
+        public const string Id = "stream";
+
+        public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
+
+        static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
+
+        internal static void Init(MatchState s)
+        {
+            int n = s.Players.Length;
+            var st = s.HouseRules;
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+        }
+
+        /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
+        public static int LaneOf(MatchState s, int buildingId)
+        {
+            var post = Post(s, buildingId);
+            return post == null ? -1 : post.Lane;
+        }
+
+        static StreamPost Post(MatchState s, int buildingId)
+        {
+            foreach (var p in s.HouseRules.Posts) if (p.Building == buildingId) return p;
+            return null;
+        }
+
+        /// <summary>Whether the player's next soldier building costs nothing.</summary>
+        public static bool NextIsFree(MatchState s, GameDefs d, int player, int def)
+        {
+            return On(s) && Trains(d, def) && s.HouseRules.FreeBuilding[player] == 0;
+        }
+
+        /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
+        internal static void Placed(MatchState s, GameDefs d, Building b)
+        {
+            if (!On(s) || !Trains(d, b.Def)) return;
+            if (s.HouseRules.FreeBuilding[b.Owner] == 0) s.HouseRules.FreeBuilding[b.Owner] = b.Id;
+            int before = 0;
+            foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
+            int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = turn == 0 ? middle : turn <= middle ? turn - 1 : turn });
+        }
+
+        internal static bool Apply(MatchState s, GameDefs d, Command c)
+        {
+            if (c is SetBuildingLane lane)
+            {
+                var b = On(s) && lane.Lane >= 0 && lane.Lane < Lanes.Count(s.Map) ? s.Buildings.Find(x => x.Id == lane.BuildingId) : null;
+                if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                return true;
+            }
+            if (!(c is SendAll all)) return false;
+            if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
+            s.HouseRules.AllLane[all.Player] = all.Lane;
+            s.HouseRules.AllTicks[all.Player] = d.houseRules.stream.allTicks;
+            s.HouseRules.AllWait[all.Player] = d.houseRules.stream.allWaitTicks;
+            return true;
+        }
+
+        internal static void Step(MatchState s, GameDefs d)
+        {
+            var st = s.HouseRules;
+            var r = d.houseRules.stream;
+            var alive = new int[s.Players.Length];
+            foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Owner >= 0 && u.Owner < alive.Length) alive[u.Owner]++;
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                if (st.AllTicks[p] > 0) st.AllTicks[p]--;
+                if (st.AllWait[p] > 0) st.AllWait[p]--;
+            }
+            for (int i = st.Posts.Count - 1; i >= 0; i--)
+                if (!s.Buildings.Exists(x => x.Id == st.Posts[i].Building)) st.Posts.RemoveAt(i);
+            foreach (var post in st.Posts)
+            {
+                var b = s.Buildings.Find(x => x.Id == post.Building);
+                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b)) continue;
+                if (post.Wait > 0) { post.Wait--; continue; }
+                if (alive[b.Owner] >= r.most || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane)) continue;
+                alive[b.Owner]++;
+                post.Wait = r.everyTicks - 1;
+            }
+        }
+
+        /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
+        public static bool Works(GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
+            return b.Complete && b.Hp > 0 && (def.workers == 0 || b.Workers > 0) && (!def.requiresPower || b.Powered);
+        }
+
+        static bool Send(MatchState s, GameDefs d, Building b, int lane)
+        {
+            var def = d.buildings[b.Def];
+            int unit = DefIndex.Unit(d, def.unlocksUnit);
+            var door = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return false;
+            // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
+            string row = d.units[unit].preferredRow;
+            int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
+            int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
+            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, 0, 0, 0);
+            return true;
+        }
+
+        /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        {
+            if (!On(s) || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            int best = -1, bestHp = int.MaxValue;
+            for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+            {
+                var next = Lanes.NextEnemyStructure(s, d, player, lane);
+                if (next != null && next.Hp < bestHp) { best = lane; bestHp = next.Hp; }
+            }
+            if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
+        }
+
+        internal static void Checksum(MatchState s, ref Match.Fnv h)
+        {
+            var st = s.HouseRules;
+            h.Add(st.Posts.Count);
+            foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); }
+            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
+        }
+    }
+}

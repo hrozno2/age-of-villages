@@ -2893,7 +2893,8 @@
     "rules": [
       { "id": "gold_rush", "name": "Gold Rush Fever", "shortName": "Gold Rush", "blurb": "Gold pours in, and fallen heroes drop some of theirs." },
       { "id": "bounty_board", "name": "The Bounty Board", "shortName": "Bounty Board", "blurb": "The richest hero on each side is Wanted. Bring it down for a free upgrade." },
-      { "id": "eclipse", "name": "Eclipse", "shortName": "Eclipse", "blurb": "The sun stays gone. Ranged fighters see less far away from lit buildings." }
+      { "id": "eclipse", "name": "Eclipse", "shortName": "Eclipse", "blurb": "The sun stays gone. Ranged fighters see less far away from lit buildings." },
+      { "id": "stream", "name": "Core game (first try)", "shortName": "Core game", "blurb": "No waves: your buildings send soldiers all the time, down the trail you pick." }
     ],
     "goldRush": {
       "townGoldPercent": 50, "purseGoldPercent": 50,
@@ -2904,7 +2905,8 @@
     "eclipse": {
       "rangedRangePercent": -25, "litTiles": 5,
       "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
-    }
+    },
+    "stream": { "everyTicks": 30, "most": 90, "rewardPercent": 30, "allTicks": 200, "allWaitTicks": 1200, "botAllFromTick": 3000 }
   },
   "pace": {
     "on": false,

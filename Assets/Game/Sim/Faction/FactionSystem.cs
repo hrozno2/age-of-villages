@@ -166,6 +166,7 @@ namespace AgeOfVillages.Sim
         /// <summary>What this player pays for the def, in whole wood and gold (the def's own cost without a faction).</summary>
         public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold)
         {
+            if (Stream.NextIsFree(s, d, player, def)) { wood = gold = 0; return; }
             var b = d.buildings[def];
             int percent = Percent(s, d, player, def, Cost) + Openings.CostPercent(s, d, player);
             wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain

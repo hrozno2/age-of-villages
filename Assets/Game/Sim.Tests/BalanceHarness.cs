@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
+            /// <summary>House rules (BAL_RULES=stream), as in <see cref="MatchSetup.HouseRules"/>.</summary>
+            public string Rules;
             public int MaxTicks = 30000;
         }
 
@@ -88,7 +90,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -144,7 +146,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";

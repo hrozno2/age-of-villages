@@ -135,6 +135,7 @@ namespace AgeOfVillages.Sim
                     if (PaceSystem.Apply(s, Defs, c)) break; // pace: buying food, masterworks, the siege train
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
+                    if (Stream.Apply(s, Defs, c)) break; // the soldier stream
                     if (SheriffsHand.Apply(s, Defs, c)) break; // the Sheriff's Hand
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
@@ -203,6 +204,7 @@ namespace AgeOfVillages.Sim
             p.Gold -= costGold * 1000;
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
+            Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one
             FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             bool finished = PeoplesSystem.Placed(s, Defs, b); // peoples round: a Depot is counted; a slung post lands ready-built
             s.Buildings.Add(b);

@@ -22,13 +22,14 @@ namespace AgeOfVillages.Sim
             var r = d.rules;
             int xp = dead.IsHero ? r.heroXpHero : r.heroXpCreep;
             int purse = WheelSystem.Purse(s, d, dead.IsHero ? r.heroPurseHero : r.heroPurseCreep); // content wave: Double Stakes
+            int percent = !dead.IsHero && Stream.On(s) ? d.houseRules.stream.rewardPercent : 100;
             foreach (var h in s.Heroes)
             {
                 if (!Sides.Hostile(s, h.Owner, dead.Owner)) continue;
                 var hero = HeroSystem.HeroUnit(s, h);
                 if (hero == null || !Near(d, hero.Pos, dead.Pos)) continue;
-                h.Purse += purse * (1000 + 10 * EconSystem.BountyPercent(s, d, h.Owner)); // economy catch-up round: bounty posters
-                AddXp(s, d, h, xp);
+                h.Purse += purse * (1000 + 10 * EconSystem.BountyPercent(s, d, h.Owner)) * percent / 100; // economy catch-up round: bounty posters
+                AddXp(s, d, h, xp * percent / 100);
             }
 
             if (!dead.IsHero) return;

@@ -60,5 +60,6 @@ namespace AgeOfVillages.Sim
         public GoldRushRules goldRush;
         public BountyRules bounty;
         public EclipseRules eclipse;
+        public StreamRules stream;
     }
 }

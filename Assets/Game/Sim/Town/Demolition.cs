@@ -135,6 +135,7 @@ namespace AgeOfVillages.Sim
 
         static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold)
         {
+            if (Stream.On(s) && s.HouseRules.FreeBuilding[b.Owner] == b.Id) { wood = gold = 0; return; }
             FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out int costWood, out int costGold);
             wood = (int)((long)Math.Max(0, costWood) * percent / 100);
             gold = (int)((long)Math.Max(0, costGold) * percent / 100);
