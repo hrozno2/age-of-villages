@@ -257,9 +257,9 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<BoardPanel>().SetOpen(true);
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
 
-            runner.Session.BotPlaysHuman = true;
+            runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(6000);
-            runner.Session.BotPlaysHuman = false;
+            runner.DebugBotPlaysHuman = false;
             yield return SimWait.Ticks(runner, 3);
             var post = s.HouseRules.Posts.First(p => s.Buildings.Any(b => b.Id == p.Building && b.Owner == me && b.Complete));
             var home = s.Buildings.First(b => b.Id == post.Building);
