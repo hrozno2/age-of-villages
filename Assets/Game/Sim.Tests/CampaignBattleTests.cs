@@ -228,6 +228,79 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // The night's playthrough stood still here: one rival held the whole map, the player its last region.
+        [Test] public void TheLastMarchSetsOutFromAnywhere()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            int p = g.Player, kin = d.Faction("kin"), spire = g.Spire;
+            for (int t = 0; t < g.State.Owner.Length; t++) g.State.Owner[t] = t == spire ? g.Elder : kin;
+            g.State.Owner[g.Capital(p)] = p;
+            foreach (var id in new[] { "t21", "t24", "t27", "t28", "t29", "t30", "t31" }) g.State.DiscoveredBy[d.Territory(id)] = kin;
+            g.State.ElderEntered = true;
+            g.State.Factions[g.Elder].Alive = true;
+            g.State.Dread = d.Rules.DreadCap - 1;
+            Assert.IsFalse(g.Reaches(spire));
+            Assert.AreEqual(ActionResult.NotNeighbour, g.Attack(spire));
+            g.State.Dread = d.Rules.DreadCap;
+            CollectionAssert.Contains(g.Targets(p), spire);
+            Assert.IsFalse(g.Targets(kin).Contains(spire), "the road is the player's alone");
+            Assert.IsFalse(g.Reaches(d.Territory("t31")), "and leads only to the Spire");
+            Assert.AreEqual(ActionResult.Ok, g.Attack(spire));
+            Assert.IsTrue(g.State.Pending.Final);
+            g.Resolve(new BattleResult { PlayerWon = true });
+            Assert.IsTrue(g.PlayerWon);
+            Assert.AreEqual(Ending.LastMarch, g.Ending);
+        }
+
+        [Test] public void ASwornNationLetsTheBannerThrough()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", "hard");
+            int p = g.Player, kin = d.Faction("kin"), t31 = d.Territory("t31");
+            g.State.ElderEntered = true;
+            for (int f = 0; f < g.FactionCount; f++) if (g.IsRival(f)) g.State.Factions[f].Sworn = true;
+            Assert.IsTrue(g.BannerFlying);
+            g.State.Owner[t31] = g.Elder;
+            Assert.IsFalse(g.Reaches(g.Spire), "the Pact still holds the road");
+            g.State.Owner[t31] = kin;
+            Assert.IsTrue(g.Reaches(g.Spire));
+        }
+
+        [Test] public void TheLastRegionIsNeverHandedOver()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "kin", "normal");
+            int p = g.Player, compact = d.Faction("compact");
+            for (int t = 0; t < g.State.Owner.Length; t++) if (g.State.Owner[t] == p) g.State.Owner[t] = -1;
+            g.State.Owner[d.Territory("t08")] = p; // its capital is gone
+            Assert.AreEqual(-1, g.CedeRegion(compact));
+            g.State.Owner[d.Territory("t06")] = p;
+            Assert.AreNotEqual(-1, g.CedeRegion(compact));
+        }
+
+        // As the menu starts them: on a difficulty. (Without one the rules are strict and always ended.)
+        [Test] public void EveryNationsCampaignEndsByItself([Values("dominion", "saints", "compact", "kin")] string who,
+            [Values("easy", "normal", "hard")] string dif, [Values(false, true)] bool everyOtherTurnIdle)
+        {
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var g = CampaignGame.New(Defs(), seed, who, dif);
+                for (int i = 0; i < 120 && !g.Over; i++)
+                {
+                    // The overnight playthrough acts on every second turn only: a weak player must reach an ending too.
+                    if (!everyOtherTurnIdle || g.State.Turn % 2 == 0) { CampaignAutoPlayer.PlayTurn(g); continue; }
+                    g.EndTurn();
+                    while (!g.Over && g.State.Phase == CampaignPhase.Battle) g.Resolve(g.AutoResolve(g.State.Pending));
+                }
+                string line = who + " " + dif + (everyOtherTurnIdle ? " half idle" : "") + " seed " + seed + ": " + g.Ending + " on turn " + g.State.Turn;
+                TestContext.Out.WriteLine(line);
+                Assert.IsTrue(g.Over, line);
+                Assert.LessOrEqual(g.State.Turn, 121, line);
+                Assert.AreNotEqual(Ending.None, g.Ending, line);
+            }
+        }
+
         // ---- every battle to its end ------------------------------------------------------------------------------
 
         // By number, not from the file: test cases are listed before the working folder is set.

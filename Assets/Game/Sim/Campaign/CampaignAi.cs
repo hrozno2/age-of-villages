@@ -117,7 +117,7 @@ namespace AgeOfVillages.Sim.Campaign
         int TargetScore(int f, int i, bool peaceful, int turnOn, int leader)
         {
             int o = State.Owner[i];
-            if (o == f || !Borders(f, i) || SpineLocked(i, out _) || SpireBarred(f, i)) return int.MinValue;
+            if (o == f || !(f == State.Player ? Reaches(i) : Borders(f, i)) || SpineLocked(i, out _) || SpireBarred(f, i)) return int.MinValue;
             if (o >= 0)
             {
                 var st = StanceOf(f, o);

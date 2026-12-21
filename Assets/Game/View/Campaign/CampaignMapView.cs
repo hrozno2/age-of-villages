@@ -319,7 +319,7 @@ namespace AgeOfVillages.View
             {
                 var t = defs.Territories[i];
                 int owner = game.Owner(i);
-                borders[i] = owner != p && game.Borders(p, i);
+                borders[i] = owner != p && game.Reaches(i);
                 canAttack[i] = borders[i] && !game.Over && blockOf != null && blockOf(i) == null;
                 bool unseen = hiddenOf(i);
                 badges[i].EnableInClassList("hidden", unseen || game.Over);
@@ -736,12 +736,16 @@ namespace AgeOfVillages.View
         /// <summary>A region's flag on the map, in the map's own points (empty when it flies none). Tests read it.</summary>
         public Rect FlagOnMap(int i) { return flags[i]; }
 
-        // The player's region an attack on this one would start from (the first that borders it), or -1.
+        // The player's region an attack on this one would start from (the first that borders it; a last march on the Spire
+        // sets out from the capital, or from whatever land is left), or -1.
         int Gate(int target)
         {
             int p = game.Player;
             var links = defs.Territories[target].Links;
             for (int k = 0; k < links.Length; k++) if (game.Owner(links[k]) == p) return links[k];
+            if (!game.Reaches(target)) return -1;
+            if (game.Owner(game.Capital(p)) == p) return game.Capital(p);
+            for (int i = 0; i < game.TerritoryCount; i++) if (game.Owner(i) == p) return i;
             return -1;
         }
 
