@@ -430,3 +430,6 @@
 .fe .campaign-badge { position: absolute; height: 16px; min-width: 16px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: #FFF3D6; background-color: rgba(20, 12, 6, 0.86); border-width: 1px; border-color: rgba(232, 192, 106, 0.85); border-radius: 8px; margin: 0; padding: 0 4px; }
 .fe .campaign-news__dot--crest { width: 16px; height: 16px; border-radius: 3px; margin: 5px 7px 0 0; padding: 1px; }
 .fe .fe-button.campaign-zoom.campaign-zoom--all { width: 104px; font-size: 14px; padding: 0 8px; }
+
+/* Maps and peoples that are not finished yet. */
+.sk-experimental { font-size: 13px; color: #F0B85A; margin: 0; padding: 0; -unity-font-style: bold; white-space: nowrap; }
