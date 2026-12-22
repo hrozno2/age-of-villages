@@ -332,5 +332,76 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-fight", 1920, 1080, true);
             Debug.Log("core game soldiers " + mine.Count + " / " + s.Units.Count(u => u.Owner == 1 - me && !u.IsHero));
         }
+
+        // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and
+        // a charge of our own lies marked on the ground until an enemy steps on it.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCoreGamePlaysAHerosAreaAttack()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var rig = Object.FindAnyObjectByType<RtsCamera>();
+            yield return SimWait.Ticks(runner, 30);
+            var h = s.Heroes.First(x => x.Owner == me && x.Slot == 0);
+            var area = StreamHeroes.AreaOf(d, h.Def);
+            Assert.IsNotNull(area);
+            for (int f = 0; f < 10; f++) yield return null;
+            StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-name").text, "the card names the second ability");
+
+            var lane = s.Map.Lanes[1].Waypoints;
+            var spot = Geo.TileCenter(lane[lane.Length / 3]);
+            int soldier = DefIndex.Unit(d, "deputy");
+            int seen = s.HouseRules.Total;
+            bool cast = false;
+            for (int tries = 0; tries < 60 && !cast; tries++)
+            {
+                var hu = HeroSystem.HeroUnit(s, h);
+                if (hu == null) { yield return SimWait.Ticks(runner, 1); continue; }
+                if (tries == 0 || tries % 10 == 0)
+                {
+                    hu.Pos = spot;
+                    s.Units.RemoveAll(u => !u.IsHero && u.Owner == 1 - me && u.Id >= 810000);
+                    for (int k = 0; k < 8; k++)
+                        s.Units.Add(new Unit { Id = 810000 + tries * 10 + k, Owner = 1 - me, Def = soldier, Slot = 0, Lane = 1, Pos = new Vec2i(spot.X + 2500 + (k % 4) * 500, spot.Y + (k / 4) * 600 - 300), Hp = 400, MaxHp = 400, Damage = 1, CooldownTicks = 10 });
+                    rig.LookAt(WorldSpace.FromMilli(new Vec2i(spot.X + 2000, spot.Y)), 16f);
+                }
+                yield return SimWait.Ticks(runner, 1);
+                for (; seen < s.HouseRules.Total; seen++)
+                {
+                    var e = s.HouseRules.Events[seen - s.HouseRules.Dropped];
+                    if (e.Kind == HouseRuleEventKind.HeroArea && e.Hero == h.Index) cast = true;
+                }
+            }
+            Assert.IsTrue(cast, area.name + " was cast on the crowd");
+            yield return null; yield return null;
+            yield return Shot(hudDoc, "core-area-" + area.look, 1920, 1080, true);
+            Debug.Log("core game area attack " + area.name + " (" + area.look + ") by " + d.heroes[h.Def].name);
+
+            // A charge of our own, marked; then an enemy walks onto it.
+            var at = new Vec2i(spot.X - 6000, spot.Y);
+            s.HouseRules.Traps.Add(new HeroTrap { Owner = me, Hero = h.Index, Ticks = 900, Pos = at });
+            rig.LookAt(WorldSpace.FromMilli(at), 10f);
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(hudDoc, "core-charge", 1366, 768, true);
+            s.Units.Add(new Unit { Id = 819999, Owner = 1 - me, Def = soldier, Slot = 0, Lane = 1, Pos = at, Hp = 400, MaxHp = 400, Damage = 1, CooldownTicks = 10 });
+            yield return SimWait.Ticks(runner, 2);
+            Assert.IsFalse(s.HouseRules.Traps.Any(k => k.Pos.X == at.X && k.Pos.Y == at.Y), "it went off");
+            yield return null; yield return null;
+            yield return Shot(hudDoc, "core-charge-blast", 1366, 768, true);
+        }
     }
 }
