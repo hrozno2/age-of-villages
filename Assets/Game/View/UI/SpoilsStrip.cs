@@ -38,7 +38,8 @@ namespace AgeOfVillages.View
             if (key.ToString() == shown) return;
             shown = key.ToString();
             box.Clear();
-            if (side.LegendWon) Row(s, d, player, r.legend.name + ": " + r.legend.text, -1);
+            if (side.LegendWon && NoneOldEnough(s, d, player)) Line(r.legend.name + ": " + r.legend.text + ". A hero of level " + r.legend.heroLevel + " can wear it.");
+            else if (side.LegendWon) Row(s, d, player, r.legend.name + ": " + r.legend.text, -1);
             else if (side.LegendFor >= 0) Line(r.legend.name + " is being made for " + Name(s, d, player, side.LegendFor));
             else if (side.LegendHero >= 0) Line(Name(s, d, player, side.LegendHero) + " wears " + r.legend.name);
             if (side.Brew >= 0) Line(r.brews[side.Brew].name + " is brewing for " + Name(s, d, player, side.BrewFor));
@@ -77,6 +78,13 @@ namespace AgeOfVillages.View
                 row.Add(b);
             }
             box.Add(row);
+        }
+
+        // Whether no hero is old enough for the legendary item yet: then one line says so, not a row of grey buttons.
+        static bool NoneOldEnough(MatchState s, GameDefs d, int player)
+        {
+            for (int h = 0; h < s.TeamSize; h++) if (StreamSpoils.CheckLegend(s, d, player, h) != SpoilResult.HeroTooYoung) return false;
+            return true;
         }
 
         static string Name(MatchState s, GameDefs d, int player, int slot) { return d.heroes[Teams.At(s, player, slot).Def].name.Replace("The ", ""); }

@@ -146,10 +146,6 @@ namespace AgeOfVillages.View
             shelf = HudArt.Text("", "action-button__hidden", panel, "shop-shelf");
             shelfStrip = new ShelfStrip(panel, runner, () => Blocked);
 
-            spoils = Stream.On(runner.Match.State) ? new SpoilsStrip(panel, runner) : null;
-            var send = panel.Q("shop-send-wagon");
-            if (spoils != null && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
-            if (spoils != null) discount.EnableInClassList("hidden", true);
             var tabs = HudArt.Box("shop-tabs", panel);
             byHeroTab = SmallButton("shop-view-hero", "By hero", () => SetView(false));
             byItemTab = SmallButton("shop-view-item", "By item", () => SetView(true));
@@ -159,6 +155,11 @@ namespace AgeOfVillages.View
             columns.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             columns.AddToClassList("shop-panel__columns");
             panel.Add(columns);
+            // The core game's buffs scroll with the items, so the items keep room on a small screen.
+            spoils = Stream.On(runner.Match.State) ? new SpoilsStrip(columns, runner) : null;
+            var send = panel.Q("shop-send-wagon");
+            if (spoils != null && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
+            if (spoils != null) discount.EnableInClassList("hidden", true);
 
             // BY HERO: one row per hero in serving order, its build as a path of item icons.
             heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
@@ -493,8 +494,8 @@ namespace AgeOfVillages.View
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
             if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
-                ? "The shop works by itself: it makes what each hero needs next. You never have to click; clicking an item only puts it in line."
-                : "Crafting by hand: the shop makes only what you click. Turn on \"Crafts by itself\" and it makes what each hero needs.");
+                ? "Works by itself: it makes what each hero needs next. Clicking an item only puts it in line."
+                : "By hand: it makes only what you click. Turn on \"Crafts by itself\" to let it choose.");
             auto.EnableInClassList("current", sp.Auto);
             if (EconSystem.Active(s, d))
             {

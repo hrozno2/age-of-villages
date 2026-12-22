@@ -190,6 +190,9 @@
 #shop-panel.pn.shop-panel--core .shop-item { height: auto; min-height: 84px; flex-shrink: 0; }
 #shop-panel.pn .shop-item__does { margin: 2px 0 0 0; padding: 0; font-size: 12px; color: #9FD38A; white-space: normal; -unity-text-align: upper-left; }
 #shop-panel.pn .shop-core-hint { margin: 5px 0 0 0; padding: 0; font-size: 13px; color: var(--w-dim); white-space: normal; }
+#shop-panel.pn.shop-panel--core .shop-now { height: auto; min-height: 58px; }
+#shop-panel.pn.shop-panel--core .shop-auto__next { white-space: normal; }
+#shop-panel.pn.shop-panel--core .shop-spoils { margin: 0 0 6px 0; }
 
 /* ================= A hero's sheet ================= */
 

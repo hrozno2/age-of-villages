@@ -489,6 +489,16 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             yield return Shot(hudDoc, "core-area-" + area.look, 1920, 1080, true);
             Debug.Log("core game area attack " + area.name + " (" + area.look + ") by " + d.heroes[h.Def].name);
+            if (area.look != "dust")
+            {
+                // The dust look (the Outlaw's and the Wrangler's) in the same place, to see that it is earthy, not a white cloud.
+                yield return new WaitForSecondsRealtime(3f); // the first burst's smoke clears
+                var fx = Object.FindAnyObjectByType<HeroEffects>();
+                Assert.IsNotNull(fx);
+                fx.Area("dust", me, null, WorldGround.On(WorldSpace.FromMilli(spot)), area.radius / (float)Geo.Tile);
+                for (int f = 0; f < 8; f++) yield return null;
+                yield return Shot(hudDoc, "core-area-dust", 1920, 1080, true);
+            }
 
             // A charge of our own, marked; then an enemy walks onto it.
             var at = new Vec2i(spot.X - 6000, spot.Y);
