@@ -1,6 +1,6 @@
 # Peoples for the core game: what the reference games do, and a plan
 
-Report of 22 December 2026, for the owner. Not agreed yet. No game code changed.
+Report of 22 December 2026, for the owner. **On hold: the owner said to leave the peoples until the core game loop is settled.** No game code changed.
 
 **Your words:** look at how the games we keep naming make their sides different, plan peoples from that, keep passive stat changes to a
 minimum, focus on playstyle.
