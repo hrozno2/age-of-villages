@@ -2912,7 +2912,7 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "towerPercent": 80,
+      "towerPercent": 70,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
