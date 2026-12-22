@@ -714,7 +714,7 @@ namespace AgeOfVillages.View
                     if (!playable) continue; // a people still asleep cannot be the rival either
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
                     chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
-                    chip.Add(new RaceBust(race.id));
+                    chip.Add(PeoplePortraits.Face(race.id));
                     MenuUi.Text(race.name, "fe-rival__name", chip);
                     rivalRaceBox.Add(chip);
                 }
@@ -722,16 +722,16 @@ namespace AgeOfVillages.View
             UpdateSummary();
         }
 
-        // A people's card: the bust, the name and the numbers as chips; the picked one also tells its own mechanic. Who
-        // they are, their trait and how they play are in the hover text. A locked people says how to wake it.
+        // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
+        // title, the numbers as chips, their own mechanic, and along the foot their eight heroes as that people. Who they
+        // are, their trait and how they play are in the hover text. A locked people says how to wake it.
         VisualElement RacePoster(RaceDef race, bool playable)
         {
             bool on = race.id == playerRace;
             var card = FrontendUi.Card("race-" + race.id, "fe-race sk-people", () => PickRace(race.id));
             card.EnableInClassList("sk-people--on", on);
             card.EnableInClassList("fe-race--locked", !playable);
-            card.Add(new RaceBust(race.id));
-            MenuUi.Text(race.name, "sk-people__name", card);
+            card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
             var chips = MenuUi.Box("fe-chips sk-people__chips", card);
@@ -743,6 +743,11 @@ namespace AgeOfVillages.View
                 MenuUi.Text(m.name, "sk-people__key", card);
                 if (!string.IsNullOrEmpty(m.text)) MenuUi.Text(m.text, "sk-people__line", card, "race-mechanic-" + race.id);
             }
+            MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
+            var foot = MenuUi.Box("sk-people__foot", card);
+            foot.pickingMode = PickingMode.Ignore;
+            MenuUi.Text("Their heroes", "sk-people__riders", foot);
+            foot.Add(PeoplePortraits.Riders(race.id));
             MenuTip.On(card, () =>
             {
                 string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");

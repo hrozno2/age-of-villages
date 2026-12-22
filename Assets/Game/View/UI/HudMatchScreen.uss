@@ -570,6 +570,7 @@
     border-width: 1px;
     border-color: #0F0804;
     border-top-color: #5A3B20;
+    border-left-width: 4px;
     border-radius: 3px;
     overflow: visible;
 }
@@ -596,6 +597,13 @@
     flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0; padding: 0;
     font-size: 14px; -unity-font-style: bold; color: #F3D891;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+/* The hero's role in the hero's colour, beside the name. */
+.roster-tile__role {
+    flex-shrink: 0; margin: 0 4px 0 4px; padding: 0;
+    font-size: 11px; -unity-font-style: bold; letter-spacing: 1px;
+    -unity-text-align: middle-right; white-space: nowrap;
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
 }
 #roster-mount .roster-tile__bar {

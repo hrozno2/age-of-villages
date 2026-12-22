@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
             public VisualElement Card;
-            public Label Order, Mark, Doing, Name, Said;
+            public Label Order, Mark, Doing, Name, Role, Said;
             public string DoingShown = "", NameShown = "", SaidWords = "";
             public float SaidUntil = float.MinValue;
             public bool SaidOn;
@@ -183,7 +183,14 @@ namespace AgeOfVillages.View
                     if (doing != t.DoingShown) { t.Doing.text = doing; t.DoingShown = doing; }
                 }
                 string name = h.Def >= 0 && h.Def < m.Defs.heroes.Count ? m.Defs.heroes[h.Def].name : "";
-                if (name != t.NameShown) { t.Name.text = name; t.NameShown = name; }
+                if (name != t.NameShown)
+                {
+                    t.Name.text = name; t.NameShown = name;
+                    // The hero's colour down the tile's edge and on its role, so two faces never read as one.
+                    t.Role.text = HudArt.RoleName(m.Defs, h.Def);
+                    t.Role.style.color = t.Portrait.Colour;
+                    t.Box.style.borderLeftColor = t.Portrait.Colour;
+                }
                 // What the hero just said, in place of what it is doing, while it lasts.
                 bool said = !dead && ViewClock.Time < t.SaidUntil && t.SaidWords.Length > 0;
                 if (said && t.Said.text != "\u201C" + t.SaidWords + "\u201D") t.Said.text = "\u201C" + t.SaidWords + "\u201D";
@@ -474,6 +481,7 @@ namespace AgeOfVillages.View
                 var top = HudArt.Box("roster-tile__top", body);
                 top.pickingMode = PickingMode.Ignore;
                 t.Name = HudArt.Text("", "roster-tile__hero", top, "roster-name-" + slot);
+                t.Role = HudArt.Text("", "roster-tile__role", top, "roster-role-" + slot);
                 t.Mark = HudArt.Text("!", "face-mark hidden", top, "face-mark-" + slot);
 
                 var bar = new VisualElement { name = "roster-hp", pickingMode = PickingMode.Ignore };
