@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>Finds a town's <see cref="NextStep"/>; reads the state only. Plain ASCII, one short line.</summary>
-    public static class StreamStep
+    public static partial class StreamStep
     {
         public static NextStep For(MatchState s, GameDefs d, int player)
         {
@@ -41,6 +41,8 @@ namespace AgeOfVillages.Sim
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
             if (p.Population >= p.PopulationCap && !Building(s, player, d, "house")) return Place(s, d, player, "house", "No room for more people: " + p.Population + " of " + p.PopulationCap + ".");
             if (unstaffed != null) return new NextStep { Kind = StepKind.Staff, Subject = unstaffed.Id, Text = d.buildings[unstaffed.Def].name + ": nobody works there, so it sends no soldiers.", Button = "Send one" };
+            var place = PlaceStep(s, d, player);
+            if (place.Kind != StepKind.None) return place;
             if (alive >= room)
             {
                 string next = null;

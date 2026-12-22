@@ -11,6 +11,9 @@ namespace AgeOfVillages.View
     {
         static readonly Color Smoke = new Color(0.55f, 0.85f, 0.35f);
         static readonly Color Earth = new Color(0.72f, 0.56f, 0.38f);
+        static readonly Color DustBrown = new Color(0.5f, 0.37f, 0.24f, 0.8f);
+        static readonly Color DustHaze = new Color(0.46f, 0.35f, 0.24f, 0.55f);
+        static readonly Color DustSlash = new Color(0.55f, 0.42f, 0.28f, 0.6f);
         int streamSeen = -1;
 
         void StreamSync(MatchState s, GameDefs d)
@@ -89,12 +92,13 @@ namespace AgeOfVillages.View
                     effects.Scorch(at, r * 0.7f, 0.5f);
                     break;
                 case "dust":
-                    effects.Dust(at, r * 0.8f, 18);
-                    effects.Ring(at, r, Earth, 0.7f);
+                    // Earthy, not a white cloud: a low brown haze, brown puffs where hooves strike, dull tan slashes.
+                    effects.Fog(at + Vector3.up * 0.4f, r * 0.55f, 5, DustHaze);
+                    effects.Ring(at, r, DustBrown, 0.7f);
                     for (int k = 0; k < n; k++)
                     {
-                        effects.Puff(Ground(points[k]), 0.5f, 3, Earth, k * 0.04f);
-                        effects.Slash(points[k], Color.white, k * 0.04f);
+                        effects.Puff(Ground(points[k]), 0.45f, 2, DustBrown, k * 0.04f);
+                        if (k % 2 == 0) effects.Slash(points[k], DustSlash, k * 0.04f);
                     }
                     break;
                 case "smoke":

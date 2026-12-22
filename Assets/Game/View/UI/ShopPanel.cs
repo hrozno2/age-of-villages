@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         {
             public int Item;
             public Button Button;
-            public Label Text, Effect, Reason, Name;
+            public Label Text, Effect, Reason, Name, Does; // Does: the core game's plain words on the cell
             public PriceTag Cost;
             public VisualElement Cell, Wants, Lock;
             public int WantMask = -1;
@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
         Button auto, byHeroTab, byItemTab, discount;
         Label discountLine;
         Label townLine; // HUD theme round: the town's build list for this posse, over the heroes
+        Label coreHint; // the core game: the shop works by itself, a click only puts an item in line
         bool byItem;
         int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
@@ -133,6 +134,8 @@ namespace AgeOfVillages.View
             var switches = HudArt.Box("shop-switches", work);
             auto = Switch("shop-auto", ToggleAuto, switches);
             HoverCard.Attach(auto, AutoCard);
+            coreHint = Stream.On(runner.Match.State) ? HudArt.Text("", "shop-core-hint", work, "shop-core-hint") : null;
+            panel.EnableInClassList("shop-panel--core", coreHint != null);
             // Economy catch-up round: the discount toggle and why it is open or not (Badlands).
             discount = Switch("shop-discount", ToggleDiscount, switches);
             HoverCard.Attach(discount, DiscountCard);
@@ -267,6 +270,7 @@ namespace AgeOfVillages.View
             r.Cell.Add(r.Lock);
             r.Wants = HudArt.Box("shop-item__wants", r.Cell);
             r.Name = HudArt.Text(it.name, "shop-item__name", r.Cell);
+            if (Stream.On(runner.Match.State)) r.Does = HudArt.Text(Effect(it), "shop-item__does", r.Cell, "shop-does-" + it.id);
             // The full lines stay on the button, hidden: the hover card and the tests read them.
             r.Text = new Label { pickingMode = PickingMode.Ignore };
             r.Text.AddToClassList("trade-button__text");
@@ -488,6 +492,9 @@ namespace AgeOfVillages.View
                 : "No crafters: press + to put someone to work");
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
+            if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
+                ? "The shop works by itself: it makes what each hero needs next. You never have to click; clicking an item only puts it in line."
+                : "Crafting by hand: the shop makes only what you click. Turn on \"Crafts by itself\" and it makes what each hero needs.");
             auto.EnableInClassList("current", sp.Auto);
             if (EconSystem.Active(s, d))
             {

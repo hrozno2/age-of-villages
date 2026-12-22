@@ -1,0 +1,126 @@
+using System.Linq;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>The next-step line suggests the University, Monastery, Jail and Railroad Station when they are the useful next thing.</summary>
+    public class StreamStepPlacesTests
+    {
+        static Match New(int seed = 1)
+        {
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+        }
+
+        // Places the building at the first tile round the hall that takes it, finishes and staffs it.
+        static Building Put(Match m, int player, string id)
+        {
+            int def = DefIndex.Building(m.Defs, id);
+            var hall = m.State.Map.TownHalls[player];
+            for (int r = 4; r < 16; r++)
+                for (int y = -r; y <= r; y++)
+                    for (int x = -r; x <= r; x++)
+                    {
+                        var at = new TilePos(hall.X + x, hall.Y + y);
+                        if (Placement.Validate(m.State, m.Defs, player, def, at) != PlacementResult.Ok) continue;
+                        m.Enqueue(new PlaceBuilding { Player = player, Def = def, Origin = at });
+                        m.Tick();
+                        var b = m.State.Buildings.Last(x2 => x2.Owner == player && x2.Def == def);
+                        b.BuildProgress = m.Defs.buildings[def].buildTicks;
+                        b.Complete = true;
+                        b.Hp = TownTech.MaxHp(m.State, m.Defs, b);
+                        b.Workers = m.Defs.buildings[def].workers;
+                        m.State.Builders[player].Queue.Clear();
+                        return b;
+                    }
+            Assert.Fail("no room for " + id);
+            return null;
+        }
+
+        // A town with its basics done, money to spend and the hall at this tier.
+        static Match Town(int tier, bool basics = true)
+        {
+            var m = New();
+            foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            m.State.Tech.Players[0].HallTier = tier;
+            foreach (var id in basics ? new[] { "sheriff", "homestead", "lumbercamp", "mine", "house" } : new[] { "sheriff", "homestead", "lumbercamp" }) Put(m, 0, id);
+            var pl = m.State.Players[0];
+            if (pl.Population >= pl.PopulationCap) pl.Population = pl.PopulationCap - 1;
+            return m;
+        }
+
+        static void TakeRelics(Match m) { foreach (var r in m.State.HouseRules.Relics) r.Carrier = 0; }
+
+        static string Next(Match m)
+        {
+            var step = StreamStep.For(m.State, m.Defs, 0);
+            return step.Kind == StepKind.Build ? m.Defs.buildings[step.Subject].id : step.Kind.ToString();
+        }
+
+        [Test]
+        public void TheUniversityComesOnceThreeTurretsStandAtTierTwo()
+        {
+            var m = Town(2);
+            TakeRelics(m);
+            Put(m, 0, "watchtower"); Put(m, 0, "watchtower");
+            Assert.AreNotEqual("university", Next(m), "two turrets");
+            Put(m, 0, "watchtower");
+            Assert.AreEqual("university", Next(m));
+            m.State.Tech.Players[0].HallTier = 1;
+            Assert.AreNotEqual("university", Next(m), "tier one");
+            m.State.Tech.Players[0].HallTier = 2;
+            Put(m, 0, "university");
+            Assert.AreNotEqual("university", Next(m), "already has one");
+        }
+
+        [Test]
+        public void TheMonasteryComesWhileARelicLiesFree()
+        {
+            var m = Town(2);
+            Assert.IsTrue(m.State.HouseRules.Relics.Count > 0);
+            Assert.AreEqual("monastery", Next(m));
+            TakeRelics(m);
+            Assert.AreNotEqual("monastery", Next(m), "no relic free");
+        }
+
+        [Test]
+        public void TheJailComesAtTierTwo()
+        {
+            var m = Town(2);
+            TakeRelics(m);
+            Assert.AreEqual("jail", Next(m));
+            m.State.Tech.Players[0].HallTier = 1;
+            Assert.AreNotEqual("jail", Next(m), "tier one");
+        }
+
+        [Test]
+        public void TheRailroadStationComesAtTierThreeWithSpareGold()
+        {
+            var m = Town(3);
+            TakeRelics(m);
+            Put(m, 0, "jail");
+            Assert.AreEqual("railstation", Next(m));
+            int def = DefIndex.Building(m.Defs, "railstation");
+            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int wood, out int gold);
+            m.State.Players[0].Gold = (gold + 50) * 1000;
+            Assert.AreNotEqual("railstation", Next(m), "no gold to spare");
+            m.State.Players[0].Gold = 5000000;
+            m.State.Tech.Players[0].HallTier = 2;
+            Assert.AreNotEqual("railstation", Next(m), "tier two");
+        }
+
+        [Test]
+        public void TheBasicsComeBeforeTheNewBuildings()
+        {
+            var m = Town(3, basics: false);
+            Assert.AreEqual("mine", Next(m));
+        }
+
+        [Test]
+        public void TheShopCraftsByItselfFromTheStart()
+        {
+            var m = New();
+            for (int i = 0; i < 5; i++) m.Tick();
+            Assert.IsTrue(ShopSystem.Of(m.State, 0).Auto);
+        }
+    }
+}

@@ -309,6 +309,44 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("shop-by-item")), "one page of items");
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("shop-view-hero")), "no layout by hero");
             yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
+            // Every item says what it does, inside its cell; the panel says the shop works by itself.
+            var hint = hud.Root.Q<Label>("shop-core-hint");
+            Assert.IsTrue(HudOverlapTest.Shown(hint), "the shop says it works by itself");
+            StringAssert.Contains("by itself", hint.text);
+            Assert.IsTrue(ShopSystem.Of(s, me).Auto, "crafts by itself");
+            var shopItems = runner.Match.Defs.shop.items;
+            foreach (var it in shopItems)
+            {
+                var does = hud.Root.Q<Label>("shop-does-" + it.id);
+                Assert.IsNotNull(does, it.id + " says what it does");
+                Assert.AreEqual(ShopPanel.Effect(it), does.text);
+            }
+            var columns = hud.Root.Q("shop-by-item").GetFirstAncestorOfType<ScrollView>();
+            foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) })
+            {
+                columns.scrollOffset = Vector2.zero;
+                yield return Shot(hudDoc, "core-shop", size.x, size.y, true);
+                columns.scrollOffset = new Vector2(0f, 100000f);
+                yield return Shot(hudDoc, "core-shop-items", size.x, size.y, true);
+                // The shot's frames laid the panel out at this size: nothing runs out of its cell or over its neighbour.
+                var settings = hudDoc.panelSettings;
+                var rt = new RenderTexture(size.x, size.y, 24);
+                settings.targetTexture = rt;
+                for (int f = 0; f < 4; f++) yield return null;
+                foreach (var it in shopItems)
+                {
+                    var cell = hud.Root.Q("shop-item-" + it.id);
+                    var does = cell.Q<Label>("shop-does-" + it.id);
+                    Assert.LessOrEqual(does.worldBound.yMax, cell.worldBound.yMax + 1f, it.id + "'s words run out of its cell at " + size);
+                    Assert.LessOrEqual(does.worldBound.xMax, cell.worldBound.xMax + 1f, it.id + "'s words run out of its cell at " + size);
+                    Assert.Greater(does.worldBound.height, 4f, it.id + "'s words are squeezed away at " + size);
+                }
+                Assert.LessOrEqual(hint.worldBound.yMax, hint.parent.worldBound.yMax + 1f, "the shop's line runs out of its box at " + size);
+                settings.targetTexture = null;
+                yield return null;
+                rt.Release(); Object.Destroy(rt);
+            }
+            columns.scrollOffset = Vector2.zero;
             int slot = 0;
             while (slot < 4 && StreamSpoils.CheckBrew(s, runner.Match.Defs, me, 2, slot) != SpoilResult.Ok) slot++;
             var brew = hud.Root.Q<Button>("brew-2-" + slot);
@@ -394,6 +432,34 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(area);
             for (int f = 0; f < 10; f++) yield return null;
             StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-name").text, "the card names the second ability");
+            // The hero's sheet open with the longest pair of names any hero has: nothing cut off or over the state.
+            hud.State.SetHero(true);
+            for (int f = 0; f < 6; f++) yield return null;
+            var abilityName = hud.Root.Q<Label>("hero-ability-name");
+            string longest = abilityName.text;
+            foreach (var hd in d.heroes)
+            {
+                var ar = StreamHeroes.AreaOf(d, d.heroes.IndexOf(hd));
+                string pair = (hd.ability != null ? hd.ability.name + " · " : "") + (ar != null ? ar.name : "");
+                if (ar != null && pair.Length > longest.Length) longest = pair;
+            }
+            abilityName.text = longest;
+            yield return Shot(hudDoc, "core-hero-panel", 1366, 768, true);
+            yield return Shot(hudDoc, "core-hero-panel", 1920, 1080, true);
+            var heroRt = new RenderTexture(1366, 768, 24);
+            hudDoc.panelSettings.targetTexture = heroRt;
+            for (int f = 0; f < 4; f++) yield return null;
+            var nameBox = abilityName.worldBound; var stateBox = hud.Root.Q("hero-ability-state").worldBound;
+            var words = abilityName.parent.parent.worldBound;
+            Debug.Log("core game ability name '" + longest + "' at " + nameBox + ", state at " + stateBox + ", words " + words);
+            Assert.LessOrEqual(nameBox.xMax, words.xMax + 1f, "the ability names run out of the sheet");
+            Assert.LessOrEqual(nameBox.xMax, stateBox.xMin + 1f, "the ability names run over its state");
+            Assert.GreaterOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, 1f);
+            Assert.LessOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, nameBox.height + 1f, "the ability names are cut off");
+            hudDoc.panelSettings.targetTexture = null;
+            yield return null;
+            heroRt.Release(); Object.Destroy(heroRt);
+            hud.State.SetHero(false);
 
             var lane = s.Map.Lanes[1].Waypoints;
             var spot = Geo.TileCenter(lane[lane.Length / 3]);
