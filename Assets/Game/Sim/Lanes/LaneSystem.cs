@@ -119,7 +119,7 @@ namespace AgeOfVillages.Sim
         public static int StructureDamage(MatchState s, GameDefs d, Building b, int damage)
         {
             int tier = d.buildings[b.Def].laneTier;
-            int p = d.lane == null ? 0 : tier >= 3 ? d.lane.hallDamagePercent : d.lane.structureDamagePercent;
+            int p = d.lane == null ? 0 : tier >= 3 ? d.lane.hallDamagePercent : Stream.On(s) ? d.houseRules.stream.structurePercent : d.lane.structureDamagePercent; // the core game hits towers harder
             if (p <= 0 || damage <= 0 || tier <= 0 || !EndingRulesApply(s)) return damage;
             return (int)((long)damage * p / 100);
         }
