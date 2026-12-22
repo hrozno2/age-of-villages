@@ -102,9 +102,11 @@ namespace AgeOfVillages.Sim
         {
             var p = s.Players[player];
             if (p.Gold < 150000 || p.Wood < 120000) return;
-            for (int i = 0; i < List(d).Count; i++)
+            int n = List(d).Count, start = n == 0 ? 0 : (s.Tick / 100) % n; // a different building's upgrades first each time
+            for (int k = 0; k < n; k++)
                 foreach (var b in s.Buildings)
                 {
+                    int i = (start + k) % n;
                     if (b.Owner != player || d.buildings[b.Def].id != List(d)[i].building) continue;
                     if (Check(s, d, player, b.Id, i) != UpgradeResult.Ok) continue;
                     output.Add(new BuyUpgrade { Player = player, BuildingId = b.Id, Upgrade = i });

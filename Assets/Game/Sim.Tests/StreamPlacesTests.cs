@@ -223,7 +223,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheBotBuildsAndUsesTheNewBuildings()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var defs = TestWorld.LoadDefs();
+            defs.houseRules.stream.structurePercent = 250; // a long match, so the late buildings get used
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: "stream") { BotPlaysHuman = true };
             for (int i = 0; i < 14000 && s.Match.State.Winner == Winner.None; i++) s.Step();
             var st = s.Match.State;
             var d = s.Match.Defs;
