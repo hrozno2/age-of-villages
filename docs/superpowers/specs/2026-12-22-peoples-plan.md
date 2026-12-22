@@ -141,6 +141,23 @@ little of this with favoured heroes.
 
 ## 2. The plan: four peoples
 
+### The owner's decisions (22 December)
+"Lets pick one style of game per race." So each people gets **one central mechanic**, and the extras listed below are cut back to what serves it.
+- **Humans: vanilla and versatile.** The measure for the others. Every building, no gap, no special stream. They're strong because they can answer anything, not because of one trick. The Iron Road hold-and-release is dropped.
+- **Orcs: rage.** The Ruckus is the whole people: fighting fills it, and when it's full the stream speeds up for a while. Scrap and banners stay only if they feed rage.
+- **Elves: open.** The central mechanic isn't chosen yet. Choices are below.
+- **Glacians: tunnels.** Good but powerful, so it must not break the game. Guards (my proposal, to test by batch):
+  - only one trail's stream goes underground at a time
+  - a Gallery Mouth is visible to the enemy, and it shows a warning a few seconds before soldiers come up
+  - soldiers that surface are dazed for 2 seconds
+  - a mouth can be attacked like any building, and closing it ends the tunnel
+  - pass mark: Glacians win 40–60% against Humans over 60+ bot matches, and no comeback rate under 30%.
+
+**Choices for the Elves' central mechanic:**
+1. **Veterans** (my pick): few soldiers who come back. Each soldier that survives a trip walks home and returns stronger. Quality over numbers, and fewer figures on screen helps the frame rate.
+2. **The living forest:** the town grows into trees. Groves feed and heal soldiers, and felled woods regrow. Close to what Elves have in the full game today.
+3. **The moving camp:** soldier buildings pack up and roll forward along a trail. The stream starts closer to the fight, but stops while moving.
+
 All names are the owner's own world (Vitroseau) or plain words. No names, units or creatures from the reference games.
 
 **One rule for all four:** every people keeps the same three materials, the same shop, the same heroes, the same towers. Each one changes

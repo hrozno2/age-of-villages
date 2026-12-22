@@ -1,0 +1,59 @@
+# Old game in the core test build: what to cut
+
+22 December 2026. These are parts of the old game still in the test build. Tick what to cut, or write "keep".
+Reading the code found them. They aren't all confirmed by play.
+
+## A. Still switched on during a core match (you can see or meet it)
+- [ ] Weather: the setup offers ten kinds, and storms change buildings and fights
+- [ ] Storm answers: town reactions to a storm
+- [ ] Morale: hero moods, the chat strip, cheers (on for every Badlands match)
+- [ ] Town plan: the checklist panel for building your town
+- [ ] Economy catch-up: point bank, helps, storage, discounts, the Feast button
+- [ ] Market prices that drift (the Marketplace itself is a core building)
+- [ ] Team comp: the posse pick, the comp readout, lane pressure
+- [ ] Team calls: the ping buttons
+- [ ] Hero paths: the three-card signature pick in the shop
+- [ ] Meeting House boons and the Wells bar (on for every Badlands match)
+- [ ] The Badlands railway train on the dry riverbed. This is a different train from the core game's Railroad Station
+- [ ] Watchtower upgrade to Gatling or Sharpshooter tower (old tower tech, still offered)
+- [ ] Factions (the Compact and others): their deeds and unique buildings, picked at the flag step
+- [ ] The other peoples' own systems when picked: Elves, Orcs, Glacians, Ancient Elves, Hags
+- [ ] Supply Line: Depot roads and freight, on once a Depot is built
+- [ ] Star fusion at the Smithy (an old board-token merge; it may do nothing without the board)
+- [ ] Gold Rush, Bounty Board and Eclipse: other house rules you can add next to the core game
+- [ ] Screen parts: enemy roster, scoreboard, event feed, announcer, ending clock (check which ones you still want)
+
+## B. Switched off in core, but still in the build (code only, you don't see it)
+- [ ] Waves, the soldier board, tokens, the wave timer
+- [ ] Research list in the town
+- [ ] Power and the Generator
+- [ ] Sheriff's Hand: the four powers
+- [ ] Objectives, big fights, the fight card, random events. The "Big fights" switch still shows in the setup and does nothing
+- [ ] Pace: acts, openings, masterworks, landmarks
+- [ ] Night Freight and the Wheel (only on two other maps)
+- [ ] Mills (windmill and farm)
+- [ ] Map events: flood, rockslide, stage (other maps only)
+- [ ] Siege and the final battle (campaign only)
+- [ ] Campaign battle missions
+- [ ] Old lessons system
+- [ ] Old buildings: Farm, Windmill, Sawmill, Gold Mine, Generator, Doc's Office, Chapel, Training Yard, Stagecoach Station, Telegraph Office, Bank
+- [ ] The computer's old build orders and wall plans
+- Keep: the town hall and the lane towers are still placed by themselves, and the core game uses them
+
+## C. Outside the match (menus and modes)
+- [ ] Campaign (the Long Dry)
+- [ ] Old tutorial and lessons list, and the "Take the tutorial" offer before the first match. The new guided match replaces these
+- [ ] LAN: join and host
+- [ ] Load and Continue for saves from old modes
+- [ ] Maps other than Badlands (14): Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa, Hoarfrost, Thunderhead, Windscour, Ashfall, Longwinter, Hangmoss, Ironhorse Cut, Wheelhouse, One Lane, Three Lanes
+- [ ] Weather picker in the setup
+- [ ] House-rule picker
+- [ ] Big fights switch
+- [ ] Race picker with six peoples, three of them locked
+- [ ] Faction pick, rival faction, posse pick (the flag step)
+- Keep: Settings, Credits, Report a bug
+
+## How cutting would work
+"Cut" can mean two things. You choose per item, or for all of them:
+- **Hide:** off in the core game and gone from its menus, with the code left in place. Quick and safe.
+- **Delete:** the code is gone too. This is the clean-up for when the core game becomes the normal game.
