@@ -494,7 +494,7 @@ namespace AgeOfVillages.View
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
             if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
-                ? "Works by itself: it makes what each hero needs next. Clicking an item only puts it in line."
+                ? "Works by itself: it makes what each hero needs next. Clicking an item makes it next."
                 : "By hand: it makes only what you click. Turn on \"Crafts by itself\" to let it choose.");
             auto.EnableInClassList("current", sp.Auto);
             if (EconSystem.Active(s, d))

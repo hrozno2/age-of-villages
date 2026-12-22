@@ -122,5 +122,32 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 5; i++) m.Tick();
             Assert.IsTrue(ShopSystem.Of(m.State, 0).Auto);
         }
+
+        [Test]
+        public void AnItemPickedByHandComesNext()
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            for (int i = 0; i < 3; i++) m.Tick();
+            foreach (var p in m.State.Players) { p.Wood = p.Gold = 5000000; }
+            int knife = m.Defs.shop.items.FindIndex(x => x.id == "trailknife"), coat = m.Defs.shop.items.FindIndex(x => x.id == "dustercoat"), spurs = m.Defs.shop.items.FindIndex(x => x.id == "spurs");
+            var hall = m.State.Map.TownHalls[0];
+            foreach (var id in new[] { "smithy", "stable" })
+            {
+                int def = DefIndex.Building(m.Defs, id);
+                bool done = false;
+                for (int r = 4; r < 14 && !done; r++)
+                    for (int y = -r; y <= r && !done; y++)
+                        for (int x = -r; x <= r && !done; x++)
+                            if (Placement.Validate(m.State, m.Defs, 0, def, new TilePos(hall.X + x, hall.Y + y)) == PlacementResult.Ok) { TestWorld.CompleteBuilding(m, 0, id, hall.X + x, hall.Y + y); done = true; }
+            }
+            m.Tick();
+            var sp = ShopSystem.Of(m.State, 0);
+            sp.Auto = false;
+            sp.Queue.Clear(); sp.QueueFor.Clear();
+            m.Enqueue(new QueueCraft { Player = 0, Item = knife }); m.Tick();
+            m.Enqueue(new QueueCraft { Player = 0, Item = coat }); m.Tick();
+            m.Enqueue(new QueueCraft { Player = 0, Item = spurs }); m.Tick();
+            CollectionAssert.AreEqual(new[] { knife, spurs, coat }, sp.Queue.Take(3).ToArray(), "the last pick comes right after the one being made");
+        }
     }
 }

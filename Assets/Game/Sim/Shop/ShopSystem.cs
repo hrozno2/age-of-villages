@@ -417,8 +417,10 @@ namespace AgeOfVillages.Sim
             if (it.parts != null)
                 for (int i = 0; i < it.parts.Count; i++) Take(sp, ItemIndex(d, it.parts[i]));
             SyncQueue(sp);
-            sp.Queue.Add(item);
-            sp.QueueFor.Add(forSlot);
+            // The core game: what the player picks by hand comes next, right after the item being made.
+            int at = !auto && Stream.On(s) ? Math.Min(1, sp.Queue.Count) : sp.Queue.Count;
+            sp.Queue.Insert(at, item);
+            sp.QueueFor.Insert(at, forSlot);
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Queued, Player = player, Hero = -1, Item = item, Auto = auto });
         }
 
