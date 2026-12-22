@@ -449,9 +449,9 @@ namespace AgeOfVillages.View.Tests
                     for (int y = -r; y <= r && !put; y++)
                         for (int x = -r; x <= r && !put; x++)
                         {
-                            var at = new TilePos(hall.X + x, hall.Y + y);
-                            if (Placement.Validate(s, dd, me, def, at) != PlacementResult.Ok) continue;
-                            runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = at });
+                            var site = new TilePos(hall.X + x, hall.Y + y);
+                            if (Placement.Validate(s, dd, me, def, site) != PlacementResult.Ok) continue;
+                            runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = site });
                             put = true;
                         }
                 yield return SimWait.Ticks(runner, 2);
@@ -486,6 +486,7 @@ namespace AgeOfVillages.View.Tests
             var uni = news.First(b => dd.buildings[b.Def].id == "university");
             Object.FindAnyObjectByType<PlacementController>().Select(uni.Id);
             for (int f = 0; f < 12; f++) yield return null;
+            var ups = dd.houseRules.stream.upgrades;
             Assert.IsTrue(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)) || Enumerable.Range(0, ups.Count).Where(i => ups[i].building == "university").All(i => StreamUpgrades.Done(s, me, i)), "tower and wall upgrades at the University");
             yield return Shot(hudDoc, "core-university", 1366, 768, true);
             Object.FindAnyObjectByType<PlacementController>().Select(0);
