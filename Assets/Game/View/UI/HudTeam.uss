@@ -221,6 +221,45 @@
 
 .portrait--dead .portrait__face { -unity-background-image-tint-color: #6B6258; }
 
+/* The photograph (PortraitStudio) in a well cut to the frame's shape, on the hero's own colour. */
+.portrait__well {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    -unity-background-scale-mode: scale-and-crop;
+}
+.portrait--ally .portrait__well { border-radius: 50%; }
+.portrait--enemy .portrait__well { border-radius: 2px; }
+.portrait__photo {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;
+}
+.portrait--dead .portrait__photo { -unity-background-image-tint-color: #5E5852; }
+.portrait--dead .portrait__well { -unity-background-image-tint-color: #444444; }
+
+/* The hero's ability on its colour, top left: the second way to tell two faces apart. */
+.portrait .portrait__role {
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+    border-color: #1A100A;
+    border-radius: 50%;
+    -unity-background-image-tint-color: #1A100A;
+    background-size: 74% 74%;
+    background-position-x: center;
+    background-position-y: center;
+    background-repeat: no-repeat;
+}
+.portrait--enemy .portrait__role { border-radius: 2px; }
+.portrait--small .portrait__role, .portrait--badge .portrait__role { display: none; }
+.portrait--panel .portrait__role { width: 20px; height: 20px; }
+
 .portrait__level {
     position: absolute;
     left: -4px;

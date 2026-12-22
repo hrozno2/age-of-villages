@@ -112,7 +112,35 @@ namespace AgeOfVillages.View
             return heroName.StartsWith("The ") ? heroName.Substring(4) : heroName;
         }
 
-        static string HeroId(GameDefs d, int heroDef)
+        /// <summary>
+        /// Each hero's own colour, the one their portrait's backdrop, role badge and roster band carry: by role, and
+        /// never either side's orange or blue (gold carry, violet support, cyan mage, steel tank, crimson roamer, rose
+        /// diver, olive siege, ivory healer).
+        /// </summary>
+        public static Color HeroColour(string heroId)
+        {
+            switch (heroId)
+            {
+                case "marshal": return Hex(0xD9A63A);
+                case "preacher": return Hex(0x9466C2);
+                case "tinkerer": return Hex(0x35B9CC);
+                case "prospector": return Hex(0x8C98A4);
+                case "outlaw": return Hex(0xC2343E);
+                case "wrangler": return Hex(0xD2589E);
+                case "sapper": return Hex(0x93A043);
+                case "sawbones": return Hex(0xEDE6D6);
+                default: return Neutral;
+            }
+        }
+
+        /// <summary>The hero's role as the HUD names it ("Carry", "Tank"), from the defs.</summary>
+        public static string RoleName(GameDefs d, int heroDef)
+        {
+            var role = d != null && d.heroes != null && heroDef >= 0 && heroDef < d.heroes.Count ? d.heroes[heroDef].role : null;
+            return string.IsNullOrEmpty(role) ? "" : char.ToUpperInvariant(role[0]) + role.Substring(1);
+        }
+
+        public static string HeroId(GameDefs d, int heroDef)
         {
             return d != null && d.heroes != null && heroDef >= 0 && heroDef < d.heroes.Count ? d.heroes[heroDef].id : "";
         }
