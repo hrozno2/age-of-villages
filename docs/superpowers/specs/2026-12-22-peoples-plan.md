@@ -153,6 +153,15 @@ little of this with favoured heroes.
   - a mouth can be attacked like any building, and closing it ends the tunnel
   - pass mark: Glacians win 40–60% against Humans over 60+ bot matches, and no comeback rate under 30%.
 
+**Elves, owner's choice: the living forest, made small.** "i like the living forest but its a huge change. lets do the same idea but smaller."
+- One new building, the **Grove**: cheap, planted by a trail inside your town's reach, at most 3.
+- Elf soldiers walking past a Grove heal a little each second. That is all it does: no slowing, no building-next-to-trees rule, no regrowth.
+- A Grove is a normal building that enemy soldiers and heroes can attack. Fights happen over it.
+- The bot plants one Grove behind its outer tower on each trail it uses.
+- Elves have no Church (no Medic), so their healing comes only from Groves.
+- Later, only if it's fun: Groves grow with time (bigger heal radius), felled woods regrow.
+
+(Earlier choices, kept for reference.)
 **Choices for the Elves' central mechanic:**
 1. **Veterans** (my pick): few soldiers who come back. Each soldier that survives a trip walks home and returns stronger. Quality over numbers, and fewer figures on screen helps the frame rate.
 2. **The living forest:** the town grows into trees. Groves feed and heal soldiers, and felled woods regrow. Close to what Elves have in the full game today.
