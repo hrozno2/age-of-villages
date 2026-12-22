@@ -249,7 +249,7 @@ namespace AgeOfVillages.View.Cine
             }
             seenMatch = m;
             bool fresh = m != null && m.State.Tick == 0 && !runner.IsLoading && MatchLaunch.PendingLoad == null;
-            introPending = fresh && CineSettings.Auto && !MatchLaunch.Tutorial;
+            introPending = fresh && CineSettings.Auto && !MatchLaunch.Tutorial && !MatchLaunch.Guided; // the guided match starts at once: nothing to just watch
             introWait = 2;
         }
 
