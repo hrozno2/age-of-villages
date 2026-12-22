@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     [System.Flags]
     public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
-    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed }
+    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -66,6 +66,9 @@ namespace AgeOfVillages.Sim
         public int[] WallWait = new int[2];
         /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>
         public int[] FreeBuilding = new int[2];
+        /// <summary>Per hero: ticks until its second ability and its next charge (see StreamHeroes); the charges down.</summary>
+        public int[] AreaWait = new int[0], TrapWait = new int[0];
+        public List<HeroTrap> Traps = new List<HeroTrap>();
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;

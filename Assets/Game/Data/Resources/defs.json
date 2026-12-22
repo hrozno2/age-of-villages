@@ -2999,7 +2999,18 @@
       "captainReach": 8000,
       "captainPercent": 25,
       "eliteEvery": 5,
-      "elitePercent": 150
+      "elitePercent": 150,
+      "heroAreas": [
+        { "hero": "marshal", "name": "Volley", "blurb": "fans a volley of lead over a crowd of soldiers", "look": "shots", "cooldownTicks": 100, "range": 5000, "radius": 2400, "damage": 70, "perLevel": 12, "least": 3 },
+        { "hero": "preacher", "name": "Blinding light", "blurb": "a flash of holy light that burns enemy soldiers and mends friends a little", "look": "flash", "cooldownTicks": 120, "range": 4500, "radius": 2600, "damage": 55, "perLevel": 9, "least": 3, "heal": 40 },
+        { "hero": "tinkerer", "name": "Spark burst", "blurb": "a crackling burst that leaps through every soldier in the circle", "look": "spark", "cooldownTicks": 100, "range": 5500, "radius": 2400, "damage": 70, "perLevel": 12, "least": 3 },
+        { "hero": "prospector", "name": "Dynamite bundle", "blurb": "a whole bundle of sticks thrown into the thick of them", "look": "blast", "cooldownTicks": 120, "range": 5000, "radius": 2800, "damage": 80, "perLevel": 13, "least": 3 },
+        { "hero": "outlaw", "name": "Dust devil", "blurb": "spins through the crowd with both guns blazing", "look": "dust", "cooldownTicks": 90, "range": 3000, "radius": 2200, "damage": 75, "perLevel": 12, "least": 2 },
+        { "hero": "wrangler", "name": "Stampede", "blurb": "drives a rush of cattle through the soldiers", "look": "dust", "cooldownTicks": 110, "range": 4000, "radius": 2600, "damage": 65, "perLevel": 11, "least": 3 },
+        { "hero": "sapper", "name": "Shrapnel charge", "blurb": "a nail-packed charge that tears through a crowd", "look": "blast", "cooldownTicks": 110, "range": 5000, "radius": 2400, "damage": 70, "perLevel": 12, "least": 3 },
+        { "hero": "sawbones", "name": "Bad medicine", "blurb": "a smashed crate of foul tonic that sickens every soldier near it", "look": "smoke", "cooldownTicks": 110, "range": 4500, "radius": 2600, "damage": 60, "perLevel": 10, "least": 3 }
+      ],
+      "heroTrap": { "hero": "sapper", "name": "Hidden charges", "blurb": "now and then buries a charge on the trail; the first enemy to step on it blows it up", "everyTicks": 150, "most": 3, "lifeTicks": 1500, "trigger": 900, "radius": 2200, "damage": 120, "perLevel": 15, "apart": 4000 }
     }
   },
   "pace": {
