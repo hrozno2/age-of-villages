@@ -170,7 +170,7 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", ShowLessons, false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
@@ -339,13 +339,10 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet menu-offer", "menu-offer");
             FrontendArt.Trim(card);
             Head(card, "First time in town?", null);
-            MenuUi.Text("A few short lessons show the job, one thing at a time. You can leave them at any point.", "fe-body", card);
-            int soon = 0;
-            foreach (var m in TrainingProgress.Missions(defs)) if (m.soon) soon++;
-            if (soon > 0) MenuUi.Text(soon + " of the lessons are coming soon; the others are ready.", "fe-sub", card, "menu-offer-soon");
+            MenuUi.Text("Play a real match against an easy town. The deputy tells you one thing at a time, when it comes up; skip the tips whenever you like.", "fe-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
-            row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartTutorial, true));
+            row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartGuided, true));
             FrontendArt.Skin(card);
         }
 

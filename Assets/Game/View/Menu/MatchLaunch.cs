@@ -37,6 +37,10 @@ namespace AgeOfVillages.View
         /// <summary>True from the moment the menu starts a tutorial mission until the next match or the menu.</summary>
         public static bool Tutorial { get; private set; }
 
+        /// <summary>True from the menu's Tutorial until the next match or the menu: an ordinary core-game match with the
+        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it.</summary>
+        public static bool Guided { get; private set; }
+
         /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
         public static bool OpenLessons;
 
@@ -48,6 +52,7 @@ namespace AgeOfVillages.View
             PendingLoad = null;
             loadAsked = false;
             Tutorial = false;
+            Guided = false;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
             MatchRunner.StartMission = null;
@@ -67,6 +72,7 @@ namespace AgeOfVillages.View
             PendingLoad = null;
             loadAsked = false;
             Tutorial = false;
+            Guided = false;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -79,6 +85,7 @@ namespace AgeOfVillages.View
             PendingLoad = null;
             loadAsked = false;
             Tutorial = false;
+            Guided = false;
             MatchRunner.StartMission = null;
             SceneManager.LoadScene(MatchSceneName);
         }
@@ -96,6 +103,7 @@ namespace AgeOfVillages.View
             PendingLoad = null;
             loadAsked = false;
             Tutorial = true;
+            Guided = false;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -117,6 +125,13 @@ namespace AgeOfVillages.View
             StartNew(setup.Layout, setup.Seed);
         }
 
+        /// <summary>The menu's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
+        public static void StartGuided(int seed)
+        {
+            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, HouseRules = "stream", Difficulty = Difficulty.Tenderfoot });
+            Guided = true; // after StartNew, which clears it; the scene loads on the next frame
+        }
+
         public static void StartLoad(string slot)
         {
             CampaignBattle.Clear();
@@ -127,6 +142,7 @@ namespace AgeOfVillages.View
             PendingLoad = slot;
             loadAsked = true;
             Tutorial = false;
+            Guided = false;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -138,6 +154,7 @@ namespace AgeOfVillages.View
                 runner.Save(SaveSlots.Auto, false);
             LanGame.Clear();
             Tutorial = false;
+            Guided = false;
             SceneManager.LoadScene(MenuScene);
         }
 
