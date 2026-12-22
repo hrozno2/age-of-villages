@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AgeOfVillages.Sim;
@@ -331,6 +332,38 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-fight", 1920, 1080, true);
             Debug.Log("core game soldiers " + mine.Count + " / " + s.Units.Count(u => u.Owner == 1 - me && !u.IsHero));
+
+            // The Red Ghost rises and charges, said across the screen; a hawk circles over our soldiers.
+            var said = new List<string>();
+            System.Action<MatchEvent> listen = e => said.Add(e.Text);
+            MatchEvents.Current.Raised += listen;
+            var d = runner.Match.Defs;
+            int ghostKind = d.lane.campKinds.FindIndex(k => k.id == d.houseRules.stream.ghost);
+            var camp = s.Lane.Camps.First(c => d.lane.campKinds[c.Kind].boss);
+            s.Units.RemoveAll(u => u.Owner == Camps.Neutral && u.Slot == System.Array.IndexOf(s.Lane.Camps, camp));
+            camp.Kind = ghostKind; camp.Up = false; camp.RespawnTicks = 20; s.HouseRules.GhostCame = true;
+            yield return SimWait.Ticks(runner, 25);
+            Assert.AreNotEqual(0, s.HouseRules.GhostId, "the Red Ghost has risen");
+            s.HouseRules.GhostStill = d.houseRules.stream.ghostChargeTicks - 1;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsTrue(StreamLate.GhostCharges(s), "and charges");
+            for (int f = 0; f < 6; f++) yield return null;
+            MatchEvents.Current.Raised -= listen;
+            Assert.IsTrue(said.Any(x => x.Contains("has risen")), string.Join(" | ", said));
+            Assert.IsTrue(said.Any(x => x.Contains("charges")), string.Join(" | ", said));
+            yield return Shot(hudDoc, "core-ghost-charges", 1920, 1080, true);
+            var ghost = s.Units.First(u => u.Id == s.HouseRules.GhostId);
+            var near = new Vec2i(spot.X + 12000, spot.Y + 3000);
+            ghost.Pos = near;
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = near });
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
+            yield return SimWait.Ticks(runner, 2);
+            rig.LookAt(WorldSpace.FromMilli(near), 14f);
+            for (int f = 0; f < 20; f++) yield return null;
+            var hawks = runner.GetComponent<HawkView>();
+            Assert.IsNotNull(hawks, "hawks are drawn");
+            Assert.GreaterOrEqual(hawks.Shown, 1, "a hawk circles in the sky");
+            yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
         }
     }
 }

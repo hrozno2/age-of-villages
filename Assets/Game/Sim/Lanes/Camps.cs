@@ -266,8 +266,8 @@ namespace AgeOfVillages.Sim
                 if (h.Owner == 0) near0 = Math.Min(near0, dist);
                 else if (dist < near1) { near1 = dist; side = h.Owner; }
             }
-            if (near0 == long.MaxValue && near1 == long.MaxValue) return;
-            if (near0 < near1) side = 0;
+            if (near0 == long.MaxValue && near1 == long.MaxValue) { side = StreamLate.Killer(s, d, dead); if (side < 0) return; } // the core game: the charging Red Ghost always pays someone
+            else if (near0 < near1) side = 0;
             else if (near0 == near1) side = s.Players.Length > 2 ? 0 : (int)(((long)s.Tick + dead.Slot) & 1);
             s.Lane.CampsCleared[side]++;
             if (!posse) Posse.Pay(s, d, side);
@@ -361,7 +361,7 @@ namespace AgeOfVillages.Sim
         static int BossCamp(MatchState s, GameDefs d)
         {
             for (int c = 0; c < s.Lane.Camps.Length; c++)
-                if (s.Lane.Camps[c].Up && d.lane.campKinds[s.Lane.Camps[c].Kind].boss) return c;
+                if (s.Lane.Camps[c].Up && d.lane.campKinds[s.Lane.Camps[c].Kind].boss && !StreamLate.Away(s, d, c)) return c; // the core game: not while the Red Ghost is off on its charge
             return -1;
         }
 

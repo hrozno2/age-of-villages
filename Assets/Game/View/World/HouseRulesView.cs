@@ -24,7 +24,11 @@ namespace AgeOfVillages.View
         /// <summary>Sacks shown now, for tests.</summary>
         public int SacksShown { get { return shown; } }
 
-        void Awake() { runner = GetComponent<MatchRunner>(); needs = MarkNeeds.On(gameObject); }
+        void Awake()
+        {
+            runner = GetComponent<MatchRunner>(); needs = MarkNeeds.On(gameObject);
+            if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
+        }
 
         void OnDestroy()
         {

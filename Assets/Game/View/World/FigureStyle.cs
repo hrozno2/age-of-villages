@@ -73,6 +73,7 @@ namespace AgeOfVillages.View
                 case "lanterneye": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 0.75f };
                 case "mudjaw": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.1f };
                 case "hollowback": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.3f };
+                case "redghost": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 2.6f }; // the core game
                 default: return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1f };
             }
         }

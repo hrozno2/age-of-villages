@@ -2983,6 +2983,9 @@
       "dragon": "flyer",
       "ghost": "redghost",
       "ghostTick": 9000,
+      "ghostChargeTicks": 600,
+      "noonSpeedPercent": 8,
+      "noonSpeedMost": 40,
       "brews": [
         {"name": "Coyote Tonic", "ingredient": "coyote teeth", "text": "20% more damage for 90 seconds", "from": ["small", "stalkers"], "ticks": 150, "lastTicks": 900, "damagePercent": 20, "armorPercent": 0},
         {"name": "Bearskin Salve", "ingredient": "bear fat", "text": "20% less damage taken for 90 seconds", "from": ["large", "lurker", "hollowback"], "ticks": 150, "lastTicks": 900, "damagePercent": 0, "armorPercent": 20},

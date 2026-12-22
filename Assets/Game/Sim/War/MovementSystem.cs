@@ -61,6 +61,7 @@ namespace AgeOfVillages.Sim
             u.Blocker = 0;
             if (u.StunTicks > 0) return;
             if (u.Hp <= 0) return;
+            if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
@@ -192,6 +193,14 @@ namespace AgeOfVillages.Sim
         // A neutral monster closes on the unit its camp fights, straight on, and otherwise walks back to its home spot.
         static void MoveMonster(MatchState s, GameDefs d, Unit u, UnitDef def)
         {
+            if (StreamLate.Charging(s, u)) // the core game: the Red Ghost charges down its trail
+            {
+                var hit = u.Pos;
+                bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out hit);
+                var to = has ? hit : StreamLate.TrailPoint(s, d, u);
+                if (Geo.DistSq(u.Pos, to) > (has ? (long)def.range * def.range : 0)) Chase(s, u, to, def.speed, has ? def.range : 0);
+                return;
+            }
             if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim))
             {
                 if (Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) Chase(s, u, aim, def.speed, def.range);
@@ -391,7 +400,7 @@ namespace AgeOfVillages.Sim
         static int Clamp(int v, int limit) { return v > limit ? limit : v < -limit ? -limit : v; }
 
         // Smallest r with r * r >= v, for v >= 0.
-        static long CeilSqrt(long v)
+        internal static long CeilSqrt(long v)
         {
             if (v <= 0) return 0;
             long r = 0, bit = 1L << 62;

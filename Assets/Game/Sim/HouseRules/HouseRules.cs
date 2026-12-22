@@ -62,6 +62,11 @@ namespace AgeOfVillages.Sim
         public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
         public SpoilSide[] Spoils = new SpoilSide[0];
         public bool GhostCame;
+        /// <summary>The risen Red Ghost: its unit id (0 none), the ticks it has stood unfought, the trail it charges down (-1 not yet) and whose town it charges.</summary>
+        public int GhostId, GhostStill, GhostLane = -1, GhostFoe = -1;
+        // Soldiers' quicker march from High noon: copies of their defs (see StreamLate.Hasty).
+        [NotSaved] internal Dictionary<UnitDef, UnitDef> Haste;
+        [NotSaved] internal int HastePercent;
         /// <summary>Per player: ticks until its broken wall can be rebuilt.</summary>
         public int[] WallWait = new int[2];
         /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>

@@ -312,7 +312,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 
-        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || SwampCreature(id); }
 
         static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" || race == LatticeRace ? 1.03f : race == "hag" ? 0.97f : 1f; }
 
@@ -402,6 +402,7 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
+                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's great monster
                 // The core game's soldiers: a known figure with what it is for on its back, a wagon and an airship.
                 case "medic": Deputy(team, dark); f.Block(new Vector3(0f, 0.5f, -0.17f), new Vector3(0.26f, 0.28f, 0.12f), Swatch.Canvas); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.06f, 0.2f, 0.03f), Swatch.BarnRed); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.2f, 0.06f, 0.03f), Swatch.BarnRed); height = 0.86f; break;
                 case "hawker": Deputy(team, dark); f.Blob(new Vector3(0.2f, 0.78f, 0f), new Vector3(0.06f, 0.09f, 0.11f), 7, 4, Swatch.TimberDark); f.Block(new Vector3(0.2f, 0.8f, -0.02f), new Vector3(0.34f, 0.02f, 0.1f), Swatch.TimberDark); height = 0.95f; break;

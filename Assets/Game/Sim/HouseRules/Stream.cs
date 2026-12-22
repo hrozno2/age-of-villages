@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim
         public List<CampKind> monsters;
         public string dragon, ghost;
         public int ghostTick;
+        /// <summary>Ticks the risen Red Ghost stands unfought before it charges; from High noon soldiers march noonSpeedPercent faster each step, at most noonSpeedMost (see StreamLate).</summary>
+        public int ghostChargeTicks, noonSpeedPercent, noonSpeedMost;
         public List<StreamBrew> brews;
         public StreamLegend legend;
         /// <summary>The carrier that takes finished items to the front by itself; what it carries is lost with it.</summary>
@@ -234,6 +236,7 @@ namespace AgeOfVillages.Sim
             StreamKinds.Step(s, d);
             StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
+            StreamLate.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
@@ -445,6 +448,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             StreamSpoils.Checksum(s, ref h);
+            StreamLate.Checksum(s, ref h);
             StreamUpgrades.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);

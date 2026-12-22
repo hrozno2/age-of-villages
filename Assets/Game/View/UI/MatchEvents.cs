@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
         int[] deaths = new int[0];
         readonly int[] kills = new int[2];
         readonly List<TowerMark> towers = new List<TowerMark>();
-        bool bossUp, sundown, alertOn;
+        bool bossUp, sundown, alertOn, ghostCharge;
         int noonSteps;
         readonly int[] bossKills = new int[Sides.MaxSeats];
 
@@ -144,6 +144,13 @@ namespace AgeOfVillages.View
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
                 if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " has risen", "Over the arroyo", Vector3.zero);
                 bossUp = up;
+                bool charge = StreamLate.GhostCharges(s); // the core game: the Red Ghost charges a town
+                if (charge && !ghostCharge)
+                {
+                    bool ours = HudArt.Friend(s.HouseRules.GhostFoe, runner.HumanPlayer);
+                    Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " charges!", "Down the " + HeroNames.Lane(s.Map, s.HouseRules.GhostLane, false) + (ours ? " at your town" : " at their town"), Vector3.zero);
+                }
+                ghostCharge = charge;
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
@@ -207,6 +214,7 @@ namespace AgeOfVillages.View
             {
                 int boss = BossCamp(s, d);
                 bossUp = boss >= 0 && s.Lane.Camps[boss].Up;
+                ghostCharge = StreamLate.GhostCharges(s);
                 sundown = s.Lane.Sundown;
                 noonSteps = LaneSystem.EndingRulesApply(s) ? LaneSystem.HighNoonSteps(s, d) : 0;
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++) bossKills[side] = s.Lane.BossKills[side];
