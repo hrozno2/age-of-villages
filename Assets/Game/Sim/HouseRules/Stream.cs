@@ -54,6 +54,9 @@ namespace AgeOfVillages.Sim
         public List<string> botOrder;
         /// <summary>The tick High noon begins in this mode.</summary>
         public int noonTicks;
+        /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
+        public List<StreamArea> heroAreas;
+        public StreamTrapRules heroTrap;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -100,6 +103,7 @@ namespace AgeOfVillages.Sim
             int n = s.Players.Length;
             var st = s.HouseRules;
             StreamSpoils.Init(s, d);
+            StreamHeroes.Init(s);
             st.WallWait = new int[n];
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
         }
@@ -237,6 +241,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
             StreamLate.Step(s, d);
+            StreamHeroes.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
@@ -450,6 +455,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Checksum(s, ref h);
             StreamLate.Checksum(s, ref h);
             StreamUpgrades.Checksum(s, ref h);
+            StreamHeroes.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

@@ -221,6 +221,7 @@ namespace AgeOfVillages.View
             if (ab == null) return null;
             var c = new CardInfo { Title = ab.name, IconClass = HudArt.Ability(m.Defs, h.Def) };
             foreach (var part in AbilityText(ab).Split(new[] { "  ·  " }, System.StringSplitOptions.RemoveEmptyEntries)) c.Effects.Add(char.ToUpperInvariant(part[0]) + part.Substring(1));
+            CoreAbilities(m, h, c); // the core game: the second ability, and the Sapper's charges
             c.Hint = "The hero uses it by itself";
             return c;
         }
@@ -384,6 +385,8 @@ namespace AgeOfVillages.View
                 shownAbilityClass = HudArt.Ability(d, h.Def);
                 abilityIcon.AddToClassList(shownAbilityClass);
                 abilityName.text = ab != null ? ab.name : "";
+                var area = AgeOfVillages.Sim.Stream.On(s) ? StreamHeroes.AreaOf(d, h.Def) : null; // the core game: both abilities by name
+                if (area != null) abilityName.text = (ab != null ? ab.name + " · " : "") + area.name;
                 shownAbilityDef = h.Def;
             }
             if (s.Tick != shownSignatureTick || h.Index != shownSignatureHero)
@@ -472,6 +475,16 @@ namespace AgeOfVillages.View
             signatureLabel.EnableInClassList("hidden", text.Length == 0);
             signatureLabel.EnableInClassList("hero-ability__signature--off", stage == 0);
             signatureLabel.EnableInClassList("hero-ability__signature--full", stage == 2);
+        }
+
+        // The core game's second ability (and the Sapper's charges) on the ability's card, in the data's words and numbers.
+        static void CoreAbilities(Match m, HeroState h, CardInfo c)
+        {
+            if (!AgeOfVillages.Sim.Stream.On(m.State)) return;
+            var a = StreamHeroes.AreaOf(m.Defs, h.Def);
+            if (a != null) c.Effects.Add("Also " + a.name + ": " + a.blurb + ", " + (a.damage + a.perLevel * (h.Level - 1)) + " damage to every enemy soldier in " + (a.radius / 1000f).ToString("0.#") + " tiles once " + a.least + " stand together, every " + HudArt.Seconds(a.cooldownTicks) + " s" + (a.heal > 0 ? "; friends there get " + a.heal + " health" : ""));
+            var t = m.Defs.houseRules.stream.heroTrap;
+            if (StreamHeroes.LaysTraps(m.Defs, h.Def)) c.Effects.Add(t.name + ": " + t.blurb + " (" + (t.damage + t.perLevel * (h.Level - 1)) + " damage round it; at most " + t.most + "; the enemy cannot see them)");
         }
 
         static string AbilityText(AbilityDef a)

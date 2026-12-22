@@ -372,7 +372,7 @@ public void MeasureTheStream()
             var bots = new[] { new BotController(1, seed), new BotController(0, seed + 7919) };
             var w = System.Diagnostics.Stopwatch.StartNew();
             var orders = new System.Collections.Generic.List<Command>();
-            for (int minute = 1; minute <= 40 && st.Winner == Winner.None && w.ElapsedMilliseconds < 80000; minute++)
+            for (int minute = 1; minute <= 40 && st.Winner == Winner.None && w.ElapsedMilliseconds < 240000; minute++)
             {
                 for (int i = 0; i < 600; i++)
                 {

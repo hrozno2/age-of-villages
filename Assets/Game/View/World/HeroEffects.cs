@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public sealed class HeroEffects : MonoBehaviour
+    public sealed partial class HeroEffects : MonoBehaviour
     {
         const int NumberCapacity = 64;
         static readonly Color Gold = new Color(1f, 0.82f, 0.36f);
@@ -121,6 +121,7 @@ namespace AgeOfVillages.View
             usedNumbers = 0;
             nextNumber = 0;
             bossId = -1;
+            streamSeen = -1;
         }
 
         void Sync()
@@ -217,6 +218,7 @@ namespace AgeOfVillages.View
                 effects.Dust(bossAt, 1.6f, 20);
             }
             bossId = boss;
+            StreamSync(s, d); // the core game: heroes' area attacks and the Sapper's charges
         }
 
         // A distinct look per hero's ability: the Marshal's fan of shots, the Preacher's golden hymn, the Sawbones'
@@ -604,6 +606,7 @@ namespace AgeOfVillages.View
                 DrawNumber(p, n.Value, size, c, right, up);
             }
 
+            StreamMarks(m, now, right, up); // the core game: our own hidden charges
             glow.End();
             marks.End();
             text.End();
